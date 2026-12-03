@@ -43,7 +43,10 @@ import { nclose } from "../../internal/nclose";
  */
 export async function test_motions_authoring_base_seat_transitions(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const entry: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const entry: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const seat: IAutoMovieMotionHumanSeated.ISeat = {
     at: {
       x: 0,
@@ -56,9 +59,24 @@ export async function test_motions_authoring_base_seat_transitions(): Promise<vo
   const measured = AutoMovieMotionHumanBase.prepareSeating(entry, { seat });
   const down = AutoMovieMotionHumanPhases.sequence(entry, {
     phases: [
-      { name: "lower", length: measured.times.contact, fixed: true, event: false },
-      { name: "touch", length: measured.times.seated - measured.times.contact, fixed: true, event: false },
-      { name: "settled", length: measured.end - measured.times.seated, fixed: true, event: false },
+      {
+        name: "lower",
+        length: measured.times.contact,
+        fixed: true,
+        event: false,
+      },
+      {
+        name: "touch",
+        length: measured.times.seated - measured.times.contact,
+        fixed: true,
+        event: false,
+      },
+      {
+        name: "settled",
+        length: measured.end - measured.times.seated,
+        fixed: true,
+        event: false,
+      },
     ],
   });
   refuses("parameter", "seated", () =>
@@ -202,7 +220,9 @@ export async function test_motions_authoring_base_seat_transitions(): Promise<vo
   const final: IAutoMovieVector3 = socket(
     read(shifting.end - 1e-6, [], undefined, seated.entry.posture),
   );
-  assert.ok(nclose(final.x, initial.x - 0.05, AutoMovieEngineFilmTolerance.SITE));
+  assert.ok(
+    nclose(final.x, initial.x - 0.05, AutoMovieEngineFilmTolerance.SITE),
+  );
   assert.ok(nclose(final.y, initial.y, AutoMovieEngineFilmTolerance.SITE));
   refuses("parameter", "at", () =>
     AutoMovieMotionHumanBase.scoot(seated, {

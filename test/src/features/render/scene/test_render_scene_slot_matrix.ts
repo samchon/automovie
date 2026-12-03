@@ -4,9 +4,6 @@ import * as THREE from "three";
 import { prepareFormationSpacingOffset } from "../../../../../packages/render/src/scene/internal/prepareFormationSpacingOffset";
 import { prepareSlotMatrix } from "../../../../../packages/render/src/scene/internal/prepareSlotMatrix";
 
-/** Tolerance of the composed transform. */
-const MATRIX_TOLERANCE: number = 1e-9;
-
 /**
  * The prepared slot heading and spacing offset place a slot relative to its anchor.
  *
@@ -45,3 +42,6 @@ export function test_render_scene_slot_matrix(): void {
     Math.abs(rotation.dot(quarter)) > 1 - MATRIX_TOLERANCE,
   );
 }
+
+/** Tolerance of the composed transform. */
+const MATRIX_TOLERANCE: number = 1e-9;

@@ -1,4 +1,7 @@
-import { AutoMovieRenderFilmResponseStage, type IAutoMovieRenderFilmGlareKernel } from "@automovie/render";
+import {
+  AutoMovieRenderFilmResponseStage,
+  type IAutoMovieRenderFilmGlareKernel,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
 /**
@@ -24,7 +27,9 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Derives the expected center 904.7 from `0.9 × 1000 + 0.1 × 1000 × 0.0470` and holds summed energy to the independent 1000-pixel impulse.
  */
 export function test_render_scene_plan_film_glare(): void {
-  const kernels: IAutoMovieRenderFilmGlareKernel[] = AutoMovieRenderFilmResponseStage.planGlare(720);
+  const kernels: IAutoMovieRenderFilmGlareKernel[] = AutoMovieRenderFilmResponseStage.planGlare(
+    720,
+  );
 
   // 1. Normalized taps.
   TestValidator.predicate(
@@ -81,7 +86,9 @@ export function test_render_scene_plan_film_glare(): void {
   );
 
   // 4. A taller frame goes deeper, not wider.
-  const tall: IAutoMovieRenderFilmGlareKernel = AutoMovieRenderFilmResponseStage.planGlare(2160)[2]!;
+  const tall: IAutoMovieRenderFilmGlareKernel = AutoMovieRenderFilmResponseStage.planGlare(
+    2160,
+  )[2]!;
   TestValidator.predicate(
     "a taller frame blurs deeper with no more taps",
     tall.level > kernels[2]!.level &&

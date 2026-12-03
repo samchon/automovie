@@ -23,7 +23,7 @@ import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanCollidersPlaced } from "../../../../../packages/motions/src/posture/internal/prepareHumanCollidersPlaced";
-import { prepareSolveHumanPinch } from "../../../../../packages/motions/src/posture/internal/solveHumanPinch";
+import { prepareSolveHumanPinch } from "../../../../../packages/motions/src/posture/internal/prepareSolveHumanPinch";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
@@ -67,7 +67,12 @@ export async function test_motions_authoring_hand_pinch(): Promise<void> {
           box,
         });
         const bones: IAutoMovieResolvedBones = posedBones(body, pinched);
-        const shape: IAutoMovieRigidTransform = boxFrame(side, bones, pinched, box);
+        const shape: IAutoMovieRigidTransform = boxFrame(
+          side,
+          bones,
+          pinched,
+          box,
+        );
         onFaces(
           `${name} ${side} ${width * 1000} mm`,
           body,
@@ -153,7 +158,12 @@ export async function test_motions_authoring_hand_pinch(): Promise<void> {
       });
       const tag: string = `${name} ${side} on a support`;
       const bones: IAutoMovieResolvedBones = posedBones(body, pinched);
-      const shape: IAutoMovieRigidTransform = boxFrame(side, bones, pinched, box);
+      const shape: IAutoMovieRigidTransform = boxFrame(
+        side,
+        bones,
+        pinched,
+        box,
+      );
       const [thumb, index] = onFaces(tag, body, bones, side, box, shape);
       const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
         thumb.point,
@@ -347,7 +357,10 @@ function compose(
       parent.position,
       AutoMovieEngineQuaternion.rotateVector(parent.rotation, local.position),
     ),
-    rotation: AutoMovieEngineQuaternion.multiply(parent.rotation, local.rotation),
+    rotation: AutoMovieEngineQuaternion.multiply(
+      parent.rotation,
+      local.rotation,
+    ),
   };
 }
 

@@ -360,15 +360,18 @@ export namespace AutoMovieEngineSolidCycle {
   interface IPrepared {
     /*
      * Lowest and highest unwrapped v of a hole or an island (`span`).
-     */ span?: [number, number];
+     */
+    span?: [number, number];
     /*
      * Original winding endpoint and its integer turn relative to the segment
      * start.
-     */ ends?: [number, number, number][];
+     */
+    ends?: [number, number, number][];
     /*
      * Per winding segment, whether both its vertices lie on the cycle's exact
      * curve (`IAutoMovieSolidCycle.ICycle.along`).
-     */ on?: boolean[];
+     */
+    on?: boolean[];
   }
 
   /*

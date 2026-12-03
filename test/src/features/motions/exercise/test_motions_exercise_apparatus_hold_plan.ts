@@ -76,7 +76,11 @@ export async function test_motions_exercise_apparatus_hold_plan(): Promise<void>
         motion.decisive,
         "supported",
       );
-      TestValidator.equals(`${row.apparatus} recorded flights`, motion.flights, 0);
+      TestValidator.equals(
+        `${row.apparatus} recorded flights`,
+        motion.flights,
+        0,
+      );
       const sites: readonly IAutoMovieMotionHumanPreparedContact[] =
         motion.contacts.filter(({ support }) => support.kind === "prop");
       TestValidator.equals(`${row.apparatus} support count`, sites.length, 2);
@@ -128,11 +132,17 @@ export async function test_motions_exercise_apparatus_hold_plan(): Promise<void>
       const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
         AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
       const first: IAutoMovieMotionHumanPosture = read(
-        0.75, [], undefined, context.entry.posture,
+        0.75,
+        [],
+        undefined,
+        context.entry.posture,
       );
       read(1.25, [], undefined, context.entry.posture);
       const again: IAutoMovieMotionHumanPosture = read(
-        0.75, [], undefined, context.entry.posture,
+        0.75,
+        [],
+        undefined,
+        context.entry.posture,
       );
       TestValidator.predicate(
         "bar root replays after a later read",
@@ -213,21 +223,25 @@ function occurrence(
   const overhead: boolean = apparatus === "bar" || apparatus === "rings";
   const entry: IAutoMovieMotionHumanPosture = motionActionContext(body, {})
     .entry.posture;
-  const staged: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    posture: {
-      ...entry,
-      root: { ...entry.root, y: entry.root.y + 0.2 },
-      joints: overhead
-        ? {
-            ...entry.joints,
-            leftUpperArm: [170, 0, 0],
-            rightUpperArm: [170, 0, 0],
-          }
-        : entry.joints,
-      limbs: {},
+  const staged: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      posture: {
+        ...entry,
+        root: { ...entry.root, y: entry.root.y + 0.2 },
+        joints: overhead
+          ? {
+              ...entry.joints,
+              leftUpperArm: [170, 0, 0],
+              rightUpperArm: [170, 0, 0],
+            }
+          : entry.joints,
+        limbs: {},
+      },
+      supports: [],
     },
-    supports: [],
-  });
+  );
   const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
     staged.entry.pose,
   );
@@ -267,11 +281,20 @@ function occurrence(
   };
   const props: readonly IAutoMovieMotionHumanProp[] =
     apparatus === "rings"
-      ? [fixture, { ...fixture, subject: right.entity, affordances: sites.slice(1) }]
+      ? [
+          fixture,
+          { ...fixture, subject: right.entity, affordances: sites.slice(1) },
+        ]
       : [fixture];
   return motionActionContext(
     body,
     { apparatus, left, right, approach: 0.5, hold: 1 },
-    { ...options, posture: staged.entry.posture, pose: staged.entry.pose, supports: [], props },
+    {
+      ...options,
+      posture: staged.entry.posture,
+      pose: staged.entry.pose,
+      supports: [],
+      props,
+    },
   );
 }

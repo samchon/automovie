@@ -1,7 +1,7 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
-import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
+import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
 /**
  * Parameters for wiping a level work surface with the flat palm while standing.

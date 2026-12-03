@@ -1,4 +1,7 @@
-import type { AutoMovieHumanLimb, AutoMovieHumanoidBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanoidBone,
+} from "@automovie/interface";
 
 /*
  * The bones a limb's goal sets, from the limb's root.

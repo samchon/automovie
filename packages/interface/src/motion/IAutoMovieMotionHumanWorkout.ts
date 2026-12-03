@@ -1,4 +1,3 @@
-import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 import type { IAutoMovieMotionHumanWorkoutBodyweight } from "./IAutoMovieMotionHumanWorkoutBodyweight";
 import type { IAutoMovieMotionHumanWorkoutDance } from "./IAutoMovieMotionHumanWorkoutDance";
 import type { IAutoMovieMotionHumanWorkoutEquipment } from "./IAutoMovieMotionHumanWorkoutEquipment";
@@ -9,6 +8,7 @@ import type { IAutoMovieMotionHumanWorkoutLoad } from "./IAutoMovieMotionHumanWo
 import type { IAutoMovieMotionHumanWorkoutLying } from "./IAutoMovieMotionHumanWorkoutLying";
 import type { IAutoMovieMotionHumanWorkoutPoses } from "./IAutoMovieMotionHumanWorkoutPoses";
 import type { IAutoMovieMotionHumanWorkoutStanding } from "./IAutoMovieMotionHumanWorkoutStanding";
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
  * An exercise, a stretch or a pose done on a support that is not only the feet,

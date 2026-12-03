@@ -1,9 +1,10 @@
-import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
+
+import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 
 /**
  * The one rule for a datum that stands on a wall, and for the rigid child that hangs on it.
@@ -50,14 +51,29 @@ export namespace AutoMovieHumanSkinDatum {
   export function skin(point: AutoMovieVector3Tuple, wall: IWall): AutoMovieVector3Tuple {
     const station: number = wall.station(point);
     const [a, b]: readonly [number, number] = wall.ratio(station);
-    if (a <= 0 || b <= 0)
-      throw new Error("skin datum ratios must be positive");
+    if (a <= 0 || b <= 0) throw new Error("skin datum ratios must be positive");
     if (a === 1 && b === 1) return point;
     const frame: IFrame = wall.at(station);
-    const q: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(point, [frame.origin[0]!, frame.origin[1]!, frame.origin[2]!]);
+    const q: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(point, [
+      frame.origin[0]!,
+      frame.origin[1]!,
+      frame.origin[2]!,
+    ]);
     const u: AutoMovieVector3Tuple = [frame.u[0]!, frame.u[1]!, frame.u[2]!];
     const v: AutoMovieVector3Tuple = [frame.v[0]!, frame.v[1]!, frame.v[2]!];
-    return AutoMovieHumanSegmentFrame.add(point, AutoMovieHumanSegmentFrame.add(AutoMovieHumanSegmentFrame.scale(u, (a - 1) * AutoMovieHumanSegmentFrame.dot(q, u)), AutoMovieHumanSegmentFrame.scale(v, (b - 1) * AutoMovieHumanSegmentFrame.dot(q, v))));
+    return AutoMovieHumanSegmentFrame.add(
+      point,
+      AutoMovieHumanSegmentFrame.add(
+        AutoMovieHumanSegmentFrame.scale(
+          u,
+          (a - 1) * AutoMovieHumanSegmentFrame.dot(q, u),
+        ),
+        AutoMovieHumanSegmentFrame.scale(
+          v,
+          (b - 1) * AutoMovieHumanSegmentFrame.dot(q, v),
+        ),
+      ),
+    );
   }
 
   /**
@@ -72,13 +88,24 @@ export namespace AutoMovieHumanSkinDatum {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources A changed result owns one array and one record.
    */
   export function attach(chain: readonly IAutoMovieHumanSegmentJoint[], frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>, joint: string, origin: AutoMovieVector3Tuple): readonly IAutoMovieHumanSegmentJoint[] {
-    const index: number = chain.findIndex((entry: IAutoMovieHumanSegmentJoint): boolean => entry.name === joint);
+    const index: number = chain.findIndex(
+      (entry: IAutoMovieHumanSegmentJoint): boolean => entry.name === joint,
+    );
     const record: IAutoMovieHumanSegmentJoint | undefined = chain[index];
     if (record === undefined || record.parent === null) throw new Error("skin datum attaches only a present child joint: " + joint);
-    const parent: IAutoMovieHumanSegmentFrame | undefined = frames.get(record.parent);
+    const parent: IAutoMovieHumanSegmentFrame | undefined = frames.get(
+      record.parent,
+    );
     const own: IAutoMovieHumanSegmentFrame | undefined = frames.get(joint);
     if (parent === undefined || own === undefined) throw new Error("skin datum needs the frames of " + joint + " and its parent");
     if (own.origin.every((x: number, k: number): boolean => Object.is(x, origin[k]))) return chain;
-    return chain.map((entry: IAutoMovieHumanSegmentJoint, k: number): IAutoMovieHumanSegmentJoint => (k === index ? { ...entry, offset: AutoMovieHumanSegmentFrame.toLocal(parent, origin) } : entry));
+    return chain.map(
+      (entry: IAutoMovieHumanSegmentJoint, k: number): IAutoMovieHumanSegmentJoint => (k === index
+        ? {
+            ...entry,
+            offset: AutoMovieHumanSegmentFrame.toLocal(parent, origin),
+          }
+        : entry),
+    );
   }
 }

@@ -3,11 +3,11 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
-  IAutoMovieAffordance,
   AutoMovieHumanoidBone,
+  IAutoMovieAffordance,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
@@ -33,10 +33,12 @@ import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTr
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { prepareHumanPropTrack } from "../../compose/prepared/prepareHumanPropTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedRotation } from "../../perform/internal/readPreparedRotation";
-import { prepareReadPreparedVector } from "../../perform/internal/readPreparedVector";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";
+import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
 import { AutoMovieMotionHumanAuthoring } from "../AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../AutoMovieMotionHumanGrip";
@@ -118,11 +120,10 @@ export function prepareCustodyPush<Instant extends string>(
     const posture: IAutoMovieMotionHumanPosture = under(time);
     return { time, frame, posture, pose: assemble(posture).pose };
   }
-  const keys: IContactKey[] = course.times.map(
-    (time: number): IContactKey => key(time, course.at(time)),
+  const keys: IContactKey[] = course.times.map((time: number): IContactKey =>
+    key(time, course.at(time)),
   );
-  if (release > end)
-    keys.push(key(release, keys[keys.length - 1]!.frame));
+  if (release > end) keys.push(key(release, keys[keys.length - 1]!.frame));
   const input: IAutoMovieMotionHumanPreparedInput = {
     name: `custody.push:${props.carrier}:handles`,
     target: { type: "root", entity: props.carrier },

@@ -192,9 +192,11 @@ export namespace AutoMovieEngineBernsteinAlgebra64 {
     const degree: number = Math.max(a.length, b.length) - 1,
       x: AutoMovieBernsteinPolynomial64 = elevate(a, degree),
       y: AutoMovieBernsteinPolynomial64 = elevate(b, degree);
-    return x.map(
-      (p: AutoMovieVector3Tuple, i: number): AutoMovieVector3Tuple =>
-        AutoMovieEngineCurveMath64.add(p, AutoMovieEngineCurveMath64.scale(y[i]!, factor)),
+    return x.map((p: AutoMovieVector3Tuple, i: number): AutoMovieVector3Tuple =>
+      AutoMovieEngineCurveMath64.add(
+        p,
+        AutoMovieEngineCurveMath64.scale(y[i]!, factor),
+      ),
     );
   }
   /** Elevate to a common degree, then add the scaled scalar polynomial. */
@@ -216,8 +218,8 @@ export namespace AutoMovieEngineBernsteinAlgebra64 {
     a: readonly AutoMovieVector3Tuple[],
     factor: number,
   ): AutoMovieBernsteinPolynomial64 {
-    return a.map(
-      (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => AutoMovieEngineCurveMath64.scale(p, factor),
+    return a.map((p: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
+      AutoMovieEngineCurveMath64.scale(p, factor),
     );
   }
 }

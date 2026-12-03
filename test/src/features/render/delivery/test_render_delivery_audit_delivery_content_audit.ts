@@ -2,9 +2,6 @@ import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 import { AutoMovieRenderDelivery } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-type Audit = IAutoMovieDeliveryContentAudit.IProps;
-type Timestamp = IAutoMovieDeliveryContentAudit.ITimestamp;
-
 /**
  * Classifies measured delivery content by commissioned intent, the drawn
  * reference and native time.
@@ -450,3 +447,6 @@ export function test_render_delivery_audit_delivery_content_audit(): void {
     [["unclassified", true]],
   );
 }
+type Audit = IAutoMovieDeliveryContentAudit.IProps;
+
+type Timestamp = IAutoMovieDeliveryContentAudit.ITimestamp;

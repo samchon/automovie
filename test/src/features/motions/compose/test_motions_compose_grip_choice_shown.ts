@@ -19,9 +19,11 @@ import { TestValidator } from "@nestia/e2e";
 
 import { motionHumanGripChoice } from "../../../../../packages/motions/src/compose/internal/motionHumanGripChoice";
 import { prepareHumanGraspHand } from "../../../../../packages/motions/src/compose/internal/prepareHumanGraspHand";
-import { prepareHumanGraspTarget } from "../../../../../packages/motions/src/compose/internal/HumanGrasp";
+import {
+  prepareHumanGraspTarget,
+} from "../../../../../packages/motions/src/compose/internal/prepareHumanGraspTarget";
 import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 
@@ -56,8 +58,13 @@ export async function test_motions_compose_grip_choice_shown(): Promise<void> {
         ],
       },
     );
-    const target: IAutoMovieMotionHumanGrasp.ITarget = prepareHumanGraspTarget(context, "helmet", "hold")(context.offset);
-    const asked: IAutoMovieMotionHumanHand.IWrist = prepareHumanGraspHand(body, "left")(target, 0);
+    const target: IAutoMovieMotionHumanGrasp.ITarget = prepareHumanGraspTarget(context, "helmet", "hold")(
+      context.offset,
+    );
+    const asked: IAutoMovieMotionHumanHand.IWrist = prepareHumanGraspHand(body, "left")(
+      target,
+      0,
+    );
     const taken: IAutoMovieMotionHumanHand.IWrist = motionHumanGripChoice(
       context,
       { prop: "helmet", site: "hold", side: "left", time: 0 },

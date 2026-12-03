@@ -1,4 +1,3 @@
-import { HumanArmTrajectoryHalfStep } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryHalfStep";
 import {
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
@@ -12,20 +11,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { prepareHumanArmTrajectoryDeepestStep } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryDeepestStep";
+
+import { HumanArmTrajectoryHalfStep } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryHalfStep";
 import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import type { HumanArmTrajectorySweep } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectorySweep";
+import type { IHumanArmTrajectoryLinksLink } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryLinksLink";
+import {
+  prepareHumanArmShapeBox,
+} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmShapeBox";
+import { prepareHumanArmTrajectoryDeepestStep } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryDeepestStep";
 import { armTrajectoryReading } from "../../internal/armTrajectoryReading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
-import { prepareHumanArmShapeBox } from "../../../../../packages/motions/src/posture/internal/HumanArmShapeBox";
-import type { IHumanArmTrajectoryLinksLink } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryLinksLink";
 
 /** The probe's allowance from the obstacle, metres. */
 const ALLOWANCE: number = 1 / 32;
-
-/** The rounding of two half-turns and the carried chord, metres. */
-const ROUNDING: number = 1e-12;
 
 /**
  * A frame step's deepest probe is read exactly wherever it passes its
@@ -175,3 +175,6 @@ export async function test_motions_posture_arm_trajectory_deepest_step(): Promis
     undefined,
   );
 }
+
+/** The rounding of two half-turns and the carried chord, metres. */
+const ROUNDING: number = 1e-12;

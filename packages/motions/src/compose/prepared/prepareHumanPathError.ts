@@ -1,8 +1,8 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
@@ -10,11 +10,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareReadPreparedRotation } from "../../perform/internal/readPreparedRotation";
-import { prepareReadPreparedVector } from "../../perform/internal/readPreparedVector";
+import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";
+import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import type { IHumanPathKey } from "./IHumanPathKey";
-import { prepareKeyHumanPath } from "./keyHumanPath";
 import { prepareHumanCurve } from "./prepareHumanCurve";
+import { prepareKeyHumanPath } from "./prepareKeyHumanPath";
 
 /*
  * How far the curves the evaluator reads through a rigid path's keys lie from

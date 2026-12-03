@@ -1,14 +1,13 @@
 import {
-  type AutoMovieEnginePhysicsFaceContactTypes,
-  AutoMovieEngineQuaternion,
-  AutoMovieEnginePhysics,
-} from "@automovie/engine";
-import {
   AutoMovieArchetypeFrame,
   AutoMovieArchetypeQuadrupedFooting,
   AutoMovieArchetypeRefusal,
 } from "@automovie/archetypes";
-
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  type AutoMovieEnginePhysicsFaceContactTypes,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMoviePhysicalShape,

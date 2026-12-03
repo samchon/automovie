@@ -3,18 +3,26 @@ import type {
   IAutoMovieMotion,
   IAutoMovieMotionClock,
 } from "@automovie/interface";
-import { prepareMotionClock } from "../../../../../packages/motions/src/compose/internal/prepareMotionClock";
-import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import { TestValidator } from "@nestia/e2e";
 
-import {
-  joint,
-  keyframe,
-  makeMotion,
-  makePose,
-} from "../../internal/fixtures";
+import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
+import { prepareMotionClock } from "../../../../../packages/motions/src/compose/internal/prepareMotionClock";
+import { joint, keyframe, makeMotion, makePose } from "../../internal/fixtures";
 import { nclose } from "../../internal/nclose";
 
+/**
+ * motionClock, the time law a channel reads: its sample keys, its time
+ * law and its window, each scenario below.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names controlled key sampling, clip holds and loops, native and authored windows, reverse reads, derivative and a zero-width jump.
+ * @evidence contracts/development/testing.md#behavioral-verification Samples the motion clock over authored keys and queries native and caller-defined laws, prepared windows and envelopes at fixed seconds.
+ * @evidence contracts/development/testing.md#independent-expectations The triangular key ramp determines its elbow samples and loop period. At a quarter share the quintic gives 53/512, and its derivative is 30u²(1-u)² divided by the window length. Equal endpoints select the closed state at the shared second.
+ */
+export function test_motions_compose_clock(): void {
+  scenario_test_motions_compose_clock_sample_keys();
+  scenario_test_motions_compose_clock_time_law();
+  scenario_test_motions_compose_motion_clock_window();
+}
 /**
  * Sampling selects the enclosing pair of authored keys in clip seconds.
  *
@@ -32,8 +40,14 @@ function scenario_test_motions_compose_clock_sample_keys(): void {
     ],
     4,
   );
-  const hold = AutoMovieEngineMotionSampling.prepareSampleMotion({ ...clip, loop: "none" });
-  const repeat = AutoMovieEngineMotionSampling.prepareSampleMotion({ ...clip, loop: "repeat" });
+  const hold = AutoMovieEngineMotionSampling.prepareSampleMotion({
+    ...clip,
+    loop: "none",
+  });
+  const repeat = AutoMovieEngineMotionSampling.prepareSampleMotion({
+    ...clip,
+    loop: "repeat",
+  });
   for (const [seconds, loop, expected] of [
     [-1, false, 0],
     [0.5, false, 30],
@@ -51,13 +65,16 @@ function scenario_test_motions_compose_clock_sample_keys(): void {
       nclose(sample.joints[0]?.flexion ?? NaN, expected, 1e-9),
     );
   }
-  const zero = AutoMovieEngineMotionSampling.prepareSampleMotion({ ...clip, duration: 0, loop: "repeat" })(5);
+  const zero = AutoMovieEngineMotionSampling.prepareSampleMotion({ ...clip, duration: 0, loop: "repeat" })(
+    5,
+  );
   TestValidator.predicate(
     "a zero-duration clip holds its entry",
     nclose(zero.pose.joints[0]?.flexion ?? NaN, 0, 0),
   );
   nativeReplacements();
 }
+
 /**
  * A prepared window reads through the clock it is given: the factory's fixed
  * timing, and an authored clock's own `linear`, `progress` and `envelope`.
@@ -177,18 +194,4 @@ function scenario_test_motions_compose_motion_clock_window(): void {
       nclose(envelope(1), 1, 1e-12) &&
       nclose(envelope(1.75), 0.5, 1e-12),
   );
-}
-
-/**
- * motionClock, the time law a channel reads: its sample keys, its time
- * law and its window, each scenario below.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names controlled key sampling, clip holds and loops, native and authored windows, reverse reads, derivative and a zero-width jump.
- * @evidence contracts/development/testing.md#behavioral-verification Samples the motion clock over authored keys and queries native and caller-defined laws, prepared windows and envelopes at fixed seconds.
- * @evidence contracts/development/testing.md#independent-expectations The triangular key ramp determines its elbow samples and loop period. At a quarter share the quintic gives 53/512, and its derivative is 30u²(1-u)² divided by the window length. Equal endpoints select the closed state at the shared second.
- */
-export function test_motions_compose_clock(): void {
-  scenario_test_motions_compose_clock_sample_keys();
-  scenario_test_motions_compose_clock_time_law();
-  scenario_test_motions_compose_motion_clock_window();
 }

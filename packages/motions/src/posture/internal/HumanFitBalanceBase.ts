@@ -1,8 +1,9 @@
 import { AutoMovieEnginePlanarHull } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IHumanFitBalanceBaseCorner } from "./IHumanFitBalanceBaseCorner";
-import type { IHumanFitBalanceBaseThrough } from "./IHumanFitBalanceBaseThrough";
 import type { IHumanFitBalanceBasePlanes } from "./IHumanFitBalanceBasePlanes";
+import type { IHumanFitBalanceBaseThrough } from "./IHumanFitBalanceBaseThrough";
 
 /*
  * The hull of floor points and its half-planes.
@@ -121,9 +122,8 @@ function halfPlanes(
   const middle: IHalfPlanesMiddle = mean(corners);
   return {
     anchors: [...corners],
-    normals: corners.map(
-      (_: IHalfPlanes, k: number): IHalfPlanesResult =>
-        inward(corners, k, middle),
+    normals: corners.map((_: IHalfPlanes, k: number): IHalfPlanesResult =>
+      inward(corners, k, middle),
     ),
     through: corners.map(
       (_: IHalfPlanes2, k: number): IHumanFitBalanceBaseThrough => ({

@@ -14,17 +14,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanLegArc } from "../../compose/internal/humanLegArc";
-import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
-import { prepareMotionIntervalLinear } from "../../compose/internal/motionIntervalLinear";
+import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../../compose/internal/prepareLiveHumanLegGoal";
+import { prepareMotionIntervalLinear } from "../../compose/internal/prepareMotionIntervalLinear";
 import { curtsyCross } from "../../everyday/internal/curtsyCross";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { admitStepGround, prepareStepFootwork } from "./prepareStepFootwork";
+import { prepareStepFootwork } from "./prepareStepFootwork";
 
 /**
  * Place the outgoing cross from curtsy.ts (e18bc0389) on its supporting floor.
@@ -35,7 +37,7 @@ export function prepareStepCross<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   { phases, time, side, by }: IAutoMovieMotionHumanStep.ICross<Instant>,
 ): IAutoMovieMotionHumanPreparedPart {
-  admitStepGround(context);
+  prepareStepFootwork.admitStepGround(context);
   AutoMovieMotionHumanRefusal.Bound.above("by", by, 0, "m");
   const land: number = phases.time(time);
   AutoMovieMotionHumanRefusal.Bound.above("time", land, 0, "s");
@@ -44,13 +46,24 @@ export function prepareStepCross<Instant extends string>(
   const support: IAutoMovieMotionHumanFoot.IPlacement = context.entry.feet[front];
   const stepping: IAutoMovieMotionHumanFoot.IPlacement = context.entry.feet[side];
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const frame: IAutoMovieMotionHumanFrame = { origin: entry.root, yaw: entry.yaw };
-  const local: ReturnType<typeof prepareHumanFrameLocal> = prepareHumanFrameLocal(frame);
-  const world: ReturnType<typeof prepareHumanFramePoint> = prepareHumanFramePoint(frame);
+  const frame: IAutoMovieMotionHumanFrame = {
+    origin: entry.root,
+    yaw: entry.yaw,
+  };
+  const local: ReturnType<typeof prepareHumanFrameLocal> = prepareHumanFrameLocal(
+    frame,
+  );
+  const world: ReturnType<typeof prepareHumanFramePoint> = prepareHumanFramePoint(
+    frame,
+  );
   const frontAnkle: IAutoMovieVector3 = local(support.ankle);
   const rearAnkle: IAutoMovieVector3 = local(stepping.ankle);
-  const frontSole: IAutoMovieVector3[] = prepareHumanFootSole(context.body, front)(support);
-  const rearSole: IAutoMovieVector3[] = prepareHumanFootSole(context.body, side)(stepping);
+  const frontSole: IAutoMovieVector3[] = prepareHumanFootSole(context.body, front)(
+    support,
+  );
+  const rearSole: IAutoMovieVector3[] = prepareHumanFootSole(context.body, side)(
+    stepping,
+  );
   const entered: IAutoMovieResolvedBones =
     context.body.poseResolution.resolveMap(context.entry.pose);
   const heights: number[] = [
@@ -84,21 +97,40 @@ export function prepareStepCross<Instant extends string>(
     ankle: world({ ...local(crossed.ankle), x: frontAnkle.x + sign * by }),
     rotation: crossed.rotation,
   };
-  const swing: ReturnType<typeof prepareHumanLegArc> = prepareHumanLegArc(stepping, target, 0.2 * length);
+  const swing: ReturnType<typeof prepareHumanLegArc> = prepareHumanLegArc(
+    stepping,
+    target,
+    0.2 * length,
+  );
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const weighting: (t: number) => number = prepareMotionIntervalLinear(0, leave);
-  const crossing: (t: number) => number = prepareMotionIntervalLinear(leave, land);
+  const weighting: (t: number) => number = prepareMotionIntervalLinear(
+    0,
+    leave,
+  );
+  const crossing: (t: number) => number = prepareMotionIntervalLinear(
+    leave,
+    land,
+  );
   const lower: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
     prepareLowerHumanPosture(context.body)();
-  const frontGoal: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(context.body, front);
-  const rearGoal: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(context.body, side);
+  const frontGoal: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(
+    context.body,
+    front,
+  );
+  const rearGoal: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(
+    context.body,
+    side,
+  );
   function posture(
     root: IAutoMovieVector3,
     rear: IAutoMovieMotionHumanFoot.IPlacement,
     planted: boolean,
   ): IAutoMovieMotionHumanPosture {
-    const carried: IAutoMovieMotionHumanPosture = { ...entry, root: world(root) };
+    const carried: IAutoMovieMotionHumanPosture = {
+      ...entry,
+      root: world(root),
+    };
     return {
       ...carried,
       limbs: {
@@ -110,7 +142,7 @@ export function prepareStepCross<Instant extends string>(
   }
   const transferDrop: number = lower(posture(transfer, stepping, true)).root.y - entry.root.y;
   const landingDrop: number = lower(posture(approach, target, true)).root.y - entry.root.y;
-  return prepareStepFootwork(context, {
+  return prepareStepFootwork.prepare(context, {
     end: phases.end,
     required: [0, leave, land, phases.end],
     side,

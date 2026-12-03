@@ -14,9 +14,6 @@ import { TestValidator } from "@nestia/e2e";
 import { PhysicalFixtures } from "../../internal/PhysicalFixtures";
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 
-/** How far an authority time may stand off the native tick grid, ticks. */
-const GRID: number = 1e-10;
-
 /**
  * The playback's segment ownership (`IAutoMoviePhysicsCache.ownership`, read by
  * `ownershipAt`): who drives each segment at a second, the authored pose, the
@@ -175,6 +172,9 @@ export async function test_engine_physics_physical_playback_ownership(): Promise
     "authored",
   );
 }
+
+/** How far an authority time may stand off the native tick grid, ticks. */
+const GRID: number = 1e-10;
 
 /** Equal-mass bodies have a 0.3 m horizontal separation and one limited hinge. */
 function pair(duration: number): IAutoMoviePhysicalSimulationInput.IBody {

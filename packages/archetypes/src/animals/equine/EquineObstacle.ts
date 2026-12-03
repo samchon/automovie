@@ -11,10 +11,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
-import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
-import { prepareQuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
+import { QuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
 
 /*
  * The obstacles an authored footing places across one straight trajectory leg: its
@@ -169,7 +169,7 @@ export namespace EquineObstacle {
         )
           continue;
         const floor: (transform: IAutoMovieTransform | null) => number =
-          prepareQuadrupedRestFloor(part, current.cells);
+          QuadrupedRestFloor.prepare(part, current.cells);
         const [low, rear, front]: readonly number[] = [
           AutoMovieEngineQuaternion.identity(),
           AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),

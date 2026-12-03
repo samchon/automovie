@@ -1,9 +1,9 @@
 import {
+  AutoMovieArchetypeFrame,
+  AutoMovieArchetypeQuadrupedBody as Body,
   type AutoMovieArchetype,
   type AutoMovieArchetypeConvexCell,
-  AutoMovieArchetypeFrame,
   type AutoMovieArchetypeQuadruped,
-  AutoMovieArchetypeQuadrupedBody as Body,
 } from "@automovie/archetypes";
 import {
   AutoMovieEngineQuaternion,
@@ -19,9 +19,6 @@ import { QuadrupedJoints } from "../../../../../packages/archetypes/src/animals/
 import { QuadrupedRidePose as Pose } from "../../../../../packages/archetypes/src/animals/quadruped/QuadrupedRidePose";
 import { animalAttachmentObserver as observe } from "../../internal/animalAttachmentObserver";
 import { nclose } from "../../internal/nclose";
-
-/** The attachment observer uses a 1 nm budget for chained rigid arithmetic. */
-const GEOMETRY_ROUNDOFF: number = 1e-9;
 
 /**
  * Compare real posed parts against the given floor and independent rigid
@@ -199,3 +196,6 @@ export function observeQuadrupedAttachment<
       JSON.stringify(prepared.sample(grounded, 0, 0)) === snapshot,
   );
 }
+
+/** The attachment observer uses a 1 nm budget for chained rigid arithmetic. */
+const GEOMETRY_ROUNDOFF: number = 1e-9;

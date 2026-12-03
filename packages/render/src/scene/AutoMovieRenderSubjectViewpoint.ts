@@ -286,8 +286,14 @@ export namespace AutoMovieRenderSubjectViewpoint {
   export function captureAutoMovieViewerSubjectView(
     request: IAutoMovieRenderViewerSubjectViewRequest,
   ): IAutoMovieRenderViewerSubjectView {
-    AutoMovieRenderSubjectViewpoint.applyAutoMovieViewerSubjectPose(request.camera, request.pose);
-    request.resolveForCamera(request.camera, request.renderer.domElement.height);
+    AutoMovieRenderSubjectViewpoint.applyAutoMovieViewerSubjectPose(
+      request.camera,
+      request.pose,
+    );
+    request.resolveForCamera(
+      request.camera,
+      request.renderer.domElement.height,
+    );
     return {
       subject: request.subject,
       viewpoint: request.viewpoint ?? null,

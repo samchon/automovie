@@ -10,9 +10,6 @@ import { AutoMovieMotionHumanAuditBalance } from "../../../../../packages/motion
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
-/** How far the body above the feet is carried forward, metres. */
-const LEAN: number = 0.5;
-
 /**
  * `AutoMovieMotionHumanAuditBalance.measure` reads how far the extrapolated
  * centre of mass (Hof, Gazendam and Sinke 2005) leaves the hull of both feet
@@ -74,3 +71,6 @@ export async function test_motions_audit_auto_movie_motion_human_audit_balance_m
   );
   TestValidator.equals("not judged", read(false, true).value, 0);
 }
+
+/** How far the body above the feet is carried forward, metres. */
+const LEAN: number = 0.5;

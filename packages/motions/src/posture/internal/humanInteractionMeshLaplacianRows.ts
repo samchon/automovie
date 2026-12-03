@@ -1,5 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanInteractionMesh, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanInteractionMesh,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { HumanInteractionMeshLaplacianRow } from "./HumanInteractionMeshLaplacianRow";
 
 /*

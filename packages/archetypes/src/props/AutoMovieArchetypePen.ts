@@ -1,7 +1,8 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { StationeryDraw } from "./internal/StationeryDraw";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { StationeryDraw } from "./internal/StationeryDraw";
 
 /** Constructs a pen with a precision grasp and an axial tip. */
 export namespace AutoMovieArchetypePen {

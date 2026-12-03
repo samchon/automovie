@@ -1,9 +1,6 @@
 import { AutoMovieRenderSubjectViewpoint } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-/** Tolerance of the unit look direction. */
-const DIRECTION_TOLERANCE: number = 1e-12;
-
 /**
  * `AutoMovieRenderSubjectViewpoint.poseFromHeading` poses a camera at a point
  * looking along a yaw and pitch, with yaw 0 looking along -Z.
@@ -66,3 +63,6 @@ export function test_render_scene_viewer_pose_from_heading(): void {
       );
     });
 }
+
+/** Tolerance of the unit look direction. */
+const DIRECTION_TOLERANCE: number = 1e-12;

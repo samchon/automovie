@@ -1,8 +1,8 @@
 import { AutoMovieEngineProp, AutoMovieEngineResolve } from "@automovie/engine";
 import {
   IAutoMovieClip,
-  type IAutoMovieForgedProp,
   IAutoMoviePropArticulation,
+  type IAutoMovieForgedProp,
   type IAutoMovieResolveOutput,
   type IAutoMovieResolveViolation,
 } from "@automovie/interface";
@@ -10,50 +10,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { createDoorPropSpec } from "../../internal/createDoorPropSpec";
 import { namedFacts, nclose } from "../../internal/predicates";
-
-/**
- * Quaternion components for a declared degree turn about +Y.
- *
- * The standard half-angle sine/cosine formula constructs authored clip input
- * independently of resolveFrame; the owning test derives expected world bases.
- */
-function yQuat(deg: number): number[] {
-  const half: number = (deg * Math.PI) / 360;
-  return [0, Math.sin(half), 0, Math.cos(half)];
-}
-
-/**
- * Build the original one-key hinge rotation clip without sampling it.
- *
- * The owner contrasts 90-degree and 150-degree authored turns. Interpolation
- * between keys and looping are outside this one-key fixture.
- */
-function swing(deg: number): IAutoMovieClip {
-  return {
-    id: "swing",
-    name: null,
-    duration: 1,
-    loop: "none",
-    tracks: [
-      {
-        channel: { kind: "node", node: "hinge", path: "rotation" },
-        times: [0],
-        values: yQuat(deg),
-        interpolation: "linear",
-      },
-    ],
-  };
-}
-
-/**
- * Read the column-major world matrix's local X basis.
- *
- * Indexes zero through two are observed output; the owning test derives the
- * expected components separately from Y-axis rotation trigonometry.
- */
-function basisX(m: number[]): [number, number, number] {
-  return [m[0]!, m[1]!, m[2]!];
-}
 
 /**
  * The authored-data-to-executable-constraint round trip: a door forged by
@@ -76,7 +32,9 @@ function basisX(m: number[]): [number, number, number] {
  * @evidence contracts/development/testing.md#independent-expectations The declared upper bound is 110 degrees. Its world X basis components are cos(110 degrees), zero and negative sin(110 degrees). The 90-degree input stays within range and the 150-degree input must resolve to the declared endpoint.
  */
 export function test_engine_film_forge_prop_door(): void {
-  const forged: IAutoMovieForgedProp = AutoMovieEngineProp.forgeProp(createDoorPropSpec());
+  const forged: IAutoMovieForgedProp = AutoMovieEngineProp.forgeProp(
+    createDoorPropSpec(),
+  );
   TestValidator.equals("the door forges", forged.success, true);
   if (forged.success !== true) return;
 
@@ -135,4 +93,48 @@ export function test_engine_film_forge_prop_door(): void {
       nclose(slammedX[1], 0) &&
       nclose(slammedX[2], -sin110),
   );
+}
+
+/**
+ * Quaternion components for a declared degree turn about +Y.
+ *
+ * The standard half-angle sine/cosine formula constructs authored clip input
+ * independently of resolveFrame; the owning test derives expected world bases.
+ */
+function yQuat(deg: number): number[] {
+  const half: number = (deg * Math.PI) / 360;
+  return [0, Math.sin(half), 0, Math.cos(half)];
+}
+
+/**
+ * Build the original one-key hinge rotation clip without sampling it.
+ *
+ * The owner contrasts 90-degree and 150-degree authored turns. Interpolation
+ * between keys and looping are outside this one-key fixture.
+ */
+function swing(deg: number): IAutoMovieClip {
+  return {
+    id: "swing",
+    name: null,
+    duration: 1,
+    loop: "none",
+    tracks: [
+      {
+        channel: { kind: "node", node: "hinge", path: "rotation" },
+        times: [0],
+        values: yQuat(deg),
+        interpolation: "linear",
+      },
+    ],
+  };
+}
+
+/**
+ * Read the column-major world matrix's local X basis.
+ *
+ * Indexes zero through two are observed output; the owning test derives the
+ * expected components separately from Y-axis rotation trigonometry.
+ */
+function basisX(m: number[]): [number, number, number] {
+  return [m[0]!, m[1]!, m[2]!];
 }

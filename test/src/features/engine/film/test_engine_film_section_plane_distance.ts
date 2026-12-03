@@ -22,9 +22,21 @@ export function test_engine_film_section_plane_distance(): void {
   TestValidator.equals(
     "signed distances along the normal",
     [
-      AutoMovieEngineCameraClearance.autoMovieSectionPlaneDistance(plane, { x: 3, y: 4, z: 5 }),
-      AutoMovieEngineCameraClearance.autoMovieSectionPlaneDistance(plane, { x: 0, y: -1, z: 7 }),
-      AutoMovieEngineCameraClearance.autoMovieSectionPlaneDistance(plane, { x: 9, y: 1, z: 9 }),
+      AutoMovieEngineCameraClearance.autoMovieSectionPlaneDistance(plane, {
+        x: 3,
+        y: 4,
+        z: 5,
+      }),
+      AutoMovieEngineCameraClearance.autoMovieSectionPlaneDistance(plane, {
+        x: 0,
+        y: -1,
+        z: 7,
+      }),
+      AutoMovieEngineCameraClearance.autoMovieSectionPlaneDistance(plane, {
+        x: 9,
+        y: 1,
+        z: 9,
+      }),
     ],
     [3, -2, 0],
   );

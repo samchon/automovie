@@ -5,8 +5,10 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
@@ -31,20 +33,21 @@ import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
 import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareLayPreparedLimb } from "../../perform/internal/layPreparedLimb";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanHand } from "../AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanVariation } from "../AutoMovieMotionHumanVariation";
 import { humanFrameScope } from "./humanFrameScope";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
-import { prepareStepFollowWindow } from "./prepareStepFollow";
-
-const COMMAND: string = "AutoMovieMotionHumanMeeting.link";
+import { prepareHumanMeetingBearing } from "./prepareHumanMeetingBearing";
+import { prepareStepFollowWindow } from "./prepareStepFollowWindow";
 
 /**
- * Prepare one-way hand constraints on a partner's displayed region frames.
+ * Prepare one-way hand constraints or a staged segment bearing contact.
  *
  * Store each wrist relative to its site. Use the standard two-bone track to
  * carry that constant offset and read the current site at each sample.
@@ -52,12 +55,15 @@ const COMMAND: string = "AutoMovieMotionHumanMeeting.link";
 export function prepareHumanMeetingLink<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanMeeting.ILink<Instant>,
+  partnerEvents: readonly IAutoMovieMotionEvent[] = [],
 ): IAutoMovieMotionHumanPreparedPart {
   const { body, subject }: IAutoMovieMotionHumanActionContext = context;
   const { phases, partner, holds }: IAutoMovieMotionHumanMeeting.ILink<Instant> =
     props;
   const start: number = phases.time(props.start);
-  const end: number = props.end === undefined ? phases.end : phases.time(props.end);
+  const end: number = props.end === undefined
+    ? phases.end
+    : phases.time(props.end);
   if (start < 0 || end <= start || end > phases.end)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -83,7 +89,24 @@ export function prepareHumanMeetingLink<Instant extends string>(
       reason: "a link needs another performer",
       fix: "name a different performer as the partner",
     });
-  const other: IAutoMovieMotionHumanPerformerReader = readPartner(context, partner);
+  if (props.compliance !== undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "compliance",
+      value: props.compliance,
+      reason: "spring compliance needs a base that can replan both performers' foot plants",
+      fix: "prepare both roles with AutoMovieMotionHumanMeeting.prepareLinkPair",
+    });
+  const other: IAutoMovieMotionHumanPerformerReader = readPartner(
+    context,
+    partner,
+  );
+  const first: IAutoMovieMotionHumanMeeting.ILinkHold = holds[0]!;
+  if (
+    (first.effector.type === "elbow" || first.effector.type === "forearm" || first.effector.type === "chest") &&
+    partnerEvents.length === 0
+  )
+    return prepareHumanMeetingBearing(context, props, first, first.effector, other, start, end);
   const follow: ILinkedFollow | undefined = props.role === "follow"
     ? prepareLinkedFollow(context, props, start, end)
     : undefined;
@@ -115,40 +138,64 @@ export function prepareHumanMeetingLink<Instant extends string>(
   );
   const beneath: (t: number) => IAutoMovieMotionHumanPosture =
     prepareHumanBeneath(
-      follow === undefined ? context : {
-        ...context,
-        beneath: [...(context.beneath ?? []), follow.part],
-      },
+      follow === undefined
+        ? context
+        : {
+            ...context,
+            beneath: [...(context.beneath ?? []), follow.part],
+          },
       phases.end,
     );
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
     prepareAssembleHumanPosture(body);
-  const footfalls: readonly number[] = follow === undefined
-    ? []
-    : follow.part.events.flatMap(({ time }): number[] => [time - follow.delay, time]);
-  const times: readonly number[] = [
-    ...new Set([
-      start,
-      ...[
-        ...phases.events().map(({ time }): number => time),
-        ...footfalls,
-      ].filter((time: number): boolean => time > start && time < end),
-      end,
-    ]),
-  ].sort((a: number, b: number): number => a - b);
+  const times: readonly number[] = linkTimes(
+    [...phases.events(), ...partnerEvents],
+    context.beneath ?? [],
+    follow,
+    start,
+    end,
+  );
+  const resolve: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    admitted.flatMap(
+      ({ effector: { side }, bone }): AutoMovieHumanoidBone[] => [
+        `${side}UpperArm`,
+        `${side}LowerArm`,
+        bone,
+      ],
+    ),
+  );
+  const receiving: (film: number) => IAutoMovieResolvedBones = other.prepareBones(
+    [...new Set(admitted.map(({ surface }) => surface.bone))],
+  );
+  const sites: readonly ILinkSite[] = admitted.map(
+    ({ surface }): ILinkSite => ({
+      bone: AutoMovieEngineBoneIndex[surface.bone],
+      place: humanFrameScope.prepareSurfaced(surface),
+    }),
+  );
   const keys: readonly ILinkKey[] = times.map((time: number): ILinkKey => {
     const posture: IAutoMovieMotionHumanPosture = beneath(time);
-    return { time, posture, pose: assemble(posture).pose };
+    const { pose }: ReturnType<typeof assemble> = assemble(posture);
+    const partnerBones: IAutoMovieResolvedBones = receiving(
+      context.offset + time,
+    );
+    return {
+      time,
+      posture,
+      pose,
+      bones: resolve(pose),
+      frames: sites.map(({ bone, place }): IAutoMovieRigidTransform =>
+        place(partnerBones[bone]!),
+      ),
+    };
   });
-  const reader: ReturnType<typeof humanFrameScope.performer> =
-    humanFrameScope.performer(partner, other);
   return joinHumanParts([
     ...(follow === undefined ? [] : [follow.part]),
     prepareHumanPart({ defaults: [margin.use, touch.use] }),
-    ...admitted.map((hand: ILinkHand): IAutoMovieMotionHumanPreparedPart => {
-      const at: (film: number) => IAutoMovieRigidTransform = reader.site(hand.target.site);
+    ...admitted.map((hand: ILinkHand, index: number): IAutoMovieMotionHumanPreparedPart => {
       const track: IAutoMovieMotionHumanPreparedLimb = fitHand(
-        context, hand, keys, at, assemble, reach, touch.value,
+        context, hand, keys, index, assemble, reach, touch.value,
         props.end === undefined ? Infinity : end,
       );
       const digits: readonly IAutoMovieMotionHumanPreparedTrack[] =
@@ -182,6 +229,32 @@ export function prepareHumanMeetingLink<Instant extends string>(
   ]);
 }
 
+const COMMAND: string = "AutoMovieMotionHumanMeeting.link";
+
+/** Collect the hold boundaries and the phase and gait keys inside them. */
+function linkTimes(
+  phases: readonly IAutoMovieMotionEvent[],
+  beneath: readonly IAutoMovieMotionHumanPreparedPart[],
+  follow: ILinkedFollow | undefined,
+  start: number,
+  end: number,
+): readonly number[] {
+  const times: Set<number> = new Set([start, end]);
+  function add(time: number): void {
+    if (time > start && time < end) times.add(time);
+  }
+  for (const { time } of phases) add(time);
+  for (const { events } of beneath)
+    for (const { name, time } of events)
+      if (/^(left|right)(ToeOff|HeelStrike)\d+$/.test(name)) add(time);
+  if (follow !== undefined)
+    for (const { time } of follow.part.events) {
+      add(time - follow.delay);
+      add(time);
+    }
+  return [...times].sort((a: number, b: number): number => a - b);
+}
+
 /** The lagged base and the offset between its events and the leader's. */
 interface ILinkedFollow {
   part: IAutoMovieMotionHumanPreparedPart;
@@ -204,14 +277,6 @@ function prepareLinkedFollow<Instant extends string>(
       reason: "linked following needs an anchor with the leader's timed footfalls",
       fix: "supply the leader's placed walk or use lead for an independent travel base",
     });
-  if (props.compliance !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "compliance",
-      value: props.compliance,
-      reason: "spring compliance needs a base that can replan both performers' foot plants",
-      fix: "give a footfall delay with the straight-walk follower",
-    });
   const response: IAutoMovieMotionHumanVariation.IReacted | undefined = props.delay === undefined
     ? AutoMovieMotionHumanVariation.reaction(context, {
         sense: "touch",
@@ -219,16 +284,23 @@ function prepareLinkedFollow<Instant extends string>(
       })
     : undefined;
   const delay: number = AutoMovieMotionHumanRefusal.Bound.within(
-    "delay", props.delay ?? response!.delay, 0, Infinity, "s",
+    "delay",
+    props.delay ?? response!.delay,
+    0,
+    Infinity,
+    "s",
   );
-  const part: IAutoMovieMotionHumanPreparedPart = prepareStepFollowWindow(context, {
-    partner: props.partner,
-    anchor: props.anchor,
-    start,
-    delay,
-    holdEnd: end,
-    actionEnd: props.phases.end,
-  });
+  const part: IAutoMovieMotionHumanPreparedPart = prepareStepFollowWindow(
+    context,
+    {
+      partner: props.partner,
+      anchor: props.anchor,
+      start,
+      delay,
+      holdEnd: end,
+      actionEnd: props.phases.end,
+    },
+  );
   return {
     part: {
       ...part,
@@ -250,16 +322,25 @@ interface ILinkHand {
   local: IAutoMovieVector3;
   region: AutoMovieHumanoidRegion | undefined;
   site: AutoMovieHumanoidRegion;
+  surface: IAutoMovieHumanoidSurfaces.IFrame;
   target: IAutoMovieMotionFrameTargetSite;
   input: string;
   axis: string;
 }
 
-/** The underlying pose at a window boundary. */
+/** The actor's underlying pose and all receiving frames at one hold key. */
 interface ILinkKey {
   time: number;
   posture: IAutoMovieMotionHumanPosture;
   pose: IAutoMoviePose;
+  bones: IAutoMovieResolvedBones;
+  frames: readonly IAutoMovieRigidTransform[];
+}
+
+/** The partner bone and fixed local frame of a receiving site. */
+interface ILinkSite {
+  bone: number;
+  place: ReturnType<typeof humanFrameScope.prepareSurfaced>;
 }
 
 /** Resolve a named partner before planning the holds. */
@@ -298,8 +379,8 @@ function admitHand(
       kind: "parameter",
       axis: `${axis}.effector`,
       value: effector,
-      reason: "linked holds currently constrain hand surfaces",
-      fix: "choose a hand effector",
+      reason: "this link needs hand surfaces or one supported segment bearing hold",
+      fix: "choose a hand or stage an elbow, forearm or sternum bearing hold",
     });
   const { side, surface = "palm" }: typeof effector = effector;
   const suffix: "Left" | "Right" = side === "left" ? "Left" : "Right";
@@ -369,6 +450,7 @@ function admitHand(
     local: local.point,
     region,
     site,
+    surface: regions[site],
     target: { ...on, entity: partner },
     input: `meeting.link.${side}.${partner}.${site}`,
     axis,
@@ -380,7 +462,7 @@ function fitHand(
   context: IAutoMovieMotionHumanActionContext,
   hand: ILinkHand,
   keys: readonly ILinkKey[],
-  at: (film: number) => IAutoMovieRigidTransform,
+  site: number,
   assemble: ReturnType<typeof prepareAssembleHumanPosture>,
   reach: number,
   touch: number,
@@ -390,25 +472,18 @@ function fitHand(
   const upper: number = AutoMovieEngineBoneIndex[`${side}UpperArm`];
   const lower: number = AutoMovieEngineBoneIndex[`${side}LowerArm`];
   const wrist: number = AutoMovieEngineBoneIndex[hand.bone];
-  const resolve: ReturnType<typeof preparePoseBones> = preparePoseBones(
-    context.body, [`${side}UpperArm`, `${side}LowerArm`, hand.bone],
-  );
-  const bounds: ILinkBoundary[] = keys.map((key: ILinkKey): ILinkBoundary => ({
-    ...key,
-    frame: at(context.offset + key.time),
-    bones: resolve(key.pose),
-  }));
-  const first: ILinkBoundary = bounds[0]!;
+  const first: ILinkKey = keys[0]!;
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.inverse(first.frame.rotation),
+    AutoMovieEngineQuaternion.inverse(first.frames[site]!.rotation),
     first.bones[wrist]!.worldRotation,
   );
   const point: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     AutoMovieEngineQuaternion.rotateVector(rotation, hand.local),
     -1,
   );
-  const fitted: IHumanLimbKey[] = bounds.map(
-    ({ time, pose, frame, bones }: ILinkBoundary, index: number): IHumanLimbKey => {
+  const fitted: IHumanLimbKey[] = keys.map(
+    ({ time, pose, frames, bones }: ILinkKey, index: number): IHumanLimbKey => {
+      const frame: IAutoMovieRigidTransform = frames[site]!;
       const place: (point: IAutoMovieVector3) => IAutoMovieVector3 =
         AutoMovieEngineRigidTransform.preparePoint(frame);
       const distance: number = AutoMovieEngineVector3.distance(
@@ -425,7 +500,7 @@ function fitHand(
           fix: "bring the partner's region nearer the holding arm",
         });
       return {
-        type: index === 0 || index === bounds.length - 1 ? "stop" : "pass",
+        type: index === 0 || index === keys.length - 1 ? "stop" : "pass",
         time,
         pose,
         frame,
@@ -469,7 +544,8 @@ function fitHand(
   const readHand: ReturnType<typeof preparePoseBones> =
     preparePoseBones(context.body, [hand.bone]);
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  for (const { time, frame, posture } of bounds) {
+  for (const { time, frames, posture } of keys) {
+    const frame: IAutoMovieRigidTransform = frames[site]!;
     const input: IAutoMovieMotionFrameSample = {
       transform: frame,
       velocity: zero,
@@ -493,10 +569,4 @@ function fitHand(
       });
   }
   return track;
-}
-
-/** The boundary poses and the site's live frame at those seconds. */
-interface ILinkBoundary extends ILinkKey {
-  frame: IAutoMovieRigidTransform;
-  bones: IAutoMovieResolvedBones;
 }

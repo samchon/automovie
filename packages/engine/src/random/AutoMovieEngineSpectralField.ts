@@ -1,13 +1,13 @@
 import type {
-  IAutoMovieVector3,
-  IAutoMovieRandom,
   IAutoMovieQuaternion,
+  IAutoMovieRandom,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineRandom } from "./AutoMovieEngineRandom";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { gaussLegendre8 } from "../geometry/internal/gaussLegendre8";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEngineRandom } from "./AutoMovieEngineRandom";
 
 /**
  * A field of travelling sine waves drawn from a spectrum, the synthesis behind

@@ -1,8 +1,8 @@
 import {
   AutoMovieEngineKinematicsJointRotation,
-  type AutoMovieEngineKinematicsTypes,
   AutoMovieEngineMath,
   AutoMovieEngineSwivelJointReadings,
+  type AutoMovieEngineKinematicsTypes,
 } from "@automovie/engine";
 import type {
   IAutoMovieAxisFrame,
@@ -13,17 +13,17 @@ import type {
 
 import { HUMAN_BEND_ENCLOSURE_FLOOR } from "./HUMAN_BEND_ENCLOSURE_FLOOR";
 import { HUMAN_BEND_ENCLOSURE_SLACK } from "./HUMAN_BEND_ENCLOSURE_SLACK";
-import { prepareHumanBendEnclosureAt } from "./humanBendEnclosureAt";
-import { prepareHumanBendEnclosureCircular } from "./humanBendEnclosureCircular";
-import { prepareHumanBendEnclosureMiddle } from "./humanBendEnclosureMiddle";
-import { prepareHumanBendEnclosureOuter } from "./humanBendEnclosureOuter";
-import type { IHumanBendEnclosureInterval } from "./IHumanBendEnclosureInterval";
-import { prepareHumanBendUnmadeBound } from "./prepareHumanBendUnmadeBound";
-import type { IHumanBendStrainHalves } from "./IHumanBendStrainHalves";
 import { HUMAN_BEND_STRAIN_UNMADE } from "./HUMAN_BEND_STRAIN_UNMADE";
+import type { IHumanBendBoundProps } from "./IHumanBendBoundProps";
+import type { IHumanBendEnclosureInterval } from "./IHumanBendEnclosureInterval";
+import type { IHumanBendStrainHalves } from "./IHumanBendStrainHalves";
 import { humanBendStrainHalvesOf } from "./humanBendStrainHalvesOf";
 import { humanBendStrainShare } from "./humanBendStrainShare";
-import type { IHumanBendBoundProps } from "./IHumanBendBoundProps";
+import { prepareHumanBendEnclosureAt } from "./prepareHumanBendEnclosureAt";
+import { prepareHumanBendEnclosureCircular } from "./prepareHumanBendEnclosureCircular";
+import { prepareHumanBendEnclosureMiddle } from "./prepareHumanBendEnclosureMiddle";
+import { prepareHumanBendEnclosureOuter } from "./prepareHumanBendEnclosureOuter";
+import { prepareHumanBendUnmadeBound } from "./prepareHumanBendUnmadeBound";
 
 /*
  * Prepare the bound of one sweep's joint and strain.
@@ -227,9 +227,7 @@ function prepareLifted(frame: IAutoMovieAxisFrame | undefined): ILifted {
  */
 function preparePremised(basis: IAutoMovieJointAxes): IPremised {
   const decompose: (q: IAutoMovieQuaternion) => IAutoMovieResolvedJointAngles =
-    AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
-      basis,
-    );
+    AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(basis);
   return (
     upper: (swivel: number) => IAutoMovieQuaternion,
     readings: IReadings,

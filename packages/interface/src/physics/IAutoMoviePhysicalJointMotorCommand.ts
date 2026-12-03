@@ -48,15 +48,25 @@ export namespace IAutoMoviePhysicalJointMotorCommand {
    * because the native SDK exposes no solved motor impulse.
    */
   export interface IInput {
-    /** Joint whose declared axes, gains and caps are commanded. */ joint: IAutoMoviePhysicalJoint;
-    /** Current child-relative joint rotation. */ current: IAutoMovieQuaternion;
-    /** Target child-relative joint rotation. */ target: IAutoMovieQuaternion;
-    /** Current relative angular velocity in the joint frame, rad/s. */ velocity: IAutoMovieVector3;
-    /** Target relative angular velocity in the joint frame, rad/s. */ targetVelocity: IAutoMovieVector3;
-    /** Tracking fraction in [0, 1]. */ strength: number;
-    /** Optional joint-frame torque feed-forward, N m, scaled by strength. */ feedForward?: IAutoMovieVector3;
-    /** Native substep, seconds; positive. */ timestep: number;
-    /** Fraction of the declared stiffness kept, in [0, 1]; a stance chain driven by its allocated wrench keeps only a small posture bias. Absent keeps all of it. */ stiffnessScale?: number;
-    /** Fraction of the declared active damping kept, in (0, 1]; a held stance ankle keeps a minimal share so its explicit hold torque is not dragged by the shank. Absent keeps all of it. */ dampingScale?: number;
+    /** Joint whose declared axes, gains and caps are commanded. */
+    joint: IAutoMoviePhysicalJoint;
+    /** Current child-relative joint rotation. */
+    current: IAutoMovieQuaternion;
+    /** Target child-relative joint rotation. */
+    target: IAutoMovieQuaternion;
+    /** Current relative angular velocity in the joint frame, rad/s. */
+    velocity: IAutoMovieVector3;
+    /** Target relative angular velocity in the joint frame, rad/s. */
+    targetVelocity: IAutoMovieVector3;
+    /** Tracking fraction in [0, 1]. */
+    strength: number;
+    /** Optional joint-frame torque feed-forward, N m, scaled by strength. */
+    feedForward?: IAutoMovieVector3;
+    /** Native substep, seconds; positive. */
+    timestep: number;
+    /** Fraction of the declared stiffness kept, in [0, 1]; a stance chain driven by its allocated wrench keeps only a small posture bias. Absent keeps all of it. */
+    stiffnessScale?: number;
+    /** Fraction of the declared active damping kept, in (0, 1]; a held stance ankle keeps a minimal share so its explicit hold torque is not dragged by the shank. Absent keeps all of it. */
+    dampingScale?: number;
   }
 }

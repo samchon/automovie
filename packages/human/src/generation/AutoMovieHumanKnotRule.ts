@@ -56,7 +56,10 @@ export namespace AutoMovieHumanKnotRule {
    */
   export function knots(input: IInput): IKnot[] {
     if (input.runs.length < 2 || input.runs.some((s: number, k: number): boolean => k > 0 && s <= input.runs[k - 1]!)) throw new Error("knot rule: the run ends must be at least two, increasing");
-    const [first, last]: [number, number] = [input.runs[0]!, input.runs.at(-1)!];
+    const [first, last]: [number, number] = [
+      input.runs[0]!,
+      input.runs.at(-1)!,
+    ];
     if (input.share <= 0 || input.step <= 0) throw new Error("knot rule: the share and the step must be positive");
     if (input.sites.some((s: number): boolean => s < first || s > last)) throw new Error("knot rule: a site lies outside the runs");
 
@@ -70,7 +73,10 @@ export namespace AutoMovieHumanKnotRule {
           const sign: number = previous > 0 ? 1 : -1;
           let [low, high]: [number, number] = [s - input.step, s + input.step];
           for (let k: number = 0; k < HALVINGS; ++k) {
-            const [a, b]: [number, number] = [low + (high - low) / 3, high - (high - low) / 3];
+            const [a, b]: [number, number] = [
+              low + (high - low) / 3,
+              high - (high - low) / 3,
+            ];
             if (sign * outline(a) < sign * outline(b)) low = a;
             else high = b;
           }

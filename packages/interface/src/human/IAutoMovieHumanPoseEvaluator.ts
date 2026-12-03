@@ -1,5 +1,5 @@
-import type { IAutoMovieHumanParameters } from "./IAutoMovieHumanParameters";
 import type { AutoMovieHumanPoseProjectionEvaluator } from "./AutoMovieHumanPoseProjectionEvaluator";
+import type { IAutoMovieHumanParameters } from "./IAutoMovieHumanParameters";
 import type { IAutoMovieHumanSkeleton } from "./IAutoMovieHumanSkeleton";
 
 /**

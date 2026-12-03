@@ -9,16 +9,18 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanArmFrame } from "../../../../../packages/motions/src/posture/internal/HumanArmFrame";
 import { HUMAN_ARM_DIMENSIONS } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_DIMENSIONS";
 import { HUMAN_ARM_SURFACE_PROBE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_SURFACE_PROBE";
-import { prepareDecodeHumanArm } from "../../../../../packages/motions/src/posture/internal/decodeHumanArm";
-import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
-import { prepareHumanArmSetup } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSetup";
 import { HumanArmShapes } from "../../../../../packages/motions/src/posture/internal/HumanArmShapes";
-import { prepareHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
 import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPairs";
+import { prepareDecodeHumanArm } from "../../../../../packages/motions/src/posture/internal/prepareDecodeHumanArm";
+import { prepareHumanArmFrame } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmFrame";
+import { prepareHumanArmSetup } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSetup";
+import {
+  prepareHumanArmTrajectoryContext,
+} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";
+import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/preparePlaceHumanArm";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";

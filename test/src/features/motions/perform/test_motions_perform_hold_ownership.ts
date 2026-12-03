@@ -1,9 +1,9 @@
 import type {
+  IAutoMovieMotionHumanBallPlay,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanBallPlay,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,

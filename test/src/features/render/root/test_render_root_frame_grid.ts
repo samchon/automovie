@@ -20,12 +20,18 @@ import { TestValidator } from "@nestia/e2e";
 export function test_render_root_frame_grid(): void {
   TestValidator.equals(
     "last frames",
-    [AutoMovieRenderFrameGrid.last(2, 24), AutoMovieRenderFrameGrid.last(0.1, 24)],
+    [
+      AutoMovieRenderFrameGrid.last(2, 24),
+      AutoMovieRenderFrameGrid.last(0.1, 24),
+    ],
     [48, 3],
   );
   TestValidator.equals(
     "frame times",
-    [AutoMovieRenderFrameGrid.time(5, 0.1, 24), AutoMovieRenderFrameGrid.time(1, 0.1, 24)],
+    [
+      AutoMovieRenderFrameGrid.time(5, 0.1, 24),
+      AutoMovieRenderFrameGrid.time(1, 0.1, 24),
+    ],
     [0.1, 1 / 24],
   );
   TestValidator.equals(

@@ -21,34 +21,6 @@ const DEPTH: number[] = BED.map((bed: number): number =>
 );
 
 /**
- * Construct the original stepped pond, borrowing either the level depths or the
- * owning entry's one-cell disturbance without running the solver.
- */
-function restingPond(depth: number[] = DEPTH): IAutoMovieFluidDomain {
-  return fluidDomain({
-    id: "still-pond",
-    grid: {
-      columns: 4,
-      rows: 4,
-      cellX: 0.5,
-      cellZ: 0.5,
-      origin: { x: 0, y: 0, z: 0 },
-    },
-    solver: {
-      fixedStepDuration: 0.015625,
-      gravity: 8,
-      drag: 0,
-      dryDepth: 0,
-      referenceDepth: 0.5,
-      maxSteps: 5_000,
-    },
-    bed: BED,
-    depth,
-    solid: new Array<boolean>(16).fill(false),
-  });
-}
-
-/**
  * An indoor still pond over an uneven bed with a dry shore is a numerically
  * **exact** fixed point of the solver, and a pond one drop out of level is
  * not.
@@ -142,4 +114,32 @@ export function test_fluid_lake_at_rest(): void {
       (value: number): boolean => nclose(value, 0, 0) === false,
     ),
   );
+}
+
+/**
+ * Construct the original stepped pond, borrowing either the level depths or the
+ * owning entry's one-cell disturbance without running the solver.
+ */
+function restingPond(depth: number[] = DEPTH): IAutoMovieFluidDomain {
+  return fluidDomain({
+    id: "still-pond",
+    grid: {
+      columns: 4,
+      rows: 4,
+      cellX: 0.5,
+      cellZ: 0.5,
+      origin: { x: 0, y: 0, z: 0 },
+    },
+    solver: {
+      fixedStepDuration: 0.015625,
+      gravity: 8,
+      drag: 0,
+      dryDepth: 0,
+      referenceDepth: 0.5,
+      maxSteps: 5_000,
+    },
+    bed: BED,
+    depth,
+    solid: new Array<boolean>(16).fill(false),
+  });
 }

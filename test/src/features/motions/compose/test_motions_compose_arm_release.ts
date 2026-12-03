@@ -3,11 +3,13 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { prepareHumanArmChainContinued } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmChain";
-import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  prepareHumanArmChainContinued,
+} from "../../../../../packages/motions/src/compose/internal/prepareHumanArmChainContinued";
+import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
@@ -33,7 +35,9 @@ export async function test_motions_compose_arm_release(): Promise<void> {
     joints: { leftLowerArm: [80, 0, 0], leftIndexProximal: [10, 0, 0] },
     limbs: {},
   };
-  const placed = preparePoseBones(body, ["leftLowerArm", "leftHand"])(prepareResolveHumanPosture(body)(held).pose);
+  const placed = preparePoseBones(body, ["leftLowerArm", "leftHand"])(
+    prepareResolveHumanPosture(body)(held).pose,
+  );
   const active: IAutoMovieMotionHumanPosture = {
     ...held,
     limbs: {
@@ -56,7 +60,9 @@ export async function test_motions_compose_arm_release(): Promise<void> {
     prepareHumanArmChainContinued(
       body,
       release,
-      (t: number): IAutoMovieMotionHumanPosture => (t < release ? active : native),
+      (t: number): IAutoMovieMotionHumanPosture => (t < release
+        ? active
+        : native),
       ["left"],
       "angles",
     );

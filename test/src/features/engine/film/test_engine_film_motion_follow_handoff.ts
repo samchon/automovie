@@ -74,10 +74,12 @@ export function test_engine_film_motion_follow_handoff(): void {
       },
     }),
   );
-  const handoff: IAutoMovieCoupleObjects.IResult = AutoMovieEngineCoupling.coupleObjects({
-    ...base,
-    attachments: jobs,
-  });
+  const handoff: IAutoMovieCoupleObjects.IResult = AutoMovieEngineCoupling.coupleObjects(
+    {
+      ...base,
+      attachments: jobs,
+    },
+  );
   assert.deepEqual(handoff.violations, []);
   assert.deepEqual(
     handoff.clips.map((c: IAutoMovieClip): string => c.id),
@@ -134,10 +136,12 @@ export function test_engine_film_motion_follow_handoff(): void {
   const binding: IAutoMovieCoupleObjects.IProps["mounts"] = [
     { node: "marker", binding: { parent: "carrier", bone: "leftHand" } },
   ];
-  const mounted: IAutoMovieCoupleObjects.IResult = AutoMovieEngineCoupling.coupleObjects({
-    ...base,
-    mounts: binding,
-  });
+  const mounted: IAutoMovieCoupleObjects.IResult = AutoMovieEngineCoupling.coupleObjects(
+    {
+      ...base,
+      mounts: binding,
+    },
+  );
   const offsets: ReadonlyArray<[number, number]> = [
     [2, 0],
     [3, 0],

@@ -1,5 +1,9 @@
-import { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
-import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
+import {
+  IAutoMovieAffordance,
+  IAutoMovieVector3,
+  type IAutoMovieViolationAppendSink,
+} from "@automovie/interface";
+
 import { OUTLINE_TOLERANCE } from "./OUTLINE_TOLERANCE";
 import { segmentsMeet } from "./segmentsMeet";
 

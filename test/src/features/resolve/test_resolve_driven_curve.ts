@@ -11,57 +11,6 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../internal/nclose";
 import { throwsError } from "../internal/throwsError";
 
-function ptr(p: string): IAutoMovieChannel {
-  return {
-    kind: "pointer",
-    pointer: p,
-    valueType: "scalar",
-  };
-}
-
-function seed(
-  entries: [string, IAutoMovieChannel, number[]][],
-): Map<string, IAutoMovieSampledChannel> {
-  return new Map(
-    entries.map(
-      ([k, channel, value]: [string, IAutoMovieChannel, number[]]): [
-        string,
-        { channel: IAutoMovieChannel; value: number[] },
-      ] => [k, { channel, value }],
-    ),
-  );
-}
-
-function driven(over: Partial<IAutoMovieDrivenDriver>): IAutoMovieDrivenDriver {
-  return {
-    type: "driven",
-    output: ptr("/out"),
-    source: ptr("/in"),
-    inRange: { from: 50, to: 60 },
-    outRange: { from: 500, to: 600 },
-    clamp: true,
-    ...over,
-  };
-}
-
-function curve(over: Partial<IAutoMovieDrivenCurve> = {}): {
-  points: IAutoMovieDrivenCurvePoint[];
-} {
-  return {
-    points: [
-      { source: 0, output: 0 },
-      { source: 7, output: 10 },
-      { source: 10, output: 100 },
-    ],
-    ...over,
-  } satisfies IAutoMovieDrivenCurve;
-}
-
-/** Preserve scalar width while comparing its value numerically. */
-function scalarMatches(actual: number[], expected: number): boolean {
-  return actual.length === 1 && nclose(actual[0]!, expected, 0);
-}
-
 /**
  * A nonlinear driven curve uses named source/output points and its own
  * missing-source default; an empty or non-increasing point list rejects before
@@ -134,4 +83,55 @@ export function test_resolve_driven_curve(): void {
       ["driven driver curve.points", "strictly increasing", "0"],
     ),
   );
+}
+
+function ptr(p: string): IAutoMovieChannel {
+  return {
+    kind: "pointer",
+    pointer: p,
+    valueType: "scalar",
+  };
+}
+
+function seed(
+  entries: [string, IAutoMovieChannel, number[]][],
+): Map<string, IAutoMovieSampledChannel> {
+  return new Map(
+    entries.map(
+      ([k, channel, value]: [string, IAutoMovieChannel, number[]]): [
+        string,
+        { channel: IAutoMovieChannel; value: number[] },
+      ] => [k, { channel, value }],
+    ),
+  );
+}
+
+function driven(over: Partial<IAutoMovieDrivenDriver>): IAutoMovieDrivenDriver {
+  return {
+    type: "driven",
+    output: ptr("/out"),
+    source: ptr("/in"),
+    inRange: { from: 50, to: 60 },
+    outRange: { from: 500, to: 600 },
+    clamp: true,
+    ...over,
+  };
+}
+
+function curve(over: Partial<IAutoMovieDrivenCurve> = {}): {
+  points: IAutoMovieDrivenCurvePoint[];
+} {
+  return {
+    points: [
+      { source: 0, output: 0 },
+      { source: 7, output: 10 },
+      { source: 10, output: 100 },
+    ],
+    ...over,
+  } satisfies IAutoMovieDrivenCurve;
+}
+
+/** Preserve scalar width while comparing its value numerically. */
+function scalarMatches(actual: number[], expected: number): boolean {
+  return actual.length === 1 && nclose(actual[0]!, expected, 0);
 }

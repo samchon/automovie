@@ -10,15 +10,15 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionPropLaunch,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
+import { catchObjectSphereHands } from "../../compose/intercept/catchObjectSphereHands";
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOUCH";
-import { catchObjectSphereHands } from "../../throwing/internal/catchObjectSphereHands";
+import { prepareHumanCollidersDistance } from "../../posture/internal/prepareHumanCollidersDistance";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { prepareHumanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
 
 /*
  * Assign a spherical prop's receiving hands to its staged capture during their

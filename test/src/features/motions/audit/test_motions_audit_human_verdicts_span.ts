@@ -2,13 +2,10 @@ import type {
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import { prepareHumanVerdictsSpan } from "../../../../../packages/motions/src/audit/internal/prepareHumanVerdictsSpan";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareHumanVerdictsSpan } from "../../../../../packages/motions/src/audit/internal/prepareHumanVerdictsSpan";
 import { nclose } from "../../internal/nclose";
-
-/** Rounding of one subtraction of film seconds, seconds. */
-const ROUNDING: number = 1e-12;
 
 /**
  * `HumanVerdictsSpan` cuts a span out of a motion as a motion of its own: its
@@ -87,3 +84,6 @@ export function test_motions_audit_human_verdicts_span(): void {
       nclose(moved.end, 4, ROUNDING),
   );
 }
+
+/** Rounding of one subtraction of film seconds, seconds. */
+const ROUNDING: number = 1e-12;

@@ -3,10 +3,11 @@ import type {
   IAutoMovieNormalizedGrammarShot,
   IAutoMovieProjectToNdc,
 } from "@automovie/interface";
-import { AutoMovieEngineProjection } from "../AutoMovieEngineProjection";
+
 import { AutoMovieEngineGrammarEpsilon } from "../AutoMovieEngineGrammarEpsilon";
-import { sign } from "./sign";
+import { AutoMovieEngineProjection } from "../AutoMovieEngineProjection";
 import type { ScreenSign } from "./ScreenSign";
+import { sign } from "./sign";
 
 /*
  * Horizontal screen motion of a subject from its first to its last frame.

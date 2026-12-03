@@ -7,16 +7,20 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanReach } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanReach } from "@automovie/motions";
-import { prepareHumanArmJointCarry } from "../../../../../packages/motions/src/compose/internal/motionHumanArmJointCarry";
-import { prepareHumanArmJointTrajectoryCarrier } from "../../../../../packages/motions/src/compose/internal/humanArmJointTrajectoryCarrier";
 import type { IHumanArmJointTrajectoryInput } from "../../../../../packages/motions/src/compose/internal/IHumanArmJointTrajectoryInput";
-import { prepareHumanArmJointTrajectory } from "../../../../../packages/motions/src/compose/internal/motionHumanArmJointTrajectory";
+import {
+  prepareHumanArmJointCarry,
+} from "../../../../../packages/motions/src/compose/internal/prepareHumanArmJointCarry";
+import {
+  prepareHumanArmJointTrajectory,
+} from "../../../../../packages/motions/src/compose/internal/prepareHumanArmJointTrajectory";
+import { prepareHumanArmJointTrajectoryCarrier } from "../../../../../packages/motions/src/compose/internal/prepareHumanArmJointTrajectoryCarrier";
 import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
@@ -66,7 +70,9 @@ export async function test_motions_compose_arm_joint_trajectory(): Promise<void>
     limbs: {},
   };
   const rest: IAutoMoviePose = prepareResolveHumanPosture(body)(standing).pose;
-  const hang: IAutoMovieVector3 = preparePoseBones(body)(rest)[AutoMovieEngineBoneIndex.leftHand]!.worldPosition;
+  const hang: IAutoMovieVector3 = preparePoseBones(body)(
+    rest,
+  )[AutoMovieEngineBoneIndex.leftHand]!.worldPosition;
   const held: Partial<
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
   > = { left: AutoMovieMotionHumanReach.prepareAngles("left")(rest) };

@@ -19,7 +19,10 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+
+import {
+  prepareStandPosture,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { motionHumanBody } from "../../internal/motionHumanBody";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
@@ -61,104 +64,6 @@ type Bone = IAutoMovieMotionHumanBody["skeleton"]["bones"][number];
 const CONTACTS: readonly IAutoMovieMotionHumanMeeting.IMeshContact[] = [
   { a: "rightHand", b: "leftHand" },
 ];
-
-/** Where an adapted bone length and a kept contact offset must land, metres. */
-const LENGTH: number = 1e-3;
-
-/** The rounding a frame carry and an unchanged solve may leave, metres. */
-const ROUNDING: number = 1e-6;
-
-/**
- * One role's key pose: its quiet stance at a point and heading of the meeting
- * frame, resolved on its reference body.
- */
-function key(
-  body: IAutoMovieMotionHumanBody,
-  at: IAutoMovieVector3,
-  yaw: number,
-): IAutoMovieMotionHumanMeeting.IMeshKey {
-  const standing = prepareStandPosture(body)(at, yaw);
-  const displayed = AutoMovieMotionHumanPosture.prepareDisplay(body)(standing);
-  return {
-    body,
-    bones: body.poseResolution.prepareBones([...KEY_BONES]).map(displayed),
-  };
-}
-
-/** A solid two-role meeting of `a` as `lead` and `b` as `follow`, at a frame. */
-function meeting(
-  frame: IAutoMovieMotionHumanFrame,
-  roles: IAutoMovieMotionMeeting["roles"] = [
-    { name: "lead", subject: "a" },
-    { name: "follow", subject: "b" },
-  ],
-): IAutoMovieMotionMeeting {
-  return {
-    kind: "hold",
-    frame,
-    contacts: {},
-    instants: { ready: 0, stroke: 0, relax: 0 },
-    roles,
-    solid: true,
-  };
-}
-
-/** The context of one performer, the other read as a partner. */
-function context(
-  subject: "a" | "b",
-  bodies: Readonly<Record<"a" | "b", IAutoMovieMotionHumanBody>>,
-): IAutoMovieMotionHumanActionContext {
-  const other: "a" | "b" = subject === "a" ? "b" : "a";
-  return motionActionContext(
-    bodies[subject],
-    {},
-    {
-      subject,
-      partners: [
-        {
-          subject: other,
-          body: bodies[other],
-          plan: syntheticHumanPlan({ duration: 1 }),
-        },
-      ],
-    },
-  );
-}
-
-/** The refusal a call throws, or null. */
-function refusal(run: () => unknown): IAutoMovieMotionHumanRefusal | null {
-  try {
-    run();
-  } catch (error) {
-    if (error instanceof AutoMovieMotionHumanRefusal) return error;
-    throw error;
-  }
-  return null;
-}
-
-/** Whether two records hold the same joints, shifts and limb goals exactly. */
-function same(
-  x: IAutoMovieMotionHumanMeeting.IMeshed,
-  y: IAutoMovieMotionHumanMeeting.IMeshed,
-): boolean {
-  return Object.keys(x.roles).every((role: string): boolean => {
-    const p: IAutoMovieMotionHumanMeeting.IMeshRole = x.roles[role]!;
-    const q: IAutoMovieMotionHumanMeeting.IMeshRole | undefined = y.roles[role];
-    return (
-      q !== undefined &&
-      vclose(p.shift, q.shift, 0) &&
-      [...KEY_BONES].every((bone: AutoMovieHumanoidBone): boolean => {
-        const index: number = AutoMovieEngineBoneIndex[bone];
-        const first: IAutoMovieVector3 | undefined = p.joints[index];
-        const second: IAutoMovieVector3 | undefined = q.joints[index];
-        return first === undefined
-          ? second === undefined
-          : second !== undefined && vclose(first, second, 0);
-      }) &&
-      JSON.stringify(p.limbs) === JSON.stringify(q.limbs)
-    );
-  });
-}
 
 /**
  * `AutoMovieMotionHumanMeeting.mesh` adapts a two-person key pose to the
@@ -371,4 +276,102 @@ export function test_motions_authoring_meeting_mesh(): void {
         found.fix.split(". ").length === 1,
     );
   }
+}
+
+/** Where an adapted bone length and a kept contact offset must land, metres. */
+const LENGTH: number = 1e-3;
+
+/** The rounding a frame carry and an unchanged solve may leave, metres. */
+const ROUNDING: number = 1e-6;
+
+/**
+ * One role's key pose: its quiet stance at a point and heading of the meeting
+ * frame, resolved on its reference body.
+ */
+function key(
+  body: IAutoMovieMotionHumanBody,
+  at: IAutoMovieVector3,
+  yaw: number,
+): IAutoMovieMotionHumanMeeting.IMeshKey {
+  const standing = prepareStandPosture(body)(at, yaw);
+  const displayed = AutoMovieMotionHumanPosture.prepareDisplay(body)(standing);
+  return {
+    body,
+    bones: body.poseResolution.prepareBones([...KEY_BONES]).map(displayed),
+  };
+}
+
+/** A solid two-role meeting of `a` as `lead` and `b` as `follow`, at a frame. */
+function meeting(
+  frame: IAutoMovieMotionHumanFrame,
+  roles: IAutoMovieMotionMeeting["roles"] = [
+    { name: "lead", subject: "a" },
+    { name: "follow", subject: "b" },
+  ],
+): IAutoMovieMotionMeeting {
+  return {
+    kind: "hold",
+    frame,
+    contacts: {},
+    instants: { ready: 0, stroke: 0, relax: 0 },
+    roles,
+    solid: true,
+  };
+}
+
+/** The context of one performer, the other read as a partner. */
+function context(
+  subject: "a" | "b",
+  bodies: Readonly<Record<"a" | "b", IAutoMovieMotionHumanBody>>,
+): IAutoMovieMotionHumanActionContext {
+  const other: "a" | "b" = subject === "a" ? "b" : "a";
+  return motionActionContext(
+    bodies[subject],
+    {},
+    {
+      subject,
+      partners: [
+        {
+          subject: other,
+          body: bodies[other],
+          plan: syntheticHumanPlan({ duration: 1 }),
+        },
+      ],
+    },
+  );
+}
+
+/** The refusal a call throws, or null. */
+function refusal(run: () => unknown): IAutoMovieMotionHumanRefusal | null {
+  try {
+    run();
+  } catch (error) {
+    if (error instanceof AutoMovieMotionHumanRefusal) return error;
+    throw error;
+  }
+  return null;
+}
+
+/** Whether two records hold the same joints, shifts and limb goals exactly. */
+function same(
+  x: IAutoMovieMotionHumanMeeting.IMeshed,
+  y: IAutoMovieMotionHumanMeeting.IMeshed,
+): boolean {
+  return Object.keys(x.roles).every((role: string): boolean => {
+    const p: IAutoMovieMotionHumanMeeting.IMeshRole = x.roles[role]!;
+    const q: IAutoMovieMotionHumanMeeting.IMeshRole | undefined = y.roles[role];
+    return (
+      q !== undefined &&
+      vclose(p.shift, q.shift, 0) &&
+      [...KEY_BONES].every((bone: AutoMovieHumanoidBone): boolean => {
+        const index: number = AutoMovieEngineBoneIndex[bone];
+        const first: IAutoMovieVector3 | undefined = p.joints[index];
+        const second: IAutoMovieVector3 | undefined = q.joints[index];
+        return first === undefined
+          ? second === undefined
+          : second !== undefined && vclose(first, second, 0);
+      }) &&
+      JSON.stringify(p.limbs) === JSON.stringify(q.limbs)
+    );
+  });
 }

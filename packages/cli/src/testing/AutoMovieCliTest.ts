@@ -220,7 +220,9 @@ function listTestFiles(location: string): string[] {
  * A thrown value's stack or message, or its string form when it is no Error.
  */
 function describe(error: unknown): string {
-  return error instanceof Error ? (error.stack ?? error.message) : String(error);
+  return error instanceof Error
+    ? (error.stack ?? error.message)
+    : String(error);
 }
 
 /*

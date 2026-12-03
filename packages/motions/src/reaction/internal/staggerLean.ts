@@ -6,10 +6,11 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { staggerBounds } from "./staggerBounds";
+
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
-import { WALK_REACH_EXTENSION } from "../../compose/locomotion/walkReach";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { WALK_REACH_EXTENSION } from "../../compose/locomotion/WALK_REACH_EXTENSION";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { staggerBounds } from "./staggerBounds";
 
 /*
  * A stagger's trunk and the root that carries it, as prepared curves of the
@@ -83,9 +84,7 @@ export function staggerLean(
       z: xi.z - (walk.centre.z + travel.z),
     };
     const size: number = AutoMovieEngineVector3.length(lead);
-    const ease: number = share(
-      Math.min(1, Math.max(0, (t - onset) / rise)),
-    );
+    const ease: number = share(Math.min(1, Math.max(0, (t - onset) / rise)));
     const angle: number =
       size > 0
         ? ease *
@@ -130,9 +129,6 @@ type IStaggerLeanResult2 = {
   root: IAutoMovieVector3;
   ease: number;
 };
-
-
-
 
 /*
  * The alternatives of `StaggerLeanBendEntry`'s site.

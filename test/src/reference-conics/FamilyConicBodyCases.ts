@@ -52,27 +52,82 @@ export namespace FamilyConicBodyCases {
 
   /** The sites below the head with their girths' spread. */
   const SITES: readonly ISite[] = [
-    { site: "hip", cv: 0.0622, basis: "buttock circumference, the coefficient AutoMovieHumanF1Engineering holds" },
-    { site: "omphalion", cv: 0.1045, basis: "waist (omphalion) circumference, as held there" },
-    { site: "underbust", cv: 0.0662, basis: "chest circumference below the bust (ANSUR 1988), as held there" },
+    {
+      site: "hip",
+      cv: 0.0622,
+      basis: "buttock circumference, the coefficient AutoMovieHumanF1Engineering holds",
+    },
+    {
+      site: "omphalion",
+      cv: 0.1045,
+      basis: "waist (omphalion) circumference, as held there",
+    },
+    {
+      site: "underbust",
+      cv: 0.0662,
+      basis: "chest circumference below the bust (ANSUR 1988), as held there",
+    },
     { site: "neck", cv: 0.0484, basis: "neck circumference, as held there" },
-    { site: "upperArm", cv: 30.8 / 305.6, basis: "biceps circumference, flexed: the survey has no relaxed upper arm girth" },
-    { site: "elbow", cv: 18.5 / 264.1, basis: "forearm circumference, flexed: the survey has no elbow girth" },
-    { site: "forearm", cv: 18.5 / 264.1, basis: "forearm circumference, flexed" },
-    { site: "wrist", cv: 7.8 / 154.8, basis: "wrist circumference over stylion" },
-    { site: "hand", cv: 3.8 / 78.2, basis: "hand breadth: the note holds no hand circumference's SD" },
-    { site: "thigh", cv: 55.8 / 616.1, basis: "thigh circumference at the gluteal furrow" },
-    { site: "knee", cv: 35.2 / 400.7, basis: "lower thigh circumference: the survey has no knee girth" },
+    {
+      site: "upperArm",
+      cv: 30.8 / 305.6,
+      basis: "biceps circumference, flexed: the survey has no relaxed upper arm girth",
+    },
+    {
+      site: "elbow",
+      cv: 18.5 / 264.1,
+      basis: "forearm circumference, flexed: the survey has no elbow girth",
+    },
+    {
+      site: "forearm",
+      cv: 18.5 / 264.1,
+      basis: "forearm circumference, flexed",
+    },
+    {
+      site: "wrist",
+      cv: 7.8 / 154.8,
+      basis: "wrist circumference over stylion",
+    },
+    {
+      site: "hand",
+      cv: 3.8 / 78.2,
+      basis: "hand breadth: the note holds no hand circumference's SD",
+    },
+    {
+      site: "thigh",
+      cv: 55.8 / 616.1,
+      basis: "thigh circumference at the gluteal furrow",
+    },
+    {
+      site: "knee",
+      cv: 35.2 / 400.7,
+      basis: "lower thigh circumference: the survey has no knee girth",
+    },
     { site: "calf", cv: 28.5 / 373.3, basis: "calf circumference" },
     { site: "ankle", cv: 14.9 / 215.7, basis: "ankle circumference" },
-    { site: "foot", cv: 4.8 / 92.7, basis: "foot breadth: the note holds no ball of foot circumference's SD" },
+    {
+      site: "foot",
+      cv: 4.8 / 92.7,
+      basis: "foot breadth: the note holds no ball of foot circumference's SD",
+    },
   ];
 
   /** The bust girth's spread: chest circumference at the bust point, the coefficient `AutoMovieHumanF1Engineering` holds. */
   const BUST_CV: number = 0.07;
 
   /** The length cases the native round already resolves (`AutoMovieHumanF1Engineering`, `length-<field>-<ratio>`), by field. */
-  const LENGTHS: readonly string[] = ["upperArm", "forearm", "thigh", "shank", "handLength", "handBreadth", "footLength", "footBreadth", "phalanges", "limbs"];
+  const LENGTHS: readonly string[] = [
+    "upperArm",
+    "forearm",
+    "thigh",
+    "shank",
+    "handLength",
+    "handBreadth",
+    "footLength",
+    "footBreadth",
+    "phalanges",
+    "limbs",
+  ];
 
   /** The ratio's text in an identifier: three decimals. */
   function text(ratio: number): string {

@@ -8,7 +8,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IHumanRideHandsHandle } from "./IHumanRideHandsHandle";
-import { preparePlaceRideReinPalm } from "./placeRideReinPalm";
+import { preparePlaceRideReinPalm } from "./preparePlaceRideReinPalm";
 
 /*
  * Read the support's points a ride's hands are told to hold (`HumanRideHands`):

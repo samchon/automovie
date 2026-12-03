@@ -67,6 +67,7 @@ export namespace AutoMovieRenderFlame {
     const meshes: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] =
       [];
     const emissions: IPrepareFlamesEmission[] = [];
+    const samplers: ReturnType<typeof prepareFlameSampler>[] = [];
     function release(): void {
       for (const mesh of meshes) {
         mesh.removeFromParent();
@@ -96,9 +97,9 @@ export namespace AutoMovieRenderFlame {
 
         const emission: IPrepareFlamesEmissionShape =
           cue.light === undefined ? cue.emission! : boundEmission(cue, props);
-        const geometry: THREE.BufferGeometry = toGeometry(
-          AutoMovieEngineFlame.sampleAutoMovieFlame(cue, 0).mesh,
-        );
+        const sample: ReturnType<typeof prepareFlameSampler> =
+          prepareFlameSampler(cue);
+        const geometry: THREE.BufferGeometry = toGeometry(sample(cue, 0).mesh);
         const mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> =
           new THREE.Mesh(
             geometry,
@@ -106,6 +107,7 @@ export namespace AutoMovieRenderFlame {
           );
         meshes.push(mesh);
         emissions.push(emission);
+        samplers.push(sample);
         mesh.name = name;
         mesh.castShadow = false;
         mesh.receiveShadow = false;
@@ -130,8 +132,8 @@ export namespace AutoMovieRenderFlame {
             cue.on === undefined ||
             (cue.on.start <= seconds && seconds < cue.on.end);
           if (!mesh.visible) return;
-          const sample: IPrepareFlamesSample =
-            AutoMovieEngineFlame.sampleAutoMovieFlame(cue, seconds);
+          const sample: AutoMovieEngineFlame.ISampleAutoMovieFlameResult =
+            samplers[index]!(cue, seconds);
           const position: THREE.BufferAttribute = readBufferAttribute(
             mesh.geometry,
             "position",
@@ -167,6 +169,54 @@ export namespace AutoMovieRenderFlame {
         release();
       },
     };
+  }
+}
+
+/** Reuse the mounted shape while the borrowed cue carries its build values. */
+function prepareFlameSampler(
+  cue: IAutoMovieFlameCue,
+): (
+  current: IAutoMovieFlameCue,
+  seconds: number,
+) => AutoMovieEngineFlame.ISampleAutoMovieFlameResult {
+  const seed: number = cue.seed;
+  const authored: IAutoMovieFlameCue["size"] = cue.size;
+  const size: IAutoMovieFlameCue["size"] =
+    authored.kind === "small"
+      ? { kind: "small", height: authored.height, radius: authored.radius }
+      : authored.kind === "open"
+        ? {
+            kind: "open",
+            diameter: authored.diameter,
+            heatRelease: authored.heatRelease,
+          }
+        : { kind: "ember", radius: authored.radius };
+  const sample: ReturnType<typeof AutoMovieEngineFlame.prepareSampleAutoMovieFlame> =
+    AutoMovieEngineFlame.prepareSampleAutoMovieFlame({ seed, size });
+  return (current, seconds): AutoMovieEngineFlame.ISampleAutoMovieFlameResult =>
+    seed === current.seed && sameFlameSize(size, current.size)
+      ? sample(seconds)
+      : AutoMovieEngineFlame.sampleAutoMovieFlame(current, seconds);
+}
+
+/** Check the size values consumed by the Engine shape reader. */
+function sameFlameSize(
+  a: IAutoMovieFlameCue["size"],
+  b: IAutoMovieFlameCue["size"],
+): boolean {
+  switch (a.kind) {
+    case "small":
+      return (
+        b.kind === "small" && a.height === b.height && a.radius === b.radius
+      );
+    case "open":
+      return (
+        b.kind === "open" &&
+        a.diameter === b.diameter &&
+        a.heatRelease === b.heatRelease
+      );
+    case "ember":
+      return b.kind === "ember" && a.radius === b.radius;
   }
 }
 
@@ -229,11 +279,6 @@ function boundEmission(
 interface IPrepareFlamesEmission {
   color: IAutoMovieColor;
   luminance: number;
-}
-
-interface IPrepareFlamesSample {
-  mesh: IAutoMovieMesh;
-  area: number;
 }
 
 interface IBoundEmissionResult {

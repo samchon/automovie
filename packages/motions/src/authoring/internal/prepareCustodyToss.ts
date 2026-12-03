@@ -20,26 +20,15 @@ import { humanFrameScope } from "./humanFrameScope";
 import { portableHumanPropSphere } from "./portableHumanPropSphere";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 
-interface IPreparedToss {
-  arm: IAutoMovieMotionHumanPreparedPart;
-  side: AutoMovieHumanSide;
-  aim: IAutoMovieMotionHumanCustodyAimVelocity;
-  point: IAutoMovieVector3;
-  release: number;
-  end: number;
-}
-
 /** Admit a one-handed ball toss and fit its stroke on the authored clock. */
 export function prepareCustodyToss<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IToss<Instant>,
 ): IPreparedToss {
   const { aim, phases, point, prop } = props;
-  AutoMovieMotionHumanRefusal.Bound.one(
-    "style",
-    props.style ?? "overhand",
-    ["underhand"],
-  );
+  AutoMovieMotionHumanRefusal.Bound.one("style", props.style ?? "overhand", [
+    "underhand",
+  ]);
   if (aim.type !== "velocity")
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -104,7 +93,9 @@ export function prepareCustodyToss<Instant extends string>(
     });
   const available: number = Math.min(release - start, end - release);
   const swing: number =
-    props.back === undefined ? available / 2 : release - phases.time(props.back);
+    props.back === undefined
+      ? available / 2
+      : release - phases.time(props.back);
   AutoMovieMotionHumanRefusal.Bound.within(
     "back",
     swing,
@@ -172,4 +163,13 @@ export function prepareCustodyToss<Instant extends string>(
     },
   );
   return { arm, side, aim, point: frame.position, release, end };
+}
+
+interface IPreparedToss {
+  arm: IAutoMovieMotionHumanPreparedPart;
+  side: AutoMovieHumanSide;
+  aim: IAutoMovieMotionHumanCustodyAimVelocity;
+  point: IAutoMovieVector3;
+  release: number;
+  end: number;
 }

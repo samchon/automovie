@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineSolidVector,
   AutoMovieEngineConstruction,
+  AutoMovieEngineSolidVector,
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
@@ -15,8 +15,8 @@ import type {
 
 import { AutoMovieHumanConstructionView } from "./AutoMovieHumanConstructionView";
 import { AutoMovieHumanMassSource } from "./AutoMovieHumanMassSource";
-import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
 import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
+import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
 
 /**
  * A mass that rises from its host along the host's outward normal (a breast on

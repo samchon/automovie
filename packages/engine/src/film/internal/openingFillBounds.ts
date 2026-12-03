@@ -5,6 +5,7 @@ import {
   IAutoMovieModel,
   IAutoMoviePropBox,
 } from "@automovie/interface";
+
 import { AutoMovieEngineBuiltEnvironment } from "../../architecture/AutoMovieEngineBuiltEnvironment";
 import { builtElementRestMatrices } from "../../architecture/internal/builtElementRestMatrices";
 import { AutoMovieEngineFraming } from "../AutoMovieEngineFraming";
@@ -38,5 +39,7 @@ export function openingFillBounds(
   const matrix: number[] | null = builtElementRestMatrices(environment)(fill);
   return matrix === null
     ? null
-    : AutoMovieEngineFraming.unionSubjectBoxes(AutoMovieEngineBuiltEnvironment.placedPartBoxes(model, matrix));
+    : AutoMovieEngineFraming.unionSubjectBoxes(
+        AutoMovieEngineBuiltEnvironment.placedPartBoxes(model, matrix),
+      );
 }

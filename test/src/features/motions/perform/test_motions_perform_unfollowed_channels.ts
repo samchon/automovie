@@ -1,13 +1,18 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanFollow,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedFits,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+import { strict as assert } from "node:assert";
 
 import { fitHumanSegment } from "../../../../../packages/motions/src/perform/internal/fitHumanSegment";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
+import { motionActionContext } from "../../internal/motionActionContext";
+import { nclose } from "../../internal/nclose";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
 
 /**
@@ -20,16 +25,22 @@ import { preparedMotion } from "../../internal/prepared/preparedMotion";
  * 3. At 1.5 s both the left arm and head are excluded.
  * 4. At 2 s the left arm returns, and at 3 s the whole posture is read.
  * 5. An action without follow windows reads only the whole posture.
+ * 6. Leg and arm preparation each read the source once at zero. Shifting the
+ *    action to 1 s keeps one read at 0.125 s and two at the rounded 0.11 s event.
+ * 7. Prepared leg seeds replay in shuffled order without source reads.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names exclusive interior ends, overlapping windows and the no-follow control.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares a placed action's limb fits with counted full and channel-specific posture readers. Named action events make each boundary observable during preparation.
- * @evidence contracts/development/testing.md#independent-expectations The given two follow intervals determine which of the ordered channels survive at 1, 1.5, 2 and 3 s.
+ * @evidence contracts/development/common.md#meaningful-documentation Names overlapping follow windows, exact and rounded placement, and shuffled replay.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares placed limb fits with counted full and channel-specific readers. Named events expose the boundary reads, and the returned seeds expose repeated and shuffled playback.
+ * @evidence contracts/development/testing.md#independent-expectations The two follow intervals determine channel demand. The two fit passes start at zero. Adding and subtracting 1 preserves 0.125 exactly and changes 0.11. The leg goal comes from a separately posed bent stance.
  */
 export async function test_motions_perform_unfollowed_channels(): Promise<void> {
   const { state } = await standingPerformanceState();
   const person: IAutoMovieMotionHumanSegment.IPerson = state.people[0]!;
   const segment: IAutoMovieMotionHumanSegment = person.segments[0]!;
-  const posture: IAutoMovieMotionHumanPosture = { ...person.initial, limbs: {} };
+  const posture: IAutoMovieMotionHumanPosture = {
+    ...person.initial,
+    limbs: {},
+  };
   const reads: (readonly [number, readonly AutoMovieMotionHumanChannel[] | undefined])[] = [];
   const instants: readonly number[] = [0.5, 1, 1.5, 2, 3, 3.5];
 
@@ -67,13 +78,33 @@ export async function test_motions_perform_unfollowed_channels(): Promise<void> 
   }
 
   const withoutBoth: readonly AutoMovieMotionHumanChannel[] = [
-    "root", "trunk", "leftLeg", "rightLeg", "leftHand", "rightHand", "rightArm",
+    "root",
+    "trunk",
+    "leftLeg",
+    "rightLeg",
+    "leftHand",
+    "rightHand",
+    "rightArm",
   ];
   const withoutArm: readonly AutoMovieMotionHumanChannel[] = [
-    "root", "trunk", "head", "leftLeg", "rightLeg", "leftHand", "rightHand", "rightArm",
+    "root",
+    "trunk",
+    "head",
+    "leftLeg",
+    "rightLeg",
+    "leftHand",
+    "rightHand",
+    "rightArm",
   ];
   const withoutHead: readonly AutoMovieMotionHumanChannel[] = [
-    "root", "trunk", "leftLeg", "rightLeg", "leftHand", "rightHand", "leftArm", "rightArm",
+    "root",
+    "trunk",
+    "leftLeg",
+    "rightLeg",
+    "leftHand",
+    "rightHand",
+    "leftArm",
+    "rightArm",
   ];
   fit([
     { channel: "leftArm", start: 1, end: 2 },
@@ -101,4 +132,97 @@ export async function test_motions_perform_unfollowed_channels(): Promise<void> 
     "an action without follows reads the whole posture",
     reads.length !== 0 && reads.every(([, channels]) => channels === undefined),
   );
+  verifyOpenedSample(person, segment);
+}
+
+function verifyOpenedSample(
+  person: IAutoMovieMotionHumanSegment.IPerson,
+  segment: IAutoMovieMotionHumanSegment,
+): void {
+  const { context } = segment;
+  const stance: IAutoMovieMotionHumanPosture = {
+    ...context.entry.posture,
+    joints: {
+      ...context.entry.posture.joints,
+      leftUpperLeg: [28, 0, 0],
+      leftLowerLeg: [56, 0, 0],
+      leftFoot: [28, 0, 0],
+    },
+    limbs: {},
+  };
+  const { bones } = motionActionContext.prepareDisplay(context.body)(stance);
+  const posture: IAutoMovieMotionHumanPosture = {
+    ...stance,
+    limbs: {
+      leftLeg: {
+        point: bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
+        bend: bones[AutoMovieEngineBoneIndex.leftLowerLeg]!.worldPosition,
+      },
+    },
+  };
+  const end: number = 0.25;
+  const exact: number = 0.125;
+  const rounded: number = 0.11;
+  const shifted: number = 1 + rounded - 1;
+  const reads: number[] = [];
+  function prepare(offset: number): IAutoMovieMotionHumanPreparedFits {
+    reads.length = 0;
+    const motion = fitHumanSegment(person, {
+      ...segment,
+      context: { ...context, offset },
+      offset,
+      end: offset + end,
+      motion: {
+        ...preparedMotion.of([
+          {
+            type: "posture",
+            name: "stance",
+            slot: 0,
+            over: false,
+            start: 0,
+            end,
+            channels: ["root", "leftLeg"],
+            driven: ["root", "leftLeg"],
+            read: (t: number): IAutoMovieMotionHumanPosture => {
+              reads.push(t);
+              return posture;
+            },
+          },
+          { type: "goals", of: "stance", slot: 0, start: 0, end },
+        ]),
+        end,
+        events: [
+          { name: "rounded", time: rounded },
+          { name: "exact", time: exact },
+        ],
+      },
+    });
+    const track = motion.tracks.find((candidate) => candidate.type === "goals");
+    assert.ok(track?.fits);
+    return track.fits;
+  }
+  function count(t: number): number {
+    return reads.filter((time: number): boolean => time === t).length;
+  }
+
+  const unshifted = prepare(0);
+  assert.equal(count(0), 2, "one read per fit pass at action zero");
+  assert.equal(count(exact), 1, "one read at the exact event");
+  assert.equal(count(rounded), 1, "one read at the event without placement");
+  const placed = prepare(1);
+  assert.equal(count(0), 2, "one read per fit pass at shifted action zero");
+  assert.equal(count(exact), 1, "one read at the shifted exact event");
+  assert.notEqual(shifted, rounded, "fixture has a rounded placement");
+  assert.equal(count(rounded), 1, "goal reader sees the authored event");
+  assert.equal(count(shifted), 1, "display reader sees the rounded second");
+
+  const preparedReads: number = reads.length;
+  for (const t of [exact, 0, rounded, exact, end, 0]) {
+    const want = unshifted.near(t).leftLeg;
+    const actual = placed.near(t).leftLeg;
+    assert.ok(want && actual, `left leg has a seed at ${t} s`);
+    assert.equal(actual.branch, want.branch, `left leg branch at ${t} s`);
+    assert.ok(nclose(actual.swivel, want.swivel, 1e-9), `swivel at ${t} s`);
+  }
+  assert.equal(reads.length, preparedReads, "replay uses prepared seeds");
 }

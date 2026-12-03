@@ -5,9 +5,9 @@ import {
 } from "@automovie/engine";
 import {
   AutoMovieHumanConicRelief,
+  AutoMovieHumanF1,
   AutoMovieHumanConicLoft as H,
   AutoMovieHumanConicSection as S,
-  AutoMovieHumanF1,
 } from "@automovie/human";
 import type {
   AutoMovieVector2Tuple,
@@ -1294,9 +1294,8 @@ namespace FamilyConicLowerTrunk {
         return [dot(d, frame.u), dot(d, frame.v)];
       }
       return {
-        ring: Array.from(
-          { length: RING },
-          (_: unknown, j: number): P2 => chart(read((2 * Math.PI * j) / RING)),
+        ring: Array.from({ length: RING }, (_: unknown, j: number): P2 =>
+          chart(read((2 * Math.PI * j) / RING)),
         ),
         read: (phase: number): P2 => chart(read(phase)),
       };
@@ -1453,7 +1452,10 @@ namespace FamilyConicLowerTrunk {
       if (net === null) {
         nets.push({
           net: window.net,
-          window: { stations: { start: clipped[0]!, end: clipped[1]! }, phases: relief.phases },
+          window: {
+            stations: { start: clipped[0]!, end: clipped[1]! },
+            phases: relief.phases,
+          },
           storedGrid: [rows, columns],
           storedHeights: NaN,
           coarse: [rows, columns],
@@ -1531,7 +1533,10 @@ namespace FamilyConicLowerTrunk {
       carriedNets.push(net, ...twin);
       nets.push({
         net: window.net,
-        window: { stations: { start: clipped[0]!, end: clipped[1]! }, phases: relief.phases },
+        window: {
+          stations: { start: clipped[0]!, end: clipped[1]! },
+          phases: relief.phases,
+        },
         storedGrid: [rows, columns],
         storedHeights: size(rows, columns),
         coarse: [best.net.rows, best.net.columns],
@@ -1745,7 +1750,10 @@ namespace FamilyConicLowerTrunk {
         );
       });
     }
-    await fs.writeFile(nodePath.join(out, "table.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(
+      nodePath.join(out, "table.txt"),
+      lines.join("\n") + "\n",
+    );
     process.stdout.write(lines.join("\n") + "\n");
   }
 

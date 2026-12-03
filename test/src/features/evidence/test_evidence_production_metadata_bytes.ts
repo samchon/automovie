@@ -1,10 +1,10 @@
-import {
-  verifyEvidenceMetadataRewrite
-} from "../../../../packages/evidence/src/narrative/internal/verifyEvidenceMetadataRewrite";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
+import {
+  verifyEvidenceMetadataRewrite,
+} from "../../../../packages/evidence/src/narrative/internal/verifyEvidenceMetadataRewrite";
 import { ProductionWorkflowFixture } from "../internal/ProductionWorkflowFixture";
 
 /**

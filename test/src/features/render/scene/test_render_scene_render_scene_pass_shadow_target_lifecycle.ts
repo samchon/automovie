@@ -10,31 +10,6 @@ import * as THREE from "three";
 import { createScenePassRendererDouble } from "../../internal/createScenePassRendererDouble";
 import { observeThrownValue as caughtFailure } from "../../internal/observeThrownValue";
 
-/** Observe the public mutable slots after an operation that owns their change. */
-function readShadowSlots(shadow: THREE.LightShadow): {
-  map: THREE.RenderTarget | null;
-  mapPass: THREE.RenderTarget | null;
-  needsUpdate: boolean;
-} {
-  return {
-    map: shadow.map,
-    mapPass: shadow.mapPass,
-    needsUpdate: shadow.needsUpdate,
-  };
-}
-
-/** Reuse the existing inline orchestration facts with an owned draw callback. */
-/** A scene-pass renderer that also reports its texture size limit. */
-type Renderer = IAutoMovieRenderScenePassRenderer &
-  IAutoMovieRenderShadowTextureHost;
-
-function rendererFacts(draw: () => void): Renderer {
-  return {
-    ...createScenePassRendererDouble(draw),
-    capabilities: { maxTextureSize: 4096 },
-  };
-}
-
 /**
  * A filter change retires all retained per-light shadow products, including a
  * hidden light, so renderer-global filter history cannot admit stale depth.
@@ -271,4 +246,29 @@ export function test_render_scene_render_scene_pass_shadow_target_lifecycle(): v
     [draws, postAttempts],
     [2, 1],
   );
+}
+
+/** Observe the public mutable slots after an operation that owns their change. */
+function readShadowSlots(shadow: THREE.LightShadow): {
+  map: THREE.RenderTarget | null;
+  mapPass: THREE.RenderTarget | null;
+  needsUpdate: boolean;
+} {
+  return {
+    map: shadow.map,
+    mapPass: shadow.mapPass,
+    needsUpdate: shadow.needsUpdate,
+  };
+}
+
+/** Reuse the existing inline orchestration facts with an owned draw callback. */
+/** A scene-pass renderer that also reports its texture size limit. */
+type Renderer = IAutoMovieRenderScenePassRenderer &
+  IAutoMovieRenderShadowTextureHost;
+
+function rendererFacts(draw: () => void): Renderer {
+  return {
+    ...createScenePassRendererDouble(draw),
+    capabilities: { maxTextureSize: 4096 },
+  };
 }

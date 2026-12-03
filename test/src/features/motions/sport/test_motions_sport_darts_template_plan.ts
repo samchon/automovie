@@ -75,35 +75,51 @@ export async function test_motions_sport_darts_template_plan(): Promise<void> {
     ["release", 0.5],
     ["relax", 0.625],
   ] as const;
-  TestValidator.equals("delivery cues", plan.events.map(({ name }) => name), [
-    "ready",
-    "release",
-    "relax",
-  ]);
+  TestValidator.equals(
+    "delivery cues",
+    plan.events.map(({ name }) => name),
+    ["ready", "release", "relax"],
+  );
   for (const [name, seconds] of beats)
     TestValidator.predicate(
       name,
       nclose(plan.events.find((event) => event.name === name)!.time, seconds, 1e-9),
     );
-  TestValidator.predicate("two-second delivery and recovery", nclose(plan.end, 2, 1e-9));
+  TestValidator.predicate(
+    "two-second delivery and recovery",
+    nclose(plan.end, 2, 1e-9),
+  );
   TestValidator.equals("decisive cue", plan.decisive, "release");
-  TestValidator.equals("one sporting dart leaves", plan.launches.map(({ prop }) => prop), [
-    "dart",
-  ]);
+  TestValidator.equals(
+    "one sporting dart leaves",
+    plan.launches.map(({ prop }) => prop),
+    ["dart"],
+  );
   const launch = plan.launches[0]!;
-  TestValidator.predicate("the launch uses the release cue", nclose(launch.time, 0.5, 1e-9));
+  TestValidator.predicate(
+    "the launch uses the release cue",
+    nclose(launch.time, 0.5, 1e-9),
+  );
   const grip = plan.contacts.filter(({ kind }) => kind === "grip");
-  TestValidator.equals("one right-hand grip", grip.map(({ part }) => part), ["rightHand"]);
+  TestValidator.equals(
+    "one right-hand grip",
+    grip.map(({ part }) => part),
+    ["rightHand"],
+  );
   TestValidator.predicate(
     "custody ends on launch and stays released",
     grip[0]!.start === 0 &&
       nclose(grip[0]!.end * 2, 0.5, 1e-9) &&
       plan.holds.length === 0,
   );
-  TestValidator.equals("standing cut begins in recovery", plan.interrupts.stand?.[0]?.window, {
-    start: "relax",
-    end: 1,
-  });
+  TestValidator.equals(
+    "standing cut begins in recovery",
+    plan.interrupts.stand?.[0]?.window,
+    {
+      start: "relax",
+      end: 1,
+    },
+  );
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
   for (const [time, angle] of [
     [0.625, 30],
@@ -122,25 +138,32 @@ export async function test_motions_sport_darts_template_plan(): Promise<void> {
   const replay = AutoMovieMotionHumanDarts.throwDart(
     motionActionContext(body, params, options),
   ).launches[0]!;
-  TestValidator.predicate("the same seed replays the launch", vclose(launch.velocity, replay.velocity));
+  TestValidator.predicate(
+    "the same seed replays the launch",
+    vclose(launch.velocity, replay.velocity),
+  );
   const unheld: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
-    () => AutoMovieMotionHumanDarts.throwDart(
-      motionActionContext(body, params, { ...options, holds: {} }),
-    ),
+    () =>
+      AutoMovieMotionHumanDarts.throwDart(
+        motionActionContext(body, params, { ...options, holds: {} }),
+      ),
   );
-  TestValidator.equals("unheld dart", [unheld?.kind, unheld?.axis], [
-    "affordance",
-    "dart",
-  ]);
+  TestValidator.equals(
+    "unheld dart",
+    [unheld?.kind, unheld?.axis],
+    ["affordance", "dart"],
+  );
   const zero: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
-    () => AutoMovieMotionHumanDarts.throwDart(
-      motionActionContext(body, { ...params, flight: 0 }, options),
-    ),
+    () =>
+      AutoMovieMotionHumanDarts.throwDart(
+        motionActionContext(body, { ...params, flight: 0 }, options),
+      ),
   );
-  TestValidator.equals("zero flight time", [zero?.kind, zero?.axis], [
-    "parameter",
-    "aim.seconds",
-  ]);
+  TestValidator.equals(
+    "zero flight time",
+    [zero?.kind, zero?.axis],
+    ["parameter", "aim.seconds"],
+  );
 }

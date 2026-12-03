@@ -600,12 +600,24 @@ export namespace AutoMovieHumanF1Placing {
     },
     nasion: { frame: "nose", local: [0, 60.693291227284746, 0] },
     subnasale: { frame: "nose", local: [0, 0, 0] },
-    alarBase: { frame: "nose", local: [-8.35391081850813, 7.69067713971194, 18.1908328465789] },
+    alarBase: {
+      frame: "nose",
+      local: [-8.35391081850813, 7.69067713971194, 18.1908328465789],
+    },
     globe: { frame: "eye", local: [0, 0, 0] },
-    endocanthion: { frame: "eye", local: [6.57102299172023, -3.32723403124205, -18.7580410755942] },
-    exocanthion: { frame: "eye", local: [6.57102299172023, -3.32723403124205, 15.760573648777] },
+    endocanthion: {
+      frame: "eye",
+      local: [6.57102299172023, -3.32723403124205, -18.7580410755942],
+    },
+    exocanthion: {
+      frame: "eye",
+      local: [6.57102299172023, -3.32723403124205, 15.760573648777],
+    },
     stomion: { frame: "mouth", local: [12.75, 0, 0] },
-    cheilion: { frame: "mouth", local: [4.24253527323405, -2.70889282226563, 22.1338272094727] },
+    cheilion: {
+      frame: "mouth",
+      local: [4.24253527323405, -2.70889282226563, 22.1338272094727],
+    },
     labraleInferius: { frame: "mouth", local: [18.7264474080627, -10, 0] },
     sublabiale: { frame: "mouth", local: [9.18127794675686, -18, 0] },
     pogonion: { frame: "mouth", local: [10.010118524355, -25, 0] },

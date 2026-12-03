@@ -97,18 +97,17 @@ export function test_engine_validation_pose_result(): void {
   );
   const widened: IAutoMovieSkeleton = {
     ...skeleton,
-    bones: skeleton.bones.map(
-      (b: IAutoMovieBone): IAutoMovieBone =>
-        b.bone === "leftLowerArm"
-          ? {
-              ...b,
-              constraint: {
-                flexion: { min: 0, max: 200 },
-                abduction: null,
-                twist: null,
-              },
-            }
-          : b,
+    bones: skeleton.bones.map((b: IAutoMovieBone): IAutoMovieBone =>
+      b.bone === "leftLowerArm"
+        ? {
+            ...b,
+            constraint: {
+              flexion: { min: 0, max: 200 },
+              abduction: null,
+              twist: null,
+            },
+          }
+        : b,
     ),
   };
   TestValidator.equals(

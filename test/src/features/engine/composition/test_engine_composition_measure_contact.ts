@@ -13,9 +13,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { PhysicalFixtures } from "../../internal/PhysicalFixtures";
 
-/** Rounding of a collider query, metres. */
-const ROUNDING: number = 1e-6;
-
 /**
  * `measureContact` measures the contact between two subjects' displayed
  * colliders, and its record feeds the outcome audit (`auditOutcome`)
@@ -92,3 +89,6 @@ export async function test_engine_composition_measure_contact(): Promise<void> {
   }
   TestValidator.predicate("no colliders refuses", refused);
 }
+
+/** Rounding of a collider query, metres. */
+const ROUNDING: number = 1e-6;

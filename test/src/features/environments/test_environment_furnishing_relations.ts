@@ -32,15 +32,6 @@ import {
   vclose,
 } from "../internal/predicates";
 
-/** A world box: the eight corners of a turned rest box, enclosed per axis. */
-interface IBox {
-  /** Least corner, world metres. */
-  min: IAutoMovieVector3;
-
-  /** Greatest corner, world metres. */
-  max: IAutoMovieVector3;
-}
-
 /**
  * A room furnished by relations places each piece from the measured boxes of
  * the pieces before it, hangs a wall piece at its producer's height and refuses
@@ -500,4 +491,13 @@ export function test_environment_furnishing_relations(): void {
     Object.values(facts).every((ok: boolean): boolean => ok) &&
       Object.keys(facts).length === 15,
   );
+}
+
+/** A world box: the eight corners of a turned rest box, enclosed per axis. */
+interface IBox {
+  /** Least corner, world metres. */
+  min: IAutoMovieVector3;
+
+  /** Greatest corner, world metres. */
+  max: IAutoMovieVector3;
 }

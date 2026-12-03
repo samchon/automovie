@@ -64,7 +64,9 @@ export function test_engine_kinematics_hinged_arm_swivel(): void {
 
   // 1.
   const geometry = chain(bent);
-  const preparedArm = AutoMovieEngineHingedArmSwivel.prepare(geometry)(geometry.upper);
+  const preparedArm = AutoMovieEngineHingedArmSwivel.prepare(geometry)(
+    geometry.upper,
+  );
   const bentTarget = preparedArm.target(bent);
   const readSwivel = AutoMovieEngineHingedArmSwivel.prepareRead(geometry);
   const stops = bentTarget.branches()!;
@@ -117,12 +119,7 @@ export function test_engine_kinematics_hinged_arm_swivel(): void {
         `lands ${stop.theta} ${swivel}`,
         AutoMovieEngineVector3.distance(end, bent) <= 1e-12,
       );
-      const read: number = readSwivel(
-        geometry.upper,
-        bent,
-        upper,
-        stop.theta,
-      );
+      const read: number = readSwivel(geometry.upper, bent, upper, stop.theta);
       TestValidator.predicate(
         `read ${stop.theta} ${swivel}`,
         near(read, swivel > 180 ? swivel - 360 : swivel, 1e-9),

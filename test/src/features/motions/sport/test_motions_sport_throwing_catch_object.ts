@@ -49,7 +49,11 @@ export async function test_motions_sport_throwing_catch_object(): Promise<void> 
   const contact = receipt.motion.events.find(({ name }) => name === "contact")!;
   const held = receipt.motion.events.find(({ name }) => name === "held")!;
   const at: number = flight.launch + intercept;
-  TestValidator.equals("contact is decisive", receipt.motion.decisive, "contact");
+  TestValidator.equals(
+    "contact is decisive",
+    receipt.motion.decisive,
+    "contact",
+  );
   TestValidator.predicate(
     "the physical launch is captured at the authored second",
     flight.published.sphere !== undefined &&

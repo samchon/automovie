@@ -1,6 +1,6 @@
-import type { IAutoMovieHumanPair } from "./IAutoMovieHumanPair";
 import type { IAutoMovieHumanArmIdentity } from "./IAutoMovieHumanArmIdentity";
 import type { IAutoMovieHumanLegIdentity } from "./IAutoMovieHumanLegIdentity";
+import type { IAutoMovieHumanPair } from "./IAutoMovieHumanPair";
 
 /**
  * Independent hand and foot dimensions. Lengths use millimetres. Omission

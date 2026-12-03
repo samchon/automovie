@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
+
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import type { IHumanArmTrajectoryArm } from "./IHumanArmTrajectoryArm";
 import type { IHumanArmTrajectoryAt } from "./IHumanArmTrajectoryAt";

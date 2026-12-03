@@ -23,8 +23,8 @@ import { segmentBoxBound } from "../physics/internal/segmentBoxBound";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
 import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
-import { prepareCurlColliderGap, type Gap } from "./internal/curlColliderGap";
 import { indexResolvedBones } from "./internal/indexResolvedBones";
+import { prepareCurlColliderGap } from "./internal/prepareCurlColliderGap";
 
 /** Contact-driven chain closure and two-bone articulation. */
 export namespace AutoMovieEngineKinematicsChains {
@@ -99,10 +99,10 @@ export namespace AutoMovieEngineKinematicsChains {
       const distances: ((
       bone: AutoMovieHumanoidBone,
       radius: number,
-    ) => Gap)[] = colliders.map(
+    ) => prepareCurlColliderGap.Gap)[] = colliders.map(
       (
         collider: IAutoMovieCurlChainUntilContact.ICollider,
-      ): ((bone: AutoMovieHumanoidBone, radius: number) => Gap) =>
+      ): ((bone: AutoMovieHumanoidBone, radius: number) => prepareCurlColliderGap.Gap) =>
         prepareCurlColliderGap(
           collider.shape,
           collider.restOverlap,
@@ -180,12 +180,12 @@ export namespace AutoMovieEngineKinematicsChains {
 
       // Each collider's gap to each phalanx of the chain, by the phalanx's
       // bone and radius.
-        const gaps: readonly (readonly Gap[])[] = distances.map(
+        const gaps: readonly (readonly prepareCurlColliderGap.Gap[])[] = distances.map(
         (
-          prepared: (bone: AutoMovieHumanoidBone, radius: number) => Gap,
-        ): readonly Gap[] =>
+          prepared: (bone: AutoMovieHumanoidBone, radius: number) => prepareCurlColliderGap.Gap,
+        ): readonly prepareCurlColliderGap.Gap[] =>
           chain.bones.map(
-            (bone: AutoMovieHumanoidBone, i: number): Gap =>
+            (bone: AutoMovieHumanoidBone, i: number): prepareCurlColliderGap.Gap =>
               prepared(bone, chain.radii[i]!),
           ),
       );

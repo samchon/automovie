@@ -13,13 +13,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
 import { HUMAN_BONES_CHEST } from "../../posture/internal/HUMAN_BONES_CHEST";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { gestureJoints } from "./gestureJoints";
 import { gestureStrokeTables } from "./gestureStrokeTables";
-import { prepareGestureStrokeUpright } from "./gestureStrokeUpright";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import { prepareGestureStrokeUpright } from "./prepareGestureStrokeUpright";
 
 /*
  * The stroke of each gesture: where each hand surface goes, turned which way
@@ -163,86 +163,6 @@ export namespace gestureStroke {
   }
 
   /*
-   * A hand's goal in the heading frame, carried with the body's tilt and the
-   * spine's bend.
-   */
-  function carried(
-    goal: IAutoMovieMotionHumanGestureStroke.IHand,
-    input: gestureStroke.IInput,
-    posed: boolean,
-  ): IAutoMovieMotionHumanGestureStroke.IHand {
-    // A place of the air is named in the body's heading frame; a body not
-    // upright carries it with its upper trunk. A tilt of the whole posture
-    // (a prone swimmer, a leaning rider) turns the goal about the root by the
-    // posture's pitch and roll beyond its heading, read at every instant from
-    // the posture alone. A bend of the spine (a trunk bent over a hand that
-    // bears) moves the chest off the tilted trunk too, where the bent trunk
-    // brought the head into the place (a wave over a braced hand, the head
-    // 5.8 mm inside the waving hand): that bend is measured once per plan, on
-    // the posture the gesture is entered on (`bend`), and carried in the
-    // heading frame. Pointing and self-touch already read the posed trunk.
-    if (posed) return goal;
-    const heading: IAutoMovieQuaternion = humanPostureHeading(input.base);
-    const tilt: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      heading,
-      AutoMovieEngineQuaternion.inverse(humanFrameTurn(input.base.yaw)),
-    );
-    const bent: gestureStroke.IBend | undefined = input.bend;
-    if (
-      AutoMovieEngineQuaternion.angle(
-        tilt,
-        AutoMovieEngineQuaternion.identity(),
-      ) < 1e-9 &&
-      bent === undefined
-    )
-      return goal;
-    const root: IAutoMovieVector3 = input.base.root;
-    let point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      root,
-      AutoMovieEngineQuaternion.rotateVector(
-        tilt,
-        AutoMovieEngineVector3.subtract(goal.point, root),
-      ),
-    );
-    let rotation: IAutoMovieQuaternion | undefined =
-      goal.rotation === undefined
-        ? undefined
-        : AutoMovieEngineQuaternion.multiply(tilt, goal.rotation);
-    if (bent !== undefined) {
-      const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(heading),
-        AutoMovieEngineVector3.subtract(point, root),
-      );
-      point = AutoMovieEngineVector3.add(
-        root,
-        AutoMovieEngineQuaternion.rotateVector(
-          heading,
-          AutoMovieEngineVector3.add(
-            bent.to,
-            AutoMovieEngineQuaternion.rotateVector(
-              bent.rotation,
-              AutoMovieEngineVector3.subtract(local, bent.from),
-            ),
-          ),
-        ),
-      );
-      if (rotation !== undefined)
-        rotation = AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.multiply(heading, bent.rotation),
-            AutoMovieEngineQuaternion.inverse(heading),
-          ),
-          rotation,
-        );
-    }
-    return {
-      ...goal,
-      point,
-      ...(rotation === undefined ? {} : { rotation }),
-    };
-  }
-
-  /*
    * The bend of a posture's spine from a reference trunk, in the posture's
    * heading frame about its root. Read once on the gesture's entry.
    * Parameter body: The body.
@@ -328,6 +248,86 @@ export namespace gestureStroke {
      * The posed chest.
      */
     to: IAutoMovieVector3;
+  }
+
+  /*
+   * A hand's goal in the heading frame, carried with the body's tilt and the
+   * spine's bend.
+   */
+  function carried(
+    goal: IAutoMovieMotionHumanGestureStroke.IHand,
+    input: gestureStroke.IInput,
+    posed: boolean,
+  ): IAutoMovieMotionHumanGestureStroke.IHand {
+    // A place of the air is named in the body's heading frame; a body not
+    // upright carries it with its upper trunk. A tilt of the whole posture
+    // (a prone swimmer, a leaning rider) turns the goal about the root by the
+    // posture's pitch and roll beyond its heading, read at every instant from
+    // the posture alone. A bend of the spine (a trunk bent over a hand that
+    // bears) moves the chest off the tilted trunk too, where the bent trunk
+    // brought the head into the place (a wave over a braced hand, the head
+    // 5.8 mm inside the waving hand): that bend is measured once per plan, on
+    // the posture the gesture is entered on (`bend`), and carried in the
+    // heading frame. Pointing and self-touch already read the posed trunk.
+    if (posed) return goal;
+    const heading: IAutoMovieQuaternion = humanPostureHeading(input.base);
+    const tilt: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      heading,
+      AutoMovieEngineQuaternion.inverse(humanFrameTurn(input.base.yaw)),
+    );
+    const bent: gestureStroke.IBend | undefined = input.bend;
+    if (
+      AutoMovieEngineQuaternion.angle(
+        tilt,
+        AutoMovieEngineQuaternion.identity(),
+      ) < 1e-9 &&
+      bent === undefined
+    )
+      return goal;
+    const root: IAutoMovieVector3 = input.base.root;
+    let point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      root,
+      AutoMovieEngineQuaternion.rotateVector(
+        tilt,
+        AutoMovieEngineVector3.subtract(goal.point, root),
+      ),
+    );
+    let rotation: IAutoMovieQuaternion | undefined =
+      goal.rotation === undefined
+        ? undefined
+        : AutoMovieEngineQuaternion.multiply(tilt, goal.rotation);
+    if (bent !== undefined) {
+      const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(heading),
+        AutoMovieEngineVector3.subtract(point, root),
+      );
+      point = AutoMovieEngineVector3.add(
+        root,
+        AutoMovieEngineQuaternion.rotateVector(
+          heading,
+          AutoMovieEngineVector3.add(
+            bent.to,
+            AutoMovieEngineQuaternion.rotateVector(
+              bent.rotation,
+              AutoMovieEngineVector3.subtract(local, bent.from),
+            ),
+          ),
+        ),
+      );
+      if (rotation !== undefined)
+        rotation = AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.multiply(
+            AutoMovieEngineQuaternion.multiply(heading, bent.rotation),
+            AutoMovieEngineQuaternion.inverse(heading),
+          ),
+          rotation,
+        );
+    }
+    return {
+      ...goal,
+      point,
+      ...(rotation === undefined ? {} : { rotation }),
+    };
   }
 
   /*

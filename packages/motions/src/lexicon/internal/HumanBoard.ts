@@ -20,19 +20,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareMixHumanPosture } from "../../posture/internal/mixHumanPosture";
+import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelSegments";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
+import { prepareMixHumanPosture } from "../../posture/internal/prepareMixHumanPosture";
 import { HumanBoardAdmit } from "./HumanBoardAdmit";
 import { HumanBoardData } from "./HumanBoardData";
 import { HumanBoardHandover } from "./HumanBoardHandover";
-import { prepareHumanBoardHandoverStill } from "./HumanBoardHandoverStill";
 import { HumanBoardKey } from "./HumanBoardKey";
 import { HumanMountedFrame } from "./HumanMountedFrame";
 import { HumanUnseatPose } from "./HumanUnseatPose";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
-import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelSegments";
+import { prepareHumanBoardHandoverStill } from "./prepareHumanBoardHandoverStill";
 
 /*
  * Board a moving carrier's seat (`IAutoMovieMotionHumanBoard`): in the seat

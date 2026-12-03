@@ -45,14 +45,11 @@ export namespace AutoMovieHumanF1ProjectionConstraint {
     }
     const lo: number = base / 4,
       hi: number = base * 4;
-    const probes: ISolveProbe[] = Array.from(
-      { length: 9 },
-      (_, k: number) => {
-        const p: number = lo + ((hi - lo) * k) / 8;
-        const value: number = evaluate(p);
-        return { p, value, bareBust: bareTapes.get(p)! };
-      },
-    );
+    const probes: ISolveProbe[] = Array.from({ length: 9 }, (_, k: number) => {
+      const p: number = lo + ((hi - lo) * k) / 8;
+      const value: number = evaluate(p);
+      return { p, value, bareBust: bareTapes.get(p)! };
+    });
     function observedReason(detail: string): string {
       return (
         detail +
@@ -129,7 +126,10 @@ export namespace AutoMovieHumanF1ProjectionConstraint {
   }
 
   /** The result of the `read` argument of `solve`. */
-  export interface ISolveReadResult { bust: number; bareBust: number }
+  export interface ISolveReadResult {
+    bust: number;
+    bareBust: number;
+  }
 
   /** The result of `solve`. */
   export interface ISolveResult {
@@ -139,5 +139,9 @@ export namespace AutoMovieHumanF1ProjectionConstraint {
     reason: string | null;
   }
 
-  interface ISolveProbe { p: number; value: number; bareBust: number }
+  interface ISolveProbe {
+    p: number;
+    value: number;
+    bareBust: number;
+  }
 }

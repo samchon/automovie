@@ -60,7 +60,10 @@ export namespace AutoMovieHumanFootGuideSmoothing {
 
     // The weight that meets the discrepancy, by bisection of its logarithm:
     // the residual grows with the weight.
-    const h: number[] = Array.from({ length: n - 1 }, (_: unknown, i: number): number => t[i + 1]! - t[i]!);
+    const h: number[] = Array.from(
+      { length: n - 1 },
+      (_: unknown, i: number): number => t[i + 1]! - t[i]!,
+    );
     function residual(alpha: number): number {
       const g: number[][] = solve(h, y, alpha);
       let sum: number = 0;
@@ -107,14 +110,19 @@ export namespace AutoMovieHumanFootGuideSmoothing {
     }
 
     // A = R + alpha Q^T P Q, banded of half width 2, written dense (m is a few dozen).
-    const A: number[][] = Array.from({ length: m }, (): number[] => new Array<number>(m).fill(0));
+    const A: number[][] = Array.from({ length: m }, (): number[] =>
+      new Array<number>(m).fill(0),
+    );
     for (let j: number = 0; j < m; j++) {
       A[j]![j]! += (h[j]! + h[j + 1]!) / 3;
       if (j + 1 < m) {
         A[j]![j + 1]! += h[j + 1]! / 6;
         A[j + 1]![j]! += h[j + 1]! / 6;
       }
-      for (let k: number = Math.max(0, j - 2); k <= Math.min(m - 1, j + 2); k++) {
+      for (let k: number = Math.max(
+        0,
+        j - 2,
+      ); k <= Math.min(m - 1, j + 2); k++) {
         let s: number = 0;
         for (let i: number = Math.max(j, k); i <= Math.min(j, k) + 2; i++) s += free(i) * q(i, j) * q(i, k);
         A[j]![k]! += alpha * s;
@@ -122,8 +130,13 @@ export namespace AutoMovieHumanFootGuideSmoothing {
     }
 
     // Right sides Q^T y, one column per dimension.
-    const B: number[][] = Array.from({ length: m }, (_: unknown, j: number): number[] =>
-      Array.from({ length: dims }, (__: unknown, c: number): number => q(j, j) * y[j]![c]! + q(j + 1, j) * y[j + 1]![c]! + q(j + 2, j) * y[j + 2]![c]!),
+    const B: number[][] = Array.from(
+      { length: m },
+      (_: unknown, j: number): number[] =>
+        Array.from(
+          { length: dims },
+          (__: unknown, c: number): number => q(j, j) * y[j]![c]! + q(j + 1, j) * y[j + 1]![c]! + q(j + 2, j) * y[j + 2]![c]!,
+        ),
     );
     const gamma: number[][] = gauss(A, B);
 
@@ -159,7 +172,9 @@ export namespace AutoMovieHumanFootGuideSmoothing {
         for (let c: number = 0; c < b[i]!.length; c++) b[i]![c]! -= f * b[k]![c]!;
       }
     }
-    const x: number[][] = b.map((r: number[]): number[] => r.map((): number => 0));
+    const x: number[][] = b.map((r: number[]): number[] =>
+      r.map((): number => 0),
+    );
     for (let k: number = m - 1; k >= 0; k--)
       for (let c: number = 0; c < x[k]!.length; c++) {
         let s: number = b[k]![c]!;

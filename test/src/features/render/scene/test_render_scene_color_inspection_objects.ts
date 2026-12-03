@@ -62,11 +62,7 @@ export function test_render_scene_color_inspection_objects(): void {
     shade: "clay",
     color: [{ pattern: "lamp", color: 0x00ff00 }],
   });
-  TestValidator.equals(
-    "lit",
-    lamp.material.isMeshLambertMaterial,
-    true,
-  );
+  TestValidator.equals("lit", lamp.material.isMeshLambertMaterial, true);
   clay();
   TestValidator.error("other shade", (): void => {
     AutoMovieRenderInspectionMaterial.colorObjects({

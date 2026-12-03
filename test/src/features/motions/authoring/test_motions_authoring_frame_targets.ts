@@ -10,8 +10,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanFrame as Frame,
   AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanFrame as Frame,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
@@ -37,7 +37,11 @@ const TOLERANCE: number = AutoMovieEngineFilmTolerance.REFINEMENT;
 export async function test_motions_authoring_frame_targets(): Promise<void> {
   const body = await humanFixtureBody("m-average");
   const base = motionActionContext(body, {}, { offset: 4, yaw: -90 });
-  const position = (film: number): IAutoMovieVector3 => ({ x: film - 4, y: 0, z: 0 });
+  const position = (film: number): IAutoMovieVector3 => ({
+    x: film - 4,
+    y: 0,
+    z: 0,
+  });
   const context: IAutoMovieMotionHumanActionContext = {
     ...base,
     prop: (subject) => ({
@@ -75,8 +79,10 @@ export async function test_motions_authoring_frame_targets(): Promise<void> {
       TestValidator.predicate(`${axes} interpolation at ${t}`,
         vclose(found.position, { x, y: 0.25, z: 0 }) &&
         vclose(axis(found, FORWARD), expected));
-      TestValidator.predicate(`turn about +Y at ${t}`,
-        vclose(spin(t).position, { x: 0, y: 0.25, z: -x }));
+      TestValidator.predicate(
+        `turn about +Y at ${t}`,
+        vclose(spin(t).position, { x: 0, y: 0.25, z: -x }),
+      );
     }
   }
   for (const t of [0, 0.5, 1]) {
@@ -87,8 +93,10 @@ export async function test_motions_authoring_frame_targets(): Promise<void> {
       vclose(axis(state.transform, UP), { x: (2 - t) / length, y: 1 / length, z: 0 }) &&
       vclose(axis(state.transform, FORWARD), FORWARD) &&
       vclose(state.velocity, { x: 1, y: 0, z: 0 }, TOLERANCE));
-    TestValidator.predicate(`distance and level at ${t}`,
-      nclose(distance(t), length) && !level(t) && worldLevel(t));
+    TestValidator.predicate(
+      `distance and level at ${t}`,
+      nclose(distance(t), length) && !level(t) && worldLevel(t),
+    );
   }
   for (const [target, expected] of [
     [{ ...between, share: 1.1 }, "target.share"],

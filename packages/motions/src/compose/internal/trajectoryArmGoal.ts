@@ -1,4 +1,3 @@
-import { placeHumanArmFamily } from "./placeHumanArmFamily";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClockInstant,
@@ -7,32 +6,33 @@ import type {
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmCarry,
   IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanArmTrajectory,
   IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMoviePose,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
-import { humanArmCarryCarried } from "./humanArmCarryCarried";
-import {
-  type IHumanArmPlannedDecision,
-  humanArmPlannedTogether,
-} from "./AutoMovieMotionHumanArmPlanned";
-import { prepareMotionIntervalProgress } from "./motionIntervalProgress";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import type { IHumanArmPlannedDecision } from "./IHumanArmPlannedDecision";
+import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
+import type { ITrajectoryArmGoalEndings } from "./ITrajectoryArmGoalEndings";
+import type { ITrajectoryArmGoalProps } from "./ITrajectoryArmGoalProps";
+import type { TrajectoryArmGoalBone } from "./TrajectoryArmGoalBone";
 import { composeMotionHumanAction } from "./composeMotionHumanAction";
-import { trajectoryArmGoalBase } from "./trajectoryArmGoalBase";
-import { prepareTrajectoryArmGoalBaseEnded } from "./trajectoryArmGoalBaseEnded";
-import { prepareTrajectoryArmGoalShownRests } from "./trajectoryArmGoalShownRests";
+import { humanArmCarryCarried } from "./humanArmCarryCarried";
+import { humanArmPlannedTogether } from "./humanArmPlannedTogether";
 import { motionClock } from "./motionClock";
 import { motionHumanArmPlannedChoice } from "./motionHumanArmPlannedChoice";
+import { placeHumanArmFamily } from "./placeHumanArmFamily";
+import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 import { prepareHumanArmTransportChoice } from "./prepareHumanArmTransportChoice";
-import type { TrajectoryArmGoalBone } from "./TrajectoryArmGoalBone";
+import { prepareMotionIntervalProgress } from "./prepareMotionIntervalProgress";
+import { prepareTrajectoryArmGoalBaseEnded } from "./prepareTrajectoryArmGoalBaseEnded";
+import { prepareTrajectoryArmGoalShownRests } from "./prepareTrajectoryArmGoalShownRests";
+import { trajectoryArmGoalBase } from "./trajectoryArmGoalBase";
 import { trajectoryArmGoalBones } from "./trajectoryArmGoalBones";
-import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
-import type { ITrajectoryArmGoalProps } from "./ITrajectoryArmGoalProps";
-import type { ITrajectoryArmGoalEndings } from "./ITrajectoryArmGoalBaseScope";
 import { trajectoryArmGoalKnotted } from "./trajectoryArmGoalKnotted";
 import { trajectoryArmGoalRest } from "./trajectoryArmGoalRest";
 
@@ -84,7 +84,7 @@ import { trajectoryArmGoalRest } from "./trajectoryArmGoalRest";
 export function trajectoryArmGoal(
   props: ITrajectoryArmGoalProps,
 ): IAutoMovieMotionHumanActionPlan {
-  const later: readonly IAutoMovieMotionHumanArmPlanned.ISpan[] =
+  const later: NonNullable<ITrajectoryArmGoalProps["transports"]> =
     props.transports ?? [];
   if (later.length === 0) return lay(props);
   // The trajectories' goals' families (`IAutoMovieHumanLimbGoal.IFamily`), each
@@ -109,7 +109,10 @@ export function trajectoryArmGoal(
     // The law binds all its goals and contacts to each candidate. Placement
     // already needs the chosen arm and fingers for the next action's entry,
     // so use the same admission when placing and when preparing to play.
-    return prepareHumanArmTransportChoice<IArmTrajectoryPlan>(
+    return prepareHumanArmTransportChoice<
+      IArmTrajectoryPlan,
+      readonly IAutoMovieMotionHumanArmTrajectory.Played[]
+    >(
       families,
       later.length + 1,
       (values) => {
@@ -117,8 +120,20 @@ export function trajectoryArmGoal(
           ...props,
           plan: prepareSelection(families, values),
         };
-        return (span, previous, trial): IArmTrajectoryPlan => {
-          const decision: IHumanArmPlannedDecision = { families, values, trial };
+        return (span, previous, trial, replay, remember): IArmTrajectoryPlan => {
+          const decision: IHumanArmPlannedDecision = {
+            families,
+            values,
+            trial,
+            ...(replay === undefined && remember === undefined
+              ? {}
+              : {
+                  transport: {
+                    ...(replay === undefined ? {} : { replay }),
+                    ...(remember === undefined ? {} : { remember }),
+                  },
+                }),
+          };
           const traced: IArmTrajectoryPlan =
             previous === undefined
               ? lay({ ...selected, after: "angles" }, decision)
@@ -126,6 +141,9 @@ export function trajectoryArmGoal(
           return traced.prepare?.() ?? traced;
         };
       },
+      props.firstSpanForFamily === undefined
+        ? undefined
+        : families.map(props.firstSpanForFamily),
     );
   }
   const initial: IAutoMovieMotionHumanActionPlan = chain(props, later);
@@ -174,7 +192,7 @@ export function trajectoryArmGoal(
  */
 function chain(
   props: ITrajectoryArmGoalProps,
-  later: readonly IAutoMovieMotionHumanArmPlanned.ISpan[],
+  later: NonNullable<ITrajectoryArmGoalProps["transports"]>,
   decision?: IHumanArmPlannedDecision,
 ): IAutoMovieMotionHumanActionPlan {
   // Every trajectory but the last keeps the angles it ended with until the next
@@ -197,18 +215,20 @@ function chain(
 /* Lay the next transport on the joints and digits the last span showed. */
 function layTransport(
   props: ITrajectoryArmGoalProps,
-  later: readonly IAutoMovieMotionHumanArmPlanned.ISpan[],
+  later: NonNullable<ITrajectoryArmGoalProps["transports"]>,
   index: number,
   previous: IArmTrajectoryPlan,
   decision?: IHumanArmPlannedDecision,
 ): IArmTrajectoryPlan {
+  const { hold, ...span } = later[index]!;
   return lay(
     {
       context: props.context,
       side: props.side,
       plan: previous.goals ?? props.plan,
       base: previous,
-      span: later[index]!,
+      span,
+      ...(hold === undefined ? {} : { hold }),
       after: index === later.length - 1 ? (props.after ?? "goal") : "angles",
       ...(props.disc === undefined ? {} : { disc: props.disc }),
       ...(props.skinDistance === undefined
@@ -217,6 +237,7 @@ function layTransport(
       ...(props.grasp === undefined ? {} : { grasp: props.grasp }),
       ...(props.on === undefined ? {} : { on: props.on }),
       ...(props.pace === undefined ? {} : { pace: props.pace }),
+      ...(props.certificateOnly === true ? { certificateOnly: true } : {}),
     },
     decision,
     previous.readOutgoing,
@@ -232,6 +253,13 @@ function lay(
   previousEnd?: IAutoMovieMotionHumanActionPlan.Read,
 ): IArmTrajectoryPlan {
   const { plan }: ITrajectoryArmGoalProps = props;
+  const armDecision: IHumanArmPlannedDecision | undefined =
+    props.certificateOnly === true
+      ? {
+          ...(decision ?? { families: [], values: [], trial: false }),
+          certificateOnly: true,
+        }
+      : decision;
   const arms: readonly ITrajectoryArmGoalArm[] = [props, ...(props.with ?? [])];
   const spans: readonly IAutoMovieMotionHumanArmPlanned.ISpan[] = arms.map(
     (arm: ITrajectoryArmGoalArm): IAutoMovieMotionHumanArmPlanned.ISpan =>
@@ -360,6 +388,8 @@ function lay(
           return goal;
         };
       }
+      const replay: IAutoMovieMotionHumanArmTrajectory.Played | undefined =
+        decision?.transport?.replay?.[a];
       return humanArmCarryCarried({
         ...(group === undefined ? {} : { together: group }),
         ...(beside === undefined ? {} : { beside }),
@@ -402,8 +432,11 @@ function lay(
             ? (t: number): number => (t < span.relax ? rise(t) : 1 - fall(t))
             : (t: number): number => (t > span.relax ? 0 : rise(t)),
         goal: prepareGoal(read),
-      }, decision, (base: IAutoMovieMotionHumanActionPlan) =>
+      }, armDecision, (base: IAutoMovieMotionHumanActionPlan) =>
         prepareGoal(base.goals?.posture ?? read),
+      replay === undefined
+        ? undefined
+        : (): IAutoMovieMotionHumanArmTrajectory.Played => replay,
       );
     },
   );

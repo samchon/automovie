@@ -4,10 +4,10 @@ import type { IAutoMovieHumanHeadCanonicalClosureFailed } from "./IAutoMovieHuma
 import type { IAutoMovieHumanHeadCanonicalClosureSucceeded } from "./IAutoMovieHumanHeadCanonicalClosureSucceeded";
 import type { IAutoMovieHumanHeadCanonicalClosureUnrequested } from "./IAutoMovieHumanHeadCanonicalClosureUnrequested";
 import type { IAutoMovieHumanHeadLayout } from "./IAutoMovieHumanHeadLayout";
-import type { IAutoMovieHumanNeckConstruction } from "./IAutoMovieHumanNeckConstruction";
-import type { IAutoMovieHumanNeckSource } from "./IAutoMovieHumanNeckSource";
 import type { IAutoMovieHumanHeadNeckLayout } from "./IAutoMovieHumanHeadNeckLayout";
 import type { IAutoMovieHumanHeadTape } from "./IAutoMovieHumanHeadTape";
+import type { IAutoMovieHumanNeckConstruction } from "./IAutoMovieHumanNeckConstruction";
+import type { IAutoMovieHumanNeckSource } from "./IAutoMovieHumanNeckSource";
 
 /**
  * Type contracts exchanged by AutoMovieHumanHeadCanonical; runtime evaluation

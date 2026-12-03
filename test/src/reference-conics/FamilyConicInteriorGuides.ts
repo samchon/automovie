@@ -116,8 +116,8 @@ export function FamilyConicInteriorGuides(
         : [
             {
               id: name + ".interior-guide",
-              points: vertices.map(
-                (vertex): N.Point => point(positions, vertex),
+              points: vertices.map((vertex): N.Point =>
+                point(positions, vertex),
               ),
               closed: true,
               colour: "d67a00",

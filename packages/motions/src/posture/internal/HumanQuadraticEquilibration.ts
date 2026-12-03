@@ -3,10 +3,10 @@ import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface
 import type { HumanQuadraticAdmission } from "./HumanQuadraticAdmission";
 import { HumanQuadraticFactorOrder } from "./HumanQuadraticFactorOrder";
 import { HumanQuadraticTranspose } from "./HumanQuadraticTranspose";
-import { isSameHumanQuadraticEquilibration } from "./isSameHumanQuadraticEquilibration";
-import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
-import type { IHumanQuadraticPreparationScaling } from "./IHumanQuadraticPreparationScaling";
+import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 import type { IHumanQuadraticPreparationPrepared } from "./IHumanQuadraticPreparationPrepared";
+import type { IHumanQuadraticPreparationScaling } from "./IHumanQuadraticPreparationScaling";
+import { isSameHumanQuadraticEquilibration } from "./isSameHumanQuadraticEquilibration";
 
 /*
  * Compress exact zeros and run the ten-pass modified Ruiz algorithm, or, given

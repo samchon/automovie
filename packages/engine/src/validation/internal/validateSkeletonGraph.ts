@@ -2,8 +2,8 @@ import {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieSkeleton,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
-import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
 
 /**
  * Require one connected root and resolvable acyclic ancestry using declared

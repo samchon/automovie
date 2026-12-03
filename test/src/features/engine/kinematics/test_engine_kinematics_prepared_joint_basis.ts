@@ -32,8 +32,14 @@ export function test_engine_kinematics_prepared_joint_basis(): void {
     { flexion: 0, abduction: 0, twist: 0 },
   ];
 
-  const compose = AutoMovieEngineKinematics.prepareJointToQuaternion(basis, frame);
-  const decompose = AutoMovieEngineKinematics.prepareDecomposeJointRotation(basis, frame);
+  const compose = AutoMovieEngineKinematics.prepareJointToQuaternion(
+    basis,
+    frame,
+  );
+  const decompose = AutoMovieEngineKinematics.prepareDecomposeJointRotation(
+    basis,
+    frame,
+  );
   joints.forEach((joint, i): void => {
     const rotation: IAutoMovieQuaternion = compose(joint);
     const angles = decompose(rotation);

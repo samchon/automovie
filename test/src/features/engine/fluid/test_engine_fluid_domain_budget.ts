@@ -19,7 +19,9 @@ import { fluidDomain } from "../../internal/fluidFixtures";
  * @evidence contracts/development/common.md#meaningful-documentation The two-cell grid exercises both staggered face axes, the declared step budget and the zero-emitter spray case.
  */
 export function test_engine_fluid_domain_budget(): void {
-  const budget: IAutoMovieFluidBudget = AutoMovieEngineFluid.fluidDomainBudget(fluidDomain());
+  const budget: IAutoMovieFluidBudget = AutoMovieEngineFluid.fluidDomainBudget(
+    fluidDomain(),
+  );
   TestValidator.equals(
     "the 2 x 1 grid's counts",
     [

@@ -1,9 +1,9 @@
 import {
   AutoMovieHumanoidBone,
-  type IAutoMovieCreateBoneMotion,
   IAutoMovieQuaternion,
-  type IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  type IAutoMovieCreateBoneMotion,
+  type IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";

@@ -3,9 +3,9 @@ import type {
   IAutoMovieShotCoverage,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMotionValidation } from "../AutoMovieEngineMotionValidation";
 import { appendCameraIntentArtifact } from "./appendCameraIntentArtifact";
 import { pushViolation } from "./pushViolation";
-import { AutoMovieEngineMotionValidation } from "../AutoMovieEngineMotionValidation";
 
 /*
  * Inspect alternate-camera takes, their clips and camera intent metadata.

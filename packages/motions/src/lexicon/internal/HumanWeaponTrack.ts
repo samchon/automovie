@@ -61,10 +61,7 @@ export namespace HumanWeaponTrack {
       t: number,
     ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
       const now: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract(
-          aim(context.offset + t).point,
-          eye,
-        ),
+        AutoMovieEngineVector3.subtract(aim(context.offset + t).point, eye),
       );
       const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(first, now);
       const sine: number = AutoMovieEngineVector3.length(axis);

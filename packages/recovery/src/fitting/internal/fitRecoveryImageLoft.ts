@@ -13,10 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieRecoveryShape } from "../../geometry/AutoMovieRecoveryShape";
-import {
-  type IRecoveryCancellation,
-  pollRecoveryCancellation,
-} from "../../internal/pollRecoveryCancellation";
+import type { IRecoveryCancellation } from "../../internal/IRecoveryCancellation";
+import { pollRecoveryCancellation } from "../../internal/pollRecoveryCancellation";
 import { AutoMovieRecoveryCameraMap } from "../../observation/AutoMovieRecoveryCameraMap";
 import { AutoMovieRecoveryProfileFitting } from "../AutoMovieRecoveryProfileFitting";
 

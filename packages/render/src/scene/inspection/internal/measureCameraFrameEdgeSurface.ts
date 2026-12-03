@@ -3,6 +3,7 @@ import { Box3, BufferAttribute, Matrix4, Mesh, Plane, Vector3 } from "three";
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import { clipInspectionPolygon } from "./clipInspectionPolygon";
 import { inspectionPlaneRoundingSlack } from "./inspectionPlaneRoundingSlack";
+import { prepareCameraWorldVertices } from "./prepareCameraWorldVertices";
 import { readDisplayedBox } from "./readDisplayedBox";
 import { readDrawnRanges } from "./readDrawnRanges";
 
@@ -86,6 +87,7 @@ export function measureCameraFrameEdgeSurface(
   let cut: IMeasureCameraFrameEdgeSurfaceCut | undefined;
   for (const { mesh, ranges, slack } of selected) {
     const index: BufferAttribute | null = mesh.geometry.index;
+    let readVertex: ReturnType<typeof prepareCameraWorldVertices> | undefined;
     for (const range of ranges) {
       const opaque: boolean =
         AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(mesh) ||
@@ -93,9 +95,8 @@ export function measureCameraFrameEdgeSurface(
       for (let i: number = range.start; i + 2 < range.end; i += 3) {
         for (let k: number = 0; k < 3; ++k) {
           const vertex: number = index === null ? i + k : index.getX(i + k);
-          mesh
-            .getVertexPosition(vertex, corners[k]!)
-            .applyMatrix4(mesh.matrixWorld);
+          readVertex ??= prepareCameraWorldVertices(mesh, index);
+          readVertex(vertex, corners[k]!);
         }
         const count: number = clipInspectionPolygon(corners, 3, near, polygon);
         if (count < 3) continue;

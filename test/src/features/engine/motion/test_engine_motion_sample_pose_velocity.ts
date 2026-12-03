@@ -12,46 +12,6 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
-/** Agreement of a one-sided difference with an exact slope, units per second. */
-const SLOPE: number = 1e-6;
-
-/**
- * A knee flexing at 33.7 degrees a second from 10, rounded to hundredths or
- * not.
- */
-function knee(t: number, rounded: boolean): IAutoMoviePose {
-  const flexion: number = 10 + 33.7 * t;
-  return {
-    skeleton: "knee",
-    root: null,
-    joints: [
-      {
-        bone: "leftLowerLeg",
-        flexion: rounded ? Math.round(flexion * 100) / 100 : flexion,
-        abduction: 0,
-        twist: 0,
-      },
-    ],
-  };
-}
-
-/**
- * A root with a kink at 0 s: x = max(t, 0) + t², z = t, turned about +Y by 2
- * max(t, 0) radians (the quaternion of half angle max(t, 0)).
- */
-function kinked(t: number): IAutoMoviePose {
-  const a: number = Math.max(t, 0);
-  return {
-    skeleton: "root",
-    joints: [],
-    root: {
-      translation: { x: a + t * t, y: 0, z: t },
-      rotation: { x: 0, y: Math.sin(a), z: 0, w: Math.cos(a) },
-      scale: { x: 1, y: 1, z: 1 },
-    },
-  };
-}
-
 /**
  * `samplePoseVelocity` reads a shown pose and its rates by a one-sided or
  * centred difference over a step: a continuation reader, when given, supplies
@@ -158,4 +118,44 @@ export function test_engine_motion_sample_pose_velocity(): void {
       nclose(read(0, "both").linear.x, 0.5, SLOPE) &&
       nclose(read(0, "both").angular.y, 1, SLOPE),
   );
+}
+
+/** Agreement of a one-sided difference with an exact slope, units per second. */
+const SLOPE: number = 1e-6;
+
+/**
+ * A knee flexing at 33.7 degrees a second from 10, rounded to hundredths or
+ * not.
+ */
+function knee(t: number, rounded: boolean): IAutoMoviePose {
+  const flexion: number = 10 + 33.7 * t;
+  return {
+    skeleton: "knee",
+    root: null,
+    joints: [
+      {
+        bone: "leftLowerLeg",
+        flexion: rounded ? Math.round(flexion * 100) / 100 : flexion,
+        abduction: 0,
+        twist: 0,
+      },
+    ],
+  };
+}
+
+/**
+ * A root with a kink at 0 s: x = max(t, 0) + t², z = t, turned about +Y by 2
+ * max(t, 0) radians (the quaternion of half angle max(t, 0)).
+ */
+function kinked(t: number): IAutoMoviePose {
+  const a: number = Math.max(t, 0);
+  return {
+    skeleton: "root",
+    joints: [],
+    root: {
+      translation: { x: a + t * t, y: 0, z: t },
+      rotation: { x: 0, y: Math.sin(a), z: 0, w: Math.cos(a) },
+      scale: { x: 1, y: 1, z: 1 },
+    },
+  };
 }

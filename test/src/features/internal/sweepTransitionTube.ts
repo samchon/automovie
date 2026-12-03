@@ -36,16 +36,6 @@ const BAND: IAutoMovieSurfaceNetwork.ICounts = {
   high: 2,
 };
 
-/** Rows of a part of the tube by tier. */
-function rows(n: number): IAutoMovieSurfaceNetwork.ICounts {
-  return {
-    lowest: n,
-    low: 2 * n,
-    medium: 4 * n,
-    high: 8 * n,
-  };
-}
-
 /**
  * A tube whose column count changes along its length, the layout a limb
  * uses to carry a groove: coarse columns from its start, a band doubling them
@@ -173,5 +163,15 @@ export function sweepTransitionTube(
       part("last", { start: 0.8, end: 1 }, bands ? LAST : COARSE, 2),
     ],
     rings: [ring(0, COARSE), ring(1, bands ? LAST : COARSE)],
+  };
+}
+
+/** Rows of a part of the tube by tier. */
+function rows(n: number): IAutoMovieSurfaceNetwork.ICounts {
+  return {
+    lowest: n,
+    low: 2 * n,
+    medium: 4 * n,
+    high: 8 * n,
   };
 }

@@ -1,14 +1,5 @@
 import type { IAutoMovieRecoveryImageInput } from "@automovie/interface";
 
-/** Analytic section parameters supplied independently of the recovery fitter. */
-interface RecoveryImageFixtureInput {
-  kind?: "ellipse" | "box";
-  angles?: number[];
-  pitchMm?: number;
-  profile?: (t: number) => [number, number, number, number];
-  support?: (t: number, azimuth: number) => [number, number];
-}
-
 /**
  * Rasterize analytic opaque sections independently of recovery and atlas code.
  * Cubic half-axes and translating centres have closed-form support under the
@@ -134,4 +125,13 @@ export function recoveryImageFixture(
       },
     ),
   };
+}
+
+/** Analytic section parameters supplied independently of the recovery fitter. */
+interface RecoveryImageFixtureInput {
+  kind?: "ellipse" | "box";
+  angles?: number[];
+  pitchMm?: number;
+  profile?: (t: number) => [number, number, number, number];
+  support?: (t: number, azimuth: number) => [number, number];
 }

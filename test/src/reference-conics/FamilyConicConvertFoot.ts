@@ -1,4 +1,5 @@
 import nodePath from "node:path";
+
 import { ConicPaperInput as I } from "./ConicPaperInput";
 import { FamilyConicConvert as T } from "./FamilyConicConvert";
 import type { FamilyConicSection as C } from "./FamilyConicSection";
@@ -22,7 +23,9 @@ export namespace FamilyConicConvertFoot {
 
   /** Convert the eight loops at the layout tolerance and the ladder, at the foot's own fairing cutoff, and write the tables. */
   export async function main(): Promise<void> {
-    const packet: I.Packet = await I.load(nodePath.resolve(process.cwd(), ".."));
+    const packet: I.Packet = await I.load(
+      nodePath.resolve(process.cwd(), ".."),
+    );
     const sections: T.ISection[] = SECTIONS.map((index: number): T.ISection => {
       const loop: I.Loop | undefined = packet.loops.find((l: I.Loop): boolean => l.section === index && REGIONS.includes(l.region));
       if (loop === undefined) throw new Error("No left-foot loop in the pack's section " + index);
@@ -40,7 +43,10 @@ export namespace FamilyConicConvertFoot {
       const shifted: C.P[] = points.map((p: C.P): C.P => [p[0] - c[0], p[1] - c[1]]);
       return { s: Math.round(loop.heightMm * 10) / 10, points: area > 0 ? shifted : shifted.reverse() };
     });
-    await T.report("foot", sections, { ladder: T.LADDER, note: "the pack's left foot and ankle loops, sections " + SECTIONS.join(",") + ", about each loop's area centroid in (x forward, z left)" });
+    await T.report("foot", sections, {
+      ladder: T.LADDER,
+      note: "the pack's left foot and ankle loops, sections " + SECTIONS.join(",") + ", about each loop's area centroid in (x forward, z left)",
+    });
   }
 }
 

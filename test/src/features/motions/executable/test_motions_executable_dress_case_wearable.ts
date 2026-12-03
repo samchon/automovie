@@ -8,16 +8,6 @@ import { TestValidator } from "@nestia/e2e";
 import { dressCaseWearable } from "../../../../../packages/motions/src/executable/cases/internal/dressCaseWearable";
 import { vclose } from "../../internal/vclose";
 
-/** An affordance of the item by its id. */
-function contact(
-  item: IAutoMovieMotionHumanProp,
-  id: string,
-): IAutoMovieAffordance {
-  return item.affordances!.find(
-    (a: IAutoMovieAffordance): boolean => a.id === id,
-  )!;
-}
-
 /**
  * `dressCaseWearable` shapes an item to put on as `createWearable` does: a hat
  * lying as it is worn, held at its brim's right side, or spectacles turned to
@@ -107,4 +97,14 @@ export function test_motions_executable_dress_case_wearable(): void {
         0,
       ),
   );
+}
+
+/** An affordance of the item by its id. */
+function contact(
+  item: IAutoMovieMotionHumanProp,
+  id: string,
+): IAutoMovieAffordance {
+  return item.affordances!.find(
+    (a: IAutoMovieAffordance): boolean => a.id === id,
+  )!;
 }

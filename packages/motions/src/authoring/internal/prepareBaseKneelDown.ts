@@ -5,19 +5,19 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
+import { kneel } from "../../compose/floor/kneel";
 import { motionManner } from "../../compose/internal/motionManner";
-import { WALK_ROOT_REFERENCE_HIP } from "../../compose/locomotion/walkRoot";
+import {
+  WALK_ROOT_REFERENCE_HIP,
+} from "../../compose/locomotion/WALK_ROOT_REFERENCE_HIP";
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
-import { kneel } from "../../everyday/internal/kneel";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import {
-  type IBasePhaseKey,
-  admitBasePhaseSupport,
-  prepareBasePhasePlan,
-} from "./prepareBasePhasePlan";
+import type { IBasePhaseKey } from "./IBasePhaseKey";
+import { admitBasePhaseSupport } from "./admitBasePhaseSupport";
 import { prepareBaseKneelPalm } from "./prepareBaseKneelPalm";
 import { prepareBaseKneelRise } from "./prepareBaseKneelRise";
+import { prepareBasePhasePlan } from "./prepareBasePhasePlan";
 
 /** Place the descent or a supported half-kneel rise on the authored clock. */
 export function prepareBaseKneelDown<Instant extends string>(
@@ -96,7 +96,9 @@ export function prepareBaseKneelDown<Instant extends string>(
     }, hands === "thigh" ? "thigh" : "free"),
     context,
   );
-  const sourceContact: number = source.events.find(({ name }): boolean => name === "kneeContact")!.time;
+  const sourceContact: number = source.events.find(
+    ({ name }): boolean => name === "kneeContact",
+  )!.time;
   const keys: IBasePhaseKey[] = [
     { time: 0, source: 0 },
     { time: contact, source: sourceContact },
@@ -105,7 +107,9 @@ export function prepareBaseKneelDown<Instant extends string>(
     keys.push({ time: settled, source: source.events.find(({ name }): boolean => name === "settled")!.time });
   keys.push({ time: phases.end, source: source.end });
 
-  const events: IAutoMovieMotionEvent[] = [{ name: "kneeContact", time: contact }];
+  const events: IAutoMovieMotionEvent[] = [
+    { name: "kneeContact", time: contact },
+  ];
   if (knees === "both") events.push({ name: "secondKnee", time: settled });
   events.push({ name: "settled", time: settled });
   const descent: IAutoMovieMotionHumanPreparedPart = prepareBasePhasePlan(
@@ -113,7 +117,9 @@ export function prepareBaseKneelDown<Instant extends string>(
       ? source
       : {
           ...source,
-          hands: knees === "both" ? ["left", "right"] : [lead === "left" ? "right" : "left"],
+          hands: knees === "both"
+            ? ["left", "right"]
+            : [lead === "left" ? "right" : "left"],
         },
     keys,
     phases.end,

@@ -140,7 +140,9 @@ function prepareWalker(
         Math.min(stretches.length - 1, Math.max(0, reached(s) - 1))
       ]!;
     const u: number =
-      stretch.span < 1e-12 ? 1 : Math.min(1, (s - stretch.start) / stretch.span);
+      stretch.span < 1e-12
+        ? 1
+        : Math.min(1, (s - stretch.start) / stretch.span);
     return {
       x: stretch.from.x + stretch.dx * u,
       y: 0,

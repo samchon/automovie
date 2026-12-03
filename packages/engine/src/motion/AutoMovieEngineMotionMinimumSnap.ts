@@ -308,7 +308,7 @@ export namespace AutoMovieEngineMotionMinimumSnap {
       return null;
     for (let i: number = 0; i < size; ++i)
       for (let j: number = 0; j < size; ++j)
-        matrix[i]![j]! = matrix[i]![j]! / diagonal[i]! / diagonal[j]!;
+        matrix[i]![j] = matrix[i]![j]! / diagonal[i]! / diagonal[j]!;
     const solve: ((right: readonly number[]) => number[]) | null =
       AutoMovieEngineMath.prepareLinearSystem(matrix);
     if (solve === null) return null;

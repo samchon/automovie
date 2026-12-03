@@ -223,12 +223,27 @@ export namespace HumanStagePiste {
       });
     AutoMovieMotionHumanRefusal.Bound.above("duration", take.duration, 0, "s");
     if (take.cue !== undefined) AutoMovieMotionHumanRefusal.Bound.within("cue", take.cue, 0, 1);
-    AutoMovieMotionHumanRefusal.Bound.above("first.distance", take.first.distance, 0, "m");
-    AutoMovieMotionHumanRefusal.Bound.above("second.distance", take.second.distance, 0, "m");
+    AutoMovieMotionHumanRefusal.Bound.above(
+      "first.distance",
+      take.first.distance,
+      0,
+      "m",
+    );
+    AutoMovieMotionHumanRefusal.Bound.above(
+      "second.distance",
+      take.second.distance,
+      0,
+      "m",
+    );
     if (take.reserve !== undefined) {
       const [opening, minimum]: readonly [number, number] = take.reserve;
       AutoMovieMotionHumanRefusal.Bound.above("openingSpace", opening, 0, "m");
-      AutoMovieMotionHumanRefusal.Bound.least("minimumReserve", minimum, 0, "m");
+      AutoMovieMotionHumanRefusal.Bound.least(
+        "minimumReserve",
+        minimum,
+        0,
+        "m",
+      );
       AutoMovieMotionHumanRefusal.Bound.least(
         "stageClearance",
         opening - take.first.distance - take.second.distance,
@@ -253,18 +268,24 @@ export namespace HumanStagePiste {
         `stagePiste casts one person in two roles: first is ${first}, second is ${second}`,
       );
     for (let index: number = 0; index < count; ++index) {
-      const anchor: string = index === 0 ? take.anchor : `${take.anchor}.${index}`;
+      const anchor: string = index === 0
+        ? take.anchor
+        : `${take.anchor}.${index}`;
       approach.push(
         AutoMovieMotionHumanChain.together<[
           IAutoMovieMotionHumanStageBladeFootwork.IParams,
           IAutoMovieMotionHumanStageBladeFootwork.IParams,
         ]>([
           {
-            chain: index === 0 ? take.first.chain : AutoMovieMotionHumanChain.subject(first),
+            chain: index === 0
+              ? take.first.chain
+              : AutoMovieMotionHumanChain.subject(first),
             playing: shift(take, take.first, index, count, `${anchor}.first`),
           },
           {
-            chain: index === 0 ? take.second.chain : AutoMovieMotionHumanChain.subject(second),
+            chain: index === 0
+              ? take.second.chain
+              : AutoMovieMotionHumanChain.subject(second),
             playing: shift(take, take.second, index, count, `${anchor}.second`),
           },
         ]),
@@ -353,7 +374,9 @@ export namespace HumanStagePiste {
     const { anchor, kind, first, second } = take;
     const pointed: boolean = kind === "foil" || kind === "epee";
     const attackTemplate: IAutoMovieMotionHumanPlaying<IAutoMovieMotionHumanSword.IAttack>["template"] =
-      pointed ? AutoMovieMotionHumanStrike.lunge : AutoMovieMotionHumanStrike.cut;
+      pointed
+        ? AutoMovieMotionHumanStrike.lunge
+        : AutoMovieMotionHumanStrike.cut;
     const attackName: "lunge" | "cut" = pointed ? "lunge" : "cut";
     const carry: IAutoMovieMotionHumanSword.IAttack["advance"] = carryOf(kind);
     function strike(
@@ -412,7 +435,9 @@ export namespace HumanStagePiste {
     return opening.with(
       closed.play({
         name: pointed ? "riposte" : "cut",
-        template: pointed ? AutoMovieMotionHumanStrike.riposte : AutoMovieMotionHumanStrike.cut,
+        template: pointed
+          ? AutoMovieMotionHumanStrike.riposte
+          : AutoMovieMotionHumanStrike.cut,
         params: reply,
         anchor: `${anchor}.reply`,
       }),

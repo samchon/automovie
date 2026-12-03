@@ -1,7 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { throwsError } from "../../internal/throwsError";
 import { humanFreedomChoiceTurns } from "../../../../../packages/motions/src/posture/internal/humanFreedomChoiceTurns";
+import { throwsError } from "../../internal/throwsError";
 
 /**
  * `humanFreedomChoiceTurns` enumerates the turns a free choice tries, nearest

@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPlan } from "./IHumanPlan";
-import { prepareHumanCurve } from "./prepareHumanCurve";
+import { prepareHumanStopScalarCurve } from "./prepareHumanStopScalarCurve";
 
 /*
  * A planner's action as the motion a part carries. Placement reads the
@@ -80,13 +80,10 @@ export function planHumanAction(
         return {
           prop: drive.prop,
           articulation: drive.articulation,
-          travel: prepareHumanCurve({
-            type: "scalar",
-            keys: [
-              { type: "stop", time: start, value: drive.travel(start) },
-              { type: "stop", time: end, value: drive.travel(end) },
-            ],
-          }),
+          travel: prepareHumanStopScalarCurve(
+            { type: "stop", time: start, value: drive.travel(start) },
+            { type: "stop", time: end, value: drive.travel(end) },
+          ),
         };
       },
     ),

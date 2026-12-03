@@ -1,5 +1,5 @@
 import { WALK_CONTACT_FLEXION } from "./WALK_CONTACT_FLEXION";
-import { WALK_REACH_EXTENSION } from "./walkReach";
+import { WALK_REACH_EXTENSION } from "./WALK_REACH_EXTENSION";
 
 /*
  * The longest walking step, hip heights: the trailing leg at the thigh's

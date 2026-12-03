@@ -9,7 +9,6 @@ export function humanWeaponFirst(
   events: readonly IAutoMovieMotionWeaponContact[],
 ): IAutoMovieMotionWeaponContact | null {
   let best: IAutoMovieMotionWeaponContact | null = null;
-  for (const e of events)
-    if (best === null || e.time < best.time) best = e;
+  for (const e of events) if (best === null || e.time < best.time) best = e;
   return best;
 }

@@ -41,7 +41,8 @@ export function test_engine_film_sample_surface_graphic_key(): void {
   TestValidator.predicate(
     "before opening has no key",
     throwsError(
-      (): number => AutoMovieEnginePractical.sampleSurfaceGraphicKey(track, -0.125),
+      (): number =>
+        AutoMovieEnginePractical.sampleSurfaceGraphicKey(track, -0.125),
       'Surface graphic "panel/face" cannot be sampled',
     ),
   );

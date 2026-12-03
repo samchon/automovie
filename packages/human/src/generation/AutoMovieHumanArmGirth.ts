@@ -42,15 +42,15 @@ export namespace AutoMovieHumanArmGirth {
       start: first!,
       end: previous!,
       atWrist: (wrist: number): IAutoMovieHumanArmGirth.KnotsResult =>
-        owned.flatMap(({ indices, knots, girthsAtWrist }): [number, number][] => {
-          const girths: readonly number[] | undefined = girthsAtWrist?.(wrist);
-          return indices.map(
-            (index: number): [number, number] => [
+        owned.flatMap(
+          ({ indices, knots, girthsAtWrist }): [number, number][] => {
+            const girths: readonly number[] | undefined = girthsAtWrist?.(wrist);
+            return indices.map((index: number): [number, number] => [
               knots[index]![0],
               girths === undefined ? knots[index]![1] : girths[index]!,
-            ],
-          );
-        }),
+            ]);
+          },
+        ),
     };
   }
 

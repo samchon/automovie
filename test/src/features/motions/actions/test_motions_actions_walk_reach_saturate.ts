@@ -1,13 +1,9 @@
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  prepareWalkReachSwingSaturate,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkReachSwingSaturate";
 import { nclose } from "../../internal/nclose";
-import { prepareWalkReachSwingSaturate } from "../../../../../packages/motions/src/compose/locomotion/prepareWalkReachSwing";
-
-/** Rounding of an exponential and a few sums, metres. */
-const METRES: number = 1e-12;
-
-/** Where saturation begins and the span never passed, metres. */
-const FROM: number = 0.9;
-const LIMIT: number = 0.95;
 
 /**
  * `prepareWalkReachSwing.saturate` carries a swinging leg's span smoothly to
@@ -28,7 +24,10 @@ const LIMIT: number = 0.95;
  * @evidence contracts/development/testing.md#independent-expectations The exponential's value one width past the start is the limit less the width over e, and its slope at the start is one, read by a one-sided difference on each side.
  */
 export function test_motions_actions_walk_reach_saturate(): void {
-  const saturate: (d: number) => number = prepareWalkReachSwingSaturate(FROM, LIMIT);
+  const saturate: (d: number) => number = prepareWalkReachSwingSaturate(
+    FROM,
+    LIMIT,
+  );
 
   // 1. Unchanged below the start.
   TestValidator.predicate(
@@ -39,11 +38,7 @@ export function test_motions_actions_walk_reach_saturate(): void {
   // 2. The exponential approach and its slope at the start.
   TestValidator.predicate(
     "one width past the start the leg reaches the limit less w / e",
-    nclose(
-      saturate(LIMIT),
-      LIMIT - (LIMIT - FROM) / Math.E,
-      METRES,
-    ),
+    nclose(saturate(LIMIT), LIMIT - (LIMIT - FROM) / Math.E, METRES),
   );
   const h: number = 1e-8;
   const below: number = (saturate(FROM) - saturate(FROM - h)) / h;
@@ -61,3 +56,10 @@ export function test_motions_actions_walk_reach_saturate(): void {
       prepareWalkReachSwingSaturate(LIMIT, LIMIT)(2) === LIMIT,
   );
 }
+
+/** Rounding of an exponential and a few sums, metres. */
+const METRES: number = 1e-12;
+/** Where saturation begins and the span never passed, metres. */
+const FROM: number = 0.9;
+
+const LIMIT: number = 0.95;

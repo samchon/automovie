@@ -204,28 +204,6 @@ export namespace FamilyConicConvert {
     constructed: 0.02,
   };
 
-  function degrees(x: number): number {
-    return (x * 180) / Math.PI;
-  }
-  function wrap(x: number): number {
-    return ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-  }
-  function centre(g: F.IGroove): number {
-    return wrap(g.from + wrap(g.to - g.from) / 2);
-  }
-  function gap(a: number, b: number): number {
-    return Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
-  }
-  function f2(x: number): string {
-    return x.toFixed(2);
-  }
-  function median(xs: readonly number[]): number {
-    const s: number[] = [...xs].sort((a: number, b: number): number => a - b);
-    return s.length % 2 === 1
-      ? s[(s.length - 1) / 2]!
-      : (s[s.length / 2 - 1]! + s[s.length / 2]!) / 2;
-  }
-
   /** Rays from the path that meet the section more than once, of 720. */
   export function folds(points: readonly C.P[]): number {
     const count: { count: number } = { count: 0 };
@@ -233,7 +211,6 @@ export namespace FamilyConicConvert {
       F.radius(points, (2 * Math.PI * k) / 720, count);
     return count.count;
   }
-
   /** The source's hollows under its hull over 720 rays, each a run of rays deeper than `least`; the faired depth where `faired` is given. */
   export function hollows(
     points: readonly C.P[],
@@ -286,7 +263,6 @@ export namespace FamilyConicConvert {
     }
     return out.sort((a: IHollow, b: IHollow): number => a.middle - b.middle);
   }
-
   /**
    * The faired section's crests at the form's scale: each run of phases where it stands outside the same section faired at twice the cutoff
    * (one octave coarser) by more than `least`, the convex counterpart of a hollow under the hull. Its middle is its highest phase, its depth
@@ -334,7 +310,6 @@ export namespace FamilyConicConvert {
     }
     return out.sort((a: IHollow, b: IHollow): number => a.middle - b.middle);
   }
-
   /**
    * The region's fairing cutoff, mm of girth, from its narrowest kept feature (lofting.md: "fair each section to the scale of the form, which
    * means removing the ripples smaller than the features the form keeps"). A kept feature is a source hollow deeper than the tolerance that
@@ -372,9 +347,8 @@ export namespace FamilyConicConvert {
         basis: `no source hollow deeper than ${toleranceMm} mm holds over ${RUN} star-shaped stations; the trunk's ${F.FAIR_MM} mm`,
         kept,
       };
-    const narrowest: ILine = kept.reduce(
-      (a: ILine, b: ILine): ILine =>
-        median(b.turns) < median(a.turns) ? b : a,
+    const narrowest: ILine = kept.reduce((a: ILine, b: ILine): ILine =>
+      median(b.turns) < median(a.turns) ? b : a,
     );
     const fairMm: number = Math.round(2 * median(narrowest.turns) * 10) / 10;
     const listed: string = kept
@@ -389,7 +363,6 @@ export namespace FamilyConicConvert {
       kept,
     };
   }
-
   /** A section's invented closures: its list, or its one closure, or none. */
   export function closuresOf(section: ISection): [number, number][] {
     return (
@@ -397,7 +370,6 @@ export namespace FamilyConicConvert {
       (section.closure === undefined ? [] : [section.closure])
     );
   }
-
   /** Convert one section at one tolerance and cutoff. */
   export function convert(
     section: ISection,
@@ -639,9 +611,8 @@ export namespace FamilyConicConvert {
     const table: Map<number, IStation[]> = new Map(
       tolerances.map((t: number): [number, IStation[]] => [
         t,
-        sections.map(
-          (s: ISection): IStation =>
-            convert(s, t, fairMm, t === LAYOUT_TOLERANCE_MM),
+        sections.map((s: ISection): IStation =>
+          convert(s, t, fairMm, t === LAYOUT_TOLERANCE_MM),
         ),
       ]),
     );
@@ -944,6 +915,59 @@ export namespace FamilyConicConvert {
     return out;
   }
 
+  /** The bridge from a region's converted lines into the fit tool's featured family (`FamilyConicBody.ts --bridge=<file>`). */
+  export interface IBridge {
+    /** The fit tool's part the bridge is for. */
+    part: string;
+
+    /** The family's domain on the part's path, mm: its star-shaped run between the folds, split ends or openings that end it. */
+    domain: [number, number];
+
+    /** The region's fairing cutoff, mm: the fit tool's seeds convert each section at it (`FamilyConicSection.converted`). */
+    fairMm: number;
+
+    /** The knot spacing of the featured family, mm (`FamilyConicBody.ts --feature-knot`). */
+    knotMm: number;
+
+    /** `featured(limb(1), runs)`: one groove run (inflection, concave floor, inflection) per kept line, each anchor's window its measured share range. */
+    layout: IAutoMovieHumanConicSection.ILayout;
+
+    /** Each kept line, in the layout's run order: the stations it is present over, and its three phases at each station of the domain (null where unseen). */
+    lines: {
+      span: [number, number];
+      phases: ([number, number, number] | null)[];
+    }[];
+
+    /** The command that fits the family from this bridge. */
+    command: string;
+  }
+
+  function degrees(x: number): number {
+    return (x * 180) / Math.PI;
+  }
+
+  function wrap(x: number): number {
+    return ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  }
+
+  function centre(g: F.IGroove): number {
+    return wrap(g.from + wrap(g.to - g.from) / 2);
+  }
+
+  function gap(a: number, b: number): number {
+    return Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+  }
+
+  function f2(x: number): string {
+    return x.toFixed(2);
+  }
+
+  function median(xs: readonly number[]): number {
+    const s: number[] = [...xs].sort((a: number, b: number): number => a - b);
+    return s.length % 2 === 1
+      ? s[(s.length - 1) / 2]!
+      : (s[s.length / 2 - 1]! + s[s.length / 2]!) / 2;
+  }
   /**
    * Steps 4 to 7 on the region's longest run of star-shaped stations: the layout from its groove lines that hold over `RUN` stations
    * (shorter ones named as dropped), every station's fields read off its converted chain (`FamilyConicLayout.read`), the least-squares
@@ -989,7 +1013,9 @@ export namespace FamilyConicConvert {
       i = j + 1;
     }
     function ending(i: number): boolean {
-      return runsOfFolds.some((r): boolean => r.ends && i >= r.from && i <= r.to);
+      return runsOfFolds.some(
+        (r): boolean => r.ends && i >= r.from && i <= r.to,
+      );
     }
     let best: [number, number] = [0, -1];
     for (let i: number = 0; i < stations.length; ) {
@@ -1163,7 +1189,9 @@ export namespace FamilyConicConvert {
     // ends"). A kept line is present from its first station to its last, carried where its groove is not seen, so only a line's start or end
     // is a family boundary, never a dip of its depth.
     function keyAt(i: number): string {
-      return spans.map(([a, b]): string => (i >= a && i <= b ? "1" : "0")).join("");
+      return spans.map(([a, b]): string => (i >= a && i <= b ? "1" : "0")).join(
+        "",
+      );
     }
     const families: { from: number; to: number; key: string }[] = [];
     range.forEach((_: IStation, i: number): void => {
@@ -1393,7 +1421,9 @@ export namespace FamilyConicConvert {
       // Each feature's tangent against the source's own at its point (the source's direction over 1 mm either side of its nearest
       // vertex), read and smoothed, degrees; and which extremes stand on the invented closure.
       function source(s: number): ISection {
-        return sections.find((x: ISection): boolean => Math.abs(x.s - s) < 1e-9)!;
+        return sections.find(
+          (x: ISection): boolean => Math.abs(x.s - s) < 1e-9,
+        )!;
       }
       text.push(
         "feature tangents against the source, deg (anchor: read/smoothed); extremes on the closure",
@@ -1685,8 +1715,8 @@ export namespace FamilyConicConvert {
             const a: number = skin.indices[t + e]!,
               b: number = skin.indices[t + ((e + 1) % 3)]!;
             const pa: number[] = [0, 1, 2].map(
-                (k: number): number => skin!.positions[3 * a + k]! * 1000,
-              ),
+              (k: number): number => skin!.positions[3 * a + k]! * 1000,
+            ),
               pb: number[] = [0, 1, 2].map(
                 (k: number): number => skin!.positions[3 * b + k]! * 1000,
               );
@@ -1734,39 +1764,13 @@ export namespace FamilyConicConvert {
     );
     return { families: built.map((b) => b.summary), frames };
   }
+
   function span2(xs: readonly number[]): string {
     return `${f2(Math.min(...xs))}..${f2(Math.max(...xs))}`;
   }
 
   /** The least share a feature keeps from its run's ends, and its window's margin: the fit tool's `LINE_EDGE`, the model's edge with a margin. */
   const BRIDGE_EDGE: number = 0.05;
-
-  /** The bridge from a region's converted lines into the fit tool's featured family (`FamilyConicBody.ts --bridge=<file>`). */
-  export interface IBridge {
-    /** The fit tool's part the bridge is for. */
-    part: string;
-
-    /** The family's domain on the part's path, mm: its star-shaped run between the folds, split ends or openings that end it. */
-    domain: [number, number];
-
-    /** The region's fairing cutoff, mm: the fit tool's seeds convert each section at it (`FamilyConicSection.converted`). */
-    fairMm: number;
-
-    /** The knot spacing of the featured family, mm (`FamilyConicBody.ts --feature-knot`). */
-    knotMm: number;
-
-    /** `featured(limb(1), runs)`: one groove run (inflection, concave floor, inflection) per kept line, each anchor's window its measured share range. */
-    layout: IAutoMovieHumanConicSection.ILayout;
-
-    /** Each kept line, in the layout's run order: the stations it is present over, and its three phases at each station of the domain (null where unseen). */
-    lines: {
-      span: [number, number];
-      phases: ([number, number, number] | null)[];
-    }[];
-
-    /** The command that fits the family from this bridge. */
-    command: string;
-  }
 
   /**
    * Write a region's bridge into the fit tool: its domain, its layout with one groove run per kept line after the measured extreme that
@@ -1960,6 +1964,18 @@ export namespace FamilyConicConvert {
     rows: 8,
   };
 
+  /** Who draws a span of stations of a joined skin: a family past its rail, or the band before it. */
+  export interface IOwner {
+    /** First station, mm. */
+    from: number;
+
+    /** Last station, mm. */
+    to: number;
+
+    /** The family's name, or `band <host>-<part>`. */
+    owner: string;
+  }
+
   /** The largest girth of the stations' converted chains, mm: each chain's arcs' chords summed, round the path. */
   function girthOf(stations: readonly IStation[]): number {
     return Math.max(
@@ -1975,18 +1991,6 @@ export namespace FamilyConicConvert {
         ),
       ),
     );
-  }
-
-  /** Who draws a span of stations of a joined skin: a family past its rail, or the band before it. */
-  export interface IOwner {
-    /** First station, mm. */
-    from: number;
-
-    /** Last station, mm. */
-    to: number;
-
-    /** The family's name, or `band <host>-<part>`. */
-    owner: string;
   }
 
   /** A point's station on a straight path, from its first centre toward its last, mm (the nose's path is straight). */
@@ -2017,6 +2021,17 @@ export namespace FamilyConicConvert {
     [0.52, 0.6, 0.72],
   ];
 
+  /** A command's entry: run `body` and report a failure as the process's exit code. */
+  export function run(body: () => Promise<unknown>): void {
+    body().catch((error: unknown): void => {
+      process.stderr.write(
+        (error instanceof Error
+          ? (error.stack ?? error.message)
+          : String(error)) + "\n",
+      );
+      process.exitCode = 1;
+    });
+  }
   /**
    * The lofted families beside the reference under one camera per view, framed on the reference's zone, in three stages: the reference, the
    * families' clay (each family in its own colour, the triangles on a section's invented closure, two of their three corners within the
@@ -2041,7 +2056,9 @@ export namespace FamilyConicConvert {
     joined?: { positions: readonly number[]; indices: readonly number[] },
     owners: readonly IOwner[] = [],
   ): Promise<string[]> {
-    const source: R.ISource = await R.load(nodePath.resolve(process.cwd(), ".."));
+    const source: R.ISource = await R.load(
+      nodePath.resolve(process.cwd(), ".."),
+    );
     const reference: N.Mesh[] = [source.body, source.head].map(
       (mesh, i: number): N.Mesh => ({
         id: "reference." + i,
@@ -2264,16 +2281,5 @@ export namespace FamilyConicConvert {
       }
     }
     return files;
-  }
-  /** A command's entry: run `body` and report a failure as the process's exit code. */
-  export function run(body: () => Promise<unknown>): void {
-    body().catch((error: unknown): void => {
-      process.stderr.write(
-        (error instanceof Error
-          ? (error.stack ?? error.message)
-          : String(error)) + "\n",
-      );
-      process.exitCode = 1;
-    });
   }
 }

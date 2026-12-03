@@ -1,6 +1,6 @@
-import { prepareBackSubstituteDense } from "./backSubstituteDense";
 import { eliminateDenseRows } from "./eliminateDenseRows";
 import { largestDenseEntry } from "./largestDenseEntry";
+import { prepareBackSubstituteDense } from "./prepareBackSubstituteDense";
 
 /*
  * Solve one square system without allocating retained factors or a solver

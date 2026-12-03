@@ -10,13 +10,6 @@ import type { IAutoMovieEngineMotionChainWavePeristaltic } from "../IAutoMovieEn
 import type { IAutoMovieEngineRefusal } from "../IAutoMovieEngineRefusal";
 import { refuseKernel } from "./refuseKernel";
 
-interface IAnchoredLink {
-  length: number;
-  phaseLag: number;
-  partialTurns: number;
-  partialShare: number;
-}
-
 /**
  * Bind an ideal, straight no-slip wave with fixed shortened anchors.
  *
@@ -137,6 +130,13 @@ export function prepareAnchoredPeristalticWave(
     const sinc: number = halfAngle === 0 ? 1 : Math.sin(halfAngle) / halfAngle;
     return ((width / whole) * (1 - Math.cos(center) * sinc)) / 2;
   }
+}
+
+interface IAnchoredLink {
+  length: number;
+  phaseLag: number;
+  partialTurns: number;
+  partialShare: number;
 }
 
 function wrap(turns: number): number {

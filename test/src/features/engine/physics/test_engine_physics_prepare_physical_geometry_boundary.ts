@@ -15,12 +15,6 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 import { nclose } from "../../internal/nclose";
 
 /**
- * How far a native contact separation may stand from its closed form, metres:
- * the native query's own convergence, which stops at about 1e-7.
- */
-const NATIVE_DISTANCE: number = 1e-7;
-
-/**
  * The engine's exact convex queries find touching at zero distance without
  * changing the caller's accepted distance.
  *
@@ -126,3 +120,9 @@ export async function test_engine_physics_prepare_physical_geometry_boundary(): 
     /Invalid physical contact query time or prediction/,
   );
 }
+
+/**
+ * How far a native contact separation may stand from its closed form, metres:
+ * the native query's own convergence, which stops at about 1e-7.
+ */
+const NATIVE_DISTANCE: number = 1e-7;

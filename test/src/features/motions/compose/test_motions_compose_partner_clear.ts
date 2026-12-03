@@ -2,8 +2,9 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { prepareHumanPartnerClearOnto } from "../../../../../packages/motions/src/compose/internal/humanPartnerClearOnto";
 import { TestValidator } from "@nestia/e2e";
+
+import { prepareHumanPartnerClearOnto } from "../../../../../packages/motions/src/compose/internal/prepareHumanPartnerClearOnto";
 
 /** A placed segment, by its bone only (the merge reads nothing else). */
 function segment(
@@ -71,9 +72,7 @@ export function test_motions_compose_partner_clear(): void {
 
   // 2. Rests.
   const rested: IAutoMovieMotionHumanPosture =
-    prepareHumanPartnerClearOnto("leftArm")(POSTURE, [],
-      [segment("chest")],
-    );
+    prepareHumanPartnerClearOnto("leftArm")(POSTURE, [], [segment("chest")]);
   TestValidator.predicate(
     "a rest segment",
     rested.limbs.leftArm!.rests?.length === 1 &&

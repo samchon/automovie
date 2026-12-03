@@ -150,7 +150,9 @@ export function prepareTwoBonePlacement(
         );
         const aimed: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
           aim,
-          AutoMovieEngineVector3.length(normal) > ROUNDING ? normal : hingeInRoot,
+          AutoMovieEngineVector3.length(normal) > ROUNDING
+            ? normal
+            : hingeInRoot,
         );
         swivel +=
           (Math.atan2(

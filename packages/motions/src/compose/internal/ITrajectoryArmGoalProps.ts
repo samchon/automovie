@@ -4,9 +4,10 @@ import type {
   IAutoMovieMotionHumanArmCarry,
   IAutoMovieMotionHumanArmPlanned,
 } from "@automovie/interface";
+
+import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
 import type { ITrajectoryArmGoalContext } from "./ITrajectoryArmGoalContext";
 import type { TrajectoryArmGoalAfter } from "./TrajectoryArmGoalAfter";
-import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
 
 /*
  * A plan whose arm goals are to be planned as one trajectory.
@@ -34,11 +35,21 @@ export interface ITrajectoryArmGoalProps
   ) => IAutoMovieMotionHumanActionPlan;
 
   /*
+   * The first span that changing a family can affect, counting the opening
+   * span as zero. Earlier spans must have identical body, goals, contacts,
+   * and boundary states under each such choice.
+   */
+  firstSpanForFamily?: (family: IAutoMovieHumanLimbGoal.IFamily) => number;
+
+  /*
    * The trajectory's instants, seconds since the plan's start: the reach from
    * `start` to `ready`, the hold on the plan's goal to `relax`, the return to
    * `end`.
    */
   span: IAutoMovieMotionHumanArmPlanned.ISpan;
+
+  /* Certify the laid route without optimising a rejected path. */
+  certificateOnly?: boolean;
 
   /*
    * The arm's later transports, in order, each starting where the one before
@@ -46,9 +57,11 @@ export interface ITrajectoryArmGoalProps
    * it to `relax`, the return to `end`. Each is its own trajectory of this arm
    * alone, leaving from the arm the one before left; the members of the
    * first span alone (`rest`, `hold`, `with`, `together`, `beside`, `base`,
-   * `perceived`, `tracked`) do not carry over. None when absent.
+   * `perceived`, `tracked`) do not carry over. A later span can supply its
+   * own hold seed. None when absent.
    */
-  transports?: readonly IAutoMovieMotionHumanArmPlanned.ISpan[];
+  transports?: readonly (IAutoMovieMotionHumanArmPlanned.ISpan &
+    Pick<ITrajectoryArmGoalArm, "hold">)[];
 
   /*
    * The other arm, laid in the same trajectory as one trajectory problem: a

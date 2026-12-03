@@ -22,8 +22,10 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { personContactSupport } from "../law/internal/personContactSupport";
 import { prepareHumanGroundFrame } from "../law/internal/prepareHumanGroundFrame";
+import { HUMAN_FOOT_BEARING } from "../posture/internal/HUMAN_FOOT_BEARING";
 import { AutoMovieMotionHumanAudit } from "./internal/AutoMovieMotionHumanAudit";
 import { AutoMovieMotionHumanAuditContact } from "./internal/AutoMovieMotionHumanAuditContact";
 import { AutoMovieMotionHumanAuditPartner } from "./internal/AutoMovieMotionHumanAuditPartner";
@@ -33,8 +35,6 @@ import { AutoMovieMotionHumanAuditStatics } from "./internal/AutoMovieMotionHuma
 import { AutoMovieMotionHumanAuditTiming } from "./internal/AutoMovieMotionHumanAuditTiming";
 import { prepareHumanVerdictsSpan } from "./internal/prepareHumanVerdictsSpan";
 import { solvedHumanAuditSpans } from "./internal/solvedHumanAuditSpans";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_FOOT_BEARING } from "../posture/internal/HUMAN_FOOT_BEARING";
 
 /**
  * The verdict report of a performance: every physical bound that holds for any
@@ -244,7 +244,12 @@ export namespace AutoMovieMotionHumanVerdicts {
           const piece: IAutoMovieMotionHumanAuditMotion =
             prepareHumanVerdictsSpan(film, unsolved.start, unsolved.end);
           const contact: IAutoMovieMotionHumanAuditContact.IResult =
-            AutoMovieMotionHumanAuditContact.measure(piece, who, person.body, rate);
+            AutoMovieMotionHumanAuditContact.measure(
+              piece,
+              who,
+              person.body,
+              rate,
+            );
           const pose: IAutoMovieMotionHumanAuditRange.IPosed["pose"] = (
             subject: string,
           ): ((t: number) => IAutoMoviePose) => {
@@ -551,7 +556,10 @@ interface IPlayed {
   water: (t: number) => boolean;
 }
 
-interface IAuditAction extends Omit<IAutoMovieMotionHumanAuditMotion.ISpan, "plan"> {
+interface IAuditAction extends Omit<
+  IAutoMovieMotionHumanAuditMotion.ISpan,
+  "plan"
+> {
   plan: IAutoMovieMotionHumanAuditMotion.ISpanPlan &
     IAutoMovieMotionHumanAuditTiming.ISpanPlan;
 }

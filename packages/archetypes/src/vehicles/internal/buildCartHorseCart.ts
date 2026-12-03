@@ -109,11 +109,7 @@ export function buildCartHorseCart(
     builder.rod(
       `shaft-${side}`,
       AutoMovieArchetypeCart.SHAFT_RADIUS,
-      AutoMovieEngineVector3.create(
-        x,
-        tug,
-        AutoMovieArchetypeCart.SINGLE_TREE,
-      ),
+      AutoMovieEngineVector3.create(x, tug, AutoMovieArchetypeCart.SINGLE_TREE),
       AutoMovieEngineVector3.create(x, tug, tip),
       {
         color: AutoMovieArchetypeCart.COLORS.wood,
@@ -127,11 +123,7 @@ export function buildCartHorseCart(
         radius + 0.04,
         AutoMovieArchetypeCart.SINGLE_TREE,
       ),
-      AutoMovieEngineVector3.create(
-        x,
-        tug,
-        AutoMovieArchetypeCart.SINGLE_TREE,
-      ),
+      AutoMovieEngineVector3.create(x, tug, AutoMovieArchetypeCart.SINGLE_TREE),
       { color: AutoMovieArchetypeCart.COLORS.wood },
     );
   }
@@ -164,11 +156,7 @@ export function buildCartHorseCart(
   builder.rod(
     "stay",
     AutoMovieArchetypeCart.SHAFT_RADIUS / 2,
-    AutoMovieEngineVector3.create(
-      0,
-      tug,
-      AutoMovieArchetypeCart.SINGLE_TREE,
-    ),
+    AutoMovieEngineVector3.create(0, tug, AutoMovieArchetypeCart.SINGLE_TREE),
     AutoMovieEngineVector3.create(
       0,
       draft.y,

@@ -18,8 +18,10 @@ import { TestValidator } from "@nestia/e2e";
 import { HumanPerformanceRead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
 import {
   HumanPerformanceSoft,
-  solveHumanPerformanceSoft,
 } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceSoft";
+import {
+  solveHumanPerformanceSoft,
+} from "../../../../../packages/motions/src/perform/internal/solveHumanPerformanceSoft";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";
 import { softPanel } from "../../internal/softPanel";
@@ -137,29 +139,42 @@ export async function test_motions_perform_soft_settlement_work(): Promise<void>
       vclose(particle(at, 0), from, tolerance) && vclose(particle(at, 2), to, tolerance),
     );
     if (side !== undefined) {
-      const hand: IAutoMovieResolvedBone = bones(k * dt)[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+      const hand: IAutoMovieResolvedBone = bones(
+        k * dt,
+      )[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
       const socket: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         hand.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, sockets[side === "left" ? "gripLeft" : "gripRight"].point),
+        AutoMovieEngineQuaternion.rotateVector(
+          hand.worldRotation,
+          sockets[side === "left" ? "gripLeft" : "gripRight"].point,
+        ),
       );
       TestValidator.predicate(`middle at the ${side} socket at step ${k}`, () =>
         vclose(particle(at, 1), socket, tolerance),
       );
     }
-    TestValidator.predicate(`fully held or released gives zero hand load at step ${k}`, () =>
-      vclose(leftLoad(k * dt), zero, tolerance),
+    TestValidator.predicate(
+      `fully held or released gives zero hand load at step ${k}`,
+      () => vclose(leftLoad(k * dt), zero, tolerance),
     );
   }
   const firstRead: number[] = read(2 * dt);
-  const changed: IAutoMovieMotionHumanPerformanceSoft.ISolved = solveHumanPerformanceSoft(self, {
-    ...cord,
-    grips: [{ subject: "actor", side: "right", start: 2 * dt, end: 7 * dt }],
-  });
+  const changed: IAutoMovieMotionHumanPerformanceSoft.ISolved = solveHumanPerformanceSoft(
+    self,
+    {
+      ...cord,
+      grips: [{ subject: "actor", side: "right", start: 2 * dt, end: 7 * dt }],
+    },
+  );
   TestValidator.predicate("a fresh grip history moves the middle to the other hand", () =>
     !vclose(particle(changed.steps[2]!, 1), particle(firstRead, 1), tolerance),
   );
-  TestValidator.predicate("earlier position reader still returns its own pose", () =>
-    read(2 * dt).every((value: number, at: number): boolean => nclose(value, firstRead[at]!, tolerance)),
+  TestValidator.predicate(
+    "earlier position reader still returns its own pose",
+    () =>
+      read(2 * dt).every((value: number, at: number): boolean =>
+        nclose(value, firstRead[at]!, tolerance),
+      ),
   );
   TestValidator.equals("two settlements integrate once each", ticks, 2 * count);
 }

@@ -85,7 +85,10 @@ export function prepareHumanProximityImpact(
       path(window, target(window.start), ORIGIN.position),
     );
     return impact.success
-      ? impact.value.first(window, velocity === undefined ? maximumBracket : undefined)
+      ? impact.value.first(
+          window,
+          velocity === undefined ? maximumBracket : undefined,
+        )
       : undefined;
   };
 }
@@ -106,7 +109,13 @@ const ORIGIN: IAutoMovieRigidTransform = {
 };
 
 function sphere(id: string, radius: number): IAutoMoviePhysicalShapeSphere {
-  return { id, kind: "sphere", material: "proximity", transform: ORIGIN, radius };
+  return {
+    id,
+    kind: "sphere",
+    material: "proximity",
+    transform: ORIGIN,
+    radius,
+  };
 }
 
 function path(

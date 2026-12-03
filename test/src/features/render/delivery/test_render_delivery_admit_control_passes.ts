@@ -21,7 +21,11 @@ export function test_render_delivery_admit_control_passes(): void {
     AutoMovieRenderDraw.admitControlPasses(["pose", "depth"]),
     ["pose", "depth"],
   );
-  TestValidator.equals("nothing", AutoMovieRenderDraw.admitControlPasses([]), []);
+  TestValidator.equals(
+    "nothing",
+    AutoMovieRenderDraw.admitControlPasses([]),
+    [],
+  );
   for (const [passes, message] of [
     [["beauty"], "film itself"],
     [["faces"], "not a guide pass"],

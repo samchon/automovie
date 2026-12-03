@@ -58,20 +58,6 @@ const shot: IAutoMovieShot = {
   duration: 0.5,
 };
 
-function phaseOf(
-  gaitCycle: IAutoMovieGaitCycle,
-  duration: number = shot.duration,
-): number | null {
-  return AutoMovieEngineBeat.resolveBeatEnd({
-    beat: "beat-1",
-    scene,
-    shot: { ...shot, duration },
-    motions: [withCycle(gaitCycle)],
-  }).actors.find(
-    (a: IAutoMovieBeatEndActorState): boolean => a.node === "hero",
-  )!.gaitPhase;
-}
-
 /**
  * A carried cycle determines beat-end phase and invalid cycle scalars return
  * null.
@@ -111,4 +97,18 @@ export function test_engine_film_gait_phase_degenerate(): void {
     phaseOf({ period: -1, phaseAt: 0 }),
     null,
   );
+}
+
+function phaseOf(
+  gaitCycle: IAutoMovieGaitCycle,
+  duration: number = shot.duration,
+): number | null {
+  return AutoMovieEngineBeat.resolveBeatEnd({
+    beat: "beat-1",
+    scene,
+    shot: { ...shot, duration },
+    motions: [withCycle(gaitCycle)],
+  }).actors.find(
+    (a: IAutoMovieBeatEndActorState): boolean => a.node === "hero",
+  )!.gaitPhase;
 }

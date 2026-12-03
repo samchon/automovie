@@ -35,7 +35,8 @@ import { nclose } from "../../internal/nclose";
  *    Each track writes at its opening second and stops writing at its end.
  * 2. The settled action prepares its writer once at placement and replaces the
  *    prepared channel reader. Each seek calls the replacement reader and the
- *    exact installed writer on the action clock.
+ *    exact installed writer on the action clock. A root-only seek keeps the
+ *    position written at that second.
  * 3. A grounded stand prepares two leg tracks and a root track. A stand on
  *    a prop carries those tracks in that prop's input frame.
  * 4. A compact stretch publishes its still interval while its original
@@ -213,6 +214,14 @@ export async function test_motions_perform_prepared_playback(): Promise<void> {
           rootX: shown.root.x,
         })}`,
       );
+    TestValidator.predicate(
+      `reading the root alone keeps the placed translation at ${local} s`,
+      nclose(
+        segment.composed.read(2 + local, ["root"]).posture.root.x,
+        0.01 * local,
+        1e-12,
+      ),
+    );
   }
 
   const grounded = AutoMovieMotionHumanEveryday.stand(

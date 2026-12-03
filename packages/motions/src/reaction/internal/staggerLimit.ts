@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { StaggerPendulum } from "./StaggerPendulum";
+import { prepareStaggerCapture } from "./prepareStaggerCapture";
 import { staggerBounds } from "./staggerBounds";
-import { prepareStaggerCapture } from "./staggerCapture";
 import { staggerPendulumEntry } from "./staggerPendulumEntry";
 import { staggerRecover } from "./staggerRecover";
 

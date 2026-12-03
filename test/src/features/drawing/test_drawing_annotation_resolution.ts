@@ -1,10 +1,10 @@
 import { AutoMovieEngineDrawing } from "@automovie/engine";
 import {
-  type IAutoMovieBuiltElement,
   IAutoMovieBuiltEnvironment,
+  IAutoMovieDrawingFeature,
+  type IAutoMovieBuiltElement,
   type IAutoMovieDrawing,
   type IAutoMovieDrawingDimension,
-  IAutoMovieDrawingFeature,
   type IAutoMovieDrawingFeatureResolution,
   type IAutoMovieDrawingGap,
   type IAutoMovieDrawingPoint,

@@ -13,10 +13,10 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareBlendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /*
  * An action's arms handed between two sets of joints by an IK weight (ozz-

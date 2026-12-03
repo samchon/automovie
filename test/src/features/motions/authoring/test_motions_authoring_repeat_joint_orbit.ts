@@ -103,7 +103,9 @@ export async function test_motions_authoring_repeat_joint_orbit(): Promise<void>
   const matches = (
     actual: readonly number[],
     expected: readonly number[],
-  ): boolean => actual.every((value, i) => nclose(value, expected[i]!, epsilon));
+  ): boolean => actual.every((value, i) =>
+    nclose(value, expected[i]!, epsilon),
+  );
   const joins: number[] = [start];
   for (const [n, period] of periods.entries()) {
     const begin: number = joins[n]!;

@@ -20,10 +20,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../body/internal/readHumanBone";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanTouchLaidRest } from "../../compose/internal/humanTouchLaidRest";
+import { readHumanBone } from "../../body/internal/readHumanBone";
 import { prepareHumanBendTrunk } from "../../compose/internal/prepareHumanBendTrunk";
+import { prepareHumanTouchLaidRest } from "../../compose/internal/prepareHumanTouchLaidRest";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { touchHold } from "./touchHold";
 import { touchRegion } from "./touchRegion";
@@ -49,7 +49,9 @@ export function touchSide(
       : "right";
   const body: IAutoMovieMotionHumanBody = context.body;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const bones: IAutoMovieResolvedBones = preparePoseBones(body)(context.entry.pose);
+  const bones: IAutoMovieResolvedBones = preparePoseBones(body)(
+    context.entry.pose,
+  );
   function other(side: AutoMovieHumanSide): AutoMovieHumanSide {
     return side === "right" ? "left" : "right";
   }

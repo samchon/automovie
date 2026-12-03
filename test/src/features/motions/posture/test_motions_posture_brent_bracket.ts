@@ -1,20 +1,7 @@
-import { prepareMinimizeHumanBrent } from "../../../../../packages/motions/src/posture/internal/minimizeHumanBrent";
 import { TestValidator } from "@nestia/e2e";
+
 import type { IMinimizeHumanBrentMinimum } from "../../../../../packages/motions/src/posture/internal/IMinimizeHumanBrentMinimum";
-
-/** The absolute tolerance `t` the searches are run to. */
-const T: number = 1e-5;
-
-/**
- * How near the parabola's vertex is found: the rounding of one parabolic step,
- * which on an exact parabola lands on the vertex once three points are known.
- */
-const VERTEX: number = 1e-12;
-
-/** Brent's tolerance at a point: `√ε |x| + t`. */
-function tolerance(x: number, t: number): number {
-  return Math.sqrt(Number.EPSILON) * Math.abs(x) + t;
-}
+import { prepareMinimizeHumanBrent } from "../../../../../packages/motions/src/posture/internal/prepareMinimizeHumanBrent";
 
 /**
  * `prepareMinimizeHumanBrent` prepares Brent's `localmin` (Brent 1973, ch. 5): golden
@@ -94,4 +81,18 @@ export function test_motions_posture_brent_bracket(): void {
         Math.abs(wave.at - m) <= 3 * tolerance(wave.at, T),
     ),
   );
+}
+
+/** The absolute tolerance `t` the searches are run to. */
+const T: number = 1e-5;
+
+/**
+ * How near the parabola's vertex is found: the rounding of one parabolic step,
+ * which on an exact parabola lands on the vertex once three points are known.
+ */
+const VERTEX: number = 1e-12;
+
+/** Brent's tolerance at a point: `√ε |x| + t`. */
+function tolerance(x: number, t: number): number {
+  return Math.sqrt(Number.EPSILON) * Math.abs(x) + t;
 }

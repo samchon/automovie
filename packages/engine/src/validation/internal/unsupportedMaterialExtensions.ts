@@ -1,6 +1,6 @@
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
-import { AutoMovieEngineSupportedMaterialExtensions } from "../AutoMovieEngineSupportedMaterialExtensions";
 import { AutoMovieEngineModelValidation } from "../AutoMovieEngineModelValidation";
+import { AutoMovieEngineSupportedMaterialExtensions } from "../AutoMovieEngineSupportedMaterialExtensions";
 
 /*
  * Select material/texture-category names absent from

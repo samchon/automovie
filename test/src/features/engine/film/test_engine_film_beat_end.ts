@@ -3,12 +3,12 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import {
-  type IAutoMovieBeatEndActorState,
-  type IAutoMovieBeatEndState,
   IAutoMovieMotion,
   IAutoMovieScene,
   IAutoMovieShot,
   IAutoMovieTransform,
+  type IAutoMovieBeatEndActorState,
+  type IAutoMovieBeatEndState,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 

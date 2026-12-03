@@ -46,8 +46,8 @@ import { vclose } from "../../internal/vclose";
  * 2. A grip rides its rigid socket, closes the fingers and stays active
  *    through the last sample when no release is named.
  * 3. A missing or self partner, reversed window, repeated hand, occupied
- *    hand, bad region, unreachable boundary or interior key, forearm effector
- *    and follower role report the axis that prevented the hold.
+ *    hand, bad region, unreachable boundary, phase key or footfall, forearm
+ *    effector, spring request and follower role report the blocking axis.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the walking hold, release and reach refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Plans the walking and linked parts through the public commands, then compares displayed frames through the hold.
@@ -62,7 +62,9 @@ export async function test_motions_authoring_meeting_link(): Promise<void> {
     joints: { ...standing.entry.posture.joints, rightLowerArm: [65, 0, 0] },
   };
   const entry: IAutoMovieMotionHumanActionContext = motionActionContext(
-    body, {}, { posture, offset: 3 },
+    body,
+    {},
+    { posture, offset: 3 },
   );
   const target: IAutoMovieMotionFrameTarget = {
     type: "world",
@@ -87,10 +89,21 @@ export async function test_motions_authoring_meeting_link(): Promise<void> {
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(entry, { phases });
   const steps: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanStep.toward(
-    entry, { phases, target, start: "joined", end: "apart" },
+    entry,
+    { phases, target, start: "joined", end: "apart" },
   );
+  const footfall: number = steps.events.find(
+    ({ name, time }): boolean =>
+      name.includes("HeelStrike") &&
+      time > open &&
+      time < close &&
+      Math.abs(time - middle) > 1e-6,
+  )!.time;
+  const footfallRadius: number =
+    Math.min(footfall - open, close - footfall, Math.abs(footfall - middle)) / 2;
   const walk: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
-    entry, { phases, base, parts: [steps] },
+    entry,
+    { phases, base, parts: [steps] },
   );
   const walkRead: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
     AutoMovieMotionHumanEvaluator.prepareRead(body, walk);
@@ -104,14 +117,18 @@ export async function test_motions_authoring_meeting_link(): Promise<void> {
   const wrist: number = AutoMovieEngineBoneIndex.rightHand;
   const preparedEntry: IAutoMovieResolvedBones = bones.map(display(posture));
   const shoulder: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    preparedEntry[upper]!.worldPosition, posture.root,
+    preparedEntry[upper]!.worldPosition,
+    posture.root,
   );
-  const palmMark: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    shoulder, { x: -0.09, y: -0.3, z: 0.18 },
-  );
+  const palmMark: IAutoMovieVector3 = AutoMovieEngineVector3.add(shoulder, {
+    x: -0.09,
+    y: -0.3,
+    z: 0.18,
+  });
   const partnerPose: IAutoMovieMotionHumanPosture = { ...posture, yaw: 180 };
   const partnerPalm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    shown(partnerPose, palm), partnerPose.root,
+    shown(partnerPose, palm),
+    partnerPose.root,
   );
   const { upperArm, forearm } = body.measure;
   const maximumWrist: number = Math.sqrt(
@@ -132,12 +149,15 @@ export async function test_motions_authoring_meeting_link(): Promise<void> {
 
   function linked(
     surface: "palm" | "handBack" | "grip",
-    far?: "end" | "middle",
+    far?: "end" | "middle" | "footfall",
   ) {
     const kind: "bear" | "grip" = surface === "grip" ? "grip" : "bear";
     const local: IAutoMovieVector3 =
-      surface === "palm" ? palm :
-        surface === "handBack" ? body.surfaces.regions.handBackRight.point : grip;
+      surface === "palm"
+        ? palm
+        : surface === "handBack"
+          ? body.surfaces.regions.handBackRight.point
+          : grip;
     const partner: motionActionContext.IPartner = {
       subject: "partner",
       body,
@@ -153,8 +173,15 @@ export async function test_motions_authoring_meeting_link(): Promise<void> {
             ? 0.012 * Math.max(0, (t - close) / (phases.end - close))
             : 0;
           const wave: number = Math.sin(Math.PI * ratio);
-          const deflect: number = 0.015 * wave + tail +
-            (far === "end" ? 3 * ratio : far === "middle" ? 3 * wave : 0);
+          const spike: number =
+            far === "footfall"
+              ? Math.max(0, 1 - Math.abs(t - footfall) / footfallRadius)
+              : far === "end"
+                ? ratio
+                : far === "middle"
+                  ? wave
+                  : 0;
+          const deflect: number = 0.015 * wave + tail + 3 * spike;
           const site: IAutoMovieVector3 = AutoMovieEngineVector3.add(
             at.root, { ...palmMark, x: palmMark.x + deflect },
           );
@@ -167,11 +194,15 @@ export async function test_motions_authoring_meeting_link(): Promise<void> {
     };
     const context: IAutoMovieMotionHumanActionContext =
       AutoMovieMotionHumanAuthoring.over(
-        motionActionContext(body, {}, {
-          posture,
-          offset: entry.offset,
-          partners: [partner],
-        }),
+        motionActionContext(
+          body,
+          {},
+          {
+            posture,
+            offset: entry.offset,
+            partners: [partner],
+          },
+        ),
         [base, steps],
       );
     const props: IAutoMovieMotionHumanMeeting.ILink<
@@ -179,13 +210,15 @@ export async function test_motions_authoring_meeting_link(): Promise<void> {
     > = {
       phases,
       partner: partner.subject,
-      holds: [{
-        effector: surface === "palm"
-          ? { type: "hand", side: "right" }
-          : { type: "hand", side: "right", surface },
-        on: { type: "site", site: "palmRight" },
-        kind,
-      }],
+      holds: [
+        {
+          effector: surface === "palm"
+            ? { type: "hand", side: "right" }
+            : { type: "hand", side: "right", surface },
+          on: { type: "site", site: "palmRight" },
+          kind,
+        },
+      ],
       role: "lead",
       start: "joined",
       ...(kind === "bear" ? { end: "apart" } : {}),
@@ -195,13 +228,19 @@ export async function test_motions_authoring_meeting_link(): Promise<void> {
 
   const bear = linked("palm");
   const grasp = linked("grip");
-  for (const { context, props, partner, local } of [bear, linked("handBack"), grasp]) {
+  for (const { context, props, partner, local } of [
+    bear,
+    linked("handBack"),
+    grasp,
+  ]) {
     const hold: IAutoMovieMotionHumanMeeting.ILinkHold = props.holds[0]!;
     const part: IAutoMovieMotionHumanPreparedPart =
       AutoMovieMotionHumanMeeting.link(context, props);
     const motion: IAutoMovieMotionHumanPrepared =
       AutoMovieMotionHumanAuthoring.prepare(context, {
-        phases, base, parts: [steps, part],
+        phases,
+        base,
+        parts: [steps, part],
       });
     const sample: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
       AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
@@ -209,7 +248,12 @@ export async function test_motions_authoring_meeting_link(): Promise<void> {
       AutoMovieMotionHumanFrame.prepareSample(context, { target }),
     );
     function read(t: number): IAutoMovieMotionHumanPosture {
-      return sample(t, inputs.map((frame) => frame(t)), undefined, entry.entry.posture);
+      return sample(
+        t,
+        inputs.map((frame) => frame(t)),
+        undefined,
+        entry.entry.posture,
+      );
     }
     const last: number = hold.kind === "bear" ? close : phases.end;
     const row = part.contacts[0];
@@ -228,7 +272,10 @@ export async function test_motions_authoring_meeting_link(): Promise<void> {
     );
     for (const t of [middle, ...samples, middle]) {
       const at: IAutoMovieMotionHumanPosture = read(t);
-      const site: IAutoMovieVector3 = shown(partner.plan.posture(entry.offset + t), palm);
+      const site: IAutoMovieVector3 = shown(
+        partner.plan.posture(entry.offset + t),
+        palm,
+      );
       TestValidator.predicate(
         `${hold.kind} holds the displayed point at ${t} s`,
         AutoMovieEngineVector3.distance(shown(at, local), site) <=
@@ -276,6 +323,7 @@ export async function test_motions_authoring_meeting_link(): Promise<void> {
   const first: IAutoMovieMotionHumanMeeting.ILinkHold = bear.props.holds[0]!;
   const far = linked("palm", "end");
   const spike = linked("palm", "middle");
+  const stride = linked("palm", "footfall");
   function refused(
     name: string,
     kind: AutoMovieMotionHumanRefusal["kind"],
@@ -285,32 +333,87 @@ export async function test_motions_authoring_meeting_link(): Promise<void> {
   ): void {
     const result: AutoMovieMotionHumanRefusal | null = captureRefusal(
       AutoMovieMotionHumanRefusal,
-      () => AutoMovieMotionHumanMeeting.link(context, { ...bear.props, ...change }),
+      () =>
+        AutoMovieMotionHumanMeeting.link(context, { ...bear.props, ...change }),
     );
-    TestValidator.predicate(name, result?.kind === kind && result.axis === axis);
+    TestValidator.predicate(
+      name,
+      result?.kind === kind && result.axis === axis,
+    );
   }
   refused("missing partner", "participant", "partner", { partner: "absent" });
-  refused("self partner", "participant", "partner", { partner: bear.context.subject });
-  refused("reversed hold", "parameter", "end", { start: "apart", end: "joined" });
-  refused("no holds", "parameter", "holds", { holds: [] });
-  refused("duplicated hand", "parameter", "holds[1].effector", { holds: [first, first] });
-  refused("occupied hand", "affordance", "holds[0].effector", {}, {
-    ...bear.context,
-    entry: { ...bear.context.entry, holds: { right: "cup" } },
+  refused("self partner", "participant", "partner", {
+    partner: bear.context.subject,
   });
+  refused("reversed hold", "parameter", "end", {
+    start: "apart",
+    end: "joined",
+  });
+  refused("no holds", "parameter", "holds", { holds: [] });
+  refused("duplicated hand", "parameter", "holds[1].effector", {
+    holds: [first, first],
+  });
+  refused(
+    "occupied hand",
+    "affordance",
+    "holds[0].effector",
+    {},
+    {
+      ...bear.context,
+      entry: { ...bear.context.entry, holds: { right: "cup" } },
+    },
+  );
   refused("missing region", "affordance", "holds[0].on.site", {
     holds: [{ ...first, on: { type: "site", site: "missing" } }],
   });
-  refused("receiving site belongs to the partner", "parameter", "holds[0].on.entity", {
-    holds: [{ ...first, on: { ...first.on, entity: "someone else" } }],
-  });
-  refused("a wrist region carried by the forearm needs a segment constraint", "parameter", "holds[0].effector.surface", {
-    holds: [{ ...first, effector: { type: "hand", side: "right", surface: "wrist" } }],
-  });
+  refused(
+    "receiving site belongs to the partner",
+    "parameter",
+    "holds[0].on.entity",
+    {
+      holds: [{ ...first, on: { ...first.on, entity: "someone else" } }],
+    },
+  );
+  refused(
+    "a wrist region carried by the forearm needs a segment constraint",
+    "parameter",
+    "holds[0].effector.surface",
+    {
+      holds: [
+        {
+          ...first,
+          effector: { type: "hand", side: "right", surface: "wrist" },
+        },
+      ],
+    },
+  );
   refused("unreachable at release", "reach", "holds[0]", {}, far.context);
-  refused("unreachable at the interior key", "reach", "holds[0]", {}, spike.context);
-  refused("forearm hold needs an intermediate effector constraint", "parameter", "holds[0].effector", {
-    holds: [{ ...first, effector: { type: "forearm", side: "right" } }],
+  refused(
+    "unreachable at the interior key",
+    "reach",
+    "holds[0]",
+    {},
+    spike.context,
+  );
+  refused(
+    "unreachable on a heel strike between phase keys",
+    "reach",
+    "holds[0]",
+    {},
+    stride.context,
+  );
+  refused(
+    "forearm bearing needs an anchored stationary partner",
+    "participant",
+    "anchor",
+    {
+      holds: [{ ...first, effector: { type: "forearm", side: "right" } }],
+    },
+  );
+  refused("following needs the leader's step schedule", "parameter", "role", {
+    role: "follow",
   });
-  refused("following needs the leader's step schedule", "parameter", "role", { role: "follow" });
+  refused("a spring needs a coupled gait", "parameter", "compliance", {
+    compliance: { delay: 0.125, frequency: 2, damping: 1 },
+  });
 }

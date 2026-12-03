@@ -5,8 +5,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -28,20 +28,22 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
-import { prepareMotionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
+import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
+import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanGrip";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanGraspReachAround } from "../../compose/internal/prepareHumanGraspReachAround";
+import { prepareHumanGripBones } from "../../compose/internal/prepareHumanGripBones";
+import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
+import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
+import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
-import { prepareHumanGraspReachAround } from "../../compose/internal/humanGraspReachAround";
-import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
-import { prepareCloseHumanGrip } from "../../compose/internal/closeHumanGrip";
-import { prepareHumanGripBones } from "../../compose/internal/humanGripBones";
-import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
 import { HumanPrehension } from "./HumanPrehension";
 import { HumanPreshape } from "./HumanPreshape";
+import type { IPickUpLift } from "./IPickUpLift";
 import { pickUpAdjust } from "./pickUpAdjust";
 import { pickUpAlong } from "./pickUpAlong";
 import type { pickUpIntercept } from "./pickUpIntercept";
@@ -50,8 +52,7 @@ import { pickUpPosture } from "./pickUpPosture";
 import type { pickUpSearch } from "./pickUpSearch";
 import { pickUpStance } from "./pickUpStance";
 import { preparePickUpDigitTrajectory } from "./preparePickUpDigitTrajectory";
-import { resolvePickUpLift, type IPickUpLift } from "./resolvePickUpLift";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { resolvePickUpLift } from "./resolvePickUpLift";
 
 /*
  * Plan a moving pick-up's reach, grasp and lift at a resolved interception.

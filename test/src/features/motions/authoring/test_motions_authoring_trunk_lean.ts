@@ -1,26 +1,37 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrunk,
   IAutoMovieMotionHumanTrunkTarget,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPosture } from "@automovie/motions";
-import { preparedMotion } from "../../internal/prepared/preparedMotion";
-import { vclose } from "../../internal/vclose";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPosture,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanVariation";
-import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { humanPostureHeading } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
+import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
+import { qclose } from "../../internal/qclose";
+import { vclose } from "../../internal/vclose";
 
 /**
  * A stated trunk lean tips the body above the hips along its direction by its
@@ -42,8 +53,9 @@ import { nclose } from "../../internal/nclose";
  *    (-10 of pitch, no flexion).
  * 4. The `spine` share, 6 degrees forward, leaves the pitch and flexes the
  *    lumbar and thoracic joints 0.28 to 0.08: 4.667 and 1.333.
- * 5. The influence weighs the lean: the window's opening second returns the
- *    posture unchanged, and the rise's midpoint gives half the pitch.
+ * 5. The influence weighs the lean: the window's opening second keeps the
+ *    displayed bones in their entry positions and orientations, and the
+ *    rise's midpoint gives half the pitch.
  * 6. A shift of 0.05 m carries the hips' floor point 0.05 m along the lean.
  * 7. A world target at +X, the performer's left, leans the body to the left
  *    (a roll of -10); with `away` it leans to the right (+10).
@@ -62,7 +74,7 @@ import { nclose } from "../../internal/nclose";
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each share, the mirror, the weight, the shift, the target and the read order.
  * @evidence contracts/development/testing.md#behavioral-verification Builds lean parts through the owner and reads their sampled postures and displayed feet.
- * @evidence contracts/development/testing.md#independent-expectations Each expected angle is the stated angle times the weight, split by the cited shares (0.64 pelvis; 0.28 and 0.08 spine) by hand; the azimuth's sine and cosine give the roll and the pitch.
+ * @evidence contracts/development/testing.md#independent-expectations Each expected angle is the stated angle times the weight, split by the cited shares (0.64 pelvis; 0.28 and 0.08 spine) by hand; the azimuth's sine and cosine give the roll and the pitch. The entry's displayed bone frames give the expected pose at zero influence.
  */
 export async function test_motions_authoring_trunk_lean(): Promise<void> {
   const body = await humanFixtureBody("m-average");
@@ -91,7 +103,9 @@ export async function test_motions_authoring_trunk_lean(): Promise<void> {
         ...props,
       });
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases, base: preparedMotion.part(), parts: [part],
+      phases,
+      base: preparedMotion.part(),
+      parts: [part],
     });
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     return (seconds) => read(seconds, [], undefined, entry);
@@ -181,10 +195,27 @@ export async function test_motions_authoring_trunk_lean(): Promise<void> {
 
   const weighed = lean({ toward: heading(0), angle: 10, share: "hips" });
   const rise: number = 0.1 * phases.end;
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const entered: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+    display(entry),
+  );
+  const opening: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+    display(weighed(0)),
+  );
   TestValidator.predicate(
-    "the influence weighs the lean: none at the opening, half at the rise's midpoint",
-    JSON.stringify(weighed(0)) === JSON.stringify(entry) &&
-      nclose(weighed(rise / 2).pitch - entry.pitch, 5),
+    "the opening keeps the entry's displayed position and orientation on every bone",
+    opening.length === entered.length &&
+      entered.every((expected, i): boolean => {
+        const actual = opening[i];
+        return expected === undefined || actual === undefined
+          ? actual === expected
+          : vclose(actual.worldPosition, expected.worldPosition, 1e-9) &&
+              qclose(actual.worldRotation, expected.worldRotation, 1e-12);
+      }),
+  );
+  TestValidator.predicate(
+    "the rise's midpoint takes half the pitch",
+    nclose(weighed(rise / 2).pitch - entry.pitch, 5),
   );
 
   const shifted: IAutoMovieMotionHumanPosture = lean({
@@ -257,7 +288,11 @@ export async function test_motions_authoring_trunk_lean(): Promise<void> {
     .reverse()
     .map((s: number): string => JSON.stringify(ordered(s)))
     .reverse();
-  TestValidator.equals("the postures do not depend on the read order", first, second);
+  TestValidator.equals(
+    "the postures do not depend on the read order",
+    first,
+    second,
+  );
 
   // 10. A tip about the planted ankles: the pitch takes the whole angle, the
   // root keeps its distance from the ankles' midpoint, and the feet stay.
@@ -294,15 +329,18 @@ export async function test_motions_authoring_trunk_lean(): Promise<void> {
     Math.round((tipped.root.x - entry.root.x) * 1e9) / 1e9,
     0,
   );
-  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
   const ankles = body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
   const atRest = ankles.map(display(entry));
   const leaning = ankles.map(display(tipped));
   TestValidator.predicate(
     "a tip about the ankles keeps both feet planted",
     (["leftFoot", "rightFoot"] as const).every((foot) =>
-      vclose(leaning[AutoMovieEngineBoneIndex[foot]]!.worldPosition,
-        atRest[AutoMovieEngineBoneIndex[foot]]!.worldPosition, 1e-4)),
+      vclose(
+        leaning[AutoMovieEngineBoneIndex[foot]]!.worldPosition,
+        atRest[AutoMovieEngineBoneIndex[foot]]!.worldPosition,
+        1e-4,
+      ),
+    ),
   );
 
   // A lean that prepares the approach opens by the performer's anticipatory

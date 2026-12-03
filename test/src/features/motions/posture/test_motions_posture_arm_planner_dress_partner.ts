@@ -1,27 +1,96 @@
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanArmClearance,
+  IAutoMovieMotionHumanColliders,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { armPlannerFixture } from "../../internal/armPlanner/armPlannerFixture";
+import { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
+import { armPlannerAuthored } from "../../internal/armPlanner/armPlannerAuthored";
+import { armPlannerPlayback } from "../../internal/armPlanner/armPlannerPlayback";
+import { armTrajectoryReading } from "../../internal/armTrajectoryReading";
+import { motionHumanBody } from "../../internal/motionHumanBody";
 
 /**
- * The arm planner on the problem a hat set on a kneeling partner, whose hold
- * instant's inverse kinematics failed from every seed, stored once
- * (`armPlanner/dressPartner.json`, `armPlannerFixture`) and solved once.
+ * A colliding forearm seed gives way to a clear reach beside a partner's head.
  *
  * Scenarios:
  *
- * 1. The solve admits a trajectory, raising no refusal.
- * 2. Every hold frame's hand lies within its site's disc, every instant every 5 ms
- *    within the joints' ranges, the model's reading of the played grid within
- *    its tolerance, and the played arms C2 across every knot.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Describes the timed hat placement fixture whose initial hold fit fails across all seeds.
- * @evidence contracts/development/testing.md#behavioral-verification Runs the original kneeling-partner problem once through the arm planner and measures the resulting played configuration.
- * @evidence contracts/development/testing.md#independent-expectations The authored hat-contact sites, independent sampled joint ranges and boundary derivative continuity define success even when the initial fit fails.
+ * 1. The starting seed puts the forearm through the head collider.
+ * 2. The planned reach clears the head as the hand reaches the dressing cue.
  */
-export async function test_motions_posture_arm_planner_dress_partner(): Promise<void> {
+export function test_motions_posture_arm_planner_dress_partner(): void {
+  const body = motionHumanBody("m-average");
+  const arm = armPlannerAuthored(body, "right");
+  const rest: IAutoMovieMotionHumanArmClearance.IArm = {
+    upper: [20, 32, 20],
+    lower: [75, 0, -30],
+    hand: [8, 0, 0],
+  };
+  const fitting: IAutoMovieMotionHumanArmClearance.IArm = {
+    ...rest,
+    upper: [13, 32, 20],
+  };
+  const guess: IAutoMovieMotionHumanArmClearance.IArm = {
+    ...rest,
+    upper: [48, 32, 20],
+  };
+  const at = arm.place(arm.base());
+  const colliding = at(arm.encode(guess));
+  const centre = AutoMovieEngineVector3.scale(
+    AutoMovieEngineVector3.add(colliding.elbow, colliding.wrist),
+    0.5,
+  );
+  const radius = 0.07;
+  const head: IAutoMovieMotionHumanColliders.IPlaced = {
+    bone: "head",
+    pose: { position: centre, rotation: AutoMovieEngineQuaternion.identity() },
+    shapes: [armTrajectoryReading.sphere(radius)],
+  };
+  const base = { ...arm.base(), others: [head] };
+  const site = armPlannerAuthored.wristSite(arm, base, fitting);
+  const knots = [0, 0.3, 0.6, 0.9, 1.2];
+  const problem = (times: readonly number[]): HumanArmTrajectory.IProblem => ({
+    body,
+    times,
+    bases: times.map(() => base),
+    arms: [
+      {
+        side: "right",
+        rest,
+        guess,
+        sites: times.map((t) => (t >= 0.3 && t <= 0.9 ? site : undefined)),
+      },
+    ],
+    ratio: (t) => Math.min(1, t / 0.3, (1.2 - t) / 0.3),
+  });
+
+  TestValidator.predicate(
+    "the initial fit puts the forearm inside the partner's head",
+    armPlannerAuthored.forearmDistance(colliding, centre) < radius,
+  );
+  const solved = HumanArmTrajectory.solve(problem, knots);
+  const play = solved.trajectories[0]!;
+  for (let frame = 0; frame <= 36; ++frame) {
+    const t = frame / 30;
+    const shown = at(arm.encode(play(t)));
+    TestValidator.predicate(
+      `the forearm clears the head at frame ${frame}`,
+      armPlannerAuthored.forearmDistance(shown, centre) >= radius,
+    );
+    if (frame >= 9 && frame <= 27)
+      TestValidator.predicate(
+        `the hand reaches the dressing cue at frame ${frame}`,
+        AutoMovieEngineVector3.distance(shown.wrist, site.point) <=
+          site.disc + 0.001,
+      );
+  }
   TestValidator.equals(
-    "planned within the planner's contracts",
-    await armPlannerFixture.planned("dressPartner"),
+    "the dressing reach preserves joint ranges and smooth joins",
+    armPlannerPlayback(arm.setup, play, solved.state.times),
     [],
   );
 }

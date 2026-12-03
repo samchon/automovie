@@ -47,8 +47,7 @@ export namespace AutoMovieHumanF1SourceScope {
         : scope.kind === "hand" || scope.kind === "leg"
           ? (family.tips?.[1]?.from ?? last)
           : last;
-    if (until <= from)
-      throw new Error("production wall scope must be ordered");
+    if (until <= from) throw new Error("production wall scope must be ordered");
     let result: IAutoMovieHumanConicLoft.IFamily = family;
     if (scope.kind === "arm" || scope.kind === "hand" || scope.kind === "leg")
       result = {

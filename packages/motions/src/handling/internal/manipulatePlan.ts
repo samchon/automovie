@@ -24,9 +24,9 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { HumanTypingPassage as typeText } from "../../compose/internal/HumanTypingPassage";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /*
  * Prepare the keyed contacts once and evaluate only each hand's active press.
@@ -167,7 +167,10 @@ export function manipulatePlan(
       rotation,
       prepared,
       wrist: prepared.map(({ wrist }, i) =>
-        AutoMovieEngineVector3.prepareLerp(prepared[Math.max(0, i - 1)]!.wrist, wrist),
+        AutoMovieEngineVector3.prepareLerp(
+          prepared[Math.max(0, i - 1)]!.wrist,
+          wrist,
+        ),
       ),
       active: prepareActive(windows),
       bend,

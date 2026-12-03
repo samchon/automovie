@@ -1,7 +1,10 @@
-import type { AutoMovieMotionHumanRangeLevel, IAutoMovieMotionHumanRangeLevelSource } from "@automovie/interface";
+import type {
+  AutoMovieMotionHumanRangeLevel,
+  IAutoMovieMotionHumanRangeLevelSource,
+} from "@automovie/interface";
 
-import { HUMAN_RANGE_LEVEL_NAMES } from "./HUMAN_RANGE_LEVEL_NAMES";
 import { HUMAN_RANGE_LEVELS } from "./HUMAN_RANGE_LEVELS";
+import { HUMAN_RANGE_LEVEL_NAMES } from "./HUMAN_RANGE_LEVEL_NAMES";
 
 export function humanRangeShareOf(amount: IAutoMovieMotionHumanRangeLevelSource): number {
   if (amount.type === "level") return HUMAN_RANGE_LEVELS[amount.level];

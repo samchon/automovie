@@ -18,52 +18,6 @@ import { AutoMovieEngineMotionTrajectory } from "../AutoMovieEngineMotionTraject
 import type { IAutoMovieEngineRefusal } from "../IAutoMovieEngineRefusal";
 import { refuseKernel } from "./refuseKernel";
 
-/** A fixed-thrust burn and its remaining mass before separation. */
-interface IBurn {
-  start: number;
-  end: number;
-  separation: number;
-  propellant: number;
-  spent: number;
-  exhaust: number;
-  thrust: number;
-}
-
-/** Position and velocity in the vertical plane through the pad and heading. */
-interface IFlight {
-  distance: number;
-  height: number;
-  ahead: number;
-  up: number;
-}
-
-/** An admitted interval with a pure state reader in seconds since its start. */
-interface IPhaseClock {
-  start: number;
-  end: number;
-  read: (t: number) => IFlight;
-}
-
-/** A segment within one burn. */
-interface IPoweredPhase extends IPhaseClock {
-  burn: IBurn;
-}
-
-/** A coast with the previous stage still attached. */
-interface ICoastPhase extends IPhaseClock {
-  burn: null;
-  mass: number;
-}
-
-type IPhase = IPoweredPhase | ICoastPhase;
-
-type IAscentRefusal =
-  IAutoMovieEngineRefusal<AutoMovieEngineMotionOrbit.RefusalKind>;
-
-type IAscentResult =
-  | IAutoMovieMotionPreparationSuccess<AutoMovieEngineMotionOrbit.IAscentPlan>
-  | IAscentRefusal;
-
 /** Prepare the staged clock, initial vertical burns, coasts and steered burns. */
 export function prepareOrbitAscent(
   props: AutoMovieEngineMotionOrbit.IAscent,
@@ -109,8 +63,13 @@ export function prepareOrbitAscent(
     const { dry, propellant, impulse, thrust }: AutoMovieEngineMotionOrbit.IStage = stages[index]!;
     if (dry <= 0 || propellant <= 0) {
       const field: "dry" | "propellant" = dry <= 0 ? "dry" : "propellant";
-      return refuseKernel("mass", `stages[${index}].${field}`, stages[index]![field],
-        "give a strictly positive stage mass", { minimum: 0, unit: "kg" });
+      return refuseKernel(
+        "mass",
+        `stages[${index}].${field}`,
+        stages[index]![field],
+        "give a strictly positive stage mass",
+        { minimum: 0, unit: "kg" },
+      );
     }
     if (impulse <= 0)
       return refuseKernel("thrust", `stages[${index}].impulse`, impulse,
@@ -144,7 +103,15 @@ export function prepareOrbitAscent(
     const separation: number = end + wait;
     if (!(end > next) || !Number.isFinite(separation) || (wait > 0 && separation <= end))
       return precision(`stages[${index}].impulse`, impulse);
-    burns.push({ start: next, end, separation, propellant, spent: spent[index]!, exhaust, thrust });
+    burns.push({
+      start: next,
+      end,
+      separation,
+      propellant,
+      spent: spent[index]!,
+      exhaust,
+      thrust,
+    });
     instants.push(
       { label: `burnout${index + 1}`, time: end },
       { label: `separation${index + 1}`, time: separation },
@@ -225,7 +192,12 @@ export function prepareOrbitAscent(
               const angle: number = guide(from + t, ahead, up);
               const acceleration: number = burn.thrust / burnMass(burn, from + t);
               return {
-                dx: [ahead, up, acceleration * Math.sin(angle), acceleration * Math.cos(angle) - gravity],
+                dx: [
+                  ahead,
+                  up,
+                  acceleration * Math.sin(angle),
+                  acceleration * Math.cos(angle) - gravity,
+                ],
               };
             },
           });
@@ -254,14 +226,27 @@ export function prepareOrbitAscent(
         return refuseKernel("tilt", "pitchTime", pitchTime, "begin the turn while the craft is climbing");
       state = read(duration);
       const failure: IAscentRefusal | null =
-        admitHeight(state, Math.min(initial.height, state.height), burn.separation, pitch, pad);
+        admitHeight(
+          state,
+          Math.min(initial.height, state.height),
+          burn.separation,
+          pitch,
+          pad,
+        );
       if (failure !== null) return failure;
-      phases.push({ start: burn.end, end: burn.separation, burn: null, mass: burn.spent, read });
+      phases.push({
+        start: burn.end,
+        end: burn.separation,
+        burn: null,
+        mass: burn.spent,
+        read,
+      });
     }
   }
 
   const find: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-    phases.length, (index: number): number => phases[index]!.end,
+    phases.length,
+    (index: number): number => phases[index]!.end,
   );
   const entry: IAutoMovieMotionFrameSample["transform"] = {
     position: pad,
@@ -279,16 +264,26 @@ export function prepareOrbitAscent(
       ? 0
       : aligned
         ? ((gravity / Math.hypot(sample.ahead, sample.up)) * Math.sin(angle))
-        : t < pitchEnd ? DEGREE : 0;
+        : t < pitchEnd
+          ? DEGREE
+          : 0;
     const horizontal: number = thrust * Math.sin(angle);
     return {
       transform: {
-        position: { x: pad.x + x * sample.distance, y: pad.y + sample.height, z: pad.z + z * sample.distance },
+        position: {
+          x: pad.x + x * sample.distance,
+          y: pad.y + sample.height,
+          z: pad.z + z * sample.distance,
+        },
         rotation: AutoMovieEngineQuaternion.multiply(turn(angle / DEGREE), yaw),
       },
       velocity: { x: x * sample.ahead, y: sample.up, z: z * sample.ahead },
       angularVelocity: { x: axis.x * rate, y: 0, z: axis.z * rate },
-      acceleration: { x: x * horizontal, y: thrust * Math.cos(angle) - gravity, z: z * horizontal },
+      acceleration: {
+        x: x * horizontal,
+        y: thrust * Math.cos(angle) - gravity,
+        z: z * horizontal,
+      },
     };
   }
   return {
@@ -325,6 +320,52 @@ export function prepareOrbitAscent(
     },
   };
 }
+
+/** A fixed-thrust burn and its remaining mass before separation. */
+interface IBurn {
+  start: number;
+  end: number;
+  separation: number;
+  propellant: number;
+  spent: number;
+  exhaust: number;
+  thrust: number;
+}
+
+/** Position and velocity in the vertical plane through the pad and heading. */
+interface IFlight {
+  distance: number;
+  height: number;
+  ahead: number;
+  up: number;
+}
+
+/** An admitted interval with a pure state reader in seconds since its start. */
+interface IPhaseClock {
+  start: number;
+  end: number;
+  read: (t: number) => IFlight;
+}
+
+/** A segment within one burn. */
+interface IPoweredPhase extends IPhaseClock {
+  burn: IBurn;
+}
+
+/** A coast with the previous stage still attached. */
+interface ICoastPhase extends IPhaseClock {
+  burn: null;
+  mass: number;
+}
+
+type IPhase = IPoweredPhase | ICoastPhase;
+
+type IAscentRefusal =
+  IAutoMovieEngineRefusal<AutoMovieEngineMotionOrbit.RefusalKind>;
+
+type IAscentResult =
+  | IAutoMovieMotionPreparationSuccess<AutoMovieEngineMotionOrbit.IAscentPlan>
+  | IAscentRefusal;
 
 /** Read attached mass without subtracting a nearly exhausted wet stack. */
 function burnMass(burn: IBurn, time: number): number {
@@ -381,7 +422,9 @@ function verticalMinimum(
   const root: ReturnType<typeof AutoMovieEngineMath.bracketedRootSearch> =
     AutoMovieEngineMath.bracketedRootSearch(
       (t: number): number => read(t).up,
-      0, duration, AutoMovieEngineFilmTolerance.REFINEMENT / scale,
+      0,
+      duration,
+      AutoMovieEngineFilmTolerance.REFINEMENT / scale,
     );
   return root.success ? read(root.value).height : NaN;
 }
@@ -427,15 +470,27 @@ function admitHeight(
     Math.abs(pad.x) + sample.distance, Math.abs(pad.z) + sample.distance].every(Number.isFinite))
     return precision("burnout", time);
   return lowest <= 0 || sample.height <= 0
-    ? refuseKernel("ground", "pitch", lowest, `keep the craft above the pad through ${time} s by pitching later or below ${pitch} degrees`, {
-        minimum: 0, unit: "m",
-      })
+    ? refuseKernel(
+        "ground",
+        "pitch",
+        lowest,
+        `keep the craft above the pad through ${time} s by pitching later or below ${pitch} degrees`,
+        {
+          minimum: 0,
+          unit: "m",
+        },
+      )
     : null;
 }
 
 /** Report an event or state that cannot be represented on the ascent clock. */
 function precision(axis: string, value: number): IAutoMovieEngineRefusal<"precision"> {
-  return refuseKernel("precision", axis, value, "choose a representable clock, mass or thrust scale");
+  return refuseKernel(
+    "precision",
+    axis,
+    value,
+    "choose a representable clock, mass or thrust scale",
+  );
 }
 
 /** Return an independently owned zero rate. */

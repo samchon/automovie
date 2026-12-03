@@ -18,13 +18,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { RUN_GAITS } from "../../compose/locomotion/RUN_GAITS";
+import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanResponse } from "../../skill/internal/HumanResponse";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { HUMAN_ATTRIBUTE_EFFECT_READERS } from "./HUMAN_ATTRIBUTE_EFFECTS";
+import { HUMAN_ATTRIBUTE_EFFECT_READERS } from "./HUMAN_ATTRIBUTE_EFFECT_READERS";
 import { HumanAttribute } from "./HumanAttribute";
-import { RUN_GAITS } from "../../compose/locomotion/run";
-import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 
 /*
  * A crowd that keeps no formation, steered: each member (or each walking group,
@@ -232,6 +232,7 @@ export namespace HumanCrowd {
         obstacles,
         start: Math.min(request.start, request.end - 1e-3),
         end: request.end,
+        ...(request.panic === undefined ? {} : { panic: request.panic }),
       },
     );
     const contact: IAutoMovieCrowdAgent.IContact | undefined = pass.contacts[0];
@@ -247,7 +248,7 @@ export namespace HumanCrowd {
         value: other,
         reason: `${leaders[contact.agent]!.subject} and ${
           other
-        } overlap by ${(contact.depth * 1000).toFixed(0)} mm from ${contact.time.toFixed(3)} s; the steering pass keeps people apart by anticipation and does not push them`,
+        } overlap by ${(contact.depth * 1000).toFixed(0)} mm from ${contact.time.toFixed(3)} s at consecutive steering knots`,
         fix: "thin the crowd, widen the way, or start the members apart",
       });
     }
@@ -281,9 +282,14 @@ export namespace HumanCrowd {
           const frame: IAutoMovieMotionHumanFormationTrajectory = {
             kind: "trajectory",
             samples: groups.has(member.index)
-              ? samples[agent]!.map(({ time, x, y, z }): IAutoMovieMotionHumanFormation.ISample => ({
-                  time, x: x + dx, y, z: z + dz,
-                }))
+              ? samples[agent]!.map(
+                  ({ time, x, y, z }): IAutoMovieMotionHumanFormation.ISample => ({
+                    time,
+                    x: x + dx,
+                    y,
+                    z: z + dz,
+                  }),
+                )
               : samples[agent]!,
           };
           return { frame, arrival: pass.trajectories[agent]!.arrival };

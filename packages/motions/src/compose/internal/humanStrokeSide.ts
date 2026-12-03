@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanRepeat,
 } from "@automovie/interface";
+
 import { humanStrokeNeeded } from "./humanStrokeNeeded";
 import { humanStrokeSideOf } from "./humanStrokeSideOf";
 

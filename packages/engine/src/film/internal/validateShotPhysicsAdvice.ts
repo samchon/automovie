@@ -2,6 +2,7 @@ import type {
   IAutoMovieAuthoringDiagnostic,
   IAutoMovieShotPhysicsAdvice,
 } from "@automovie/interface";
+
 import { canonicalAdviceValue } from "./canonicalAdviceValue";
 
 /**

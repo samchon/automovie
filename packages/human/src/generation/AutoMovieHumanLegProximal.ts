@@ -89,8 +89,14 @@ export namespace AutoMovieHumanLegProximal {
       );
     const reference: ReturnType<IAutoMovieViewPart["axis"]["at"]> =
       child.axis.at(thigh);
-    const advance: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(reference.v, reference.u);
-    const direction: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(reference.v, outward);
+    const advance: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+      reference.v,
+      reference.u,
+    );
+    const direction: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+      reference.v,
+      outward,
+    );
     if (direction[2] === 0)
       throw new Error("Proximal lateral guide has no world lateral direction");
     function point(phi: number): AutoMovieVector3Tuple {
@@ -98,11 +104,17 @@ export namespace AutoMovieHumanLegProximal {
         section.phase(phi);
       return AutoMovieEngineSolidVector.add(
         frame.origin,
-        AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(frame.u, local.p[0]), AutoMovieEngineSolidVector.scale(frame.v, local.p[1])),
+        AutoMovieEngineSolidVector.add(
+          AutoMovieEngineSolidVector.scale(frame.u, local.p[0]),
+          AutoMovieEngineSolidVector.scale(frame.v, local.p[1]),
+        ),
       );
     }
     function residual(phi: number): number {
-      return AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(point(phi), reference.origin), reference.u);
+      return AutoMovieEngineSolidVector.dot(
+        AutoMovieEngineSolidVector.sub(point(phi), reference.origin),
+        reference.u,
+      );
     }
     const start: number = direction[2] > 0 ? 0 : Math.PI;
     const phase: number | null = AutoMovieEngineIllinois.root(
@@ -133,8 +145,14 @@ export namespace AutoMovieHumanLegProximal {
       );
     const actual: ReturnType<IAutoMovieViewPart["axis"]["at"]> =
       child.axis.at(station);
-    const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(actual.v, outward);
-    const radius: number = AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(contactPoint, actual.origin), d);
+    const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+      actual.v,
+      outward,
+    );
+    const radius: number = AutoMovieEngineSolidVector.dot(
+      AutoMovieEngineSolidVector.sub(contactPoint, actual.origin),
+      d,
+    );
     if (
       station <= child.stations[0]! || station >= thigh || radius <= 0 ||
       Math.hypot(
@@ -147,38 +165,65 @@ export namespace AutoMovieHumanLegProximal {
     const jet: ReturnType<
       NonNullable<IAutoMovieHumanFootSource.IStation["jet"]>
     > = section.jet(phase);
-    const pp: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(parentFrame.first.origin, [
-      jet.s[0],
-      0,
-      jet.s[1],
-    ]);
-    const ppp: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(parentFrame.second.origin, [
-      jet.ss[0],
-      0,
-      jet.ss[1],
-    ]);
+    const pp: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+      parentFrame.first.origin,
+      [jet.s[0], 0, jet.s[1]],
+    );
+    const ppp: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+      parentFrame.second.origin,
+      [jet.ss[0], 0, jet.ss[1]],
+    );
     const pt: AutoMovieVector3Tuple = [jet.t[0], 0, jet.t[1]];
     const pst: AutoMovieVector3Tuple = [jet.st[0], 0, jet.st[1]];
     const ptt: AutoMovieVector3Tuple = [jet.tt[0], 0, jet.tt[1]];
-    const ds: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(childFrame.first.v, outward);
-    const dss: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(childFrame.second.v, outward);
+    const ds: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+      childFrame.first.v,
+      outward,
+    );
+    const dss: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+      childFrame.second.v,
+      outward,
+    );
     const qs: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
       childFrame.first.origin,
       AutoMovieEngineSolidVector.scale(ds, radius),
     );
-    const fr: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(AutoMovieEngineSolidVector.scale(pp, d[1]), d);
-    const fs: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(AutoMovieEngineSolidVector.scale(pp, qs[1]), qs);
-    const first: [number, number] = solve(fr, pt, AutoMovieEngineSolidVector.scale(fs, -1));
+    const fr: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+      AutoMovieEngineSolidVector.scale(pp, d[1]),
+      d,
+    );
+    const fs: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+      AutoMovieEngineSolidVector.scale(pp, qs[1]),
+      qs,
+    );
+    const first: [number, number] = solve(
+      fr,
+      pt,
+      AutoMovieEngineSolidVector.scale(fs, -1),
+    );
     const yFirst: number = qs[1] + d[1] * first[0];
     const known: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
-      AutoMovieEngineSolidVector.add(childFrame.second.origin, AutoMovieEngineSolidVector.scale(dss, radius)),
+      AutoMovieEngineSolidVector.add(
+        childFrame.second.origin,
+        AutoMovieEngineSolidVector.scale(dss, radius),
+      ),
       AutoMovieEngineSolidVector.scale(ds, 2 * first[0]),
     );
     const parentKnown: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
-      AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(ppp, yFirst * yFirst), AutoMovieEngineSolidVector.scale(pst, 2 * yFirst * first[1])),
-      AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(ptt, first[1] * first[1]), AutoMovieEngineSolidVector.scale(pp, known[1])),
+      AutoMovieEngineSolidVector.add(
+        AutoMovieEngineSolidVector.scale(ppp, yFirst * yFirst),
+        AutoMovieEngineSolidVector.scale(pst, 2 * yFirst * first[1]),
+      ),
+      AutoMovieEngineSolidVector.add(
+        AutoMovieEngineSolidVector.scale(ptt, first[1] * first[1]),
+        AutoMovieEngineSolidVector.scale(pp, known[1]),
+      ),
     );
-    const second: [number, number] = solve(fr, pt, AutoMovieEngineSolidVector.sub(known, parentKnown));
+    const second: [number, number] = solve(
+      fr,
+      pt,
+      AutoMovieEngineSolidVector.sub(known, parentKnown),
+    );
     const contact: IAutoMovieHumanLegProximal.IContact = {
       parent,
       owner,
@@ -235,7 +280,10 @@ export namespace AutoMovieHumanLegProximal {
     for (const knot of original.knots.filter(
       (value: IAutoMovieViewPart.IKnot): boolean => value.station >= thigh,
     )) {
-      const readingResult = AutoMovieEngineViewOutlineRead.at(original, knot.station);
+      const readingResult = AutoMovieEngineViewOutlineRead.at(
+        original,
+        knot.station,
+      );
       if (!readingResult.success) throw new Error(readingResult.reason);
       const reading = readingResult.value;
       knots.push({

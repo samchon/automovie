@@ -9,12 +9,12 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { AutoMovieMotionHumanStrike } from "../../striking/AutoMovieMotionHumanStrike";
 import { STRIKING_DISCIPLINE } from "../../striking/internal/STRIKING_DISCIPLINE";
 import { kick } from "../../striking/internal/kick";
 import { StrikingLimb } from "./StrikingLimb";
 import type { StrikingVerdicts } from "./StrikingVerdicts";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The striking scenarios of the capture, authored for two bodies: subject `a`

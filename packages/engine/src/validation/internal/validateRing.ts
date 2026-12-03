@@ -1,8 +1,9 @@
-import { IAutoMovieVector3 } from "@automovie/interface";
-import type {
-  IAutoMovieFootprintRing,
-  IAutoMovieViolationCollector,
+import {
+  IAutoMovieVector3,
+  type IAutoMovieFootprintRing,
+  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
+
 import { AutoMovieEnginePlanarGeometry } from "../../architecture/AutoMovieEnginePlanarGeometry";
 import { AutoMovieEngineSpace } from "../../space";
 import { MIN_RING_DOUBLE_AREA } from "./MIN_RING_DOUBLE_AREA";

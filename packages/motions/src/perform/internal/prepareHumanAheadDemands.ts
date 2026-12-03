@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanPlaying,
 } from "@automovie/interface";
 
-import { readHumanPlaying } from "./readHumanPlaying";
 import { findHumanPerson } from "./findHumanPerson";
+import { readHumanPlaying } from "./readHumanPlaying";
 
 /*
  * What the performer's next action on a prop demands of the grasp taken
@@ -25,7 +25,9 @@ export function prepareHumanAheadDemands(
   const intents = findHumanPerson(self, context.subject)?.intended ?? [];
   return (prop: string, side: AutoMovieHumanSide) => {
     for (let i: number = ordinal + 1; i < intents.length; ++i) {
-      const playing: IAutoMovieMotionHumanPlaying = readHumanPlaying(intents[i]!);
+      const playing: IAutoMovieMotionHumanPlaying = readHumanPlaying(
+        intents[i]!,
+      );
       const demands = (playing.demands ?? []).filter(
         (demand): boolean => demand.prop === prop,
       );

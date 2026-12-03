@@ -1,5 +1,6 @@
 export * from "./AutoMovieMotionAircraft";
 export * from "./AutoMovieMotionBird";
+export * from "./AutoMovieMotionCloth";
 export * from "./AutoMovieMotionFish";
 export * from "./AutoMovieMotionFixture";
 export * from "./AutoMovieMotionFlock";
@@ -10,8 +11,8 @@ export * from "./AutoMovieMotionRail";
 export * from "./AutoMovieMotionRotorcraft";
 export * from "./AutoMovieMotionSail";
 export * from "./AutoMovieMotionSnake";
+export * from "./AutoMovieMotionSpacecraft";
 export * from "./AutoMovieMotionSquid";
 export * from "./AutoMovieMotionTraffic";
 export * from "./AutoMovieMotionVehicle";
 export * from "./AutoMovieMotionWave";
-export * from "./AutoMovieMotionSpacecraft";

@@ -10,33 +10,27 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { HUMAN_FOOT_BEARING } from "../../../../../packages/motions/src/posture/internal/HUMAN_FOOT_BEARING";
+import { HUMAN_FOOT_SOCKETS } from "../../../../../packages/motions/src/posture/internal/HUMAN_FOOT_SOCKETS";
+import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
+import { humanFootHeading } from "../../../../../packages/motions/src/posture/internal/humanFootHeading";
+import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/humanFootHeadingPitch";
+import { humanFootPitch } from "../../../../../packages/motions/src/posture/internal/humanFootPitch";
+import { humanFootRoll } from "../../../../../packages/motions/src/posture/internal/humanFootRoll";
+import { prepareHumanFootEdge } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootEdge";
+import { prepareHumanFootHeelOff } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootHeelOff";
+import { prepareHumanFootLowest } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootLowest";
+import { prepareHumanFootOffset } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootPivotPlacement } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPivotPlacement";
+import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
+import { prepareHumanFootSole } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootSole";
+import { prepareHumanFootTurned } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootTurned";
 import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareReadHumanFoot } from "../../../../../packages/motions/src/posture/internal/prepareReadHumanFoot";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
-import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
-import { prepareHumanFootOffset } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
-import { prepareHumanFootSole } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootSole";
-import { prepareReadHumanFoot } from "../../../../../packages/motions/src/posture/internal/readHumanFoot";
-import { HUMAN_FOOT_SOCKETS } from "../../../../../packages/motions/src/posture/internal/HUMAN_FOOT_SOCKETS";
-import { HUMAN_FOOT_BEARING } from "../../../../../packages/motions/src/posture/internal/HUMAN_FOOT_BEARING";
-import { prepareHumanFootLowest } from "../../../../../packages/motions/src/posture/internal/humanFootLowest";
-import { humanFootRoll } from "../../../../../packages/motions/src/posture/internal/humanFootRoll";
-import { humanFootHeading } from "../../../../../packages/motions/src/posture/internal/humanFootHeading";
-import { prepareHumanFootEdge } from "../../../../../packages/motions/src/posture/internal/humanFootEdge";
-import { prepareHumanFootPivotPlacement } from "../../../../../packages/motions/src/posture/internal/humanFootPivot";
-import { prepareHumanFootHeelOff } from "../../../../../packages/motions/src/posture/internal/humanFootHeelOff";
-import { prepareHumanFootTurned } from "../../../../../packages/motions/src/posture/internal/humanFootTurned";
-import { humanFootPitch } from "../../../../../packages/motions/src/posture/internal/humanFootPitch";
-import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/humanFootHeadingPitch";
-
-/**
- * Rounding of a rotation and an inverse trigonometric reading, degrees or
- * metres.
- */
-const ROUNDING: number = 1e-9;
 
 /**
  * `HumanFoot` is the rigid rocker a planted foot turns as (Perry and
@@ -250,3 +244,9 @@ export async function test_motions_posture_human_foot(): Promise<void> {
       ),
   );
 }
+
+/**
+ * Rounding of a rotation and an inverse trigonometric reading, degrees or
+ * metres.
+ */
+const ROUNDING: number = 1e-9;

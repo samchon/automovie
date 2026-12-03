@@ -14,6 +14,12 @@ import * as THREE from "three";
  *    surface: the range change is read.
  * 3. With its range restored and every vertex moved 0.4 m along +X and the buffer
  *    marked updated, its envelope reaches x = 0.5 m: the buffer edit is read.
+ * 4. Two placements of a stock instance share its local box proof. Translating
+ *    the raw position attribute without marking it updated moves both colliders.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Explains how changing the draw range, a versioned position buffer or raw stock box coordinates affects repeat reads.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads the part geometry from the public collector before and after each buffer or range edit.
+ * @evidence contracts/development/testing.md#independent-expectations A 0.1 m radius plus a 0.4 m translation reaches 0.5 m. Translating shared local box coordinates by 1 m moves both instance centres by 1 m from their original positions.
  */
 export function test_render_scene_collision_topology_memo(): void {
   const geometry: THREE.BufferGeometry = new THREE.IcosahedronGeometry(0.1, 1);
@@ -65,4 +71,29 @@ export function test_render_scene_collision_topology_memo(): void {
     "an edited buffer is read again",
     moved?.kind === "envelope" && moved.bounds.max.x >= 0.5 - 1e-9,
   );
+
+  // 4.
+  const box: THREE.BoxGeometry = new THREE.BoxGeometry();
+  const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+  const batch: THREE.InstancedMesh = new THREE.InstancedMesh(box, material, 2);
+  batch.name = "batch";
+  batch.setMatrixAt(0, new THREE.Matrix4());
+  batch.setMatrixAt(1, new THREE.Matrix4().makeTranslation(3, 0, 0));
+  root.clear();
+  root.add(batch);
+  root.updateMatrixWorld(true);
+  function centres(): (number | undefined)[] {
+    return collect().parts.map(({ geometry: part }) =>
+      part?.kind === "shape" ? part.collider.pose.position.x : undefined,
+    );
+  }
+  TestValidator.equals("instance centres before an edit", centres(), [0, 3]);
+  const boxPositions: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
+    box.getAttribute("position");
+  for (let i: number = 0; i < boxPositions.count; ++i)
+    boxPositions.setX(i, boxPositions.getX(i) + 1);
+  TestValidator.equals("instance centres after a raw edit", centres(), [1, 4]);
+  batch.dispose();
+  material.dispose();
+  box.dispose();
 }

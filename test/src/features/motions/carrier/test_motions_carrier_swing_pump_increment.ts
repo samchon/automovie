@@ -1,8 +1,8 @@
-import {
-  HumanSwingPump
-} from "../../../../../packages/motions/src/carrier/internal/HumanSwingPump";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  HumanSwingPump,
+} from "../../../../../packages/motions/src/carrier/internal/HumanSwingPump";
 import { nclose } from "../../internal/nclose";
 
 /** Sixty-four binary64 rounding units cover the moment sum at 20 degrees. */

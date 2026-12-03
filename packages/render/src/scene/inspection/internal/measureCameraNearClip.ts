@@ -13,6 +13,7 @@ import type { AutoMovieRenderInspectionCamera } from "../../AutoMovieRenderInspe
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import { clipInspectionPolygon } from "./clipInspectionPolygon";
 import { inspectionPlaneRoundingSlack } from "./inspectionPlaneRoundingSlack";
+import { prepareCameraWorldVertices } from "./prepareCameraWorldVertices";
 import { readDisplayedBox } from "./readDisplayedBox";
 import { readDrawnRanges } from "./readDrawnRanges";
 
@@ -128,6 +129,7 @@ export function measureCameraNearClip(
   const scratch: Vector3[] = Array.from({ length: 8 }, () => new Vector3());
   for (const { mesh, ranges, slack } of selected) {
     const index: BufferAttribute | null = mesh.geometry.index;
+    let readVertex: ReturnType<typeof prepareCameraWorldVertices> | undefined;
     for (const range of ranges) {
       const opaque: boolean =
         AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(mesh) ||
@@ -135,9 +137,8 @@ export function measureCameraNearClip(
       for (let i: number = range.start; i + 2 < range.end; i += 3) {
         for (let k: number = 0; k < 3; ++k) {
           const vertex: number = index === null ? i + k : index.getX(i + k);
-          mesh
-            .getVertexPosition(vertex, corners[k]!)
-            .applyMatrix4(mesh.matrixWorld);
+          readVertex ??= prepareCameraWorldVertices(mesh, index);
+          readVertex(vertex, corners[k]!);
         }
         let count: number = 3;
         for (let k: number = 0; k < 3; ++k) polygon[k]!.copy(corners[k]!);

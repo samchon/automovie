@@ -1,20 +1,15 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../internal/nclose";
+import type {
+  IWalkLegLegs,
+} from "../../../../../packages/motions/src/compose/locomotion/IWalkLegLegs";
 import {
   prepareWalkLegBehind,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkLegBehind";
+import {
   prepareWalkLegTrailing,
-  type IWalkLegLegs,
-} from "../../../../../packages/motions/src/compose/locomotion/walkLeg";
-
-/** Rounding of a few trigonometric products, degrees and radians. */
-const ROUNDING: number = 1e-9;
-
-/**
- * Rounding of a straight knee, degrees: `acos` at 1 keeps only half the digits
- * of its argument, so a cosine one rounding off 1 reads about a microdegree.
- */
-const STRAIGHT: number = 1e-5;
+} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkLegTrailing";
+import { nclose } from "../../internal/nclose";
 
 /**
  * `walkLeg.trailing` is how far a thigh trails behind vertical in the pelvis's
@@ -72,3 +67,12 @@ export function test_motions_actions_walk_leg_trailing(): void {
     behind(1) === 0 && nclose(behind(0.4), Math.PI / 3, ROUNDING),
   );
 }
+
+/** Rounding of a few trigonometric products, degrees and radians. */
+const ROUNDING: number = 1e-9;
+
+/**
+ * Rounding of a straight knee, degrees: `acos` at 1 keeps only half the digits
+ * of its argument, so a cosine one rounding off 1 reads about a microdegree.
+ */
+const STRAIGHT: number = 1e-5;

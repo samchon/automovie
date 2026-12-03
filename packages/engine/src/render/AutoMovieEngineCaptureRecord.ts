@@ -5,9 +5,9 @@ import type {
   IAutoMovieDeliveryContentAudit,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionPick,
+  IAutoMovieInspectionPickHit,
   IAutoMovieInspectionTrail,
   IAutoMovieRetainedWorldRootComparison,
-  IAutoMovieInspectionPickHit,
 } from "@automovie/interface";
 
 import { AutoMovieEngineFrameClock } from "../film/AutoMovieEngineFrameClock";
@@ -588,7 +588,9 @@ function readAudit(
     typeof fields.unresolvedRequiredCoverage !== "boolean"
   )
     return null;
-  return readObservations(value) as IAutoMovieInspectionDiagnostics.IAudit | null;
+  return readObservations(
+    value,
+  ) as IAutoMovieInspectionDiagnostics.IAudit | null;
 }
 
 /*
@@ -600,7 +602,10 @@ function readTime(
 ): IAutoMovieInspectionDiagnostics.ITime | null {
   const fields: IFields | null = fieldsOf(value);
   if (fields === null) return null;
-  const filmTime: number | null = readTimeField(fields.filmTime, fields.filmSeconds);
+  const filmTime: number | null = readTimeField(
+    fields.filmTime,
+    fields.filmSeconds,
+  );
   if (
     filmTime === null ||
     (fields.outputFrame !== undefined && !isCount(fields.outputFrame))

@@ -18,24 +18,35 @@ export namespace IAutoMoviePlanPhysicalFloorSupportTargets {
    * it.
    */
   export interface IInput {
-    /** Admitted fixed-pivot profile. */ profile: IAutoMoviePhysicalProfile;
-    /** Arbitrary support chains and patch owners. */ pattern: IAutoMovieFootfallPattern;
-    /** Already admitted native motor placements. */ targets: Readonly<
+    /** Admitted fixed-pivot profile. */
+    profile: IAutoMoviePhysicalProfile;
+    /** Arbitrary support chains and patch owners. */
+    pattern: IAutoMovieFootfallPattern;
+    /** Already admitted native motor placements. */
+    targets: Readonly<
       Record<string, IAutoMovieRigidTransform>
     >;
-    /** Authored endpoint goals, in world metres. */ goals: Readonly<
+    /** Authored endpoint goals, in world metres. */
+    goals: Readonly<
       Record<string, IAutoMovieVector3>
     >;
-    /** Endpoints whose declared patches must touch the plane. */ planted: readonly string[];
+    /** Endpoints whose declared patches must touch the plane. */
+    planted: readonly string[];
     /**
      * Explicit world endpoint heights retained alongside floor nonpenetration.
      * Omission preserves the plane-fitting contract.
-     */ endpointHeights?: Readonly<Record<string, number>>;
-    /** World plane height, metres. */ floor: number;
-    /** Total permitted root lowering across all passes, metres. */ maximumRootDrop: number;
-    /** Bounded outer orientation/height passes, 1..16. */ passes: number;
-    /** Per-chain IK iterations, 1..64. */ iterations: number;
-    /** Metre endpoint and floor early-out threshold. */ tolerance: number;
+     */
+    endpointHeights?: Readonly<Record<string, number>>;
+    /** World plane height, metres. */
+    floor: number;
+    /** Total permitted root lowering across all passes, metres. */
+    maximumRootDrop: number;
+    /** Bounded outer orientation/height passes, 1..16. */
+    passes: number;
+    /** Per-chain IK iterations, 1..64. */
+    iterations: number;
+    /** Metre endpoint and floor early-out threshold. */
+    tolerance: number;
   }
 
   /**

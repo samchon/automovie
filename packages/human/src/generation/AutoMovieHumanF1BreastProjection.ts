@@ -1,8 +1,8 @@
 import {
+  AutoMovieEngineConstructionPortCurve,
   AutoMovieEngineEnvelope,
   AutoMovieEngineLoftViewFullSource,
   AutoMovieEngineNaturalSpline,
-  AutoMovieEngineConstructionPortCurve,
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
@@ -103,7 +103,9 @@ export namespace AutoMovieHumanF1BreastProjection {
       throw new Error(
         "breast projection: f1's original trunk source is absent",
       );
-    const reader: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(trunk);
+    const reader: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(
+      trunk,
+    );
     // The breast's path runs from its root on the chest wall to its tip.
     const centres: AutoMovieVector3Tuple[] = original.body.breast.centres;
     if (centres.length < 2)
@@ -112,9 +114,17 @@ export namespace AutoMovieHumanF1BreastProjection {
       );
     const root: AutoMovieVector3Tuple = centres[0]!;
     const tip: AutoMovieVector3Tuple = centres[1]!;
-    const a: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(AutoMovieHumanSegmentFrame.sub(tip, root));
+    const a: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(
+      AutoMovieHumanSegmentFrame.sub(tip, root),
+    );
     function height(s: number, t: number): number {
-      return AutoMovieHumanSegmentFrame.dot(AutoMovieHumanSegmentFrame.sub(reader.point(s, t) as AutoMovieVector3Tuple, root), a);
+      return AutoMovieHumanSegmentFrame.dot(
+        AutoMovieHumanSegmentFrame.sub(
+          reader.point(s, t) as AutoMovieVector3Tuple,
+          root,
+        ),
+        a,
+      );
     }
     const loop: IAutoMovieConstructionPortLoop = original.roots.breast[0];
     const count: number | undefined = loop.shape?.length;
@@ -122,7 +132,10 @@ export namespace AutoMovieHumanF1BreastProjection {
       throw new Error(
         "breast projection: f1's breast loop has no column shares",
       );
-    const { addresses } = AutoMovieEngineConstructionPortCurve.chart(loop, count);
+    const { addresses } = AutoMovieEngineConstructionPortCurve.chart(
+      loop,
+      count,
+    );
     const heights: number[] = addresses.map(
       ([s, t]: [number, number]): number => height(s, t),
     );
@@ -195,10 +208,17 @@ export namespace AutoMovieHumanF1BreastProjection {
     const next: AutoMovieVector3Tuple[] | null = chords(current, count);
     if (prior === null || next === null) return empty;
     const frame = current.breast.axis.at(current.breast.stations[0]!);
-    const axis: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(AutoMovieHumanSegmentFrame.cross(frame.v, frame.u));
-    const reach: number[] = next.map((chord): number => AutoMovieHumanSegmentFrame.dot(chord, axis));
+    const axis: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(
+      AutoMovieHumanSegmentFrame.cross(frame.v, frame.u),
+    );
+    const reach: number[] = next.map((chord): number =>
+      AutoMovieHumanSegmentFrame.dot(chord, axis),
+    );
     const delta: number[] = next.map((chord, k): number =>
-      AutoMovieHumanSegmentFrame.dot(AutoMovieHumanSegmentFrame.sub(chord, prior[k]!), axis),
+      AutoMovieHumanSegmentFrame.dot(
+        AutoMovieHumanSegmentFrame.sub(chord, prior[k]!),
+        axis,
+      ),
     );
     const low: number = Math.min(...delta);
     const high: number = Math.max(...delta);
@@ -219,7 +239,9 @@ export namespace AutoMovieHumanF1BreastProjection {
       return { advance, wall: [] };
 
     const { loop } = current;
-    const height: (phase: number) => number = AutoMovieEngineNaturalSpline.periodic(residual);
+    const height: (phase: number) => number = AutoMovieEngineNaturalSpline.periodic(
+      residual,
+    );
     const margin: number = MARGIN + 0.4 * share;
     const fade: (s: number, t: number) => number = window(loop, margin);
     const s0: number = loop.centre.station * 1000;
@@ -273,6 +295,40 @@ export namespace AutoMovieHumanF1BreastProjection {
     };
   }
 
+  /** The measured chest and mound sources at one mammary port. */
+  export interface IAttachment {
+    /** Actual conic source of the chest. */
+    trunk: IAutoMovieViewPart;
+    /** Actual conic source of the left mound. */
+    breast: IAutoMovieViewPart;
+    /** Host loop in the trunk's station and phase chart. */
+    loop: IAutoMovieConstructionPortLoop;
+    /** Distance from the breast's first station to its rail, millimetres. */
+    rail: number;
+  }
+
+  /**
+   * The world shift the breast's own scale takes, so the root law's move at its
+   * anchor does not carry the trunk's relief a second time.
+   *
+   * @param prepared The unit field.
+   * @param lambda The projection's ratio to f1's.
+   * @param axis The breast's path direction at the person.
+   * @returns The shift, mm; zero at f1's projection.
+   */
+  export function shift(
+    prepared: IPrepared,
+    lambda: number,
+    axis: AutoMovieVector3Tuple,
+  ): AutoMovieVector3Tuple {
+    return lambda === 1
+      ? [0, 0, 0]
+      : AutoMovieHumanSegmentFrame.scale(
+          AutoMovieHumanSegmentFrame.unit(axis),
+          -(lambda - 1) * prepared.anchor,
+        );
+  }
+
   function carry(
     part: IAutoMovieViewPart,
     rail: number,
@@ -288,7 +344,9 @@ export namespace AutoMovieHumanF1BreastProjection {
     const rows: number = spans + 3;
     const start: number = hold - spans * pitch;
     const frame = part.axis.at(root);
-    const axis: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(AutoMovieHumanSegmentFrame.cross(frame.v, frame.u));
+    const axis: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(
+      AutoMovieHumanSegmentFrame.cross(frame.v, frame.u),
+    );
     const gain: number = advance * (pitch / (hold - root)) ** 3;
     // Two opposite periodic cubic windows add to one around the section.
     // The station controls reproduce the cubic carry and its two vanishing jets.
@@ -337,7 +395,10 @@ export namespace AutoMovieHumanF1BreastProjection {
       };
     }
     function pair(view: IAutoMovieViewPart.IPair): IAutoMovieViewPart.IPair {
-      return { positive: outline(view.positive), negative: outline(view.negative) };
+      return {
+        positive: outline(view.positive),
+        negative: outline(view.negative),
+      };
     }
     function quarters<T, U>(
       values: IAutoMovieViewPart.IQuarters<T>,
@@ -385,10 +446,16 @@ export namespace AutoMovieHumanF1BreastProjection {
     count: number,
   ): AutoMovieVector3Tuple[] | null {
     const { trunk, breast, loop, rail } = attachment;
-    const chest: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(trunk);
-    const mound: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(breast);
+    const chest: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(
+      trunk,
+    );
+    const mound: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(
+      breast,
+    );
     const station: number = mound.domain[0] + rail;
-    const ring: (phase: number) => AutoMovieVector3Tuple = mound.pointAt(station);
+    const ring: (phase: number) => AutoMovieVector3Tuple = mound.pointAt(
+      station,
+    );
     const skin: AutoMovieVector3Tuple[] = AutoMovieEngineConstructionPortCurve.chart(loop, count).addresses.map(
       ([s, t]): AutoMovieVector3Tuple => chest.point(s, t),
     );
@@ -405,39 +472,10 @@ export namespace AutoMovieHumanF1BreastProjection {
       "angle",
     );
     return phases.success
-      ? skin.map((p, k): AutoMovieVector3Tuple => AutoMovieHumanSegmentFrame.sub(ring(phases.value[k]!), p))
+      ? skin.map((p, k): AutoMovieVector3Tuple =>
+          AutoMovieHumanSegmentFrame.sub(ring(phases.value[k]!), p),
+        )
       : null;
-  }
-
-  /** The measured chest and mound sources at one mammary port. */
-  export interface IAttachment {
-    /** Actual conic source of the chest. */
-    trunk: IAutoMovieViewPart;
-    /** Actual conic source of the left mound. */
-    breast: IAutoMovieViewPart;
-    /** Host loop in the trunk's station and phase chart. */
-    loop: IAutoMovieConstructionPortLoop;
-    /** Distance from the breast's first station to its rail, millimetres. */
-    rail: number;
-  }
-
-  /**
-   * The world shift the breast's own scale takes, so the root law's move at its
-   * anchor does not carry the trunk's relief a second time.
-   *
-   * @param prepared The unit field.
-   * @param lambda The projection's ratio to f1's.
-   * @param axis The breast's path direction at the person.
-   * @returns The shift, mm; zero at f1's projection.
-   */
-  export function shift(
-    prepared: IPrepared,
-    lambda: number,
-    axis: AutoMovieVector3Tuple,
-  ): AutoMovieVector3Tuple {
-    return lambda === 1
-      ? [0, 0, 0]
-      : AutoMovieHumanSegmentFrame.scale(AutoMovieHumanSegmentFrame.unit(axis), -(lambda - 1) * prepared.anchor);
   }
 
   /** Control spacing of the nets along the station, mm. */
@@ -459,7 +497,9 @@ export namespace AutoMovieHumanF1BreastProjection {
     const as: number = loop.semi.stationMetres * 1000;
     const at: number = loop.sense * loop.semi.phaseRadians;
     const share: (c: number) => number =
-      loop.shape === undefined ? (): number => 1 : AutoMovieEngineNaturalSpline.periodic(loop.shape);
+      loop.shape === undefined
+        ? (): number => 1
+        : AutoMovieEngineNaturalSpline.periodic(loop.shape);
     return (s: number, t: number): number => {
       const x: number = (s - s0) / as;
       const y: number = (t - t0) / at;

@@ -226,7 +226,10 @@ function plantedSoles(
     }
   }
   assert.ok(
-    nclose(AutoMovieEngineVector3.distance(sample(0.75).root, atContact.root), 0),
+    nclose(
+      AutoMovieEngineVector3.distance(sample(0.75).root, atContact.root),
+      0,
+    ),
   );
 }
 

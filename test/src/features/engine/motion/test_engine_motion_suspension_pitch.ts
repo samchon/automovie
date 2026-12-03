@@ -83,7 +83,10 @@ export function test_engine_motion_suspension_pitch(): void {
   }
   const elapsed: number = 0.2;
   const critical = prepare({ ...defaults, pitch: { ...pitch, damping: 1 } });
-  const overdamped = prepare({ ...defaults, pitch: { ...pitch, damping: 1.25 } });
+  const overdamped = prepare({
+    ...defaults,
+    pitch: { ...pitch, damping: 1.25 },
+  });
   // At damping 1.25 the dimensionless characteristic roots are −1/2 and −2.
   TestValidator.predicate(
     "critical and overdamped brake pitch",

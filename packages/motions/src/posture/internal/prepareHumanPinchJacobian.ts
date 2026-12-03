@@ -45,10 +45,10 @@ export function prepareHumanPinchJacobian(
     const range: IAutoMovieJointConstraint[AutoMovieClinicalAxis] | undefined =
       constraint?.[axis];
     if (
-      constraint?.swingDeg != null ||
-      constraint?.swingTwist != null ||
-      constraint?.abductionFlexed != null ||
-      (range != null && range.min === range.max)
+      hasLimit(constraint?.swingDeg) ||
+      hasLimit(constraint?.swingTwist) ||
+      hasLimit(constraint?.abductionFlexed) ||
+      (hasLimit(range) && range.min === range.max)
     )
       return;
     const movesThumb: boolean = thumbChain.has(bone);
@@ -250,4 +250,8 @@ interface IVariableAxis {
   column: number;
   digit: number;
   read: IAxis;
+}
+
+function hasLimit<T>(value: T | null | undefined): value is T {
+  return value !== null && value !== undefined;
 }

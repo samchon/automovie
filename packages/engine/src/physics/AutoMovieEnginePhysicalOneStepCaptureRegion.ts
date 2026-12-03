@@ -50,7 +50,9 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
     const prepareFoot = prepareComputeAt(prepared);
     return (foot) => {
       const at = prepareFoot(foot);
-      return ({ capture, omega, remaining }) => at({ capture, omega })(remaining);
+      return ({ capture, omega, remaining }) => at({ capture, omega })(
+        remaining,
+      );
     };
   }
 
@@ -66,7 +68,9 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
         prepared.footWidth,
         prepared.range,
       );
-    const intersect = AutoMovieEnginePhysicalPlanarPolygon.prepareIntersect(reachable);
+    const intersect = AutoMovieEnginePhysicalPlanarPolygon.prepareIntersect(
+      reachable,
+    );
     const prepareFoot = prepareRawAt(prepared.range);
     return (foot: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[]) => {
       const at = prepareFoot(foot);
@@ -141,7 +145,9 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
     const prepareFoot = prepareRawAt(range);
     return (foot) => {
       const at = prepareFoot(foot);
-      return ({ capture, omega, remaining }) => at({ capture, omega })(remaining);
+      return ({ capture, omega, remaining }) => at({ capture, omega })(
+        remaining,
+      );
     };
   }
 
@@ -183,8 +189,14 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
           // 2. Each extreme's predicted capture point and its ray's point on the
           // far circle (l.177-209; CaptureRegionMathTools l.17-71).
           const raw: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = [];
-          let first: AutoMovieEnginePhysicalPlanarPolygon.IPoint = { x: 0, y: 0 };
-          let last: AutoMovieEnginePhysicalPlanarPolygon.IPoint = { x: 0, y: 0 };
+          let first: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
+            x: 0,
+            y: 0,
+          };
+          let last: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
+            x: 0,
+            y: 0,
+          };
           const growth: number = Math.exp(omega * Math.max(0, remaining));
           for (let i: number = 0; i < extremes.length; i++) {
             const cop: AutoMovieEnginePhysicalPlanarPolygon.IPoint = extremes[i]!;

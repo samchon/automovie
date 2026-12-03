@@ -1,6 +1,6 @@
-import { test_engine_node_clock } from "./features/engine/test_engine_node_clock";
 import { test_engine_geometry_quadratic_memory } from "./features/engine/geometry/test_engine_geometry_quadratic_memory";
 import { test_engine_geometry_quadratic_program } from "./features/engine/geometry/test_engine_geometry_quadratic_program";
+import { test_engine_node_clock } from "./features/engine/test_engine_node_clock";
 
 /** Collect the public clock and actual reactor results under Node-only libraries. */
 function main(): void {

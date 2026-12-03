@@ -10,7 +10,8 @@ import * as path from "node:path";
  *
  * 1. An already valid lowercase basename stays unchanged, keeping inner `.`, `_`
  *    and `-`.
- * 2. Uppercase letters, spaces and other characters become lowercase and `-`.
+ * 2. Uppercase becomes lowercase, and adjacent spaces and punctuation become
+ *    a single `-`.
  * 3. A leading `_` or `.` and trailing `-` or `.` are removed.
  * 4. A 300-character basename is cut to npm's 214-character limit.
  * 5. Only the basename counts, and a basename with no valid character falls back
@@ -23,10 +24,9 @@ import * as path from "node:path";
 export function test_cli_project_name(): void {
   const cases: readonly (readonly [string, string])[] = [
     ["my-film_2.0", "my-film_2.0"],
-    ["My Draft Film!", "my-draft-film"],
+    [path.join("Parent Dir", "My Film (2026)"), "my-film-2026"],
     ["_hidden.", "hidden"],
     ["..dots--", "dots"],
-    [path.join("Parent Dir", "child"), "child"],
     ["___", "automovie-examples"],
     ["", "automovie-examples"],
   ];

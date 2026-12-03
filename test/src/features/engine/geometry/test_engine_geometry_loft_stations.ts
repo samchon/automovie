@@ -8,8 +8,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { ConstructionShapes } from "../../internal/construction/ConstructionShapes";
 
-type V3 = [number, number, number];
-
 /**
  * `AutoMovieEngineLoftStations.bisect` keeps every flat band within its
  * tolerance: every principal layer is a station, and between two consecutive
@@ -108,3 +106,5 @@ export function test_engine_geometry_loft_stations(): void {
     ).some((d: number): boolean => d > 0.01),
   );
 }
+
+type V3 = [number, number, number];

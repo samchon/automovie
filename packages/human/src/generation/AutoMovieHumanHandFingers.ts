@@ -1,3 +1,4 @@
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmPrior,
@@ -14,7 +15,6 @@ import { AutoMovieHumanFingerBones } from "./AutoMovieHumanFingerBones";
 import { AutoMovieHumanHandJoints } from "./AutoMovieHumanHandJoints";
 import { AutoMovieHumanHandMap } from "./AutoMovieHumanHandMap";
 import { AutoMovieHumanThumbBones } from "./AutoMovieHumanThumbBones";
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
 /**
  * Every digit of a hand on its bones, thumb first, composed from the finger's
  * and the thumb's own pieces: which web each finger parts at and how long it

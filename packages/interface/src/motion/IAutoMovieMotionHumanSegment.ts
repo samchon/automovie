@@ -20,6 +20,7 @@ import type { IAutoMovieMotionHumanPrepared } from "./IAutoMovieMotionHumanPrepa
 import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
 import type { IAutoMovieMotionPropHold } from "./IAutoMovieMotionPropHold";
+import type { IAutoMovieMotionPropLaunch } from "./IAutoMovieMotionPropLaunch";
 import type { IAutoMovieMotionWeaponContact } from "./IAutoMovieMotionWeaponContact";
 
 /**
@@ -227,6 +228,9 @@ export namespace IAutoMovieMotionHumanSegment {
 
     /** The flight the prop was caught from; taken at rest when absent. */
     caught?: IAutoMovieMotionPropHold.ICapture;
+
+    /** The rebound whose displayed endpoint seats this grip. */
+    rebound?: IAutoMovieMotionPropLaunch;
 
     /** Film second a later action takes the hand over; infinite while none has. */
     end: number;

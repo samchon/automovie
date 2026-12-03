@@ -1,4 +1,9 @@
-import { AutoMovieEnginePhysicalGeometry as Geometry, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+  AutoMovieEnginePhysicalGeometry as Geometry,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalSegment,
@@ -72,7 +77,11 @@ export async function test_engine_physics_physical_self_avoidance(): Promise<voi
     targets.body,
   );
   TestValidator.predicate("joint neighbours excluded", (): boolean =>
-    AutoMovieEnginePhysics.isPhysicalProfilePairExcluded(profile, "body", "upper-0"),
+    AutoMovieEnginePhysics.isPhysicalProfilePairExcluded(
+      profile,
+      "body",
+      "upper-0",
+    ),
   );
   const excluded: P = {
     ...profile,
@@ -85,7 +94,11 @@ export async function test_engine_physics_physical_self_avoidance(): Promise<voi
     ],
   };
   TestValidator.predicate("provider pivot exclusion retained", (): boolean =>
-    AutoMovieEnginePhysics.isPhysicalProfilePairExcluded(excluded, "lower-0", "body"),
+    AutoMovieEnginePhysics.isPhysicalProfilePairExcluded(
+      excluded,
+      "lower-0",
+      "body",
+    ),
   );
 
   const shifted: Record<string, IAutoMovieRigidTransform> =
@@ -107,11 +120,17 @@ export async function test_engine_physics_physical_self_avoidance(): Promise<voi
       connected.targets[connection.child]!;
     const first: IAutoMovieRigidTransform["position"] = AutoMovieEngineVector3.add(
       parent.position,
-      AutoMovieEngineQuaternion.rotateVector(parent.rotation, connection.parentFrame.position),
+      AutoMovieEngineQuaternion.rotateVector(
+        parent.rotation,
+        connection.parentFrame.position,
+      ),
     );
     const second: IAutoMovieRigidTransform["position"] = AutoMovieEngineVector3.add(
       child.position,
-      AutoMovieEngineQuaternion.rotateVector(child.rotation, connection.childFrame.position),
+      AutoMovieEngineQuaternion.rotateVector(
+        child.rotation,
+        connection.childFrame.position,
+      ),
     );
     TestValidator.predicate(
       "root-only feedback cannot disconnect " + connection.id,

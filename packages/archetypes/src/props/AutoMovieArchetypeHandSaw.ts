@@ -1,8 +1,9 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { HandToolDraw } from "./internal/HandToolDraw";
-import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { HandToolDraw } from "./internal/HandToolDraw";
 
 /** Constructs a hand-saw proxy with a heel grip and a full-length tooth edge. */
 export namespace AutoMovieArchetypeHandSaw {

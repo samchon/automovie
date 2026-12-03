@@ -1,9 +1,9 @@
 import {
-  type AutoMovieArchetypeEquine,
   AutoMovieArchetypeHorse,
   AutoMovieArchetypeRefusal,
-  type AutoMovieArchetypeRide,
   AutoMovieArchetypeEquinePackLoad as Pack,
+  type AutoMovieArchetypeEquine,
+  type AutoMovieArchetypeRide,
 } from "@automovie/archetypes";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {

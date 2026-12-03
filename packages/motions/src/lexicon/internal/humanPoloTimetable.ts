@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanPolo,
 } from "@automovie/interface";
 
-import { HumanPoloForm } from "./HumanPoloForm";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanPoloForm } from "./HumanPoloForm";
 
 /*
  * A polo stroke's timetable around its authored contact

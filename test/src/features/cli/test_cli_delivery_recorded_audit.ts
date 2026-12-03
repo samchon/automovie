@@ -6,9 +6,6 @@ import { AutoMovieCliDelivery } from "automovie";
 import { deliveryDecodeRecordingFilter } from "../internal/deliveryDecodeRecordingFilter";
 import { deliveryDecodeRecordings } from "../internal/deliveryDecodeRecordings";
 
-type Audit = IAutoMovieDeliveryContentAudit.IProps;
-type Timestamp = IAutoMovieDeliveryContentAudit.ITimestamp;
-
 /**
  * Classifies real encoded deliveries against the drawn frames they were encoded
  * from, through the standard delivery decode, the reference decode of the
@@ -279,3 +276,6 @@ export async function test_cli_delivery_recorded_audit(): Promise<void> {
     ],
   );
 }
+type Audit = IAutoMovieDeliveryContentAudit.IProps;
+
+type Timestamp = IAutoMovieDeliveryContentAudit.ITimestamp;

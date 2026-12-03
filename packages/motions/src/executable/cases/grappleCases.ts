@@ -52,19 +52,21 @@ export function grappleCases(
       };
       const name = `grapple-${grip}${suffix}`;
       const performance: IAutoMovieMotionHumanPerformance.IView | null =
-        FamilyCaseKit.attempt(out, name, () => FamilyCaseKit.perform(
-          "grapple",
-          [
-            { subject: "a", body: who.body },
-            {
-              subject: "b",
-              body: who.body,
-              at: { x: 0, y: 0, z: 0.55 },
-              yaw: 180,
-            },
-          ],
-          composition,
-        ));
+        FamilyCaseKit.attempt(out, name, () =>
+          FamilyCaseKit.perform(
+            "grapple",
+            [
+              { subject: "a", body: who.body },
+              {
+                subject: "b",
+                body: who.body,
+                at: { x: 0, y: 0, z: 0.55 },
+                yaw: 180,
+              },
+            ],
+            composition,
+          ),
+        );
       if (performance === null) continue;
       const segment = performance.segments("a")[0]!;
       const table = clinch.regions(grip, "right");
@@ -95,11 +97,7 @@ export function grappleCases(
           );
         const bone: number = AutoMovieEngineBoneIndex[frame.bone];
         const partner: ReturnType<typeof clinch.preparePlace> =
-          clinch.preparePlace(
-            who.body,
-            table[side].region,
-            table[side].across,
-          );
+          clinch.preparePlace(who.body, table[side].region, table[side].across);
         return {
           hand: (t: number): IAutoMovieVector3 =>
             place(bonesA(t)[bone]!).point,

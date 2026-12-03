@@ -7,21 +7,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanGroundClearance, prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
-
-/**
- * Floor candidates below the performer. Horizontal-only floors collapse to
- * their lowest elevation.
- */
-export type HumanAuditFloor = number | readonly HumanAuditGroundSurface[];
-
-/** A plane's world pose and point expressed in its fixed frame. */
-interface IHumanAuditGroundPlane {
-  clearance: (world: IAutoMovieVector3) => number;
-  pose: (world: IAutoMovieRigidTransform) => IAutoMovieRigidTransform;
-}
-
-type HumanAuditGroundSurface = number | IHumanAuditGroundPlane;
+import {
+  prepareHumanGroundClearance,
+} from "../../law/internal/prepareHumanGroundClearance";
+import { prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
+import type { HumanAuditFloor } from "./HumanAuditFloor";
 
 /*
  * Contact-window, floor and sample-grid readers for the canonical motion-audit
@@ -78,8 +68,7 @@ export namespace AutoMovieMotionHumanAuditMotion {
           held && contact.end >= 1 - 1e-9
             ? Math.max(span.end, motion.end)
             : Math.min(span.end, span.offset + contact.end * actionEnd);
-        if (end >= start)
-          out.push({ action: span.name, contact, start, end });
+        if (end >= start) out.push({ action: span.name, contact, start, end });
       }
     }
     return out;
@@ -336,10 +325,12 @@ function prepareGround(
   if (support.kind !== "ground") return null;
   if (support.frame === undefined) return support.height ?? 0;
   const frame: IAutoMovieRigidTransform = prepareHumanGroundFrame(support);
-  return [{
-    clearance: prepareHumanGroundClearance(frame),
-    pose: AutoMovieEngineRigidTransform.prepareRelative(frame),
-  }];
+  return [
+    {
+      clearance: prepareHumanGroundClearance(frame),
+      pose: AutoMovieEngineRigidTransform.prepareRelative(frame),
+    },
+  ];
 }
 
 /** Keep candidate planes and collapse equal or entirely horizontal floors. */

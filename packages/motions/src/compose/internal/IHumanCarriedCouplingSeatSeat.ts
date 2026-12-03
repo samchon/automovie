@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, AutoMovieHumanoidRegion } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidRegion,
+} from "@automovie/interface";
 
 /*
  * The key pose of a hand seat placed on its bearers' locked hands. A hand

@@ -3,65 +3,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { namedFacts, nclose, throwsError } from "../internal/predicates";
 
-const SLOTS: number = 2_000;
-
-interface IChoice {
-  id: string;
-  model: string;
-  weight: number;
-}
-
-/** Preserve the authored prototype identity, model spelling and scalar weight. */
-function choice(id: string, weight: number): IChoice {
-  return {
-    id,
-    model: `${id}-model`,
-    weight,
-  };
-}
-
-/** A grove drawing from `prototypes`, or from its base model without them. */
-function grove(
-  prototypes?: IChoice[],
-  seed: number = 31,
-): {
-  id: string;
-  seed: number;
-  model: string;
-  prototypes: IChoice[] | undefined;
-} {
-  return {
-    id: "grove",
-    seed,
-    model: "oak",
-    prototypes,
-  };
-}
-
-/** The choice each of the first `count` slots draws by weight. */
-function draws(
-  source: ReturnType<typeof grove>,
-  count: number = SLOTS,
-): IChoice[] {
-  return Array.from(
-    { length: count },
-    (_: unknown, slot: number): IChoice =>
-      AutoMovieEnginePopulationRuntime.selectInstancePrototype(
-        source,
-        slot,
-        undefined,
-      ),
-  );
-}
-
-/** Observe one prototype's frequency without predicting any individual draw. */
-function share(drawn: readonly IChoice[], id: string): number {
-  return (
-    drawn.filter((value: IChoice): boolean => value.id === id).length /
-    drawn.length
-  );
-}
-
 /**
  * One instance slot draws its prototype by the weights its table declares, or
  * takes the one an explicit member names.
@@ -272,5 +213,62 @@ export function test_engine_prototype_selection(): void {
       missingRefuses: true,
       presentTwinAnswered: true,
     },
+  );
+}
+
+const SLOTS: number = 2_000;
+
+interface IChoice {
+  id: string;
+  model: string;
+  weight: number;
+}
+
+/** Preserve the authored prototype identity, model spelling and scalar weight. */
+function choice(id: string, weight: number): IChoice {
+  return {
+    id,
+    model: `${id}-model`,
+    weight,
+  };
+}
+
+/** A grove drawing from `prototypes`, or from its base model without them. */
+function grove(
+  prototypes?: IChoice[],
+  seed: number = 31,
+): {
+  id: string;
+  seed: number;
+  model: string;
+  prototypes: IChoice[] | undefined;
+} {
+  return {
+    id: "grove",
+    seed,
+    model: "oak",
+    prototypes,
+  };
+}
+
+/** The choice each of the first `count` slots draws by weight. */
+function draws(
+  source: ReturnType<typeof grove>,
+  count: number = SLOTS,
+): IChoice[] {
+  return Array.from({ length: count }, (_: unknown, slot: number): IChoice =>
+    AutoMovieEnginePopulationRuntime.selectInstancePrototype(
+      source,
+      slot,
+      undefined,
+    ),
+  );
+}
+
+/** Observe one prototype's frequency without predicting any individual draw. */
+function share(drawn: readonly IChoice[], id: string): number {
+  return (
+    drawn.filter((value: IChoice): boolean => value.id === id).length /
+    drawn.length
   );
 }

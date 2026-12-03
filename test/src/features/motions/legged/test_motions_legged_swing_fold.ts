@@ -1,9 +1,9 @@
 import {
-  type AutoMovieArchetype,
   AutoMovieArchetypeDog,
   AutoMovieArchetypeHorse,
   AutoMovieArchetypeQuadruped,
   AutoMovieArchetypeQuadrupedEntity,
+  type AutoMovieArchetype,
 } from "@automovie/archetypes";
 import {
   AutoMovieEngineEntity,
@@ -265,22 +265,22 @@ function verify<Affordance extends string, Dimension extends string>(
       const lift = stances[1]!.end;
       const land = stances[2]!.start;
       const turn = (from: number, to: number): [number, string] => {
-        const first = reader.pose(folded.plan.pose(from));
-        const second = reader.pose(folded.plan.pose(to));
-        let most = 0;
-        let which = "";
-        for (const link of effector.chain) {
-          const angle = AutoMovieEngineQuaternion.angle(
-            first.links[link].rotation,
-            second.links[link].rotation,
-          );
-          if (angle > most) {
-            most = angle;
-            which = link;
-          }
+      const first = reader.pose(folded.plan.pose(from));
+      const second = reader.pose(folded.plan.pose(to));
+      let most = 0;
+      let which = "";
+      for (const link of effector.chain) {
+        const angle = AutoMovieEngineQuaternion.angle(
+          first.links[link].rotation,
+          second.links[link].rotation,
+        );
+        if (angle > most) {
+          most = angle;
+          which = link;
         }
-        return [most, which];
-      };
+      }
+      return [most, which];
+    };
       // The fastest 2 ms step of the swing.
       const step = 0.002;
       let fastest = 0;

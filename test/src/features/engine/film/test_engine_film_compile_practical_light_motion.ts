@@ -95,7 +95,9 @@ export function test_engine_film_compile_practical_light_motion(): void {
     sampleTimes: [0.75, 0.375, 0.75],
     on: { start: 0.25, end: 0.75 },
   };
-  const clip: IAutoMovieClip = AutoMovieEnginePractical.compilePracticalLightMotion(input);
+  const clip: IAutoMovieClip = AutoMovieEnginePractical.compilePracticalLightMotion(
+    input,
+  );
   const [position, rotation, intensity]: IAutoMovieTrack[] = clip.tracks;
   TestValidator.equals(
     "escaped track ids",
@@ -148,35 +150,39 @@ export function test_engine_film_compile_practical_light_motion(): void {
     [intensity!.interpolation, intensity!.times, intensity!.values],
     ["step", [0, 0.25, 0.75], [0, 8, 0]],
   );
-  const flicker: IAutoMovieClip = AutoMovieEnginePractical.compilePracticalLightMotion({
-    ...input,
-    flicker: {
-      times,
-      areas: [1, 1, 3, 4, 2],
-      inside: [false, true, true, false, false],
-      mean: 2,
+  const flicker: IAutoMovieClip = AutoMovieEnginePractical.compilePracticalLightMotion(
+    {
+      ...input,
+      flicker: {
+        times,
+        areas: [1, 1, 3, 4, 2],
+        inside: [false, true, true, false, false],
+        mean: 2,
+      },
     },
-  });
+  );
   TestValidator.equals(
     "the flame sets on-state amplitude",
     flicker.tracks[2]?.values,
     [0, 4, 12, 0, 0],
   );
 
-  const still: IAutoMovieClip = AutoMovieEnginePractical.compilePracticalLightMotion({
-    ...input,
-    light: {
-      id: light.id,
-      type: "point",
-      transform: identity,
-      color: light.color,
-      intensity: 8,
-      range: 12,
+  const still: IAutoMovieClip = AutoMovieEnginePractical.compilePracticalLightMotion(
+    {
+      ...input,
+      light: {
+        id: light.id,
+        type: "point",
+        transform: identity,
+        color: light.color,
+        intensity: 8,
+        range: 12,
+      },
+      objectMotions: undefined,
+      sampleTimes: undefined,
+      on: undefined,
     },
-    objectMotions: undefined,
-    sampleTimes: undefined,
-    on: undefined,
-  });
+  );
   TestValidator.predicate(
     "a steady point does not override staged brightness or rotation",
     still.tracks.length === 1 &&

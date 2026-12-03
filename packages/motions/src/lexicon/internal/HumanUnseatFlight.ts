@@ -1,4 +1,7 @@
-import { AutoMovieEngineGravity, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /*
@@ -134,7 +137,10 @@ export namespace HumanUnseatFlight {
       if (speed < 1e-9) return flight.landed;
       const run: number =
         speed * s - 0.5 * FRICTION * AutoMovieEngineGravity.STANDARD * s * s;
-      return AutoMovieEngineVector3.add(flight.landed, AutoMovieEngineVector3.scale(flight.slide, run / speed));
+      return AutoMovieEngineVector3.add(
+        flight.landed,
+        AutoMovieEngineVector3.scale(flight.slide, run / speed),
+      );
     };
   }
 }

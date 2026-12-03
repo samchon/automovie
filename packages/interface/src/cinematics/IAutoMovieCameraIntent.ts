@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieCameraFocusPull } from "./IAutoMovieCameraFocusPull";
 import type { AutoMovieCameraFraming } from "../harness/AutoMovieCameraFraming";
 import type { IAutoMovieCameraAction } from "../harness/IAutoMovieCameraAction";
+import type { IAutoMovieCameraFocusPull } from "./IAutoMovieCameraFocusPull";
 
 /**
  * One frame span's directorial intent for framing, camera movement and lens

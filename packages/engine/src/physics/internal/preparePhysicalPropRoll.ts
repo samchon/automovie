@@ -14,10 +14,7 @@ import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefus
 import { refuseKernel } from "../../motion/internal/refuseKernel";
 import { AutoMovieEngineGravity } from "../AutoMovieEngineGravity";
 import type { AutoMovieEnginePhysicalProp } from "../AutoMovieEnginePhysicalProp";
-import {
-  physicalPropRollStop,
-  preparePhysicalPropRollPhase,
-} from "./preparePhysicalPropRollPhase";
+import { preparePhysicalPropRollPhase } from "./preparePhysicalPropRollPhase";
 
 const ZERO: Readonly<IAutoMovieVector3> = { x: 0, y: 0, z: 0 };
 
@@ -58,7 +55,11 @@ export function preparePhysicalPropRoll(
       maximum: tolerance / horizon,
       unit: "m/s",
     });
-  let velocity: IAutoMovieVector3 = Vector.addScaled(props.velocity, normal, -normalSpeed);
+  let velocity: IAutoMovieVector3 = Vector.addScaled(
+    props.velocity,
+    normal,
+    -normalSpeed,
+  );
   let rotation: IAutoMovieQuaternion = { ...props.from.rotation };
   let lateralPull: number = 0;
   let pull: IAutoMovieVector3 = {
@@ -66,7 +67,9 @@ export function preparePhysicalPropRoll(
     y: -AutoMovieEngineGravity.STANDARD * (normal.x ** 2 + normal.z ** 2),
     z: support * normal.z,
   };
-  let spin: IAutoMovieVector3 = props.spin ? { ...props.spin } : Vector.scale(Vector.cross(normal, velocity), 1 / radius);
+  let spin: IAutoMovieVector3 = props.spin
+    ? { ...props.spin }
+    : Vector.scale(Vector.cross(normal, velocity), 1 / radius);
   if (props.axis !== undefined) {
     const axle: IAutoMovieVector3 = Quaternion.rotateVector(
       props.from.rotation,
@@ -75,7 +78,9 @@ export function preparePhysicalPropRoll(
     const elevation: number = Math.asin(Math.min(1, Math.abs(Vector.dot(axle, normal)))) / Quaternion.DEG2RAD;
     if (Vector.length(axle) === 0 || elevation > AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE)
       return refuseKernel("tilt", "axis", elevation, "use a nonzero axle in the support plane");
-    const forward: IAutoMovieVector3 = Vector.normalize(Vector.cross(axle, normal));
+    const forward: IAutoMovieVector3 = Vector.normalize(
+      Vector.cross(axle, normal),
+    );
     const axialSpeed: number = Vector.length(Vector.cross(velocity, forward));
     if (axialSpeed > tolerance / horizon)
       return refuseKernel("leaving", "velocity", axialSpeed, "give the wheel a velocity perpendicular to its axle");
@@ -114,7 +119,9 @@ export function preparePhysicalPropRoll(
       unit: "",
     });
   const grip: number =
-    lateralPull === 0 ? traction : Math.sqrt((traction - lateralPull) * (traction + lateralPull));
+    lateralPull === 0
+      ? traction
+      : Math.sqrt((traction - lateralPull) * (traction + lateralPull));
   const drag: number = surface.resistance * support;
   const slip: IAutoMovieVector3 = props.spin === undefined
     ? { ...ZERO }
@@ -122,26 +129,36 @@ export function preparePhysicalPropRoll(
   const carry: number =
     gyration <= 1 ? gyration / (1 + gyration) : 1 / (1 + 1 / gyration);
   const slipBrake: number = grip / carry;
-  const lock: number = physicalPropRollStop(slip, pull, slipBrake);
+  const lock: number = preparePhysicalPropRollPhase.physicalPropRollStop(
+    slip,
+    pull,
+    slipBrake,
+  );
   const rolling: number = lock <= horizon ? start + lock : Infinity;
   const skidDuration: number = Math.min(lock, horizon);
   const skid: ((t: number) => IAutoMovieMotionFrameSample) | null =
     skidDuration === 0
       ? null
-      : preparePhysicalPropRollPhase({
-          from: initial,
-          driver: slip,
-          pull,
-          brake: slipBrake,
-          coast: Vector.scale(pull, 1 - carry),
-          carry,
-          spin: (v: IAutoMovieVector3, t: number): IAutoMovieVector3 =>
-            Vector.addScaled(
-              spin,
-              Vector.cross(normal, Vector.addScaled(Vector.subtract(velocity, v), pull, t)),
-              1 / (gyration * radius),
-            ),
-        }, skidDuration);
+      : preparePhysicalPropRollPhase(
+          {
+            from: initial,
+            driver: slip,
+            pull,
+            brake: slipBrake,
+            coast: Vector.scale(pull, 1 - carry),
+            carry,
+            spin: (v: IAutoMovieVector3, t: number): IAutoMovieVector3 =>
+              Vector.addScaled(
+                spin,
+                Vector.cross(
+                  normal,
+                  Vector.addScaled(Vector.subtract(velocity, v), pull, t),
+                ),
+                1 / (gyration * radius),
+              ),
+          },
+          skidDuration,
+        );
 
   const instants: IAutoMovieMotionTrajectory.IPlanInstant[] = [];
   let rest: number = Infinity;
@@ -150,7 +167,9 @@ export function preparePhysicalPropRoll(
   let stopped: IAutoMovieMotionFrameSample = initial;
   if (rolling < Infinity) {
     const resistance: number = drag / (1 + gyration);
-    const entry: IAutoMovieMotionFrameSample = skid === null ? initial : skid(lock);
+    const entry: IAutoMovieMotionFrameSample = skid === null
+      ? initial
+      : skid(lock);
     const joined: IAutoMovieVector3 = Vector.addScaled(
       Vector.addScaled(velocity, pull, lock * (1 - carry)),
       slip,
@@ -166,7 +185,10 @@ export function preparePhysicalPropRoll(
         minimum: Math.hypot(need, lateralPull) / support,
         unit: "",
       });
-    const twist: IAutoMovieVector3 = Vector.scale(normal, Vector.dot(spin, normal));
+    const twist: IAutoMovieVector3 = Vector.scale(
+      normal,
+      Vector.dot(spin, normal),
+    );
     function rollingSpin(v: IAutoMovieVector3): IAutoMovieVector3 {
       return Vector.addScaled(twist, Vector.cross(normal, v), 1 / radius);
     }
@@ -176,19 +198,26 @@ export function preparePhysicalPropRoll(
       angularVelocity: rollingSpin(joined),
     };
     const downhill: IAutoMovieVector3 = Vector.scale(pull, 1 / (1 + gyration));
-    const stop: number = physicalPropRollStop(joined, downhill, resistance);
+    const stop: number = preparePhysicalPropRollPhase.physicalPropRollStop(
+      joined,
+      downhill,
+      resistance,
+    );
     const readTo: number = horizon - lock;
     const travel: number = Math.min(readTo, stop);
     const moving: (t: number) => IAutoMovieMotionFrameSample =
-      preparePhysicalPropRollPhase({
-        from: rollingEntry,
-        driver: joined,
-        pull: downhill,
-        brake: resistance,
-        coast: { ...ZERO },
-        carry: 1,
-        spin: rollingSpin,
-      }, travel);
+      preparePhysicalPropRollPhase(
+        {
+          from: rollingEntry,
+          driver: joined,
+          pull: downhill,
+          brake: resistance,
+          coast: { ...ZERO },
+          carry: 1,
+          spin: rollingSpin,
+        },
+        travel,
+      );
     instants.push({ time: rolling, label: "rolling" });
     roll = moving;
     if (stop < Infinity && stop <= readTo) {
@@ -199,15 +228,22 @@ export function preparePhysicalPropRoll(
         instants.push({ time: rest, label: "rest" });
       } else {
         const settled: (t: number) => IAutoMovieMotionFrameSample =
-          preparePhysicalPropRollPhase({
-            from: { ...stopped, velocity: { ...ZERO }, angularVelocity: twist },
-            driver: { ...ZERO },
-            pull: { ...ZERO },
-            brake: 0,
-            coast: { ...ZERO },
-            carry: 1,
-            spin: (): IAutoMovieVector3 => ({ ...twist }),
-          }, readTo - stop);
+          preparePhysicalPropRollPhase(
+            {
+              from: {
+                ...stopped,
+                velocity: { ...ZERO },
+                angularVelocity: twist,
+              },
+              driver: { ...ZERO },
+              pull: { ...ZERO },
+              brake: 0,
+              coast: { ...ZERO },
+              carry: 1,
+              spin: (): IAutoMovieVector3 => ({ ...twist }),
+            },
+            readTo - stop,
+          );
         roll = (t: number): IAutoMovieMotionFrameSample =>
           t < stop ? moving(t) : settled(t - stop);
       }
@@ -226,7 +262,9 @@ export function preparePhysicalPropRoll(
       at: (t: number): IAutoMovieMotionFrameSample => {
         if (t < start) return hold(initial);
         if (t >= last) return hold(stopped);
-        return t < rolling || roll === null ? skid!(t - start) : roll(t - rolling);
+        return t < rolling || roll === null
+          ? skid!(t - start)
+          : roll(t - rolling);
       },
     },
   };

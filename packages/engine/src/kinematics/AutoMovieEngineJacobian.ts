@@ -51,9 +51,8 @@ export namespace AutoMovieEngineJacobian {
       point: IAutoMovieVector3,
     ): IAutoMovieVector3[] =>
       fold(
-        variables.map(
-          ({ axis, origin }: IVariable): IAutoMovieVector3 =>
-            column(axis, AutoMovieEngineVector3.subtract(point, origin)),
+        variables.map(({ axis, origin }: IVariable): IAutoMovieVector3 =>
+          column(axis, AutoMovieEngineVector3.subtract(point, origin)),
         ),
       );
   }
@@ -76,8 +75,8 @@ export namespace AutoMovieEngineJacobian {
       direction: IAutoMovieVector3,
     ): IAutoMovieVector3[] =>
       fold(
-        variables.map(
-          ({ axis }: IVariable): IAutoMovieVector3 => column(axis, direction),
+        variables.map(({ axis }: IVariable): IAutoMovieVector3 =>
+          column(axis, direction),
         ),
       );
   }

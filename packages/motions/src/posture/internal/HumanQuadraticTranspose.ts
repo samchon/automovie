@@ -1,4 +1,4 @@
-import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
+import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 
 /*
  * Prepare column gathers in the original CSR contribution order. Each column

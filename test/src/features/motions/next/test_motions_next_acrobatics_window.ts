@@ -2,8 +2,8 @@ import { AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../internal/nclose";
 import { GymnasticsFlight } from "../../../../../packages/motions/src/sport/internal/GymnasticsFlight";
+import { nclose } from "../../internal/nclose";
 
 /**
  * Check ballistic positions, landing and the descending crossing of a raised
@@ -66,11 +66,7 @@ export function test_motions_next_acrobatics_window(): void {
 function descendingCrossing(): void {
   const speed: number = AutoMovieEngineGravity.STANDARD;
   const descent: number | null =
-    GymnasticsFlight.fall(
-      0,
-      speed,
-      (3 * speed) / 8,
-    );
+    GymnasticsFlight.fall(0, speed, (3 * speed) / 8);
   TestValidator.predicate(
     "descending crossing",
     descent !== null && nclose(descent, 1.5),

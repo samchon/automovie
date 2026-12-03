@@ -2,12 +2,12 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-Key times are action seconds. The local polynomial values use the track's units. A bounded scalar additionally records its exact stop values in those units.
+Key times are action seconds. The coefficients use powers of seconds from their span's first key. A directly encoded minimum-jerk root curve identifies consecutive position cells bounded by stops. A scalar stop curve stores the exact scalar value at each key so it can hold or approach an admitted mechanical angle without rounding outside its range.
 
 ## @evidence contracts/development/design.md#principled-representation
 
-A bounded stop curve is scalar and has two stops. Its producer admits the keys before recording their endpoint values. Time placement preserves the values while remapping the key seconds. Its reader uses a bounded rest-to-rest share and returns authored holds.
+The curve preparer provides increasing times and coefficients in span order. The direct root producer uses the root marker when every key is a stop. It encodes each pair's displacement as the three moving powers of the minimum-jerk quintic. A scalar stop curve has at least two keys and one exact value per time, supplied by the producer that admitted the stops. Its reader evaluates the bounded minimum-jerk share between each pair of stops.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-The stop values belong to the prepared curve so the same data can place and replay without refitting. The fastener drives use them where rounded polynomial evaluation could cross a declared articulation stop. Other scalar, vector and rotation curves retain their existing readers.
+Pose channels use the same coefficient representation. The root marker lets the display verifier identify the eligible consecutive cells from the playback data. Articulation producers add exact scalar values on the existing key clock, which also gives placed drives their ownership interval.

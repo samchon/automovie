@@ -8,12 +8,8 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { nclose } from "../../internal/nclose";
 
-/** Closed non-humanoid controls for the independent planar fixture. */
-type Bone = "base" | "link" | "tip";
-/** Local degree input without any humanoid identity. */
-type Rotation = Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">;
+import { nclose } from "../../internal/nclose";
 
 /**
  * Named rigid FK admits its graph and computes current parent-space rotations.
@@ -65,11 +61,7 @@ export function test_engine_kinematics_prepare_articulated_rig(): void {
     [1, 0],
     [1, 1],
   ]);
-  points("middle demand", middle.read([baseTurn]), [
-    [0, 0],
-    [0, 1],
-    undefined,
-  ]);
+  points("middle demand", middle.read([baseTurn]), [[0, 0], [0, 1], undefined]);
   points(
     "root",
     full.read([undefined, linkTurn], {
@@ -188,6 +180,11 @@ export function test_engine_kinematics_prepare_articulated_rig(): void {
     }
   }
 }
+/** Closed non-humanoid controls for the independent planar fixture. */
+type Bone = "base" | "link" | "tip";
+
+/** Local degree input without any humanoid identity. */
+type Rotation = Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">;
 
 /**
  * An unsorted tree and its declared degree box, independent of the engine's

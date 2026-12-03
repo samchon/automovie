@@ -27,32 +27,39 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanReachTrajectoryArm } from "../../compose/internal/humanReachTrajectoryArm";
-import { prepareHumanTrunkPoseHingeWithin } from "../../compose/internal/humanTrunkPoseHingeWithin";
-import { prepareHumanTrunkPoseLean } from "../../compose/internal/humanTrunkPoseLean";
+import { prepareHumanReachTrajectoryArm } from "../../compose/internal/prepareHumanReachTrajectoryArm";
+import {
+  prepareHumanTrunkPoseHingeWithin,
+} from "../../compose/internal/prepareHumanTrunkPoseHingeWithin";
+import { prepareHumanTrunkPoseLean } from "../../compose/internal/prepareHumanTrunkPoseLean";
 import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
-import { prepareHandReach } from "../../everyday/internal/handReach";
+import { prepareHandReach } from "../../everyday/internal/prepareHandReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanMaterialContactPoint } from "../../posture/internal/humanMaterialContactPoint";
-import { prepareHumanMaterialContactBody } from "../../posture/internal/humanMaterialContactPrepareBody";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
+import { prepareHumanMaterialContactBody } from "../../posture/internal/prepareHumanMaterialContactBody";
+import { prepareHumanMaterialContactPoint } from "../../posture/internal/prepareHumanMaterialContactPoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanAuthoring } from "../AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHandFrame } from "../AutoMovieMotionHumanHandFrame";
 import { AutoMovieMotionHumanReach } from "../AutoMovieMotionHumanReach";
-import type { admitBasePhaseSupport } from "./prepareBasePhasePlan";
+import type { admitBasePhaseSupport } from "./admitBasePhaseSupport";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
+import { prepareReadHumanStance } from "./prepareReadHumanStance";
 import { readHumanFrameProp } from "./readHumanFrameProp";
-import { prepareReadHumanStance } from "./readHumanStance";
 
-const LEGS = ["leftLowerLeg", "rightLowerLeg", "leftFoot", "rightFoot"] as const;
+const LEGS = [
+  "leftLowerLeg",
+  "rightLowerLeg",
+  "leftFoot",
+  "rightFoot",
+] as const;
 const ATTITUDE: number = (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180;
 const UP: IAutoMovieVector3 = HUMAN_MATERIAL_CONTACT_NORMAL;
 const DOWN: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
@@ -118,7 +125,9 @@ export function prepareBaseKneelPalm<Instant extends string>(
   );
   const identity = AutoMovieEngineQuaternion.identity();
   const offset = HumanHand.prepareOffset(body, side, "palm", "flat")();
-  const reach = prepareHandReach(body, side, "palm", "flat")(context.entry.posture);
+  const reach = prepareHandReach(body, side, "palm", "flat")(
+    context.entry.posture,
+  );
   const standoff: number = Math.max(0, reach(identity, offset.normal));
   const target: IAutoMovieMotionFrameTarget = {
     type: "world",
@@ -134,7 +143,10 @@ export function prepareBaseKneelPalm<Instant extends string>(
     effector: { type: "hand", side, surface: "palm" },
     target,
     align: "contact",
-    freedom: { type: "slab", normal: AutoMovieEngineVector3.normalize(offset.normal) },
+    freedom: {
+      type: "slab",
+      normal: AutoMovieEngineVector3.normalize(offset.normal),
+    },
   };
   const facePoint = prepareHumanMaterialContactPoint(face);
   const faceQuery = AutoMovieEnginePhysics.preparePhysicalShapeFaceContact(
@@ -143,17 +155,40 @@ export function prepareBaseKneelPalm<Instant extends string>(
   );
   const palmMaterial = prepareHumanMaterialContactBody(body, [hand], faceQuery);
   const palmGround = prepareGroundPoint(body, [hand, ...fingers]);
-  const palmFrame = AutoMovieMotionHumanHandFrame.prepareOf(body, side, "palm", "flat");
-  const show = AutoMovieMotionHumanPosture.prepareDisplay(body, context.entry.pose);
-  const bones = preparePoseBones(body);
-  const ground = LEGS.map((bone) => prepareGroundPoint(
+  const palmFrame = AutoMovieMotionHumanHandFrame.prepareOf(
     body,
-    bone === "leftFoot" ? [bone, "leftToes"] : bone === "rightFoot" ? [bone, "rightToes"] : [bone],
-  ));
-  const centre = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(body.massModel);
+    side,
+    "palm",
+    "flat",
+  );
+  const show = AutoMovieMotionHumanPosture.prepareDisplay(
+    body,
+    context.entry.pose,
+  );
+  const bones = preparePoseBones(body);
+  const ground = LEGS.map((bone) =>
+    prepareGroundPoint(
+      body,
+      bone === "leftFoot"
+        ? [bone, "leftToes"]
+        : bone === "rightFoot"
+          ? [bone, "rightToes"]
+          : [bone],
+    ),
+  );
+  const centre = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+    body.massModel,
+  );
   const lean = prepareHumanTrunkPoseLean(body);
-  const hinge = prepareHumanTrunkPoseHingeWithin(body, [side], context.subject, "palm.site");
-  const margin = AutoMovieMotionHumanDefaults.number(context, { key: "reach.margin" });
+  const hinge = prepareHumanTrunkPoseHingeWithin(
+    body,
+    [side],
+    context.subject,
+    "palm.site",
+  );
+  const margin = AutoMovieMotionHumanDefaults.number(context, {
+    key: "reach.margin",
+  });
   const { upperArm, forearm } = body.measure;
   const reachWithBend: number = Math.sqrt(
     upperArm ** 2 + forearm ** 2 +
@@ -171,15 +206,22 @@ export function prepareBaseKneelPalm<Instant extends string>(
         "place both knees and feet where they retain ground contact");
 
     const stance = AutoMovieMotionHumanAuthoring.over(context, [descent]);
-    const opening: IAutoMovieMotionHumanPosture = prepareReadHumanStance(stance)(rested);
+    const opening: IAutoMovieMotionHumanPosture = prepareReadHumanStance(stance)(
+      rested,
+    );
     const openingPose: IAutoMoviePose = show({ ...opening, limbs: {} });
     const wrist: IAutoMovieHumanLimbGoal = prepareHumanReachTrajectoryArm(context, {
       side, goal, shape: "flat", opening: arrival, contact: arrival, back: 0,
       uses: [], variations: [],
     })(opening, arrival);
-    const angle: number = hinge(opening)([{
-      side, point: wrist.point, rotation: wrist.rotation!, reach: reachWithBend,
-    }]);
+    const angle: number = hinge(opening)([
+      {
+        side,
+        point: wrist.point,
+        rotation: wrist.rotation!,
+        reach: reachWithBend,
+      },
+    ]);
 
     // Keep the hip axis fixed through the arc. A linear root translation
     // would move that axis between the keys and shift the knee chain.
@@ -187,8 +229,14 @@ export function prepareBaseKneelPalm<Instant extends string>(
       read: IAutoMovieMotionHumanPreparedPosture["read"],
     ): IAutoMovieMotionHumanPreparedPosture["read"] {
       return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
-        const posture: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
-        return t <= rested ? posture : lean(posture, angle * ease((t - rested) / (arrival - rested)));
+        const posture: IAutoMovieMotionHumanPosture = read(
+          t,
+          projection,
+          evaluation,
+        );
+        return t <= rested
+          ? posture
+          : lean(posture, angle * ease((t - rested) / (arrival - rested)));
       };
     }
     const tipped: IAutoMovieMotionHumanPreparedPart = {
@@ -207,12 +255,19 @@ export function prepareBaseKneelPalm<Instant extends string>(
       ),
     };
     const arm: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.arm(
-      AutoMovieMotionHumanAuthoring.over({
-        ...context,
-        entry: { ...context.entry, pose: openingPose, posture: opening },
-      }, [tipped]),
+      AutoMovieMotionHumanAuthoring.over(
+        {
+          ...context,
+          entry: { ...context.entry, pose: openingPose, posture: opening },
+        },
+        [tipped],
+      ),
       {
-        phases, side, shape: "flat", start: props.times.settled, recourse: [],
+        phases,
+        side,
+        shape: "flat",
+        start: props.times.settled,
+        recourse: [],
         stages: [{ type: "goal", goal, start: pad.arrival, touch: true }],
       },
     );
@@ -257,26 +312,47 @@ export function prepareBaseKneelPalm<Instant extends string>(
       ),
     )];
     const balanceMargin: number =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(supportPoints)(centre(shown));
+      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(supportPoints)(
+        centre(shown),
+      );
     if (balanceMargin < 0)
       throw refusal("base", "palm", balanceMargin,
         "the displayed centre of mass lies outside the retained supports by the signed margin in metres",
         "place a floor face where the kneeling body balances over its knees, feet and palm");
 
-    return joinHumanParts([tipped, arm, prepareHumanPart({
-      events: [{ name: "palmContact", time: arrival }],
-      contacts: [{
-        part: hand, kind: "bear", start: arrival / end, end: 1,
-        support: { kind: "prop", subject: pad.prop, point: pad.site, carries: false },
-        material,
-      }],
-      claims: [{
-        entity: pad.prop, site: pad.site, role: "grip",
-        holder: { entity: context.subject, effector: hand },
-        start: arrival, end: Infinity,
-      }],
-      defaults: [margin.use],
-    })]);
+    return joinHumanParts([
+      tipped,
+      arm,
+      prepareHumanPart({
+        events: [{ name: "palmContact", time: arrival }],
+        contacts: [
+          {
+            part: hand,
+            kind: "bear",
+            start: arrival / end,
+            end: 1,
+            support: {
+              kind: "prop",
+              subject: pad.prop,
+              point: pad.site,
+              carries: false,
+            },
+            material,
+          },
+        ],
+        claims: [
+          {
+            entity: pad.prop,
+            site: pad.site,
+            role: "grip",
+            holder: { entity: context.subject, effector: hand },
+            start: arrival,
+            end: Infinity,
+          },
+        ],
+        defaults: [margin.use],
+      }),
+    ]);
   };
 }
 

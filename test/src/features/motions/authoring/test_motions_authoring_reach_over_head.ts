@@ -78,14 +78,23 @@ export async function test_motions_authoring_reach_over_head(): Promise<void> {
       { name: "open", length: 0.6, fixed: true, event: false },
     ],
   });
-  const props = { ...input, phases, times: { lifted: "above", placed: "seated", release: "open" } } as const;
-  const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.overHead(context, props);
+  const props = {
+    ...input,
+    phases,
+    times: { lifted: "above", placed: "seated", release: "open" },
+  } as const;
+  const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.overHead(
+    context,
+    props,
+  );
   assert.deepEqual(part.events, [
     { name: "lifted", time: 2 },
     { name: "placed", time: 3 },
     { name: "release", time: 3.4 },
   ]);
-  assert.deepEqual(part.wears, [{ prop: helmet.subject, bone: "head", start: 3.4 / phases.end }]);
+  assert.deepEqual(part.wears, [
+    { prop: helmet.subject, bone: "head", start: 3.4 / phases.end },
+  ]);
   const gripWindows = part.contacts.filter(({ kind }) => kind === "grip");
   assert.equal(gripWindows.length, 2);
   for (const side of ["left", "right"] as const)
@@ -93,7 +102,9 @@ export async function test_motions_authoring_reach_over_head(): Promise<void> {
       part === `${side}Hand` && start === 0 && nclose(end * phases.end, 3.4),
     ));
   const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases, base: preparedMotion.part(), parts: [part],
+    phases,
+    base: preparedMotion.part(),
+    parts: [part],
   });
   const course = motion.tracks.find((track) => track.type === "prop");
   assert.ok(course);
@@ -110,7 +121,9 @@ export async function test_motions_authoring_reach_over_head(): Promise<void> {
     )({ position: grip.goal.point, rotation: grip.goal.rotation! });
     return { side, site, point: grip.goal.contact!, local };
   });
-  const wear: IAutoMovieAffordance = helmet.affordances!.find(({ id }) => id === "wear")!;
+  const wear: IAutoMovieAffordance = helmet.affordances!.find(
+    ({ id }) => id === "wear",
+  )!;
   for (const time of [3, 2, 2.5, 3.2, 0, 3] as const) {
     const frame: IAutoMovieRigidTransform = {
       position: readVector(course.position, time).vector,
@@ -121,10 +134,15 @@ export async function test_motions_authoring_reach_over_head(): Promise<void> {
       rotation: wear.frame.rotation,
     });
     const normal = AutoMovieEngineQuaternion.rotateVector(crown.rotation, UP);
-    const gap = AutoMovieEngineVector3.subtract(surface.position, crown.position);
+    const gap = AutoMovieEngineVector3.subtract(
+      surface.position,
+      crown.position,
+    );
     const height = AutoMovieEngineVector3.dot(gap, normal);
     if (time >= 3) {
-      assert.ok(AutoMovieEngineVector3.length(gap) <= AutoMovieEngineFilmTolerance.SITE);
+      assert.ok(
+        AutoMovieEngineVector3.length(gap) <= AutoMovieEngineFilmTolerance.SITE,
+      );
       assert.ok(
         AutoMovieEngineQuaternion.angle(
           AutoMovieEngineQuaternion.multiply(crown.rotation, { x: 0, y: 0, z: 1, w: 0 }),
@@ -135,23 +153,40 @@ export async function test_motions_authoring_reach_over_head(): Promise<void> {
       // At the apex the rim is clear of the crown; halfway down, a stop
       // quintic has traversed exactly half its distance along the normal.
       const depth: number = 0.14 - 0.02 + AutoMovieEngineFilmTolerance.SITE;
-      assert.ok(nclose(height, time === 2 ? depth : depth / 2, AutoMovieEngineFilmTolerance.RIGID));
+      assert.ok(
+        nclose(
+          height,
+          time === 2 ? depth : depth / 2,
+          AutoMovieEngineFilmTolerance.RIGID,
+        ),
+      );
     }
-    const bones = body.poseResolution.resolveMap(pose(
-      read(time, motion.inputs.map(() => sample(frame)), undefined, context.entry.posture),
-    ));
+    const bones = body.poseResolution.resolveMap(
+      pose(
+        read(
+          time,
+          motion.inputs.map(() => sample(frame)),
+          undefined,
+          context.entry.posture,
+        ),
+      ),
+    );
     checkMaterial(body, bones, helmet, frame);
     for (const { side, site, point, local } of contacts) {
       const wrist: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
       const displayed = AutoMovieEngineRigidTransform.preparePoint({
         position: wrist.worldPosition, rotation: wrist.worldRotation,
       })(point);
-      const wall = AutoMovieEngineRigidTransform.preparePoint(frame)(site.frame.translation);
+      const wall = AutoMovieEngineRigidTransform.preparePoint(frame)(
+        site.frame.translation,
+      );
       assert.ok(
         AutoMovieEngineVector3.distance(displayed, wall) <= AutoMovieEngineFilmTolerance.SITE,
         `${side} grip misses ${site.id} at ${time} s`,
       );
-      const attitude = AutoMovieEngineRigidTransform.prepareCompose(frame)(local).rotation;
+      const attitude = AutoMovieEngineRigidTransform.prepareCompose(frame)(
+        local,
+      ).rotation;
       assert.ok(
         AutoMovieEngineQuaternion.angle(wrist.worldRotation, attitude) <=
           (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
@@ -161,12 +196,16 @@ export async function test_motions_authoring_reach_over_head(): Promise<void> {
   }
   const reversed = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanReach.overHead(context, {
-      ...props, times: { ...props.times, lifted: "seated" },
+      ...props,
+      times: { ...props.times, lifted: "seated" },
     }),
   );
   assert.equal(reversed?.axis, "times");
   const missing = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    AutoMovieMotionHumanReach.measureOverHead(context, { ...input, wear: "absent" }),
+    AutoMovieMotionHumanReach.measureOverHead(context, {
+      ...input,
+      wear: "absent",
+    }),
   );
   assert.equal(missing?.kind, "affordance");
   assert.equal(missing?.axis, "wear");
@@ -178,26 +217,45 @@ function heldHelmet(
   helmet: IAutoMovieMotionHumanProp,
 ): IAutoMovieMotionHumanActionContext {
   const context = motionActionContext(body, {}, { props: [helmet] });
-  const phases = AutoMovieMotionHumanPhases.of(context, { approach: 1, release: 0 });
+  const phases = AutoMovieMotionHumanPhases.of(context, {
+    approach: 1,
+    release: 0,
+  });
   const sides: readonly AutoMovieHumanSide[] = ["left", "right"];
   const part = AutoMovieMotionHumanCustody.share(context, {
     phases,
     prop: helmet.subject,
     frame: { type: "world", transform: IDENTITY },
     holders: sides.map((side) => ({
-      side, site: side === "left" ? "brace" : "hold", start: "start" as const,
+      side,
+      site: side === "left" ? "brace" : "hold",
+      start: "start" as const,
     })),
     path: [{ time: "start", pose: helmet.frame }],
   });
-  const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases, base: preparedMotion.part(), parts: [part],
-  });
-  const posture: IAutoMovieMotionHumanPosture = AutoMovieMotionHumanEvaluator.prepareRead(body, motion)(
-    0, motion.inputs.map(() => sample(helmet.frame)), undefined, context.entry.posture,
+  const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
+    context,
+    {
+      phases,
+      base: preparedMotion.part(),
+      parts: [part],
+    },
   );
-  return motionActionContext(body, {}, {
-    posture, props: [helmet], holds: { right: helmet.subject, left: helmet.subject },
-  });
+  const posture: IAutoMovieMotionHumanPosture = AutoMovieMotionHumanEvaluator.prepareRead(body, motion)(
+    0,
+    motion.inputs.map(() => sample(helmet.frame)),
+    undefined,
+    context.entry.posture,
+  );
+  return motionActionContext(
+    body,
+    {},
+    {
+      posture,
+      props: [helmet],
+      holds: { right: helmet.subject, left: helmet.subject },
+    },
+  );
 }
 
 /** Decode the exposed polynomial segments at arbitrary seconds. */
@@ -252,15 +310,25 @@ function checkMaterial(
     })({ position: segment.offset, rotation: segment.rotation });
     for (const figure of segment.shapes)
       for (const shell of helmet.shapes ?? []) {
-        const gap: number = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(figure, shell)(local, frame);
-        assert.ok(gap >= -AutoMovieEngineFilmTolerance.RIGID,
-          `${segment.bone} penetrates the shell by ${-gap} m`);
+        const gap: number = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(figure, shell)(
+          local,
+          frame,
+        );
+        assert.ok(
+          gap >= -AutoMovieEngineFilmTolerance.RIGID,
+          `${segment.bone} penetrates the shell by ${-gap} m`,
+        );
       }
   }
 }
 
 function sample(transform: IAutoMovieRigidTransform): IAutoMovieMotionFrameSample {
-  return { transform, velocity: ZERO, angularVelocity: ZERO, acceleration: ZERO };
+  return {
+    transform,
+    velocity: ZERO,
+    angularVelocity: ZERO,
+    acceleration: ZERO,
+  };
 }
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

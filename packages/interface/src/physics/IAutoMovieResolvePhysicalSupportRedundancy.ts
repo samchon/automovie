@@ -33,19 +33,27 @@ export namespace IAutoMovieResolvePhysicalSupportRedundancy {
    */
   export interface IInput {
 
-    /** The run-owned tree's joints, parent first. */ joints: readonly IAutoMoviePhysicalJoint[];
-    /** The bones each joint carries, its child first, in the joints' order. */ descendants: readonly (readonly string[])[];
-    /** Coordinates owned by the support fit. */ selected: readonly string[];
-    /** Support endpoints and their optional planted witnesses. */ pattern: IAutoMovieFootfallPattern;
-    /** Endpoints whose declared floor witnesses join the task. */ planted: readonly string[];
-    /** Current authored placements, the null-space anchor. */ authored: Readonly<
+    /** The run-owned tree's joints, parent first. */
+    joints: readonly IAutoMoviePhysicalJoint[];
+    /** The bones each joint carries, its child first, in the joints' order. */
+    descendants: readonly (readonly string[])[];
+    /** Coordinates owned by the support fit. */
+    selected: readonly string[];
+    /** Support endpoints and their optional planted witnesses. */
+    pattern: IAutoMovieFootfallPattern;
+    /** Endpoints whose declared floor witnesses join the task. */
+    planted: readonly string[];
+    /** Current authored placements, the null-space anchor. */
+    authored: Readonly<
       Record<string, IAutoMovieRigidTransform>
     >;
     /**
      * The fit's own metre residual early-out; returned directions may move the
      * task by at most this much.
-     */ tolerance: number;
-    /** Warm seed placements; borrowed, never mutated. */ seed: Readonly<
+     */
+    tolerance: number;
+    /** Warm seed placements; borrowed, never mutated. */
+    seed: Readonly<
       Record<string, IAutoMovieRigidTransform>
     >;
   }

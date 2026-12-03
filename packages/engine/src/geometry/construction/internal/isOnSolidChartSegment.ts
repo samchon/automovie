@@ -1,4 +1,5 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
+
 import { AutoMovieEngineConstruction } from "../../AutoMovieEngineConstruction";
 
 /* Closed bounds and exact collinearity decide membership of an admitted point. */

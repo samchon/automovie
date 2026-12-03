@@ -1,4 +1,7 @@
-import { AutoMovieEngineAir } from "@automovie/engine";
+import {
+  AutoMovieEngineAir,
+  AutoMovieEngineKeyframeSearch,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPerformanceState,
@@ -12,18 +15,22 @@ import type {
   IAutoMovieProjectile,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { collectHumanGrips } from "./collectHumanGrips";
 import { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropFlightFrame } from "./HumanPropFlightFrame";
+import type { HumanPropLaunchRead } from "./HumanPropLaunchRead";
 import { HumanPropOutcome } from "./HumanPropOutcome";
 import { HumanPropSweep } from "./HumanPropSweep";
-import { prepareLaunchPropProjectile } from "./launchPropProjectile";
+import type { IHumanPropFlightOwnership } from "./IHumanPropFlightOwnership";
+import { collectHumanGrips } from "./collectHumanGrips";
 import { findHumanProp } from "./findHumanProp";
-import { prepareSelectHumanFlight } from "./selectHumanFlight";
+import { placeHumanRebound } from "./placeHumanRebound";
+import { prepareLaunchPropProjectile } from "./prepareLaunchPropProjectile";
+import { prepareSelectHumanFlight } from "./prepareSelectHumanFlight";
 
 /*
  * Props that fly: every launch an action publishes
@@ -85,9 +92,7 @@ export namespace HumanPropFlight {
       through: number = Infinity,
       reserved: readonly HumanPropCatchHands.IApproach[] = [],
     ): readonly IAutoMovieMotionHumanPropFlight.IFlight[] =>
-      reserved.length === 0
-        ? state.flights(through)
-        : swept(through, reserved);
+      reserved.length === 0 ? state.flights(through) : swept(through, reserved);
   }
 
   /*
@@ -102,6 +107,7 @@ export namespace HumanPropFlight {
   export function prepareSweep(
     self: IAutoMovieMotionHumanPerformanceState,
     state: IAutoMovieMotionHumanPerformanceState.IPropState,
+    seat?: (flight: IAutoMovieMotionHumanPropFlight.IFlight) => void,
   ): Flights {
     const { prop }: IAutoMovieMotionHumanPerformanceState.IPropState = state;
     const { subject }: IAutoMovieMotionHumanProp = prop;
@@ -114,56 +120,37 @@ export namespace HumanPropFlight {
       // A launch reading its own prop while its flights are swept sees the
       // flights before it.
       if (state.flying !== undefined) return state.flying;
-      const launches: ILaunched[] = [];
-      let filmEnd: number = self.resolving ? 0 : self.schedule.end;
-      for (const person of self.people)
-        for (const segment of [...person.segments, ...person.overlays]) {
-          if (self.resolving) filmEnd = Math.max(filmEnd, segment.end);
-          for (const launch of segment.motion.launches) {
-            if (launch.prop !== subject) continue;
-            const time: number = segment.offset + launch.time;
-            if (
-              time < segment.entryTime - 1e-9 ||
-              time > segment.end + 1e-9 ||
-              (self.resolving && time > through)
-            )
-              continue;
-            launches.push({
-              time,
-              source: { ...segment, subject: person.performer.subject },
-              launch,
-            });
-          }
-        }
-
-      // A point read while scheduling sweeps through the second it asks for,
-      // even past the last placed action: a catch of a long pass reads its
-      // flight after the thrower's own action ends. Final admission repeats
-      // the sweep over the placed film.
-      if (self.resolving && through < Infinity) filmEnd = through;
-      launches.sort((a: ILaunched, b: ILaunched): number => a.time - b.time);
+      const { launches, filmEnd }: ILaunches = collectLaunches(
+        self,
+        subject,
+        through,
+      );
+      const final: boolean = !self.resolving && through === Infinity;
       if (launches.length === 0) {
-        if (!self.resolving) admitted([]);
+        if (final) admitted([]);
         return [];
       }
       const grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
         state.grips ?? collectHumanGrips(self, subject, prop);
+      const handover: Handover = prepareHandover(grips);
       const out: IAutoMovieMotionHumanPropFlight.IFlight[] = [];
       state.flying = out;
       try {
-        for (const [index, launched] of launches.entries())
-          out.push(
-            fly(
-              self,
-              prop,
-              grips,
-              launched,
-              launches[index + 1],
-              filmEnd,
-              reserved,
-            ),
+        for (const [index, launched] of launches.entries()) {
+          const flight: IAutoMovieMotionHumanPropFlight.IFlight = fly(
+            self,
+            prop,
+            grips,
+            launched,
+            launches[index + 1],
+            filmEnd,
+            reserved,
+            handover,
           );
-        if (!self.resolving) {
+          out.push(flight);
+          seat?.(flight);
+        }
+        if (final) {
           admitted(out);
           admitHandbacks(self, subject, out);
         }
@@ -171,6 +158,61 @@ export namespace HumanPropFlight {
         state.flying = undefined;
       }
       return out;
+    };
+  }
+
+  /**
+   * Prepare ownership for the synchronous probes of one placement solve.
+   *
+   * Contact changes a flight's pose, not its publication. A later release
+   * or grip ends that publication. The caller admits the borrowed history
+   * through its last probe before using it to plan the approach. A nested
+   * sweep only sees its already flown prefix and keeps the exact live reader.
+   */
+  export function prepareOwnership(
+    self: IAutoMovieMotionHumanPerformanceState,
+    state: IAutoMovieMotionHumanPerformanceState.IPropState,
+  ): IHumanPropFlightOwnership | undefined {
+    if (
+      !self.resolving ||
+      state.activeFlight !== undefined ||
+      state.flying !== undefined
+    )
+      return undefined;
+    const { prop }: IAutoMovieMotionHumanPerformanceState.IPropState = state;
+    const { launches }: ILaunches = collectLaunches(
+      self,
+      prop.subject,
+      Infinity,
+    );
+    const grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
+      state.grips ?? collectHumanGrips(self, prop.subject, prop);
+    const handover: Handover = prepareHandover(grips);
+    const history: readonly IFlightOwnership[] = launches.map(
+      ({ time, launch: published }: ILaunched, index: number): IFlightOwnership => {
+        const supersededAt: number | undefined = handover(
+          time,
+          launches[index + 1]?.time,
+        );
+        return {
+          launch: time,
+          published,
+          ...(supersededAt === undefined ? {} : { supersededAt }),
+        };
+      },
+    );
+    const active: ReturnType<typeof prepareSelectHumanFlight<IFlightOwnership>> =
+      prepareSelectHumanFlight(history, true);
+    return {
+      launchAt: (t: number): IAutoMovieMotionPropLaunch | undefined =>
+        active(t)?.published,
+      admit(through: number): HumanPropLaunchRead {
+        const placed: ReturnType<
+          typeof prepareSelectHumanFlight<IAutoMovieMotionHumanPropFlight.IFlight>
+        > = prepareSelectHumanFlight(state.flights(through), true);
+        return (t: number): IAutoMovieMotionPropLaunch | undefined =>
+          placed(t)?.published;
+      },
     };
   }
 
@@ -465,12 +507,15 @@ export namespace HumanPropFlight {
     next: ILaunched | undefined,
     filmEnd: number,
     reserved: readonly HumanPropCatchHands.IApproach[],
+    handover: Handover,
   ): IAutoMovieMotionHumanPropFlight.IFlight {
     // The prop leaves from where it is shown at the launch, when a grip
     // shows it there; a prop set on its way leaves from the launch's point.
     let held: boolean = false;
     let capture: number | undefined;
-    let superseded: number | undefined = next?.time;
+    let returning: number | undefined;
+    const superseded: number | undefined = handover(time, next?.time);
+    const rebound: IAutoMovieMotionPropLaunch.IRebound | undefined = launch.rebound;
     for (const grip of grips) {
       if (grip.start < time && grip.end >= time - 1e-6) held = true;
       if (grip.start <= time) continue;
@@ -479,20 +524,38 @@ export namespace HumanPropFlight {
         grip.start > (superseded ?? Infinity)
       )
         break;
-      superseded = grip.start;
       if (grip.caught?.launch === launch) capture = grip.start;
+      if (
+        grip.rebound === launch && rebound !== undefined &&
+        grip.subject === source.subject && grip.side === rebound.side &&
+        Math.abs(grip.start - (source.offset + rebound.time)) <= 1e-9
+      )
+        returning = grip.start;
     }
     const shown: IAutoMovieRigidTransform = HumanPerformanceRead.prepareProp(
       self,
       prop.subject,
     )(time);
-    const thrown: IAutoMovieProjectile = prepareLaunchPropProjectile(
-      launch,
-      HumanPropOutcome.drag(prop),
-    )(
-      held ? shown.position : launch.point,
-      launch.rotation ?? (held ? shown.rotation : prop.frame.rotation),
+    const start: IAutoMovieRigidTransform = {
+      position: held ? shown.position : launch.point,
+      rotation: launch.rotation ?? (held ? shown.rotation : prop.frame.rotation),
+    };
+    const drag: IAutoMovieProjectile.IDrag | undefined = HumanPropOutcome.drag(
+      prop,
     );
+    // If a cut removed the return, keep the original flight. The receiving
+    // grip, when placed, supplies the same clock even to a bounded read.
+    const velocity: IAutoMovieVector3 | undefined =
+      rebound === undefined || returning === undefined ||
+      returning !== superseded || drag !== undefined
+        ? undefined
+        : placeHumanRebound(self, prop, launch, rebound, {
+          subject: source.subject, from: time, to: returning, shown: start,
+        });
+    const thrown: IAutoMovieProjectile = prepareLaunchPropProjectile(
+      velocity === undefined ? launch : { ...launch, velocity },
+      drag,
+    )(start.position, start.rotation);
     const supersededAt: number | undefined =
       superseded !== undefined && superseded <= filmEnd
         ? superseded
@@ -630,6 +693,74 @@ export namespace HumanPropFlight {
     through?: number,
     reserved?: readonly HumanPropCatchHands.IApproach[],
   ) => readonly IAutoMovieMotionHumanPropFlight.IFlight[];
+}
+
+/** Placed launch time and the earlier custody boundary, in film order. */
+interface IFlightOwnership {
+  launch: number;
+  published: IAutoMovieMotionPropLaunch;
+  supersededAt?: number;
+}
+
+/** The next launch or first strictly later grip that takes the prop. */
+type Handover = (time: number, next: number | undefined) => number | undefined;
+
+function prepareHandover(
+  grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
+): Handover {
+  const firstAfter: (time: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      grips.length,
+      (index: number): number => grips[index]!.start,
+    );
+  return (time: number, next: number | undefined): number | undefined => {
+    const grip: IAutoMovieMotionHumanPerformanceState.IGrip | undefined =
+      grips[firstAfter(time)];
+    return grip !== undefined && grip.start < (next ?? Infinity)
+      ? grip.start
+      : next;
+  };
+}
+
+/** The placed launches included in a sweep and that sweep's film horizon. */
+interface ILaunches {
+  launches: readonly ILaunched[];
+  filmEnd: number;
+}
+
+function collectLaunches(
+  self: IAutoMovieMotionHumanPerformanceState,
+  subject: string,
+  through: number,
+): ILaunches {
+  const launches: ILaunched[] = [];
+  let filmEnd: number = self.resolving ? 0 : self.schedule.end;
+  for (const person of self.people)
+    for (const segment of [...person.segments, ...person.overlays]) {
+      if (self.resolving) filmEnd = Math.max(filmEnd, segment.end);
+      for (const launch of segment.motion.launches) {
+        if (launch.prop !== subject) continue;
+        const time: number = segment.offset + launch.time;
+        if (
+          time < segment.entryTime - 1e-9 ||
+          time > segment.end + 1e-9 ||
+          time > through
+        )
+          continue;
+        launches.push({
+          time,
+          source: { ...segment, subject: person.performer.subject },
+          launch,
+        });
+      }
+    }
+
+  // A catch can read the flight after the thrower's own action ends. An
+  // unbounded final sweep instead uses the completed schedule's horizon.
+  if (through < Infinity)
+    filmEnd = self.resolving ? through : Math.min(filmEnd, through);
+  launches.sort((a: ILaunched, b: ILaunched): number => a.time - b.time);
+  return { launches, filmEnd };
 }
 
 /*

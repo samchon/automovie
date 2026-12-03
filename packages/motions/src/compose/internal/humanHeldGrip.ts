@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanHeld } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanHeld,
+} from "@automovie/interface";
 
 /*
  * The grip window that keeps the prop in its hand through a whole action.

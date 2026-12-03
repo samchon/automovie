@@ -1,5 +1,6 @@
-import { subtractHumanAuditInterval } from "../../../../../packages/motions/src/audit/internal/subtractHumanAuditInterval";
 import { TestValidator } from "@nestia/e2e";
+
+import { subtractHumanAuditInterval } from "../../../../../packages/motions/src/audit/internal/subtractHumanAuditInterval";
 
 /**
  * `subtractHumanAuditInterval` removes one film interval from a list: each

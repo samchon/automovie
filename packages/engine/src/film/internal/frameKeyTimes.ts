@@ -1,4 +1,5 @@
 import { IAutoMovieProductionFrameRate } from "@automovie/interface";
+
 import { SAME_INSTANT } from "./SAME_INSTANT";
 
 /*

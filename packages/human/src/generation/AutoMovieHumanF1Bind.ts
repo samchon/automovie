@@ -219,7 +219,10 @@ export namespace AutoMovieHumanF1Bind {
       degrees: number;
     }[] = [];
     for (const joint of joints) {
-      const contestShare: (x: number) => number = prepareStep(joint.contest, ramp);
+      const contestShare: (x: number) => number = prepareStep(
+        joint.contest,
+        ramp,
+      );
       const runShare: (x: number) => number = prepareStep(joint.along, ramp);
       const chain: AutoMovieVector3Tuple[] = joint.chain.map(at);
       const rivals: AutoMovieVector3Tuple[][] = joint.rivals.map(
@@ -236,7 +239,12 @@ export namespace AutoMovieHumanF1Bind {
       // The turn the target rotation adds, in the figure's frame: A_parent R A_joint^T.
       const turn: AutoMovieMatrix3Tuple = AutoMovieHumanSegmentFrame.multiply(
         AutoMovieHumanSegmentFrame.matrix(built.frames.get(parent)!),
-        AutoMovieHumanSegmentFrame.multiply(target(joint.name), AutoMovieHumanSegmentFrame.transpose(AutoMovieHumanSegmentFrame.matrix(frame))),
+        AutoMovieHumanSegmentFrame.multiply(
+          target(joint.name),
+          AutoMovieHumanSegmentFrame.transpose(
+            AutoMovieHumanSegmentFrame.matrix(frame),
+          ),
+        ),
       );
       const theta: number = Math.acos(
         Math.max(
@@ -280,7 +288,10 @@ export namespace AutoMovieHumanF1Bind {
         );
         const sidePivot: AutoMovieVector3Tuple = sideChain[0]!;
         const sideTurn: AutoMovieMatrix3Tuple = mirrored
-          ? AutoMovieHumanSegmentFrame.multiply(MIRROR, AutoMovieHumanSegmentFrame.multiply(turn, MIRROR))
+          ? AutoMovieHumanSegmentFrame.multiply(
+              MIRROR,
+              AutoMovieHumanSegmentFrame.multiply(turn, MIRROR),
+            )
           : turn;
         const axis: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(
           AutoMovieHumanSegmentFrame.sub(sideChain[1]!, sideChain[0]!),
@@ -309,7 +320,10 @@ export namespace AutoMovieHumanF1Bind {
               AutoMovieHumanSegmentFrame.sub(
                 AutoMovieHumanSegmentFrame.add(
                   sidePivot,
-                  AutoMovieHumanSegmentFrame.multiplyVector(sideTurn, AutoMovieHumanSegmentFrame.sub(p, sidePivot)),
+                  AutoMovieHumanSegmentFrame.multiplyVector(
+                    sideTurn,
+                    AutoMovieHumanSegmentFrame.sub(p, sidePivot),
+                  ),
                 ),
                 p,
               ),
@@ -359,10 +373,16 @@ export namespace AutoMovieHumanF1Bind {
     let least: number = Infinity;
     for (let i: number = 1; i < points.length; ++i) {
       const a: AutoMovieVector3Tuple = points[i - 1]!;
-      const e: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(points[i]!, a);
+      const e: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(
+        points[i]!,
+        a,
+      );
       const t: number = Math.max(
         0,
-        Math.min(1, AutoMovieHumanSegmentFrame.dot(AutoMovieHumanSegmentFrame.sub(p, a), e) / AutoMovieHumanSegmentFrame.dot(e, e)),
+        Math.min(
+          1,
+          AutoMovieHumanSegmentFrame.dot(AutoMovieHumanSegmentFrame.sub(p, a), e) / AutoMovieHumanSegmentFrame.dot(e, e),
+        ),
       );
       least = Math.min(least, Math.hypot(...AutoMovieHumanSegmentFrame.sub(AutoMovieHumanSegmentFrame.sub(p, a), AutoMovieHumanSegmentFrame.scale(e, t))));
     }

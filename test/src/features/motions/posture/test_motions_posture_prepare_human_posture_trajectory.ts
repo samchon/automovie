@@ -2,9 +2,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import { prepareHumanPostureTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanPostureTrajectory";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareHumanPostureTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanPostureTrajectory";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 

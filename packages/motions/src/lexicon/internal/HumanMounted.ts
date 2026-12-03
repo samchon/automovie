@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareMixHumanPosture } from "../../posture/internal/mixHumanPosture";
+import { prepareMixHumanPosture } from "../../posture/internal/prepareMixHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
 import { HumanMountedAids } from "./HumanMountedAids";
 import { HumanMountedBank } from "./HumanMountedBank";
@@ -27,15 +27,13 @@ import { HumanMountedPaths } from "./HumanMountedPaths";
 import { HumanMountedSeats } from "./HumanMountedSeats";
 import { HumanMountedStirrups } from "./HumanMountedStirrups";
 import { HumanMountedStride } from "./HumanMountedStride";
-import {
-  type HumanMountedTimeline,
-  prepareHumanMountedTimeline,
-} from "./HumanMountedTimeline";
-import { prepareHumanMountedTransfer } from "./HumanMountedTransfer";
+import { type HumanMountedTimeline } from "./HumanMountedTimeline";
 import { HumanMountedWhip } from "./HumanMountedWhip";
 import { HumanRideHands } from "./HumanRideHands";
 import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
 import { admitHumanMountedFigure } from "./admitHumanMountedFigure";
+import { prepareHumanMountedTimeline } from "./prepareHumanMountedTimeline";
+import { prepareHumanMountedTransfer } from "./prepareHumanMountedTransfer";
 
 /*
  * Plan a mounted performance on a moving carrier
@@ -311,7 +309,7 @@ function planHumanMounted(context: Context): IAutoMovieMotionHumanActionPlan {
       // The performance's own clock, and the film clock it is placed on.
       const clamped: number = Math.max(0, Math.min(clock.duration, t));
       const film: number = context.offset + clamped;
-      const { index, ratio: ratio }: IAutoMovieMotionHumanMounted.IPhase =
+      const { index, ratio }: IAutoMovieMotionHumanMounted.IPhase =
         clock.at(clamped);
       const local: IAutoMovieMotionHumanPosture = transfers[index]!.transfer(
         transfers[index]!.mix(ratio),

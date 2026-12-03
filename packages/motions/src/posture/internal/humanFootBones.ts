@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import { HumanFootOutline } from "./HumanFootOutline";
 import { HUMAN_FOOT_SOCKETS } from "./HUMAN_FOOT_SOCKETS";
+import { HumanFootOutline } from "./HumanFootOutline";
 
 /*
  * Collect the actual bones used by displayed foot sockets and sole outlines.

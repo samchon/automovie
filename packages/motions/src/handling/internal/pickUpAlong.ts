@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanPickUp,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * A pick up's grasp target moved to the place along its grip's band the

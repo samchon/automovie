@@ -1,4 +1,7 @@
-import { AutoMovieEngineViewChain, AutoMovieEngineGeometry } from "@automovie/engine";
+import {
+  AutoMovieEngineGeometry,
+  AutoMovieEngineViewChain,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanConicSection,
   IAutoMovieHumanF1,
@@ -116,7 +119,6 @@ export namespace AutoMovieHumanCaptureProbes {
   }
 }
 
-
 /*
  * Legend text, colour and flag of each probe state, in the order they are
  * tested.
@@ -201,4 +203,8 @@ function union(
   return AutoMovieEngineGeometry.createMeshWindingQuery(mesh);
 }
 
-interface IStatesEntry { label: string; color: number; flagged: boolean }
+interface IStatesEntry {
+  label: string;
+  color: number;
+  flagged: boolean;
+}

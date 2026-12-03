@@ -6,13 +6,17 @@ import {
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPosture,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
@@ -21,7 +25,6 @@ import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/
 import { AutoMovieMotionHumanReach } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
-import { AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPosture } from "@automovie/motions";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 
@@ -61,7 +64,10 @@ export async function test_motions_authoring_reach_arm(): Promise<void> {
     context,
     { approach: 0.6, hold: 0.5, release: 0.6 },
   );
-  const demand = body.poseResolution.prepareBones(["rightUpperArm", "rightHand"]);
+  const demand = body.poseResolution.prepareBones([
+    "rightUpperArm",
+    "rightHand",
+  ]);
   const bones = demand.map(context.entry.pose);
   const shoulder: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
   function world(point: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
@@ -131,7 +137,11 @@ export async function test_motions_authoring_reach_arm(): Promise<void> {
   const base = AutoMovieMotionHumanBase.entered(context, { phases });
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
   function sampled(command: IAutoMovieMotionHumanPreparedPart) {
-    const motion = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [command] });
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base,
+      parts: [command],
+    });
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     return (time: number) => read(time, [], undefined, context.entry.posture);
   }
@@ -141,7 +151,9 @@ export async function test_motions_authoring_reach_arm(): Promise<void> {
     return surface(demand.map(display(read(time)))).point;
   }
   function wrist(time: number): IAutoMovieVector3 {
-    return demand.map(display(read(time)))[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+    return demand.map(
+      display(read(time)),
+    )[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
   }
   const hung: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
   TestValidator.predicate(
@@ -171,7 +183,11 @@ export async function test_motions_authoring_reach_arm(): Promise<void> {
     });
   const leaned = sampled(leaning);
   const advanced = (time: number) =>
-    demand.map(display(leaned(time)))[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.z;
+    demand.map(
+      display(
+        leaned(time),
+      ),
+    )[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.z;
   TestValidator.predicate(
     "the recruited lean brings the shoulder toward the distant goal during the hold",
     advanced(phases.time("contact")) > shoulder.z &&
@@ -184,7 +200,9 @@ export async function test_motions_authoring_reach_arm(): Promise<void> {
       () =>
         AutoMovieMotionHumanReach.arm(context, {
           ...props,
-          stages: [{ type: "goal", goal: far, start: "contact", end: "release" }],
+          stages: [
+            { type: "goal", goal: far, start: "contact", end: "release" },
+          ],
           recourse: [],
         }),
       "reach",

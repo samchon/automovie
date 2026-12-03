@@ -1,29 +1,16 @@
 import { AutoMovieEngineProp } from "@automovie/engine";
 import {
   IAutoMovieConstraintViolation,
-  type IAutoMovieForgedProp,
   IAutoMovieModelPart,
   IAutoMovieNode,
   IAutoMoviePropSpec,
+  type IAutoMovieForgedProp,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { createDoorPropSpec } from "../../internal/createDoorPropSpec";
 import { createSkeleton } from "../../internal/fixtures";
 import { hasViolation } from "../../internal/predicates";
-
-/**
- * Forge a fresh door after the caller applies its authored mutation.
- *
- * The owning test supplies authored bad identities, graph edges, mappings and
- * extents and asserts located refusals; this adapter derives no expected
- * findings.
- */
-function broken(
-  mutate: (spec: IAutoMoviePropSpec) => IAutoMoviePropSpec,
-): ReturnType<typeof AutoMovieEngineProp.forgeProp> {
-  return AutoMovieEngineProp.forgeProp(mutate(createDoorPropSpec()));
-}
 
 /**
  * ForgeProp's gates report every contract breach with a field-located path for
@@ -247,4 +234,17 @@ export function test_engine_film_forge_prop_gates(): void {
       : 0,
     2,
   );
+}
+
+/**
+ * Forge a fresh door after the caller applies its authored mutation.
+ *
+ * The owning test supplies authored bad identities, graph edges, mappings and
+ * extents and asserts located refusals; this adapter derives no expected
+ * findings.
+ */
+function broken(
+  mutate: (spec: IAutoMoviePropSpec) => IAutoMoviePropSpec,
+): ReturnType<typeof AutoMovieEngineProp.forgeProp> {
+  return AutoMovieEngineProp.forgeProp(mutate(createDoorPropSpec()));
 }

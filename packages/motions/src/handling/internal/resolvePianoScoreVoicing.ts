@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanDigit,
   AutoMovieHumanoidBone,
@@ -86,11 +89,14 @@ export function resolvePianoScoreVoicing(
       }),
   );
   const average: IAutoMovieVector3 = mean(preferred);
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-    x: score.hand === "left" ? 1 : -1,
-    y: 0,
-    z: 0,
-  });
+  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    {
+      x: score.hand === "left" ? 1 : -1,
+      y: 0,
+      z: 0,
+    },
+  );
   // The closest preferred position leaves room for the shortest extension.
   // A longer digit can flex to absorb its share of the lateral mismatch.
   const advance: number = Math.max(
@@ -216,5 +222,8 @@ export namespace resolvePianoScoreVoicing {
  * The least-squares translation for a nonempty set of preferred placements.
  */
 function mean(points: readonly IAutoMovieVector3[]): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.scale(points.reduce(AutoMovieEngineVector3.add), 1 / points.length);
+  return AutoMovieEngineVector3.scale(
+    points.reduce(AutoMovieEngineVector3.add),
+    1 / points.length,
+  );
 }

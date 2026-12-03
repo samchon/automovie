@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionJointTiming } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { agreeMotionJointTiming } from "../../../../../packages/motions/src/compose/internal/agreeMotionJointTiming";
 import type { IAgreeMotionJointTimingRole } from "../../../../../packages/motions/src/compose/internal/IAgreeMotionJointTimingRole";
+import { agreeMotionJointTiming } from "../../../../../packages/motions/src/compose/internal/agreeMotionJointTiming";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { nclose } from "../../internal/nclose";
 

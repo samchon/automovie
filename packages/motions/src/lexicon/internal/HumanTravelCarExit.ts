@@ -18,21 +18,22 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { prepareMotionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
-import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
+import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import { rise } from "../../everyday/internal/rise";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanMount } from "./HumanMount";
 import { admitCarExitSill } from "./admitCarExitSill";
-import { prepareCarExitAnkleAt } from "./carExitAnkleAt";
+import { prepareCarExitAnkleAt } from "./prepareCarExitAnkleAt";
 import { verifyCarExitSill } from "./verifyCarExitSill";
-import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * Static rear-seat egress via the adjacent, already-open door. Shippen (2012,

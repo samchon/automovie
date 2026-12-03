@@ -33,13 +33,23 @@ export function test_engine_geometry_vertex_colour(): void {
   const bare: IAutoMovieMesh = { ...coloured, colors: undefined };
 
   // 1.
-  const placed: IAutoMovieMesh = AutoMovieEngineGeometry.transformMesh(coloured, {
-    scale: { x: -2, y: 3, z: 1 },
-  });
+  const placed: IAutoMovieMesh = AutoMovieEngineGeometry.transformMesh(
+    coloured,
+    {
+      scale: { x: -2, y: 3, z: 1 },
+    },
+  );
   TestValidator.equals("placement keeps RGB", placed.colors, rgb);
-  TestValidator.predicate("placement copies RGB", placed.colors !== coloured.colors);
+  TestValidator.predicate(
+    "placement copies RGB",
+    placed.colors !== coloured.colors,
+  );
   TestValidator.equals("mirrored winding", placed.indices, [0, 2, 1]);
-  TestValidator.equals("bare stays bare", AutoMovieEngineGeometry.transformMesh(bare, {}).colors, undefined);
+  TestValidator.equals(
+    "bare stays bare",
+    AutoMovieEngineGeometry.transformMesh(bare, {}).colors,
+    undefined,
+  );
 
   // 2.
   TestValidator.equals(
@@ -52,8 +62,16 @@ export function test_engine_geometry_vertex_colour(): void {
     AutoMovieEngineGeometry.mergeMeshes([coloured, coloured]).colors,
     [...rgb, ...rgb],
   );
-  TestValidator.equals("empty", AutoMovieEngineGeometry.mergeMeshes([]).colors, undefined);
-  TestValidator.equals("wholly bare", AutoMovieEngineGeometry.mergeMeshes([bare]).colors, undefined);
+  TestValidator.equals(
+    "empty",
+    AutoMovieEngineGeometry.mergeMeshes([]).colors,
+    undefined,
+  );
+  TestValidator.equals(
+    "wholly bare",
+    AutoMovieEngineGeometry.mergeMeshes([bare]).colors,
+    undefined,
+  );
 
   // 3.
   const deformed: IAutoMovieMesh = AutoMovieEngineGeometry.createMeshDeformer([

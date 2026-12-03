@@ -1,4 +1,7 @@
-import { AutoMovieEngineDefaultHumanoidRom, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineDefaultHumanoidRom,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type { IAutoMovieJointConstraint } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -44,8 +47,14 @@ export function test_engine_rom_get_constraint(): void {
     AutoMovieEngineDefaultHumanoidRom.hips !== undefined ||
       AutoMovieEngineKinematics.getConstraint("hips", null) === null,
   );
-  const elbow: IAutoMovieJointConstraint = AutoMovieEngineKinematics.getConstraint("leftLowerArm", null)!;
-  const knee: IAutoMovieJointConstraint = AutoMovieEngineKinematics.getConstraint("leftLowerLeg", null)!;
+  const elbow: IAutoMovieJointConstraint = AutoMovieEngineKinematics.getConstraint(
+    "leftLowerArm",
+    null,
+  )!;
+  const knee: IAutoMovieJointConstraint = AutoMovieEngineKinematics.getConstraint(
+    "leftLowerLeg",
+    null,
+  )!;
   TestValidator.predicate(
     "elbow and knee",
     nclose(elbow.flexion!.min, 0, 0) &&
@@ -67,7 +76,10 @@ export function test_engine_rom_get_constraint(): void {
         shoulder.swingDeg! &&
       nclose(AutoMovieEngineKinematics.swingConeAngle(shoulder.flexion!.max, 0), 180, 1e-9),
   );
-  const hip: IAutoMovieJointConstraint = AutoMovieEngineKinematics.getConstraint("leftUpperLeg", null)!;
+  const hip: IAutoMovieJointConstraint = AutoMovieEngineKinematics.getConstraint(
+    "leftUpperLeg",
+    null,
+  )!;
   TestValidator.predicate(
     "the hip cone",
     nclose(hip.swingDeg!, 120, 0) &&

@@ -1,7 +1,7 @@
-import type { IAutoMovieHumanPair } from "./IAutoMovieHumanPair";
 import type { IAutoMovieHumanEye } from "./IAutoMovieHumanEye";
 import type { IAutoMovieHumanMouth } from "./IAutoMovieHumanMouth";
 import type { IAutoMovieHumanNose } from "./IAutoMovieHumanNose";
+import type { IAutoMovieHumanPair } from "./IAutoMovieHumanPair";
 
 /** Resting eye, nose and mouth measurements between the Farkas landmarks. */
 export interface IAutoMovieHumanFace {

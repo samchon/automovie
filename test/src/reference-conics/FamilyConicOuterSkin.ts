@@ -32,7 +32,9 @@ export namespace FamilyConicOuterSkin {
    */
   export function outer(skin: IMesh, occluders: IMesh): number[] {
     const size: number = 4;
-    const seen: boolean[] = new Array<boolean>(skin.indices.length / 3).fill(false);
+    const seen: boolean[] = new Array<boolean>(skin.indices.length / 3).fill(
+      false,
+    );
     for (let k: number = 0; k < SIGHTS; ++k) {
       // A Fibonacci lattice point of the unit sphere, and two axes square to it.
       const y: number = 1 - (2 * (k + 0.5)) / SIGHTS;
@@ -43,10 +45,12 @@ export namespace FamilyConicOuterSkin {
       const b: V = cross(d, a);
       const bins: Map<string, number[]> = new Map();
       for (let t: number = 0; t + 2 < occluders.indices.length; t += 3) {
-        const corners: [number, number][] = [0, 1, 2].map((j: number): [number, number] => {
-          const p: V = vertex(occluders, occluders.indices[t + j]!);
-          return [dot(p, a), dot(p, b)];
-        });
+        const corners: [number, number][] = [0, 1, 2].map(
+          (j: number): [number, number] => {
+            const p: V = vertex(occluders, occluders.indices[t + j]!);
+            return [dot(p, a), dot(p, b)];
+          },
+        );
         for (let i: number = Math.floor(Math.min(...corners.map((c: [number, number]): number => c[0])) / size); i <= Math.floor(Math.max(...corners.map((c: [number, number]): number => c[0])) / size); ++i)
           for (let j: number = Math.floor(Math.min(...corners.map((c: [number, number]): number => c[1])) / size); j <= Math.floor(Math.max(...corners.map((c: [number, number]): number => c[1])) / size); ++j) {
             const bin: number[] | undefined = bins.get(i + "_" + j);
@@ -59,7 +63,11 @@ export namespace FamilyConicOuterSkin {
         const p: V = vertex(skin, skin.indices[t]!);
         const q: V = vertex(skin, skin.indices[t + 1]!);
         const w: V = vertex(skin, skin.indices[t + 2]!);
-        const o: V = [(p[0] + q[0] + w[0]) / 3, (p[1] + q[1] + w[1]) / 3, (p[2] + q[2] + w[2]) / 3];
+        const o: V = [
+          (p[0] + q[0] + w[0]) / 3,
+          (p[1] + q[1] + w[1]) / 3,
+          (p[2] + q[2] + w[2]) / 3,
+        ];
         if (!blocked(occluders, bins.get(Math.floor(dot(o, a) / size) + "_" + Math.floor(dot(o, b) / size)) ?? [], o, d, 0.05)) seen[t / 3] = true;
       }
     }
@@ -76,7 +84,10 @@ export namespace FamilyConicOuterSkin {
    */
   export function pieces(mesh: IMesh): number[][] {
     const count: number = mesh.positions.length / 3;
-    const parent: number[] = Array.from({ length: count }, (_: unknown, i: number): number => i);
+    const parent: number[] = Array.from(
+      { length: count },
+      (_: unknown, i: number): number => i,
+    );
     function find(i: number): number {
       while (parent[i] !== i) {
         parent[i] = parent[parent[i]!]!;
@@ -98,7 +109,9 @@ export namespace FamilyConicOuterSkin {
       if (group === undefined) groups.set(root, [mesh.indices[t]!, mesh.indices[t + 1]!, mesh.indices[t + 2]!]);
       else group.push(mesh.indices[t]!, mesh.indices[t + 1]!, mesh.indices[t + 2]!);
     }
-    return [...groups.values()].sort((a: number[], b: number[]): number => b.length - a.length);
+    return [...groups.values()].sort(
+      (a: number[], b: number[]): number => b.length - a.length,
+    );
   }
 
   /*
@@ -130,13 +143,21 @@ export namespace FamilyConicOuterSkin {
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   }
   function cross(a: V, b: V): V {
-    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    return [
+      a[1] * b[2] - a[2] * b[1],
+      a[2] * b[0] - a[0] * b[2],
+      a[0] * b[1] - a[1] * b[0],
+    ];
   }
   function unit(a: V): V {
     const l: number = Math.hypot(a[0], a[1], a[2]);
     return [a[0] / l, a[1] / l, a[2] / l];
   }
   function vertex(mesh: IMesh, i: number): V {
-    return [mesh.positions[3 * i]!, mesh.positions[3 * i + 1]!, mesh.positions[3 * i + 2]!];
+    return [
+      mesh.positions[3 * i]!,
+      mesh.positions[3 * i + 1]!,
+      mesh.positions[3 * i + 2]!,
+    ];
   }
 }

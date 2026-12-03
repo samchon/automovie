@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanAudit } from "@automovie/interface";
-import { AutoMovieMotionHumanAudit } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAudit";
 import { TestValidator } from "@nestia/e2e";
+
+import { AutoMovieMotionHumanAudit } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAudit";
 
 /**
  * `AutoMovieMotionHumanAudit.describe` formats the findings, with distances in

@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionPropHold,
 } from "@automovie/interface";
 
-import { prepareHumanGripFingers } from "./humanGripFingers";
+import { prepareHumanGripFingers } from "./prepareHumanGripFingers";
 
 /*
  * The hold the prop is left in when the action ends, with the fingers the

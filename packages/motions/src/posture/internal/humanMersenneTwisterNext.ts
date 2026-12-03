@@ -1,5 +1,6 @@
-import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
 import { HUMAN_MERSENNE_TWISTER_N } from "./HUMAN_MERSENNE_TWISTER_N";
+import type { IHumanMersenneTwisterDrawn } from "./IHumanMersenneTwisterDrawn";
+import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
 
 /*
  * The next 32-bit output (`genrand_int32`).
@@ -42,14 +43,6 @@ function twisted(words: Uint32Array): Uint32Array {
   const y: number = (mt[HUMAN_MERSENNE_TWISTER_N - 1]! & UPPER_MASK) | (mt[0]! & LOWER_MASK);
   mt[HUMAN_MERSENNE_TWISTER_N - 1] = mt[M - 1]! ^ (y >>> 1) ^ (y & 1 ? MATRIX_A : 0);
   return mt;
-}
-
-/*
- * A drawn number, and the generator advanced.
- */
-export interface IHumanMersenneTwisterDrawn {
-  value: number;
-  state: IHumanMersenneTwisterState;
 }
 
 /*

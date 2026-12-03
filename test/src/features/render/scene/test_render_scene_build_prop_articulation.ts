@@ -4,15 +4,17 @@ import type {
   IAutoMoviePropSpec,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import { type IAutoMovieRenderBuiltPropArticulation, type IAutoMovieRenderModelObject, type IAutoMovieRenderBuildPropArticulationProps, AutoMovieRenderSceneLayout } from "@automovie/render";
+import {
+  AutoMovieRenderSceneLayout,
+  type IAutoMovieRenderBuildPropArticulationProps,
+  type IAutoMovieRenderBuiltPropArticulation,
+  type IAutoMovieRenderModelObject,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import { Group, Object3D, Vector3 } from "three";
 
 import { boxModel } from "../../internal/boxModel";
 import { throwsError, vclose } from "../../internal/predicates";
-
-/** The test's half-turn matrix is diagonal and its offsets are exact integers. */
-const PLACEMENT_TOLERANCE: number = 0;
 
 /**
  * A trailing parent declaration still carries its child, and the prop's
@@ -165,3 +167,6 @@ export function test_render_scene_build_prop_articulation(): void {
     ),
   );
 }
+
+/** The test's half-turn matrix is diagonal and its offsets are exact integers. */
+const PLACEMENT_TOLERANCE: number = 0;

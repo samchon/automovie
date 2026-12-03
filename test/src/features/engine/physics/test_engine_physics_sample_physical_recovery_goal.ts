@@ -8,13 +8,6 @@ import { TestValidator } from "@nestia/e2e";
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 
 /**
- * How far a sampled rate may stand from its centred difference, relative: the
- * difference's own second-order error over its step, with a microsecond read at
- * either end, both under 1e-4.
- */
-const DIFFERENCE: number = 1e-4;
-
-/**
  * The recovery swing's path supplies the acceleration its tracking feeds
  * forward (Khadiv et al. 2017, Section III-C), consistent with its own
  * velocity, and a minimum-jerk transfer peaks at 10 sqrt(3) / 3 d / T^2 (Flash
@@ -113,3 +106,10 @@ export function test_engine_physics_sample_physical_recovery_goal(): void {
   }
   TestValidator.equals("recovery swing feed-forward", failures, []);
 }
+
+/**
+ * How far a sampled rate may stand from its centred difference, relative: the
+ * difference's own second-order error over its step, with a microsecond read at
+ * either end, both under 1e-4.
+ */
+const DIFFERENCE: number = 1e-4;

@@ -5,19 +5,24 @@ import type {
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedRoot,
+  IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
 
 import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleFeet } from "./IHumanShuffleFeet";
 import { keyHumanShuffleFoot } from "./keyHumanShuffleFoot";
+import { placeRangedShuffleLeg } from "./placeRangedShuffleLeg";
 import { planHumanShuffle } from "./planHumanShuffle";
 import { plantHumanShuffleFoot } from "./plantHumanShuffleFoot";
 import { prepareHumanLegTrack } from "./prepareHumanLegTrack";
 import { prepareHumanPart } from "./prepareHumanPart";
 import { prepareHumanShuffleRoot } from "./prepareHumanShuffleRoot";
-import { prepareStepHumanShuffle } from "./stepHumanShuffle";
-import { prepareWindowHumanShuffle } from "./windowHumanShuffle";
+import { prepareRangedShuffleFoot } from "./prepareRangedShuffleFoot";
+import { prepareRangedShuffleToes } from "./prepareRangedShuffleToes";
+import { prepareStepHumanShuffle } from "./prepareStepHumanShuffle";
+import { prepareWindowHumanShuffle } from "./prepareWindowHumanShuffle";
 
 /*
  * Fighting-stance steps as tracks (`AutoMovieMotionHumanStep.shuffle`): every
@@ -38,9 +43,9 @@ export function prepareHumanShuffle<Instant extends string>(
     prepareStepHumanShuffle(context.body, shuffle);
   for (let step: number = 0; step < shuffle.count; ++step)
     feet.push(land(feet[step]!, step));
-  const feetWindows: readonly IFootWindows[] = (["left", "right"] as const)
+  const feetWindows: readonly IHumanShuffle.IFootWindows[] = (["left", "right"] as const)
     .filter((side: AutoMovieHumanSide): boolean => side !== shuffle.free)
-    .map((side: AutoMovieHumanSide): IFootWindows => {
+    .map((side: AutoMovieHumanSide): IHumanShuffle.IFootWindows => {
       const window: ReturnType<typeof prepareWindowHumanShuffle> =
         prepareWindowHumanShuffle(shuffle, side);
       return {
@@ -57,21 +62,64 @@ export function prepareHumanShuffle<Instant extends string>(
     });
   const legs: readonly IAutoMovieMotionHumanPreparedLimb[] = feetWindows
     .filter(
-      ({ windows }: IFootWindows): boolean => windows.length !== 0,
+      ({ side, windows }: IHumanShuffle.IFootWindows): boolean =>
+        windows.length !== 0 || context.entry.feet[side].planted,
     )
     .map(
-      ({ side, windows }: IFootWindows): IAutoMovieMotionHumanPreparedLimb =>
+      ({ side, windows }: IHumanShuffle.IFootWindows): IAutoMovieMotionHumanPreparedLimb =>
         prepareHumanLegTrack(context, {
           side,
-          keys: keyHumanShuffleFoot(context.body, shuffle, feet, side, windows),
+          keys:
+            windows.length === 0
+              ? [
+                  {
+                    type: "stop",
+                    time: shuffle.lift,
+                    ankle: shuffle.entry[side].ankle,
+                    rotation: shuffle.entry[side].rotation,
+                  },
+                ]
+              : keyHumanShuffleFoot(context.body, shuffle, feet, side, windows),
           start: shuffle.lift,
           end: shuffle.end,
         }),
     );
+  const initial: IAutoMovieMotionHumanPreparedRoot = prepareHumanShuffleRoot(
+    context,
+    shuffle,
+    legs,
+    feetWindows,
+  );
+  const ranged: readonly IAutoMovieMotionHumanPreparedLimb[] =
+    legs.map((leg: IAutoMovieMotionHumanPreparedLimb): IAutoMovieMotionHumanPreparedLimb => {
+        const side: AutoMovieHumanSide = leg.limb === "leftLeg" ? "left" : "right";
+        const windows: readonly IHumanShuffle.ISpan[] = feetWindows.find(
+          (foot: IHumanShuffle.IFootWindows): boolean => foot.side === side,
+        )!.windows;
+        if (
+          side === shuffle.pivot ||
+          (side !== shuffle.first && shuffle.drag) ||
+          windows.length === 0
+        )
+          return leg;
+        return prepareRangedShuffleFoot(context, side, initial, leg, windows);
+    });
+  const changed: boolean = ranged.some(
+    (leg, index): boolean => leg !== legs[index],
+  );
+  const root: IAutoMovieMotionHumanPreparedRoot = changed
+    ? prepareHumanShuffleRoot(context, shuffle, legs, feetWindows, ranged)
+    : initial;
+  const tracks: readonly IAutoMovieMotionHumanPreparedTrack[] = changed
+    ? ranged.flatMap((leg, index): IAutoMovieMotionHumanPreparedTrack[] => [
+        placeRangedShuffleLeg(context, root, leg),
+        ...(leg === legs[index] ? [] : [prepareRangedShuffleToes(context, legs[index]!, leg)]),
+      ])
+    : legs;
   return prepareHumanPart({
-    tracks: [prepareHumanShuffleRoot(context, shuffle, legs), ...legs],
+    tracks: [root, ...tracks],
     contacts: feetWindows.flatMap(
-      ({ side, windows }: IFootWindows): IAutoMovieMotionHumanPreparedContact[] =>
+      ({ side, windows }: IHumanShuffle.IFootWindows): IAutoMovieMotionHumanPreparedContact[] =>
         plantHumanShuffleFoot(shuffle, side, windows),
     ),
     events: Array.from(
@@ -82,10 +130,4 @@ export function prepareHumanShuffle<Instant extends string>(
       }),
     ),
   });
-}
-
-/* A foot's swing windows, in step order. */
-interface IFootWindows {
-  side: AutoMovieHumanSide;
-  windows: readonly IHumanShuffle.ISpan[];
 }

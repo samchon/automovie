@@ -3,14 +3,14 @@ import {
   IAutoMovieCamera,
   IAutoMovieClip,
   IAutoMovieCompiledShotSource,
-  type IAutoMovieGeometryQuery,
   IAutoMovieGeometryResult,
   IAutoMovieModel,
   IAutoMovieSceneNode,
   IAutoMovieShot,
   IAutoMovieTransform,
-  type IAutoMovieVector3,
   IAutoMovieWorldDesign,
+  type IAutoMovieGeometryQuery,
+  type IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { GEOMETRY_SELECTOR_TEST_WORLD as WORLD } from "./GEOMETRY_SELECTOR_TEST_WORLD";

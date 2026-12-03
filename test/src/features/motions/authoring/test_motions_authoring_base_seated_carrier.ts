@@ -78,7 +78,9 @@ export async function test_motions_authoring_base_seated_carrier(): Promise<void
   const base = seating.part.ends;
   assert.equal(base?.kind, "seated");
   assert.ok(base);
-  const seated: IAutoMovieMotionHumanPosture = seating.read(seating.times.seated);
+  const seated: IAutoMovieMotionHumanPosture = seating.read(
+    seating.times.seated,
+  );
   const entryPose = display(seated);
   // Bake the entry so the ride has to carry the floor plants itself.
   const entry: IAutoMovieMotionHumanPosture = {
@@ -113,7 +115,9 @@ export async function test_motions_authoring_base_seated_carrier(): Promise<void
     return {
       id,
       bone: AutoMovieEngineBoneIndex[site.bone],
-      point: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(site),
+      point: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+        site,
+      ),
     };
   });
   const entering = bones.map(entryPose);
@@ -122,7 +126,9 @@ export async function test_motions_authoring_base_seated_carrier(): Promise<void
     nclose(enteringSeat.y, frontEdge.y, AutoMovieEngineFilmTolerance.SITE),
     `the entering seat socket is on the seat face (${enteringSeat.y} m)`,
   );
-  assert.ok(frontEdge.z - depth < enteringSeat.z && enteringSeat.z < frontEdge.z);
+  assert.ok(
+    frontEdge.z - depth < enteringSeat.z && enteringSeat.z < frontEdge.z,
+  );
   const enteringSoles = soles.map(({ id, bone, point }) => {
     const sole: IAutoMovieVector3 = point(entering[bone]!);
     assert.ok(
@@ -135,7 +141,10 @@ export async function test_motions_authoring_base_seated_carrier(): Promise<void
   const carrierStart = 4;
   const offset = 4.25;
   const duration = 2.25;
-  const pivot = AutoMovieEngineVector3.subtract(frontEdge, affordance.frame.translation);
+  const pivot = AutoMovieEngineVector3.subtract(
+    frontEdge,
+    affordance.frame.translation,
+  );
   const rotation = AutoMovieEngineQuaternion.identity();
   const openingShift = shift(offset);
   const cycle = AutoMovieEngineMotionCycle.prepareFromTime({
@@ -143,14 +152,21 @@ export async function test_motions_authoring_base_seated_carrier(): Promise<void
     start: carrierStart,
     frequency: 0.5,
   });
-  const turns: Readonly<Partial<Record<string, number>>> = { turn1: 5, turn2: 6, turn3: 7 };
+  const turns: Readonly<Partial<Record<string, number>>> = {
+    turn1: 5,
+    turn2: 6,
+    turn3: 7,
+  };
   const carrier: IAutoMovieMotionEntityReader = {
     entity: seat.entity,
     root: frame,
     site: (siteId) => {
       assert.equal(siteId, seat.site);
       return (film) => ({
-        position: AutoMovieEngineVector3.add(frame(film).position, affordance.frame.translation),
+        position: AutoMovieEngineVector3.add(
+          frame(film).position,
+          affordance.frame.translation,
+        ),
         rotation,
       });
     },
@@ -166,22 +182,28 @@ export async function test_motions_authoring_base_seated_carrier(): Promise<void
     claims: () => [],
     restsThrough: () => false,
   };
-  const grounded = motionActionContext(body, {}, {
-    base,
-    posture: entry,
-    pose: entryPose,
-    supports: seating.part.contacts.filter(
-      ({ end, kind }): boolean => end === 1 && kind === "plant",
-    ),
-    offset,
-    props: [{
-      subject: seat.entity,
-      frame: frame(offset),
-      affordances: [affordance],
-      points: {},
-      motion: frame,
-    }],
-  });
+  const grounded = motionActionContext(
+    body,
+    {},
+    {
+      base,
+      posture: entry,
+      pose: entryPose,
+      supports: seating.part.contacts.filter(
+        ({ end, kind }): boolean => end === 1 && kind === "plant",
+      ),
+      offset,
+      props: [
+        {
+          subject: seat.entity,
+          frame: frame(offset),
+          affordances: [affordance],
+          points: {},
+          motion: frame,
+        },
+      ],
+    },
+  );
   const phases = AutoMovieMotionHumanPhases.sequence(grounded, {
     phases: [{ name: "travel", length: duration, fixed: true, event: false }],
   });
@@ -272,10 +294,17 @@ export async function test_motions_authoring_base_seated_carrier(): Promise<void
   );
   const pump = AutoMovieMotionHumanEvaluator.prepareRead(body, swing);
   assert.equal(swing.inputs.length, 1);
-  const readSeat = AutoMovieMotionHumanFrame.prepareSample(context, swing.inputs[0]!);
+  const readSeat = AutoMovieMotionHumanFrame.prepareSample(
+    context,
+    swing.inputs[0]!,
+  );
   assert.ok(vclose(readSeat(0).transform.position, frontEdge, 1e-9));
   // A quarter second away from each turn is outside the knee transition.
-  for (const [time, flexion] of [[0.5, 15], [1, 90], [2, 15]] as const) {
+  for (const [time, flexion] of [
+    [0.5, 15],
+    [1, 90],
+    [2, 15],
+  ] as const) {
     const film = offset + time;
     const posture = pump(time, [readSeat(time)], undefined, entry);
     assert.ok(
@@ -294,7 +323,12 @@ export async function test_motions_authoring_base_seated_carrier(): Promise<void
     }
   }
   const refused = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    AutoMovieMotionHumanBase.pump(grounded, { phases, seat, start: "start", end: "end" }),
+    AutoMovieMotionHumanBase.pump(grounded, {
+      phases,
+      seat,
+      start: "start",
+      end: "end",
+    }),
   );
   assert.equal(refused?.kind, "participant");
   assert.equal(refused?.axis, "seat");
@@ -309,6 +343,9 @@ export async function test_motions_authoring_base_seated_carrier(): Promise<void
   }
 
   function frame(film: number): IAutoMovieRigidTransform {
-    return { position: { ...pivot, z: pivot.z + shift(film) - openingShift }, rotation };
+    return {
+      position: { ...pivot, z: pivot.z + shift(film) - openingShift },
+      rotation,
+    };
   }
 }

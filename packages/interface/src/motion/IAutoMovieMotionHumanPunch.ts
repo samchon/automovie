@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 import type { IAutoMovieMotionHumanStrikingQuality } from "./IAutoMovieMotionHumanStrikingQuality";
+import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
 /**
  * A punch: the fist's knuckles brought onto the target along a measured path

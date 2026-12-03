@@ -12,9 +12,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { archetypeExtent } from "../../internal/archetypeExtent";
 
-/** A millimetre, the tolerance of #3368 for a placed contact. */
-const MM: number = 1e-3;
-
 /**
  * A lectern is Safco's 8915 and a high chair IKEA's ANTILOP.
  *
@@ -81,3 +78,6 @@ export function test_archetype_lectern_high_chair(): void {
     [],
   );
 }
+
+/** A millimetre, the tolerance of #3368 for a placed contact. */
+const MM: number = 1e-3;

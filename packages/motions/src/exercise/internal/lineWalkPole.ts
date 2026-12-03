@@ -16,12 +16,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * Read a pole's grips.

@@ -101,7 +101,14 @@ export function test_human_feature_template_widening(): void {
       [0, 0, 0],
       [20, 0, 0],
     ],
-    { name: "stem", class: "pad", segment: "made", outward: [0, 0, 1], half: 3, height: h },
+    {
+      name: "stem",
+      class: "pad",
+      segment: "made",
+      outward: [0, 0, 1],
+      half: 3,
+      height: h,
+    },
   );
   const branch: T.ITemplate = {
     ...T.curve(
@@ -139,8 +146,9 @@ export function test_human_feature_template_widening(): void {
       jump < 0.05,
     );
   }
-  TestValidator.error("a branch listed before the ridge it joins is refused", () =>
-    T.union([branch, stem], [0, 0, 0]),
+  TestValidator.error(
+    "a branch listed before the ridge it joins is refused",
+    () => T.union([branch, stem], [0, 0, 0]),
   );
 
   // 4. A height standing on the host.
@@ -228,7 +236,14 @@ export function test_human_feature_template_widening(): void {
     );
   }
   TestValidator.error("a varying ridge needs a size at every landmark", () =>
-    T.height({ ...varying, varying: { heights: [1, 2], sides: varying.varying!.sides } }, 0, 0),
+    T.height(
+      {
+        ...varying,
+        varying: { heights: [1, 2], sides: varying.varying!.sides },
+      },
+      0,
+      0,
+    ),
   );
 }
 
@@ -256,7 +271,10 @@ function naturalThree(p: AutoMovieVector3Tuple[]): {
     return [i, u - i * h];
   };
   const b = (i: number): AutoMovieVector3Tuple =>
-    sub(scale(sub(p[i + 1]!, p[i]!), 1 / h), scale(add(scale(m[i]!, 2), m[i + 1]!), h / 6));
+    sub(
+      scale(sub(p[i + 1]!, p[i]!), 1 / h),
+      scale(add(scale(m[i]!, 2), m[i + 1]!), h / 6),
+    );
   const point = (u: number): AutoMovieVector3Tuple => {
     const [i, t] = piece(u);
     return add(
@@ -266,9 +284,17 @@ function naturalThree(p: AutoMovieVector3Tuple[]): {
   };
   const tangent = (u: number): AutoMovieVector3Tuple => {
     const [i, t] = piece(u);
-    return add(add(b(i), scale(m[i]!, t)), scale(sub(m[i + 1]!, m[i]!), (t * t) / (2 * h)));
+    return add(
+      add(b(i), scale(m[i]!, t)),
+      scale(sub(m[i + 1]!, m[i]!), (t * t) / (2 * h)),
+    );
   };
-  return { h, point, tangent, speed: (u: number): number => Math.hypot(...tangent(u)) };
+  return {
+    h,
+    point,
+    tangent,
+    speed: (u: number): number => Math.hypot(...tangent(u)),
+  };
 }
 
 /*
@@ -298,7 +324,11 @@ function scale(a: AutoMovieVector3Tuple, s: number): AutoMovieVector3Tuple {
 }
 
 function cross(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  return [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
 }
 
 function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {

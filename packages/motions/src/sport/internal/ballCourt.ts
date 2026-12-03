@@ -7,7 +7,6 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanEffectorGoal,
@@ -21,16 +20,17 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { BALL_SPORT_INTERRUPTS } from "./BALL_SPORT_INTERRUPTS";
 import { ballCourtClock } from "./ballCourtClock";
-import { ballCourtHand, prepareBallCourtHand } from "./ballCourtHand";
+import { ballCourtHand } from "./ballCourtHand";
 import { ballCourtSphere } from "./ballCourtSphere";
+import { prepareBallCourtHand } from "./prepareBallCourtHand";
 
 /**
  * Plan a planted basketball or handball phrase on the same clock as its
@@ -204,12 +204,22 @@ export function ballCourt(
       ? [
           { type: "goal", goal: palm(side, 0, 0), start: "ready" },
           { type: "goal", goal: palm(side, 1, 0), start: "stroke" },
-          { type: "goal", goal: palm(side, 1, 1), start: "strokeEnd", end: "relax" },
+          {
+            type: "goal",
+            goal: palm(side, 1, 1),
+            start: "strokeEnd",
+            end: "relax",
+          },
         ]
       : [
           { type: "goal", goal: held(0, 0), start: "ready" },
           { type: "goal", goal: held(1, 0), start: "stroke" },
-          { type: "goal", goal: palm(side, 1, 1), start: "strokeEnd", end: "relax" },
+          {
+            type: "goal",
+            goal: palm(side, 1, 1),
+            start: "strokeEnd",
+            end: "relax",
+          },
         ];
 
   // The hands that hold the ball as the phrase enters carry it; a hand that
@@ -355,17 +365,6 @@ const headingTurn = AutoMovieEngineQuaternion.prepareAxisAngle({
 
 const DOWNWARD: IAutoMovieQuaternion =
   AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(180);
-
-/** The cuts available after a ball-sport phrase or a released ball. */
-export const BALL_SPORT_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] =
-  AutoMovieMotionHumanCut.table({
-    rows: [
-      { target: "stand", window: "fromRelax", blend: "smooth" },
-      { target: "ballSport", window: "fromRelax", blend: "smooth" },
-      { target: "walk", window: "fromRelax", blend: "smooth" },
-      { target: "stageCatch", window: "fromStroke", blend: "smooth" },
-    ],
-  });
 
 /*
  * The record of `IPHRASESEntryItem`'s site.

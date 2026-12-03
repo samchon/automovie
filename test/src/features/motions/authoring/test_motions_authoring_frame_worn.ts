@@ -21,6 +21,7 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -87,7 +88,10 @@ export async function test_motions_authoring_frame_worn(): Promise<void> {
     rotation: AutoMovieEngineQuaternion.multiply(a.rotation, b.rotation),
   });
   const wornOn = (bone: IAutoMovieResolvedBone): IAutoMovieRigidTransform =>
-    compose({ position: bone.worldPosition, rotation: bone.worldRotation }, wear);
+    compose(
+      { position: bone.worldPosition, rotation: bone.worldRotation },
+      wear,
+    );
   const same = (
     a: IAutoMovieRigidTransform,
     b: IAutoMovieRigidTransform,
@@ -203,18 +207,22 @@ export async function test_motions_authoring_frame_worn(): Promise<void> {
     limbs: {},
   };
   const withPartner: IAutoMovieMotionHumanActionContext<object> =
-    motionActionContext(body, {}, {
-      subject: "a",
-      posture: rest,
-      pose: base.entry.pose,
-      partners: [
-        {
-          subject: "b",
-          body,
-          plan: { end: 2, events: [], contacts: [], posture: () => partner },
-        },
-      ],
-    });
+    motionActionContext(
+      body,
+      {},
+      {
+        subject: "a",
+        posture: rest,
+        pose: base.entry.pose,
+        partners: [
+          {
+            subject: "b",
+            body,
+            plan: { end: 2, events: [], contacts: [], posture: () => partner },
+          },
+        ],
+      },
+    );
   const shield: IAutoMovieMotionHumanProp = {
     ...glove,
     subject: "shield",
@@ -260,7 +268,9 @@ export async function test_motions_authoring_frame_worn(): Promise<void> {
       { target: gloveTarget },
     );
   const unworn: (t: number) => IAutoMovieRigidTransform =
-    AutoMovieMotionHumanFrame.prepareAt(reading(loose), { target: gloveTarget });
+    AutoMovieMotionHumanFrame.prepareAt(reading(loose), {
+      target: gloveTarget,
+    });
   const missingSite: (t: number) => IAutoMovieRigidTransform =
     AutoMovieMotionHumanFrame.prepareAt(reading(glove, {}, false), {
       target: pocketTarget,

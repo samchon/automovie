@@ -21,8 +21,6 @@ import {
 } from "../authoring";
 import { AutoMovieMotionHumanRefusal } from "../law";
 
-import { supportTransfer as prepareDockTransfer } from "./internal/supportTransfer";
-
 /** Actions for a performer working with or crossing between carriers. */
 export namespace AutoMovieMotionHumanCarrier {
   /**
@@ -32,6 +30,7 @@ export namespace AutoMovieMotionHumanCarrier {
    * the trailing sole still bears on `from`. The trailing landing is decisive.
    * Both soles and the root then hold their marks in the destination frame.
    * Stationary and co-moving docks are checked at entry and trailing touchdown.
+   * Cuts to standing or walking open at the decisive `trailContact`.
    *
    * @param context The entered stance, named rectangular surfaces and film offset.
    * @returns The prepared transfer, contact cues and live carrier inputs.
@@ -40,11 +39,20 @@ export namespace AutoMovieMotionHumanCarrier {
    *   unsupported entry or a landing outside the short-step reach.
    *   `base` on `seconds` for duration outside 1.2 to 3 seconds, or on
    *   `docking` for an unsupported docking mode.
+   * @mechanics delegated
    */
   export function supportTransfer(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupportTransfer>,
   ): IAutoMovieMotionHumanPrepared {
-    const { phases, base } = prepareDockTransfer(context);
+    const { phases, base } = AutoMovieMotionHumanStep.dock(context, {
+      ...context.params,
+      cues: {
+        leadToeOff: "leadToeOff",
+        leadContact: "leadContact",
+        trailToeOff: "trailToeOff",
+        trailContact: "trailContact",
+      },
+    });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base,
@@ -79,11 +87,15 @@ export namespace AutoMovieMotionHumanCarrier {
    * @param context The loaded cart, handles and forward travel marks.
    * @returns The pushing row of {@link push}, with its authored exit.
    * @throws {AutoMovieMotionHumanRefusal} As {@link push}.
+   * @mechanics delegated
    */
   export function pushCart(
     context: IAutoMovieMotionHumanActionContext<IPushCart>,
   ): IAutoMovieMotionHumanPrepared {
-    return push({ ...context, params: { ...context.params, direction: "push" } });
+    return push({
+      ...context,
+      params: { ...context.params, direction: "push" },
+    });
   }
 
   /**
@@ -118,6 +130,7 @@ export namespace AutoMovieMotionHumanCarrier {
    *   handle, conflicting handle claims or an unreachable grip.
    * @see https://doi.org/10.1007/BF00242278
    * @see https://doi.org/10.1080/00140130600665869
+   * @mechanics delegated
    */
   export function push(
     context: IAutoMovieMotionHumanActionContext<IParams>,

@@ -1,28 +1,27 @@
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { prepareSurfaceGround } from "./internal/readSurfaceGround";
-
 import {
+  IAutoMovieSurface,
+  IAutoMovieVector3,
   type AutoMovieRingPlacement,
+  type IAutoMovieAffordanceSupportContacts,
   type IAutoMovieFootprint,
   type IAutoMovieFootprintInteriorPoint,
   type IAutoMovieFootprintRing,
-  IAutoMovieSurface,
-  IAutoMovieVector3,
-  type IAutoMovieAffordanceSupportContacts,
-  type IAutoMovieSpace,
-  type IAutoMoviePreparedSpace,
-  type IAutoMoviePreparedSurface,
   type IAutoMovieHeightSurface,
   type IAutoMoviePlanarPoint,
+  type IAutoMoviePreparedSpace,
+  type IAutoMoviePreparedSurface,
+  type IAutoMovieSpace,
   type IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { AutoMovieEnginePlanarRegion } from "../geometry/AutoMovieEnginePlanarRegion";
-import { AutoMovieEngineFootprintEpsilon } from "./AutoMovieEngineFootprintEpsilon";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEnginePlanarGeometry } from "../architecture/AutoMovieEnginePlanarGeometry";
 import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
+import { AutoMovieEnginePlanarRegion } from "../geometry/AutoMovieEnginePlanarRegion";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEngineFootprintEpsilon } from "./AutoMovieEngineFootprintEpsilon";
+import { readSurfaceGround } from "./internal/readSurfaceGround";
 
 /** Canonical operations over authored space footprints. */
 export namespace AutoMovieEngineSpace {
@@ -127,26 +126,77 @@ export namespace AutoMovieEngineSpace {
     ring: IAutoMovieFootprintRing,
   ): (x: number, z: number) => AutoMovieRingPlacement {
     if (ring.points.length < 3) return (): AutoMovieRingPlacement => "outside";
+    let minX: number = Infinity;
+    let minZ: number = Infinity;
+    let maxX: number = -Infinity;
+    let maxZ: number = -Infinity;
+    let shortest: number = Infinity;
+    let longest: number = 0;
     const nearest: readonly ((
       probe: IFootprintRingPlacementProbe,
     ) => IAutoMovieVector3)[] = ring.points.map(
       (
         point: IAutoMovieVector3,
         index: number,
-      ): ((probe: IFootprintRingPlacementProbe) => IAutoMovieVector3) =>
-        AutoMovieEngineMath.prepareClosestPointOnSegmentXZ(
-          point,
-          ring.points[(index + 1) % ring.points.length]!,
-        ),
+      ): ((probe: IFootprintRingPlacementProbe) => IAutoMovieVector3) => {
+        const next: IAutoMovieVector3 =
+          ring.points[(index + 1) % ring.points.length]!;
+        const start: IFootprintRingPlacementProbe = {
+          x: point.x,
+          y: 0,
+          z: point.z,
+        };
+        const end: IFootprintRingPlacementProbe = { x: next.x, y: 0, z: next.z };
+        const dx: number = end.x - start.x;
+        const dz: number = end.z - start.z;
+        const span: number = Math.max(Math.abs(dx), Math.abs(dz));
+        if (span > 0) shortest = Math.min(shortest, span);
+        longest = Math.max(longest, span);
+        // The witness uses the same rounded interpolation even at t = 1.
+        const endX: number = start.x + dx;
+        const endZ: number = start.z + dz;
+        minX = Math.min(minX, start.x, endX);
+        minZ = Math.min(minZ, start.z, endZ);
+        maxX = Math.max(maxX, start.x, endX);
+        maxZ = Math.max(maxZ, start.z, endZ);
+        return AutoMovieEngineMath.prepareClosestPointOnSegmentXZ(start, end);
+      },
     );
+    // The raw differences are at most twice this limit. Their planar norm
+    // stays finite, and the largest component of a nonzero span scales to
+    // at least 2 * sqrt(Number.MIN_VALUE), so its square stays nonzero.
+    const safeMagnitude: number = Math.min(
+      Number.MAX_VALUE / 4,
+      shortest / (4 * Math.sqrt(Number.MIN_VALUE)),
+    );
+    const bounded: boolean =
+      Math.max(
+        longest,
+        Math.abs(minX),
+        Math.abs(minZ),
+        Math.abs(maxX),
+        Math.abs(maxZ),
+      ) <= safeMagnitude;
     return (x: number, z: number): AutoMovieRingPlacement => {
-      const probe: IFootprintRingPlacementProbe = { x, y: 0, z };
-      for (const closest of nearest) {
-        const near: IAutoMovieVector3 = closest(probe);
-        if (Math.hypot(x - near.x, z - near.z) <= AutoMovieEngineFootprintEpsilon)
-          return "boundary";
+      const missesRim: boolean =
+        bounded &&
+        (minX - x > AutoMovieEngineFootprintEpsilon ||
+          x - maxX > AutoMovieEngineFootprintEpsilon ||
+          minZ - z > AutoMovieEngineFootprintEpsilon ||
+          z - maxZ > AutoMovieEngineFootprintEpsilon) &&
+        Math.max(Math.abs(x), Math.abs(z)) <= safeMagnitude;
+      if (!missesRim) {
+        const probe: IFootprintRingPlacementProbe = { x, y: 0, z };
+        for (const closest of nearest) {
+          const near: IAutoMovieVector3 = closest(probe);
+          if (Math.hypot(x - near.x, z - near.z) <= AutoMovieEngineFootprintEpsilon)
+            return "boundary";
+        }
       }
-      return AutoMovieEnginePlanarGeometry.pointInPolygon({ x, y: z }, ring.plan)
+      return AutoMovieEnginePlanarGeometry.pointInPolygon(
+        { x, y: z },
+        ring.plan,
+      )
         ? "inside"
         : "outside";
     };
@@ -234,10 +284,8 @@ export namespace AutoMovieEngineSpace {
     ),
   ): (x: number, z: number) => number | null {
     const topmost: (x: number, z: number) => ITopmostSurface<boolean> | null =
-      prepareTopmostSurface(
-        prepared,
-        (surface: IAutoMovieSurface): boolean =>
-          space.walkable.includes(surface.id),
+      prepareTopmostSurface(prepared, (surface: IAutoMovieSurface): boolean =>
+        space.walkable.includes(surface.id),
       );
     return (x: number, z: number): number | null => {
       const top: ITopmostSurface<boolean> | null = topmost(x, z);
@@ -352,7 +400,7 @@ export namespace AutoMovieEngineSpace {
   export function prepareSurfaceHeightAt(
     surface: IAutoMovieHeightSurface,
   ): (x: number, z: number) => number {
-    return prepareSurfaceGround(surface);
+    return readSurfaceGround.prepareSurfaceGround(surface);
   }
 }
 
@@ -417,7 +465,7 @@ function prepareTopmostSurface<Tag>(
       surface,
       tag: tag(surface),
       contains: AutoMovieEngineSpace.prepareFootprintContains(footprint),
-      height: prepareSurfaceGround(surface),
+      height: readSurfaceGround.prepareSurfaceGround(surface),
     }),
   );
   return (x: number, z: number): ITopmostSurface<Tag> | null => {

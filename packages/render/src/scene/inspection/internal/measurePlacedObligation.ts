@@ -9,7 +9,8 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { type Matrix4, type Object3D, Vector3 } from "three";
+import { Vector3, type Matrix4, type Object3D } from "three";
+
 import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../IAutoMovieRenderObservePlacedSceneCheck";
 import type { IAutoMovieRenderObservePlacedSceneNativeGrip } from "../../IAutoMovieRenderObservePlacedSceneNativeGrip";
 import type { IAutoMovieRenderObservePlacedSceneNativeSupport } from "../../IAutoMovieRenderObservePlacedSceneNativeSupport";

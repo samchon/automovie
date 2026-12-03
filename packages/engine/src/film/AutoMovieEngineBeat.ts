@@ -173,11 +173,21 @@ export namespace AutoMovieEngineBeat {
       AutoMovieEngineSequence.prepareSampleClipSequence(
         props.shot.objectMotions,
       );
+    const channels: ReturnType<typeof objects.sample> = objects.sample(instant);
+    // Consecutive baked actors with the same velocity window share its sample.
+    let sampledAt: number = instant;
+    let sampledChannels: ReturnType<typeof objects.sample> = channels;
     const context: IBeatSnapshotContext = {
       instant,
       keys: objects.keys,
-      channels: objects.sample(instant),
-      channelsAt: objects.sample,
+      channels,
+      channelsAt: (time: number): ReturnType<typeof objects.sample> => {
+        if (time !== sampledAt) {
+          sampledChannels = objects.sample(time);
+          sampledAt = time;
+        }
+        return sampledChannels;
+      },
       bakedNodes: translatedNodes(props.shot.objectMotions),
       motionById,
       performanceByNode,

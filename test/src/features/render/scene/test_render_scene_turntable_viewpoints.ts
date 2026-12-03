@@ -1,4 +1,7 @@
-import { type IAutoMovieRenderViewerViewpoint, AutoMovieRenderSubjectViewpoint } from "@automovie/render";
+import {
+  AutoMovieRenderSubjectViewpoint,
+  type IAutoMovieRenderViewerViewpoint,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
 /**

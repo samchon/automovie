@@ -1,5 +1,7 @@
-import { IAutoMovieAngleRange } from "@automovie/interface";
-import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
+import {
+  IAutoMovieAngleRange,
+  type IAutoMovieViolationAppendSink,
+} from "@automovie/interface";
 
 /*
  * Append finite-bound faults and a separate inverted-order fault for an axis

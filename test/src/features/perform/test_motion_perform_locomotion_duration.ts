@@ -1,11 +1,11 @@
 import { AutoMovieEnginePerformance } from "@automovie/engine";
 import {
   IAutoMovieActionCall,
-  type IAutoMovieActorContext,
   IAutoMovieGait,
   IAutoMovieKeyframe,
   IAutoMovieMotion,
   IAutoMovieVector3,
+  type IAutoMovieActorContext,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -50,13 +50,6 @@ const synth: ReturnType<typeof AutoMovieEnginePerformance.makeActorSynthesizer> 
     new Map<string, IAutoMovieActorContext>([["hero", HERO]]),
     NODES,
   );
-
-/** Where the travelling root ends up, in the actor's model space. */
-function arrival(motion: IAutoMovieMotion): number {
-  const last: IAutoMovieKeyframe =
-    motion.keyframes[motion.keyframes.length - 1]!;
-  return last.pose.root!.translation.z;
-}
 
 /**
  * Observe explicit locomotion duration controlling synthesized and compiled
@@ -158,4 +151,11 @@ export function test_motion_perform_locomotion_duration(): void {
         nclose(synth({ ...action, duration: "auto" }, "hero")!.duration, 1),
     );
   }
+}
+
+/** Where the travelling root ends up, in the actor's model space. */
+function arrival(motion: IAutoMovieMotion): number {
+  const last: IAutoMovieKeyframe =
+    motion.keyframes[motion.keyframes.length - 1]!;
+  return last.pose.root!.translation.z;
 }

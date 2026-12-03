@@ -165,7 +165,11 @@ export function test_engine_physics_capsule_box_distance(): void {
     const flippedSurface: IAutoMovieVector3 = tied
       ? world({ ...point, y: end.y })
       : surface;
-    const outward: IAutoMovieVector3 = { x: -normal.x, y: -normal.y, z: normal.z };
+    const outward: IAutoMovieVector3 = {
+      x: -normal.x,
+      y: -normal.y,
+      z: normal.z,
+    };
     TestValidator.predicate(
       `${name}: scalar distance and ordered surface witnesses`,
       nclose(distance(a, b), gap, tolerance) &&
@@ -186,7 +190,10 @@ export function test_engine_physics_capsule_box_distance(): void {
     { ...capsule, halfLength: 0 },
     box,
   );
-  const pointPose: IAutoMovieRigidTransform = { ...identity, position: axisPoint };
+  const pointPose: IAutoMovieRigidTransform = {
+    ...identity,
+    position: axisPoint,
+  };
   const pointRead = nearest(boxPose, axisPoint, axisPoint);
   TestValidator.predicate(
     "a zero-length capsule touches the box at its radius",
@@ -290,7 +297,10 @@ export function test_engine_physics_capsule_box_distance(): void {
   const taper: readonly [number, number] = [0, 0.375];
   const taperA: IAutoMovieVector3 = world({ x: 1.25, y: -0.5, z: 0 });
   const taperB: IAutoMovieVector3 = world({ x: 1.25, y: 0.5, z: 0 });
-  const tapered = AutoMovieEnginePhysics.preparePhysicalShapeNearest(box, taper);
+  const tapered = AutoMovieEnginePhysics.preparePhysicalShapeNearest(
+    box,
+    taper,
+  );
   const wideEnd = tapered(boxPose, taperA, taperB);
   TestValidator.predicate(
     "unequal radii move a flat face minimum to the wider end",

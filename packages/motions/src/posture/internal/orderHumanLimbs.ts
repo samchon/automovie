@@ -1,9 +1,11 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
+import { HUMAN_LIMB_ORDER_OWNERS as OWNERS } from "./HUMAN_LIMB_ORDER_OWNERS";
+import { humanLimbOrderOwner as owner } from "./humanLimbOrderOwner";
 
 /*
  * The order to fit a posture's limbs in: legs then arms, so an arm is chosen
@@ -46,21 +48,6 @@ export function orderHumanLimbs(
 }
 
 /*
- * Prepare the fixed humanoid attachment groups before fitting current goals.
- */
-export function prepareOrderHumanLimbs(): (
-  limbs: IAutoMovieMotionHumanPosture["limbs"],
-) => AutoMovieHumanLimb[] {
-  const owners: number[] = [];
-  for (const [bone, index] of Object.entries(AutoMovieEngineBoneIndex))
-    owners[index] = owner(bone as AutoMovieHumanoidBone);
-  function ownerOf(bone: AutoMovieHumanoidBone): number {
-    return owners[AutoMovieEngineBoneIndex[bone]] ?? owner(bone);
-  }
-  return (limbs) => orderHumanLimbs(limbs, ownerOf);
-}
-
-/*
  * The order with a limb placed after the limb its goal rides.
  */
 function visited(
@@ -75,32 +62,3 @@ function visited(
   const first: number = after[k]!;
   return [...(first === -1 ? out : visited(after, out, first, depth + 1)), k];
 }
-
-/*
- * The limb a bone belongs to, by the limbs' order; -1 when it belongs to none.
- */
-function owner(bone: AutoMovieHumanoidBone): number {
-  return OWNERS.findIndex(({ bones }): boolean => bones.test(bone));
-}
-
-/*
- * The limbs, legs then arms, each with the names of its bones.
- */
-const OWNERS: readonly { limb: AutoMovieHumanLimb; bones: RegExp }[] = [
-  {
-    limb: "leftLeg",
-    bones: /^left.*(UpperLeg|LowerLeg|Foot|Toes|Hallux)/,
-  },
-  {
-    limb: "rightLeg",
-    bones: /^right.*(UpperLeg|LowerLeg|Foot|Toes|Hallux)/,
-  },
-  {
-    limb: "leftArm",
-    bones: /^left.*(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/,
-  },
-  {
-    limb: "rightArm",
-    bones: /^right.*(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/,
-  },
-];

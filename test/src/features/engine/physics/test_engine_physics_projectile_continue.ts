@@ -6,21 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
-
-/** Standard gravity, metres per second squared. */
-const G: number = 9.80665;
-
-/** Whether a continuation throws a range error naming a field. */
-function refusedOn(run: () => unknown, field: string): boolean {
-  try {
-    run();
-  } catch (error: unknown) {
-    return error instanceof RangeError && error.message.includes(field);
-  }
-  return false;
-}
 
 /**
  * A prepared continuation reflects normal velocity by the restitution at a
@@ -174,4 +162,17 @@ export function test_engine_physics_projectile_continue(): void {
       nclose(continued.deceleration, resistance * 8, 0);
   }
   TestValidator.predicate("the roll's admission", admitted);
+}
+
+/** Standard gravity, metres per second squared. */
+const G: number = 9.80665;
+
+/** Whether a continuation throws a range error naming a field. */
+function refusedOn(run: () => unknown, field: string): boolean {
+  try {
+    run();
+  } catch (error: unknown) {
+    return error instanceof RangeError && error.message.includes(field);
+  }
+  return false;
 }

@@ -21,7 +21,7 @@ import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHu
 import { fitHumanMeetingClasp } from "../../authoring/internal/fitHumanMeetingClasp";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
-import { prepareHumanTargetGridHeight } from "./humanTargetGridHeight";
+import { prepareHumanTargetGridHeight } from "./prepareHumanTargetGridHeight";
 
 /*
  * The meeting a kind's entry (`AutoMovieMotionHumanMeeting.KINDS`) declares,
@@ -84,10 +84,7 @@ export function motionHumanMeetingKind(
   );
   const declared: readonly IDeclared[] = entry.roles.map(
     (role: IAutoMovieMotionHumanMeeting.IKindRole): IDeclared =>
-      prepareDeclared(
-        role,
-        sideOf(role.name),
-      ),
+      prepareDeclared(role, sideOf(role.name)),
   );
 
   function sideOf(name: string): AutoMovieHumanSide {
@@ -403,8 +400,7 @@ function prepareFacing(
   >["facing"],
   right: boolean,
 ): (forward: IAutoMovieVector3) => IAutoMovieVector3 {
-  if (facing === "up")
-    return (): IAutoMovieVector3 => ({ x: 0, y: 1, z: 0 });
+  if (facing === "up") return (): IAutoMovieVector3 => ({ x: 0, y: 1, z: 0 });
   if (facing === "down")
     return (): IAutoMovieVector3 => ({ x: 0, y: -1, z: 0 });
   if (facing === "partner")

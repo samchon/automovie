@@ -206,8 +206,9 @@ export function test_engine_motion_chain_aim_pass(): void {
       qclose(fit.rotations[1]!, identity, 1e-12),
   );
 
-  TestValidator.error("the origin of a displaced ray has no aim direction", () =>
-    readAim({ ...goal, target: { x: 0.3, y: 0, z: 1 } }),
+  TestValidator.error(
+    "the origin of a displaced ray has no aim direction",
+    () => readAim({ ...goal, target: { x: 0.3, y: 0, z: 1 } }),
   );
   TestValidator.error("each link needs one base articulation", () =>
     readAim({ ...goal, base: [identity] }),

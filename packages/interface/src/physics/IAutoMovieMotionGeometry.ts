@@ -36,8 +36,10 @@ export interface IAutoMovieMotionGeometry {
 export namespace IAutoMovieMotionGeometry {
   /** One element of `segments` of `IAutoMovieMotionGeometry`. */
   export interface ISegment {
-    /** Unique observed bone frame. */ bone: string;
-    /** Finite solid envelopes in that frame. */ shapes: IAutoMoviePhysicalShape[];
+    /** Unique observed bone frame. */
+    bone: string;
+    /** Finite solid envelopes in that frame. */
+    shapes: IAutoMoviePhysicalShape[];
   }
 
   /**
@@ -45,28 +47,40 @@ export namespace IAutoMovieMotionGeometry {
    * `IAutoMovieMotionGeometry`.
    */
   export interface IJointAx {
-    /** Joint-local angular axis. */ axis: "x" | "y" | "z";
-    /** Inclusive lower radians, at least -pi. */ minimum: number;
-    /** Inclusive upper radians, at most pi. */ maximum: number;
+    /** Joint-local angular axis. */
+    axis: "x" | "y" | "z";
+    /** Inclusive lower radians, at least -pi. */
+    minimum: number;
+    /** Inclusive upper radians, at most pi. */
+    maximum: number;
   }
 
   /** One element of `materials` of `IAutoMovieMotionGeometry`. */
   export interface IMaterial {
-    /** Unique material identity referenced by shapes. */ id: string;
-    /** Nonnegative metres per newton; zero is rigid. */ compliance: number;
+    /** Unique material identity referenced by shapes. */
+    id: string;
+    /** Nonnegative metres per newton; zero is rigid. */
+    compliance: number;
     /**
      * Positive metre depth strictly smaller than the solid core
      * radius/half-extent when compliant.
-     */ maximumCompression?: number;
+     */
+    maximumCompression?: number;
   }
 
   /** One element of `joints` of `IAutoMovieMotionGeometry`. */
   export interface IJoint {
-    /** Unique joint identity. */ id: string;
-    /** Declared parent collision carrier. */ parent: string;
-    /** Distinct declared child collision carrier. */ child: string;
-    /** Joint frame in the parent carrier. */ parentFrame: IAutoMovieRigidTransform;
-    /** Matching joint frame in the child carrier. */ childFrame: IAutoMovieRigidTransform;
-    /** Distinct free angular coordinates; omitted coordinates are locked. */ axes: IAutoMovieMotionGeometry.IJointAx[];
+    /** Unique joint identity. */
+    id: string;
+    /** Declared parent collision carrier. */
+    parent: string;
+    /** Distinct declared child collision carrier. */
+    child: string;
+    /** Joint frame in the parent carrier. */
+    parentFrame: IAutoMovieRigidTransform;
+    /** Matching joint frame in the child carrier. */
+    childFrame: IAutoMovieRigidTransform;
+    /** Distinct free angular coordinates; omitted coordinates are locked. */
+    axes: IAutoMovieMotionGeometry.IJointAx[];
   }
 }

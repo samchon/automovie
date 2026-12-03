@@ -11,21 +11,6 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-/** The solver's float32 rounding of a body's place, metres. */
-const NATIVE: number = 1e-7;
-
-/**
- * The residual motion of a settled body and a limit's overshoot, m/s and
- * radians: the compliant contacts and joints leave a creep under a thousandth.
- */
-const AT_REST: number = 1e-3;
-
-/**
- * How far a block on a slope steeper friction holds may creep in two seconds,
- * metres: under a tenth of a millimetre of compliant drift.
- */
-const STATIC: number = 1e-4;
-
 /**
  * The in-house extended position-based dynamics world (Mueller et al. 2020)
  * against closed forms.
@@ -373,3 +358,18 @@ export async function test_engine_physics_xpbd_world(): Promise<void> {
     );
   }
 }
+
+/** The solver's float32 rounding of a body's place, metres. */
+const NATIVE: number = 1e-7;
+
+/**
+ * The residual motion of a settled body and a limit's overshoot, m/s and
+ * radians: the compliant contacts and joints leave a creep under a thousandth.
+ */
+const AT_REST: number = 1e-3;
+
+/**
+ * How far a block on a slope steeper friction holds may creep in two seconds,
+ * metres: under a tenth of a millimetre of compliant drift.
+ */
+const STATIC: number = 1e-4;

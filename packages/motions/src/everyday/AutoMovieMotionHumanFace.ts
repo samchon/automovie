@@ -70,6 +70,7 @@ export namespace AutoMovieMotionHumanFace {
    *   `reach` for an incompatible region or infeasible reach. `parameter`
    *   for a negative dwell or a wipe with zero dwell.
    * @see https://doi.org/10.1186/1743-0003-3-18
+   * @mechanics delegated
    */
   export function handToFace(
     context: IAutoMovieMotionHumanActionContext<IHandToFace>,

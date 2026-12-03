@@ -20,12 +20,14 @@ import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import { prepareSurfaceStroke } from "../../compose/swim/prepareSurfaceStroke";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import {
+  prepareAlignHumanHandSurface,
+} from "../../posture/internal/prepareAlignHumanHandSurface";
 import { AquaticDive } from "./AquaticDive";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticWallContact } from "./AquaticWallContact";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
 
 /*
  * Pool racing starts, stroke and wall reversal. World Aquatics distinguishes

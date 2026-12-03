@@ -26,7 +26,7 @@ import type { IAutoMovieArchetypeRecord } from "./IAutoMovieArchetypeRecord";
 import { ArchetypeBody } from "./internal/ArchetypeBody";
 import { ArchetypeShapes } from "./internal/ArchetypeShapes";
 import { archetypeAffordance } from "./internal/archetypeAffordance";
-import { preparePoseArchetype } from "./internal/poseArchetype";
+import { preparePoseArchetype } from "./internal/preparePoseArchetype";
 import { reposeArchetype } from "./internal/reposeArchetype";
 
 /**
@@ -162,9 +162,7 @@ export class AutoMovieArchetype<
     pose?: ReturnType<typeof preparePoseArchetype<Id>>,
   ) {
     this.#pose = pose ?? preparePoseArchetype(props);
-    const posed = this.#pose(
-      AutoMovieArchetypeArticulation.travels(state),
-    );
+    const posed = this.#pose(AutoMovieArchetypeArticulation.travels(state));
     this.id = props.id;
     this.name = props.name;
     this.parts = posed.parts;
@@ -635,25 +633,6 @@ export class AutoMovieArchetype<
   }
 }
 
-/* Compare the anchor origin and the rigid frame a held span reads. */
-function sameCarrierFrame(
-  left: IAutoMovieTransform,
-  right: IAutoMovieTransform,
-): boolean {
-  return (
-    Object.is(left.translation.x, right.translation.x) &&
-    Object.is(left.translation.y, right.translation.y) &&
-    Object.is(left.translation.z, right.translation.z) &&
-    Object.is(left.rotation.x, right.rotation.x) &&
-    Object.is(left.rotation.y, right.rotation.y) &&
-    Object.is(left.rotation.z, right.rotation.z) &&
-    Object.is(left.rotation.w, right.rotation.w) &&
-    Object.is(left.scale.x, right.scale.x) &&
-    Object.is(left.scale.y, right.scale.y) &&
-    Object.is(left.scale.z, right.scale.z)
-  );
-}
-
 /** Companion types of {@link AutoMovieArchetype}. */
 export namespace AutoMovieArchetype {
   /**
@@ -681,4 +660,23 @@ export namespace AutoMovieArchetype {
      */
     cells: AutoMovieArchetypeConvexCell.Table;
   }
+}
+
+/* Compare the anchor origin and the rigid frame a held span reads. */
+function sameCarrierFrame(
+  left: IAutoMovieTransform,
+  right: IAutoMovieTransform,
+): boolean {
+  return (
+    Object.is(left.translation.x, right.translation.x) &&
+    Object.is(left.translation.y, right.translation.y) &&
+    Object.is(left.translation.z, right.translation.z) &&
+    Object.is(left.rotation.x, right.rotation.x) &&
+    Object.is(left.rotation.y, right.rotation.y) &&
+    Object.is(left.rotation.z, right.rotation.z) &&
+    Object.is(left.rotation.w, right.rotation.w) &&
+    Object.is(left.scale.x, right.scale.x) &&
+    Object.is(left.scale.y, right.scale.y) &&
+    Object.is(left.scale.z, right.scale.z)
+  );
 }

@@ -19,7 +19,10 @@ import { vclose } from "../../internal/vclose";
  */
 export function test_motions_entity_rail_plans(): void {
   const path = AutoMovieEngineMotionPath.prepare({
-    points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 12 }],
+    points: [
+      { x: 0, y: 0, z: 0 },
+      { x: 0, y: 0, z: 12 },
+    ],
     join: "straight",
   });
   if (!path.success) throw new Error(path.fix);
@@ -39,7 +42,11 @@ export function test_motions_entity_rail_plans(): void {
   const train = AutoMovieMotionRail.train({ path: path.value, run, cars });
   if (!train.success) throw new Error(train.fix);
   const consist = train.value;
-  TestValidator.equals("plan order is lead then tail", consist.entities.map(({ id }) => id), ["head", "tail"]);
+  TestValidator.equals(
+    "plan order is lead then tail",
+    consist.entities.map(({ id }) => id),
+    ["head", "tail"],
+  );
   TestValidator.equals("train station cues", consist.instants, [
     { name: "depart", time: 2 },
     { name: "arrive", time: consist.end },
@@ -73,13 +80,20 @@ export function test_motions_entity_rail_plans(): void {
     car: cars[0]!,
   });
   if (!tram.success) throw new Error(tram.fix);
-  TestValidator.equals("tram entity and station cues", {
-    entity: tram.value.entity.id,
-    events: tram.value.instants,
-  }, { entity: "head", events: [
-    { name: "depart", time: 2 },
-    { name: "arrive", time: tram.value.end },
-  ] });
+  TestValidator.equals(
+    "tram entity and station cues",
+    {
+      entity: tram.value.entity.id,
+      events: tram.value.instants,
+    },
+    {
+      entity: "head",
+      events: [
+        { name: "depart", time: 2 },
+        { name: "arrive", time: tram.value.end },
+      ],
+    },
+  );
   TestValidator.predicate("tram holds the stop on the return trip", () =>
     nclose(tram.value.pose(1).root.position.z, 9, 1e-9) &&
     nclose(tram.value.pose(tram.value.end + 1).root.position.z, 3, 1e-9),
@@ -108,7 +122,10 @@ export function test_motions_entity_rail_plans(): void {
     );
 
   const cable = AutoMovieEngineMotionPath.prepare({
-    points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 3, z: 4 }],
+    points: [
+      { x: 0, y: 0, z: 0 },
+      { x: 0, y: 3, z: 4 },
+    ],
     join: "straight",
   });
   if (!cable.success) throw new Error(cable.fix);

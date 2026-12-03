@@ -1,4 +1,7 @@
-import type { IAutoMovieJointAxes, IAutoMovieRestFrame } from "@automovie/interface";
+import type {
+  IAutoMovieJointAxes,
+  IAutoMovieRestFrame,
+} from "@automovie/interface";
 
 /*
  * One bone's clinical inputs, admitted once.

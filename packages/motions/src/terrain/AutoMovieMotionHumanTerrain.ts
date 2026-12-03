@@ -30,7 +30,7 @@ import { HUMAN_SUPPORT_SLIDE_OFF } from "../lexicon/presets/HUMAN_SUPPORT_SLIDE_
 export namespace AutoMovieMotionHumanTerrain {
   /** A level walk with one or more simultaneous media. */
   export interface IMediumWalk {
-    /** The destination in world metres. */
+    /** The floor destination at the midpoint of the final ankles, in world metres. */
     to: IAutoMovieVector3;
 
     /** The floor points to pass before the destination, in world metres. */
@@ -60,6 +60,7 @@ export namespace AutoMovieMotionHumanTerrain {
    *   `medium.friction` when a friction coefficient is given.
    * @see https://doi.org/10.1371/journal.pone.0138105
    * @see https://github.com/jrouwe/JoltPhysics/blob/7f019b736a52c6ab2585583d588308cd50615292/Jolt/Physics/Body/Body.cpp#L206-L226
+   * @mechanics delegated
    */
   export function mediumWalk(
     context: IAutoMovieMotionHumanActionContext<IMediumWalk>,
@@ -101,6 +102,7 @@ export namespace AutoMovieMotionHumanTerrain {
    * @returns The support sequence on the base command's clock.
    * @throws {AutoMovieMotionHumanRefusal} When a stance is empty, a required
    *   support is absent, or a contact cannot reach its target.
+   * @mechanics delegated
    */
   export function support(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IParams>,
@@ -136,6 +138,7 @@ export namespace AutoMovieMotionHumanTerrain {
    * @param context The entry facing the ledge and its reachable top edge.
    * @returns The ledge ascent row of {@link support}.
    * @throws {AutoMovieMotionHumanRefusal} As {@link support}.
+   * @mechanics delegated
    */
   export function scramble(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IRow>,
@@ -157,6 +160,7 @@ export namespace AutoMovieMotionHumanTerrain {
    *   target.
    * @returns The seated descent row of {@link support}.
    * @throws {AutoMovieMotionHumanRefusal} As {@link support}.
+   * @mechanics delegated
    */
   export function slideOff(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IRow>,
@@ -177,8 +181,10 @@ export namespace AutoMovieMotionHumanTerrain {
   }
 
   /** One authored footfall or bearing slide on the terrain. */
-  export interface ITraverseStep
-    extends Omit<IAutoMovieMotionHumanBase.IFootfall, "leave" | "time"> {
+  export interface ITraverseStep extends Omit<
+    IAutoMovieMotionHumanBase.IFootfall,
+    "leave" | "time"
+  > {
     /** Seconds from the previous landing, or from entry for the first step. */
     seconds: number;
   }
@@ -229,6 +235,7 @@ export namespace AutoMovieMotionHumanTerrain {
    *   `reach` for an unreachable footfall, or `parameter` for a nonpositive
    *   step or hold, invalid lift, or slide that changes the sole's height.
    *   The frame reader also refuses an unresolved support or contact target.
+   * @mechanics delegated
    */
   export function traverse(
     context: IAutoMovieMotionHumanActionContext<ITraverse>,
@@ -336,6 +343,7 @@ export namespace AutoMovieMotionHumanTerrain {
    * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanStep.climbing`
    *   and `AutoMovieMotionHumanStep.climb` refuse the stairs or a rail out of
    *   reach.
+   * @mechanics delegated
    */
   export function climbStairs(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanClimbStairs.IParams>,

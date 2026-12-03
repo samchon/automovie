@@ -19,9 +19,6 @@ import { HumanPropSweepHands } from "../../../../../packages/motions/src/perform
 import { actingPerformanceState } from "../../internal/fixtures/actingPerformanceState";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 
-/** Grip type. */
-type IGrip = IAutoMovieMotionHumanPerformanceState.IGrip;
-
 /**
  * `HumanPropSweepHands` reads the hands a flight sweep meets: whether an action
  * launches a prop, a collider present until a handback, the sides a handback's
@@ -310,3 +307,6 @@ export async function test_motions_perform_sweep_hands(): Promise<void> {
       HumanPropCatchHands.prepareCloses(self, held)(placed(10)),
   );
 }
+
+/** Grip type. */
+type IGrip = IAutoMovieMotionHumanPerformanceState.IGrip;

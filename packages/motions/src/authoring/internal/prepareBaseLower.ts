@@ -10,11 +10,9 @@ import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { planBendStrategy } from "../../everyday/internal/planBendStrategy";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import {
-  admitBasePhaseSupport,
-  prepareBasePhasePlan,
-} from "./prepareBasePhasePlan";
-import { prepareExternalHumanFrame } from "./prepareHumanFrame";
+import { admitBasePhaseSupport } from "./admitBasePhaseSupport";
+import { prepareBasePhasePlan } from "./prepareBasePhasePlan";
+import { prepareExternalHumanFrame } from "./prepareExternalHumanFrame";
 
 /** Fit the chosen lowering and place its deepest pose on the authored clock. */
 export function prepareBaseLower<Instant extends string>(

@@ -1,10 +1,11 @@
-import type {
-  IMotionCaptureCase
-} from "../../../../../packages/motions/src/executable/internal/IMotionCaptureCase";
-import {
-  floorCaseSpan
-} from "../../../../../packages/motions/src/executable/cases/internal/floorCaseSpan";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  floorCaseSpan,
+} from "../../../../../packages/motions/src/executable/cases/internal/floorCaseSpan";
+import type {
+  IMotionCaptureCase,
+} from "../../../../../packages/motions/src/executable/internal/IMotionCaptureCase";
 
 /**
  * `floorCaseSpan` passes a range of heights lying within -10 to +15 mm of the

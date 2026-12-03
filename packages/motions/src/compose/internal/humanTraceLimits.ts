@@ -1,10 +1,11 @@
-import type { IHumanKnotTimingLimit } from "../../posture/internal/IHumanKnotTimingLimit";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanDefault } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+} from "@automovie/interface";
 
-import {
-  type IHumanTraceDefaulted,
-  prepareHumanTraceDefaulted,
-} from "./humanTraceDefaulted";
+import { type IHumanTraceDefaulted } from "./IHumanTraceDefaulted";
+import type { IHumanTraceLimits } from "./IHumanTraceLimits";
+import { prepareHumanTraceDefaulted } from "./prepareHumanTraceDefaulted";
 
 /*
  * A traced path's layout, timing, pass size and contact windows, shared by
@@ -28,19 +29,4 @@ export function humanTraceLimits(
     limit: { velocity: velocity.value, acceleration: acceleration.value },
     uses: [velocity.use, acceleration.use],
   };
-}
-
-/*
- * The rate limits a path is timed under.
- */
-export interface IHumanTraceLimits {
-  /*
-   * The limits.
-   */
-  limit: IHumanKnotTimingLimit;
-
-  /*
-   * The defaults they were read from.
-   */
-  uses: readonly IAutoMovieMotionHumanDefault.IUse[];
 }

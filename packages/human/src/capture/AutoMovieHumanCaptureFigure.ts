@@ -1,10 +1,10 @@
 import type { IAutoMovieHumanF1, IAutoMovieMark } from "@automovie/interface";
 import * as THREE from "three";
 
-import { HUMAN_CAPTURE_PEOPLE } from "./HUMAN_CAPTURE_PEOPLE";
 import { AutoMovieHumanCaptureCurves } from "./AutoMovieHumanCaptureCurves";
 import { AutoMovieHumanCaptureProbes } from "./AutoMovieHumanCaptureProbes";
 import { AutoMovieHumanCaptureSubject } from "./AutoMovieHumanCaptureSubject";
+import { HUMAN_CAPTURE_PEOPLE } from "./HUMAN_CAPTURE_PEOPLE";
 
 /*
  * Builds the inspection figure and marks for one capture subject.
@@ -65,17 +65,21 @@ export namespace AutoMovieHumanCaptureFigure {
    */
   export function build(input: IInput): IOutput {
     const { name } = input;
-    const person: string = AutoMovieHumanCaptureSubject.resolve({ name: name }).person;
+    const person: string = AutoMovieHumanCaptureSubject.resolve({
+      name: name,
+    }).person;
     const offered: (typeof HUMAN_CAPTURE_PEOPLE)[string] =
       HUMAN_CAPTURE_PEOPLE[person]!;
     const object: THREE.Group = new THREE.Group();
     object.name = person;
     object.rotation.y = -Math.PI / 2;
-    const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
-      color: 0xd9b8a3,
-      roughness: 0.8,
-      side: THREE.DoubleSide,
-    });
+    const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial(
+      {
+        color: 0xd9b8a3,
+        roughness: 0.8,
+        side: THREE.DoubleSide,
+      },
+    );
     const geometries: THREE.BufferGeometry[] = [];
     const pieces: IAutoMovieHumanF1.IPiece[] = offered.create();
     for (const piece of pieces) {

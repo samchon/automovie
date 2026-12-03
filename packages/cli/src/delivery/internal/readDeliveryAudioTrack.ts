@@ -1,13 +1,13 @@
+import type { IAutoMovieDeliveryAudioTrack } from "./IAutoMovieDeliveryAudioTrack";
 import type { IMp4Box } from "./IMp4Box";
 import type { IMp4Edit } from "./IMp4Edit";
 import { readMp4Children } from "./readMp4Children";
+import { readMp4Field } from "./readMp4Field";
+import { readMp4File } from "./readMp4File";
+import { readMp4OnlyChild } from "./readMp4OnlyChild";
 import { readMp4TrackClock } from "./readMp4TrackClock";
 import { readMp4TrackEdits } from "./readMp4TrackEdits";
-import { readMp4Field } from "./readMp4Field";
 import { readMp4TrackHandler } from "./readMp4TrackHandler";
-import { readMp4OnlyChild } from "./readMp4OnlyChild";
-import { readMp4File } from "./readMp4File";
-import type { IAutoMovieDeliveryAudioTrack } from "./IAutoMovieDeliveryAudioTrack";
 
 /*
  * Reads how much of an audio track an MP4 file presents, from the container's

@@ -1,8 +1,8 @@
 import { AutoMovieEngineGrammar } from "@automovie/engine";
 import {
+  IAutoMovieReviewNote,
   type IAutoMovieGrammarDiagnostic,
   type IAutoMovieGrammarShotObservation,
-  IAutoMovieReviewNote,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -326,10 +326,12 @@ export function test_engine_film_grammar(): void {
     ]),
     { pacingReported: true, allCarryGuidance: true },
   );
-  const notes: IAutoMovieReviewNote[] = AutoMovieEngineGrammar.grammarDiagnosticsToReviewNotes({
-    beat: "beat-grammar",
-    diagnostics,
-  });
+  const notes: IAutoMovieReviewNote[] = AutoMovieEngineGrammar.grammarDiagnosticsToReviewNotes(
+    {
+      beat: "beat-grammar",
+      diagnostics,
+    },
+  );
   TestValidator.predicate(
     "review socket preserves diagnostic identity and recovery",
     notes.length === diagnostics.length &&

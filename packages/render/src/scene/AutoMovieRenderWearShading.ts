@@ -41,7 +41,10 @@ export namespace AutoMovieRenderWearShading {
         { length: position.count },
         (_: unknown, k: number): number => k,
       );
-    const reach: number = Math.max(wear.edge?.width ?? 0, wear.grime?.width ?? 0);
+    const reach: number = Math.max(
+      wear.edge?.width ?? 0,
+      wear.grime?.width ?? 0,
+    );
     const measured: IAutoMovieMeasureFeatureEdges.IResult =
       AutoMovieEngineGeometry.measureFeatureEdges({
         positions: position.array,

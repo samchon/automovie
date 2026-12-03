@@ -314,7 +314,9 @@ function indexCoverage(
   for (const range of audit.coverage) {
     const key: string = obligationKey(range.scope, range.coverage);
     if (!obligations.has(key)) continue;
-    const ranges: IAutoMovieInspectionDiagnostics.ICoverageRange[] | undefined = indexed.get(key);
+    const ranges: IAutoMovieInspectionDiagnostics.ICoverageRange[] | undefined = indexed.get(
+      key,
+    );
     if (ranges === undefined) indexed.set(key, [range]);
     else ranges.push(range);
   }

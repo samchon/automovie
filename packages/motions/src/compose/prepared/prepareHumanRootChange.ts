@@ -1,8 +1,8 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPreparedTrack } from "@automovie/interface";
 

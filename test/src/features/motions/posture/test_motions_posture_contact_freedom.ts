@@ -400,9 +400,8 @@ export function test_motions_posture_contact_freedom(): void {
   );
   TestValidator.predicate(
     "mirroring a freedom twice is the identity",
-    [...freedoms, ball, slide].every(
-      (f: IMirrorFixture): boolean =>
-        sameFreedom(f, mirror(mirror(f))),
+    [...freedoms, ball, slide].every((f: IMirrorFixture): boolean =>
+      sameFreedom(f, mirror(mirror(f))),
     ),
   );
 

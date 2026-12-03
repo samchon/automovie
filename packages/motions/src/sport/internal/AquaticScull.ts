@@ -13,6 +13,7 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAquatic,
+  IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
@@ -21,34 +22,28 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  IAutoMovieMotionHumanBend,
 } from "@automovie/interface";
 
-import { prepareHumanBendTrunk } from "../../compose/internal/prepareHumanBendTrunk";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
-
+import { prepareScullStation } from "../../authoring/internal/prepareScullStation";
+import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanBendTrunk } from "../../compose/internal/prepareHumanBendTrunk";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../../compose/internal/prepareLiveHumanLegGoal";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { precisionStrokePeak } from "../../lexicon/internal/precisionStrokePeak";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { AquaticCrew } from "./AquaticCrew";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticProp } from "./AquaticProp";
-import {
-  type IScullStretcher,
-  prepareScullSeatPoint,
-  prepareScullStretcher,
-  SCULL_CATCH_LEAN,
-  SCULL_FINISH_LEAN,
-} from "../../authoring/internal/prepareScullStation";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
-import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
 
 /*
  * A rower at a named racing-shell station. The rower's cycle drives its actual
@@ -113,14 +108,14 @@ export namespace AquaticScull {
     const sitting: ReturnType<typeof seated.prepareRoot> =
       seated.prepareRoot(body);
     const stretchers: Readonly<
-      Record<AutoMovieHumanSide, ReturnType<typeof prepareScullStretcher>>
+      Record<AutoMovieHumanSide, ReturnType<typeof prepareScullStation.prepareScullStretcher>>
     > = {
-      left: prepareScullStretcher(body, "left"),
-      right: prepareScullStretcher(body, "right"),
+      left: prepareScullStation.prepareScullStretcher(body, "left"),
+      right: prepareScullStation.prepareScullStretcher(body, "right"),
     };
     const seat: AquaticProp.IContact = enteredAt(seatName, "seat");
-    const seatPoint: ReturnType<typeof prepareScullSeatPoint> =
-      prepareScullSeatPoint(seat.affordance.depth ?? 0);
+    const seatPoint: ReturnType<typeof prepareScullStation.prepareScullSeatPoint> =
+      prepareScullStation.prepareScullSeatPoint(seat.affordance.depth ?? 0);
     const slide: AquaticProp.IContact = enteredAt(slideName, "slider");
     const travel: number = admitRail(
       context,
@@ -129,7 +124,7 @@ export namespace AquaticScull {
       slide,
       sitting,
       seatPoint(seat.world.translation, seat.world.rotation),
-      (side: AutoMovieHumanSide): IScullStretcher => {
+      (side: AutoMovieHumanSide): prepareScullStation.IScullStretcher => {
         const plate: AquaticProp.IContact["world"] = enteredAt(
           side === "left" ? `${station}LeftFoot` : `${station}RightFoot`,
           "surface",
@@ -309,7 +304,9 @@ export namespace AquaticScull {
         name: string,
         kind: IAutoMovieAffordance["kind"],
       ): number | undefined {
-        return needed ? wanted.push({ id: `${station}${name}`, kind }) - 1 : undefined;
+        return needed
+          ? wanted.push({ id: `${station}${name}`, kind }) - 1
+          : undefined;
       }
       const leftPlate = include(leftLeg, "LeftFoot", "surface");
       const rightPlate = include(rightLeg, "RightFoot", "surface");
@@ -331,8 +328,8 @@ export namespace AquaticScull {
         // layback at the finish, where a sculler sits back past the drawn-in
         // hands (Kleshnev, The Biomechanics of Rowing, 2016).
         const lean: number =
-          SCULL_CATCH_LEAN +
-          (SCULL_FINISH_LEAN - SCULL_CATCH_LEAN) * trunk +
+          prepareScullStation.SCULL_CATCH_LEAN +
+          (prepareScullStation.SCULL_FINISH_LEAN - prepareScullStation.SCULL_CATCH_LEAN) * trunk +
           4 * lift;
         const shape: IAutoMovieMotionHumanPosture = keyed(
           exercise(
@@ -371,7 +368,7 @@ export namespace AquaticScull {
           side: AutoMovieHumanSide,
           plate: AquaticProp.IContact,
         ): IAutoMovieHumanLimbGoal {
-          const foot: IScullStretcher = stretchers[side](
+          const foot: prepareScullStation.IScullStretcher = stretchers[side](
             plate.world.translation,
             plate.world.rotation,
           );
@@ -863,7 +860,7 @@ function admitRail(
   slide: AquaticProp.IContact,
   sitting: ReturnType<typeof seated.prepareRoot>,
   center: IAutoMovieVector3,
-  stretcher: (side: AutoMovieHumanSide) => IScullStretcher,
+  stretcher: (side: AutoMovieHumanSide) => prepareScullStation.IScullStretcher,
 ): number {
   const { body } = context;
   const heading = humanPostureHeadingAngles(seat.world.rotation);

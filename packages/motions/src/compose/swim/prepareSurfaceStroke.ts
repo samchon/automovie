@@ -12,10 +12,8 @@ import { prepareSurfaceSwimTransfer } from "../../sport/internal/prepareSurfaceS
 import { motionManner } from "../internal/motionManner";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 import { planHumanAction } from "../prepared/planHumanAction";
-import {
-  planSurfaceSwimCycle,
-  SURFACE_SWIM_CYCLE_CLEAR,
-} from "./surfaceSwimCycle";
+import { SURFACE_SWIM_CYCLE_CLEAR } from "./SURFACE_SWIM_CYCLE_CLEAR";
+import { planSurfaceSwimCycle } from "./planSurfaceSwimCycle";
 
 /*
  * Prepare the surface stroke from the displayed entry and water plane. The

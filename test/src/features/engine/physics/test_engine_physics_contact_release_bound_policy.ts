@@ -1,7 +1,7 @@
 import { AutoMovieEnginePhysicalTracking as Tracking } from "@automovie/engine";
 import type {
-  IAutoMovieContactReceipt as Receipt,
   IAutoMoviePhysicalSimulationInput,
+  IAutoMovieContactReceipt as Receipt,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -45,8 +45,20 @@ export function test_engine_physics_contact_release_bound_policy(): void {
     b: { body: "stop", bone: "root", shape: "surface", material: "solid" },
     impulse: 2,
     samples: [
-      { ...common, start: 0.5, end: 0.75, impulse: 1, appliedImpulse: { a: 0, b: 1 } },
-      { ...common, start: 1, end: 1.25, impulse: 1, appliedImpulse: { a: 1, b: 0 } },
+      {
+        ...common,
+        start: 0.5,
+        end: 0.75,
+        impulse: 1,
+        appliedImpulse: { a: 0, b: 1 },
+      },
+      {
+        ...common,
+        start: 1,
+        end: 1.25,
+        impulse: 1,
+        appliedImpulse: { a: 1, b: 0 },
+      },
     ],
   };
   const target: IAutoMoviePhysicalSimulationInput.ITarget = {

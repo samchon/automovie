@@ -25,9 +25,11 @@ import { vclose } from "../../internal/vclose";
  *    plan position of the midpoint when the chassis inclines on a side slope.
  * 4. One raised wheel patch gives signed residuals in wheel order.
  * 5. The world frame aligns its up axis to a nonunit normal and keeps heading.
+ * 6. The placement reader samples only the level contacts and keeps its live
+ *    ground during a nested read with another field.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the plane ranks, signed wheel travel, scaled placement and heading.
- * @evidence contracts/development/testing.md#behavioral-verification Uses the public plane, prepared fit and orientation with synthetic supports.
+ * @evidence contracts/development/testing.md#behavioral-verification Uses the public plane, full fit, placement and orientation with synthetic supports and counted height reads.
  * @evidence contracts/development/testing.md#independent-expectations The square uses orthogonal columns in the normal equations. The side slope uses the 3-4-5 triangle. Signed residuals use the closed-form fitted plane and placed wheel coordinates.
  */
 export function test_engine_motion_ground_fit(): void {
@@ -79,6 +81,9 @@ export function test_engine_motion_ground_fit(): void {
     AutoMovieEngineMotionGroundFit.prepareFit({ contacts: [] })(
       placement(0, 0),
     ),
+    AutoMovieEngineMotionGroundFit.preparePlacement({ contacts: [] })(
+      placement(0, 0),
+    ),
   ])
     TestValidator.equals(
       "empty support refuses the plane",
@@ -127,6 +132,37 @@ export function test_engine_motion_ground_fit(): void {
     "missing ground means y = 0",
     vclose(level.placement.translation, { x: 1, y: 1.5, z: 2 }, 1e-12),
   );
+  const readPlacement = AutoMovieEngineMotionGroundFit.preparePlacement({
+    contacts,
+  });
+  let heightReads: number = 0;
+  const outer = value(
+    readPlacement(scaled, {
+      height: (): number => {
+        if (++heightReads === 1) {
+          const inner = value(
+            readPlacement(scaled, { height: (): number => 7 }),
+          );
+          TestValidator.predicate(
+            "the nested read uses its own live ground",
+            vclose(inner.placement.translation, { x: 1, y: 8.5, z: 2 }, 1e-12),
+          );
+        }
+        return 3;
+      },
+    }),
+  );
+  const replay = value(readPlacement(scaled));
+  TestValidator.equals(
+    "the placement reads each level contact once",
+    heightReads,
+    4,
+  );
+  TestValidator.predicate(
+    "nested and live reads preserve the outer and default ground",
+    vclose(outer.placement.translation, { x: 1, y: 4.5, z: 2 }, 1e-12) &&
+      vclose(replay.placement.translation, { x: 1, y: 1.5, z: 2 }, 1e-12),
+  );
 
   const bump: IAutoMovieMotionGroundFit.IFit = value(
     AutoMovieEngineMotionGroundFit.prepareFit({
@@ -153,11 +189,14 @@ export function test_engine_motion_ground_fit(): void {
     y: 4,
     z: 0,
   });
-  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-    x: 0,
-    y: 1,
-    z: 0,
-  });
+  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    {
+      x: 0,
+      y: 1,
+      z: 0,
+    },
+  );
   const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     rotation,
     { x: 0, y: 0, z: 1 },

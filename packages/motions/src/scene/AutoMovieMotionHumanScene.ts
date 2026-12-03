@@ -61,6 +61,7 @@ export namespace AutoMovieMotionHumanScene {
    * @param address The speaker, cue and authored response.
    * @param anchor The synced action's name for later cues.
    * @returns The chain ending after the chosen response.
+   * @mechanics delegated
    */
   export function respond<Chain extends AutoMovieMotionHumanChainCore>(
     chain: Chain,

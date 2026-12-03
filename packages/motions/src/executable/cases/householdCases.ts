@@ -11,7 +11,7 @@ import { wipe } from "../../tasks/internal/wipe";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { prepareMotionCaseSocket } from "./internal/motionCaseSocket";
+import { prepareMotionCaseSocket } from "./internal/prepareMotionCaseSocket";
 
 /*
  * Capture cases of the household family, from quiet standing with the right

@@ -1,7 +1,7 @@
 import type {
+  IAutoMovieResolveZone,
   IAutoMovieVector3,
   IAutoMovieZone,
-  IAutoMovieResolveZone,
 } from "@automovie/interface";
 
 /** Public operations for Auto Movie Engine Composition Zone. */

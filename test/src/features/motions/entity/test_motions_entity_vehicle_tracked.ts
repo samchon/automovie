@@ -28,6 +28,8 @@ import { vehicleEntities } from "../../internal/vehicleEntities";
  * playback. Its rectangular belt has two shoes, two one-metre vertical sides and
  * two two-metre horizontal sides.
  *
+ * Scenarios:
+ *
  * 1. The shoes start at their authored stations, wind forward over the top
  *    and hold a ground shoe fixed while the chassis passes above it.
  * 2. Reversing winds both shoes backward. Advancing a full loop reaches the
@@ -36,14 +38,20 @@ import { vehicleEntities } from "../../internal/vehicleEntities";
  *    and the displayed shoes occupy different stations on their belts.
  * 4. The root retains the authored height and orientation. A fixed shoe
  *    receives a refusal at the exact entrance field.
+ * 5. The two belts share the root read and five quadrature reads. At held
+ *    endpoints both belts use the prepared data and the root read alone.
+ * 6. A turn tighter than half the belt spacing winds the inside belt backward
+ *    while its cycle counts the positive distance covered.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the displayed geometry, track direction, bend distances, seeking and refusal.
  * @evidence contracts/development/testing.md#behavioral-verification Drives prepared trajectories through the public vehicle and articulated entity paths.
- * @evidence contracts/development/testing.md#independent-expectations Uses the six-metre loop, a fixed ground point and the separate concentric arc lengths as geometric oracles.
+ * @evidence contracts/development/testing.md#independent-expectations Uses the six-metre loop, a fixed ground point and the separate signed and covered arc lengths as geometric oracles.
  */
 export function test_motions_entity_vehicle_tracked(): void {
   const { entity, vehicle }: IFixture = fixture();
-  const placed: IAutoMovieEntity.IPrepared = AutoMovieEngineEntity.prepare(entity);
+  const placed: IAutoMovieEntity.IPrepared = AutoMovieEngineEntity.prepare(
+    entity,
+  );
   const route: Omit<IAutoMovieMotionTrajectory.ITrajectory, "legs"> = {
     start: { x: 0, z: 0, heading: 0 },
     time: 2,
@@ -73,7 +81,11 @@ export function test_motions_entity_vehicle_tracked(): void {
       vclose(rolled.leftLower!.position, first.leftLower!.position) &&
       vclose(rolled.rightLower!.position, first.rightLower!.position),
   );
-  const corner: IAutoMovieRigidTransform = local(forward, straight.when(2.25), "leftUpper");
+  const corner: IAutoMovieRigidTransform = local(
+    forward,
+    straight.when(2.25),
+    "leftUpper",
+  );
   TestValidator.predicate(
     "shoe winds down around the leading corner",
     vclose(corner.position, { x: 1, y: 0.75, z: 1 }) &&
@@ -84,7 +96,11 @@ export function test_motions_entity_vehicle_tracked(): void {
       }),
   );
   const unwrapped: IAutoMovieRigidTransform = local(forward, half, "leftUpper");
-  const wrapped: IAutoMovieRigidTransform = local(forward, straight.when(6.5), "leftUpper");
+  const wrapped: IAutoMovieRigidTransform = local(
+    forward,
+    straight.when(6.5),
+    "leftUpper",
+  );
   TestValidator.predicate(
     "a whole belt loop returns the shoe to the same material frame",
     vclose(wrapped.position, unwrapped.position) &&
@@ -100,7 +116,11 @@ export function test_motions_entity_vehicle_tracked(): void {
     legs: [{ kind: "straight", length: 3, reverse: true }],
   });
   const reverse: IAutoMovieMotionEntityPlan = drive(backing);
-  const before: IAutoMovieRigidTransform = local(reverse, backing.when(0.5), "leftUpper");
+  const before: IAutoMovieRigidTransform = local(
+    reverse,
+    backing.when(0.5),
+    "leftUpper",
+  );
   TestValidator.predicate(
     "reverse travel winds the shoe onto the rear vertical",
     vclose(before.position, { x: 1, y: 0.5, z: -1 }) &&
@@ -111,7 +131,26 @@ export function test_motions_entity_vehicle_tracked(): void {
     ...route,
     legs: [{ kind: "turn", angle: 90, radius: 2 }],
   });
-  const bend: IAutoMovieMotionEntityPlan = drive(arc);
+  let reads: number = 0;
+  const bend: IAutoMovieMotionEntityPlan = drive({
+    ...arc,
+    at(t: number): IAutoMovieMotionTrajectory.IState {
+      ++reads;
+      return arc.at(t);
+    },
+  });
+  const start: number = arc.knots[0]!;
+  const partial: number = start + (arc.knots[1]! - start) / 8;
+  for (const [t, expected] of [
+    [partial, 6],
+    [bend.end + 1, 1],
+    [start - 1, 1],
+    [partial, 6],
+  ] as const) {
+    reads = 0;
+    bend.pose(t);
+    TestValidator.equals("shared belt reads at " + t, reads, expected);
+  }
   const end: IAutoMovieMotionPose = bend.pose(bend.end);
   const leftRun: number = Math.PI / 2;
   const rightRun: number = (3 * Math.PI) / 2;
@@ -147,6 +186,21 @@ export function test_motions_entity_vehicle_tracked(): void {
       vclose(AutoMovieEngineQuaternion.rotateVector(end.root.rotation, FORWARD), X),
   );
 
+  const tight: IAutoMovieMotionEntityPlan = drive(
+    vehicleEntities.plan({
+      ...route,
+      legs: [{ kind: "turn", angle: 90, radius: 0.5 }],
+    }),
+  );
+  const tightCycle: IAutoMovieMotionCycle = tight.cycles.find(
+    ({ name }: IAutoMovieMotionCycle): boolean => name === "spin:leftSpin",
+  )!;
+  TestValidator.predicate(
+    "the inside belt rolls backward but covers a quarter wheel turn",
+    nclose(tight.pose(tight.end).travels.leftSpin!, -90) &&
+      nclose(tightCycle.phase(tight.end), 0.25),
+  );
+
   const slope: IAutoMovieMotionEntityPlan = drive(
     vehicleEntities.plan({
       ...route,
@@ -179,9 +233,12 @@ export function test_motions_entity_vehicle_tracked(): void {
   function drive(
     trajectory: IAutoMovieMotionTrajectory.IPlan,
   ): IAutoMovieMotionEntityPlan {
-    const result = AutoMovieMotionVehicle.drive({ trajectory, entity, vehicle });
-    if (!result.success)
-      throw new Error(result.axis + ": " + result.reason);
+    const result = AutoMovieMotionVehicle.drive({
+      trajectory,
+      entity,
+      vehicle,
+    });
+    if (!result.success) throw new Error(result.axis + ": " + result.reason);
     return result.plan;
   }
   function local(

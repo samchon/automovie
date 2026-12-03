@@ -3,10 +3,11 @@ import {
   AutoMovieEngineSupportedMaterialExtensions,
   AutoMovieEngineText,
 } from "@automovie/engine";
-import {
-  unsupportedMaterialExtensions
-} from "../../../../../packages/engine/src/validation/internal/unsupportedMaterialExtensions";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  unsupportedMaterialExtensions,
+} from "../../../../../packages/engine/src/validation/internal/unsupportedMaterialExtensions";
 
 /**
  * An imported glTF material extension is claimed as parity only where

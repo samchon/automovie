@@ -34,10 +34,13 @@ const POINT: IAutoMovieLight = {
  * @evidence contracts/development/testing.md#independent-expectations The point light receives intensity 0.25 and range 9. A separate position override supplies Y 5 with the same rotation and scale, and a directional light named sun retains its type and ID with intensity 3.
  */
 export function test_engine_resolve_apply_light_override(): void {
-  const dimmed: IAutoMovieLight = AutoMovieEngineResolve.applyLightOverride(POINT, {
-    intensity: 0.25,
-    range: 9,
-  });
+  const dimmed: IAutoMovieLight = AutoMovieEngineResolve.applyLightOverride(
+    POINT,
+    {
+      intensity: 0.25,
+      range: 9,
+    },
+  );
   TestValidator.predicate(
     "replaced and carried",
     dimmed.type === "point" &&
@@ -47,9 +50,12 @@ export function test_engine_resolve_apply_light_override(): void {
       dimmed.color === POINT.color &&
       dimmed.transform === POINT.transform,
   );
-  const moved: IAutoMovieLight = AutoMovieEngineResolve.applyLightOverride(POINT, {
-    position: { x: 4, y: 5, z: 6 },
-  });
+  const moved: IAutoMovieLight = AutoMovieEngineResolve.applyLightOverride(
+    POINT,
+    {
+      position: { x: 4, y: 5, z: 6 },
+    },
+  );
   TestValidator.predicate(
     "a position",
     moved.transform.translation.y === 5 &&

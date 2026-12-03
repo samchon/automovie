@@ -4,20 +4,6 @@ import {
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-const failing = (error: unknown) => (): void => {
-  throw error;
-};
-
-/** The error a call throws, or undefined when it returns. */
-function caught(call: () => void): unknown {
-  try {
-    call();
-  } catch (error) {
-    return error;
-  }
-  return undefined;
-}
-
 /**
  * `restoreRenderModeState` runs every restoration and then reports the
  * failures; `reportResourceRetirement` words them for a retirement.
@@ -105,4 +91,18 @@ export function test_render_scene_restore_render_mode_state(): void {
     ),
     c,
   );
+}
+
+const failing = (error: unknown) => (): void => {
+  throw error;
+};
+
+/** The error a call throws, or undefined when it returns. */
+function caught(call: () => void): unknown {
+  try {
+    call();
+  } catch (error) {
+    return error;
+  }
+  return undefined;
 }

@@ -1,10 +1,11 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { ShowcaseRecipe } from "./internal/ShowcaseRecipe";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import { ShowcaseRecipe } from "./internal/ShowcaseRecipe";
 
 /** Constructs a display counter with catalogue size and mass. */
 export namespace AutoMovieArchetypeShowcase {

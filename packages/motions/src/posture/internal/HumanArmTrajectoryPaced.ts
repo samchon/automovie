@@ -1,10 +1,10 @@
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";
-import { prepareReadHumanArmPaceSlower } from "./readHumanArmPaceSlower";
 import { HumanArmTrajectoryRetime } from "./HumanArmTrajectoryRetime";
 import { HumanArmTrajectoryStretch } from "./HumanArmTrajectoryStretch";
+import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";
+import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
 
 /*
  * The refusal for time of a span whose solve the law's own pace holds off: the

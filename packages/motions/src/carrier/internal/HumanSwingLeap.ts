@@ -25,8 +25,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { HumanSwingLeapData } from "./HumanSwingLeapData";
-import { prepareShankTilt } from "./shankTilt";
-import { prepareUnloadedFoot } from "./unloadedFoot";
+import { prepareShankTilt } from "./prepareShankTilt";
+import { prepareUnloadedFoot } from "./prepareUnloadedFoot";
 
 /*
  * Leap off a moving swing seat: the pelvis leaves with the velocity of the

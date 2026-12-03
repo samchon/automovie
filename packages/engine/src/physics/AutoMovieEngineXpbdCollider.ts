@@ -9,11 +9,8 @@ import type {
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
-import {
-  type IPlacedShapeSupport,
-  preparePlaceShapeSupport,
-} from "./internal/placeShapeSupport";
-import { prepareReadShapeSupport } from "./internal/readShapeSupport";
+import { preparePlaceShapeSupport } from "./internal/preparePlaceShapeSupport";
+import { prepareReadShapeSupport } from "./internal/prepareReadShapeSupport";
 
 /**
  * One convex collider of the engine's extended position-based dynamics world
@@ -54,12 +51,12 @@ export class AutoMovieEngineXpbdCollider {
    */
   private readonly place: (
     pose: IAutoMovieRigidTransform,
-  ) => IPlacedShapeSupport;
+  ) => preparePlaceShapeSupport.IPlacedShapeSupport;
   /*
    * The placed shape's support point.
    */
   private readonly read: (
-    placed: IPlacedShapeSupport,
+    placed: preparePlaceShapeSupport.IPlacedShapeSupport,
   ) => (direction: IAutoMovieVector3) => IAutoMovieVector3;
   /**
    * Create a collider on a body.
@@ -136,21 +133,30 @@ export class AutoMovieEngineXpbdCollider {
       this.translation(),
       AutoMovieEngineQuaternion.rotateVector(rotation, this.box.centre),
     );
-    const x: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-      x: 1,
-      y: 0,
-      z: 0,
-    });
-    const y: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-      x: 0,
-      y: 1,
-      z: 0,
-    });
-    const z: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-      x: 0,
-      y: 0,
-      z: 1,
-    });
+    const x: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      {
+        x: 1,
+        y: 0,
+        z: 0,
+      },
+    );
+    const y: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      {
+        x: 0,
+        y: 1,
+        z: 0,
+      },
+    );
+    const z: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      {
+        x: 0,
+        y: 0,
+        z: 1,
+      },
+    );
     const h: IAutoMovieVector3 = this.box.half;
     const half: IAutoMovieVector3 = {
       x: Math.abs(x.x) * h.x + Math.abs(y.x) * h.y + Math.abs(z.x) * h.z,
@@ -237,7 +243,13 @@ function enclose(shape: IAutoMoviePhysicalShape): AutoMovieEngineXpbdCollider.IB
     max.z = Math.max(max.z, p.z);
   }
   return {
-    centre: AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(min, max), 0.5),
-    half: AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(max, min), 0.5),
+    centre: AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.add(min, max),
+      0.5,
+    ),
+    half: AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.subtract(max, min),
+      0.5,
+    ),
   };
 }

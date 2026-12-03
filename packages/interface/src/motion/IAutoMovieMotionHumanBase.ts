@@ -1,21 +1,10 @@
-import type { IAutoMovieMotionHumanBaseSwung } from "./IAutoMovieMotionHumanBaseSwung";
-import type { IAutoMovieMotionHumanBaseSwum } from "./IAutoMovieMotionHumanBaseSwum";
-import type { IAutoMovieMotionHumanBaseClimbed } from "./IAutoMovieMotionHumanBaseClimbed";
-import type { IAutoMovieMotionHumanBaseClimbRope } from "./IAutoMovieMotionHumanBaseClimbRope";
-import type { IAutoMovieMotionHumanBaseClimbLadder } from "./IAutoMovieMotionHumanBaseClimbLadder";
-import type { IAutoMovieMotionHumanBaseClimbHands } from "./IAutoMovieMotionHumanBaseClimbHands";
-import type { IAutoMovieMotionHumanBaseClimbBranches } from "./IAutoMovieMotionHumanBaseClimbBranches";
-import type { IAutoMovieMotionHumanBaseGlideRunner } from "./IAutoMovieMotionHumanBaseGlideRunner";
-import type { IAutoMovieMotionHumanBaseGlideEdge } from "./IAutoMovieMotionHumanBaseGlideEdge";
-import type { IAutoMovieMotionHumanBaseGlideDeck } from "./IAutoMovieMotionHumanBaseGlideDeck";
-import type { IAutoMovieMotionHumanBaseSupportRegion } from "./IAutoMovieMotionHumanBaseSupportRegion";
-import type { IAutoMovieMotionHumanExerciseKey } from "./IAutoMovieMotionHumanExerciseKey";
-import type { IAutoMovieMotionHumanSwim } from "./IAutoMovieMotionHumanSwim";
-import type { IAutoMovieMotionHumanMeasureFailure } from "./IAutoMovieMotionHumanMeasureFailure";
-import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
+import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
+import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type {
   IAutoMovieMotionFrameTargetOffset,
 } from "./IAutoMovieMotionFrameTargetOffset";
@@ -25,12 +14,26 @@ import type {
 import type {
   IAutoMovieMotionFrameTargetSurface,
 } from "./IAutoMovieMotionFrameTargetSurface";
+import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
+import type { IAutoMovieMotionHumanBaseClimbBranches } from "./IAutoMovieMotionHumanBaseClimbBranches";
+import type { IAutoMovieMotionHumanBaseClimbHands } from "./IAutoMovieMotionHumanBaseClimbHands";
+import type { IAutoMovieMotionHumanBaseClimbLadder } from "./IAutoMovieMotionHumanBaseClimbLadder";
+import type { IAutoMovieMotionHumanBaseClimbRope } from "./IAutoMovieMotionHumanBaseClimbRope";
+import type { IAutoMovieMotionHumanBaseClimbed } from "./IAutoMovieMotionHumanBaseClimbed";
+import type { IAutoMovieMotionHumanBaseGlideDeck } from "./IAutoMovieMotionHumanBaseGlideDeck";
+import type { IAutoMovieMotionHumanBaseGlideEdge } from "./IAutoMovieMotionHumanBaseGlideEdge";
+import type { IAutoMovieMotionHumanBaseGlideRunner } from "./IAutoMovieMotionHumanBaseGlideRunner";
 import type {
   IAutoMovieMotionHumanBasePlain,
 } from "./IAutoMovieMotionHumanBasePlain";
 import type {
   IAutoMovieMotionHumanBaseSeated,
 } from "./IAutoMovieMotionHumanBaseSeated";
+import type { IAutoMovieMotionHumanBaseSupportRegion } from "./IAutoMovieMotionHumanBaseSupportRegion";
+import type { IAutoMovieMotionHumanBaseSwum } from "./IAutoMovieMotionHumanBaseSwum";
+import type { IAutoMovieMotionHumanBaseSwung } from "./IAutoMovieMotionHumanBaseSwung";
+import type { IAutoMovieMotionHumanCrabWalk } from "./IAutoMovieMotionHumanCrabWalk";
+import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type {
   IAutoMovieMotionHumanEffectorFoot,
 } from "./IAutoMovieMotionHumanEffectorFoot";
@@ -43,29 +46,30 @@ import type {
 import type {
   IAutoMovieMotionHumanEffectorPelvis,
 } from "./IAutoMovieMotionHumanEffectorPelvis";
-import type {
-  IAutoMovieMotionHumanWalkFacingYaw,
-} from "./IAutoMovieMotionHumanWalkFacingYaw";
-import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
-import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
-import type { IAutoMovieMotionHumanCrabWalk } from "./IAutoMovieMotionHumanCrabWalk";
 import type { IAutoMovieMotionHumanEntryState } from "./IAutoMovieMotionHumanEntryState";
+import type { IAutoMovieMotionHumanExerciseKey } from "./IAutoMovieMotionHumanExerciseKey";
 import type { IAutoMovieMotionHumanFormation } from "./IAutoMovieMotionHumanFormation";
 import type { IAutoMovieMotionHumanGait } from "./IAutoMovieMotionHumanGait";
 import type { IAutoMovieMotionHumanGetUp } from "./IAutoMovieMotionHumanGetUp";
 import type { IAutoMovieMotionHumanLieDown } from "./IAutoMovieMotionHumanLieDown";
+import type { IAutoMovieMotionHumanMeasureFailure } from "./IAutoMovieMotionHumanMeasureFailure";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanPreparedPosture } from "./IAutoMovieMotionHumanPreparedPosture";
-import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanRopeTraverseRope } from "./IAutoMovieMotionHumanRopeTraverseRope";
 import type { IAutoMovieMotionHumanSeated } from "./IAutoMovieMotionHumanSeated";
 import type { IAutoMovieMotionHumanSupport } from "./IAutoMovieMotionHumanSupport";
-import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
+import type { IAutoMovieMotionHumanSwim } from "./IAutoMovieMotionHumanSwim";
+import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionHumanWalkCadence } from "./IAutoMovieMotionHumanWalkCadence";
+import type {
+  IAutoMovieMotionHumanWalkFacingYaw,
+} from "./IAutoMovieMotionHumanWalkFacingYaw";
 import type { IAutoMovieMotionHumanWalkGait } from "./IAutoMovieMotionHumanWalkGait";
 import type { IAutoMovieMotionHumanWalkParams } from "./IAutoMovieMotionHumanWalkParams";
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
+import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
 /**
  * What carries a body: the base axis of the grammar. A person stands, sits,
@@ -102,6 +106,59 @@ export namespace IAutoMovieMotionHumanBase {
   > {
     /** The act's phases; the base lasts their duration. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
+  }
+
+  /** Entry channels and bearings left for another part of the action. */
+  export interface IEntered extends IProps<string> {
+    /** Require a standing entry when a carrier does not already own the base. */
+    standing?: true;
+
+    /** Leave the held hands and their arm tracks to object custody. */
+    heldHands?: "custody";
+
+    /** Release this arm's entry bearings while retaining grips and strikes. */
+    releaseArm?: AutoMovieHumanSide;
+  }
+
+  /** The window and refusal detail for fixed seat and foot supports. */
+  export interface IStationarySeatAndFeet {
+    /** Seconds from entry over which the three supports must stay still. */
+    duration: number;
+
+    /** The action-specific constraint reported on a refused support. */
+    reason: string;
+
+    /** The action-specific change that would admit the entry. */
+    fix: string;
+  }
+
+  /** A kneeling transition's clock, base, and optional cues for composition. */
+  export interface IPreparedKneelTransition {
+    phases: IAutoMovieMotionHumanPhases<string>;
+    base: IAutoMovieMotionHumanPreparedPart;
+    decisive?: string;
+    yields?: IAutoMovieMotionHumanActionLaw["yields"];
+  }
+
+  /** Continue a hooked traverse from four fixed contacts at the previous action's end. */
+  export interface IHookedTraverseContinuation extends IAutoMovieMotionHumanRopeTraverseRope {
+    /** Both feet hook over the same bar that bears both hand grips. */
+    style: "monkey";
+
+    /** Enter on the preceding action's displayed hanging support. */
+    entry: "hanging";
+
+    /** Signed metres from the entered leading hand along the bar's +X axis. */
+    along: number;
+  }
+
+  /** A rope course's clock and fitted base for a composed action. */
+  export interface IPreparedRopeTraverse {
+    /** Course-local timing, including the mount and transfer events it takes. */
+    phases: IAutoMovieMotionHumanPhases<string>;
+
+    /** Whole-body tracks, material contact windows and the defaults used. */
+    base: IAutoMovieMotionHumanPreparedPart;
   }
 
   /**
@@ -662,6 +719,9 @@ export namespace IAutoMovieMotionHumanBase {
    */
   export type RiseStage = IAutoMovieMotionHumanGetUp.Stage | "palmsDown";
 
+  /** The floor-rise route's starting posture, as shown at entry. */
+  export type RiseEntry = "supine" | "prone" | "low";
+
   /**
    * One stage of a rise: the stance the body arrives in at an instant.
    *
@@ -798,6 +858,21 @@ export namespace IAutoMovieMotionHumanBase {
     arrived: Instant;
   }
 
+  /** Timing data for a chest-up crawl on its own clock. */
+  export interface ICrabWalkTiming {
+    /** The time to settle onto the four supports. */
+    settle: IAutoMovieMotionHumanPhases.Length;
+
+    /** How long each whole stride cycle takes, varied once per occurrence. */
+    cycle: IAutoMovieMotionHumanVariation.IRange;
+  }
+
+  /** The phases and base of a chest-up crawl on its own clock. */
+  export interface IPreparedCrabWalk {
+    phases: IAutoMovieMotionHumanPhases<"start" | "settled" | "arrived" | "end">;
+    base: IAutoMovieMotionHumanPreparedPart;
+  }
+
   /** Signed seat-bearing clearances at a bounded height correction. */
   export interface ISeatHeight {
     /** Lower trial, metres. Its clearance must be zero or negative. */
@@ -863,8 +938,7 @@ export namespace IAutoMovieMotionHumanBase {
   /** `sitDown`'s inputs. */
   export interface ISitDown<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  >
-    extends IProps<Instant> {
+  > extends IProps<Instant> {
     /** The act's instants. */
     times: ISitDownAt<Instant>;
 
@@ -922,8 +996,7 @@ export namespace IAutoMovieMotionHumanBase {
   /** `standUp`'s inputs. */
   export interface IStandUp<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  >
-    extends IProps<Instant> {
+  > extends IProps<Instant> {
     /** The act's instants. */
     times: IStandUpAt<Instant>;
 
@@ -957,8 +1030,7 @@ export namespace IAutoMovieMotionHumanBase {
   /** `kneelDown`'s inputs. */
   export interface IKneelDown<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  >
-    extends IProps<Instant> {
+  > extends IProps<Instant> {
     /** The act's instants. */
     times: IKneelDownAt<Instant>;
 
@@ -1030,8 +1102,7 @@ export namespace IAutoMovieMotionHumanBase {
   /** `scoot`'s inputs. */
   export interface IScoot<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  >
-    extends IProps<Instant> {
+  > extends IProps<Instant> {
     /** The act's instants. */
     times: IScootAt<Instant>;
 
@@ -1056,8 +1127,7 @@ export namespace IAutoMovieMotionHumanBase {
   /** `brace`'s inputs. */
   export interface IBrace<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  >
-    extends IProps<Instant> {
+  > extends IProps<Instant> {
     /** The instant the brace is set. */
     time: Instant;
 
@@ -1080,8 +1150,7 @@ export namespace IAutoMovieMotionHumanBase {
   /** `lower`'s inputs. */
   export interface ILower<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  >
-    extends IProps<Instant> {
+  > extends IProps<Instant> {
     /** The act's instants. */
     times: IDescentAt<Instant>;
 
@@ -1115,8 +1184,7 @@ export namespace IAutoMovieMotionHumanBase {
   /** `dip`'s inputs. */
   export interface IDip<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  >
-    extends IProps<Instant> {
+  > extends IProps<Instant> {
     /** The act's instants. */
     times: IDescentAt<Instant>;
 
@@ -1127,8 +1195,7 @@ export namespace IAutoMovieMotionHumanBase {
   /** `footwork`'s inputs. */
   export interface IFootwork<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  >
-    extends IProps<Instant> {
+  > extends IProps<Instant> {
     /** The footwork starts. */
     start: Instant;
 
@@ -1185,8 +1252,7 @@ export namespace IAutoMovieMotionHumanBase {
   /** `fly`'s inputs. */
   export interface IFly<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  >
-    extends IProps<Instant> {
+  > extends IProps<Instant> {
     /** The route of the root, world metres, at least two points. */
     route: readonly IAutoMovieVector3[];
 
@@ -1203,8 +1269,7 @@ export namespace IAutoMovieMotionHumanBase {
   /** `lap`'s inputs. */
   export interface ILap<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  >
-    extends IProps<Instant> {
+  > extends IProps<Instant> {
     /** The act's instants. */
     times: ISitDownAt<Instant>;
 
@@ -1215,8 +1280,7 @@ export namespace IAutoMovieMotionHumanBase {
   /** `nestle`'s inputs. */
   export interface INestle<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  >
-    extends IProps<Instant> {
+  > extends IProps<Instant> {
     /** The partner's subject. */
     partner: string;
 
@@ -1693,8 +1757,21 @@ export namespace IAutoMovieMotionHumanBase {
     /** The route. */
     route: IClimbRoute;
 
-    /** The hands free to climb; both when absent. The other keeps its load. */
+    /**
+     * The hands available to climb, both when absent. A rigid vertical rope
+     * or pole admits one hand with both feet locking the line. Ladder, branch
+     * and overhead courses use both hands.
+     */
     hands?: readonly AutoMovieHumanSide[];
+  }
+
+  /** Constant horizontal prop motion prepared by `Base.ropeTranslation`. */
+  export interface IRopeTranslation {
+    /** The anchor's world frame at film second zero. Its rotation stays fixed. */
+    frame: IAutoMovieRigidTransform;
+
+    /** Constant world velocity, metres per second, with a zero Y component. */
+    velocity: IAutoMovieVector3;
   }
 
   /** A climbing route. */

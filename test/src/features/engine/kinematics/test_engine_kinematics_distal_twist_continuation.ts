@@ -101,7 +101,10 @@ export function test_engine_kinematics_distal_twist_continuation(): void {
   const inside: AutoMovieEngineMotionDistalTwist.IResult = fit(d - excess);
   const outside: AutoMovieEngineMotionDistalTwist.IResult = fit(outsideTurn);
   const selected: number = outside.joint.twist ?? 0;
-  const demand: IAutoMovieQuaternion = turnWithTilt(outsideTurn - selected, tilt);
+  const demand: IAutoMovieQuaternion = turnWithTilt(
+    outsideTurn - selected,
+    tilt,
+  );
 
   TestValidator.predicate(
     "keep the prior twist within the band",

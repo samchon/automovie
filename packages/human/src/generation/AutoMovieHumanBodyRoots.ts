@@ -217,8 +217,8 @@ export namespace AutoMovieHumanBodyRoots {
     // the base (w = 1).
     const rings: number[][] = [[...ring]];
     for (let k: number = 1; k <= STEPS; k++) {
-      const points: V[] = columns.map(
-        (c: V[]): V => AutoMovieHumanBodyStrip.point(c, k / STEPS),
+      const points: V[] = columns.map((c: V[]): V =>
+        AutoMovieHumanBodyStrip.point(c, k / STEPS),
       );
       const vertices: number[] = AutoMovieHumanLoftMesh.vertices(mesh, points);
       for (const [s, t] of charts)

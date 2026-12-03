@@ -1,3 +1,9 @@
+import { AutoMovieEngineConstruction } from "@automovie/engine";
+import { AutoMovieHumanF1 as F1 } from "@automovie/human";
+import type { IAutoMovieHumanF1 } from "@automovie/interface";
+import fs from "node:fs/promises";
+import path from "node:path";
+
 import { FamilyConicCaptureCatalog as Catalog } from "./FamilyConicCaptureCatalog";
 import { FamilyConicCaptureInput as Input } from "./FamilyConicCaptureInput";
 import { FamilyConicMeshTopology } from "./FamilyConicMeshTopology";
@@ -5,11 +11,6 @@ import { FamilyConicSource as R } from "./FamilyConicSource";
 import { FamilyConicSourceCapture as Source } from "./FamilyConicSourceCapture";
 import { NodeCanvasCamera } from "./render/NodeCanvasCamera";
 import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
-import { AutoMovieEngineConstruction } from "@automovie/engine";
-import { AutoMovieHumanF1 as F1 } from "@automovie/human";
-import type { IAutoMovieHumanF1 } from "@automovie/interface";
-import fs from "node:fs/promises";
-import path from "node:path";
 
 /** One case lifetime shares actual geometry, display curves and cameras across both captures. */
 export namespace FamilyConicCaptureContext {
@@ -135,7 +136,9 @@ export namespace FamilyConicCaptureContext {
     const before: NodeJS.MemoryUsage = source.memory.before;
     const started: number = performance.now();
     const assembly: IAutoMovieHumanF1.IAssembly = source.assembly;
-    const declared: IAutoMovieHumanF1.IConstruction = F1.constructionFrom(assembly);
+    const declared: IAutoMovieHumanF1.IConstruction = F1.constructionFrom(
+      assembly,
+    );
     const real: ReturnType<typeof AutoMovieEngineConstruction.realize> =
       AutoMovieEngineConstruction.realize(
         { name: "f1.body", root: declared.root, fills: declared.fills },
@@ -155,7 +158,9 @@ export namespace FamilyConicCaptureContext {
     const generationMs: number =
       source.assemblyMs + performance.now() - started;
     const afterMesh: NodeJS.MemoryUsage = process.memoryUsage();
-    const meshTopology: IContext["meshTopology"] = FamilyConicMeshTopology(mesh);
+    const meshTopology: IContext["meshTopology"] = FamilyConicMeshTopology(
+      mesh,
+    );
     const catalogStarted: number = performance.now();
     const cutters: string[] = Array.from(declared.sources.keys()).filter(
       (name: string): boolean =>
@@ -204,7 +209,9 @@ export namespace FamilyConicCaptureContext {
         },
         ...eyes,
       ],
-      diagnostics: diagnostics.concat(eyes.flatMap((piece) => piece.diagnostics)),
+      diagnostics: diagnostics.concat(
+        eyes.flatMap((piece) => piece.diagnostics),
+      ),
       catalog,
       reference,
       referenceMeshes,
@@ -344,7 +351,16 @@ export namespace FamilyConicCaptureContext {
         "underside",
       ];
     const requested: string[] = original(name);
-    const comparison: readonly string[] = ["head", "hand", "foot", "shoulder", "ear", "neck", "hip", "chest"];
+    const comparison: readonly string[] = [
+      "head",
+      "hand",
+      "foot",
+      "shoulder",
+      "ear",
+      "neck",
+      "hip",
+      "chest",
+    ];
     const planned: string[] = comparison.includes(name)
       ? [...new Set([...requested, "front", "back", "left", "high-oblique", "low-oblique"])]
       : requested;

@@ -284,7 +284,10 @@ export namespace AutoMovieHumanFootBreadth {
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   }
 
-  interface IAffineResult { along: number; across: number }
+  interface IAffineResult {
+    along: number;
+    across: number;
+  }
 }
 
 /*

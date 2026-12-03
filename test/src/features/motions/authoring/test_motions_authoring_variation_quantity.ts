@@ -114,7 +114,9 @@ export async function test_motions_authoring_variation_quantity(): Promise<void>
   const novice: number[] = spread(0);
   const elite: number[] = spread(1);
   const bound = (values: number[], mean: number, cv: number): boolean =>
-    values.every((v: number): boolean => Math.abs(v / mean - 1) <= 2 * Math.SQRT2 * cv + 1e-12);
+    values.every(
+      (v: number): boolean => Math.abs(v / mean - 1) <= 2 * Math.SQRT2 * cv + 1e-12,
+    );
   TestValidator.predicate(
     "the scatter is bounded and falls with skill",
     bound(novice, 0.3, 0.12) &&
@@ -122,7 +124,9 @@ export async function test_motions_authoring_variation_quantity(): Promise<void>
       deviation(novice) / 0.3 > deviation(elite) / 0.4,
   );
 
-  const once = AutoMovieMotionHumanVariation.quantity(context(0.5, "s"), { range: AMPLITUDE }).value;
+  const once = AutoMovieMotionHumanVariation.quantity(context(0.5, "s"), {
+    range: AMPLITUDE,
+  }).value;
   TestValidator.predicate(
     "the same seed and instance repeat; another instance or seed differs",
     once === AutoMovieMotionHumanVariation.quantity(context(0.5, "s"), { range: AMPLITUDE }).value &&
@@ -133,18 +137,35 @@ export async function test_motions_authoring_variation_quantity(): Promise<void>
   let within: number = 0;
   let between: number = 0;
   for (const seed of SEEDS) {
-    const a = AutoMovieMotionHumanVariation.quantity(context(0, seed, "wave"), { range: AMPLITUDE }).value;
-    const b = AutoMovieMotionHumanVariation.quantity(context(0, seed, "point"), { range: AMPLITUDE }).value;
-    const c = AutoMovieMotionHumanVariation.quantity(context(0, seed, "point", 1, "b"), { range: AMPLITUDE }).value;
+    const a = AutoMovieMotionHumanVariation.quantity(context(0, seed, "wave"), {
+      range: AMPLITUDE,
+    }).value;
+    const b = AutoMovieMotionHumanVariation.quantity(
+      context(0, seed, "point"),
+      { range: AMPLITUDE },
+    ).value;
+    const c = AutoMovieMotionHumanVariation.quantity(
+      context(0, seed, "point", 1, "b"),
+      { range: AMPLITUDE },
+    ).value;
     within += Math.abs(a - b);
     between += Math.abs(a - c);
   }
-  TestValidator.predicate("one performer's actions share its style", within < between);
+  TestValidator.predicate(
+    "one performer's actions share its style",
+    within < between,
+  );
 
   // A trait (style 1) is the performer's alone: two actions agree exactly;
   // a pure trial scatter (style 0) differs between them.
-  const trait: IAutoMovieMotionHumanVariation.IRange = { ...AMPLITUDE, style: 1 };
-  const trial: IAutoMovieMotionHumanVariation.IRange = { ...AMPLITUDE, style: 0 };
+  const trait: IAutoMovieMotionHumanVariation.IRange = {
+    ...AMPLITUDE,
+    style: 1,
+  };
+  const trial: IAutoMovieMotionHumanVariation.IRange = {
+    ...AMPLITUDE,
+    style: 0,
+  };
   TestValidator.predicate(
     "a trait is the performer's, a trial scatter the instance's",
     AutoMovieMotionHumanVariation.quantity(context(0, "s", "wave"), { range: trait }).value ===
@@ -158,7 +179,10 @@ export async function test_motions_authoring_variation_quantity(): Promise<void>
     range: IAutoMovieMotionHumanVariation.IRange,
     repeat?: number,
   ): number =>
-    AutoMovieMotionHumanVariation.quantity(context(0, "s"), { range, repeat }).value;
+    AutoMovieMotionHumanVariation.quantity(context(0, "s"), {
+      range,
+      repeat,
+    }).value;
   TestValidator.predicate(
     "a repeat draws its instance anew and keeps the style",
     cycle(AMPLITUDE) === cycle(AMPLITUDE, 0) &&
@@ -192,7 +216,9 @@ export async function test_motions_authoring_variation_quantity(): Promise<void>
         AutoMovieMotionHumanVariation.choice(context(0.5, "q"), nods).value,
   );
 
-  const read = AutoMovieMotionHumanVariation.quantity(context(1), { range: AMPLITUDE });
+  const read = AutoMovieMotionHumanVariation.quantity(context(1), {
+    range: AMPLITUDE,
+  });
   TestValidator.equals("the report entry", read.use, {
     key: "strike.amplitude",
     value: read.value,

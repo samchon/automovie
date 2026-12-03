@@ -81,7 +81,10 @@ export async function test_motions_climbing_ladder_tree_template_plan(): Promise
         });
       TestValidator.equals(`${label} ending base`, plan.ends?.kind, "standing");
       TestValidator.equals(`${label} decisive cue`, plan.decisive, "release");
-      TestValidator.predicate(`${label} end`, nclose(plan.end, row.end, epsilon));
+      TestValidator.predicate(
+        `${label} end`,
+        nclose(plan.end, row.end, epsilon),
+      );
       const cues: readonly (readonly [string, number])[] = [
         ["takeoff", row.hold],
         ["release", row.hold],
@@ -198,7 +201,8 @@ function refusal(
 ): readonly [string | undefined, string | undefined] {
   const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
-    () => AutoMovieMotionHumanLadderTreeClimb.dropFromBranch({ ...context, params }),
+    () =>
+      AutoMovieMotionHumanLadderTreeClimb.dropFromBranch({ ...context, params }),
   );
   return [error?.kind, error?.axis];
 }

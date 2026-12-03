@@ -5,8 +5,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -22,8 +22,8 @@ import type {
 } from "@automovie/interface";
 
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
 import { drawFromCarrierPulling } from "./drawFromCarrierPulling";
 
 /*

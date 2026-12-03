@@ -38,37 +38,37 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareReadHumanStance } from "../../authoring/internal/readHumanStance";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import type { IHumanPlan } from "../prepared/IHumanPlan";
-import { prepareHumanPlan } from "../prepared/prepareHumanPlan";
-import { prepareBendLowerLower } from "./bendLowerLower";
-import { composeMotionHumanAction } from "./composeMotionHumanAction";
-import { prepareHumanChannelMerge } from "./prepareHumanChannelMerge";
-import { prepareHumanSettle } from "./prepareHumanSettle";
+import { prepareReadHumanStance } from "../../authoring/internal/prepareReadHumanStance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareMixHumanPosture } from "../../posture/internal/mixHumanPosture";
-import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
-import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
-import { humanArmCarryCarried } from "./humanArmCarryCarried";
-import { humanHandShape } from "./humanHandShape";
-import { humanCarriedCouplingCoupleCouple } from "./humanCarriedCouplingCoupleCouple";
-import type { IHumanCarriedCouplingCoupleKeyed } from "./IHumanCarriedCouplingCoupleKeyed";
-import type { IHumanCarriedCouplingCoupleRoles } from "./IHumanCarriedCouplingCoupleRoles";
-import { prepareHumanCarriedCouplingLoadLean } from "./humanCarriedCouplingLoadLean";
-import { prepareHumanCarriedCouplingPoseBones } from "./humanCarriedCouplingPoseBones";
-import { prepareCarriedHoldGeometry } from "./resolveCarriedHoldGeometry";
-import { prepareHumanCarriedCouplingPoseStance } from "./humanCarriedCouplingPoseStance";
-import { prepareHumanCarriedCouplingPoseStood } from "./humanCarriedCouplingPoseStood";
-import { prepareHumanCarriedCouplingPosePosture } from "./prepareHumanCarriedCouplingPosePosture";
-import type { IHumanCarriedCouplingSeatSeat } from "./IHumanCarriedCouplingSeatSeat";
-import { prepareHumanCarriedGrip } from "./HumanCarriedGrip";
-import { prepareHumanCarriedLeanTipped } from "./humanCarriedLeanTipped";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
-import { prepareHumanHandGoal } from "../../posture/internal/HumanHandTarget";
 import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
+import { prepareHumanHandGoal } from "../../posture/internal/prepareHumanHandGoal";
+import { prepareMixHumanPosture } from "../../posture/internal/prepareMixHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
+import type { IHumanPlan } from "../prepared/IHumanPlan";
+import { prepareHumanPlan } from "../prepared/prepareHumanPlan";
+import type { IHumanCarriedCouplingCoupleKeyed } from "./IHumanCarriedCouplingCoupleKeyed";
+import type { IHumanCarriedCouplingCoupleRoles } from "./IHumanCarriedCouplingCoupleRoles";
+import type { IHumanCarriedCouplingSeatSeat } from "./IHumanCarriedCouplingSeatSeat";
+import { composeMotionHumanAction } from "./composeMotionHumanAction";
+import { humanArmCarryCarried } from "./humanArmCarryCarried";
+import { humanCarriedCouplingCoupleCouple } from "./humanCarriedCouplingCoupleCouple";
+import { humanHandShape } from "./humanHandShape";
+import { prepareBendLowerLower } from "./prepareBendLowerLower";
+import { prepareCarriedHoldGeometry } from "./prepareCarriedHoldGeometry";
+import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
+import { prepareHumanCarriedCouplingLoadLean } from "./prepareHumanCarriedCouplingLoadLean";
+import { prepareHumanCarriedCouplingPoseBones } from "./prepareHumanCarriedCouplingPoseBones";
+import { prepareHumanCarriedCouplingPosePosture } from "./prepareHumanCarriedCouplingPosePosture";
+import { prepareHumanCarriedCouplingPoseStance } from "./prepareHumanCarriedCouplingPoseStance";
+import { prepareHumanCarriedCouplingPoseStood } from "./prepareHumanCarriedCouplingPoseStood";
+import { prepareHumanCarriedGrip } from "./prepareHumanCarriedGrip";
+import { prepareHumanCarriedLeanTipped } from "./prepareHumanCarriedLeanTipped";
+import { prepareHumanChannelMerge } from "./prepareHumanChannelMerge";
+import { prepareHumanSettle } from "./prepareHumanSettle";
 
 /*
  * One role of a body borne on others, the body of
@@ -174,11 +174,7 @@ export function motionHumanBearingCouple<Instant extends string>(
     second: prepareMember("second", partners.second),
   };
   const coupling: IAutoMovieMotionCoupling | undefined = solved(() =>
-    context.meeting(
-      kind(props, cast, elbow?.value ?? 0),
-      role,
-      others,
-    ),
+    context.meeting(kind(props, cast, elbow?.value ?? 0), role, others),
   ).coupling;
   if (coupling === undefined)
     throw new AutoMovieMotionHumanRefusal({
@@ -1086,14 +1082,16 @@ function keyed(
 function row(
   key: IAutoMovieMotionHumanBearing.ICoupleKey,
 ): IAutoMovieMotionHumanCarried.IRow {
-  function hold(h: IAutoMovieMotionHumanBearing.ICoupleHold | null): IAutoMovieMotionHumanCarried.IHold | null { return h === null
+  function hold(h: IAutoMovieMotionHumanBearing.ICoupleHold | null): IAutoMovieMotionHumanCarried.IHold | null {
+    return h === null
       ? null
       : {
           region: h.place.region,
           offset: h.place.offset,
           ...(h.fingers === undefined ? {} : { fingers: h.fingers }),
           ...(h.shape === undefined ? {} : { shape: h.shape }),
-        }; }
+        };
+  }
   // A hand seat's resting regions are its first lock's, never read.
   const first: AutoMovieHumanoidRegion = seated(key)[0]?.at ?? "seat";
   return {

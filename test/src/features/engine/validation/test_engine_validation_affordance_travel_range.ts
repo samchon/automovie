@@ -43,7 +43,9 @@ export function test_engine_validation_affordance_travel_range(): void {
   TestValidator.equals(
     "each kind's travel range",
     [
-      AutoMovieEngineAffordanceValidation.affordanceTravelRange(affordance("crank")),
+      AutoMovieEngineAffordanceValidation.affordanceTravelRange(
+        affordance("crank"),
+      ),
       AutoMovieEngineAffordanceValidation.affordanceTravelRange(
         affordance("wheel", { travel: 3 }),
       ),
@@ -56,7 +58,9 @@ export function test_engine_validation_affordance_travel_range(): void {
       AutoMovieEngineAffordanceValidation.affordanceTravelRange(
         affordance("button", { travel: 0.01, reverse: 1 }),
       ),
-      AutoMovieEngineAffordanceValidation.affordanceTravelRange(affordance("pedal")),
+      AutoMovieEngineAffordanceValidation.affordanceTravelRange(
+        affordance("pedal"),
+      ),
     ],
     [
       { minimum: null, maximum: null },

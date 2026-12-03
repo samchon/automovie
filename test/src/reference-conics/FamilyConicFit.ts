@@ -142,7 +142,9 @@ export namespace FamilyConicFit {
   export function storedOf(value: number, unit: C.Unit): number {
     if (unit === "mm") return Math.round(value * 100) / 100;
     const rounded: number = Math.round(value * 1e4) / 1e4;
-    return unit === "share" ? Math.min(1 - 1e-4, Math.max(1e-4, rounded)) : rounded;
+    return unit === "share"
+      ? Math.min(1 - 1e-4, Math.max(1e-4, rounded))
+      : rounded;
   }
 
   /** `--adaptive-knots`: the start's knots placed from the data (`adaptiveKnots`), and refused own seeds left out of the projection. */
@@ -342,7 +344,10 @@ export namespace FamilyConicFit {
    * `IAutoMovieLoftSectionConnectSpanMixed`), so the blended surface is C2 along the stations wherever both families are.
    */
   export function blend(line: Pick<ILine, "from" | "to" | "taper">, s: number): number {
-    const u: number = Math.min(1, Math.max(0, Math.min(s - line.from, line.to - s) / line.taper));
+    const u: number = Math.min(
+      1,
+      Math.max(0, Math.min(s - line.from, line.to - s) / line.taper),
+    );
     return u * u * u * (10 - 15 * u + 6 * u * u);
   }
 
@@ -368,29 +373,51 @@ export namespace FamilyConicFit {
     line: ILine,
     margin: number = ADMISSIBLE_MARGIN,
   ): ILined {
-    const plain: IResult = fit(rows.filter((row: IRow): boolean => blend(line, row.s) < 1), plainKnots, plainLayout, 2, undefined, margin);
-    const own: IResult = fit(rows.filter((row: IRow): boolean => blend(line, row.s) === 1), line.knots, line.layout, 2, undefined, margin);
+    const plain: IResult = fit(
+      rows.filter((row: IRow): boolean => blend(line, row.s) < 1),
+      plainKnots,
+      plainLayout,
+      2,
+      undefined,
+      margin,
+    );
+    const own: IResult = fit(
+      rows.filter((row: IRow): boolean => blend(line, row.s) === 1),
+      line.knots,
+      line.layout,
+      2,
+      undefined,
+      margin,
+    );
     function section(result: IResult, s: number): IAutoMovieViewChain.ISection | null {
       if (result.fault !== null) return null;
-      const read: IAutoMovieViewChain.ISection = C.chain(at(result.knots, result.values, s), result.layout);
+      const read: IAutoMovieViewChain.ISection = C.chain(
+        at(result.knots, result.values, s),
+        result.layout,
+      );
       return read.fault === null ? read : null;
     }
     return {
       plain,
       line: own,
-      rows: rows.map((row: IRow): { s: number; heldout: boolean; maximumMm: number } => {
-        const w: number = blend(line, row.s);
-        const [a, b]: (IAutoMovieViewChain.ISection | null)[] = [w < 1 ? section(plain, row.s) : null, w > 0 ? section(own, row.s) : null];
-        if ((w < 1 && a === null) || (w > 0 && b === null)) return { s: row.s, heldout: row.heldout, maximumMm: Infinity };
-        let most: number = 0;
-        for (const p of row.points) {
-          if (row.free?.(p) === true) continue;
-          const phi: number = Math.atan2(p[1], p[0]);
-          const r: number = (w < 1 ? (1 - w) * Q.radius(a!, phi) : 0) + (w > 0 ? w * Q.radius(b!, phi) : 0);
-          most = Math.max(most, Math.abs(r - Math.hypot(p[0], p[1])));
-        }
-        return { s: row.s, heldout: row.heldout, maximumMm: most };
-      }),
+      rows: rows.map(
+        (row: IRow): { s: number; heldout: boolean; maximumMm: number } => {
+          const w: number = blend(line, row.s);
+          const [a, b]: (IAutoMovieViewChain.ISection | null)[] = [
+            w < 1 ? section(plain, row.s) : null,
+            w > 0 ? section(own, row.s) : null,
+          ];
+          if ((w < 1 && a === null) || (w > 0 && b === null)) return { s: row.s, heldout: row.heldout, maximumMm: Infinity };
+          let most: number = 0;
+          for (const p of row.points) {
+            if (row.free?.(p) === true) continue;
+            const phi: number = Math.atan2(p[1], p[0]);
+            const r: number = (w < 1 ? (1 - w) * Q.radius(a!, phi) : 0) + (w > 0 ? w * Q.radius(b!, phi) : 0);
+            most = Math.max(most, Math.abs(r - Math.hypot(p[0], p[1])));
+          }
+          return { s: row.s, heldout: row.heldout, maximumMm: most };
+        },
+      ),
     };
   }
 
@@ -509,7 +536,9 @@ export namespace FamilyConicFit {
     // the knots does not average two readings a turn apart. A fit given its start (`initial`) reads none of them unless `--seeds` asks:
     // read anyway, every growth and prune trial converted all its sections first, and the nose's 14 prune trials, each refused at its
     // given start, cost 50 to 90 s apiece and the whole fit 32 minutes.
-    const seeds: number[][] = initial === undefined || process.argv.includes("--seeds") ? ownSeeds(train, layout, margin) : train.map((): number[] => []);
+    const seeds: number[][] = initial === undefined || process.argv.includes("--seeds")
+      ? ownSeeds(train, layout, margin)
+      : train.map((): number[] => []);
     for (let f: number = 0; f < F; ++f) {
       if (units[f] !== "angle") continue;
       for (let i: number = 1; i < seeds.length; ++i) {
@@ -541,8 +570,12 @@ export namespace FamilyConicFit {
     // (`mirror`) with 1 at the knot and at its mirror, so every candidate is the whole family as stored, with no free end at the median.
     const cardinals: IAutoMovieNaturalCubicSpline[] = knots.map(
       (_: number, m: number): IAutoMovieNaturalCubicSpline => {
-        const unit: number[][] = [knots.map((__: number, k: number): number => (k === m ? 1 : 0))];
-        const whole: { knots: number[]; values: number[][] } = even ? mirror(knots, unit) : { knots: [...knots], values: unit };
+        const unit: number[][] = [
+          knots.map((__: number, k: number): number => (k === m ? 1 : 0)),
+        ];
+        const whole: { knots: number[]; values: number[][] } = even
+          ? mirror(knots, unit)
+          : { knots: [...knots], values: unit };
         return S.create(whole.knots, whole.values[0]!);
       },
     );
@@ -554,18 +587,18 @@ export namespace FamilyConicFit {
     const B: number[][] = train.map((row: IRow): number[] => basis(row.s));
     function failed(fault: string): IResult {
       return ({
-      layout,
-      knots: [...knots],
-      values: [],
-      training: NONE,
-      heldout: NONE,
-      rows: [],
-      chordMaximumMm: Infinity,
-      iterations: 0,
-      folds: folds.count,
-      fault,
-      milliseconds: performance.now() - started,
-    });
+        layout,
+        knots: [...knots],
+        values: [],
+        training: NONE,
+        heldout: NONE,
+        rows: [],
+        chordMaximumMm: Infinity,
+        iterations: 0,
+        folds: folds.count,
+        fault,
+        milliseconds: performance.now() - started,
+      });
     }
 
     // `--seeds`: each fitting section's conic conversion (`FamilyConicSection.converted`) over each 100 mm of path: how many ran out of
@@ -833,7 +866,9 @@ export namespace FamilyConicFit {
     // room again, a share the fit held on the room's wall was rounded onto it (f1's wall at its crown end, 0.9990) and every grown start
     // was refused there.
     function inside(t: number[], room: number = SHARE_ROOM): boolean {
-      return shares.every((f: number): boolean => t[f]! > room && t[f]! < 1 - room);
+      return shares.every(
+        (f: number): boolean => t[f]! > room && t[f]! < 1 - room,
+      );
     }
     function admissible(values: number[][]): boolean {
       return judge(values).admitted;
@@ -1153,12 +1188,16 @@ export namespace FamilyConicFit {
         const fault: string | null = C.chain(theta(Y, b), layout).fault;
         if (fault !== null) {
           ++band.refused;
-          const kind: string = fault.startsWith("the points' phases") ? "phases" : fault.split(":")[0]!;
+          const kind: string = fault.startsWith("the points' phases")
+            ? "phases"
+            : fault.split(":")[0]!;
           band.kinds.set(kind, (band.kinds.get(kind) ?? 0) + 1);
         }
         bands.set(key, band);
       });
-      process.stderr.write(`lines held by 5 mm: ${[...bands].map(([k, v]): string => `${k}-${k + 5}: ${v.refused}/${v.total}${v.kinds.size === 0 ? "" : ` (${[...v.kinds].map(([a, n]): string => `${a} ${n}`).join(", ")})`}`).join(" | ")}\n`);
+      process.stderr.write(
+        `lines held by 5 mm: ${[...bands].map(([k, v]): string => `${k}-${k + 5}: ${v.refused}/${v.total}${v.kinds.size === 0 ? "" : ` (${[...v.kinds].map(([a, n]): string => `${a} ${n}`).join(", ")})`}`).join(" | ")}\n`,
+      );
       // And by stretch of the path, 100 mm at a time, with each stretch's first fault, so a refusal is placed by region.
       const stretches: Map<
         number,
@@ -1603,7 +1642,11 @@ export namespace FamilyConicFit {
             for (let a: number = 0; a < N; ++a)
               for (let c: number = 0; c < a; ++c) JTJ[a]![c] = JTJ[c]![a]!;
             function moved(delta: readonly number[]): number[][] {
-              return Y.map((field: number[], f: number): number[] => field.map((y: number, m: number): number => y + delta[f * M + m]!));
+              return Y.map((field: number[], f: number): number[] =>
+                field.map(
+                  (y: number, m: number): number => y + delta[f * M + m]!,
+                ),
+              );
             }
             // The margins a refused trial leaves negative, read from its judgement (`judge`), one per run of neighbouring dense stations
             // at its worst, with its gradient over the knot values: the section numbers' finite difference at the round's point,
@@ -1615,7 +1658,9 @@ export namespace FamilyConicFit {
               for (let j: number = 0; j < J; ++j) {
                 let worst: number = -1;
                 for (let s: number = 0; s <= dense.length; ++s) {
-                  const value: number = s < dense.length ? after[s]![j]! : Infinity;
+                  const value: number = s < dense.length
+                    ? after[s]![j]!
+                    : Infinity;
                   if (value < 0 && (worst < 0 || value < after[worst]![j]!)) worst = s;
                   if (!(value < 0) && worst >= 0) {
                     const b: number[] = dense[worst]!;
@@ -1631,7 +1676,12 @@ export namespace FamilyConicFit {
                       const slope: number = (m[j]! - before[j]!) / steps[f]!;
                       for (let q: number = 0; q < M; ++q) gradient[f * M + q] = slope * b[q]!;
                     }
-                    out.push({ key: j + "@" + worst, value: before[j]!, after: after[worst]![j]!, gradient });
+                    out.push({
+                      key: j + "@" + worst,
+                      value: before[j]!,
+                      after: after[worst]![j]!,
+                      gradient,
+                    });
                     worst = -1;
                   }
                 }
@@ -1677,7 +1727,9 @@ export namespace FamilyConicFit {
             });
             if (found === null) break;
             // `descend` returns only a step its `trial` judged, and every judged step is recorded.
-            const reached: { total: number; residuals: number[][] } | undefined = tried.get(found.delta);
+            const reached: { total: number; residuals: number[][] } | undefined = tried.get(
+              found.delta,
+            );
             if (reached === undefined) throw new Error("descend accepted a step no trial judged");
             const converged: boolean = (standing.total - found.cost) / standing.total < 1e-6;
             Y = moved(found.delta);
@@ -1754,10 +1806,10 @@ export namespace FamilyConicFit {
       n: number;
     }): IError {
       return ({
-      maximumMm: v.max,
-      meanMm: v.sum / Math.max(1, v.n),
-      rmsMm: Math.sqrt(v.square / Math.max(1, v.n)),
-    });
+        maximumMm: v.max,
+        meanMm: v.sum / Math.max(1, v.n),
+        rmsMm: Math.sqrt(v.square / Math.max(1, v.n)),
+      });
     }
     return {
       layout,
@@ -1785,8 +1837,14 @@ export namespace FamilyConicFit {
   ): { knots: number[]; values: number[][] } {
     const centre: number = knots[0]!;
     return {
-      knots: [...knots.slice(1).reverse().map((k: number): number => 2 * centre - k), ...knots],
-      values: values.map((field: readonly number[]): number[] => [...field.slice(1).reverse(), ...field]),
+      knots: [
+        ...knots.slice(1).reverse().map((k: number): number => 2 * centre - k),
+        ...knots,
+      ],
+      values: values.map((field: readonly number[]): number[] => [
+        ...field.slice(1).reverse(),
+        ...field,
+      ]),
     };
   }
 
@@ -1797,7 +1855,12 @@ export namespace FamilyConicFit {
     to: readonly number[],
     even: boolean = false,
   ): number[][] {
-    const whole: { knots: number[]; values: number[][] } = even ? mirror(from, values) : { knots: [...from], values: values.map((field: readonly number[]): number[] => [...field]) };
+    const whole: { knots: number[]; values: number[][] } = even
+      ? mirror(from, values)
+      : {
+          knots: [...from],
+          values: values.map((field: readonly number[]): number[] => [...field]),
+        };
     return whole.values.map((field: number[]): number[] => {
       const spline: IAutoMovieNaturalCubicSpline = S.create(whole.knots, field);
       return to.map((s: number): number => S.evaluate(spline, s));
@@ -2023,9 +2086,8 @@ export namespace FamilyConicFit {
       // Each interval's worst station, moved onto the nearest fitting section; a knot within `KNOT_LEAST_MM` of another is not inserted.
       const added: number[] = [];
       for (const { s } of worst.values()) {
-        const at: number = train.reduce(
-          (b: IRow, row: IRow): IRow =>
-            Math.abs(row.s - s) < Math.abs(b.s - s) ? row : b,
+        const at: number = train.reduce((b: IRow, row: IRow): IRow =>
+          Math.abs(row.s - s) < Math.abs(b.s - s) ? row : b,
         ).s;
         if (
           [...knots, ...added].some(
@@ -2930,18 +2992,31 @@ export namespace FamilyConicFit {
     const N: number = d.gradient.length;
     let lambda: number = d.lambda;
     for (let attempt: number = 0; attempt < 12; ++attempt) {
-      const A: number[][] = d.normal.map((row: readonly number[], a: number): number[] => {
-        const copy: number[] = [...row];
-        copy[a] = row[a]! * (1 + lambda) + 1e-12 + (d.held?.(a) === true ? 1e12 : 0);
-        return copy;
-      });
-      const delta: number[] | null = solve(A.map((row: number[]): number[] => [...row]), Array.from({ length: N }, (_: unknown, a: number): number => -d.gradient[a]!));
+      const A: number[][] = d.normal.map(
+        (row: readonly number[], a: number): number[] => {
+          const copy: number[] = [...row];
+          copy[a] = row[a]! * (1 + lambda) + 1e-12 + (d.held?.(a) === true ? 1e12 : 0);
+          return copy;
+        },
+      );
+      const delta: number[] | null = solve(
+        A.map((row: number[]): number[] => [...row]),
+        Array.from(
+          { length: N },
+          (_: unknown, a: number): number => -d.gradient[a]!,
+        ),
+      );
       if (delta === null) d.singular?.();
       else {
         const judged: ITrial = d.trial(delta);
         if (judged.cost !== null && judged.cost < d.current) return { delta, cost: judged.cost, lambda: Math.max(lambda / 3, 1e-9) };
         if (judged.cost === null && judged.crossed !== undefined) {
-          const slid: { delta: number[]; cost: number } | null = slide(A, delta, judged.crossed, d);
+          const slid: { delta: number[]; cost: number } | null = slide(
+            A,
+            delta,
+            judged.crossed,
+            d,
+          );
           if (slid !== null) return { ...slid, lambda: Math.max(lambda / 3, 1e-9) };
         }
       }
@@ -2969,9 +3044,14 @@ export namespace FamilyConicFit {
           // A constraint far inside is approached halfway; one within `SLIDE_INSIDE` of the wall is held where it stands, so the step runs
           // along the wall. Pushed back to `SLIDE_INSIDE` from the wall, the step paid more than its slide gained near the best point and
           // was refused 0.013 short of it on the made disk.
-          const aim: number = c.value < SLIDE_INSIDE ? c.value : Math.max(c.value / 2, SLIDE_INSIDE);
+          const aim: number = c.value < SLIDE_INSIDE
+            ? c.value
+            : Math.max(c.value / 2, SLIDE_INSIDE);
           held.set(c.key, { gradient: c.gradient, target: aim - c.value });
-          const column: number[] | null = solve(A.map((r: readonly number[]): number[] => [...r]), c.gradient);
+          const column: number[] | null = solve(
+            A.map((r: readonly number[]): number[] => [...r]),
+            c.gradient,
+          );
           if (column === null) return null;
           solved.set(c.key, column);
         }
@@ -2979,10 +3059,19 @@ export namespace FamilyConicFit {
       // Minimise the damped model with `G delta = target`: `delta = free - A^-1 G^T nu`, `(G A^-1 G^T) nu = G free - target`. Neighbouring
       // stations hold nearly the same constraint, so the Schur complement takes a ridge of 1e-10 of its mean diagonal.
       const keys: string[] = [...held.keys()];
-      const S: number[][] = keys.map((i: string): number[] => keys.map((j: string): number => dot(held.get(i)!.gradient, solved.get(j)!)));
+      const S: number[][] = keys.map((i: string): number[] =>
+        keys.map((j: string): number =>
+          dot(held.get(i)!.gradient, solved.get(j)!),
+        ),
+      );
       const ridge: number = 1e-10 * Math.max(1e-300, S.reduce((sum: number, row: number[], i: number): number => sum + row[i]!, 0) / keys.length);
       S.forEach((row: number[], i: number): void => void (row[i]! += ridge));
-      const nu: number[] | null = solve(S, keys.map((key: string): number => dot(held.get(key)!.gradient, free) - held.get(key)!.target));
+      const nu: number[] | null = solve(
+        S,
+        keys.map(
+          (key: string): number => dot(held.get(key)!.gradient, free) - held.get(key)!.target,
+        ),
+      );
       if (nu === null) return null;
       step = free.map((v: number, a: number): number => v - keys.reduce((sum: number, key: string, i: number): number => sum + nu[i]! * solved.get(key)![a]!, 0));
       const judged: ITrial = d.trial(step);

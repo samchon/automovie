@@ -8,11 +8,7 @@ import type {
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { prepareMotionKeyClock } from "./internal/prepareMotionKeyClock";
 import { prepareMotionKeyRotation } from "./internal/prepareMotionKeyRotation";
-import {
-  prepareMotionKeyScalar,
-  prepareMotionKeyVector,
-  type IMotionKeySourcePaths,
-} from "./internal/prepareMotionKeySegments";
+import { prepareMotionKeySegments } from "./internal/prepareMotionKeySegments";
 
 /**
  * Prepare monotone scalar and vector key curves and spherical rotation curves.
@@ -87,10 +83,14 @@ export namespace AutoMovieEngineMotionKeyCurve {
     value: number;
   }
 
-  /**
-   * How a channel's values are read.
-   */
-  export interface IOptions {
+  /** Optional estimates for the prepared curve. */
+  export interface IPeakOptions {
+    /** Estimate each segment's speed peak. Defaults to true. */
+    readonly peak?: boolean;
+  }
+
+  /** How a scalar channel's values are read. */
+  export interface IOptions extends IPeakOptions {
     /**
      * Whether the values are angles in degrees, unwrapped along the keys the
      * short way round. Absent, they are plain numbers.
@@ -218,8 +218,10 @@ export namespace AutoMovieEngineMotionKeyCurve {
   }
 
   /** Vector playback and closed-segment proof data. */
-  export interface IPreparedVector
-    extends IRead<IAutoMovieVector3, IAutoMovieVector3> {
+  export interface IPreparedVector extends IRead<
+    IAutoMovieVector3,
+    IAutoMovieVector3
+  > {
     readonly type: "vector";
     readonly times: readonly number[];
     readonly segments: readonly IVectorSegment[];
@@ -228,12 +230,14 @@ export namespace AutoMovieEngineMotionKeyCurve {
   }
 
   /** Rotation playback with parent-frame angular rates in radians per second. */
-  export interface IPreparedRotation
-    extends IRead<IAutoMovieQuaternion, IAutoMovieVector3 | undefined> {
+  export interface IPreparedRotation extends IRead<
+    IAutoMovieQuaternion,
+    IAutoMovieVector3 | undefined
+  > {
     readonly type: "rotation";
     readonly times: readonly number[];
     readonly segments: readonly ISegment[];
-    /** Read a stationary peak or a representable numeric stop-arc peak. */
+    /** Read a stationary, stop-arc or certified two-key pass peak. */
     peak(segment: number): number | undefined;
   }
 
@@ -254,7 +258,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
       true,
     );
     if (!clock.success) return clock;
-    const compiled = prepareMotionKeyScalar(
+    const compiled = prepareMotionKeySegments.prepareMotionKeyScalar(
       clock.value,
       {
         type: "scalar",
@@ -263,6 +267,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
         ...(options?.angle === undefined ? {} : { angle: options.angle }),
       },
       paths,
+      options?.peak ?? true,
     );
     return "success" in compiled
       ? compiled
@@ -272,6 +277,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
   /** Prepare vector playback on one clock and certify Euclidean speed. */
   export function prepareVector(
     keys: readonly IVectorKey[],
+    options?: IPeakOptions,
   ):
     | IAutoMovieMotionPreparationSuccess<IPreparedVector>
     | IAutoMovieEngineRefusal<RefusalKind> {
@@ -282,7 +288,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
       true,
     );
     if (!clock.success) return clock;
-    const compiled = prepareMotionKeyVector(
+    const compiled = prepareMotionKeySegments.prepareMotionKeyVector(
       clock.value,
       {
         type: "vector",
@@ -290,6 +296,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
         interpolation: keys,
       },
       paths,
+      options?.peak ?? true,
     );
     return "success" in compiled
       ? compiled
@@ -300,8 +307,9 @@ export namespace AutoMovieEngineMotionKeyCurve {
    * Prepare the signed stop arcs and the spherical cubic at pass segments.
    *
    * Pass segments with four identical signed controls are stationary.
-   * Other pass segments expose value only. A stop segment keeps its zero
-   * one-sided endpoint rate when its interior rate is out of range.
+   * A certified two-key pass exposes its rate, peak and speed bound.
+   * Other moving pass segments expose value only. A stop segment keeps
+   * its zero one-sided endpoint rate when its interior rate is out of range.
    */
   export function prepareRotation(
     keys: readonly IRotationKey[],
@@ -335,7 +343,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
     return `keys[${k}].time`;
   }
 
-  const paths: IMotionKeySourcePaths = {
+  const paths: prepareMotionKeySegments.IMotionKeySourcePaths = {
     value: (k: number): string => `keys[${k}].value`,
     interpolation: (k: number): string => `keys[${k}]`,
   };

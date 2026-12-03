@@ -35,10 +35,10 @@ export namespace AutoMovieHumanFootToeSection {
       n: AutoMovieVector2Tuple[],
     ): IAutoMovieHumanFootArc.IJet {
       return ({
-      point: p,
-      tangent: t,
-      curvature: AutoMovieHumanFootJunction.curvature(p, t, n),
-    });
+        point: p,
+        tangent: t,
+        curvature: AutoMovieHumanFootJunction.curvature(p, t, n),
+      });
     }
     const jD: IAutoMovieHumanFootArc.IJet = jet(D, [1, 0], [R, Lm]);
     const jR: IAutoMovieHumanFootArc.IJet = jet(R, [0, -1], [D, P]);

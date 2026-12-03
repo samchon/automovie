@@ -1,20 +1,20 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
-
 import type {
   IAutoMovieMotionHumanWalkCadence,
   IAutoMovieRandom,
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
-
-import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../internal/nclose";
-import { throwsError } from "../../internal/throwsError";
+import type {
+  IWalkCadenceContext,
+} from "../../../../../packages/motions/src/compose/locomotion/IWalkCadenceContext";
 import {
   walkCadenceStrikes,
-  type IWalkCadenceContext,
-} from "../../../../../packages/motions/src/compose/locomotion/walkCadence";
+} from "../../../../../packages/motions/src/compose/locomotion/walkCadenceStrikes";
+import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
+import { nclose } from "../../internal/nclose";
+import { throwsError } from "../../internal/throwsError";
 
 /**
  * The closed-form recurrence and two log-normal transformations stay below 16

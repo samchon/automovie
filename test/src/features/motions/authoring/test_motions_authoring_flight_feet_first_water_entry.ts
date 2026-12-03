@@ -45,7 +45,11 @@ export async function test_motions_authoring_flight_feet_first_water_entry(): Pr
   const release: number = 0.32;
   const gravity: number = 8;
   const velocity: IAutoMovieVector3 = { x: 0.6, y: 1.25, z: 1.05 };
-  const context = motionActionContext(body, {}, { at: { x: 0, y: height, z: 0 } });
+  const context = motionActionContext(
+    body,
+    {},
+    { at: { x: 0, y: height, z: 0 } },
+  );
   const clock = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "push", length: release, fixed: true, event: false },
@@ -53,7 +57,11 @@ export async function test_motions_authoring_flight_feet_first_water_entry(): Pr
     ],
   });
   const root: IAutoMovieVector3 = context.entry.posture.root;
-  const end: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(root, velocity, release);
+  const end: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    root,
+    velocity,
+    release,
+  );
   const rotation = AutoMovieEngineQuaternion.identity();
   const launch = AutoMovieMotionHumanPose.root(context, {
     frame: "world",
@@ -90,8 +98,19 @@ export async function test_motions_authoring_flight_feet_first_water_entry(): Pr
     velocity,
     release,
   );
-  const feet = ["heelLeft", "soleLeft", "ballLeft", "toeLeft", "heelRight", "soleRight", "ballRight", "toeRight"] as const;
-  const soleHeight: number = Math.min(...feet.map((name) => socket(model, name).y));
+  const feet = [
+    "heelLeft",
+    "soleLeft",
+    "ballLeft",
+    "toeLeft",
+    "heelRight",
+    "soleRight",
+    "ballRight",
+    "toeRight",
+  ] as const;
+  const soleHeight: number = Math.min(
+    ...feet.map((name) => socket(model, name).y),
+  );
   const drop: number = hipAtRelease.y + soleHeight - model[hipIndex]!.worldPosition.y - props.water.height;
   const duration: number = (velocity.y + Math.sqrt(velocity.y ** 2 + 2 * gravity * drop)) / gravity;
   const tolerance: number = 1e-6;
@@ -113,20 +132,65 @@ export async function test_motions_authoring_flight_feet_first_water_entry(): Pr
 
   const early: number = release + duration / 2;
   measured.certifyLineup(entry.hipsAt(early), early);
-  TestValidator.equals("a late dry line-up is refused", refusal(() => measured.certifyLineup(entry.hips, entry.time)), "line-up");
-  TestValidator.equals("an inverted posture cannot qualify as feet first", refusal(() =>
-    prepareHumanFlightFeetFirstWaterEntry(below, { ...props, shape: { ...shape, pitch: 180 } }, height, free)), "shape");
-  TestValidator.equals("the crossing must lie on the finite patch", refusal(() =>
-    prepareHumanFlightFeetFirstWaterEntry(below, { ...props, water: { ...props.water, x: [8, 9] } }, height, free)), "water");
-  TestValidator.equals("a zero-width patch is refused", refusal(() =>
-    prepareHumanFlightFeetFirstWaterEntry(below, { ...props, water: { ...props.water, x: [0, 0] } }, height, free)), "water");
-  TestValidator.equals("drifting beyond the patch by the stop is refused", refusal(() =>
-    measured.admitPatch(AutoMovieEngineVector3.addScaled(entry.posture.root, entry.velocity, 10), entry.time + 20)), "water");
+  TestValidator.equals(
+    "a late dry line-up is refused",
+    refusal(() => measured.certifyLineup(entry.hips, entry.time)),
+    "line-up",
+  );
+  TestValidator.equals(
+    "an inverted posture cannot qualify as feet first",
+    refusal(() =>
+      prepareHumanFlightFeetFirstWaterEntry(
+        below,
+        { ...props, shape: { ...shape, pitch: 180 } },
+        height,
+        free,
+      ),
+    ),
+    "shape",
+  );
+  TestValidator.equals(
+    "the crossing must lie on the finite patch",
+    refusal(() =>
+      prepareHumanFlightFeetFirstWaterEntry(
+        below,
+        { ...props, water: { ...props.water, x: [8, 9] } },
+        height,
+        free,
+      ),
+    ),
+    "water",
+  );
+  TestValidator.equals(
+    "a zero-width patch is refused",
+    refusal(() =>
+      prepareHumanFlightFeetFirstWaterEntry(
+        below,
+        { ...props, water: { ...props.water, x: [0, 0] } },
+        height,
+        free,
+      ),
+    ),
+    "water",
+  );
+  TestValidator.equals(
+    "drifting beyond the patch by the stop is refused",
+    refusal(() =>
+      measured.admitPatch(
+        AutoMovieEngineVector3.addScaled(entry.posture.root, entry.velocity, 10),
+        entry.time + 20,
+      ),
+    ),
+    "water",
+  );
 
   function socket(bones: IAutoMovieResolvedBones, name: AutoMovieHumanoidSocket): IAutoMovieVector3 {
     const site = body.surfaces.sockets[name];
     const bone = bones[AutoMovieEngineBoneIndex[site.bone]]!;
-    return AutoMovieEngineVector3.add(bone.worldPosition, AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, site.point));
+    return AutoMovieEngineVector3.add(
+      bone.worldPosition,
+      AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, site.point),
+    );
   }
 }
 
@@ -140,7 +204,19 @@ const free: Parameters<typeof prepareHumanFlightFeetFirstWaterEntry>[3] = (relea
   const time: number = release + AutoMovieEngineMotionBallistic.prepareGate(
     down, 0, { centre: { ...origin, y: origin.y - drop }, normal: { x: 0, y: -1, z: 0 }, radius: 100 }, 10,
   )(origin, velocity)!;
-  const read = AutoMovieEngineMotionBallistic.prepare({ origin, velocity, gravity: down, radius: 0, start: release, end: time }).at;
+  const read = AutoMovieEngineMotionBallistic.prepare({
+    origin,
+    velocity,
+    gravity: down,
+    radius: 0,
+    start: release,
+    end: time,
+  }).at;
   const hit = read(time);
-  return { time, hips: hit.position, velocity: hit.velocity, hipsAt: (second) => read(second).position };
+  return {
+    time,
+    hips: hit.position,
+    velocity: hit.velocity,
+    hipsAt: (second) => read(second).position,
+  };
 };

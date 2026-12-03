@@ -15,11 +15,11 @@
 import {
   AutoMovieEnginePhysicalAngularMomentumIntegrator,
 } from "./AutoMovieEnginePhysicalAngularMomentumIntegrator";
+import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import type {
   AutoMovieEnginePhysicalPlanarPolygon,
 } from "./AutoMovieEnginePhysicalPlanarPolygon";
-import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 
 /**
  * The controller's state, parameters and result.
@@ -112,29 +112,29 @@ export namespace AutoMovieEnginePhysicalIcpController {
         },
       });
     return (input: IInput): IResult => {
-    const velocity: AutoMovieEnginePhysicalPlanarPolygon.IPoint = input.desiredVelocity;
+      const velocity: AutoMovieEnginePhysicalPlanarPolygon.IPoint = input.desiredVelocity;
 
     // The centre of mass's velocity omega (xi - c) (l.302;
     // CapturePointTools l.378-383).
-    const comVelocity: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
-      x: (input.capture.x - input.center.x) * input.omega,
-      y: (input.capture.y - input.center.y) * input.omega,
-    };
+      const comVelocity: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
+        x: (input.capture.x - input.center.x) * input.omega,
+        y: (input.capture.y - input.center.y) * input.omega,
+      };
 
     // The perfect pivot x_ICP - x_ICP' / omega0 and centre of pressure with no
     // planned centre of pressure and a zero offset (l.304-308).
-    const perfectCop: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
-      x: velocity.x * (-1 / input.omega) + input.desired.x,
-      y: velocity.y * (-1 / input.omega) + input.desired.y,
-    };
+      const perfectCop: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
+        x: velocity.x * (-1 / input.omega) + input.desired.x,
+        y: velocity.y * (-1 / input.omega) + input.desired.y,
+      };
 
     // The dead-banded error (l.315-317, l.339-351).
-    const raw: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
-      x: input.capture.x - input.desired.x,
-      y: input.capture.y - input.desired.y,
-    };
-    const magnitude: number = Math.hypot(raw.x, raw.y);
-    const error: AutoMovieEnginePhysicalPlanarPolygon.IPoint =
+      const raw: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
+        x: input.capture.x - input.desired.x,
+        y: input.capture.y - input.desired.y,
+      };
+      const magnitude: number = Math.hypot(raw.x, raw.y);
+      const error: AutoMovieEnginePhysicalPlanarPolygon.IPoint =
       magnitude <= p.deadband
         ? { x: 0, y: 0 }
         : {
@@ -144,23 +144,23 @@ export namespace AutoMovieEnginePhysicalIcpController {
 
     // Gains, weights and the motion-frame transform (l.319, l.361-366,
     // l.506-519); the unconstrained feedback K e (l.436-445).
-    const atRest: boolean = stationary(velocity);
-    const axes: IMotionAxesResult | undefined =
+      const atRest: boolean = stationary(velocity);
+      const axes: IMotionAxesResult | undefined =
       atRest ? undefined : motionAxes(velocity);
-    const gains: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix =
+      const gains: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix =
       fromMotion(axes, along, across);
-    const weight: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix =
+      const weight: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix =
       fromMotion(axes, p.forwardWeight, p.lateralWeight);
-    const scale: number = atRest ? restScale : motionScale;
-    const feedback: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
-      x: gains[0][0] * error.x + gains[0][1] * error.y,
-      y: gains[1][0] * error.x + gains[1][1] * error.y,
-    };
+      const scale: number = atRest ? restScale : motionScale;
+      const feedback: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
+        x: gains[0][0] * error.x + gains[0][1] * error.y,
+        y: gains[1][0] * error.x + gains[1][1] * error.y,
+      };
 
     // The feedback limits unless just initialized or failing (l.385-408).
-    const limited: boolean =
+      const limited: boolean =
       !input.state.ignoreRateLimit && input.state.failures < 5;
-    const solution: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpSolution | null =
+      const solution: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpSolution | null =
       solve({
         error,
         feedForwardCop: perfectCop,
@@ -184,46 +184,48 @@ export namespace AutoMovieEnginePhysicalIcpController {
 
     // The new solution only when solved (l.418-434, l.447-460), and the
     // integrator after the solve.
-    const copDelta: AutoMovieEnginePhysicalPlanarPolygon.IPoint = solution
-      ? solution.cop
-      : { ...input.state.copDelta };
-    const cmpDelta: AutoMovieEnginePhysicalPlanarPolygon.IPoint = solution
-      ? solution.cmp
-      : { ...input.state.cmpDelta };
-    const integrator: AutoMovieEnginePhysicalAngularMomentumIntegrator.IState = integrate({
-      state: input.state.integrator,
-      desiredVelocity: velocity,
-      velocity: comVelocity,
-      error,
-    });
+      const copDelta: AutoMovieEnginePhysicalPlanarPolygon.IPoint = solution
+        ? solution.cop
+        : { ...input.state.copDelta };
+      const cmpDelta: AutoMovieEnginePhysicalPlanarPolygon.IPoint = solution
+        ? solution.cmp
+        : { ...input.state.cmpDelta };
+      const integrator: AutoMovieEnginePhysicalAngularMomentumIntegrator.IState = integrate(
+        {
+          state: input.state.integrator,
+          desiredVelocity: velocity,
+          velocity: comVelocity,
+          error,
+        },
+      );
 
     // The outputs with zero alphas (l.490-504).
-    const cop: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
-      x: perfectCop.x + copDelta.x,
-      y: perfectCop.y + copDelta.y,
-    };
+      const cop: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
+        x: perfectCop.x + copDelta.x,
+        y: perfectCop.y + copDelta.y,
+      };
     // The caller's guard (LinearMomentumRateControlModule l.569-598): a
     // pendulum at rest, omega zero, has no perfect pivot, `-1 / omega` being
     // unbounded, so the pivot is the capture point itself.
-    const cmp: AutoMovieEnginePhysicalPlanarPolygon.IPoint =
+      const cmp: AutoMovieEnginePhysicalPlanarPolygon.IPoint =
       input.omega === 0
         ? { ...input.capture }
         : {
             x: cop.x + cmpDelta.x + integrator.integral.x,
             y: cop.y + cmpDelta.y + integrator.integral.y,
           };
-    return {
-      state: {
-        copDelta,
-        cmpDelta,
-        integrator,
-        ignoreRateLimit: false,
-        failures: solution ? input.state.failures : input.state.failures + 1,
-      },
-      cop,
-      cmp,
-      converged: solution !== null,
-    };
+      return {
+        state: {
+          copDelta,
+          cmpDelta,
+          integrator,
+          ignoreRateLimit: false,
+          failures: solution ? input.state.failures : input.state.failures + 1,
+        },
+        cop,
+        cmp,
+        converged: solution !== null,
+      };
     };
   }
 
@@ -428,7 +430,9 @@ export namespace AutoMovieEnginePhysicalIcpController {
     return {
       copDelta: { ...state.copDelta },
       cmpDelta: { ...state.cmpDelta },
-      integrator: AutoMovieEnginePhysicalAngularMomentumIntegrator.reset(state.integrator),
+      integrator: AutoMovieEnginePhysicalAngularMomentumIntegrator.reset(
+        state.integrator,
+      ),
       ignoreRateLimit: true,
       failures: state.failures,
     };
@@ -458,7 +462,10 @@ function stationary(velocity: AutoMovieEnginePhysicalPlanarPolygon.IPoint): bool
  */
 function motionAxes(velocity: AutoMovieEnginePhysicalPlanarPolygon.IPoint): IMotionAxesResult {
   const length: number = Math.hypot(velocity.x, velocity.y);
-  const x: AutoMovieEnginePhysicalPlanarPolygon.IPoint = { x: velocity.x / length, y: velocity.y / length };
+  const x: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
+    x: velocity.x / length,
+    y: velocity.y / length,
+  };
   return { x, y: { x: -x.y, y: x.x } };
 }
 

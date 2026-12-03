@@ -24,8 +24,10 @@ import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFram
 import { AutoMovieMotionHumanGrip } from "../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanHand } from "../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
+import {
+  prepareHumanCustodyDemands,
+} from "../compose/internal/prepareHumanCustodyDemands";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanCustodyDemands } from "../compose/internal/humanCustodyDemands";
 import { admitPutDown } from "./internal/admitPutDown";
 
 const CARRIER_PICKUP_CUTS: IAutoMovieMotionHumanPreparedCuts =
@@ -120,6 +122,7 @@ export namespace AutoMovieMotionHumanHandling {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `lift` for a negative
    *   height or a nonzero lift by a steadying hand. The grasp may also refuse
    *   a missing affordance or a grip or lift beyond reach.
+   * @mechanics delegated
    */
   export function pickUp(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
@@ -146,6 +149,7 @@ export namespace AutoMovieMotionHumanHandling {
    * @param context The displayed object, pickup hand and lift.
    * @returns The pickup plan with the earlier grip-retaining cut.
    * @throws {AutoMovieMotionHumanRefusal} As {@link pickUp}.
+   * @mechanics delegated
    */
   export function takeFromCarrier(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
@@ -171,6 +175,7 @@ export namespace AutoMovieMotionHumanHandling {
    * @returns The prepared placement and release.
    * @throws {AutoMovieMotionHumanRefusal} As the grip, destination and approach
    *   are admitted.
+   * @mechanics delegated
    */
   export function putDown(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
@@ -246,6 +251,7 @@ export namespace AutoMovieMotionHumanHandling {
    *   narrower than its button, and `reach` (axis `fastener`) for a fastener
    *   beyond the hand. `parameter` (axis `phases[1].length`) for a negative
    *   `duration` (`AutoMovieMotionHumanPhases.sequence`).
+   * @mechanics delegated
    */
   export function fasten(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFasten>,
@@ -317,6 +323,7 @@ export namespace AutoMovieMotionHumanHandling {
    *   `AutoMovieMotionHumanHand.voice` and `AutoMovieMotionHumanFoot.pedal`,
    *   `affordance` on `sides` for a playing hand needed by its entry, or
    *   `parameter` if the fixed end leaves no recovery time.
+   * @mechanics delegated
    */
   export function play(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlay>,
@@ -372,7 +379,7 @@ export namespace AutoMovieMotionHumanHandling {
         },
         {
           name: "play",
-          length: notes[0]!.time + voiced.duration,
+          length: voiced.end,
           fixed: true,
         },
         {
@@ -424,6 +431,7 @@ export namespace AutoMovieMotionHumanHandling {
    * @throws {AutoMovieMotionHumanRefusal} The refusals of {@link play} for a
    *   missing string, unavailable hand, infeasible pluck or insufficient time.
    * @see https://github.com/cuthbertLab/music21/blob/40e95ae567fe8b8e35317447dc74d5cdbb2fb83d/music21/pitch.py#L2368-L2399 for MIDI pitch numbering.
+   * @mechanics delegated
    */
   export function harp(
     context: IAutoMovieMotionHumanActionContext<IHarp>,
@@ -436,7 +444,10 @@ export namespace AutoMovieMotionHumanHandling {
   }
 
   /** An open-string passage on a staged harp. */
-  export interface IHarp extends Omit<IAutoMovieMotionHumanPlay, "instrument" | "pedal"> {
+  export interface IHarp extends Omit<
+    IAutoMovieMotionHumanPlay,
+    "instrument" | "pedal"
+  > {
     /** Independently supported harp with `string<MIDI number>` sites. */
     prop: string;
   }

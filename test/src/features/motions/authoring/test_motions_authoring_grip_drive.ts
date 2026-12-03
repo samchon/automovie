@@ -93,12 +93,20 @@ export async function test_motions_authoring_grip_drive(): Promise<void> {
     turned.tracks.length === 1 && track?.type === "limb" &&
       track.limb === "rightArm" && nclose(track.start, 0) && nclose(track.end, phases.time("end")),
   );
-  TestValidator.equals("drive event names", turned.events.map((e: IAutoMovieMotionEvent): string => e.name), ["drive", "driven"]);
+  TestValidator.equals(
+    "drive event names",
+    turned.events.map((e: IAutoMovieMotionEvent): string => e.name),
+    ["drive", "driven"],
+  );
   TestValidator.predicate("drive and driven at their action seconds",
     nclose(turned.events[0]!.time, phases.time("contact")) &&
     nclose(turned.events[1]!.time, phases.time("release")),
   );
-  TestValidator.equals("a frame that is no articulation drives no prop", turned.drives, []);
+  TestValidator.equals(
+    "a frame that is no articulation drives no prop",
+    turned.drives,
+    [],
+  );
 
   // 2. Order.
   TestValidator.equals(
@@ -169,7 +177,9 @@ export async function test_motions_authoring_grip_drive(): Promise<void> {
   );
   TestValidator.equals(
     "a world frame has no width",
-    refusal(() => AutoMovieMotionHumanGrip.width(context, { target: knob, side: "right" })),
+    refusal(() =>
+      AutoMovieMotionHumanGrip.width(context, { target: knob, side: "right" }),
+    ),
     ["parameter", "target"],
   );
 }

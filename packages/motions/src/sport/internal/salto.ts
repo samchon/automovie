@@ -7,9 +7,9 @@ import type {
   IAutoMovieMotionHumanSalto,
 } from "@automovie/interface";
 
+import { JUMP_INTERRUPTS } from "../../compose/airborne/JUMP_INTERRUPTS";
+import { planJump } from "../../compose/airborne/planJump";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { planJump } from "../../compose/airborne/jump";
-import { JUMP_INTERRUPTS } from "../../compose/airborne/jump";
 
 /*
  * A salto: a jump whose flight turns the whole body head over heels about its

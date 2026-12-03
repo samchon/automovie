@@ -225,17 +225,6 @@ export namespace FamilyConicCaptureTransport {
       throw new Error("Recorded-input evidence is restricted to --source-only");
   }
 
-  /** Read only a finite recorded xyz value; no interpolation or source evaluation occurs. */
-  function point(value: unknown): N.Point | null {
-    return Array.isArray(value) &&
-      value.length === 3 &&
-      value.every(
-        (n: unknown): boolean => typeof n === "number" && Number.isFinite(n),
-      )
-      ? [value[0] / 1000, value[1] / 1000, value[2] / 1000]
-      : null;
-  }
-
   /**
    * Actual submitted endpoints only; gaps break runs and no seam profile is reconstructed.
    *
@@ -361,5 +350,16 @@ export namespace FamilyConicCaptureTransport {
       });
     }
     return result;
+  }
+
+  /** Read only a finite recorded xyz value; no interpolation or source evaluation occurs. */
+  function point(value: unknown): N.Point | null {
+    return Array.isArray(value) &&
+      value.length === 3 &&
+      value.every(
+        (n: unknown): boolean => typeof n === "number" && Number.isFinite(n),
+      )
+      ? [value[0] / 1000, value[1] / 1000, value[2] / 1000]
+      : null;
   }
 }

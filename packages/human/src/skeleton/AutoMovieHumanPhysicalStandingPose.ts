@@ -282,10 +282,12 @@ export namespace AutoMovieHumanPhysicalStandingPose {
       if (!HumanPhysicalSolePlant.swing(profile, seeded, plan.side, plan.foot))
         return { success: false, reason: "fit" };
 
-    const solve = AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets({
-      profile,
-      bones,
-    });
+    const solve = AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets(
+      {
+        profile,
+        bones,
+      },
+    );
     const fit = solve({
       targets: seeded,
       tolerance,
@@ -311,8 +313,7 @@ export namespace AutoMovieHumanPhysicalStandingPose {
     const posed: Record<string, IAutoMovieRigidTransform> = { ...fit.targets };
     if (!HumanPhysicalArmRoom.open(profile, posed, tolerance))
       return { success: false, reason: "fit", residual };
-    if (!anchors(posed))
-      return { success: false, reason: "anchor", residual };
+    if (!anchors(posed)) return { success: false, reason: "anchor", residual };
     if (
       profile.joints.some((joint: IAutoMoviePhysicalJoint): boolean =>
         AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits(joint)(

@@ -10,10 +10,11 @@ import type {
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareGymnasticsFrame } from "./prepareGymnasticsFrame";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareGymnasticsFrame } from "./prepareGymnasticsFrame";
 
 /*
  * Prepare the fixed mass-bone demand for launch readings of one unchanged

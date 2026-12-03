@@ -3,16 +3,19 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSecondary,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPosture } from "@automovie/motions";
-import { preparedMotion } from "../../internal/prepared/preparedMotion";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPosture,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
@@ -21,6 +24,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 
 /**
  * `AutoMovieMotionHumanSecondary.follow` swings a limp hand after its forearm
@@ -101,18 +105,12 @@ export async function test_motions_authoring_secondary_follow(): Promise<void> {
         moved((s: number): IAutoMovieVector3 => ({ x: s, y: 0, z: 0 })),
       ],
     ] as const) {
-      const modifier: ReadPosture = prepared(
-        context,
-        props,
-        before,
-      );
+      const modifier: ReadPosture = prepared(context, props, before);
       TestValidator.predicate(
         `${name}: a ${label} body leaves the hand as it is`,
         [from, from + 0.2, from + 0.7, from + 1.3].every(
           (s: number): boolean => {
-            const got: readonly [number, number, number] = hand(
-              modifier(s),
-            );
+            const got: readonly [number, number, number] = hand(modifier(s));
             const was: readonly [number, number, number] = hand(before(s));
             return got.every((v: number, i: number): boolean =>
               nclose(v, was[i]!, 1e-6),
@@ -131,11 +129,7 @@ export async function test_motions_authoring_secondary_follow(): Promise<void> {
         z: s > from ? 0.5 * a * (s - from) ** 2 : 0,
       }),
     );
-    const accelerating: ReadPosture = prepared(
-      context,
-      props,
-      pushed,
-    );
+    const accelerating: ReadPosture = prepared(context, props, pushed);
     const t: number = 0.15;
     const trail: number =
       tip(body, accelerating(from + t)).z -
@@ -161,11 +155,7 @@ export async function test_motions_authoring_secondary_follow(): Promise<void> {
       .map((s: number): string =>
         JSON.stringify(hand(accelerating(s))),
       );
-    const fresh: ReadPosture = prepared(
-      context,
-      props,
-      pushed,
-    );
+    const fresh: ReadPosture = prepared(context, props, pushed);
     const shuffled: Map<number, string> = new Map(
       seconds.map((s: number): [number, string] => [
         s,
@@ -234,14 +224,25 @@ function prepared(
   before: ReadPosture,
 ): ReadPosture {
   const base = preparedMotion.part({
-    tracks: [{
-      type: "posture", name: "carriage", start: 0, end: props.phases.end,
-      slot: 0, over: false, channels: ["root"], driven: ["root"], read: before,
-    }],
+    tracks: [
+      {
+        type: "posture",
+        name: "carriage",
+        start: 0,
+        end: props.phases.end,
+        slot: 0,
+        over: false,
+        channels: ["root"],
+        driven: ["root"],
+        read: before,
+      },
+    ],
   });
   const owner = AutoMovieMotionHumanAuthoring.over(context, [base]);
   const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases: props.phases, base, parts: [AutoMovieMotionHumanSecondary.follow(owner, props)],
+    phases: props.phases,
+    base,
+    parts: [AutoMovieMotionHumanSecondary.follow(owner, props)],
   });
   const read = AutoMovieMotionHumanEvaluator.prepareRead(context.body, motion);
   return (time) => read(time, [], undefined, context.entry.posture);
@@ -255,7 +256,9 @@ function tip(
   const children: AutoMovieHumanoidBone[] = body.skeleton.bones
     .filter((bone: IAutoMovieBone): boolean => bone.parent === "leftHand")
     .map((bone: IAutoMovieBone): AutoMovieHumanoidBone => bone.bone);
-  const placed = body.poseResolution.prepareBones(children).map(AutoMovieMotionHumanPosture.prepareDisplay(body)(posture));
+  const placed = body.poseResolution.prepareBones(children).map(
+    AutoMovieMotionHumanPosture.prepareDisplay(body)(posture),
+  );
   const sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   for (const child of children) {
     const at: IAutoMovieVector3 = placed[AutoMovieEngineBoneIndex[child]]!.worldPosition;

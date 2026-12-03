@@ -20,10 +20,6 @@ import { TestValidator } from "@nestia/e2e";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
-interface ILaunch {
-  readonly launch: IAutoMovieMotionPropLaunch;
-}
-
 /**
  * A staged sphere's first contact with a stationary ordinary prop.
  *
@@ -111,6 +107,10 @@ export async function test_motions_perform_external_sphere_contact(): Promise<vo
         nclose(shown.end - shown.launch, expected, tolerance),
     );
   }
+}
+
+interface ILaunch {
+  readonly launch: IAutoMovieMotionPropLaunch;
 }
 
 function launchSphere(

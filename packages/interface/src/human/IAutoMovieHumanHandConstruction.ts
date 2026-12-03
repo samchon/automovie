@@ -2,14 +2,14 @@ import type { IAutoMovieLoftChain } from "../construction/IAutoMovieLoftChain";
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieContourLoft64 } from "../geometry/IAutoMovieContourLoft64";
 import type { IAutoMovieHumanBodyCalibration } from "./IAutoMovieHumanBodyCalibration";
-import type { IAutoMovieHumanNailWindow } from "./IAutoMovieHumanNailWindow";
-import type { IAutoMovieHumanSurfacePole } from "./IAutoMovieHumanSurfacePole";
 import type { IAutoMovieHumanDigitCentreLine } from "./IAutoMovieHumanDigitCentreLine";
 import type { IAutoMovieHumanHandJoints } from "./IAutoMovieHumanHandJoints";
 import type { IAutoMovieHumanHandMeasures } from "./IAutoMovieHumanHandMeasures";
 import type { IAutoMovieHumanHandPalm } from "./IAutoMovieHumanHandPalm";
 import type { IAutoMovieHumanHandScales } from "./IAutoMovieHumanHandScales";
 import type { IAutoMovieHumanHandWrist } from "./IAutoMovieHumanHandWrist";
+import type { IAutoMovieHumanNailWindow } from "./IAutoMovieHumanNailWindow";
+import type { IAutoMovieHumanSurfacePole } from "./IAutoMovieHumanSurfacePole";
 
 /**
  * Type contracts exchanged by AutoMovieHumanHandConstruction; runtime

@@ -9,30 +9,6 @@ import { TestValidator } from "@nestia/e2e";
 import { hasViolation, namedFacts, nclose } from "../internal/predicates";
 import { softPanel } from "../internal/softFixtures";
 
-/** An unanchored strip dropped straight onto the declared colliders. */
-function dropped(
-  colliders: IAutoMovieSoftCollider[],
-): IAutoMovieSoftBodyDomain {
-  return softPanel({
-    columns: 1,
-    rows: 2,
-    spacing: { u: 0.25, v: 0.25 },
-    overrides: {
-      id: "dropper",
-      solver: {
-        fixedStepDuration: 0.015625,
-        gravity: { x: 0, y: -8, z: 0 },
-        drag: 0,
-        iterations: 2,
-        stiffness: { structural: 1, shear: 1, bend: 1 },
-        referenceSpeed: 4,
-        maxSteps: 512,
-      },
-      colliders,
-    },
-  });
-}
-
 /**
  * Verify discrete static plane, sphere and box contact geometry and reported
  * coordinate-change counts.
@@ -266,4 +242,28 @@ export function test_soft_body_collision(): void {
     },
     { contacts: 0, moved: true },
   );
+}
+
+/** An unanchored strip dropped straight onto the declared colliders. */
+function dropped(
+  colliders: IAutoMovieSoftCollider[],
+): IAutoMovieSoftBodyDomain {
+  return softPanel({
+    columns: 1,
+    rows: 2,
+    spacing: { u: 0.25, v: 0.25 },
+    overrides: {
+      id: "dropper",
+      solver: {
+        fixedStepDuration: 0.015625,
+        gravity: { x: 0, y: -8, z: 0 },
+        drag: 0,
+        iterations: 2,
+        stiffness: { structural: 1, shear: 1, bend: 1 },
+        referenceSpeed: 4,
+        maxSteps: 512,
+      },
+      colliders,
+    },
+  });
 }

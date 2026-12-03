@@ -27,6 +27,9 @@ export interface IHumanLimbTrackKeys extends IHumanTrackKeys {
   /* Prepare the prescribed position through the fitted keys. */
   position?: (keys: readonly IHumanLimbKey[]) => IAutoMovieMotionHumanPreparedCurve;
 
+  /* Retain the fitted hand's clinical angles through playback. */
+  wristAngles?: true;
+
   /*
    * The law's own pace for the hand, metres per second; unbounded when absent.
    */

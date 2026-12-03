@@ -14,13 +14,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanBendEnclosureAt } from "./humanBendEnclosureAt";
-import { prepareHumanBendEnclosureExcess } from "./humanBendEnclosureExcess";
-import { prepareHumanBendEnclosureMiddle } from "./humanBendEnclosureMiddle";
-import { prepareHumanBendEnclosureOuter } from "./humanBendEnclosureOuter";
-import type { IHumanBendEnclosureInterval } from "./IHumanBendEnclosureInterval";
 import { HUMAN_BEND_STRAIN_RESERVE } from "./HUMAN_BEND_STRAIN_RESERVE";
+import type { IHumanBendEnclosureInterval } from "./IHumanBendEnclosureInterval";
 import type { IHumanBendUnmadeBoundProps } from "./IHumanBendUnmadeBoundProps";
+import { prepareHumanBendEnclosureAt } from "./prepareHumanBendEnclosureAt";
+import { prepareHumanBendEnclosureExcess } from "./prepareHumanBendEnclosureExcess";
+import { prepareHumanBendEnclosureMiddle } from "./prepareHumanBendEnclosureMiddle";
+import { prepareHumanBendEnclosureOuter } from "./prepareHumanBendEnclosureOuter";
 
 /*
  * Prepare the unmade-excess bound of one sweep.
@@ -37,9 +37,7 @@ export function prepareHumanBendUnmadeBound(
       lower: IAutoMovieQuaternion,
     ) => (low: number, high: number) => number)
   | null {
-  const unit: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    props.axis,
-  );
+  const unit: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(props.axis);
   const twistReserve: IReserve | null = reserved(props.range);
   const scaled: boolean =
     Math.abs(AutoMovieEngineVector3.length(props.axis) - 1) <= 1e-12;
@@ -193,9 +191,7 @@ export function prepareHumanBendUnmadeBound(
       );
       if (half === null) return 0;
       const turned: number =
-        twistExcess !== undefined
-          ? twistExcess([2 * half[0], 2 * half[1]])
-          : 0;
+        twistExcess !== undefined ? twistExcess([2 * half[0], 2 * half[1]]) : 0;
       if (swung === null) return turned;
       const flexion: IHumanBendEnclosureInterval | null = flexionOf!(low, high);
       const abduction: IHumanBendEnclosureInterval | null = abductionOf!(

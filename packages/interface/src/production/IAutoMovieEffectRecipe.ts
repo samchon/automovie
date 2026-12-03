@@ -80,7 +80,8 @@ export namespace IAutoMovieEffectRecipe {
     /**
      * Alpha over a live particle's lifetime; defaults to the original sine
      * envelope.
-     */ envelope?: "sine" | "constant";
+     */
+    envelope?: "sine" | "constant";
   }
 
   /** The `ballistic` of `motion` of `IAutoMovieEffectRecipe`. */

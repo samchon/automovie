@@ -31,7 +31,10 @@ export function test_engine_geometry_revolve_profile(): void {
   ];
 
   // 1.
-  const revolved: IAutoMovieMesh = AutoMovieEngineGeometry.revolveProfile({ profile, segments: 8 });
+  const revolved: IAutoMovieMesh = AutoMovieEngineGeometry.revolveProfile({
+    profile,
+    segments: 8,
+  });
   TestValidator.equals(
     "counts",
     [
@@ -41,7 +44,11 @@ export function test_engine_geometry_revolve_profile(): void {
     ],
     [9 * 4 * 3, 8 * 3 * 2 * 3, 8 * 2],
   );
-  TestValidator.equals("deterministic", AutoMovieEngineGeometry.revolveProfile({ profile, segments: 8 }), revolved);
+  TestValidator.equals(
+    "deterministic",
+    AutoMovieEngineGeometry.revolveProfile({ profile, segments: 8 }),
+    revolved,
+  );
 
   // 2.
   for (const [label, input, message] of [

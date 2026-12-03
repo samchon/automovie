@@ -20,13 +20,14 @@ import { repositoryRoot } from "../internal/repositoryRoot";
  *
  * 1. A native authored source imports a production-local TypeScript alias and an
  *    extensionless sibling. Saving at an exact retimed boundary measures both
- *    files and resolves the second occurrence at source second 0.5.
+ *    files, records the named stand provider and resolves the second occurrence
+ *    at source second 0.5.
  * 2. Reopening verifies the original and reports the performer's pose. A new take
  *    replaces the second stand while retaining the first and its timing.
  * 3. A duplicate destination is refused. A changed lockfile or original source
  *    file invalidates the saved artifact when reopened.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the isolated production, native source resolution, retimed anchor, continuation and refusal cases.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the isolated production, native source resolution, versioned provider, retimed anchor, continuation and refusal cases.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public CLI host with production-resolved esbuild and an independently bundled Motion SDK. The stored body and authored source files exercise real timeline and continuation owners without a render or generated project.
  * @evidence contracts/development/testing.md#independent-expectations The first half-second runs at twice speed, so output 0.25 belongs to occurrence 1 at source 0.5. The original and replacement each hold for one second, making 1 the seam and retaining the authored first action ID.
  */
@@ -49,6 +50,10 @@ export async function test_cli_motion_take(): Promise<void> {
       yaw: 0,
       proficiency: { type: "level", level: "trained" },
     };
+    const standProvider: readonly string[] = [
+      "  const template = motions.AutoMovieMotionHumanEveryday.stand;",
+      '  const bindings = [{ id: "fixture:stand", version: "1", value: template }];',
+    ];
     await Promise.all(
       [motionPackage, enginePackage, esbuildPackage, authoring].map((folder) =>
         fs.mkdir(folder, { recursive: true }),
@@ -119,13 +124,14 @@ export async function test_cli_motion_take(): Promise<void> {
           'import { production } from "./identity";',
           'import { edit, shots } from "@test/timeline";',
           "export function createMotionTakeSource() {",
+          ...standProvider,
           "  const body = motions.AutoMovieMotionHumanBody.create(rig.skeleton, rig.profile, rig.anthropometry);",
           '  const actor = motions.AutoMovieMotionHumanChain.subject("actor");',
           "  const stand = (anchor: string) => actor.play({",
-          '    name: "stand", template: motions.AutoMovieMotionHumanEveryday.stand,',
+          '    name: "stand", template,',
           "    params: { hold: 1, sway: 0 }, anchor,",
           "  }).node;",
-          '  return { production, take: "original", edit, shots, assets: [], bindings: [], seeds: [], human: { shot: {',
+          '  return { production, take: "original", edit, shots, assets: [], bindings, seeds: [], human: { shot: {',
           `    seed: "standing", performers: [{ ...${JSON.stringify(performer)}, body }],`,
           '    composition: { type: "sequence", parts: [stand("first"), stand("old-tail")] },',
           "  } } };",
@@ -139,11 +145,12 @@ export async function test_cli_motion_take(): Promise<void> {
           'import { production } from "./identity";',
           'import { edit, shots } from "@test/timeline";',
           "export function createMotionTakeSource() {",
+          ...standProvider,
           '  const suffix = motions.AutoMovieMotionHumanChain.subject("actor").play({',
-          '    name: "stand", template: motions.AutoMovieMotionHumanEveryday.stand,',
+          '    name: "stand", template,',
           '    params: { hold: 1, sway: 0.04 }, anchor: "new-tail",',
           "  }).node;",
-          '  return { production, take: "replacement", edit, shots, assets: [], bindings: [], seeds: [], human: {},',
+          '  return { production, take: "replacement", edit, shots, assets: [], bindings, seeds: [], human: {},',
           '    branch: { artifact: "saved.json", source: "authoring/source.ts", retainedParts: 1, suffix },',
           "  };",
           "}",
@@ -158,6 +165,10 @@ export async function test_cli_motion_take(): Promise<void> {
     );
     assert.equal(saved.anchor.entry, 1);
     assert.ok(Math.abs(saved.anchor.sourceSeconds - 0.5) <= 1e-12);
+    assert.deepEqual(
+      saved.provenance.providers.find(({ id }) => id === "fixture:stand"),
+      { id: "fixture:stand", version: "1" },
+    );
     assert.deepEqual(
       saved.provenance.files.map((file) => file.path),
       [

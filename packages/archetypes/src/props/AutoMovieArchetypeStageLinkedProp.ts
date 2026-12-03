@@ -1,9 +1,10 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStageWeaponProp";
 import { StageShaftConstruction } from "./internal/StageShaftConstruction";
-import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 
 /** Public operations for Auto Movie Archetype Stage Linked Prop. */
 export namespace AutoMovieArchetypeStageLinkedProp {

@@ -5,22 +5,6 @@ import type { BufferGeometry } from "three";
 import { buildGeometry } from "../../../../../packages/render/src/scene/internal/buildGeometry";
 import { nclose } from "../../internal/nclose";
 
-/** Zero rounding error for entirely dyadic Float32 morph data. */
-const DELTA_TOLERANCE: number = 0;
-
-/** Compare the packed components of one morph attribute with its expected row. */
-function deltasMatch(
-  attribute: NonNullable<BufferGeometry["morphAttributes"]["position"]>[number],
-  expected: readonly number[],
-): boolean {
-  return (
-    attribute.array.length === expected.length &&
-    expected.every((value: number, index: number): boolean =>
-      nclose(attribute.array[index]!, value, DELTA_TOLERANCE),
-    )
-  );
-}
-
 /**
  * A triangle with two authored morphs preserves their relative deltas and
  * supplies a zero normal delta for the target that leaves normals alone.
@@ -90,5 +74,21 @@ export function test_render_scene_build_geometry_morph_attributes(): void {
     "no normal target creates no shader channel",
     positionOnly.morphAttributes.normal,
     undefined,
+  );
+}
+
+/** Zero rounding error for entirely dyadic Float32 morph data. */
+const DELTA_TOLERANCE: number = 0;
+
+/** Compare the packed components of one morph attribute with its expected row. */
+function deltasMatch(
+  attribute: NonNullable<BufferGeometry["morphAttributes"]["position"]>[number],
+  expected: readonly number[],
+): boolean {
+  return (
+    attribute.array.length === expected.length &&
+    expected.every((value: number, index: number): boolean =>
+      nclose(attribute.array[index]!, value, DELTA_TOLERANCE),
+    )
   );
 }

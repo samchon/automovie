@@ -14,25 +14,6 @@ import {
   violationCount,
 } from "../internal/predicates";
 
-function judge(
-  one: IAutoMovieMaterialAssembly,
-  host?: { thickness: number },
-): IAutoMovieValidation {
-  return AutoMovieEngineArchitecture.validateMaterialAssembly({
-    assembly: one,
-    host,
-  });
-}
-
-function twoLayer(
-  overrides: Partial<IAutoMovieMaterialAssembly> = {},
-): IAutoMovieMaterialAssembly {
-  return assembly([layer("core", 0.1), layer("skin", 0.01, { finish: true })], {
-    faces: { first: "concealed", last: "exposed" },
-    ...overrides,
-  });
-}
-
 /**
  * Validate layer, finish and host-dimension contradictions beside admitted
  * neighbors.
@@ -415,4 +396,23 @@ export function test_architecture_material_assembly_defects(): void {
     ]),
     { zero: true, matching: true },
   );
+}
+
+function judge(
+  one: IAutoMovieMaterialAssembly,
+  host?: { thickness: number },
+): IAutoMovieValidation {
+  return AutoMovieEngineArchitecture.validateMaterialAssembly({
+    assembly: one,
+    host,
+  });
+}
+
+function twoLayer(
+  overrides: Partial<IAutoMovieMaterialAssembly> = {},
+): IAutoMovieMaterialAssembly {
+  return assembly([layer("core", 0.1), layer("skin", 0.01, { finish: true })], {
+    faces: { first: "concealed", last: "exposed" },
+    ...overrides,
+  });
 }

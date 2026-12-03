@@ -1,39 +1,40 @@
 import {
-  type IAutoMovieBuildup,
-  type IAutoMovieDesignComparison,
-  type IAutoMovieDesignImpact,
-  type IAutoMovieDesignLineage,
-  type IAutoMovieDesignLineageViewDigest,
-  type IAutoMovieDesignPhaseSnapshot,
-  type IAutoMovieDesignPoint,
-  type IAutoMovieDesignPromotion,
-  type IAutoMovieDesignSourceFrame,
-  type IAutoMovieDesignVariant,
-  type IAutoMoviePromoteDesignObservations,
-  type IAutoMovieVector3,
-  type IAutoMovieDesignChange,
-  type IAutoMovieDesignDifference,
-  type IAutoMovieDesignSubject,
-  type IAutoMovieDesignScaleCandidate,
-  type IAutoMovieDesignPhase,
-  type IAutoMovieDesignLifecycle,
-  type IAutoMovieDesignDecision,
-  type IAutoMovieDesignRevision,
-  type IAutoMovieDerivedArtifact,
-  type IAutoMovieDesignPhaseState,
   type AutoMovieDesignLifecycleRole,
   type AutoMovieDesignPresence,
-  type IAutoMovieValidation,
+  type IAutoMovieBuildup,
   type IAutoMovieConstraintViolation,
-  type IAutoMovieDesignReference,
-  type IAutoMovieObservedPrimitive,
+  type IAutoMovieDerivedArtifact,
+  type IAutoMovieDesignChange,
+  type IAutoMovieDesignComparison,
+  type IAutoMovieDesignDecision,
+  type IAutoMovieDesignDifference,
+  type IAutoMovieDesignImpact,
   type IAutoMovieDesignIssue,
+  type IAutoMovieDesignLifecycle,
+  type IAutoMovieDesignLineage,
+  type IAutoMovieDesignLineageViewDigest,
+  type IAutoMovieDesignPhase,
+  type IAutoMovieDesignPhaseSnapshot,
+  type IAutoMovieDesignPhaseState,
+  type IAutoMovieDesignPoint,
+  type IAutoMovieDesignPromotion,
+  type IAutoMovieDesignReference,
+  type IAutoMovieDesignRevision,
+  type IAutoMovieDesignScaleCandidate,
+  type IAutoMovieDesignSourceFrame,
+  type IAutoMovieDesignSubject,
+  type IAutoMovieDesignVariant,
   type IAutoMovieDesignWithholding,
+  type IAutoMovieObservedPrimitive,
+  type IAutoMoviePromoteDesignObservations,
+  type IAutoMovieValidation,
+  type IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
+
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
+import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineArchitecture } from "./AutoMovieEngineArchitecture";
 
 /*
@@ -87,13 +88,17 @@ export namespace AutoMovieEngineDesignLineage {
       throw new Error(
         `design lineage "${lineage.id}" cannot compare variant "${left}" of revision "${first.base}" with variant "${right}" of revision "${second.base}"`,
       );
-    const leftValues: Map<string, IAutoMovieDesignChange> = keyed(first.changes);
+    const leftValues: Map<string, IAutoMovieDesignChange> = keyed(
+      first.changes,
+    );
     const rightValues: Map<string, IAutoMovieDesignChange> = keyed(
       second.changes,
     );
     const differences: IAutoMovieDesignDifference[] = [];
     for (const key of new Set([...leftValues.keys(), ...rightValues.keys()])) {
-      const leftChange: IAutoMovieDesignChange | undefined = leftValues.get(key);
+      const leftChange: IAutoMovieDesignChange | undefined = leftValues.get(
+        key,
+      );
       const rightChange: IAutoMovieDesignChange | undefined =
         rightValues.get(key);
       const leftValue: string | null =
@@ -732,7 +737,9 @@ export namespace AutoMovieEngineDesignLineage {
       view.phase,
     );
     const variant: IAutoMovieDesignVariant | null =
-      view.variant === null ? null : requireDesignVariant(lineage, view.variant);
+      view.variant === null
+        ? null
+        : requireDesignVariant(lineage, view.variant);
     const revisionId: string = variant === null ? lineage.head : variant.base;
     const revision: IAutoMovieDesignRevision = lineage.revisions.find(
       (candidate: IAutoMovieDesignRevision): boolean =>
@@ -862,9 +869,11 @@ export namespace AutoMovieEngineDesignLineage {
   export function promoteDesignObservations(
     props: IAutoMoviePromoteDesignObservations.IProps,
   ): IAutoMovieDesignPromotion {
-    const validated: IAutoMovieValidation = AutoMovieEngineArchitecture.validateDesignReference({
-      reference: props.reference,
-    });
+    const validated: IAutoMovieValidation = AutoMovieEngineArchitecture.validateDesignReference(
+      {
+        reference: props.reference,
+      },
+    );
     if (validated.success === false) {
       const first: IAutoMovieConstraintViolation = validated.violations[0]!;
       throw new Error(
@@ -1044,7 +1053,9 @@ export namespace AutoMovieEngineDesignLineage {
   export function requireValidDesignLineage(
     lineage: IAutoMovieDesignLineage,
   ): void {
-    const validated: IAutoMovieValidation = AutoMovieEngineArchitecture.validateDesignLineage({ lineage });
+    const validated: IAutoMovieValidation = AutoMovieEngineArchitecture.validateDesignLineage(
+      { lineage },
+    );
     if (validated.success === false) {
       const first: IAutoMovieConstraintViolation = validated.violations[0]!;
       throw new Error(
@@ -1063,7 +1074,10 @@ function keyed(
   return new Map(
     changes.map(
       (change: IAutoMovieDesignChange): [string, IAutoMovieDesignChange] => [
-        AutoMovieEngineDesignLineage.designLineageRecord(change.subject, change.aspect),
+        AutoMovieEngineDesignLineage.designLineageRecord(
+          change.subject,
+          change.aspect,
+        ),
         change,
       ],
     ),

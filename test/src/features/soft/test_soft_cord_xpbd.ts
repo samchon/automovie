@@ -8,152 +8,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { softPanel } from "../internal/softPanel";
 
-/** Standard gravity, m/s^2 (CGPM 1901). */
-const G: number = 9.80665;
-
-/**
- * The sag bound, a share of the sag: #3450's first two acceptance lines (the
- * catenary within 2 % of its sag; the sag at 4 and at 16 iterations within 2
- * %).
- */
-const SAG: number = 0.02;
-
-/**
- * A straight cord of `links` segments and `length` metres along +X from the
- * origin, its ends free.
- */
-function cord(
-  links: number,
-  length: number,
-  overrides: Partial<IAutoMovieSoftBodyDomain>,
-): IAutoMovieSoftBodyDomain {
-  return softPanel({
-    columns: 1,
-    rows: links + 1,
-    spacing: { u: 0, v: length / links },
-    axisV: { x: 1, y: 0, z: 0 },
-    overrides: {
-      id: "cord",
-      solver: {
-        fixedStepDuration: 1 / 240,
-        gravity: { x: 0, y: -G, z: 0 },
-        drag: 4,
-        iterations: 16,
-        stiffness: { structural: 1, shear: 1, bend: 0 },
-        compliance: { structural: 0, shear: 0, bend: 1e3 },
-        referenceSpeed: 4,
-        maxSteps: 2_400,
-      },
-      ...overrides,
-    },
-  });
-}
-
-/** The sag of a hanging cord: the anchors' height less the lowest particle's. */
-function sag(state: IAutoMovieSoftBodyState, top: number): number {
-  let low: number = Infinity;
-  for (let i: number = 1; i < state.positions.length; i += 3)
-    low = Math.min(low, state.positions[i]!);
-  return top - low;
-}
-
-/**
- * The sag of a uniform inextensible cord of length `l` hung between two points
- * `s` apart at one height: the catenary y = a cosh(x / a) with l = 2 a sinh(s /
- * 2a), sag = a (cosh(s / 2a) - 1), `a` found by bisection (l / s grows
- * monotonically as a falls).
- */
-function catenary(l: number, s: number): number {
-  let lo: number = 1e-6;
-  let hi: number = 1e6;
-  for (let k: number = 0; k < 200; k++) {
-    const a: number = Math.sqrt(lo * hi);
-    if (2 * a * Math.sinh(s / (2 * a)) > l) lo = a;
-    else hi = a;
-  }
-  const a: number = Math.sqrt(lo * hi);
-  return a * (Math.cosh(s / (2 * a)) - 1);
-}
-
-/**
- * The sag of a chain of `links` equal rigid links of total length `l` hung
- * between two points `s` apart at one height, with equal weights at its joints,
- * as the solver models a cord: the horizontal tension H is the same in every
- * link, and the vertical one falls by a joint's weight w at each joint from
- * half the joints' weight at an anchor, so link i rises at tan = (links / 2 - i
- * + 1/2) / (H / w); H / w is found by bisection on the span (the span grows as
- * H rises), and the sag is the rise of the first half of the links. An even
- * number of links.
- */
-function chain(links: number, l: number, s: number): number {
-  const link: number = l / links;
-  function slopes(a: number): number[] {
-    return Array.from(
-      { length: links },
-      (_: unknown, i: number): number => (links / 2 - (i + 1) + 1 / 2) / a,
-    );
-  }
-  function reach(a: number): number {
-    return slopes(a).reduce(
-      (sum: number, t: number): number => sum + link / Math.hypot(1, t),
-      0,
-    );
-  }
-  let lo: number = 1e-6;
-  let hi: number = 1e6;
-  for (let k: number = 0; k < 200; k++) {
-    const a: number = Math.sqrt(lo * hi);
-    if (reach(a) < s) lo = a;
-    else hi = a;
-  }
-  return slopes(Math.sqrt(lo * hi))
-    .slice(0, links / 2)
-    .reduce(
-      (sum: number, t: number): number => sum + (link * t) / Math.hypot(1, t),
-      0,
-    );
-}
-
-/**
- * The least distance between two segments, by Ericson's clamped closed form
- * (Real-Time Collision Detection, 5.1.9).
- */
-function segments(p: readonly number[], i: number, j: number): number {
-  function v(k: number): number[] {
-    return [p[k * 3]!, p[k * 3 + 1]!, p[k * 3 + 2]!];
-  }
-  const [a0, a1, b0, b1] = [v(i), v(i + 1), v(j), v(j + 1)];
-  const d1: number[] = a1.map((x: number, k: number): number => x - a0[k]!);
-  const d2: number[] = b1.map((x: number, k: number): number => x - b0[k]!);
-  const r: number[] = a0.map((x: number, k: number): number => x - b0[k]!);
-  function dot(u: number[], w: number[]): number {
-    return u[0]! * w[0]! + u[1]! * w[1]! + u[2]! * w[2]!;
-  }
-  const a: number = dot(d1, d1);
-  const e: number = dot(d2, d2);
-  const f: number = dot(d2, r);
-  const c: number = dot(d1, r);
-  const b: number = dot(d1, d2);
-  function clamp(x: number): number {
-    return Math.max(0, Math.min(1, x));
-  }
-  const denom: number = a * e - b * b;
-  let s: number = denom !== 0 ? clamp((b * f - c * e) / denom) : 0;
-  let t: number = (b * s + f) / e;
-  if (t < 0) {
-    t = 0;
-    s = clamp(-c / a);
-  } else if (t > 1) {
-    t = 1;
-    s = clamp((b - c) / a);
-  }
-  return Math.hypot(
-    ...[0, 1, 2].map(
-      (k: number): number => a0[k]! + d1[k]! * s - (b0[k]! + d2[k]! * t),
-    ),
-  );
-}
-
 /**
  * The compliant cord: XPBD's constraints, a cord's self-contact and Coulomb
  * friction (#3450).
@@ -371,15 +225,11 @@ export function test_soft_cord_xpbd(): void {
 
   // 5. The observer agrees with absolute seeks, and the budget counts pairs.
   const seen: Map<number, number[]> = new Map();
-  AutoMovieEngineSoftBody.prepareSimulateSoftBodyCore(coil, null)(
-    120,
-    null,
-    {
-        step: (step: number, positions: Float64Array): void => {
-          if (step % 40 === 0) seen.set(step, Array.from(positions));
-        },
-      },
-  );
+  AutoMovieEngineSoftBody.prepareSimulateSoftBodyCore(coil, null)(120, null, {
+    step: (step: number, positions: Float64Array): void => {
+      if (step % 40 === 0) seen.set(step, Array.from(positions));
+    },
+  });
   check(
     "every observed step is the absolute seek's state to the bit",
     [40, 80, 120].every((step: number): boolean => {
@@ -400,4 +250,150 @@ export function test_soft_cord_xpbd(): void {
         coil.solver.maxSteps,
   );
   TestValidator.equals("the compliant cord", complaints, []);
+}
+
+/** Standard gravity, m/s^2 (CGPM 1901). */
+const G: number = 9.80665;
+
+/**
+ * The sag bound, a share of the sag: #3450's first two acceptance lines (the
+ * catenary within 2 % of its sag; the sag at 4 and at 16 iterations within 2
+ * %).
+ */
+const SAG: number = 0.02;
+
+/**
+ * A straight cord of `links` segments and `length` metres along +X from the
+ * origin, its ends free.
+ */
+function cord(
+  links: number,
+  length: number,
+  overrides: Partial<IAutoMovieSoftBodyDomain>,
+): IAutoMovieSoftBodyDomain {
+  return softPanel({
+    columns: 1,
+    rows: links + 1,
+    spacing: { u: 0, v: length / links },
+    axisV: { x: 1, y: 0, z: 0 },
+    overrides: {
+      id: "cord",
+      solver: {
+        fixedStepDuration: 1 / 240,
+        gravity: { x: 0, y: -G, z: 0 },
+        drag: 4,
+        iterations: 16,
+        stiffness: { structural: 1, shear: 1, bend: 0 },
+        compliance: { structural: 0, shear: 0, bend: 1e3 },
+        referenceSpeed: 4,
+        maxSteps: 2_400,
+      },
+      ...overrides,
+    },
+  });
+}
+
+/** The sag of a hanging cord: the anchors' height less the lowest particle's. */
+function sag(state: IAutoMovieSoftBodyState, top: number): number {
+  let low: number = Infinity;
+  for (let i: number = 1; i < state.positions.length; i += 3)
+    low = Math.min(low, state.positions[i]!);
+  return top - low;
+}
+
+/**
+ * The sag of a uniform inextensible cord of length `l` hung between two points
+ * `s` apart at one height: the catenary y = a cosh(x / a) with l = 2 a sinh(s /
+ * 2a), sag = a (cosh(s / 2a) - 1), `a` found by bisection (l / s grows
+ * monotonically as a falls).
+ */
+function catenary(l: number, s: number): number {
+  let lo: number = 1e-6;
+  let hi: number = 1e6;
+  for (let k: number = 0; k < 200; k++) {
+    const a: number = Math.sqrt(lo * hi);
+    if (2 * a * Math.sinh(s / (2 * a)) > l) lo = a;
+    else hi = a;
+  }
+  const a: number = Math.sqrt(lo * hi);
+  return a * (Math.cosh(s / (2 * a)) - 1);
+}
+
+/**
+ * The sag of a chain of `links` equal rigid links of total length `l` hung
+ * between two points `s` apart at one height, with equal weights at its joints,
+ * as the solver models a cord: the horizontal tension H is the same in every
+ * link, and the vertical one falls by a joint's weight w at each joint from
+ * half the joints' weight at an anchor, so link i rises at tan = (links / 2 - i
+ * + 1/2) / (H / w); H / w is found by bisection on the span (the span grows as
+ * H rises), and the sag is the rise of the first half of the links. An even
+ * number of links.
+ */
+function chain(links: number, l: number, s: number): number {
+  const link: number = l / links;
+  function slopes(a: number): number[] {
+    return Array.from(
+      { length: links },
+      (_: unknown, i: number): number => (links / 2 - (i + 1) + 1 / 2) / a,
+    );
+  }
+  function reach(a: number): number {
+    return slopes(a).reduce(
+      (sum: number, t: number): number => sum + link / Math.hypot(1, t),
+      0,
+    );
+  }
+  let lo: number = 1e-6;
+  let hi: number = 1e6;
+  for (let k: number = 0; k < 200; k++) {
+    const a: number = Math.sqrt(lo * hi);
+    if (reach(a) < s) lo = a;
+    else hi = a;
+  }
+  return slopes(Math.sqrt(lo * hi))
+    .slice(0, links / 2)
+    .reduce(
+      (sum: number, t: number): number => sum + (link * t) / Math.hypot(1, t),
+      0,
+    );
+}
+
+/**
+ * The least distance between two segments, by Ericson's clamped closed form
+ * (Real-Time Collision Detection, 5.1.9).
+ */
+function segments(p: readonly number[], i: number, j: number): number {
+  function v(k: number): number[] {
+    return [p[k * 3]!, p[k * 3 + 1]!, p[k * 3 + 2]!];
+  }
+  const [a0, a1, b0, b1] = [v(i), v(i + 1), v(j), v(j + 1)];
+  const d1: number[] = a1.map((x: number, k: number): number => x - a0[k]!);
+  const d2: number[] = b1.map((x: number, k: number): number => x - b0[k]!);
+  const r: number[] = a0.map((x: number, k: number): number => x - b0[k]!);
+  function dot(u: number[], w: number[]): number {
+    return u[0]! * w[0]! + u[1]! * w[1]! + u[2]! * w[2]!;
+  }
+  const a: number = dot(d1, d1);
+  const e: number = dot(d2, d2);
+  const f: number = dot(d2, r);
+  const c: number = dot(d1, r);
+  const b: number = dot(d1, d2);
+  function clamp(x: number): number {
+    return Math.max(0, Math.min(1, x));
+  }
+  const denom: number = a * e - b * b;
+  let s: number = denom !== 0 ? clamp((b * f - c * e) / denom) : 0;
+  let t: number = (b * s + f) / e;
+  if (t < 0) {
+    t = 0;
+    s = clamp(-c / a);
+  } else if (t > 1) {
+    t = 1;
+    s = clamp((b - c) / a);
+  }
+  return Math.hypot(
+    ...[0, 1, 2].map(
+      (k: number): number => a0[k]! + d1[k]! * s - (b0[k]! + d2[k]! * t),
+    ),
+  );
 }

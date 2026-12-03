@@ -3,20 +3,18 @@ import type {
   IAutoMovieInspectionColorAssignment,
   IAutoMovieInspectionRequest,
 } from "@automovie/interface";
-
 import {
+  useMemo,
+  useState,
   type ChangeEvent,
   type Dispatch,
   type JSX,
   type SetStateAction,
-  useMemo,
-  useState,
 } from "react";
 
+import { AutoMovieViewerInspector } from "../../AutoMovieViewerInspector";
 import type { IAutoMovieViewerInspectorAction } from "../../IAutoMovieViewerInspectorAction";
 import type { IAutoMovieViewerInspectorPathNode } from "../../IAutoMovieViewerInspectorPathNode";
-import { AutoMovieViewerInspector } from "../../AutoMovieViewerInspector";
-
 
 /*
  * Selection: the subject's identity paths as a tree, with select, hide, label and colour per path.

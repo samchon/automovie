@@ -15,7 +15,6 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  *   interface.
  */
 
-
 export namespace IAutoMovieMotionHumanSittingVolley {
   /**
    * One seated floor shift and forearm receive for sitting volleyball, entered

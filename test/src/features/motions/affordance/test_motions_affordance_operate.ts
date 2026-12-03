@@ -69,7 +69,9 @@ namespace part_operate_long_insert_trajectory {
         nclose(shallow.segments[0]!.to.uA, 0.1, ROUNDING) &&
         nclose(shallow.segments[0]!.to.uB, 0.2, ROUNDING),
     );
-    const deep: operateLongInsertTrajectory.IResult = trajectory({ depth: 0.6 });
+    const deep: operateLongInsertTrajectory.IResult = trajectory({
+      depth: 0.6,
+    });
     const [first, slideB, slideA, second] = deep.segments;
     TestValidator.predicate(
       "hand over hand",
@@ -80,7 +82,9 @@ namespace part_operate_long_insert_trajectory {
         nclose(slideA!.to.slide, 0.95, ROUNDING) &&
         nclose(second!.to.uA, 0.65, ROUNDING),
     );
-    const drawn: operateLongInsertTrajectory.IResult = trajectory({ withdraw: true });
+    const drawn: operateLongInsertTrajectory.IResult = trajectory({
+      withdraw: true,
+    });
     TestValidator.predicate(
       "drawn out",
       kinds(drawn).join() === "push,pull" &&

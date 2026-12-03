@@ -34,15 +34,24 @@ import { motionActionContext } from "../../internal/motionActionContext";
 export async function test_motions_authoring_custody_cradle(): Promise<void> {
   const body = await humanFixtureBody("m-average");
   const standing = motionActionContext(body, {});
-  const gripOf = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "grip");
+  const gripOf = AutoMovieMotionHumanHandFrame.prepareOfPose(
+    body,
+    "right",
+    "grip",
+  );
   const model = AutoMovieArchetypeInfant.create();
   const infant = AutoMovieMotionHumanObject.prop("infant", model, {
-    at: gripOf(standing.entry.pose).point, yaw: 0,
+    at: gripOf(standing.entry.pose).point,
+    yaw: 0,
   });
-  const context = motionActionContext(body, {}, {
-    props: [infant, { ...infant, subject: "blank", affordances: [] }],
-    holds: { right: infant.subject },
-  });
+  const context = motionActionContext(
+    body,
+    {},
+    {
+      props: [infant, { ...infant, subject: "blank", affordances: [] }],
+      holds: { right: infant.subject },
+    },
+  );
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "settle", length: 2, fixed: true },
@@ -50,12 +59,17 @@ export async function test_motions_authoring_custody_cradle(): Promise<void> {
     ],
   });
   const props = {
-    phases, prop: infant.subject, crook: "right", time: "rock",
+    phases,
+    prop: infant.subject,
+    crook: "right",
+    time: "rock",
     sway: { amplitude: 0.01, period: 1 },
   } as const;
   const part = AutoMovieMotionHumanCustody.cradle(context, props);
   const action = AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases, base: AutoMovieMotionHumanBase.entered(context, { phases }), parts: [part],
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [part],
   });
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, action);
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
@@ -63,20 +77,33 @@ export async function test_motions_authoring_custody_cradle(): Promise<void> {
     position: gripOf(pose).point,
     rotation: body.poseResolution.resolveMap(pose)[AutoMovieEngineBoneIndex.rightHand]!.worldRotation,
   });
-  const held = AutoMovieEngineRigidTransform.prepareRelative(gripFrame(context.entry.pose))(infant.frame);
+  const held = AutoMovieEngineRigidTransform.prepareRelative(gripFrame(context.entry.pose))(
+    infant.frame,
+  );
   const nape = model.affordance("nape").frame.translation;
   for (const time of [2.75, 2, 2.25, 2.75]) {
     const pose = display(read(time, [], undefined, context.entry.posture));
     const frame = AutoMovieEngineRigidTransform.prepareCompose(gripFrame(pose))(
-      AutoMovieEngineRigidTransform.prepareCompose(part.contacts[0]!.inHand!(time / phases.end))(held),
+      AutoMovieEngineRigidTransform.prepareCompose(part.contacts[0]!.inHand!(time / phases.end))(
+        held,
+      ),
     );
     const point = AutoMovieEngineRigidTransform.preparePoint(frame)(nape);
-    const elbow = body.poseResolution.resolveMap(pose)[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition;
-    assert.ok(AutoMovieEngineVector3.distance(point, elbow) <= AutoMovieEngineFilmTolerance.SITE);
+    const elbow = body.poseResolution.resolveMap(
+      pose,
+    )[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition;
+    assert.ok(
+      AutoMovieEngineVector3.distance(point, elbow) <= AutoMovieEngineFilmTolerance.SITE,
+    );
   }
-  const blank = motionActionContext(body, {}, {
-    props: [{ ...infant, affordances: [] }], holds: { right: infant.subject },
-  });
+  const blank = motionActionContext(
+    body,
+    {},
+    {
+      props: [{ ...infant, affordances: [] }],
+      holds: { right: infant.subject },
+    },
+  );
   const refused = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanCustody.cradle(blank, props),
   );

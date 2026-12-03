@@ -110,11 +110,14 @@ export async function test_motions_authoring_hand_type(): Promise<void> {
   expectRefusal("unknown key", ["parameter", "text"], () =>
     AutoMovieMotionHumanHand.type(context, { ...props, text: "#" }),
   );
-  expectRefusal("pause after the last key", ["parameter", "pauseAfter.key"], () =>
-    AutoMovieMotionHumanHand.measureType(context, {
-      text,
-      pauseAfter: { key: 3, duration: 1 },
-    }),
+  expectRefusal(
+    "pause after the last key",
+    ["parameter", "pauseAfter.key"],
+    () =>
+      AutoMovieMotionHumanHand.measureType(context, {
+        text,
+        pauseAfter: { key: 3, duration: 1 },
+      }),
   );
   expectRefusal("negative pause", ["parameter", "pauseAfter.seconds"], () =>
     AutoMovieMotionHumanHand.measureType(context, {

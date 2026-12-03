@@ -1,38 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import type { TrajectoryArmGoalLimb } from "../../compose/internal/TrajectoryArmGoalLimb";
-
-/*
- * Prepare the delivery peak of a stroke's arm: the greatest speed its hand goal
- * travels at over the stroke, read along the whole path the stroke writes for
- * it (the swing, the body's turn and the address together), so the arm's
- * trajectory is admitted against the stroke's own speed (`trajectoryArmGoal`'s
- * `pace`).
- * Parameter duration: The stroke's seconds.
- * Returns: The reader of metres per second, from the stroke's posture, which
- * writes the arm's goal, and the striking arm; zero when the stroke writes no
- * goal for the arm.
- */
-export function preparePrecisionStrokePeak(
-  duration: number,
-): (
-  posture: IAutoMovieMotionHumanActionPlan["posture"],
-  limb: TrajectoryArmGoalLimb,
-) => number {
-  const peak: ReturnType<typeof precisionStrokePeak.prepareSample> =
-    precisionStrokePeak.prepareSample(duration);
-  return (
-    posture: IAutoMovieMotionHumanActionPlan["posture"],
-    limb: TrajectoryArmGoalLimb,
-  ): number =>
-    peak((t: number): readonly Point[] => [posture(t).limbs[limb]?.point]);
-}
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 export namespace precisionStrokePeak {
+  /* A sampled goal point, absent when the stroke writes no goal. */
+  export type Point = IAutoMovieVector3 | undefined;
+
   /*
    * Prepare the sampling of points on the stroke's grid, the same for a single
    * arm and for the two wrist points together.
@@ -73,8 +45,6 @@ export namespace precisionStrokePeak {
     };
   }
 }
-
-type Point = IAutoMovieVector3 | undefined;
 
 /*
  * The step a stroke's hand path is read at, seconds: 240 Hz, ten samples per

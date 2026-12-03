@@ -3,10 +3,11 @@ import {
   type IAutoMoviePlanarPoint,
   type IAutoMoviePolygonBounds,
 } from "@automovie/interface";
-import { ObservationGeometry } from "./internal/ObservationGeometry";
-import { AutoMovieEnginePlanarEpsilon } from "../geometry/AutoMovieEnginePlanarEpsilon";
-import { AutoMovieEnginePlanarArea } from "../geometry/AutoMovieEnginePlanarArea";
+
 import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
+import { AutoMovieEnginePlanarArea } from "../geometry/AutoMovieEnginePlanarArea";
+import { AutoMovieEnginePlanarEpsilon } from "../geometry/AutoMovieEnginePlanarEpsilon";
+import { ObservationGeometry } from "./internal/ObservationGeometry";
 
 /** Public operations for Auto Movie Engine Planar Geometry. */
 export namespace AutoMovieEnginePlanarGeometry {

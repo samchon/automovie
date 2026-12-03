@@ -423,16 +423,15 @@ export namespace EquineHarness {
     sag: number,
     count: number,
   ): (from: IAutoMovieVector3, to: IAutoMovieVector3) => IAutoMovieVector3[] {
-    const shape = Array.from(
-      { length: count },
-      (_: unknown, k: number) => {
-        const u: number = k / (count - 1);
-        return { u, drop: { x: 0, y: -4 * sag * u * (1 - u), z: 0 } };
-      },
-    );
+    const shape = Array.from({ length: count }, (_: unknown, k: number) => {
+      const u: number = k / (count - 1);
+      return { u, drop: { x: 0, y: -4 * sag * u * (1 - u), z: 0 } };
+    });
     return (from: IAutoMovieVector3, to: IAutoMovieVector3): IAutoMovieVector3[] => {
       const line = AutoMovieEngineVector3.prepareLerp(from, to);
-      return shape.map(({ u, drop }) => AutoMovieEngineVector3.add(line(u), drop));
+      return shape.map(({ u, drop }) =>
+        AutoMovieEngineVector3.add(line(u), drop),
+      );
     };
   }
 

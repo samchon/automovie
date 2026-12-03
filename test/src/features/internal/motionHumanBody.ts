@@ -17,8 +17,8 @@ import { MOTION_HUMAN_PEOPLE } from "./people/MOTION_HUMAN_PEOPLE";
  * (`MOTION_HUMAN_PEOPLE`). Each call prepares and wraps a new body, the
  * preparation tens of milliseconds and the wrapping, which solves the quiet
  * stance, hundreds; nothing is kept between calls, so no test shares a body
- * with another. A unit test reads the stored rig and profile (`humanFixture`)
- * instead and takes a whole body only for a function whose input is one.
+ * with another. Use `humanFixture` for cases that need only the rig, profile,
+ * measure or surfaces.
  *
  * @param name The person.
  * @returns A new body.

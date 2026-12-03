@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanContactWindow, IAutoMovieHumanoidSurfaces } from "@automovie/interface";
+import type {
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+} from "@automovie/interface";
+
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 
 /*

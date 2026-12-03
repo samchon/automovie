@@ -16,10 +16,10 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanMassPart } from "./AutoMovieHumanMassPart";
-import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
 import { AutoMovieHumanBreastConnection } from "./AutoMovieHumanBreastConnection";
 import { AutoMovieHumanGlutealConnection } from "./AutoMovieHumanGlutealConnection";
+import { AutoMovieHumanMassPart } from "./AutoMovieHumanMassPart";
+import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
 import { AutoMovieHumanTrunkLegs } from "./AutoMovieHumanTrunkLegs";
 import { AutoMovieHumanTrunkMassPlacement } from "./AutoMovieHumanTrunkMassPlacement";
 import { AutoMovieHumanTrunkSectionFamily } from "./AutoMovieHumanTrunkSectionFamily";

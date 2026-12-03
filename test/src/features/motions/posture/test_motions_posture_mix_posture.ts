@@ -4,9 +4,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import { prepareMixHumanPosture } from "../../../../../packages/motions/src/posture/internal/mixHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  prepareMixHumanPosture,
+} from "../../../../../packages/motions/src/posture/internal/prepareMixHumanPosture";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 

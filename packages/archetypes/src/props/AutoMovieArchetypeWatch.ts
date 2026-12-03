@@ -1,7 +1,8 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { WornPropDraw } from "./internal/WornPropDraw";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { WornPropDraw } from "./internal/WornPropDraw";
 
 /** Constructs a wristwatch laid flat with an upward readable dial. */
 export namespace AutoMovieArchetypeWatch {

@@ -20,19 +20,15 @@ import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
-import { FamilyCaseKit } from "./FamilyCaseKit";
 import { handshake } from "../../handling/internal/handshake";
 import { handshakeStance } from "../../handling/internal/handshakeStance";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
+import { FamilyCaseKit } from "./FamilyCaseKit";
 import { HandOverlap } from "./HandOverlap";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-
-function unsupportedHandover(): never {
-  throw new Error("Handover capture requires prepared handover and receive templates.");
-}
 
 /*
  * Capture cases of the handover law on the polygon man: the small woman hands a
@@ -323,6 +319,12 @@ export function handoverCases(): IMotionCaptureCase[] {
     });
   }
   return out;
+}
+
+function unsupportedHandover(): never {
+  throw new Error(
+    "Handover capture requires prepared handover and receive templates.",
+  );
 }
 
 /*

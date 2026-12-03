@@ -12,10 +12,6 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 
-type Joint = "yaw" | "pitch" | "grip";
-type Pose = Record<Joint, IAutoMovieQuaternion>;
-type Modifier = IAutoMovieMotionModifier<Joint, Pose>;
-
 /**
  * A limit stage bounds the joint rotations requested by earlier modifiers.
  *
@@ -167,6 +163,10 @@ export function test_engine_motion_angular_speed_limit(): void {
       });
   }
 }
+type Joint = "yaw" | "pitch" | "grip";
+type Pose = Record<Joint, IAutoMovieQuaternion>;
+
+type Modifier = IAutoMovieMotionModifier<Joint, Pose>;
 
 /** An analytic test rotation about one coordinate axis. */
 function rotation(axis: "x" | "y" | "z", degrees: number): IAutoMovieQuaternion {

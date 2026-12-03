@@ -220,18 +220,22 @@ export namespace AutoMovieEngineSolidMeshLoop {
   interface IState {
     /*
      * Copied numerical chart.
-     */ chart: Chart;
+     */
+    chart: Chart;
     /*
      * Existing kept-side predicate over that copy.
-     */ side: (u: number, v: number) => boolean;
+     */
+    side: (u: number, v: number) => boolean;
     /*
      * Metric segment differences, dx/dy per edge.
-     */ deltas: Float64Array;
+     */
+    deltas: Float64Array;
     /*
      * The copied chart's box: lowest and highest station, then the middle and
      * half width of its unwrapped phases, an Infinity half width when they span
      * half a period or more.
-     */ box: readonly [number, number, number, number];
+     */
+    box: readonly [number, number, number, number];
   }
 
   /*

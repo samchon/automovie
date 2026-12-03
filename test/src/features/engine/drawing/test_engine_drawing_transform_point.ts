@@ -3,9 +3,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { vclose } from "../../internal/vclose";
 
-/** Rounding of one affine product. */
-const ROUNDING: number = 1e-12;
-
 /**
  * `transformDrawingPoint` applies a column-major 4 x 4 matrix to a
  * point.
@@ -50,3 +47,6 @@ export function test_engine_drawing_transform_point(): void {
     ),
   );
 }
+
+/** Rounding of one affine product. */
+const ROUNDING: number = 1e-12;

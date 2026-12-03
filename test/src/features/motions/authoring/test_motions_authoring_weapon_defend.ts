@@ -5,7 +5,10 @@ import type {
   IAutoMovieMotionHumanWeapon,
   IAutoMovieRandom,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal, AutoMovieMotionHumanWeapon } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanWeapon,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -61,7 +64,10 @@ const DEFEND: IAutoMovieMotionHumanWeapon.IDefend = {
  */
 export async function test_motions_authoring_weapon_defend(): Promise<void> {
   const body = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const novice: IAutoMovieMotionHumanActionContext = {
     ...context,
     skill: motionActionContext.skill(0, "weapon-defend"),

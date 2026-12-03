@@ -1,7 +1,7 @@
-import type { IAutoMovieHingedArmSpan } from "../pose/IAutoMovieHingedArmSpan";
-import type { IAutoMovieJointRotationDomain } from "../pose/IAutoMovieJointRotationDomain";
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieHingedArmSpan } from "../pose/IAutoMovieHingedArmSpan";
+import type { IAutoMovieJointRotationDomain } from "../pose/IAutoMovieJointRotationDomain";
 import type { IAutoMoviePrepareChainFit } from "./IAutoMoviePrepareChainFit";
 
 /**

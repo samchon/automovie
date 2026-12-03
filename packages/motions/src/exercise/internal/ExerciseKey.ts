@@ -14,6 +14,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 
 /*

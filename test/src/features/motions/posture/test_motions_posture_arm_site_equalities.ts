@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
-import { HumanArmTrajectorySiteError } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectorySiteError";
 import { TestValidator } from "@nestia/e2e";
+
+import { HumanArmTrajectorySiteError } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectorySiteError";
 
 /**
  * A site selects a feasible contact point before the solver can trade clearance

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
+
 import type { HumanArmTrajectoryShapeOwnersOwner } from "./HumanArmTrajectoryShapeOwnersOwner";
 
 /*
@@ -15,4 +16,3 @@ export function HumanArmTrajectoryShapeOwners(
     for (let s: number = 0; s < col.shapes.length; ++s) out.push(col.owner);
   return out;
 }
-

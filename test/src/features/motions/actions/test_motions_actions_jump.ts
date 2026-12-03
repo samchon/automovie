@@ -3,8 +3,8 @@ import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { jumpLandingHeading } from "../../../../../packages/motions/src/compose/airborne/jumpLandingHeading";
+import { jumpPath } from "../../../../../packages/motions/src/compose/airborne/jumpPath";
 import { vclose } from "../../internal/vclose";
-import { prepareJumpPath } from "../../../../../packages/motions/src/compose/airborne/jumpPath";
 
 namespace part_jump_landing_heading {
   /**
@@ -89,7 +89,7 @@ namespace part_jump_path_prepare {
     const rest: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const p0: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const p1: IAutoMovieVector3 = { x: 1, y: 2, z: 3 };
-    const at: (t: number) => IAutoMovieVector3 = prepareJumpPath(
+    const at: (t: number) => IAutoMovieVector3 = jumpPath.prepareJumpPath(
       p0,
       rest,
       p1,
@@ -111,7 +111,7 @@ namespace part_jump_path_prepare {
 
     // 3. Leaving at the given velocity.
     const v0: IAutoMovieVector3 = { x: 0.5, y: -1, z: 2 };
-    const moving: (t: number) => IAutoMovieVector3 = prepareJumpPath(
+    const moving: (t: number) => IAutoMovieVector3 = jumpPath.prepareJumpPath(
       p0,
       v0,
       p1,

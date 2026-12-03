@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieQuaternion,
@@ -6,16 +9,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import {
-  HumanLanceCouchCarriage,
-  prepareHumanLanceCouchCarriage,
-} from "./HumanLanceCouchCarriage";
-import {
-  HumanLanceCouchClear,
-  prepareHumanLanceCouchClear,
-} from "./HumanLanceCouchClear";
-import { HumanLanceCouchPick } from "./HumanLanceCouchPick";
+import { HumanLanceCouchCarriage } from "./HumanLanceCouchCarriage";
+import { HumanLanceCouchClear } from "./HumanLanceCouchClear";
 import { HumanLanceCouchHangingData } from "./HumanLanceCouchHangingData";
+import { HumanLanceCouchPick } from "./HumanLanceCouchPick";
+import { prepareHumanLanceCouchCarriage } from "./prepareHumanLanceCouchCarriage";
+import { prepareHumanLanceCouchClear } from "./prepareHumanLanceCouchClear";
 
 /*
  * The carry from the arm's own line: the upper arm out and down from the
@@ -47,18 +46,30 @@ export function HumanLanceCouchHanging(
   const alpha: number = Math.acos(
     Math.max(
       -1,
-      Math.min(1, AutoMovieEngineVector3.dot(arm.line, AutoMovieEngineVector3.normalize(tool.axis))),
+      Math.min(
+        1,
+        AutoMovieEngineVector3.dot(
+          arm.line,
+          AutoMovieEngineVector3.normalize(tool.axis),
+        ),
+      ),
     ),
   );
   const seed: IAutoMovieVector3 =
     Math.abs(d.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 };
   const p: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(seed, AutoMovieEngineVector3.scale(d, AutoMovieEngineVector3.dot(seed, d))),
+    AutoMovieEngineVector3.subtract(
+      seed,
+      AutoMovieEngineVector3.scale(d, AutoMovieEngineVector3.dot(seed, d)),
+    ),
   );
   const q: IAutoMovieVector3 = AutoMovieEngineVector3.cross(d, p);
   const elbow: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     shoulder,
-    AutoMovieEngineVector3.scale(AutoMovieEngineVector3.normalize(HumanLanceCouchHangingData.UPPER), arm.upperArm),
+    AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.normalize(HumanLanceCouchHangingData.UPPER),
+      arm.upperArm,
+    ),
   );
   const carriage: ReturnType<typeof prepareHumanLanceCouchCarriage> =
     prepareHumanLanceCouchCarriage(arm, shoulder, tool);

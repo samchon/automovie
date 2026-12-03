@@ -788,7 +788,9 @@ export namespace AutoMovieHumanConicLoft {
     // Phases spaced by turn: read on the part's own lofted chain, whose phase is its sections' B-spline parameter, not their conics' polar
     // angle. Read on the conics, the phases of a flat section 40 by 5 mm clustered where its conics turn and its rings still turned by
     // 0.46 rad between two of them, against 0.1 asked.
-    const loft: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(made);
+    const loft: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(
+      made,
+    );
     if (loft.chain === null) return made;
     const finest: number = Math.min(
       family.phase ?? Infinity,

@@ -9,67 +9,12 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
-import { requireHumanKeyCurve } from "../../compose/prepared/prepareHumanKeyReader";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-
-/** Require room for preparation, transfer, and completion on the authored clock. */
-export function admitSeatTransitionTimes(
-  first: number,
-  second: number,
-  end: number,
-): void {
-  if (0 < first && first < second && second < end) return;
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "parameter",
-    axis: "at",
-    value: [first, second],
-    reason: "both transition instants must be strictly ordered inside the action",
-    fix: "leave positive time before, between and after the two instants",
-  });
-}
-
-/** Check that world-space seat and foot plants survive retiming. */
-export function admitStationarySeat(
-  context: IAutoMovieMotionHumanActionContext,
-  end: number,
-): void {
-  const checked: Set<string> = new Set();
-  for (const { part, support } of context.entry.supports) {
-    if (part !== "seat" && part !== "leftFoot" && part !== "rightFoot")
-      continue;
-    if (support.kind === "prop") check(support.subject);
-    if (support.kind === "person") refuse(support.subject);
-  }
-  function check(subject: string): void {
-    if (checked.has(subject)) return;
-    checked.add(subject);
-    const reader: IAutoMovieMotionHumanPropReader = context.prop(subject);
-    const rests: boolean =
-      reader.restsThrough?.(context.offset + end) ??
-      (reader.prop.motion === undefined &&
-        reader.prop.point === undefined &&
-        reader.prop.poseAt === undefined &&
-        reader.prop.mounted === undefined &&
-        reader.prop.worn === undefined &&
-        reader.prop.held === undefined);
-    if (!rests) refuse(subject);
-  }
-  function refuse(subject: string): never {
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "affordance",
-      axis: "seat",
-      value: subject,
-      reason: "the transition needs fixed seat and foot supports",
-      fix: "use stationary supports for the whole transition",
-    });
-  }
-}
+import { requireHumanKeyCurve } from "../../compose/prepared/requireHumanKeyCurve";
 
 /**
  * Place the legacy grounded transition on its authored clock. The shared key

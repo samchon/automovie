@@ -7,30 +7,17 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  compareHumanLimbPair
-} from "../../../../../packages/motions/src/posture/internal/compareHumanLimbPair";
-import {
-  createHumanPostureRotation
-} from "../../../../../packages/motions/src/posture/internal/createHumanPostureRotation";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  compareHumanLimbPair,
+} from "../../../../../packages/motions/src/posture/internal/compareHumanLimbPair";
+import {
+  createHumanPostureRotation,
+} from "../../../../../packages/motions/src/posture/internal/createHumanPostureRotation";
 import { IDENTITY_TRANSFORM } from "../../internal/IDENTITY_TRANSFORM";
 import { joint } from "../../internal/joint";
 import { makePose } from "../../internal/makePose";
-
-/** A pair of arm goals with the left hand at a height. */
-function goals(
-  height: number,
-): Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal> {
-  return {
-    left: {
-      point: { x: 0.3, y: height, z: 0.2 },
-      bend: { x: 0.4, y: 1, z: 0 },
-    },
-    right: { point: { x: -0.3, y: 1, z: 0.2 }, bend: { x: -0.4, y: 1, z: 0 } },
-  };
-}
 
 /**
  * `compareHumanLimbPair` orders a paired-arm problem against its mirror image
@@ -104,4 +91,17 @@ export function test_motions_posture_limb_pair_compare(): void {
       rotation.turn !== turn &&
       JSON.stringify(rotation) === JSON.stringify({ about, turn }),
   );
+}
+
+/** A pair of arm goals with the left hand at a height. */
+function goals(
+  height: number,
+): Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal> {
+  return {
+    left: {
+      point: { x: 0.3, y: height, z: 0.2 },
+      bend: { x: 0.4, y: 1, z: 0 },
+    },
+    right: { point: { x: -0.3, y: 1, z: 0.2 }, bend: { x: -0.4, y: 1, z: 0 } },
+  };
 }

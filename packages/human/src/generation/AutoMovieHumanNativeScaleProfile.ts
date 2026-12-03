@@ -105,30 +105,42 @@ export namespace AutoMovieHumanNativeScaleProfile {
     }
     function held(value: AutoMovieVector2Tuple): IJet {
       return ({
-      value: [value[0], value[1]],
-      first: [0, 0],
-      second: [0, 0],
-    });
+        value: [value[0], value[1]],
+        first: [0, 0],
+        second: [0, 0],
+      });
     }
     function read(station: number): AutoMovieVector2Tuple {
       const k: number = span(station);
       if (k < 0) return [sites[0]![1][0], sites[0]![1][1]];
       if (k >= sites.length) return [sites.at(-1)![1][0], sites.at(-1)![1][1]];
-      const [a, b]: [[number, AutoMovieVector2Tuple], [number, AutoMovieVector2Tuple]] = [sites[k - 1]!, sites[k]!];
+      const [a, b]: [[number, AutoMovieVector2Tuple], [number, AutoMovieVector2Tuple]] = [
+        sites[k - 1]!,
+        sites[k]!,
+      ];
       const h: number = smooth((station - a[0]) / (b[0] - a[0]));
-      return [a[1][0] + h * (b[1][0] - a[1][0]), a[1][1] + h * (b[1][1] - a[1][1])];
+      return [
+        a[1][0] + h * (b[1][0] - a[1][0]),
+        a[1][1] + h * (b[1][1] - a[1][1]),
+      ];
     }
     function jet(station: number): IJet {
       const k: number = span(station);
       if (k < 0) return held(sites[0]![1]);
       if (k >= sites.length) return held(sites.at(-1)![1]);
-      const [a, b]: [[number, AutoMovieVector2Tuple], [number, AutoMovieVector2Tuple]] = [sites[k - 1]!, sites[k]!];
+      const [a, b]: [[number, AutoMovieVector2Tuple], [number, AutoMovieVector2Tuple]] = [
+        sites[k - 1]!,
+        sites[k]!,
+      ];
       const length: number = b[0] - a[0];
       const [h, h1, h2]: [number, number, number] = weight(
         (station - a[0]) / length,
         length,
       );
-      const rise: AutoMovieVector2Tuple = [b[1][0] - a[1][0], b[1][1] - a[1][1]];
+      const rise: AutoMovieVector2Tuple = [
+        b[1][0] - a[1][0],
+        b[1][1] - a[1][1],
+      ];
       return {
         value: [a[1][0] + h * rise[0], a[1][1] + h * rise[1]],
         first: [h1 * rise[0], h1 * rise[1]],
@@ -144,7 +156,9 @@ export namespace AutoMovieHumanNativeScaleProfile {
       : null;
     return Object.assign(read, {
       jet,
-      breaks: sites.map(([station]: [number, AutoMovieVector2Tuple]): number => station),
+      breaks: sites.map(
+        ([station]: [number, AutoMovieVector2Tuple]): number => station,
+      ),
       constant,
     });
   }

@@ -1,3 +1,7 @@
+import {
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHandDigit,
@@ -13,8 +17,6 @@ import type {
 import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
 import { AutoMovieHumanHandMap } from "./AutoMovieHumanHandMap";
 import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 /**
  * The hand's joints by its anatomy (`docs/anatomy/hand.md`): the knuckles and

@@ -1,4 +1,3 @@
-import { prepareMotionHumanAuditDepths } from "../../../../../packages/motions/src/audit/internal/prepareMotionHumanAuditDepths";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -8,13 +7,17 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
 import { AutoMovieMotionHumanAuditTangleModel } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { readHumanArmObstacleBones } from "../../../../../packages/motions/src/posture/internal/readHumanArmObstacleBones";
+import { prepareMotionHumanAuditDepths } from "../../../../../packages/motions/src/audit/internal/prepareMotionHumanAuditDepths";
+import {
+  prepareStandPosture,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
+import { prepareHumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
+import { readHumanArmObstacleBones } from "../../../../../packages/motions/src/posture/internal/readHumanArmObstacleBones";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { prepareHumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
 
 /**
  * The arm reading's broad phase only proves a pair clear

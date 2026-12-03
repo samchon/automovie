@@ -11,26 +11,6 @@ import { namedFacts, nclose } from "../../internal/predicates";
 import { singleMaterial } from "../../internal/singleMaterial";
 import { softFurnishing, softPanel } from "../../internal/softFixtures";
 
-/** A hanging panel and its derived surface at one step. */
-function drape(
-  step: number,
-): ReturnType<ReturnType<typeof AutoMovieEngineSoftBody.prepareSoftBodySurfaceGeometry>> {
-  const domain: ReturnType<typeof softPanel> = softPanel({
-    columns: 4,
-    rows: 4,
-    overrides: {
-      id: "drape",
-      anchors: [
-        { id: "left", particle: 0, position: null },
-        { id: "right", particle: 3, position: null },
-      ],
-    },
-  });
-  return AutoMovieEngineSoftBody.prepareSoftBodySurfaceGeometry(domain)(
-    AutoMovieEngineSoftBody.prepareSimulateSoftBody(domain)(step),
-  );
-}
-
 /**
  * The viewer constructs CPU attributes from the engine's cloth panel and
  * contributes no independent surface geometry.
@@ -458,6 +438,26 @@ export function test_render_scene_build_soft_body_object(): void {
       priorAttempts === 1 &&
       currentAttempts === 1 &&
       materialAttempts === 1,
+  );
+}
+
+/** A hanging panel and its derived surface at one step. */
+function drape(
+  step: number,
+): ReturnType<ReturnType<typeof AutoMovieEngineSoftBody.prepareSoftBodySurfaceGeometry>> {
+  const domain: ReturnType<typeof softPanel> = softPanel({
+    columns: 4,
+    rows: 4,
+    overrides: {
+      id: "drape",
+      anchors: [
+        { id: "left", particle: 0, position: null },
+        { id: "right", particle: 3, position: null },
+      ],
+    },
+  });
+  return AutoMovieEngineSoftBody.prepareSoftBodySurfaceGeometry(domain)(
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(domain)(step),
   );
 }
 

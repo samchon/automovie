@@ -51,7 +51,10 @@ export function test_engine_motion_ballistic_neutral_drag(): void {
       },
       attitude: { kind: "fixed", rotation },
     });
-  TestValidator.predicate("the free leg has no impacts", coast.impacts.length === 0);
+  TestValidator.predicate(
+    "the free leg has no impacts",
+    coast.impacts.length === 0,
+  );
   for (const second of [4, 3.5, 2, 5, 3.5]) {
     const elapsed: number = Math.min(1, Math.max(0, second - 3));
     const state: AutoMovieEngineMotionBallistic.IState = coast.at(second);

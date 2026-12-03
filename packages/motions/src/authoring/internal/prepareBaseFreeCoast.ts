@@ -25,7 +25,7 @@ import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { readHumanFrameProp } from "./readHumanFrameProp";
@@ -91,7 +91,10 @@ export function prepareBaseFreeCoast<Instant extends string>(
             prepareResolveHumanPosture(body)(pose).pose,
           ),
         );
-  const lever: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(centre, pose.root);
+  const lever: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    centre,
+    pose.root,
+  );
   const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     entry.velocity.linear,
     AutoMovieEngineVector3.cross(angular, lever),
@@ -155,8 +158,7 @@ function prepareRailCatch<Instant extends string>(
       fix: "set catch.end after catch.start and within the act",
     });
   const hold: IAutoMovieMotionHumanBase.IHold | undefined = caught.holds[0];
-  if (caught.holds.length !== 1 || hold === undefined)
-    refuseHold();
+  if (caught.holds.length !== 1 || hold === undefined) refuseHold();
   const { effector, target } = hold;
   if (
     effector.type !== "hand" || hold.kind === "bear" || hold.step === true ||
@@ -184,12 +186,17 @@ function prepareRailCatch<Instant extends string>(
   const axis: IAutoMovieVector3 =
     AutoMovieEngineQuaternion.rotateVector(rail.rotation, { x: 1, y: 0, z: 0 });
   const velocity: IAutoMovieVector3 = entry.velocity.linear;
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.scale(velocity, start);
+  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    velocity,
+    start,
+  );
   const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(pose.root, offset);
   const region: "palmLeft" | "palmRight" =
     effector.side === "left" ? "palmLeft" : "palmRight";
   const surface: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.regions[region];
-  const hand: IAutoMovieResolvedBones = preparePoseBones(body, [surface.bone])(entry.pose);
+  const hand: IAutoMovieResolvedBones = preparePoseBones(body, [surface.bone])(
+    entry.pose,
+  );
   const palm: IAutoMovieVector3 =
     AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
       surface,
@@ -209,7 +216,8 @@ function prepareRailCatch<Instant extends string>(
     });
 
   const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-    axis, AutoMovieEngineVector3.subtract(root, pivot),
+    axis,
+    AutoMovieEngineVector3.subtract(root, pivot),
   );
   const radius: number = AutoMovieEngineVector3.length(tangent);
   if (radius <= AutoMovieEngineFilmTolerance.REFINEMENT) refuseHold();
@@ -218,7 +226,8 @@ function prepareRailCatch<Instant extends string>(
   const duration: number = stop - start;
   const residual: number = AutoMovieEngineVector3.length(
     AutoMovieEngineVector3.subtract(
-      velocity, AutoMovieEngineVector3.scale(tangent, radiansPerSecond),
+      velocity,
+      AutoMovieEngineVector3.scale(tangent, radiansPerSecond),
     ),
   );
   if (radiansPerSecond === 0 || residual * duration > AutoMovieEngineFilmTolerance.REFINEMENT)
@@ -230,9 +239,15 @@ function prepareRailCatch<Instant extends string>(
 
   const rate: number = radiansPerSecond / AutoMovieEngineQuaternion.DEG2RAD;
   const travel: number = rate * duration / 2;
-  const profile: IAutoMovieMotionProfile.IPlan = AutoMovieEngineMotionProfile.prepare({
-    type: "braked", from: 0, to: travel, start, rate: Math.abs(rate),
-  });
+  const profile: IAutoMovieMotionProfile.IPlan = AutoMovieEngineMotionProfile.prepare(
+    {
+      type: "braked",
+      from: 0,
+      to: travel,
+      start,
+      rate: Math.abs(rate),
+    },
+  );
   const rotate: (degrees: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle(axis);
   const atCatch: IAutoMovieMotionHumanPosture = { ...pose, root };
@@ -270,7 +285,9 @@ function prepareRailCatch<Instant extends string>(
 
   function refuseHold(): never {
     throw new AutoMovieMotionHumanRefusal({
-      kind: "affordance", axis: "catch.holds", value: caught.holds,
+      kind: "affordance",
+      axis: "catch.holds",
+      value: caught.holds,
       reason: "the displayed body needs one hand on a stationary rail with a nonzero hinge radius",
       fix: "name one rail grip site and keep the root off its +X axis",
     });

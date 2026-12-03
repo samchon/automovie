@@ -25,10 +25,12 @@ import { productionSoundTimeline } from "../../internal/productionSoundTimeline"
  * 3. Positive heights 1..3 preserve a visible centre row; very large finite peaks
  *    saturate the viewport without unbounded row traversal.
  * 4. Empty stereo input remains an opaque silent raster.
+ * 5. Two impulses separated by half the transform period add on even bins and
+ *    partly cancel on the odd bin only in the window containing both.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name checked waveform and spectrogram dimensions, malformed input cases, tiny drawable rows and the opaque silent baseline.
  * @evidence contracts/development/testing.md#behavioral-verification The test passes a real mixed output to the waveform and spectrogram methods and inspects dimensions, alpha and visible rows. It separately supplies malformed, silent, very large and tiny-display inputs.
- * @evidence contracts/development/testing.md#independent-expectations RGBA requires four bytes per pixel and opaque alpha 255. Incomplete stereo frames cannot supply both channels. For height one through three the integer center row is in bounds, and a finite peak beyond the viewport must paint within those rows. Empty audio keeps the opaque silent center.
+ * @evidence contracts/development/testing.md#independent-expectations RGBA requires four bytes per pixel and opaque alpha 255. Incomplete stereo frames cannot supply both channels. For height one through three the integer center row is in bounds, and a finite peak beyond the viewport must paint within those rows. Empty audio keeps the opaque silent center. Half-period separation gives equal or opposing phases by bin parity, so the Hann tap magnitudes sum on even bins and subtract on the odd bin.
  */
 export function test_engine_film_production_sound_raster(): void {
   const source: IAutoMovieCompiledShotSource = productionSoundCompiled();
@@ -199,7 +201,24 @@ export function test_engine_film_production_sound_raster(): void {
   );
   TestValidator.equals(
     "empty spectrum is opaque silence",
-    AutoMovieEngineSound.soundSpectrogram(new Float32Array(), 1, 1).rgba[3],
-    255,
+    [...AutoMovieEngineSound.soundSpectrogram(new Float32Array(), 1, 1).rgba],
+    [0, 0, 180, 255],
+  );
+  const impulses: Float32Array = new Float32Array(257 * 2);
+  impulses[0] = 1;
+  impulses[128 * 2 + 1] = 1;
+  // Column centers 0, 85 and 171 put the impulses at taps 128, (43, 171),
+  // and 85 respectively. The middle-column phase separation is pi times
+  // the bin index. Its even rows (96, 64, 32) add and its odd row (1) subtracts.
+  const evenRow: number[] = [
+    69, 184, 113, 255, 68, 184, 113, 255, 62, 179, 116, 255,
+  ];
+  const oddRow: number[] = [
+    69, 184, 113, 255, 53, 172, 121, 255, 62, 179, 116, 255,
+  ];
+  TestValidator.equals(
+    "spectral raster preserves the signed phase between two stereo impulses",
+    [...AutoMovieEngineSound.soundSpectrogram(impulses, 3, 4).rgba],
+    [...evenRow, ...evenRow, ...evenRow, ...oddRow],
   );
 }

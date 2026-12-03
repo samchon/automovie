@@ -44,24 +44,46 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_sport_styled_ball_display(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const model = AutoMovieArchetypeSphericalBall.create({ id: "ball", kind: "tennis" });
+  const model = AutoMovieArchetypeSphericalBall.create({
+    id: "ball",
+    kind: "tennis",
+  });
   const shapes = model.shapes();
   const sphere = shapes[0];
   if (sphere?.kind !== "sphere") throw new Error("The tennis ball needs a sphere.");
   const ball: IAutoMovieMotionHumanProp = {
     subject: "ball",
-    frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieEngineQuaternion.identity() },
+    frame: {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: AutoMovieEngineQuaternion.identity(),
+    },
     points: {},
     affordances: model.affordances,
     shapes,
     body: model.body,
   };
   const cases: readonly ICase[] = [
-    { style: "overarm", side: "right", release: 0.65, elevation: 20, above: true },
-    { style: "underarm", side: "left", release: 0.60, elevation: 40, above: false },
+    {
+      style: "overarm",
+      side: "right",
+      release: 0.65,
+      elevation: 20,
+      above: true,
+    },
+    {
+      style: "underarm",
+      side: "left",
+      release: 0.60,
+      elevation: 40,
+      above: false,
+    },
     { style: "toss", side: "right", release: 0.50, elevation: 50, above: false },
   ];
-  const target: IAutoMovieVector3 = { x: 0, y: body.measure.chestHeight, z: 1.45 };
+  const target: IAutoMovieVector3 = {
+    x: 0,
+    y: body.measure.chestHeight,
+    z: 1.45,
+  };
   function film(row: ICase, point: IAutoMovieVector3): AutoMovieMotionHumanPerformance {
     return new AutoMovieMotionHumanPerformance({
       seed: "styled-ball-display",
@@ -82,12 +104,22 @@ export async function test_motions_sport_styled_ball_display(): Promise<void> {
     const [flight]: readonly IAutoMovieMotionHumanPropFlight.IFlight[] =
       take.flights(ball.subject);
     if (flight === undefined) throw new Error(`${row.style} should launch the ball.`);
-    TestValidator.predicate(row.style + " release time", nclose(flight.launch, row.release, 1e-9));
-    const show: (time: number) => IAutoMovieRigidTransform = take.prop(ball.subject);
+    TestValidator.predicate(
+      row.style + " release time",
+      nclose(flight.launch, row.release, 1e-9),
+    );
+    const show: (time: number) => IAutoMovieRigidTransform = take.prop(
+      ball.subject,
+    );
     function centre(t: number): IAutoMovieVector3 {
       const frame: IAutoMovieRigidTransform = show(t);
-      return AutoMovieEngineVector3.add(frame.position,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphere!.transform.position));
+      return AutoMovieEngineVector3.add(
+        frame.position,
+        AutoMovieEngineQuaternion.rotateVector(
+          frame.rotation,
+          sphere!.transform.position,
+        ),
+      );
     }
     const bones: ReturnType<typeof take.bones> = take.bones("thrower");
     const hand: number = AutoMovieEngineBoneIndex[`${row.side}Hand`];
@@ -127,26 +159,41 @@ export async function test_motions_sport_styled_ball_display(): Promise<void> {
     );
     const before: IAutoMovieVector3 = centre(row.release - h);
     const extrapolated: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      before, AutoMovieEngineVector3.scale(velocity, h),
+      before,
+      AutoMovieEngineVector3.scale(velocity, h),
     );
-    TestValidator.predicate(row.style + " joins the grip and flight",
-      AutoMovieEngineVector3.distance(extrapolated, p) <= AutoMovieEngineFilmTolerance.JUMP);
+    TestValidator.predicate(
+      row.style + " joins the grip and flight",
+      AutoMovieEngineVector3.distance(extrapolated, p) <= AutoMovieEngineFilmTolerance.JUMP,
+    );
     const elevation: number = Math.atan2(velocity.y, Math.hypot(velocity.x, velocity.z)) * 180 / Math.PI;
-    TestValidator.predicate(row.style + " displayed launch elevation", nclose(elevation, row.elevation, 0.1));
+    TestValidator.predicate(
+      row.style + " displayed launch elevation",
+      nclose(elevation, row.elevation, 0.1),
+    );
     const arrival: number = row.release + (target.z - p.z) / velocity.z;
     const shown: IAutoMovieVector3 = centre(arrival);
-    TestValidator.predicate(row.style + " reaches the authored target",
-      AutoMovieEngineVector3.distance(shown, target) <= 0.01);
+    TestValidator.predicate(
+      row.style + " reaches the authored target",
+      AutoMovieEngineVector3.distance(shown, target) <= 0.01,
+    );
     centre(row.release / 2);
     centre(0);
-    TestValidator.predicate(row.style + " replays the same displayed ball", vclose(centre(arrival), shown, 1e-9));
+    TestValidator.predicate(
+      row.style + " replays the same displayed ball",
+      vclose(centre(arrival), shown, 1e-9),
+    );
   }
 
   const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
     () => film(cases[0]!, { ...target, y: 5 }),
   );
-  TestValidator.equals("unreachable elevation", [refusal?.kind, refusal?.axis], ["reach", "target"]);
+  TestValidator.equals(
+    "unreachable elevation",
+    [refusal?.kind, refusal?.axis],
+    ["reach", "target"],
+  );
 }
 
 interface ICase {

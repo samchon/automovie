@@ -30,7 +30,11 @@ export function test_recovery_internal_linearize_pose_residuals(): void {
     tangent: [],
   };
   const linear: ReturnType<typeof AutoMovieRecoveryCameraMap.linearizePoseResiduals> =
-    AutoMovieRecoveryCameraMap.linearizePoseResiduals(model, [[0, 0]], [[0, 1]]);
+    AutoMovieRecoveryCameraMap.linearizePoseResiduals(
+      model,
+      [[0, 0]],
+      [[0, 1]],
+    );
   TestValidator.predicate(
     "the residual",
     nclose(linear.residuals[0]!, -1 / Math.SQRT2, 1e-12),

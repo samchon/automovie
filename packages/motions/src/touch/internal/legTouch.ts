@@ -23,22 +23,22 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
-import { prepareResolveHumanTarget } from "../../compose/internal/resolveHumanTarget";
-import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
-import { prepareSupportCorrection } from "../../compose/locomotion/prepareSupportCorrection";
 import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
+import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
+import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
+import { prepareResolveHumanTarget } from "../../compose/internal/prepareResolveHumanTarget";
+import { prepareSupportCorrection } from "../../compose/locomotion/prepareSupportCorrection";
 import { prepareGroundedBalance } from "../../everyday/internal/prepareGroundedBalance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { touchClock } from "./touchClock";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
+import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { touchClock } from "./touchClock";
 
 /*
  * A touch with the leg while standing (effectors below the hip): the toes, the
@@ -199,10 +199,7 @@ export namespace legTouch {
     // over the planted leg, so the hip is read, not carried with the root.
     const requested: readonly AutoMovieHumanoidBone[] =
       [`${side}UpperLeg`];
-    const frames: IHumanPoseBones = preparePoseBones(
-      body,
-      requested,
-    );
+    const frames: IHumanPoseBones = preparePoseBones(body, requested);
     const hipIndex: number =
       side === "left"
         ? AutoMovieEngineBoneIndex.leftUpperLeg

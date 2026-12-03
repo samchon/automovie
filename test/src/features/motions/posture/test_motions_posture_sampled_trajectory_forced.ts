@@ -1,58 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanSampledTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanSampledTrajectory";
 import { HUMAN_SAMPLED_GAP } from "../../../../../packages/motions/src/posture/internal/HUMAN_SAMPLED_GAP";
-
-/** A short step of time to read a rate by a forward difference, seconds. */
-const DT: number = 1e-6;
-
-/**
- * A rate read as rest, units per second: a piece starting at rest moves by its
- * jerk times DT³ / 6 over the difference, far under this.
- */
-const REST: number = 1e-3;
-
-/**
- * How near a moving trajectory's rate at a mark is to `cos t`, units per second:
- * the knotted trajectory's slope error at the requirement 1e-4.
- */
-const SLOPE: number = 0.01;
-
-/**
- * A forced knot's second, off every uniform and halved AutoKnots spacing of [0,
- * 2].
- */
-const MARK: number = 0.77;
-
-/** The sampled value. */
-function sine(t: number): number[] {
-  return [Math.sin(t)];
-}
-
-/** A sampled trajectory of `sin t` over [0, 2] with forced knots. */
-function trajectory(
-  marks: readonly number[],
-  breaks: readonly number[],
-  reads?: number[],
-): (seconds: number) => number[] {
-  return prepareHumanSampledTrajectory({
-    start: 0,
-    end: 2,
-    marks,
-    breaks,
-    sample: (t: number): number[] => {
-      reads?.push(t);
-      return sine(t);
-    },
-    tolerance: { kind: "absolute", absolute: 1e-4 },
-    step: 1e-3,
-  });
-}
-
-/** The forward-difference rate of a trajectory at a second. */
-function rate(read: (seconds: number) => number[], t: number): number {
-  return (read(t + DT)[0]! - read(t)[0]!) / DT;
-}
+import { prepareHumanSampledTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanSampledTrajectory";
 
 /**
  * `prepareHumanSampledTrajectory`'s forced knots: a mark is a knot the trajectory
@@ -114,4 +63,55 @@ export function test_motions_posture_sampled_trajectory_forced(): void {
         Math.abs(rate(stops, t)) < REST && Math.abs(rate(stops, t - DT)) < REST,
     ),
   );
+}
+
+/** A short step of time to read a rate by a forward difference, seconds. */
+const DT: number = 1e-6;
+
+/**
+ * A rate read as rest, units per second: a piece starting at rest moves by its
+ * jerk times DT³ / 6 over the difference, far under this.
+ */
+const REST: number = 1e-3;
+
+/**
+ * How near a moving trajectory's rate at a mark is to `cos t`, units per second:
+ * the knotted trajectory's slope error at the requirement 1e-4.
+ */
+const SLOPE: number = 0.01;
+
+/**
+ * A forced knot's second, off every uniform and halved AutoKnots spacing of [0,
+ * 2].
+ */
+const MARK: number = 0.77;
+
+/** The sampled value. */
+function sine(t: number): number[] {
+  return [Math.sin(t)];
+}
+
+/** A sampled trajectory of `sin t` over [0, 2] with forced knots. */
+function trajectory(
+  marks: readonly number[],
+  breaks: readonly number[],
+  reads?: number[],
+): (seconds: number) => number[] {
+  return prepareHumanSampledTrajectory({
+    start: 0,
+    end: 2,
+    marks,
+    breaks,
+    sample: (t: number): number[] => {
+      reads?.push(t);
+      return sine(t);
+    },
+    tolerance: { kind: "absolute", absolute: 1e-4 },
+    step: 1e-3,
+  });
+}
+
+/** The forward-difference rate of a trajectory at a second. */
+function rate(read: (seconds: number) => number[], t: number): number {
+  return (read(t + DT)[0]! - read(t)[0]!) / DT;
 }

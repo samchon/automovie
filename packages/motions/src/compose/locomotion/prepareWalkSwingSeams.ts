@@ -17,14 +17,13 @@ import type {
 } from "@automovie/interface";
 
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import type { IWalkLocomoteSwingPlaces } from "./IWalkLocomoteSwingPlaces";
+import type { IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
+import type { IWalkStepFootFlight } from "./IWalkStepFootFlight";
+import type { IWalkSwingSeamsAdjusted } from "./IWalkSwingSeamsAdjusted";
+import { WALK_REACH_FADE } from "./WALK_REACH_FADE";
 import { WALK_TICK } from "./WALK_TICK";
-import type {
-  IWalkLocomoteSwingPlaces,
-  IWalkLocomoteSwingsSwing,
-} from "./walkLocomoteSwings";
-import type { IWalkStepFootFlight } from "./walkStepFoot";
-import { WALK_REACH_FADE } from "./walkReach";
 
 /*
  * The plant fitter can re-aim an ankle and tip its toes to hold the ground.
@@ -117,14 +116,6 @@ export function prepareWalkSwingSeams(
           : { ...joints, rightToes: toes },
     };
   };
-}
-
-/*
- * A swinging leg's goal and the joints, carried over the seams.
- */
-export interface IWalkSwingSeamsAdjusted {
-  goal: IAutoMovieHumanLimbGoal;
-  joints: IAutoMovieMotionHumanPosture["joints"];
 }
 
 /*

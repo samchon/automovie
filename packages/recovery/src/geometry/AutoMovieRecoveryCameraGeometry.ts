@@ -433,7 +433,11 @@ export namespace AutoMovieRecoveryCameraGeometry {
       fits.push(fit);
       fittedMatrix = fit.fundamental;
       const errors: IAutoMovieRecoveryEpipolarErrorsMeasurement.IResult =
-        AutoMovieRecoveryCameraGeometry.measureEpipolarErrors(fittedMatrix, firstPoints, secondPoints);
+        AutoMovieRecoveryCameraGeometry.measureEpipolarErrors(
+          fittedMatrix,
+          firstPoints,
+          secondPoints,
+        );
       const next: IAutoMovieRecoveryCameraResidualsScore.IResult =
         AutoMovieRecoveryCameraGeometry.scoreCameraResiduals(
           errors.map(
@@ -542,7 +546,12 @@ export namespace AutoMovieRecoveryCameraGeometry {
     if (firstPoints.length === 0 || firstPoints.length !== secondPoints.length)
       throw new Error("camera-pose: nonempty paired pose evidence required");
     const calibrated: IAutoMovieRecoveryEpipolarMatrixCalibrate.IResult =
-      AutoMovieRecoveryCameraGeometry.calibrateEpipolarMatrix(fundamental, first, second, maxSweeps);
+      AutoMovieRecoveryCameraGeometry.calibrateEpipolarMatrix(
+        fundamental,
+        first,
+        second,
+        maxSweeps,
+      );
     const counts: number[] = [];
 
     interface IBest {
@@ -759,7 +768,11 @@ export namespace AutoMovieRecoveryCameraGeometry {
             budget.maxSingularSweeps,
           ).fundamental;
           const errors: IAutoMovieRecoveryEpipolarErrorsMeasurement.IResult =
-            AutoMovieRecoveryCameraGeometry.measureEpipolarErrors(candidate, firstPoints, secondPoints);
+            AutoMovieRecoveryCameraGeometry.measureEpipolarErrors(
+              candidate,
+              firstPoints,
+              secondPoints,
+            );
           candidateScore = AutoMovieRecoveryCameraGeometry.scoreCameraResiduals(
             errors.map(
               (error: (typeof errors)[number]): number | null =>
@@ -970,7 +983,11 @@ export namespace AutoMovieRecoveryCameraGeometry {
             budget.maxSingularSweeps,
           );
           const next: typeof candidateScore = AutoMovieRecoveryCameraGeometry.scoreCameraResiduals(
-            AutoMovieRecoveryCameraGeometry.measureHomographyErrors(refined, first, second),
+            AutoMovieRecoveryCameraGeometry.measureHomographyErrors(
+              refined,
+              first,
+              second,
+            ),
             policy.maximumHomographyTransferPx,
           );
           const unchanged: boolean =
@@ -1046,7 +1063,11 @@ export namespace AutoMovieRecoveryCameraGeometry {
       let cost: number = 0;
       for (let at: number = 0; at < points.length; at++) {
         const projection: IAutoMovieRecoveryMapProjection | null =
-          AutoMovieRecoveryCameraMap.projectMapPoint(pose, points[at]!, intrinsic);
+          AutoMovieRecoveryCameraMap.projectMapPoint(
+            pose,
+            points[at]!,
+            intrinsic,
+          );
         const error: number =
           projection === null
             ? Infinity
@@ -1067,7 +1088,10 @@ export namespace AutoMovieRecoveryCameraGeometry {
       );
     }
     let pose: IAutoMovieRecoveryMapPose | null = null;
-    let best: IAutoMovieRecoveryResectionScore = { indices: [], cost: Infinity };
+    let best: IAutoMovieRecoveryResectionScore = {
+      indices: [],
+      cost: Infinity,
+    };
     let trials: number = 0,
       localRefinements: number = 0,
       numericalRefusals: number = 0,
@@ -1614,7 +1638,11 @@ export namespace AutoMovieRecoveryCameraGeometry {
       let cost: number = 0;
       for (let at: number = 0; at < points.length; at++) {
         const value: IAutoMovieRecoveryMapProjection | null =
-          AutoMovieRecoveryCameraMap.projectMapPoint(pose, points[at]!, intrinsic);
+          AutoMovieRecoveryCameraMap.projectMapPoint(
+            pose,
+            points[at]!,
+            intrinsic,
+          );
         if (value === null) return null;
         const residual: number[] = [
           value.pixel[0] - pixels[at]![0],
@@ -1741,7 +1769,11 @@ export namespace AutoMovieRecoveryCameraGeometry {
     let model: IAutoMovieRecoveryPoseModelCreation.IResult =
       AutoMovieRecoveryCameraMap.createPoseModel(pose, first, second);
     let linear: IAutoMovieRecoveryPoseResidualsLinearize.IResult =
-      AutoMovieRecoveryCameraMap.linearizePoseResiduals(model, firstPoints, secondPoints);
+      AutoMovieRecoveryCameraMap.linearizePoseResiduals(
+        model,
+        firstPoints,
+        secondPoints,
+      );
     let cost: number = costOf(linear.residuals);
     const initialCost: number = cost;
     let damping: number = 1e-3;

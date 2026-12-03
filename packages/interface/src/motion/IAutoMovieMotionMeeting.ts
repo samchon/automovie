@@ -1,8 +1,8 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
-import type { IAutoMovieMotionHumanFrame } from "./IAutoMovieMotionHumanFrame";
 import type { IAutoMovieMotionCoupling } from "./IAutoMovieMotionCoupling";
+import type { IAutoMovieMotionHumanFrame } from "./IAutoMovieMotionHumanFrame";
 import type { IAutoMovieMotionMeetingRole } from "./IAutoMovieMotionMeetingRole";
 import type { IAutoMovieMotionMeetingTiming } from "./IAutoMovieMotionMeetingTiming";
 

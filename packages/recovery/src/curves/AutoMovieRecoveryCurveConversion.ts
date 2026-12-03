@@ -135,7 +135,10 @@ export namespace AutoMovieRecoveryCurveConversion {
             ),
           }),
     };
-    AutoMovieRecoveryCurveConversion.rebindRecoveryCurveAuthorities(input, result);
+    AutoMovieRecoveryCurveConversion.rebindRecoveryCurveAuthorities(
+      input,
+      result,
+    );
 
     // The result is the input's record with each declared curve place in the
     // requested basis, which is what the mapped type of the overload states.

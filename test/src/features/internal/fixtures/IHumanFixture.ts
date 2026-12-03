@@ -7,15 +7,11 @@ import type {
 } from "@automovie/interface";
 
 /**
- * One stored person of the ANSUR 1988 boundary population: the canonical rig,
- * its physical profile and the values the engine derives from those two alone,
- * recorded once from the public Human and engine APIs so a unit test reads them
- * instead of preparing a figure (`recordTestFixtures`).
+ * A person of the ANSUR 1988 boundary population, prepared from the typed
+ * canonical parameters by the public Human and engine APIs.
  *
- * Every member is plain JSON data: a test reads what it needs and passes it to
- * the function under test. A value that holds closures or maps (the motions
- * package's whole body) is not stored; `humanFixtureBody` builds it from the
- * stored rig and profile when a function needs it.
+ * Each test receives its own copy of the geometry. `humanFixtureBody` builds
+ * a motion body when a test needs its evaluators.
  */
 export interface IHumanFixture {
   /** The person's name in `MOTION_HUMAN_PEOPLE`, such as `m-average`. */

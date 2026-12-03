@@ -122,12 +122,33 @@ export namespace AutoMovieHumanFeatureNet {
     const turn: number[] = [];
     const tilt: number[] = [];
     for (let i: number = 0; i < rows; ++i) {
-      const s: number = Math.min(stations.end, Math.max(stations.start, stations.start + ((i - 1) / (rows - 3)) * (stations.end - stations.start)));
+      const s: number = Math.min(
+        stations.end,
+        Math.max(
+          stations.start,
+          stations.start + ((i - 1) / (rows - 3)) * (stations.end - stations.start),
+        ),
+      );
       for (let j: number = 0; j < columns; ++j) {
-        const t: number = Math.min(phases.end, Math.max(phases.start, phases.start + ((j - 1) / (columns - 3)) * (phases.end - phases.start)));
+        const t: number = Math.min(
+          phases.end,
+          Math.max(
+            phases.start,
+            phases.start + ((j - 1) / (columns - 3)) * (phases.end - phases.start),
+          ),
+        );
         const n: AutoMovieVector3Tuple = props.stand!.normal(s, t);
-        turn.push(Math.atan2(AutoMovieHumanSegmentFrame.dot(n, b), AutoMovieHumanSegmentFrame.dot(n, a)));
-        tilt.push(Math.asin(Math.max(-1, Math.min(1, AutoMovieHumanSegmentFrame.dot(n, c)))));
+        turn.push(
+          Math.atan2(
+            AutoMovieHumanSegmentFrame.dot(n, b),
+            AutoMovieHumanSegmentFrame.dot(n, a),
+          ),
+        );
+        tilt.push(
+          Math.asin(
+            Math.max(-1, Math.min(1, AutoMovieHumanSegmentFrame.dot(n, c))),
+          ),
+        );
       }
     }
     return { turn, tilt };

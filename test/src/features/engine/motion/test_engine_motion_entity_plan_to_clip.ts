@@ -66,7 +66,10 @@ export function test_engine_motion_entity_plan_to_clip(): void {
     ],
   );
   TestValidator.equals("the clip spans the shot", clip.duration, 1.5);
-  const read = AutoMovieEngineBeat.prepareBakedTransformFromClipsAt([clip], "car");
+  const read = AutoMovieEngineBeat.prepareBakedTransformFromClipsAt(
+    [clip],
+    "car",
+  );
   TestValidator.equals(
     "the node has no authority before its first key",
     read(0.125),

@@ -9,24 +9,6 @@ import { AutoMovieEngineMotionBound } from "../../geometry/AutoMovieEngineMotion
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import type { AutoMovieEngineCompositionContact } from "../AutoMovieEngineCompositionContact";
 
-interface IPair {
-  readonly a: number;
-  readonly b: number;
-  readonly slot: number;
-  readonly low: number;
-  readonly high: number;
-}
-
-interface IFixedPair {
-  readonly a: number;
-  readonly b: number;
-  readonly geometry: AutoMovieEngineMotionBound.IImpactBinding | undefined;
-}
-
-interface IActiveWindow extends IAutoMovieMotionInterval {
-  readonly slot: number;
-}
-
 /** Prepare pair orientation, activity and geometry before binding paths. */
 export function prepareContinuousContact(
   props: AutoMovieEngineCompositionContact.IContinuousProps,
@@ -202,6 +184,24 @@ export function prepareContinuousContact(
   };
 }
 
+interface IPair {
+  readonly a: number;
+  readonly b: number;
+  readonly slot: number;
+  readonly low: number;
+  readonly high: number;
+}
+
+interface IFixedPair {
+  readonly a: number;
+  readonly b: number;
+  readonly geometry: AutoMovieEngineMotionBound.IImpactBinding | undefined;
+}
+
+interface IActiveWindow extends IAutoMovieMotionInterval {
+  readonly slot: number;
+}
+
 /** Reduce the earliest nonclear result per pair to one batch decision. */
 function readPairs(
   activity: readonly IActiveWindow[],
@@ -242,8 +242,8 @@ function readPairs(
     const result:
       | IAutoMovieResolveContactEvents.IContinuousResult
       | IAutoMovieResolveContactEventsContinuousInvalidTime = terminal
-      ? impact.terminal(start)
-      : impact.first(window, maximumBracket);
+        ? impact.terminal(start)
+        : impact.first(window, maximumBracket);
     if (result.type === "clear") continue;
     if (result.type === "times") return result;
     finished[slot] = true;

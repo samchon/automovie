@@ -17,9 +17,6 @@ const LENGTH: number = 2;
 /** Its gridpoint spacing, metres: a power of two, so every gridpoint is exact. */
 const SPACING: number = 1 / 16;
 
-/** The circle's radius, metres. */
-const RADIUS: number = 0.5;
-
 /**
  * `HumanPathParameterization` is TOPP-RA (Pham and Pham 2018, IEEE T-RO
  * 34(3):645, ported from toppra): the controllable sets of the squared path
@@ -226,3 +223,6 @@ export function test_motions_posture_path_parameterization(): void {
       nclose(moving.parametrization[1]!, 0.25 + 2 * SPACING, ROUNDING),
   );
 }
+
+/** The circle's radius, metres. */
+const RADIUS: number = 0.5;

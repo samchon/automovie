@@ -34,24 +34,47 @@ export function test_engine_physics_joint_effort(): void {
   );
   TestValidator.predicate(
     "override",
-    nclose(AutoMovieEnginePhysics.physicalJointEffort({ ...base, override: 0.5 }), 0.5, 1e-12),
+    nclose(
+      AutoMovieEnginePhysics.physicalJointEffort({ ...base, override: 0.5 }),
+      0.5,
+      1e-12,
+    ),
   );
   TestValidator.predicate(
     "deadline ahead",
-    nclose(AutoMovieEnginePhysics.physicalJointEffort({ ...base, softenedEnd: 1.2 }), 0.2, 1e-12),
+    nclose(
+      AutoMovieEnginePhysics.physicalJointEffort({ ...base, softenedEnd: 1.2 }),
+      0.2,
+      1e-12,
+    ),
   );
   TestValidator.predicate(
     "deadline now",
-    nclose(AutoMovieEnginePhysics.physicalJointEffort({ ...base, softenedEnd: 1 }), 0.8, 1e-12),
+    nclose(
+      AutoMovieEnginePhysics.physicalJointEffort({ ...base, softenedEnd: 1 }),
+      0.8,
+      1e-12,
+    ),
   );
   TestValidator.predicate(
     "deadline passed",
-    nclose(AutoMovieEnginePhysics.physicalJointEffort({ ...base, softenedEnd: 0.999 }), 0.8, 1e-12),
+    nclose(
+      AutoMovieEnginePhysics.physicalJointEffort({
+        ...base,
+        softenedEnd: 0.999,
+      }),
+      0.8,
+      1e-12,
+    ),
   );
   TestValidator.predicate(
     "recovery multiplies",
     nclose(
-      AutoMovieEnginePhysics.physicalJointEffort({ ...base, recovery: 0.5, softenedEnd: 2 }),
+      AutoMovieEnginePhysics.physicalJointEffort({
+        ...base,
+        recovery: 0.5,
+        softenedEnd: 2,
+      }),
       0.1,
       1e-12,
     ),

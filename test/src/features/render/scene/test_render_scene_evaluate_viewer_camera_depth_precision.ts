@@ -8,79 +8,6 @@ import * as THREE from "three";
 
 import { namedFacts, nclose, throwsError } from "../../internal/predicates";
 
-/** The camera constructor and report preserve the given exact clip endpoints. */
-const CLIP_TOLERANCE: number = 0;
-
-function sourceCamera(
-  overrides: Partial<IAutoMovieCamera> = {},
-): IAutoMovieCamera {
-  const camera: IAutoMovieCamera = {
-    id: "camera-main",
-    transform: {
-      translation: { x: 0, y: 1, z: 10 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      scale: { x: 1, y: 1, z: 1 },
-    },
-    fovY: 45,
-    near: 0.25,
-    far: 250,
-    depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 0.1 },
-    ...overrides,
-  };
-  camera.depthPrecision = overrides.depthPrecision ?? camera.depthPrecision;
-  return camera;
-}
-
-function realizedCamera(
-  source: IAutoMovieCamera = sourceCamera(),
-): THREE.PerspectiveCamera {
-  return new THREE.PerspectiveCamera(source.fovY, 1, source.near, source.far);
-}
-
-function renderer(
-  bits: unknown,
-  logarithmic: boolean = false,
-  reversed: boolean = false,
-): IAutoMovieRenderDepthPrecisionRenderer {
-  const depthBits: WebGLRenderingContext["DEPTH_BITS"] = 0x0d56;
-  return {
-    capabilities: {
-      logarithmicDepthBuffer: logarithmic,
-      reversedDepthBuffer: reversed,
-    },
-    getContext: (): Pick<
-      WebGLRenderingContext,
-      "DEPTH_BITS" | "getParameter"
-    > => ({
-      DEPTH_BITS: depthBits,
-      getParameter: (parameter: number): unknown =>
-        parameter === depthBits ? bits : null,
-    }),
-  };
-}
-
-/**
- * Local authored camera and capability operands for the portable observation
- * seam.
- */
-type EvaluateProps = {
-  source?: IAutoMovieCamera;
-  realized?: THREE.PerspectiveCamera;
-  bits?: unknown;
-  logarithmic?: boolean;
-  reversed?: boolean;
-};
-function evaluate(
-  props: EvaluateProps,
-): ReturnType<typeof AutoMovieRenderViewerCameraDepthPrecision.evaluate> {
-  const source: IAutoMovieCamera = props.source ?? sourceCamera();
-  return AutoMovieRenderViewerCameraDepthPrecision.evaluate({
-    renderer: renderer(props.bits ?? 24, props.logarithmic, props.reversed),
-    source,
-    realized: props.realized ?? realizedCamera(source),
-  });
-}
-
 /**
  * Three camera clips and supplied capability operands retain addressed
  * admission.
@@ -221,4 +148,77 @@ export function test_render_scene_evaluate_viewer_camera_depth_precision(): void
     ]),
     { pass: true, refuse: true },
   );
+}
+
+/** The camera constructor and report preserve the given exact clip endpoints. */
+const CLIP_TOLERANCE: number = 0;
+
+function sourceCamera(
+  overrides: Partial<IAutoMovieCamera> = {},
+): IAutoMovieCamera {
+  const camera: IAutoMovieCamera = {
+    id: "camera-main",
+    transform: {
+      translation: { x: 0, y: 1, z: 10 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    fovY: 45,
+    near: 0.25,
+    far: 250,
+    depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 0.1 },
+    ...overrides,
+  };
+  camera.depthPrecision = overrides.depthPrecision ?? camera.depthPrecision;
+  return camera;
+}
+
+function realizedCamera(
+  source: IAutoMovieCamera = sourceCamera(),
+): THREE.PerspectiveCamera {
+  return new THREE.PerspectiveCamera(source.fovY, 1, source.near, source.far);
+}
+
+function renderer(
+  bits: unknown,
+  logarithmic: boolean = false,
+  reversed: boolean = false,
+): IAutoMovieRenderDepthPrecisionRenderer {
+  const depthBits: WebGLRenderingContext["DEPTH_BITS"] = 0x0d56;
+  return {
+    capabilities: {
+      logarithmicDepthBuffer: logarithmic,
+      reversedDepthBuffer: reversed,
+    },
+    getContext: (): Pick<
+      WebGLRenderingContext,
+      "DEPTH_BITS" | "getParameter"
+    > => ({
+      DEPTH_BITS: depthBits,
+      getParameter: (parameter: number): unknown =>
+        parameter === depthBits ? bits : null,
+    }),
+  };
+}
+/**
+ * Local authored camera and capability operands for the portable observation
+ * seam.
+ */
+type EvaluateProps = {
+  source?: IAutoMovieCamera;
+  realized?: THREE.PerspectiveCamera;
+  bits?: unknown;
+  logarithmic?: boolean;
+  reversed?: boolean;
+};
+
+function evaluate(
+  props: EvaluateProps,
+): ReturnType<typeof AutoMovieRenderViewerCameraDepthPrecision.evaluate> {
+  const source: IAutoMovieCamera = props.source ?? sourceCamera();
+  return AutoMovieRenderViewerCameraDepthPrecision.evaluate({
+    renderer: renderer(props.bits ?? 24, props.logarithmic, props.reversed),
+    source,
+    realized: props.realized ?? realizedCamera(source),
+  });
 }

@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanClaspData } from "./HumanClaspData";
@@ -61,7 +61,9 @@ function planHumanClasp(context: Context): IAutoMovieMotionHumanActionPlan {
     params.on !== undefined
       ? HumanMountedFrame(context.prop(params.on), params.on, params.frame)
       : undefined;
-  const origin: IAutoMovieRigidTransform | undefined = carrier?.(context.offset);
+  const origin: IAutoMovieRigidTransform | undefined = carrier?.(
+    context.offset,
+  );
   const duration: number = params.duration;
   const windows: IAutoMovieMotionHumanContactWindow[] = sides.map(
     (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => {

@@ -1,8 +1,8 @@
-import {
-  AutoMovieMotionHumanAuditMotion
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditMotion";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  AutoMovieMotionHumanAuditMotion,
+} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditMotion";
 import { throwsError } from "../../internal/throwsError";
 
 /**

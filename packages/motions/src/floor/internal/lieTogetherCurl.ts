@@ -12,9 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanRangeDegrees } from "../../compose/internal/humanRangeDegrees";
-import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
-import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
+import { prepareHumanRangeDegrees } from "../../compose/internal/prepareHumanRangeDegrees";
+import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
+import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
 
 /*
  * The curl of a spooning body onto its partner's back: the lumbar spine flexes

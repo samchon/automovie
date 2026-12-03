@@ -4,9 +4,9 @@ import type {
   IAutoMovieHumanFootWebLine,
 } from "@automovie/interface";
 
-import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
 import { AutoMovieHumanFootCrestForefoot } from "./AutoMovieHumanFootCrestForefoot";
 import { AutoMovieHumanFootLateralForefoot } from "./AutoMovieHumanFootLateralForefoot";
+import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
 
 /**
  * The line of the toes' webs and the fan of section planes that starts on it.

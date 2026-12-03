@@ -6,9 +6,6 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-/** Tolerance of the recorded camera. */
-const CAMERA_TOLERANCE: number = 1e-9;
-
 /**
  * `AutoMovieRenderInspectionCamera.resolveView` turns a view into the camera
  * that draws it and the record of that camera.
@@ -184,3 +181,6 @@ export function test_render_scene_resolve_inspection_view(): void {
       Math.abs(fitted.camera.top - 2.5) < CAMERA_TOLERANCE,
   );
 }
+
+/** Tolerance of the recorded camera. */
+const CAMERA_TOLERANCE: number = 1e-9;

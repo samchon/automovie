@@ -5,37 +5,39 @@ import type {
 
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 
-/* Bind source state for a native clip's unbounded playback. */
-export function prepareNormalizeClipTime(
-  duration: number,
-  loop: AutoMovieMotionLoop,
-): (t: number) => number {
-  const read: ClipReader = prepareNativeClipReader(duration, loop, "after");
-  return (t: number): number => read(t).time;
+export namespace normalizeClipTime {
+  /* Bind source state for a native clip's unbounded playback. */
+  export function prepareNormalizeClipTime(
+    duration: number,
+    loop: AutoMovieMotionLoop,
+  ): (t: number) => number {
+    const read: ClipReader = prepareNativeClipReader(duration, loop, "after");
+    return (t: number): number => read(t).time;
+  }
+
+  /* Fold a mirror loop and report the direction immediately before its instant. */
+  export function prepareMirrorClipTime(
+    duration: number,
+  ): (t: number) => IMirrorClipTime {
+    const read: ClipReader = prepareNativeClipReader(
+      duration,
+      "mirror",
+      "before",
+    );
+    return (t: number): IMirrorClipTime => {
+      const { time, rate }: AutoMovieEngineMotionSampling.IPlaybackSecond =
+        read(t);
+      return {
+        time,
+        reversedFromLeft: rate !== undefined && rate < 0,
+      };
+    };
+  }
 }
 
 interface IMirrorClipTime {
   time: number;
   reversedFromLeft: boolean;
-}
-
-/* Fold a mirror loop and report the direction immediately before its instant. */
-export function prepareMirrorClipTime(
-  duration: number,
-): (t: number) => IMirrorClipTime {
-  const read: ClipReader = prepareNativeClipReader(
-    duration,
-    "mirror",
-    "before",
-  );
-  return (t: number): IMirrorClipTime => {
-    const { time, rate }: AutoMovieEngineMotionSampling.IPlaybackSecond =
-      read(t);
-    return {
-      time,
-      reversedFromLeft: rate !== undefined && rate < 0,
-    };
-  };
 }
 
 type ClipReader = (t: number) => AutoMovieEngineMotionSampling.IPlaybackSecond;

@@ -17,7 +17,7 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareStruckSurface } from "./struckSurface";
+import { prepareStruckSurface } from "./prepareStruckSurface";
 
 /*
  * One full stroke of a held stick on a fixed, upward-facing surface (a drum's

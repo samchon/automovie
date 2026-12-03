@@ -4,11 +4,11 @@ import type { IAutoMovieProductionCheck } from "@automovie/interface";
 import { createHash } from "node:crypto";
 import { readFileSync, realpathSync } from "node:fs";
 import {
-  type LoadHookSync,
-  type ResolveHookSync,
   createRequire,
   findPackageJSON,
   registerHooks,
+  type LoadHookSync,
+  type ResolveHookSync,
 } from "node:module";
 import * as path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";

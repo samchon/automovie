@@ -11,25 +11,6 @@ import * as THREE from "three";
 import { createModel } from "../../internal/fixtures";
 import { hasViolation, nclose } from "../../internal/predicates";
 
-function reference(asset: string, repeat: number): IAutoMovieTextureReference {
-  return {
-    asset,
-    texCoord: 0,
-    colorSpace: "linear",
-    transform: {
-      offset: { x: 0, y: 0 },
-      scale: { x: repeat, y: repeat },
-      rotationDeg: 0,
-    },
-    sampler: {
-      wrapS: "repeat",
-      wrapT: "repeat",
-      minFilter: "linearMipmapLinear",
-      magFilter: "linear",
-    },
-  };
-}
-
 /**
  * Material construction registers a detail normal map with its own UV transform
  * or uses it as the normal-map fallback; these cases observe registration
@@ -131,4 +112,23 @@ export function test_render_scene_build_material_detail_normal(): void {
       ) &&
       validate({ detailNormalScale: 0.5 }).success,
   );
+}
+
+function reference(asset: string, repeat: number): IAutoMovieTextureReference {
+  return {
+    asset,
+    texCoord: 0,
+    colorSpace: "linear",
+    transform: {
+      offset: { x: 0, y: 0 },
+      scale: { x: repeat, y: repeat },
+      rotationDeg: 0,
+    },
+    sampler: {
+      wrapS: "repeat",
+      wrapT: "repeat",
+      minFilter: "linearMipmapLinear",
+      magFilter: "linear",
+    },
+  };
 }

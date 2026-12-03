@@ -15,14 +15,6 @@ import type {
 import { AutoMovieMotionHumanMeasure } from "../../body/AutoMovieMotionHumanMeasure";
 import { WALK_FROUDE } from "../locomotion/WALK_FROUDE";
 
-/** Successful effort and the entry placement shared by the push planner. */
-interface IMeasuredPush {
-  success: true;
-  effort: IAutoMovieMotionHumanCustodyPushed;
-  reader: IAutoMovieMotionHumanPropReader;
-  entry: IAutoMovieRigidTransform;
-}
-
 /** Measure a horizontal handle load on level footing. */
 export function measureCustodyPush(
   context: IAutoMovieMotionHumanActionContext,
@@ -151,4 +143,12 @@ export function measureCustodyPush(
       speed: newtons === 0 ? slow : Math.min(slow, power / newtons),
     },
   };
+}
+
+/** Successful effort and the entry placement shared by the push planner. */
+interface IMeasuredPush {
+  success: true;
+  effort: IAutoMovieMotionHumanCustodyPushed;
+  reader: IAutoMovieMotionHumanPropReader;
+  entry: IAutoMovieRigidTransform;
 }

@@ -1,4 +1,7 @@
-import { AutoMovieEngineDesignLineage, AutoMovieEngineArchitecture } from "@automovie/engine";
+import {
+  AutoMovieEngineArchitecture,
+  AutoMovieEngineDesignLineage,
+} from "@automovie/engine";
 import type {
   IAutoMovieDesignComparison,
   IAutoMovieDesignDifference,
@@ -158,7 +161,11 @@ export function test_architecture_design_lineage_alternatives(): void {
     "alternatives on different base revisions are refused, not mixed",
     throwsError(
       (): IAutoMovieDesignComparison =>
-        AutoMovieEngineDesignLineage.designLineageCompare(lineage, "warm-oak", "legacy-scheme"),
+        AutoMovieEngineDesignLineage.designLineageCompare(
+          lineage,
+          "warm-oak",
+          "legacy-scheme",
+        ),
       [
         'cannot compare variant "warm-oak" of revision "r2"',
         'variant "legacy-scheme" of revision "r1"',
@@ -169,7 +176,11 @@ export function test_architecture_design_lineage_alternatives(): void {
     "an unknown alternative is refused rather than compared as empty",
     throwsError(
       (): IAutoMovieDesignComparison =>
-        AutoMovieEngineDesignLineage.designLineageCompare(lineage, "warm-oak", "brutalist"),
+        AutoMovieEngineDesignLineage.designLineageCompare(
+          lineage,
+          "warm-oak",
+          "brutalist",
+        ),
       'has no design variant "brutalist"',
     ),
   );
@@ -177,7 +188,10 @@ export function test_architecture_design_lineage_alternatives(): void {
     "an unknown decision is refused rather than answered with no pairs",
     throwsError(
       (): IAutoMovieDesignComparison[] =>
-        AutoMovieEngineDesignLineage.designLineageDecisionComparisons(lineage, "d-roof"),
+        AutoMovieEngineDesignLineage.designLineageDecisionComparisons(
+          lineage,
+          "d-roof",
+        ),
       'has no decision "d-roof"',
     ),
   );

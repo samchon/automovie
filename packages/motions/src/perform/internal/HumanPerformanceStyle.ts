@@ -65,6 +65,19 @@ export namespace HumanPerformanceStyle {
   }
 
   /*
+   * The skill one family's action is performed with.
+   */
+  export function skill(
+    performer: IAutoMovieMotionHumanPerformer,
+    family: AutoMovieMotionHumanActionKey,
+    base: IAutoMovieMotionHumanSkill,
+  ): IAutoMovieMotionHumanSkill {
+    const own: IAutoMovieMotionHumanPerformer["proficiency"] | undefined =
+      performer.skills?.[family];
+    return own === undefined ? base : HumanSkill.resolve(own, base.seed);
+  }
+
+  /*
    * Whether the style's arm swing reaches an action; none when it states none.
    */
   function reachArmSwing(
@@ -120,19 +133,6 @@ export namespace HumanPerformanceStyle {
     if (space !== undefined && effort.space === undefined) effort.space = space;
     if (flow !== undefined && effort.flow === undefined) effort.flow = flow;
     return effort;
-  }
-
-  /*
-   * The skill one family's action is performed with.
-   */
-  export function skill(
-    performer: IAutoMovieMotionHumanPerformer,
-    family: AutoMovieMotionHumanActionKey,
-    base: IAutoMovieMotionHumanSkill,
-  ): IAutoMovieMotionHumanSkill {
-    const own: IAutoMovieMotionHumanPerformer["proficiency"] | undefined =
-      performer.skills?.[family];
-    return own === undefined ? base : HumanSkill.resolve(own, base.seed);
   }
 }
 

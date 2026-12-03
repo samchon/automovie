@@ -11,12 +11,6 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
-/** Rounding of a quintic's evaluation, units of the displacement. */
-const ROUNDING: number = 1e-12;
-
-/** The half step a seam's continuity is read across, seconds. */
-const H: number = 1e-6;
-
 /**
  * `prepareMinimumJerk` prepares Flash and Hogan's (1985) normalised rest-to-rest movement,
  * `s(u) = u³ (10 − 15 u + 6 u²)` with rate `30 u² (1 − u)²`, held at its ends;
@@ -147,3 +141,9 @@ export function test_engine_motion_minimum_jerk(): void {
     ),
   );
 }
+
+/** Rounding of a quintic's evaluation, units of the displacement. */
+const ROUNDING: number = 1e-12;
+
+/** The half step a seam's continuity is read across, seconds. */
+const H: number = 1e-6;

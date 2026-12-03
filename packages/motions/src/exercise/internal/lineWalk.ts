@@ -28,22 +28,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { prepareHumanToesOnFloorRow } from "../../compose/internal/humanToesOnFloorRow";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { motionClock } from "../../compose/internal/motionClock";
-import { prepareHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
-import { prepareHumanFootSwing } from "../../compose/internal/motionHumanFootSwing";
+import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
+import { prepareHumanFootRelax } from "../../compose/internal/prepareHumanFootRelax";
+import { prepareHumanFootRelaxLoad } from "../../compose/internal/prepareHumanFootRelaxLoad";
+import { prepareHumanFootSwing } from "../../compose/internal/prepareHumanFootSwing";
+import { prepareHumanToesOnFloorRow } from "../../compose/internal/prepareHumanToesOnFloorRow";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { ExerciseKey } from "./ExerciseKey";
 import type { ILineWalkFall } from "./ILineWalkFall";
 import { lineWalkFootprints } from "./lineWalkFootprints";
 import { lineWalkPole } from "./lineWalkPole";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareHumanFootRelaxLoad } from "../../compose/internal/humanFootRelaxLoad";
 
 /*
  * A walk along a line too narrow for a normal gait (balance beam, tightrope).

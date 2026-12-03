@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanArmCarrySpan } from "../../../../../packages/motions/src/compose/internal/motionHumanArmCarrySpan";
+import { prepareHumanArmCarrySpan } from "../../../../../packages/motions/src/compose/internal/prepareHumanArmCarrySpan";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /** The rest angles of a member's arm. */

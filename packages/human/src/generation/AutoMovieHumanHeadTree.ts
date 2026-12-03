@@ -466,5 +466,9 @@ export namespace AutoMovieHumanHeadTree {
     return { x: p[0]! * scale, y: p[1]! * scale, z: p[2]! * scale };
   }
 
-  interface IJoinSearch { phase: number; from: number; to: number }
+  interface IJoinSearch {
+    phase: number;
+    from: number;
+    to: number;
+  }
 }

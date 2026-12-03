@@ -1,65 +1,63 @@
-import type {
-  IAutoMovieAppendServiceInsideSpace,
-  IAutoMovieAppendServiceNetworkNodes,
-  IAutoMovieAppendServiceNetworkSegments,
-  IAutoMovieBuiltEnvironment,
-  IAutoMovieLowerServiceNetwork,
-  IAutoMovieLowerWetZoneDrainage,
-  IAutoMovieServiceAnalysisSupport,
-  IAutoMovieServiceCheckReport,
-  IAutoMovieServiceClash,
-  IAutoMovieServiceEnvelopeObstructions,
-  IAutoMovieServiceNetworkSchematic,
-  IAutoMovieServiceSchematic,
-  IAutoMovieServiceSystemLoad,
-  IAutoMovieServiceSystemReach,
-  IAutoMovieSubjectContribution,
-  IAutoMovieValidateServiceNetwork,
-  IAutoMovieValidateWetZones,
-  IAutoMovieViolationAppendSink,
-  IAutoMovieProfilePoint,
-  IAutoMovieViolationCollector,
-} from "@automovie/interface";
 import {
+  AutoMovieServiceDiscipline,
+  AutoMovieServiceMedium,
+  AutoMovieServiceNodeKind,
+  AutoMovieServiceUnit,
+  AutoMovieWetGrade,
+  IAutoMovieBoundaryFace,
+  IAutoMovieBuiltBoundary,
+  IAutoMovieBuiltElement,
+  IAutoMovieBuiltOpening,
+  IAutoMovieBuiltSpace,
+  IAutoMovieConstraintViolation,
   IAutoMovieFluidDomain,
+  IAutoMovieFluidDrain,
+  IAutoMovieFluidSource,
+  IAutoMovieModel,
+  IAutoMoviePlanarPoint,
   IAutoMoviePropBox,
   IAutoMovieServiceNetwork,
   IAutoMovieServiceNode,
   IAutoMovieServicePenetration,
   IAutoMovieServicePort,
   IAutoMovieServiceSegment,
+  IAutoMovieServiceSystem,
+  IAutoMovieStageSetPiece,
   IAutoMovieValidation,
   IAutoMovieVector3,
-  IAutoMovieBuiltSpace,
-  IAutoMovieBuiltBoundary,
-  IAutoMovieServiceSystem,
-  AutoMovieServiceUnit,
-  AutoMovieServiceDiscipline,
-  AutoMovieServiceMedium,
-  IAutoMovieBoundaryFace,
-  IAutoMoviePlanarPoint,
-  IAutoMovieBuiltOpening,
-  IAutoMovieModel,
-  IAutoMovieStageSetPiece,
-  IAutoMovieConstraintViolation,
   IAutoMovieWetZone,
-  IAutoMovieFluidSource,
-  IAutoMovieFluidDrain,
-  AutoMovieServiceNodeKind,
-  IAutoMovieBuiltElement,
-  AutoMovieWetGrade,
+  type IAutoMovieAppendServiceInsideSpace,
+  type IAutoMovieAppendServiceNetworkNodes,
+  type IAutoMovieAppendServiceNetworkSegments,
+  type IAutoMovieBuiltEnvironment,
+  type IAutoMovieLowerServiceNetwork,
+  type IAutoMovieLowerWetZoneDrainage,
+  type IAutoMovieProfilePoint,
+  type IAutoMovieServiceAnalysisSupport,
+  type IAutoMovieServiceCheckReport,
+  type IAutoMovieServiceClash,
+  type IAutoMovieServiceEnvelopeObstructions,
+  type IAutoMovieServiceNetworkSchematic,
+  type IAutoMovieServiceSchematic,
+  type IAutoMovieServiceSystemLoad,
+  type IAutoMovieServiceSystemReach,
+  type IAutoMovieSubjectContribution,
+  type IAutoMovieValidateServiceNetwork,
+  type IAutoMovieValidateWetZones,
+  type IAutoMovieViolationAppendSink,
+  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
+import { AutoMovieEnginePlanarGeometry } from "../architecture/AutoMovieEnginePlanarGeometry";
 import { AutoMovieEngineProp } from "../film/AutoMovieEngineProp";
 import { AutoMovieEngineSweep } from "../geometry/AutoMovieEngineSweep";
-import { AutoMovieEngineServiceEpsilon } from "./AutoMovieEngineServiceEpsilon";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { wastePortsOf, WASTE_MEDIUM } from "./internal/wastePortsOf";
-import { requireSystem } from "./internal/requireSystem";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
-import { AutoMovieEnginePlanarGeometry } from "../architecture/AutoMovieEnginePlanarGeometry";
-import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
+import { AutoMovieEngineServiceEpsilon } from "./AutoMovieEngineServiceEpsilon";
+import { requireSystem } from "./internal/requireSystem";
+import { wastePortsOf } from "./internal/wastePortsOf";
 
 /** Public operations for Auto Movie Engine Service. */
 export namespace AutoMovieEngineService {
@@ -760,7 +758,10 @@ export namespace AutoMovieEngineService {
         Math.abs(local.z) - face.thickness / 2,
       );
 
-    const corners: IAutoMoviePlanarPoint[] = sleeveCorners(local, sleeve.radius);
+    const corners: IAutoMoviePlanarPoint[] = sleeveCorners(
+      local,
+      sleeve.radius,
+    );
     if (!AutoMovieEnginePlanarGeometry.polygonInside(corners, face.outline))
       out.push(
         "type",
@@ -935,7 +936,11 @@ export namespace AutoMovieEngineService {
         throw new Error(
           `wet zone "${zone.id}" cites drain node "${id}", which the network does not declare`,
         );
-      const cell: ILowerWetZoneDrainageCellShape = cellOf(domain, node, zone.id);
+      const cell: ILowerWetZoneDrainageCellShape = cellOf(
+        domain,
+        node,
+        zone.id,
+      );
       for (const port of wastePortsOf(node, systems))
         drains.push({
           id: derivedId(zone.id, port.id, domain, "drain"),
@@ -1505,7 +1510,10 @@ export namespace AutoMovieEngineService {
           ? (forward.get(current) ?? [])
           : system.flow === "to-root"
             ? (backward.get(current) ?? [])
-            : [...(forward.get(current) ?? []), ...(backward.get(current) ?? [])];
+            : [
+                ...(forward.get(current) ?? []),
+                ...(backward.get(current) ?? []),
+              ];
       for (const candidate of next)
         if (!reached.has(candidate)) {
           reached.add(candidate);
@@ -1563,7 +1571,9 @@ export namespace AutoMovieEngineService {
       environment.spaces.map((space: IAutoMovieBuiltSpace): string => space.id),
     );
     const elementIds: Set<string> = new Set(
-      environment.elements.map((item: IAutoMovieBuiltElement): string => item.id),
+      environment.elements.map(
+        (item: IAutoMovieBuiltElement): string => item.id,
+      ),
     );
     const boundaryIds: Set<string> = new Set(
       environment.boundaries.map(
@@ -1899,7 +1909,7 @@ export namespace AutoMovieEngineService {
           out.push(
             "type",
             drainPath,
-            `wet zone drain "${id}" carries no outgoing ${WASTE_MEDIUM} port, so the floor falls to nothing`,
+            `wet zone drain "${id}" carries no outgoing ${wastePortsOf.WASTE_MEDIUM} port, so the floor falls to nothing`,
             id,
           );
       });

@@ -7,10 +7,10 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { ExerciseKey } from "./ExerciseKey";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { ExerciseKey } from "./ExerciseKey";
 
 /*
  * Own actual key-to-frame observations within one synchronous workout geometry

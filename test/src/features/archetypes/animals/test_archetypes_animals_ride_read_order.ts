@@ -1,7 +1,7 @@
 import {
-  AutoMovieArchetypeTrajectory,
   AutoMovieArchetypeHorse,
   AutoMovieArchetypeQuadruped,
+  AutoMovieArchetypeTrajectory,
 } from "@automovie/archetypes";
 import type {
   IAutoMovieModelPart,

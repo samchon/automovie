@@ -10,17 +10,19 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { PrepareSeatedMaterialData } from "./PrepareSeatedMaterialData";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
-import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
-import { prepareHumanMaterialContact } from "../../posture/internal/humanMaterialContactPrepare";
-import { prepareHumanMaterialContactBody } from "../../posture/internal/humanMaterialContactPrepareBody";
-import { prepareHumanMaterialContactPosture } from "../../posture/internal/humanMaterialContactPreparePosture";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import {
+  prepareHumanMaterialContact,
+} from "../../posture/internal/prepareHumanMaterialContact";
+import { prepareHumanMaterialContactBody } from "../../posture/internal/prepareHumanMaterialContactBody";
+import { prepareHumanMaterialContactPosture } from "../../posture/internal/prepareHumanMaterialContactPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { PrepareSeatedMaterialData } from "./PrepareSeatedMaterialData";
 
 /*
  * Bind an ordinary seat's actual receiving face and proximal body geometry.
@@ -59,11 +61,10 @@ export function prepareSeatedMaterial(
     | undefined =
     back === undefined
       ? undefined
-      : prepareHumanMaterialContactPosture(
-          context.body,
-          back,
-          ["spine", "chest"],
-        );
+      : prepareHumanMaterialContactPosture(context.body, back, [
+          "spine",
+          "chest",
+        ]);
   const backFace: IHumanMaterialContactFace | undefined =
     back === undefined ? undefined : back.at(context.offset);
   const first: IHumanMaterialContactFace = site.at(context.offset);

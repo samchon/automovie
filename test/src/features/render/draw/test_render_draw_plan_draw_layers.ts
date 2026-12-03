@@ -11,38 +11,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose, throwsError } from "../../internal/predicates";
 
-/** The sampled transition positions and expected weights are exact dyadics. */
-const WEIGHT_TOLERANCE: number = 0;
-
-/** Shot A, then shot B through a one-second transition of `kind` at 2 s. */
-function cut(kind: "crossDissolve" | "fade"): {
-  sequence: IAutoMovieSequence;
-  cut: IAutoMoviePlaybackTimeline;
-} {
-  const sequence: IAutoMovieSequence = {
-    id: "seq",
-    name: null,
-    fps: 24,
-    shots: [
-      { shot: "shot:a", trim: null, transition: null },
-      { shot: "shot:b", trim: null, transition: { kind, duration: 1 } },
-    ],
-  };
-  const timeline: IAutoMoviePlaybackTimeline = {
-    entries: [
-      { entry: 0, shot: "shot:a", start: 0, played: 3, offset: 0 },
-      { entry: 1, shot: "shot:b", start: 2, played: 4, offset: 0 },
-    ],
-    runtime: 6,
-  };
-  return { sequence, cut: timeline };
-}
-
-/** A shot placement that records nothing; the plan only checks it exists. */
-const SEEK_SHOT: NonNullable<
-  IAutoMovieRenderDrawScene["seekShot"]
-> = async (): Promise<void> => {};
-
 /**
  * The draw page and the viewer plan a film picture's transition layers from the
  * subject's sequence, draw a picture outside every transition exactly as
@@ -170,3 +138,35 @@ export function test_render_draw_plan_draw_layers(): void {
     ]),
   );
 }
+
+/** The sampled transition positions and expected weights are exact dyadics. */
+const WEIGHT_TOLERANCE: number = 0;
+
+/** Shot A, then shot B through a one-second transition of `kind` at 2 s. */
+function cut(kind: "crossDissolve" | "fade"): {
+  sequence: IAutoMovieSequence;
+  cut: IAutoMoviePlaybackTimeline;
+} {
+  const sequence: IAutoMovieSequence = {
+    id: "seq",
+    name: null,
+    fps: 24,
+    shots: [
+      { shot: "shot:a", trim: null, transition: null },
+      { shot: "shot:b", trim: null, transition: { kind, duration: 1 } },
+    ],
+  };
+  const timeline: IAutoMoviePlaybackTimeline = {
+    entries: [
+      { entry: 0, shot: "shot:a", start: 0, played: 3, offset: 0 },
+      { entry: 1, shot: "shot:b", start: 2, played: 4, offset: 0 },
+    ],
+    runtime: 6,
+  };
+  return { sequence, cut: timeline };
+}
+
+/** A shot placement that records nothing; the plan only checks it exists. */
+const SEEK_SHOT: NonNullable<
+  IAutoMovieRenderDrawScene["seekShot"]
+> = async (): Promise<void> => {};

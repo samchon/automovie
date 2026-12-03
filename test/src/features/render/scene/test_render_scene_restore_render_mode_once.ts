@@ -16,18 +16,22 @@ import { TestValidator } from "@nestia/e2e";
  */
 export function test_render_scene_restore_render_mode_once(): void {
   let runs: number = 0;
-  const restore: () => void = AutoMovieRenderSceneRenderMode.restoreOnce((): void => {
-    runs++;
-  });
+  const restore: () => void = AutoMovieRenderSceneRenderMode.restoreOnce(
+    (): void => {
+      runs++;
+    },
+  );
   restore();
   restore();
   TestValidator.equals("runs once", runs, 1);
   const failure: Error = new Error("restore failed");
   let failing: number = 0;
-  const broken: () => void = AutoMovieRenderSceneRenderMode.restoreOnce((): void => {
-    failing++;
-    throw failure;
-  });
+  const broken: () => void = AutoMovieRenderSceneRenderMode.restoreOnce(
+    (): void => {
+      failing++;
+      throw failure;
+    },
+  );
   const thrown: unknown[] = [];
   for (let call: number = 0; call < 2; call++)
     try {

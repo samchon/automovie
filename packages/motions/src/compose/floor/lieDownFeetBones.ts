@@ -37,7 +37,7 @@ export function lieDownFeetBones(
 /*
  * What `lieDown.plan` prepared for its `feetBones`.
  */
-export interface ILieDownFeetBonesPrepared {
+interface ILieDownFeetBonesPrepared {
   /*
    * The `body` `lieDown.plan` prepared.
    */

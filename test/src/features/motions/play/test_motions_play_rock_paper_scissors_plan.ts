@@ -64,14 +64,20 @@ export async function test_motions_play_rock_paper_scissors_plan(): Promise<void
         nclose(plan.events.find((event) => event.name === name)!.time, time, 1e-9),
       );
     TestValidator.equals("decisive sign", plan.decisive, "reveal");
-    TestValidator.predicate("recovery ends at 1.5 s", nclose(plan.end, 1.5, 1e-9));
-    TestValidator.equals("the feet keep their plants", plan.contacts.map(({ part }) => part), [
-      "leftFoot",
-      "rightFoot",
-    ]);
+    TestValidator.predicate(
+      "recovery ends at 1.5 s",
+      nclose(plan.end, 1.5, 1e-9),
+    );
+    TestValidator.equals(
+      "the feet keep their plants",
+      plan.contacts.map(({ part }) => part),
+      ["leftFoot", "rightFoot"],
+    );
     TestValidator.predicate(
       "both contacts span the action",
-      plan.contacts.every(({ kind, start, end }) => kind === "plant" && start === 0 && end === 1),
+      plan.contacts.every(
+        ({ kind, start, end }) => kind === "plant" && start === 0 && end === 1,
+      ),
     );
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
     const signAt = (time: number): IAutoMovieMotionHumanPosture["joints"] =>
@@ -100,10 +106,11 @@ export async function test_motions_play_rock_paper_scissors_plan(): Promise<void
         motionActionContext(body, params, { holds: { right: "cup" } }),
       ),
   );
-  TestValidator.equals("hand occupied", [occupied?.kind, occupied?.axis], [
-    "affordance",
-    "side",
-  ]);
+  TestValidator.equals(
+    "hand occupied",
+    [occupied?.kind, occupied?.axis],
+    ["affordance", "side"],
+  );
   const zero: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
     () =>
@@ -111,5 +118,9 @@ export async function test_motions_play_rock_paper_scissors_plan(): Promise<void
         motionActionContext(body, { ...params, beat: 0 }),
       ),
   );
-  TestValidator.equals("zero beat", [zero?.kind, zero?.axis], ["parameter", "beat"]);
+  TestValidator.equals(
+    "zero beat",
+    [zero?.kind, zero?.axis],
+    ["parameter", "beat"],
+  );
 }

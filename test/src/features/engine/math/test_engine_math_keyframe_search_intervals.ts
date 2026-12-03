@@ -28,11 +28,7 @@ export function test_engine_math_keyframe_search_intervals(): void {
     AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(keys.length, at);
   TestValidator.equals(
     "the first key after a repeated time passes every equal key",
-    [
-      after(1),
-      atOrAfter(1),
-      after(2),
-    ],
+    [after(1), atOrAfter(1), after(2)],
     [3, 1, 4],
   );
 

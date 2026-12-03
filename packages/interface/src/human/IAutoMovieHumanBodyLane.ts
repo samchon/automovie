@@ -4,19 +4,19 @@ import type { IAutoMovieLoftContract } from "../construction/IAutoMovieLoftContr
 import type { IAutoMovieSolidBody } from "../construction/IAutoMovieSolidBody";
 import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
-import type { IAutoMovieHumanBodyTree } from "./IAutoMovieHumanBodyTree";
 import type { IAutoMovieHumanArmBones } from "./IAutoMovieHumanArmBones";
 import type { IAutoMovieHumanArmWalk } from "./IAutoMovieHumanArmWalk";
+import type { IAutoMovieHumanBodyTree } from "./IAutoMovieHumanBodyTree";
+import type { IAutoMovieHumanDigitWalk } from "./IAutoMovieHumanDigitWalk";
 import type { IAutoMovieHumanFootPart } from "./IAutoMovieHumanFootPart";
-import type { IAutoMovieHumanToePart } from "./IAutoMovieHumanToePart";
 import type { IAutoMovieHumanHandAttachment } from "./IAutoMovieHumanHandAttachment";
 import type { IAutoMovieHumanHeadLane } from "./IAutoMovieHumanHeadLane";
 import type { IAutoMovieHumanLegBones } from "./IAutoMovieHumanLegBones";
 import type { IAutoMovieHumanLegWalk } from "./IAutoMovieHumanLegWalk";
-import type { IAutoMovieHumanDigitWalk } from "./IAutoMovieHumanDigitWalk";
 import type { IAutoMovieHumanNamedSource } from "./IAutoMovieHumanNamedSource";
 import type { IAutoMovieHumanSourceDefinition } from "./IAutoMovieHumanSourceDefinition";
 import type { IAutoMovieHumanSourceRealization } from "./IAutoMovieHumanSourceRealization";
+import type { IAutoMovieHumanToePart } from "./IAutoMovieHumanToePart";
 import type { IAutoMovieHumanTrunkBuild } from "./IAutoMovieHumanTrunkBuild";
 
 /**

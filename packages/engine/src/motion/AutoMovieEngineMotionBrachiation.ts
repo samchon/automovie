@@ -117,8 +117,16 @@ export namespace AutoMovieEngineMotionBrachiation {
       "space the holds farther than " + swingSpan + " m or reduce the angle";
     if (mode === "ricochetal" && flightGap <= 0)
       return refuseKernel("reach", "holds[1]", spacing, reachFix);
-    const stepRoundoffX: number = displacementRoundoff(first.x, second.x, stepX);
-    const stepRoundoffZ: number = displacementRoundoff(first.z, second.z, stepZ);
+    const stepRoundoffX: number = displacementRoundoff(
+      first.x,
+      second.x,
+      stepX,
+    );
+    const stepRoundoffZ: number = displacementRoundoff(
+      first.z,
+      second.z,
+      stepZ,
+    );
     if (mode === "continuous") {
       if (spacing <= 0 || spacing >= 2 * arm)
         return refuseKernel(

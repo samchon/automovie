@@ -17,126 +17,6 @@ import { createFilmVisualReadRootMotion as rootMotion } from "../../internal/cre
 import { createFilmVisualReadTransform as t3 } from "../../internal/createFilmVisualReadTransform";
 import { namedFacts } from "../../internal/predicates";
 
-/** Construct one origin-placed actor node for the numerical visibility reader. */
-function node(id: string): IAutoMovieSceneNode {
-  return {
-    id,
-    model: "m",
-    transform: t3(0, 0, 0),
-    motion: null,
-    pose: null,
-  };
-}
-
-/** Place the original actor and supplied camera in an otherwise empty scene. */
-function scene(cam: IAutoMovieCamera): IAutoMovieScene {
-  return {
-    id: "s",
-    name: null,
-    nodes: [node("hero")],
-    cameras: [cam],
-    lights: [],
-  };
-}
-
-/**
- * Construct the original one-second performance and apply the caller's isolated
- * shot override.
- */
-function shot(over: Partial<IAutoMovieShot> = {}): IAutoMovieShot {
-  return {
-    id: "shot",
-    name: null,
-    scene: "s",
-    camera: "cam",
-    cameraMotion: null,
-    performances: [{ node: "hero", motion: "m1", startOffset: 0 }],
-    objectMotions: [],
-    duration: 1,
-    ...over,
-  };
-}
-
-/** Run the framing metric for a single (camera, actor-position) pair. */
-function framing(
-  cam: IAutoMovieCamera,
-  actor: IAutoMovieMotion,
-  shotOver: Partial<IAutoMovieShot> = {},
-): IAutoMovieReviewNote[] {
-  return AutoMovieEngineGrammar.reviewVisualRead({
-    beat: "b1",
-    scene: scene(cam),
-    shot: shot(shotOver),
-    motions: [actor],
-    sampleRate: 1,
-  });
-}
-
-/**
- * Construct the original hit record, preserving caller overrides for each
- * contact case.
- */
-function hitEvent(
-  over: Partial<IAutoMovieInteractionEvent> = {},
-): IAutoMovieInteractionEvent {
-  return {
-    id: "e",
-    kind: "hit",
-    source: "impactOutput",
-    time: 0,
-    actor: null,
-    target: "hero",
-    object: null,
-    point: { x: 0, y: 0, z: 0 },
-    actionIndex: null,
-    reaction: null,
-    ...over,
-  };
-}
-
-/** Contact metric only: an invalid camera skips framing, isolating the sweep. */
-function contact(
-  actor: IAutoMovieMotion,
-  events: IAutoMovieInteractionEvent[],
-  contactRadius?: number,
-): IAutoMovieReviewNote[] {
-  return AutoMovieEngineGrammar.reviewVisualRead({
-    beat: "b1",
-    scene: scene(camera()),
-    shot: shot({ camera: "nope", events }),
-    motions: [actor],
-    sampleRate: 1,
-    contactRadius,
-  });
-}
-
-/** Two performing actors "a" and "b" over the default origin camera. */
-function silhouette(
-  a: IAutoMovieMotion,
-  b: IAutoMovieMotion,
-  silhouetteRadius?: number,
-): IAutoMovieReviewNote[] {
-  return AutoMovieEngineGrammar.reviewVisualRead({
-    beat: "b1",
-    scene: {
-      id: "s",
-      name: null,
-      nodes: [node("a"), node("b")],
-      cameras: [camera()],
-      lights: [],
-    },
-    shot: shot({
-      performances: [
-        { node: "a", motion: "ma", startOffset: 0 },
-        { node: "b", motion: "mb", startOffset: 0 },
-      ],
-    }),
-    motions: [a, b],
-    sampleRate: 1,
-    silhouetteRadius,
-  });
-}
-
 /**
  * `reviewVisualRead` (#1177) computes deterministic visual-read advisory notes
  * (`tier: "visual"`, D015: notes, not gates).
@@ -470,23 +350,25 @@ export function test_engine_film_review_visual_read(): void {
     ]),
     { nearGuard: true, nearGuardIssueIncludes: true, nearGuardNN: true },
   );
-  const grammar: IAutoMovieReviewNote[] = AutoMovieEngineGrammar.reviewVisualRead({
-    beat: "b1",
-    scene: scene(camera()),
-    shot: shot({ camera: "nope", performances: [] }),
-    motions: [],
-    grammarDiagnostics: [
-      {
-        code: "grammar-jump-cut",
-        severity: "warning",
-        shot: "shot",
-        previousShot: "previous",
-        fact: "the cut changes camera bearing by 10 degrees",
-        impact: "the shallow same-size cut can read as an accidental jump",
-        recovery: "change the angle by at least 30 degrees",
-      },
-    ],
-  });
+  const grammar: IAutoMovieReviewNote[] = AutoMovieEngineGrammar.reviewVisualRead(
+    {
+      beat: "b1",
+      scene: scene(camera()),
+      shot: shot({ camera: "nope", performances: [] }),
+      motions: [],
+      grammarDiagnostics: [
+        {
+          code: "grammar-jump-cut",
+          severity: "warning",
+          shot: "shot",
+          previousShot: "previous",
+          fact: "the cut changes camera bearing by 10 degrees",
+          impact: "the shallow same-size cut can read as an accidental jump",
+          recovery: "change the angle by at least 30 degrees",
+        },
+      ],
+    },
+  );
   TestValidator.equals(
     "grammar diagnostics share the visual review-note socket",
     namedFacts([
@@ -510,4 +392,124 @@ export function test_engine_film_review_visual_read(): void {
       grammarSuggestionIncludes: true,
     },
   );
+}
+
+/** Construct one origin-placed actor node for the numerical visibility reader. */
+function node(id: string): IAutoMovieSceneNode {
+  return {
+    id,
+    model: "m",
+    transform: t3(0, 0, 0),
+    motion: null,
+    pose: null,
+  };
+}
+
+/** Place the original actor and supplied camera in an otherwise empty scene. */
+function scene(cam: IAutoMovieCamera): IAutoMovieScene {
+  return {
+    id: "s",
+    name: null,
+    nodes: [node("hero")],
+    cameras: [cam],
+    lights: [],
+  };
+}
+
+/**
+ * Construct the original one-second performance and apply the caller's isolated
+ * shot override.
+ */
+function shot(over: Partial<IAutoMovieShot> = {}): IAutoMovieShot {
+  return {
+    id: "shot",
+    name: null,
+    scene: "s",
+    camera: "cam",
+    cameraMotion: null,
+    performances: [{ node: "hero", motion: "m1", startOffset: 0 }],
+    objectMotions: [],
+    duration: 1,
+    ...over,
+  };
+}
+
+/** Run the framing metric for a single (camera, actor-position) pair. */
+function framing(
+  cam: IAutoMovieCamera,
+  actor: IAutoMovieMotion,
+  shotOver: Partial<IAutoMovieShot> = {},
+): IAutoMovieReviewNote[] {
+  return AutoMovieEngineGrammar.reviewVisualRead({
+    beat: "b1",
+    scene: scene(cam),
+    shot: shot(shotOver),
+    motions: [actor],
+    sampleRate: 1,
+  });
+}
+
+/**
+ * Construct the original hit record, preserving caller overrides for each
+ * contact case.
+ */
+function hitEvent(
+  over: Partial<IAutoMovieInteractionEvent> = {},
+): IAutoMovieInteractionEvent {
+  return {
+    id: "e",
+    kind: "hit",
+    source: "impactOutput",
+    time: 0,
+    actor: null,
+    target: "hero",
+    object: null,
+    point: { x: 0, y: 0, z: 0 },
+    actionIndex: null,
+    reaction: null,
+    ...over,
+  };
+}
+
+/** Contact metric only: an invalid camera skips framing, isolating the sweep. */
+function contact(
+  actor: IAutoMovieMotion,
+  events: IAutoMovieInteractionEvent[],
+  contactRadius?: number,
+): IAutoMovieReviewNote[] {
+  return AutoMovieEngineGrammar.reviewVisualRead({
+    beat: "b1",
+    scene: scene(camera()),
+    shot: shot({ camera: "nope", events }),
+    motions: [actor],
+    sampleRate: 1,
+    contactRadius,
+  });
+}
+
+/** Two performing actors "a" and "b" over the default origin camera. */
+function silhouette(
+  a: IAutoMovieMotion,
+  b: IAutoMovieMotion,
+  silhouetteRadius?: number,
+): IAutoMovieReviewNote[] {
+  return AutoMovieEngineGrammar.reviewVisualRead({
+    beat: "b1",
+    scene: {
+      id: "s",
+      name: null,
+      nodes: [node("a"), node("b")],
+      cameras: [camera()],
+      lights: [],
+    },
+    shot: shot({
+      performances: [
+        { node: "a", motion: "ma", startOffset: 0 },
+        { node: "b", motion: "mb", startOffset: 0 },
+      ],
+    }),
+    motions: [a, b],
+    sampleRate: 1,
+    silhouetteRadius,
+  });
 }

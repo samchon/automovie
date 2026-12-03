@@ -129,7 +129,9 @@ export function* colliderCases(
       const distances: readonly AutoMovieEnginePhysics.ISegmentDistance[] =
         segment.shapes.map(
           (shape: IAutoMoviePhysicalShape): AutoMovieEnginePhysics.ISegmentDistance =>
-            AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(segment.neutral),
+            AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(
+              segment.neutral,
+            ),
         );
       function off(p: THREE.Vector3): number {
         return Math.min(

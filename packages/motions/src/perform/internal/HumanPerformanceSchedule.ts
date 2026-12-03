@@ -31,13 +31,13 @@ import { HumanHitTrack } from "./HumanHitTrack";
 import { HumanPerformanceActionEvents } from "./HumanPerformanceActionEvents";
 import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
 import { HumanPerformanceOverlays } from "./HumanPerformanceOverlays";
-import { preparePlaceHumanIntent } from "./placeHumanIntent";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPerformanceReadWhere } from "./HumanPerformanceReadWhere";
 import { HumanScheduleRefusal } from "./HumanScheduleRefusal";
 import { findHumanAnchor } from "./findHumanAnchor";
 import { findHumanLayer } from "./findHumanLayer";
 import { prepareHumanProximityImpact } from "./prepareHumanProximityImpact";
+import { preparePlaceHumanIntent } from "./preparePlaceHumanIntent";
 import { readHumanLayerAnchors } from "./readHumanLayerAnchors";
 
 /*
@@ -123,8 +123,7 @@ export namespace HumanPerformanceSchedule {
         const overlay: boolean = self.riding[entry.index] === true;
         const recordsLayerEvents: boolean =
           !overlay && (input.layers?.[entry.subject]?.length ?? 0) > 0;
-        if (!overlay && !recordsLayerEvents && entry.cut === undefined)
-          return;
+        if (!overlay && !recordsLayerEvents && entry.cut === undefined) return;
         const person: IAutoMovieMotionHumanSegment.IPerson =
           HumanPerformanceRead.person(self, entry.subject);
         if (recordsLayerEvents)
@@ -314,52 +313,6 @@ export namespace HumanPerformanceSchedule {
   }
 
   /*
-   * How long an action takes to its instant, planned at a start, seconds; what
-   * the planning of a mutual action records is taken back, and nothing is
-   * placed.
-   */
-  function prepareLead(
-    self: IAutoMovieMotionHumanPerformanceState,
-    intent: IAutoMovieIntent,
-    instant: string,
-    entries: readonly IAutoMovieScheduleEntry[],
-  ): (start: number) => number {
-    const place: (start: number) => IAutoMovieIntentTiming =
-      preparePlaceHumanIntent(self, intent, entries, true);
-    return (start: number): number => {
-      const meetings: number = self.meetings.length;
-      const timings: number = self.timings.length;
-      const timing: IAutoMovieIntentTiming = place(start);
-      self.meetings.length = meetings;
-      self.timings.length = timings;
-      const second: number | undefined =
-        (timing.events ?? []).find(
-          (e: IAutoMovieMotionEvent): boolean => e.name === instant,
-        )?.time ??
-        (instant === "start" ? 0 : instant === "end" ? timing.duration : undefined);
-      if (second === undefined)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "parameter",
-          axis: "sync",
-          value: instant,
-          feasible: {
-            kind: "alternatives",
-            values: [
-              "start",
-              ...(timing.events ?? []).map(
-                (e: IAutoMovieMotionEvent): string => e.name,
-              ),
-              "end",
-            ],
-          },
-          reason: `${intent.capability} has no instant named ${instant}`,
-          fix: "align one of the instants the action has",
-        });
-      return second;
-    };
-  }
-
-  /*
    * The drawn latency a synced action waits after its instant
    * (`AutoMovieMotionHumanChainCore.ISync.latency`), 0 for an action synced without one: the
    * performer's own draw (`HumanResponse.latency`), keyed by the performer, the
@@ -405,6 +358,52 @@ export namespace HumanPerformanceSchedule {
       warned,
       person.performer.attributes,
     );
+  }
+
+  /*
+   * How long an action takes to its instant, planned at a start, seconds; what
+   * the planning of a mutual action records is taken back, and nothing is
+   * placed.
+   */
+  function prepareLead(
+    self: IAutoMovieMotionHumanPerformanceState,
+    intent: IAutoMovieIntent,
+    instant: string,
+    entries: readonly IAutoMovieScheduleEntry[],
+  ): (start: number) => number {
+    const place: (start: number) => IAutoMovieIntentTiming =
+      preparePlaceHumanIntent(self, intent, entries, true);
+    return (start: number): number => {
+      const meetings: number = self.meetings.length;
+      const timings: number = self.timings.length;
+      const timing: IAutoMovieIntentTiming = place(start);
+      self.meetings.length = meetings;
+      self.timings.length = timings;
+      const second: number | undefined =
+        (timing.events ?? []).find(
+          (e: IAutoMovieMotionEvent): boolean => e.name === instant,
+        )?.time ??
+        (instant === "start" ? 0 : instant === "end" ? timing.duration : undefined);
+      if (second === undefined)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "parameter",
+          axis: "sync",
+          value: instant,
+          feasible: {
+            kind: "alternatives",
+            values: [
+              "start",
+              ...(timing.events ?? []).map(
+                (e: IAutoMovieMotionEvent): string => e.name,
+              ),
+              "end",
+            ],
+          },
+          reason: `${intent.capability} has no instant named ${instant}`,
+          fix: "align one of the instants the action has",
+        });
+      return second;
+    };
   }
 
   /*

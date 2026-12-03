@@ -3,14 +3,15 @@ import {
   IAutoMovieSceneNode,
   IAutoMovieTransform,
 } from "@automovie/interface";
+
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
+import type { IAuthoredMotion } from "./IAuthoredMotion";
+import type { IBeatSnapshotContext } from "./IBeatSnapshotContext";
+import type { IPerformanceEntry } from "./IPerformanceEntry";
+import type { IWorldOverride } from "./IWorldOverride";
 import { actorState } from "./actorState";
 import { prepareBakedTransform } from "./prepareBakedTransform";
-import { prepareBakedVelocity } from "./bakedVelocity";
-import type { IAuthoredMotion } from "./IAuthoredMotion";
-import type { IPerformanceEntry } from "./IPerformanceEntry";
-import type { IBeatSnapshotContext } from "./IBeatSnapshotContext";
-import type { IWorldOverride } from "./IWorldOverride";
+import { prepareBakedVelocity } from "./prepareBakedVelocity";
 
 /*
  * One scene actor's state: sampled when it plays a motion, held otherwise.

@@ -38,15 +38,6 @@ const rates: { sourceSampleRate: number; fps: number } = {
   fps: 24,
 };
 
-/** The viseme with the largest weight. */
-function heaviest(weights: IAutoMovieHumanVisemeWeights): string {
-  return Object.entries(weights).reduce(
-    (best: [string, number], entry: [string, number | undefined]) =>
-      (entry[1] ?? 0) > best[1] ? [entry[0], entry[1] ?? 0] : best,
-    ["", -1],
-  )[0];
-}
-
 /**
  * Supplied emission-frame visemes join explicitly, preserve gaps, and seek
  * without history.
@@ -297,4 +288,13 @@ export function test_engine_dialogue_viseme_join(): void {
       beyondLine: true,
     },
   );
+}
+
+/** The viseme with the largest weight. */
+function heaviest(weights: IAutoMovieHumanVisemeWeights): string {
+  return Object.entries(weights).reduce(
+    (best: [string, number], entry: [string, number | undefined]) =>
+      (entry[1] ?? 0) > best[1] ? [entry[0], entry[1] ?? 0] : best,
+    ["", -1],
+  )[0];
 }

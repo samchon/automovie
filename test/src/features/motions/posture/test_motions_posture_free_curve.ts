@@ -11,10 +11,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanFreeCurve } from "../../../../../packages/motions/src/posture/internal/prepareHumanFreeCurve";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
-import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import type { IPrepareHumanFreeCurveReader } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanFreeCurveReader";
+import { prepareHumanFreeCurve } from "../../../../../packages/motions/src/posture/internal/prepareHumanFreeCurve";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /** How near a continued knee lies to a cold fit's, metres: a millimetre. */
 const KNEE: number = 1e-3;

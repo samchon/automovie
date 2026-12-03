@@ -1,6 +1,7 @@
 import {
   AutoMovieArchetypeCyclingHelmet,
   AutoMovieArchetypeFrame,
+  AutoMovieArchetypeNecklace,
   AutoMovieArchetypeStageFootwear,
 } from "@automovie/archetypes";
 import {
@@ -8,6 +9,7 @@ import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineMath,
   AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -67,7 +69,11 @@ export namespace wardrobeTemplatePlanFixtures {
     const local: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "shoe",
       AutoMovieArchetypeStageFootwear.create({
-        id: "shoe", kind: "shoe", length: 0.34, width: 0.15, height: 0.045,
+        id: "shoe",
+        kind: "shoe",
+        length: 0.34,
+        width: 0.15,
+        height: 0.045,
       }),
       { at: ZERO, yaw: 0 },
     );
@@ -117,13 +123,21 @@ export namespace wardrobeTemplatePlanFixtures {
       AutoMovieMotionHumanAuthoring.prepare(context, {
         phases,
         base: AutoMovieMotionHumanBase.entered(context, { phases }),
-        parts: [AutoMovieMotionHumanHand.close(context, {
-          phases, side: "left", grip: "hook", start: "start",
-          target: { type: "site", entity: shoe.subject, site: "hold" },
-        })],
+        parts: [
+          AutoMovieMotionHumanHand.close(context, {
+            phases,
+            side: "left",
+            grip: "hook",
+            start: "start",
+            target: { type: "site", entity: shoe.subject, site: "hold" },
+          }),
+        ],
       });
     const { joints } = AutoMovieMotionHumanEvaluator.prepareRead(body, closure)(
-      phases.end / 2, [], ["leftHand"], posture,
+      phases.end / 2,
+      [],
+      ["leftHand"],
+      posture,
     );
     const held: IAutoMovieMotionHumanPosture = { ...posture, joints };
     const { bones } = display(held);
@@ -142,7 +156,10 @@ export namespace wardrobeTemplatePlanFixtures {
       const straight = AutoMovieEngineRigidTransform.bone(open[index]!);
       const digit = AutoMovieEngineRigidTransform.bone(bones[index]!);
       for (const phalanx of segment.shapes) {
-        const gap = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(phalanx, pull);
+        const gap = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+          phalanx,
+          pull,
+        );
         initial = Math.min(initial, gap(straight, frame));
         closest = Math.min(closest, gap(digit, frame));
       }
@@ -159,6 +176,75 @@ export namespace wardrobeTemplatePlanFixtures {
     return { shoe, held };
   }
 
+  /** A rigid stage ribbon with grips angled for passage to the nape. */
+  export function stagedWardrobeNeckLoop(
+    crown: IAutoMovieRigidTransform,
+  ): IAutoMovieMotionHumanProp {
+    // At crown + 20 mm the rear ribbon already penetrates the dresser's chest.
+    const ribbon: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
+      "medal",
+      AutoMovieArchetypeNecklace.create({
+        kind: "ribbon",
+        length: 0.9,
+        breadth: 0.22,
+      }),
+      { at: { x: 0, y: crown.position.y + 0.04, z: 0.17 }, yaw: 0 },
+    );
+    const shapes: IAutoMoviePhysicalShape[] = [...ribbon.shapes!];
+    const affordances: IAutoMovieAffordance[] =
+      ribbon.affordances!.filter(({ kind }) => kind !== "handle");
+    const points: Record<string, IAutoMovieMotionHumanProp.IPointsEntry> = {
+      ...ribbon.points,
+    };
+    const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+    const pitch = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+      30,
+    );
+    const yaw = AutoMovieEngineQuaternion.prepareAxisAngle(up);
+    for (const [id, sign] of [
+      ["holdLeft", 1],
+      ["holdRight", -1],
+    ] as const) {
+      // The shoulders stay fixed as the loop descends. Angle the material bars
+      // so the starting grip can follow that descent within the wrist's range.
+      const position: IAutoMovieVector3 = { x: sign * 0.175, y: 0.11, z: 0.03 };
+      const turn = AutoMovieEngineQuaternion.multiply(yaw(sign * 25), pitch);
+      const frame = AutoMovieArchetypeFrame.facing(
+        position,
+        AutoMovieEngineQuaternion.rotateVector(turn, { x: sign, y: 0.25, z: 0 }),
+        AutoMovieEngineQuaternion.rotateVector(turn, { x: 0, y: -0.35, z: -1 }),
+      );
+      const radius: number = 0.013;
+      const halfLength: number = 0.055;
+      affordances.push({
+        id,
+        kind: "handle",
+        frame,
+        extent: null,
+        grip: "power",
+        symmetry: "round",
+        aperture: 2 * radius,
+        length: 2 * halfLength,
+      });
+      shapes.push({
+        id: `${id}-bar`,
+        kind: "capsule",
+        material: "plastic",
+        radius,
+        halfLength,
+        transform: {
+          position,
+          rotation: AutoMovieEngineMath.rotationBetween(
+            up,
+            AutoMovieArchetypeFrame.axis(frame, "x"),
+          ),
+        },
+      });
+      points[id] = { point: position, normal: AutoMovieArchetypeFrame.axis(frame, "y") };
+    }
+    return { ...ribbon, shapes, affordances, points };
+  }
+
   /** A rigid stage helmet with two padded grips outside the crown clearance. */
   export function stagedWardrobeHelmet(
     crown: IAutoMovieRigidTransform,
@@ -166,15 +252,22 @@ export namespace wardrobeTemplatePlanFixtures {
     const shell: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "helmet",
       AutoMovieArchetypeCyclingHelmet.create({
-        id: "helmet", width: 0.22, depth: 0.28, height: 0.14,
+        id: "helmet",
+        width: 0.22,
+        depth: 0.28,
+        height: 0.14,
       }),
       { at: ZERO, yaw: 0 },
     );
-    const entry: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(crown)({
-      position: { x: 0, y: -0.005, z: 0.19 },
-      rotation: shell.frame.rotation,
-    });
-    const wear: IAutoMovieAffordance = shell.affordances!.find(({ id }) => id === "wear")!;
+    const entry: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(crown)(
+      {
+        position: { x: 0, y: -0.005, z: 0.19 },
+        rotation: shell.frame.rotation,
+      },
+    );
+    const wear: IAutoMovieAffordance = shell.affordances!.find(
+      ({ id }) => id === "wear",
+    )!;
     const sites: IAutoMovieAffordance[] = [{
       ...wear,
       // The opposed crown axes keep the shell's front facing along the wearer.
@@ -194,12 +287,18 @@ export namespace wardrobeTemplatePlanFixtures {
         shape.kind === "hull"
           ? {
               ...shape,
-              transform: { ...shape.transform, position: widen(shape.transform.position) },
+              transform: {
+                ...shape.transform,
+                position: widen(shape.transform.position),
+              },
               points: shape.points.map(widen),
             }
           : shape,
     );
-    for (const [id, sign] of [["brace", 1], ["hold", -1]] as const) {
+    for (const [id, sign] of [
+      ["brace", 1],
+      ["hold", -1],
+    ] as const) {
       // The bars place the wrists outside the shoulders, with the fingers up
       // and aft along the forearms as the helmet descends.
       const position: IAutoMovieVector3 = { x: sign * 0.175, y: 0.09, z: 0.03 };
@@ -212,22 +311,40 @@ export namespace wardrobeTemplatePlanFixtures {
       const radius: number = 0.013;
       const halfLength: number = 0.055;
       sites.push({
-        id, kind: "handle", frame, extent: null, grip: "power",
-        symmetry: "round", aperture: 2 * radius, length: 2 * halfLength,
+        id,
+        kind: "handle",
+        frame,
+        extent: null,
+        grip: "power",
+        symmetry: "round",
+        aperture: 2 * radius,
+        length: 2 * halfLength,
       });
       shapes.push({
-        id: `${id}-bar`, material: "plastic", kind: "capsule",
-        radius, halfLength,
+        id: `${id}-bar`,
+        material: "plastic",
+        kind: "capsule",
+        radius,
+        halfLength,
         transform: {
           position,
-          rotation: AutoMovieEngineMath.rotationBetween({ x: 0, y: 1, z: 0 }, axis),
+          rotation: AutoMovieEngineMath.rotationBetween(
+            { x: 0, y: 1, z: 0 },
+            axis,
+          ),
         },
       });
       // The cantilever joins the aft end to the shell outside its cavity.
-      const end: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(position, axis, halfLength);
+      const end: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+        position,
+        axis,
+        halfLength,
+      );
       const inner: number = sign * 0.08;
       shapes.push({
-        id: `${id}-mount`, material: "plastic", kind: "box",
+        id: `${id}-mount`,
+        material: "plastic",
+        kind: "box",
         transform: {
           position: { ...end, x: (inner + end.x) / 2 },
           rotation: shell.frame.rotation,
@@ -240,10 +357,15 @@ export namespace wardrobeTemplatePlanFixtures {
       frame: entry,
       affordances: sites,
       shapes,
-      points: Object.fromEntries(sites.map((site) => [
-        site.id,
-        { point: site.frame.translation, normal: AutoMovieArchetypeFrame.axis(site.frame, "y") },
-      ])),
+      points: Object.fromEntries(
+        sites.map((site) => [
+          site.id,
+          {
+            point: site.frame.translation,
+            normal: AutoMovieArchetypeFrame.axis(site.frame, "y"),
+          },
+        ]),
+      ),
     };
   }
 }

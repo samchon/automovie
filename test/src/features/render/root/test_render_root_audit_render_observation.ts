@@ -24,80 +24,6 @@ const METRICS: readonly AutoMovieRenderMetric[] = [
   "fluidParticles",
 ];
 
-function report(
-  measured: Partial<Record<AutoMovieRenderMetric, number | null>> = {},
-): IAutoMovieRenderReport {
-  return {
-    version: 1,
-    protocol: "automovie.render-report.v1",
-    tier: "evidence",
-    status: Object.values(measured).some(
-      (value: number | null): value is null => value === null,
-    )
-      ? "incomplete"
-      : "within",
-    findings: METRICS.map(
-      (
-        metric: AutoMovieRenderMetric,
-      ): {
-        metric: AutoMovieRenderMetric;
-        status: "not-run" | "unbudgeted";
-        measured: number | null;
-        limit: null;
-        excess: number;
-        contributors: never[];
-        omittedContributors: number;
-        omittedCost: number;
-        recovery: string | null;
-      } => ({
-        metric,
-        status: measured[metric] === null ? "not-run" : "unbudgeted",
-        measured: measured[metric] === undefined ? 10 : measured[metric],
-        limit: null,
-        excess: 0,
-        contributors: [],
-        omittedContributors: 0,
-        omittedCost: 0,
-        recovery:
-          measured[metric] === null ? `measure ${metric} before capture` : null,
-      }),
-    ),
-    mask: "sha256:mask",
-    target: {
-      protocol: "automovie.render-target.v1",
-      renderer: { api: "webgl2", vendor: "fixture", device: "fixture" },
-      settings: {
-        width: 640,
-        height: 360,
-        pixelRatio: 1,
-        shadows: true,
-        shadowType: "pcf",
-        toneMapping: "none",
-        exposure: 1,
-      },
-      assets: [],
-      digest: "sha256:target",
-    },
-    digest: "sha256:report",
-  };
-}
-
-function observation(
-  override: Partial<IAutoMovieRenderObservation> = {},
-): IAutoMovieRenderObservation {
-  return {
-    meshes: 3,
-    drawCalls: 3,
-    triangles: 9,
-    materials: 2,
-    textures: 1,
-    lights: 1,
-    shadowMaps: 1,
-    instanceSlots: 4,
-    ...override,
-  };
-}
-
 /**
  * Actual scene-graph counts never inherit a preflight verdict they did not
  * earn.
@@ -196,4 +122,78 @@ export function test_render_root_audit_render_observation(): void {
       }).unchecked,
       ["triangles"],
     );
+}
+
+function report(
+  measured: Partial<Record<AutoMovieRenderMetric, number | null>> = {},
+): IAutoMovieRenderReport {
+  return {
+    version: 1,
+    protocol: "automovie.render-report.v1",
+    tier: "evidence",
+    status: Object.values(measured).some(
+      (value: number | null): value is null => value === null,
+    )
+      ? "incomplete"
+      : "within",
+    findings: METRICS.map(
+      (
+        metric: AutoMovieRenderMetric,
+      ): {
+        metric: AutoMovieRenderMetric;
+        status: "not-run" | "unbudgeted";
+        measured: number | null;
+        limit: null;
+        excess: number;
+        contributors: never[];
+        omittedContributors: number;
+        omittedCost: number;
+        recovery: string | null;
+      } => ({
+        metric,
+        status: measured[metric] === null ? "not-run" : "unbudgeted",
+        measured: measured[metric] === undefined ? 10 : measured[metric],
+        limit: null,
+        excess: 0,
+        contributors: [],
+        omittedContributors: 0,
+        omittedCost: 0,
+        recovery:
+          measured[metric] === null ? `measure ${metric} before capture` : null,
+      }),
+    ),
+    mask: "sha256:mask",
+    target: {
+      protocol: "automovie.render-target.v1",
+      renderer: { api: "webgl2", vendor: "fixture", device: "fixture" },
+      settings: {
+        width: 640,
+        height: 360,
+        pixelRatio: 1,
+        shadows: true,
+        shadowType: "pcf",
+        toneMapping: "none",
+        exposure: 1,
+      },
+      assets: [],
+      digest: "sha256:target",
+    },
+    digest: "sha256:report",
+  };
+}
+
+function observation(
+  override: Partial<IAutoMovieRenderObservation> = {},
+): IAutoMovieRenderObservation {
+  return {
+    meshes: 3,
+    drawCalls: 3,
+    triangles: 9,
+    materials: 2,
+    textures: 1,
+    lights: 1,
+    shadowMaps: 1,
+    instanceSlots: 4,
+    ...override,
+  };
 }

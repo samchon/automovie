@@ -17,8 +17,8 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { HumanTravelLeaf } from "../../../../../packages/motions/src/lexicon/internal/HumanTravelLeaf";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
  * `HumanTravelLeaf.openDoor` walks round with a leaf the standing arm would
@@ -47,7 +47,11 @@ export async function test_motions_lexicon_travel_leaf(): Promise<void> {
   const shapes = door.shapes().filter((shape) => mobile.has(shape.id));
   const body = await humanFixtureBody("m-average");
   const pivot: IAutoMovieVector3 = { ...hinge.frame.translation, y: 0 };
-  const aboutY = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const aboutY = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 0,
+    y: 1,
+    z: 0,
+  });
   const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   function placement(angle: number): IAutoMovieMotionHumanObjectRigidPlacement {
     const rotation = aboutY(180 + angle);

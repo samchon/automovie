@@ -32,7 +32,11 @@ import { vclose } from "../../internal/vclose";
  */
 export function test_motions_authoring_hand_facing(): void {
   for (const side of ["left", "right"] as const) {
-    const fingers: IAutoMovieVector3 = { x: side === "left" ? 1 : -1, y: 0, z: 0 };
+    const fingers: IAutoMovieVector3 = {
+      x: side === "left" ? 1 : -1,
+      y: 0,
+      z: 0,
+    };
     const palm: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
     const down: IAutoMovieQuaternion = AutoMovieMotionHumanHand.facing({
       side,

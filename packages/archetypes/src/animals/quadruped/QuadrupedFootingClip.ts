@@ -1,8 +1,8 @@
 import {
   AutoMovieEnginePhysicalHullFaces,
   AutoMovieEnginePhysics,
-  type AutoMovieEnginePhysicsFaceContactTypes,
   AutoMovieEngineQuaternion,
+  type AutoMovieEnginePhysicsFaceContactTypes,
 } from "@automovie/engine";
 import type {
   IAutoMovieModelPart,

@@ -1,6 +1,3 @@
-import { AutoMovieHumanConicPose } from "./AutoMovieHumanConicPose";
-import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
-import { AutoMovieHumanF1Placing } from "./AutoMovieHumanF1Placing";
 import type {
   AutoMovieMatrix3Tuple,
   AutoMovieVector3Tuple,
@@ -11,6 +8,10 @@ import type {
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
+
+import { AutoMovieHumanConicPose } from "./AutoMovieHumanConicPose";
+import { AutoMovieHumanF1Placing } from "./AutoMovieHumanF1Placing";
+import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 
 /**
  * f1's placing read at a pose: the stored local tables (`AutoMovieHumanF1Placing`) mapped through the chain of segment frames into the
@@ -38,7 +39,13 @@ export namespace AutoMovieHumanF1Placement {
    * The rigid parts of the tree: the ear and the nose stand on the head and the breast on the thorax. They are not joints: a rigid
    * part's rotation says how the part stands on its parent and is a constant of the body, at every pose.
    */
-  export const RIGID: readonly string[] = ["ear", "nose", "eye", "mouth", "breast"];
+  export const RIGID: readonly string[] = [
+    "ear",
+    "nose",
+    "eye",
+    "mouth",
+    "breast",
+  ];
 
   /**
    * The articulated joints, each by the segment it moves: the shoulder (`humerus`), the elbow (`forearm`), the wrist (`hand`), every
@@ -116,7 +123,10 @@ export namespace AutoMovieHumanF1Placement {
   ): IAutoMovieHumanF1Placement.IFrames {
     return pose === undefined && chain === AutoMovieHumanF1Placing.CHAIN
       ? REFERENCE
-      : AutoMovieHumanSegmentFrame.world(chain, pose ?? ((): undefined => undefined));
+      : AutoMovieHumanSegmentFrame.world(
+          chain,
+          pose ?? ((): undefined => undefined),
+        );
   }
 
   /** One segment's frame; a name the tree lacks is refused. */
@@ -133,7 +143,10 @@ export namespace AutoMovieHumanF1Placement {
   export function point(name: string, at: IAutoMovieHumanF1Placement.IFrames = REFERENCE, locals?: IAutoMovieHumanF1Placement.ILocals): AutoMovieVector3Tuple {
     const placed: IAutoMovieHumanF1Placing.IPlaced | undefined = AutoMovieHumanF1Placing.POINTS[name];
     if (placed === undefined) throw new Error("f1 has no point " + name);
-    return AutoMovieHumanSegmentFrame.toWorld(frame(placed.frame, at), locals === undefined ? placed.local : locals(name));
+    return AutoMovieHumanSegmentFrame.toWorld(
+      frame(placed.frame, at),
+      locals === undefined ? placed.local : locals(name),
+    );
   }
 
   /** A stored polyline in the figure's frame: the points `<name>.0`, `<name>.1` and so on. */
@@ -153,14 +166,19 @@ export namespace AutoMovieHumanF1Placement {
     const placed: IAutoMovieHumanF1Placing.IPlaced | undefined =
       AutoMovieHumanF1Placing.DIRECTIONS[name];
     if (placed === undefined) throw new Error("f1 has no direction " + name);
-    return AutoMovieHumanSegmentFrame.toWorldDirection(frame(placed.frame, at), placed.local);
+    return AutoMovieHumanSegmentFrame.toWorldDirection(
+      frame(placed.frame, at),
+      placed.local,
+    );
   }
 
   /** A family's path in the figure's frame: the centres `AutoMovieHumanF1Placing.PATHS` names for it, at the person's coordinates when `locals` is given. */
   export function path(family: string, at: IAutoMovieHumanF1Placement.IFrames = REFERENCE, locals?: IAutoMovieHumanF1Placement.ILocals): AutoMovieVector3Tuple[] {
     const names: string[] | undefined = AutoMovieHumanF1Placing.PATHS[family];
     if (names === undefined) throw new Error("f1 has no path for " + family);
-    return names.map((name: string): AutoMovieVector3Tuple => point(name, at, locals));
+    return names.map((name: string): AutoMovieVector3Tuple =>
+      point(name, at, locals),
+    );
   }
 
   /**

@@ -1,12 +1,9 @@
 import {
+  AutoMovieEngineConstruction,
   AutoMovieEngineLoftPoint,
   AutoMovieEngineViewLoft as AutoMovieViewLoft,
-  AutoMovieEngineConstruction,
 } from "@automovie/engine";
-import {
-  AutoMovieHumanConicLoft,
-  AutoMovieHumanF1,
-} from "@automovie/human";
+import { AutoMovieHumanConicLoft, AutoMovieHumanF1 } from "@automovie/human";
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionPortLoop,

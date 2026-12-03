@@ -11,9 +11,6 @@ import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
 
-type Link = "body" | "front" | "right" | "rear" | "left";
-type Bone = IAutoMovieArticulatedRig.IBone<Link>;
-
 /**
  * Pins the binding from local quadrotor motion to film-time entity poses.
  *
@@ -126,6 +123,9 @@ export function test_motions_entity_rotorcraft_flight(): void {
       moved.axis === "waypoints[1].position",
   );
 }
+type Link = "body" | "front" | "right" | "rear" | "left";
+
+type Bone = IAutoMovieArticulatedRig.IBone<Link>;
 
 /** One paired rotor in the flight's authored order. */
 function rotor(

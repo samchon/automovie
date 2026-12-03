@@ -17,19 +17,6 @@ import {
   throwsError,
 } from "../internal/predicates";
 
-/** A 4×4 lattice of the given cell size, cornered on the given origin. */
-function placed(props: { cell: number; x: number }): IAutoMovieFluidDomain {
-  return pondDomain({
-    grid: {
-      columns: 4,
-      rows: 4,
-      cellX: props.cell,
-      cellZ: 0.5,
-      origin: { x: props.x, y: 0, z: -1 },
-    },
-  });
-}
-
 /**
  * Validate the joins between an authored building, independent fluid domains
  * and their water-feature bindings, then inspect CPU frame lowering.
@@ -435,4 +422,17 @@ export function test_fluid_water_feature_binding(): void {
         ["atrium-pond", `${domain.id}-elsewhere`, domain.id],
       ),
   );
+}
+
+/** A 4×4 lattice of the given cell size, cornered on the given origin. */
+function placed(props: { cell: number; x: number }): IAutoMovieFluidDomain {
+  return pondDomain({
+    grid: {
+      columns: 4,
+      rows: 4,
+      cellX: props.cell,
+      cellZ: 0.5,
+      origin: { x: props.x, y: 0, z: -1 },
+    },
+  });
 }

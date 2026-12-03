@@ -4,7 +4,7 @@ import {
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import { throws } from "node:assert/strict";
-import { Vector4, type Vector4Tuple, WebGLRenderTarget } from "three";
+import { Vector4, WebGLRenderTarget, type Vector4Tuple } from "three";
 
 import { captureFramebufferRestore } from "../../../../../packages/render/src/scene/internal/captureFramebufferRestore";
 

@@ -13,119 +13,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { namedFacts } from "../../internal/predicates";
 
-/** Construct the literal metre probe spanning y = 0.4 through 1.4. */
-function box(
-  minX: number,
-  minZ: number,
-  maxX: number,
-  maxZ: number,
-): IAutoMoviePropBox {
-  return {
-    min: { x: minX, y: 0.4, z: minZ },
-    max: { x: maxX, y: 1.4, z: maxZ },
-  };
-}
-
-/**
- * Three corridors whose usable section is stated three different ways.
- *
- * `taper` narrows station by station across two route segments, `bulge` widens
- * in the middle of a single segment, and `unstated` declares no section at all.
- * The spaces carry no cells because nothing here asks about containment: what
- * is under test is the volume a connector sweeps, and that comes from the route
- * and the section alone.
- */
-function corridors(): IAutoMovieBuiltEnvironment {
-  return {
-    version: 1,
-    id: "wing",
-    units: "meter",
-    buildings: [{ id: "unit", element: "root", space: "whole" }],
-    models: [],
-    modelReferences: [],
-    elements: [
-      {
-        id: "root",
-        kind: "building",
-        parent: null,
-        transform: {
-          translation: { x: 0, y: 0, z: 0 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-          scale: { x: 1, y: 1, z: 1 },
-        },
-        model: null,
-        space: "whole",
-      },
-    ],
-    spaces: [
-      { id: "whole", kind: "building", parent: null, cells: [] },
-      { id: "west", kind: "hall", parent: "whole", cells: [] },
-      { id: "east", kind: "hall", parent: "whole", cells: [] },
-    ],
-    boundaries: [],
-    openings: [],
-    connectors: [
-      {
-        id: "taper",
-        kind: "passage",
-        from: "west",
-        to: "east",
-        bidirectional: true,
-        route: [
-          { x: 0, y: 0, z: 0 },
-          { x: 10, y: 0, z: 0 },
-          { x: 20, y: 0, z: 0 },
-        ],
-        sections: [
-          { at: 0, width: 4, clearHeight: 2 },
-          { at: 0.5, width: 2, clearHeight: 2 },
-          { at: 1, width: 1, clearHeight: 2 },
-        ],
-        elements: [],
-      },
-      {
-        id: "bulge",
-        kind: "passage",
-        from: "west",
-        to: "east",
-        bidirectional: true,
-        route: [
-          { x: 0, y: 0, z: 10 },
-          { x: 20, y: 0, z: 10 },
-        ],
-        sections: [
-          { at: 0, width: 1, clearHeight: 2 },
-          { at: 0.5, width: 4, clearHeight: 2 },
-          { at: 1, width: 1, clearHeight: 2 },
-        ],
-        elements: [],
-      },
-      {
-        id: "unstated",
-        kind: "passage",
-        from: "west",
-        to: "east",
-        bidirectional: true,
-        route: [
-          { x: 0, y: 0, z: 20 },
-          { x: 10, y: 0, z: 20 },
-        ],
-        elements: [],
-      },
-    ],
-    surfaces: [],
-    walkable: [],
-  };
-}
-
-/** The ids a probe volume is reported to block, in report order. */
-function blocked(bounds: IAutoMoviePropBox): string[] {
-  return AutoMovieEngineProp.propBlockedPassages({
-    environment: corridors(),
-    bounds,
-  }).map((blockage: IAutoMoviePassageBlockage): string => blockage.id);
-}
-
 /**
  * A prop blocks the corridor that is actually there, at the width the corridor
  * actually has where the prop stands. A varying section made "the usable width"
@@ -239,4 +126,117 @@ export function test_engine_film_prop_passage_section(): void {
     })(),
     ["$input.connectors[2].width"],
   );
+}
+
+/** Construct the literal metre probe spanning y = 0.4 through 1.4. */
+function box(
+  minX: number,
+  minZ: number,
+  maxX: number,
+  maxZ: number,
+): IAutoMoviePropBox {
+  return {
+    min: { x: minX, y: 0.4, z: minZ },
+    max: { x: maxX, y: 1.4, z: maxZ },
+  };
+}
+
+/**
+ * Three corridors whose usable section is stated three different ways.
+ *
+ * `taper` narrows station by station across two route segments, `bulge` widens
+ * in the middle of a single segment, and `unstated` declares no section at all.
+ * The spaces carry no cells because nothing here asks about containment: what
+ * is under test is the volume a connector sweeps, and that comes from the route
+ * and the section alone.
+ */
+function corridors(): IAutoMovieBuiltEnvironment {
+  return {
+    version: 1,
+    id: "wing",
+    units: "meter",
+    buildings: [{ id: "unit", element: "root", space: "whole" }],
+    models: [],
+    modelReferences: [],
+    elements: [
+      {
+        id: "root",
+        kind: "building",
+        parent: null,
+        transform: {
+          translation: { x: 0, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+        model: null,
+        space: "whole",
+      },
+    ],
+    spaces: [
+      { id: "whole", kind: "building", parent: null, cells: [] },
+      { id: "west", kind: "hall", parent: "whole", cells: [] },
+      { id: "east", kind: "hall", parent: "whole", cells: [] },
+    ],
+    boundaries: [],
+    openings: [],
+    connectors: [
+      {
+        id: "taper",
+        kind: "passage",
+        from: "west",
+        to: "east",
+        bidirectional: true,
+        route: [
+          { x: 0, y: 0, z: 0 },
+          { x: 10, y: 0, z: 0 },
+          { x: 20, y: 0, z: 0 },
+        ],
+        sections: [
+          { at: 0, width: 4, clearHeight: 2 },
+          { at: 0.5, width: 2, clearHeight: 2 },
+          { at: 1, width: 1, clearHeight: 2 },
+        ],
+        elements: [],
+      },
+      {
+        id: "bulge",
+        kind: "passage",
+        from: "west",
+        to: "east",
+        bidirectional: true,
+        route: [
+          { x: 0, y: 0, z: 10 },
+          { x: 20, y: 0, z: 10 },
+        ],
+        sections: [
+          { at: 0, width: 1, clearHeight: 2 },
+          { at: 0.5, width: 4, clearHeight: 2 },
+          { at: 1, width: 1, clearHeight: 2 },
+        ],
+        elements: [],
+      },
+      {
+        id: "unstated",
+        kind: "passage",
+        from: "west",
+        to: "east",
+        bidirectional: true,
+        route: [
+          { x: 0, y: 0, z: 20 },
+          { x: 10, y: 0, z: 20 },
+        ],
+        elements: [],
+      },
+    ],
+    surfaces: [],
+    walkable: [],
+  };
+}
+
+/** The ids a probe volume is reported to block, in report order. */
+function blocked(bounds: IAutoMoviePropBox): string[] {
+  return AutoMovieEngineProp.propBlockedPassages({
+    environment: corridors(),
+    bounds,
+  }).map((blockage: IAutoMoviePassageBlockage): string => blockage.id);
 }

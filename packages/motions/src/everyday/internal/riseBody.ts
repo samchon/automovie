@@ -15,24 +15,26 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmChainContinued } from "../../compose/internal/AutoMovieMotionHumanArmChain";
+import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
+import {
+  prepareHumanArmChainContinued,
+} from "../../compose/internal/prepareHumanArmChainContinued";
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
+import { prepareHumanTrunkPosePelvisLimit } from "../../compose/internal/prepareHumanTrunkPosePelvisLimit";
 import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
+import type { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { easeHumanArms } from "./easeHumanArms";
 import type { prepareRiseFeet } from "./prepareRiseFeet";
 import { prepareRisePalmRoll } from "./prepareRisePalmRoll";
+import { prepareRiseRested } from "./prepareRiseRested";
 import { prepareSeatedPalms } from "./prepareSeatedPalms";
 import type { prepareSeatedRoot } from "./prepareSeatedRoot";
-import { prepareRiseRested } from "./riseRested";
 import { seated } from "./seated";
 import { seatedHands } from "./seatedHands";
 import type { seatedHandsThighs } from "./seatedHandsThighs";
-import type { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
-import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
-import { prepareHumanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
-import { prepareHumanTrunkPosePelvisLimit } from "../../compose/internal/humanTrunkPosePelvisLimit";
 
 /*
  * A rise's body at a second (`rise.plan`): the edging forward and the feet
@@ -94,9 +96,7 @@ export function riseBody(scope: riseBody.IScope): riseBody.IBody {
     const joints: IAutoMovieMotionHumanPosture["joints"] = { ...relaxed };
     if (t < prepared) {
       const socket: IAutoMovieVector3 =
-        edged !== undefined
-          ? edged(share(t / edging))
-          : begin;
+        edged !== undefined ? edged(share(t / edging)) : begin;
       const root: IAutoMovieVector3 = entryRoot(socket);
       return {
         root,

@@ -209,9 +209,19 @@ export namespace AutoMovieEngineConicHermite {
     let lo: number = -span;
     let hi: number = span;
     const below: IAutoMovieConicHermiteField.IProjective<number> =
-      AutoMovieEngineConicHermiteField.projective(AutoMovieEngineConicFieldJet.NUMBER, patch, weightLogs, lo);
+      AutoMovieEngineConicHermiteField.projective(
+        AutoMovieEngineConicFieldJet.NUMBER,
+        patch,
+        weightLogs,
+        lo,
+      );
     const above: IAutoMovieConicHermiteField.IProjective<number> =
-      AutoMovieEngineConicHermiteField.projective(AutoMovieEngineConicFieldJet.NUMBER, patch, weightLogs, hi);
+      AutoMovieEngineConicHermiteField.projective(
+        AutoMovieEngineConicFieldJet.NUMBER,
+        patch,
+        weightLogs,
+        hi,
+      );
     if (
       Math.atan2(below.point[1], below.point[0]) > angle ||
       angle > Math.atan2(above.point[1], above.point[0])
@@ -258,11 +268,14 @@ export namespace AutoMovieEngineConicHermite {
 interface Located {
   /*
    * Same final point/log probabilities.
-   */ reading: IAutoMovieConicHermiteField.IProjective<number>;
+   */
+  reading: IAutoMovieConicHermiteField.IProjective<number>;
   /*
    * Null only for an explicit endpoint.
-   */ clock: number | null;
+   */
+  clock: number | null;
   /*
    * Explicit selected position.
-   */ position: "first" | "interior" | "last";
+   */
+  position: "first" | "interior" | "last";
 }

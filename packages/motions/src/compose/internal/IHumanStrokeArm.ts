@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanRepeat,
 } from "@automovie/interface";
+
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
 
 /*

@@ -68,10 +68,10 @@ export namespace AutoMovieHumanHeadAnatomy {
       side: Partial<IAutoMovieHumanEar> | undefined,
     ): IAutoMovieHumanEar {
       return ({
-      length: side?.length ?? of(EAR.length),
-      breadth: side?.breadth ?? of(EAR.breadth),
-      protrusion: side?.protrusion ?? of(EAR.protrusion),
-    });
+        length: side?.length ?? of(EAR.length),
+        breadth: side?.breadth ?? of(EAR.breadth),
+        protrusion: side?.protrusion ?? of(EAR.protrusion),
+      });
     }
     return {
       length,

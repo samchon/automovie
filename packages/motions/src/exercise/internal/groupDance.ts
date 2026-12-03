@@ -10,13 +10,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { DanceFootwork } from "./DanceFootwork";
 import { dance } from "./dance";
 import { groupDanceCircle } from "./groupDanceCircle";
 import { groupDanceConga } from "./groupDanceConga";
 import { groupDanceLine } from "./groupDanceLine";
 import { prepareDanceBeats } from "./prepareDanceBeats";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Social group dances on one shared beat: the line dance (`groupDanceLine`),
@@ -87,7 +87,10 @@ export namespace groupDance {
       "kind" | "repeats" | "vary"
     >,
   ): ICount {
-    const repeats: number = AutoMovieMotionHumanRefusal.Bound.whole("repeats", p.repeats ?? 1);
+    const repeats: number = AutoMovieMotionHumanRefusal.Bound.whole(
+      "repeats",
+      p.repeats ?? 1,
+    );
     const vary: number = p.vary ?? 0.02;
     AutoMovieMotionHumanRefusal.Bound.least("vary", vary, 0, "s");
     return { repeats, vary, counts: (p.kind === "conga" ? 4 : 8) * repeats };

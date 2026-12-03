@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
+
 import { HUMAN_REACH_BODY_PLACES } from "./HUMAN_REACH_BODY_PLACES";
 
 /*

@@ -13,17 +13,12 @@ import type {
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineKinematicsChains } from "../../kinematics/AutoMovieEngineKinematicsChains";
-
 import { AutoMovieEngineSkeletonPose } from "../../kinematics/AutoMovieEngineSkeletonPose";
-
-import {
-  type IOrientChainEffector,
-  prepareOrientChainEffector,
-} from "./orientChainEffector";
-import { prepareChainFitRig } from "./prepareChainFitRig";
-import { prepareBoneMap } from "./resolveBoneMap";
 import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 import { AutoMovieEngineMotionPlanting } from "../AutoMovieEngineMotionPlanting";
+import { prepareBoneMap } from "./prepareBoneMap";
+import { prepareChainFitRig } from "./prepareChainFitRig";
+import { prepareOrientChainEffector } from "./prepareOrientChainEffector";
 
 /*
  * Prepare the unchanged dependencies of several target fits for one chain. The
@@ -273,7 +268,7 @@ export namespace prepareChainFit {
     /*
      * The orientation of a fitted pose's effector.
      */
-    orient: IOrientChainEffector;
+    orient: prepareOrientChainEffector.IOrientChainEffector;
 
     /*
      * The source effector's position, model metres, read after analytic target

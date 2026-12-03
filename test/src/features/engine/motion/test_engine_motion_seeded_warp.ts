@@ -13,9 +13,6 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
-/** Rounding of a few sines and products. */
-const ROUNDING: number = 1e-12;
-
 /**
  * Seeded noise binds its spectrum once, and a root warp reads local seconds.
  *
@@ -184,3 +181,6 @@ export function test_engine_motion_seeded_warp(): void {
       ),
   );
 }
+
+/** Rounding of a few sines and products. */
+const ROUNDING: number = 1e-12;

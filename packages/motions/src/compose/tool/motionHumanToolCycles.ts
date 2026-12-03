@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanToolWork,
@@ -22,41 +23,44 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanBendTrunk } from "../internal/prepareHumanBendTrunk";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { prepareMotionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionManner } from "../../compose/internal/motionManner";
-import { prepareHumanGripFingers } from "../internal/humanGripFingers";
+import { prepareMotionHumanTiming } from "../../compose/internal/prepareMotionHumanTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { preparePlaceHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import type { HumanHandAxis } from "../../posture/internal/HumanHandAxis";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import {
+  prepareHumanHandAlignment,
+} from "../../posture/internal/prepareHumanHandAlignment";
+import {
+  preparePlaceHumanHandSurface,
+} from "../../posture/internal/preparePlaceHumanHandSurface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { HumanToolTurn } from "../../tasks/internal/HumanToolTurn";
-import { HumanToolWork } from "../../tasks/internal/HumanToolWork";
-import { prepareToolPlayback } from "../../tasks/internal/prepareToolPlayback";
-import { useToolClock } from "../../tasks/internal/useToolClock";
-import { prepareUseToolCycle } from "../../tasks/internal/useToolCycle";
-import type { useToolCycle } from "../../tasks/internal/useToolCycle";
-import { useToolPose } from "../../tasks/internal/useToolPose";
-import { prepareUseToolTarget } from "../../tasks/internal/useToolTarget";
-import { prepareHumanArmMoveMove } from "../internal/AutoMovieMotionHumanArmMove";
-import { prepareHumanArmTargetOrigin } from "../internal/humanArmTargetOrigin";
-import { prepareHumanArmTargetPoint } from "../internal/humanArmTargetPoint";
-import { prepareToolWorkPhase } from "./toolWorkPhase";
 import { humanHeldGrip } from "../internal/humanHeldGrip";
 import { humanHeldHold } from "../internal/humanHeldHold";
-import { prepareHumanHeldPoint } from "../internal/humanHeldPoint";
-import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
-import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
-import type { HumanHandAxis } from "../../posture/internal/HumanHandAxis";
+import { prepareHumanArmMoveMove } from "../internal/prepareHumanArmMoveMove";
+import { prepareHumanArmTargetOrigin } from "../internal/prepareHumanArmTargetOrigin";
+import { prepareHumanArmTargetPoint } from "../internal/prepareHumanArmTargetPoint";
+import { prepareHumanBendTrunk } from "../internal/prepareHumanBendTrunk";
+import { prepareHumanGripFingers } from "../internal/prepareHumanGripFingers";
+import { prepareHumanHeldPoint } from "../internal/prepareHumanHeldPoint";
+import { HumanToolTurn } from "./HumanToolTurn";
+import { HumanToolWork } from "./HumanToolWork";
 import type { IToolWork } from "./IToolWork";
-import { TOOL_AMPLITUDE_NOVICE } from "./TOOL_AMPLITUDE_NOVICE";
 import { TOOL_AMPLITUDE_ELITE } from "./TOOL_AMPLITUDE_ELITE";
+import { TOOL_AMPLITUDE_NOVICE } from "./TOOL_AMPLITUDE_NOVICE";
+import { prepareToolPlayback } from "./prepareToolPlayback";
+import { prepareToolWorkPhase } from "./prepareToolWorkPhase";
+import { prepareUseToolCycle } from "./prepareUseToolCycle";
+import { prepareUseToolTarget } from "./prepareUseToolTarget";
+import { useToolClock } from "./useToolClock";
+import { type useToolCycle } from "./useToolCycle";
+import { useToolPose } from "./useToolPose";
 
 /* Prepare a held tool's measured reach, recurring work and return once. */
 export function motionHumanToolCycles(
@@ -173,7 +177,9 @@ export function motionHumanToolCycles(
     };
   }
   const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const trunk: IAutoMovieMotionHumanBend.ITrunk = prepareHumanBendTrunk(body)(posture);
+  const trunk: IAutoMovieMotionHumanBend.ITrunk = prepareHumanBendTrunk(body)(
+    posture,
+  );
   // The candidate grips and quarter-phase keys all use the entry trunk.
   const bendOf: ReturnType<ReturnType<typeof AutoMovieMotionHumanBend.prepareSolveAt>> =
     AutoMovieMotionHumanBend.prepareSolveAt({ body, side, fallback: "hang" })({
@@ -260,11 +266,7 @@ export function motionHumanToolCycles(
     | ((degrees: number) => Pick<IToolWork, useToolCycle.PlanTurn>)
     | undefined =
     kind === "hammer"
-      ? HumanToolTurn(
-          pose,
-          left,
-          placed(pose.grip, pose.rotation).point,
-        )
+      ? HumanToolTurn(pose, left, placed(pose.grip, pose.rotation).point)
       : kind === "screwdriver"
         ? HumanToolTurn(pose, forward, on)
         : undefined;

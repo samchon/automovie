@@ -22,12 +22,6 @@ const SPOKE: IAutoMovieSurfaceNetwork.ICounts = {
 };
 
 /**
- * Interior points each arc and spoke passes through, so every curve lies on the
- * dome.
- */
-const THROUGH: number = 3;
-
-/**
  * A curve network with two holes on a dome, the layout a face's eye or mouth
  * openings take: each half of a rectangle holds a hole surrounded by two
  * concentric loops, and the regions between the rectangle and the outer loop
@@ -211,3 +205,9 @@ export function sweepHoledNetwork(
   });
   return { sweeps: {}, nodes, curves, patches, rings };
 }
+
+/**
+ * Interior points each arc and spoke passes through, so every curve lies on the
+ * dome.
+ */
+const THROUGH: number = 3;

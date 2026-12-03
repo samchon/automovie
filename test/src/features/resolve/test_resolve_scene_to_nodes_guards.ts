@@ -1,8 +1,8 @@
 import { AutoMovieEngineResolve } from "@automovie/engine";
 import {
-  type IAutoMovieModel,
   IAutoMovieNode,
   IAutoMovieScene,
+  type IAutoMovieModel,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -11,28 +11,6 @@ import { namedFacts } from "../internal/namedFacts";
 import { qclose } from "../internal/qclose";
 import { throwsError } from "../internal/throwsError";
 import { vclose } from "../internal/vclose";
-
-function scene(nodeId: string, modelRef: string): IAutoMovieScene {
-  return {
-    id: "scene-g",
-    name: null,
-    nodes: [
-      {
-        id: nodeId,
-        model: modelRef,
-        transform: {
-          translation: { x: 0, y: 0, z: 0 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-          scale: { x: 1, y: 1, z: 1 },
-        },
-        motion: null,
-        pose: null,
-      },
-    ],
-    cameras: [],
-    lights: [],
-  };
-}
 
 /**
  * A supplied model registry must resolve each placement; an omitted registry
@@ -156,4 +134,26 @@ export function test_resolve_scene_to_nodes_guards(): void {
         vclose(loweredRoots[0]!.transform.scale, { x: 1, y: 1, z: 1 }, 0),
     );
   }
+}
+
+function scene(nodeId: string, modelRef: string): IAutoMovieScene {
+  return {
+    id: "scene-g",
+    name: null,
+    nodes: [
+      {
+        id: nodeId,
+        model: modelRef,
+        transform: {
+          translation: { x: 0, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+        motion: null,
+        pose: null,
+      },
+    ],
+    cameras: [],
+    lights: [],
+  };
 }

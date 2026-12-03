@@ -33,6 +33,30 @@ export function resampleProductionAudio(
   // kernel down by the same factor, so its DC gain stays one at either rate.
   const scale: number = Math.min(1, to / from) * ROLLOFF;
   const reach: number = Math.ceil(ZERO_CROSSINGS / scale);
+  if (
+    to === 2 * from &&
+    source.length > 2 * reach &&
+    Number.isSafeInteger((length - 1) * from)
+  ) {
+    // At twice the rate, safe integer numerators give exact integer and
+    // half-integer positions. Subtracting a nearby input index preserves those
+    // same offsets, so every output at a phase can share its weights.
+    const phases: readonly [IResamplePhase, IResamplePhase] = [
+      preparePhase(0, reach, scale),
+      preparePhase(0.5, reach, scale),
+    ];
+    for (let index: number = 0; index < length; ++index) {
+      const phase: IResamplePhase = phases[index % 2]!;
+      const first: number = Math.floor(index / 2) + phase.first;
+      const end: number = Math.min(source.length, first + phase.weights.length);
+      let sum: number = 0;
+      for (let input: number = Math.max(0, first); input < end; ++input)
+        sum += source[input]! * phase.weights[input - first]!;
+      output[index] = sum * scale;
+    }
+    return output;
+  }
+
   for (let index: number = 0; index < length; ++index) {
     const position: number = (index * from) / to;
     const centre: number = Math.floor(position);
@@ -44,15 +68,41 @@ export function resampleProductionAudio(
     ) {
       const distance: number = Math.abs(position - input) * scale;
       if (distance >= ZERO_CROSSINGS) continue;
-      const at: number = distance * TABLE_DENSITY;
-      const entry: number = Math.floor(at);
-      const weight: number =
-        KERNEL[entry]! + (at - entry) * (KERNEL[entry + 1]! - KERNEL[entry]!);
-      sum += source[input]! * weight;
+      sum += source[input]! * kernelWeight(distance);
     }
     output[index] = sum * scale;
   }
   return output;
+}
+
+/** Contiguous taps inside the filter support, in input sample order. */
+interface IResamplePhase {
+  first: number;
+  weights: number[];
+}
+
+/** Sample the same kernel at one exact fractional input position. */
+function preparePhase(
+  phase: number,
+  reach: number,
+  scale: number,
+): IResamplePhase {
+  const weights: number[] = [];
+  let first: number = -reach;
+  for (let offset: number = -reach; offset <= reach; ++offset) {
+    const distance: number = Math.abs(phase - offset) * scale;
+    if (distance >= ZERO_CROSSINGS) continue;
+    if (weights.length === 0) first = offset;
+    weights.push(kernelWeight(distance));
+  }
+  return { first, weights };
+}
+
+/** Linearly interpolate the fixed sinc table inside its support. */
+function kernelWeight(distance: number): number {
+  const at: number = distance * TABLE_DENSITY;
+  const entry: number = Math.floor(at);
+  return KERNEL[entry]! + (at - entry) * (KERNEL[entry + 1]! - KERNEL[entry]!);
 }
 
 /*

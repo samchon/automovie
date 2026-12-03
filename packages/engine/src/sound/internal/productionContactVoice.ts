@@ -114,23 +114,23 @@ export namespace productionContactVoice {
      */
     gain: number;
   }
-}
 
-/*
- * The voice's unit-level value `t` seconds after the impact, from one seeded
- * noise sample in (-1, 1). Every component carries its own decay.
- */
-export function productionContactTone(voice: productionContactVoice.IVoice, t: number, noise: number): number {
-  let value: number =
-    noise *
-    AUTOMOVIE_CONTACT_MODES.noiseShare *
-    Math.exp(-t / voice.burstSeconds);
-  for (const mode of voice.modes)
-    value +=
-      mode.gain *
-      Math.exp(-t / mode.decaySeconds) *
-      Math.sin(2 * Math.PI * mode.hz * t);
-  return value;
+  /*
+   * The voice's unit-level value `t` seconds after the impact, from one seeded
+   * noise sample in (-1, 1). Every component carries its own decay.
+   */
+  export function productionContactTone(voice: productionContactVoice.IVoice, t: number, noise: number): number {
+    let value: number =
+      noise *
+      AUTOMOVIE_CONTACT_MODES.noiseShare *
+      Math.exp(-t / voice.burstSeconds);
+    for (const mode of voice.modes)
+      value +=
+        mode.gain *
+        Math.exp(-t / mode.decaySeconds) *
+        Math.sin(2 * Math.PI * mode.hz * t);
+    return value;
+  }
 }
 
 type IProductionContactVoiceParticipant = Pick<

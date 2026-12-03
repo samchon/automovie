@@ -2,7 +2,10 @@ import type {
   IAutoMovieCapturePlanRequest,
   IAutoMovieInspectionLegendEntry,
 } from "@automovie/interface";
-import { type IAutoMovieRenderApplyInspectionProps, AutoMovieRenderInspectionRequest } from "@automovie/render";
+import {
+  AutoMovieRenderInspectionRequest,
+  type IAutoMovieRenderApplyInspectionProps,
+} from "@automovie/render";
 import type { ChangeEvent, JSX } from "react";
 
 import type { IAutoMovieViewerInspectorAction } from "../../IAutoMovieViewerInspectorAction";

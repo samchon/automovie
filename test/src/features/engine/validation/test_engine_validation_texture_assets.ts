@@ -114,18 +114,6 @@ const CLEAN_ASSETS: IAutoMovieAssetProvenance[] = [
   record("public/textures/studio.hdr", [use("scene-environment", "opening")]),
 ];
 
-function closure(
-  props: ITextureAssetClosureOverrides,
-): ReturnType<typeof AutoMovieEngineModelValidation.validateTextureAssets> {
-  return AutoMovieEngineModelValidation.validateTextureAssets({
-    production: PRODUCTION,
-    models: props.models ?? [TILED_FLOOR],
-    scenes: props.scenes ?? [{ shot: "opening", environment: ENVIRONMENT }],
-    assets: props.assets ?? CLEAN_ASSETS,
-    facts: props.facts ?? facts,
-  });
-}
-
 /**
  * A compiled production may sample only images its asset ledger authorizes.
  *
@@ -489,4 +477,16 @@ export function test_engine_validation_texture_assets(): void {
     }).success,
     true,
   );
+}
+
+function closure(
+  props: ITextureAssetClosureOverrides,
+): ReturnType<typeof AutoMovieEngineModelValidation.validateTextureAssets> {
+  return AutoMovieEngineModelValidation.validateTextureAssets({
+    production: PRODUCTION,
+    models: props.models ?? [TILED_FLOOR],
+    scenes: props.scenes ?? [{ shot: "opening", environment: ENVIRONMENT }],
+    assets: props.assets ?? CLEAN_ASSETS,
+    facts: props.facts ?? facts,
+  });
 }

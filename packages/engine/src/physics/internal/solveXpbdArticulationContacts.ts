@@ -1,5 +1,6 @@
 import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
+import { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 import {
   readXpbdArticulationContactResponse,
@@ -9,8 +10,7 @@ import {
 } from "./readXpbdArticulationSupportRows";
 import { solveXpbdArticulationResponse } from "./solveXpbdArticulationResponse";
 import { solveXpbdArticulationTask } from "./solveXpbdArticulationTask";
-import { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
-import { solveXpbdSupportComplementarityImplementation } from "./solveXpbdSupportComplementarity";
+import { solveXpbdSupportComplementarityImplementation } from "./solveXpbdSupportComplementarityImplementation";
 
 /*
  * The pressed supports of an articulation held inside its motors' solve, by
@@ -92,9 +92,7 @@ export namespace solveXpbdArticulationContacts {
         if (tasked !== null) return tasked;
       }
       const set: AutoMovieEngineXpbdArticulation.ISet =
-        task === undefined
-          ? supports
-          : keep(tree, supports, undefined, false);
+        task === undefined ? supports : keep(tree, supports, undefined, false);
       const responses: AutoMovieEngineXpbdArticulation.IResponse[] = set.rows.map(
         (
           row: AutoMovieEngineXpbdArticulation.IRow,
@@ -120,13 +118,20 @@ export namespace solveXpbdArticulationContacts {
         (row: AutoMovieEngineXpbdArticulation.IRow): number =>
           AutoMovieEngineXpbdSupportRows.along(row, base),
       );
-      const lambda: number[] | null = solveXpbdSupportComplementarityImplementation({
-        k,
-        u,
-        set,
-      });
+      const lambda: number[] | null = solveXpbdSupportComplementarityImplementation(
+        {
+          k,
+          u,
+          set,
+        },
+      );
       if (lambda === null) return { response: base, records: [] };
-      return readXpbdArticulationContactResponse.combine(base, responses, lambda, set);
+      return readXpbdArticulationContactResponse.combine(
+        base,
+        responses,
+        lambda,
+        set,
+      );
     };
   }
 
@@ -155,8 +160,7 @@ export namespace solveXpbdArticulationContacts {
       patches: [],
     };
     for (const patch of set.patches) {
-      if (omitted[set.rows[patch.normals[0]!]!.state] === true)
-        continue;
+      if (omitted[set.rows[patch.normals[0]!]!.state] === true) continue;
       function copy(r: number): number {
         kept.rows.push(set.rows[r]!);
         return kept.rows.length - 1;

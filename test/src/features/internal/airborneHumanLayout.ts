@@ -47,7 +47,11 @@ export function airborneHumanLayout(
   function posed(
     joints: IAutoMovieJointPose[],
   ): IAutoMovieResolvedBones {
-    const bones: IAutoMovieResolvedBone[] = pose({ skeleton, root: null, joints });
+    const bones: IAutoMovieResolvedBone[] = pose({
+      skeleton,
+      root: null,
+      joints,
+    });
     const resolved: (IAutoMovieResolvedBone | undefined)[] = [];
     for (let index: number = 0; index < slots.length; ++index)
       resolved[slots[index]!] = bones[index];

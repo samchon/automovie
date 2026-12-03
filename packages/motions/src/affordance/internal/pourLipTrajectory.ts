@@ -22,10 +22,10 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
-import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -33,18 +33,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 /* The source's allowed deviation from its asked up direction, degrees. */
 const TIP_CONE: number = 10;
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-
-interface ILipTrajectory {
-  phases: IAutoMovieMotionHumanPhases<string>;
-  base: IAutoMovieMotionHumanActionPlan;
-  side: AutoMovieHumanSide;
-  lip: IAutoMovieRigidTransform;
-  outward: IAutoMovieVector3;
-  receiving: {
-    reader: IAutoMovieMotionHumanPropReader;
-    opening: IAutoMovieRigidTransform;
-  };
-}
 
 /*
  * Prepare the held lip's offset and the recipient's stage placements. During
@@ -224,7 +212,10 @@ export function pourLipTrajectory(
       }),
     ],
   });
-  const plan: ReturnType<typeof planHumanAction> = planHumanAction(arm, context);
+  const plan: ReturnType<typeof planHumanAction> = planHumanAction(
+    arm,
+    context,
+  );
   return prepareHumanPlan(
     {
       ...plan,
@@ -239,4 +230,16 @@ export function pourLipTrajectory(
       end: span.end,
     },
   );
+}
+
+interface ILipTrajectory {
+  phases: IAutoMovieMotionHumanPhases<string>;
+  base: IAutoMovieMotionHumanActionPlan;
+  side: AutoMovieHumanSide;
+  lip: IAutoMovieRigidTransform;
+  outward: IAutoMovieVector3;
+  receiving: {
+    reader: IAutoMovieMotionHumanPropReader;
+    opening: IAutoMovieRigidTransform;
+  };
 }

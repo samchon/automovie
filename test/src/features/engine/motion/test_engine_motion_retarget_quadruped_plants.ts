@@ -4,10 +4,6 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-function frame(x: number, y: number, z: number): IAutoMovieRigidTransform {
-  return { position: { x, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
-}
-
 /**
  * Pins four independent foot plants under pelvis travel.
  *
@@ -53,8 +49,8 @@ export function test_engine_motion_retarget_quadruped_plants(): void {
         i === 0
           ? frame(t * 0.1, 1, 0)
           : bone.parent === "body"
-          ? frame(bone.rest.position.x - t * 0.1, 0, bone.rest.position.z)
-          : bone.rest,
+            ? frame(bone.rest.position.x - t * 0.1, 0, bone.rest.position.z)
+            : bone.rest,
       ),
     }),
   };
@@ -87,4 +83,8 @@ export function test_engine_motion_retarget_quadruped_plants(): void {
   });
   if (invalid.success || invalid.type !== "chains")
     throw new Error("Unknown bone admitted.");
+}
+
+function frame(x: number, y: number, z: number): IAutoMovieRigidTransform {
+  return { position: { x, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 }

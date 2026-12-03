@@ -1,8 +1,8 @@
 import {
-  type AutoMovieArchetype,
   AutoMovieArchetypeCannon,
   AutoMovieArchetypeFrame,
   AutoMovieArchetypeRefusal,
+  type AutoMovieArchetype,
 } from "@automovie/archetypes";
 import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";

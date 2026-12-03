@@ -1,11 +1,12 @@
 import type { IAutoMovieMotionEvent } from "@automovie/interface";
-import type {
-  IMotionCaptureCase
-} from "../../../../../packages/motions/src/executable/internal/IMotionCaptureCase";
-import {
-  locomotionCaseInstants
-} from "../../../../../packages/motions/src/executable/cases/internal/locomotionCaseInstants";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  locomotionCaseInstants,
+} from "../../../../../packages/motions/src/executable/cases/internal/locomotionCaseInstants";
+import type {
+  IMotionCaptureCase,
+} from "../../../../../packages/motions/src/executable/internal/IMotionCaptureCase";
 
 /**
  * `locomotionCaseInstants` draws a walk every 0.2 s up to its end, with each

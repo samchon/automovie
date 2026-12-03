@@ -1,8 +1,8 @@
-import { AutoMovieHumanHandMap } from "../AutoMovieHumanHandMap";
-import { AutoMovieHumanHandFingers } from "../AutoMovieHumanHandFingers";
-import { AutoMovieHumanHandPalm } from "../AutoMovieHumanHandPalm";
 import { AutoMovieHumanHandDigitChain } from "../AutoMovieHumanHandDigitChain";
 import { AutoMovieHumanHandEvents } from "../AutoMovieHumanHandEvents";
+import { AutoMovieHumanHandFingers } from "../AutoMovieHumanHandFingers";
+import { AutoMovieHumanHandMap } from "../AutoMovieHumanHandMap";
+import { AutoMovieHumanHandPalm } from "../AutoMovieHumanHandPalm";
 import { AutoMovieHumanHandSolve } from "../AutoMovieHumanHandSolve";
 
 export namespace AutoMovieHumanHandSkinTargetsData {

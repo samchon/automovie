@@ -2,13 +2,13 @@ import type { IAutoMovieLoftContract } from "../construction/IAutoMovieLoftContr
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { AutoMovieHumanSex } from "./AutoMovieHumanSex";
 import type { AutoMovieHumanSide } from "./AutoMovieHumanSide";
-import type { IAutoMovieHumanArmConstruction } from "./IAutoMovieHumanArmConstruction";
-import type { IAutoMovieHumanFootConstruction } from "./IAutoMovieHumanFootConstruction";
-import type { IAutoMovieHumanLegConstruction } from "./IAutoMovieHumanLegConstruction";
 import type { IAutoMovieHumanArmBones } from "./IAutoMovieHumanArmBones";
+import type { IAutoMovieHumanArmConstruction } from "./IAutoMovieHumanArmConstruction";
 import type { IAutoMovieHumanFootBones } from "./IAutoMovieHumanFootBones";
+import type { IAutoMovieHumanFootConstruction } from "./IAutoMovieHumanFootConstruction";
 import type { IAutoMovieHumanHandBones } from "./IAutoMovieHumanHandBones";
 import type { IAutoMovieHumanLegBones } from "./IAutoMovieHumanLegBones";
+import type { IAutoMovieHumanLegConstruction } from "./IAutoMovieHumanLegConstruction";
 
 /**
  * Sided limb-rest requests and the shoulder and lower-body attachment inputs,
@@ -22,8 +22,10 @@ export namespace IAutoMovieHumanLimbRest {
   }
 
   /** Original leg placement and stance translation; no skin is read. */
-  export interface ILegPlacement
-    extends Pick<IAutoMovieHumanLegBones.IBones, "hip" | "knee" | "ankle"> {
+  export interface ILegPlacement extends Pick<
+    IAutoMovieHumanLegBones.IBones,
+    "hip" | "knee" | "ankle"
+  > {
     /** Translation of the foot's own XZ origin under the ankle. */
     shift: [number, number];
   }

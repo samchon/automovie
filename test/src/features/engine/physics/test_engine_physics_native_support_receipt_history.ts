@@ -1,13 +1,13 @@
 import {
+  AutoMovieEngineXpbdWorld,
   AutoMovieEnginePhysicalSimulation as Simulation,
   AutoMovieEnginePhysicalSupportCollector as Supports,
-  AutoMovieEngineXpbdWorld,
 } from "@automovie/engine";
 import type {
-  IAutoMovieContactReceipt as Receipt,
   IAutoMovieFootfallPattern,
   IAutoMoviePhysicalControllerCheckpoint,
   IAutoMoviePhysicalSimulationInput,
+  IAutoMovieContactReceipt as Receipt,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -48,7 +48,9 @@ export async function test_engine_physics_native_support_receipt_history(): Prom
     ],
   };
   const world: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld({
-    x: 0, y: 0, z: 0,
+    x: 0,
+    y: 0,
+    z: 0,
   });
   const rigid = world.createBody(false, profile.segments[0]!.neutral);
   const read = Supports.prepareCollect({
@@ -82,7 +84,9 @@ export async function test_engine_physics_native_support_receipt_history(): Prom
 
   const duration: number = 6 / 120;
   const body: IAutoMoviePhysicalSimulationInput.IBody = PhysicalFixtures.body(
-    "pad", profile, duration,
+    "pad",
+    profile,
+    duration,
   );
   body.actuation = "internal";
   body.supportTracking = { pattern, stiffness: 1, damping: 1, maximumForce: 1 };
@@ -107,7 +111,9 @@ export async function test_engine_physics_native_support_receipt_history(): Prom
   });
   previous.cache.contacts.unshift(...stale);
   checkpoint.contactCount += stale.length;
-  const edited: IAutoMoviePhysicalSimulationInput.IInput = structuredClone(input);
+  const edited: IAutoMoviePhysicalSimulationInput.IInput = structuredClone(
+    input,
+  );
   edited.bodies[0]!.targets[3]!.segments.root!.position.x = 0.001;
   const resumed = await Simulation.compute(edited, previous);
   TestValidator.predicate(
@@ -120,7 +126,9 @@ export async function test_engine_physics_native_support_receipt_history(): Prom
 
 function sample(start: number, end: number, impulse: number, x: number): Receipt.ISample {
   return {
-    start, end, impulse,
+    start,
+    end,
+    impulse,
     appliedImpulse: { a: impulse, b: 0 },
     point: { x, y: 0, z: 0 },
     normal: { x: 0, y: -1, z: 0 },

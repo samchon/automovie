@@ -1,11 +1,11 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanBearing,
@@ -13,10 +13,13 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-import { nclose } from "../../internal/nclose";
+
+import {
+  prepareStandPosture,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
-import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { nclose } from "../../internal/nclose";
 
 /**
  * `AutoMovieMotionHumanBearing.bear` records a body part bearing on a surface:
@@ -105,7 +108,9 @@ export async function test_motions_authoring_support_bear(): Promise<void> {
       end: "release",
       load: { type: "segments", segments: ["head"], share: 0.5 },
     });
-  const headMass: number = body.massModel.segments.find(({ bone }) => bone === "head")!.mass;
+  const headMass: number = body.massModel.segments.find(
+    ({ bone }) => bone === "head",
+  )!.mass;
   const back: IAutoMovieMotionHumanPreparedContact | undefined =
     leaning.contacts?.[0];
   TestValidator.predicate(

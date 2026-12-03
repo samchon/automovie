@@ -28,7 +28,9 @@ export function placeEnvironmentSpace(
   local: IAutoMovieSpace,
   frame: IAutoMovieTransform,
 ): IAutoMovieSpace {
-  const report: IAutoMovieValidation = AutoMovieEngineProductionValidation.validateSpace({ space: local });
+  const report: IAutoMovieValidation = AutoMovieEngineProductionValidation.validateSpace(
+    { space: local },
+  );
   if (!report.success) {
     const first: IAutoMovieConstraintViolation | undefined =
       report.violations.find(
@@ -103,11 +105,14 @@ function placeHeight(
       return { kind: "constant", value: rule.value + frame.translation.y };
     case "plane": {
       // A yaw rotates the gradient. The transformed local origin supplies its height datum.
-      const slope: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
-        x: rule.slopeX,
-        y: 0,
-        z: rule.slopeZ,
-      });
+      const slope: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        frame.rotation,
+        {
+          x: rule.slopeX,
+          y: 0,
+          z: rule.slopeZ,
+        },
+      );
       return {
         kind: "plane",
         originHeight:

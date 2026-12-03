@@ -1,4 +1,7 @@
-import type { IAutoMovieResolveCenterOfMass, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** A standing body as a pendulum. */
 export interface IHumanForceExchangeStance {

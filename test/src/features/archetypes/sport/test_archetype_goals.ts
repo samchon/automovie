@@ -9,9 +9,6 @@ import { archetypeBandSweep } from "../../internal/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/archetypeExtent";
 import { archetypeModelSweep } from "../../internal/archetypeModelSweep";
 
-/** A millimetre, the tolerance of #3368 for a placed contact. */
-const MM: number = 1e-3;
-
 /**
  * Goals and nets stand at their rule books' sizes, with their bars, openings
  * and tops where the rules put them.
@@ -175,3 +172,6 @@ export function test_archetype_goals(): void {
   near("the cord at the centre", cord.low, 0.914 - 0.004);
   TestValidator.equals("goals and nets stand at their rules", findings, []);
 }
+
+/** A millimetre, the tolerance of #3368 for a placed contact. */
+const MM: number = 1e-3;

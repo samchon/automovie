@@ -22,24 +22,24 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBall } from "../../ballStrike/internal/HumanBall";
-import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { HumanBall } from "../../ballStrike/internal/HumanBall";
 import type { IMotionIntervalPrepared } from "../../compose/internal/IMotionIntervalPrepared";
+import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { PrecisionStrokeForms } from "./PrecisionStrokeForms";
 import { PrecisionStrokeKeys } from "./PrecisionStrokeKeys";
-import { prepareAddressPrecisionStroke } from "./addressPrecisionStroke";
-import { prepareTrajectoryPrecisionStroke } from "./trajectoryPrecisionStroke";
 import { precisionStrokeTool } from "./precisionStrokeTool";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { prepareAddressPrecisionStroke } from "./prepareAddressPrecisionStroke";
+import { prepareTrajectoryPrecisionStroke } from "./prepareTrajectoryPrecisionStroke";
 
 /*
  * Build one row of the held stroke planner. All rows use a resolved ball

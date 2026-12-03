@@ -10,70 +10,6 @@ import { assertSoftBodyBoundaryRefusals } from "../internal/assertSoftBodyBounda
 import { hasViolation, namedFacts } from "../internal/predicates";
 import { softPanel } from "../internal/softFixtures";
 
-/** A valid 3×3 panel every negative below is one property away from. */
-function sound(
-  overrides: Partial<IAutoMovieSoftBodyDomain> = {},
-): IAutoMovieSoftBodyDomain {
-  return softPanel({
-    columns: 3,
-    rows: 3,
-    overrides: {
-      anchors: [{ id: "hook", particle: 0, position: { x: 0, y: 0, z: 0 } }],
-      states: [
-        {
-          id: "open",
-          anchors: [{ anchor: "hook", position: { x: 0.5, y: 0, z: 0 } }],
-        },
-      ],
-      colliders: [
-        {
-          kind: "plane",
-          id: "floor",
-          normal: { x: 0, y: 1, z: 0 },
-          offset: -4,
-        },
-        {
-          kind: "sphere",
-          id: "ball",
-          center: { x: 0, y: -4, z: 0 },
-          radius: 0.5,
-        },
-        {
-          kind: "box",
-          id: "crate",
-          min: { x: -1, y: -6, z: -1 },
-          max: { x: 1, y: -5, z: 1 },
-        },
-      ],
-      wind: {
-        direction: { x: 1, y: 0, z: 0 },
-        acceleration: 1,
-        gustAcceleration: 1,
-        gustHz: 2,
-      },
-      ...overrides,
-    },
-  });
-}
-
-/**
- * True when the changed domain includes a refusal of the named kind at the
- * requested path.
- */
-function refuses(
-  overrides: Partial<IAutoMovieSoftBodyDomain>,
-  kind: AutoMovieViolationKind,
-  path: string,
-): boolean {
-  return hasViolation(
-    AutoMovieEngineSoftBody.validateSoftBodyDomain({
-      domain: sound(overrides),
-    }),
-    kind,
-    path,
-  );
-}
-
 /**
  * Selected soft-body authoring mistakes produce located field refusals, while a
  * complete domain and adjacent valid collider/wind cases remain accepted.
@@ -306,4 +242,68 @@ export function test_soft_body_validation(): void {
   );
 
   assertSoftBodyBoundaryRefusals(sound, refuses);
+}
+
+/** A valid 3×3 panel every negative below is one property away from. */
+function sound(
+  overrides: Partial<IAutoMovieSoftBodyDomain> = {},
+): IAutoMovieSoftBodyDomain {
+  return softPanel({
+    columns: 3,
+    rows: 3,
+    overrides: {
+      anchors: [{ id: "hook", particle: 0, position: { x: 0, y: 0, z: 0 } }],
+      states: [
+        {
+          id: "open",
+          anchors: [{ anchor: "hook", position: { x: 0.5, y: 0, z: 0 } }],
+        },
+      ],
+      colliders: [
+        {
+          kind: "plane",
+          id: "floor",
+          normal: { x: 0, y: 1, z: 0 },
+          offset: -4,
+        },
+        {
+          kind: "sphere",
+          id: "ball",
+          center: { x: 0, y: -4, z: 0 },
+          radius: 0.5,
+        },
+        {
+          kind: "box",
+          id: "crate",
+          min: { x: -1, y: -6, z: -1 },
+          max: { x: 1, y: -5, z: 1 },
+        },
+      ],
+      wind: {
+        direction: { x: 1, y: 0, z: 0 },
+        acceleration: 1,
+        gustAcceleration: 1,
+        gustHz: 2,
+      },
+      ...overrides,
+    },
+  });
+}
+
+/**
+ * True when the changed domain includes a refusal of the named kind at the
+ * requested path.
+ */
+function refuses(
+  overrides: Partial<IAutoMovieSoftBodyDomain>,
+  kind: AutoMovieViolationKind,
+  path: string,
+): boolean {
+  return hasViolation(
+    AutoMovieEngineSoftBody.validateSoftBodyDomain({
+      domain: sound(overrides),
+    }),
+    kind,
+    path,
+  );
 }

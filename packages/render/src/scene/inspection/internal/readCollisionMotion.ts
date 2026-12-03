@@ -117,10 +117,11 @@ export namespace readCollisionMotion {
    * covers rigid rotation and deformation of that size.
    * Parameter a: The earlier pose.
    * Parameter b: The later pose.
+   * Parameter moved: The largest displacement of their corresponding features.
    * Returns: The swept world box.
    */
-  export function swept(a: IPose, b: IPose): IAutoMovieSubjectBox {
-    const grow: number = Math.min(displacement(a, b) / 2, 1e9);
+  export function swept(a: IPose, b: IPose, moved: number): IAutoMovieSubjectBox {
+    const grow: number = Math.min(moved / 2, 1e9);
     return {
       min: {
         x: Math.min(a.box.min.x, b.box.min.x) - grow,

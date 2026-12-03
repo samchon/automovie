@@ -2,12 +2,14 @@ import type {
   IAutoMovieMotionHumanBalanceWindow,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import {
-  prepareHumanPostureCorrection,
-  prepareHumanPostureCorrectionMarks
-} from "../../../../../packages/motions/src/compose/internal/prepareHumanPostureCorrection";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  prepareHumanPostureCorrection,
+} from "../../../../../packages/motions/src/compose/internal/prepareHumanPostureCorrection";
+import {
+  prepareHumanPostureCorrectionMarks,
+} from "../../../../../packages/motions/src/compose/internal/prepareHumanPostureCorrectionMarks";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a quintic's evaluation, metres and degrees. */

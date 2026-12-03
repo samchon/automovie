@@ -18,12 +18,54 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { mirrorHumanLimbGoal } from "../../../../../packages/motions/src/posture/internal/mirrorHumanLimbGoal";
-import { mirrorHumanPose } from "../../../../../packages/motions/src/posture/internal/mirrorHumanPose";
 import { HumanLimbPair } from "../../../../../packages/motions/src/posture/internal/HumanLimbPair";
 import { HumanLimbVanishedRefusal } from "../../../../../packages/motions/src/posture/internal/HumanLimbVanishedRefusal";
+import { mirrorHumanLimbGoal } from "../../../../../packages/motions/src/posture/internal/mirrorHumanLimbGoal";
+import { mirrorHumanPose } from "../../../../../packages/motions/src/posture/internal/mirrorHumanPose";
+import { prepareFitHumanLimb } from "../../../../../packages/motions/src/posture/internal/prepareFitHumanLimb";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { prepareFitHumanLimb } from "../../../../../packages/motions/src/posture/internal/fitHumanLimb";
+
+/**
+ * Continued limb fits follow the constraints their own chain uses.
+ *
+ * Scenarios:
+ *
+ * 1. Fit both ankles around a small interval and measure their velocity.
+ * 2. Fit a wrist cold, refuse its disconnected continuation, and check the
+ *    reported side in both single-arm and paired fits of a pose and its
+ *    mirror.
+ * 3. Continue a hand turn no elbow path takes, whose cold fit misses it, with the
+ *    hand on its point and the turn giving way, and refuse one another elbow
+ *    path takes, whose cold fit meets it.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers mirrored free-leg continuity and a disconnected wrist branch in single-arm and paired fits.
+ * @evidence contracts/development/testing.md#behavioral-verification Fits both ankles across a time interval, compares the cold wrist with the continued refusal, and checks its structured and textual arm labels through both reflection boundaries.
+ * @evidence contracts/development/testing.md#independent-expectations Each ankle moves upward at 1 m/s within 1e-6. The cold wrist reaches its goal while the continued wrist refuses. Reflecting the input arm also reflects the refusal's arm label.
+ */
+export async function test_motions_posture_limb_fit_continuation(): Promise<void> {
+  const body = await humanFixtureBody("m-average");
+  const performance = new AutoMovieMotionHumanPerformance({
+    seed: "leg-witness",
+    performers: [
+      {
+        subject: "a",
+        body,
+        at: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        proficiency: { type: "level", level: "trained" },
+      },
+    ],
+    composition: AutoMovieMotionHumanChain.subject("a").play({
+      name: "stand",
+      template: AutoMovieMotionHumanEveryday.stand,
+      params: { hold: 1 },
+    }).node,
+  });
+  const pose = performance.pose("a")(0);
+  arm(body, pose);
+  unreachable(body, pose);
+  legs(body, pose);
+}
 
 /** A shifted hip swivel interval still admits the mirrored free-leg targets. */
 function legs(body: IAutoMovieMotionHumanBody, pose: IAutoMoviePose): void {
@@ -317,46 +359,4 @@ function unreachable(
     other.miss <= 1e-6 &&
       jumped.includes("the next lies on another elbow path"),
   );
-}
-
-/**
- * Continued limb fits follow the constraints their own chain uses.
- *
- * Scenarios:
- *
- * 1. Fit both ankles around a small interval and measure their velocity.
- * 2. Fit a wrist cold, refuse its disconnected continuation, and check the
- *    reported side in both single-arm and paired fits of a pose and its
- *    mirror.
- * 3. Continue a hand turn no elbow path takes, whose cold fit misses it, with the
- *    hand on its point and the turn giving way, and refuse one another elbow
- *    path takes, whose cold fit meets it.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Covers mirrored free-leg continuity and a disconnected wrist branch in single-arm and paired fits.
- * @evidence contracts/development/testing.md#behavioral-verification Fits both ankles across a time interval, compares the cold wrist with the continued refusal, and checks its structured and textual arm labels through both reflection boundaries.
- * @evidence contracts/development/testing.md#independent-expectations Each ankle moves upward at 1 m/s within 1e-6. The cold wrist reaches its goal while the continued wrist refuses. Reflecting the input arm also reflects the refusal's arm label.
- */
-export async function test_motions_posture_limb_fit_continuation(): Promise<void> {
-  const body = await humanFixtureBody("m-average");
-  const performance = new AutoMovieMotionHumanPerformance({
-    seed: "leg-witness",
-    performers: [
-      {
-        subject: "a",
-        body,
-        at: { x: 0, y: 0, z: 0 },
-        yaw: 0,
-        proficiency: { type: "level", level: "trained" },
-      },
-    ],
-    composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "stand",
-      template: AutoMovieMotionHumanEveryday.stand,
-      params: { hold: 1 },
-    }).node,
-  });
-  const pose = performance.pose("a")(0);
-  arm(body, pose);
-  unreachable(body, pose);
-  legs(body, pose);
 }

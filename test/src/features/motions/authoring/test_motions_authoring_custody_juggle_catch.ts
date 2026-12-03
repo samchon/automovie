@@ -40,18 +40,29 @@ export async function test_motions_authoring_custody_juggle_catch(): Promise<voi
     points: {},
     frame: {
       position: AutoMovieEngineVector3.add(
-        launchPalm.point, AutoMovieEngineVector3.scale(launchPalm.normal, radius),
+        launchPalm.point,
+        AutoMovieEngineVector3.scale(launchPalm.normal, radius),
       ),
       rotation,
     },
-    shapes: [{
-      id: "ball", kind: "sphere", material: "rubber", radius,
-      transform: { position: { x: 0, y: 0, z: 0 }, rotation },
-    }],
+    shapes: [
+      {
+        id: "ball",
+        kind: "sphere",
+        material: "rubber",
+        radius,
+        transform: { position: { x: 0, y: 0, z: 0 }, rotation },
+      },
+    ],
   };
-  const context = motionActionContext(body, {}, {
-    props: [prop], holds: { right: prop.subject },
-  });
+  const context = motionActionContext(
+    body,
+    {},
+    {
+      props: [prop],
+      holds: { right: prop.subject },
+    },
+  );
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "prepare", length: 1.5, fixed: true },
@@ -59,20 +70,33 @@ export async function test_motions_authoring_custody_juggle_catch(): Promise<voi
     ],
   });
   const part = AutoMovieMotionHumanCustody.juggle(context, {
-    phases, props: [prop.subject], pattern: "1", height: 0.9, throws: 1, start: "pass",
+    phases,
+    props: [prop.subject],
+    pattern: "1",
+    height: 0.9,
+    throws: 1,
+    start: "pass",
   });
   const launch = part.launches[0]!;
   const catchTime = part.events.find(({ name }) => name === "catch1")!.time;
   const duration: number = catchTime - launch.time;
   const target = AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.add(launch.point, AutoMovieEngineVector3.scale(launch.velocity, duration)),
+    AutoMovieEngineVector3.add(
+      launch.point,
+      AutoMovieEngineVector3.scale(launch.velocity, duration),
+    ),
     { x: 0, y: -0.5 * AutoMovieEngineGravity.STANDARD * duration ** 2, z: 0 },
   );
   const plan = AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases, base: AutoMovieMotionHumanBase.entered(context, { phases }), parts: [part],
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [part],
   });
   const posture = AutoMovieMotionHumanEvaluator.prepareRead(body, plan)(
-    catchTime, [], undefined, context.entry.posture,
+    catchTime,
+    [],
+    undefined,
+    context.entry.posture,
   );
   const palm = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "left", "palm")(
     AutoMovieMotionHumanPosture.prepareDisplay(body)(posture),

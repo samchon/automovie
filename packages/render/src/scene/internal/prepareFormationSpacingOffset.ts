@@ -25,8 +25,8 @@ export function prepareFormationSpacingOffset(
 ): (spacing: IFormationSpacingOffsetSpacing) =>
   (point: IAutoMovieVector3) => THREE.Vector3 {
   const place = AutoMovieEnginePopulationFormation.prepareTransformFormationPoints(
-      ROOT_ORIGIN,
-      baseFacingDeg,
+    ROOT_ORIGIN,
+    baseFacingDeg,
   );
   return (spacing) => {
     const offset = place({

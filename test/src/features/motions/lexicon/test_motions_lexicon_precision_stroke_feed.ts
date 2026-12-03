@@ -4,11 +4,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { nclose } from "../../internal/nclose";
-
 import { HumanPrecisionSport } from "../../../../../packages/motions/src/lexicon/internal/HumanPrecisionSport";
 import { PrecisionStrokeForms } from "../../../../../packages/motions/src/lexicon/internal/PrecisionStrokeForms";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { nclose } from "../../internal/nclose";
 
 /**
  * A precision stroke's feed is its address read the other way: the ball's

@@ -34,7 +34,8 @@ export function driveDifferential<Link extends string>(
     ): IAutoMovieMotionPose<Link> => {
       // The pose's travels are keyed by link, as its contract states them.
       const travels: Partial<Record<Link, number>> = {};
-      for (const spin of wheels.spins(t)) travels[spin.link] = spin.degrees;
+      for (const spin of wheels.spins(wheels.sample(t, state)))
+        travels[spin.link] = spin.degrees;
       return {
         root: {
           position: state.placement.translation,

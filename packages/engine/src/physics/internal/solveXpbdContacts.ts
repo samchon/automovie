@@ -1,24 +1,24 @@
 import type {
+  IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
   IAutoMoviePhysicalShapePairContact,
-  IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import type { AutoMovieEnginePhysicsContactTypes } from "../AutoMovieEnginePhysicsContactTypes";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdCollider } from "../AutoMovieEngineXpbdCollider";
 import { AutoMovieEngineXpbdMath } from "../AutoMovieEngineXpbdMath";
+import { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 import type { IAutoMovieXpbdContactRow } from "./IAutoMovieXpbdContactRow";
-import { prepareCorrectXpbdContactRow } from "./correctXpbdContactRow";
-import { preparePairXpbdContactRow } from "./pairXpbdContactRow";
 import { physicalContactPatchRadius } from "./physicalContactPatchRadius";
 import { physicalShapePenetration } from "./physicalShapePenetration";
-import { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
-import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
+import { prepareCorrectXpbdContactRow } from "./prepareCorrectXpbdContactRow";
+import { preparePairXpbdContactRow } from "./preparePairXpbdContactRow";
 
 /*
  * The contact phase of one extended position-based dynamics step (Mueller,
@@ -68,9 +68,7 @@ export namespace solveXpbdContacts {
       );
       const prepared = colliders.map(({ shape, sensor }) => ({
         round: shape.kind === "sphere" || shape.kind === "capsule",
-        contact: hasRound
-          ? prepareContact(shape)
-          : null,
+        contact: hasRound ? prepareContact(shape) : null,
         feature: sensor
           ? null
           : AutoMovieEnginePhysics.preparePhysicalShapeContactFeature(
@@ -163,23 +161,6 @@ export namespace solveXpbdContacts {
   }
 
   /*
-   * Prepare fixed geometry once and keep any refusal at the first candidate
-   * that reaches the pair's narrow phase.
-   */
-  function prepareContact(
-    shape: IAutoMoviePhysicalShape,
-  ): () => ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact> {
-    try {
-      const prepared = AutoMovieEnginePhysics.prepareShapeContact(shape);
-      return () => prepared;
-    } catch (error) {
-      return () => {
-        throw error;
-      };
-    }
-  }
-
-  /*
    * One position pass over the contacts.
    * Parameter h: The substep, seconds.
    * Parameter allowed: The depth left uncorrected, metres.
@@ -204,8 +185,14 @@ export namespace solveXpbdContacts {
         for (const contact of patch) {
           const first: AutoMovieEngineXpbdBody = contact.a.body;
           const second: AutoMovieEngineXpbdBody = contact.b.body;
-          const armA: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(first, contact.localA);
-          const armB: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(second, contact.localB);
+          const armA: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(
+            first,
+            contact.localA,
+          );
+          const armB: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(
+            second,
+            contact.localB,
+          );
           const depth: number = -AutoMovieEngineVector3.dot(
             AutoMovieEngineVector3.subtract(
               AutoMovieEngineVector3.add(second.center, armB),
@@ -256,8 +243,14 @@ export namespace solveXpbdContacts {
               contact.localB,
           ),
         );
-        const armA: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(first, localA);
-        const armB: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(second, localB);
+        const armA: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(
+          first,
+          localA,
+        );
+        const armB: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(
+          second,
+          localB,
+        );
 
         const slip: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           AutoMovieEngineVector3.subtract(
@@ -340,6 +333,23 @@ export namespace solveXpbdContacts {
           );
       }
     };
+  }
+
+  /*
+   * Prepare fixed geometry once and keep any refusal at the first candidate
+   * that reaches the pair's narrow phase.
+   */
+  function prepareContact(
+    shape: IAutoMoviePhysicalShape,
+  ): () => ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact> {
+    try {
+      const prepared = AutoMovieEnginePhysics.prepareShapeContact(shape);
+      return () => prepared;
+    } catch (error) {
+      return () => {
+        throw error;
+      };
+    }
   }
 
   /*

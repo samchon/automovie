@@ -1,4 +1,10 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysicalGeometry, AutoMovieEnginePhysics, AutoMovieEnginePhysicalBalance } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalBalance,
+  AutoMovieEnginePhysicalGeometry,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieFootfallPattern,
   IAutoMoviePhysicalContactSupportRows,
@@ -17,9 +23,6 @@ import { PhysicalModelFixtures } from "../../internal/PhysicalModelFixtures";
 import { PhysicalSupportFixtures } from "../../internal/PhysicalSupportFixtures";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
-
-/** Independent placement of every carrier in one fitted candidate. */
-type Poses = Record<string, IAutoMovieRigidTransform>;
 
 /**
  * Planted geometry stays on its declared plane through floor and contact
@@ -200,7 +203,10 @@ export async function test_engine_physics_plan_physical_balance_targets(): Promi
   const gap: number = minimum(elevatedFit.targets, limb.bone);
   const residual: number = elevatedFit.residuals[limb.bone]!;
   const endpointError: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(elevatedFit.targets[limb.bone]!.position, elevatedGoal),
+    AutoMovieEngineVector3.subtract(
+      elevatedFit.targets[limb.bone]!.position,
+      elevatedGoal,
+    ),
   );
   const expectedResidual: number = Math.hypot(endpointError, gap);
   if (
@@ -374,3 +380,6 @@ export async function test_engine_physics_plan_physical_balance_targets(): Promi
     }
   }
 }
+
+/** Independent placement of every carrier in one fitted candidate. */
+type Poses = Record<string, IAutoMovieRigidTransform>;

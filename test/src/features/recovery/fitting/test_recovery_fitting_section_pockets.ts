@@ -44,7 +44,9 @@ export function test_recovery_fitting_section_pockets(): void {
       middle[0] - (share * mouth * middle[0]) / inward,
       middle[1] - (share * mouth * middle[1]) / inward,
     ];
-    const [p, q]: FamilyConicSection.P[] = degrees <= (a + b) / 2 ? [A, floor] : [floor, B];
+    const [p, q]: FamilyConicSection.P[] = degrees <= (a + b) / 2
+      ? [A, floor]
+      : [floor, B];
     const d: FamilyConicSection.P = at(degrees, 1);
     // The ray t d meets p + u (q - p): solve by cross products.
     const e: FamilyConicSection.P = [q[0] - p[0], q[1] - p[1]];
@@ -86,7 +88,10 @@ export function test_recovery_fitting_section_pockets(): void {
   );
 
   // 3.
-  const closed: FamilyConicSection.P[] = FamilyConicExcursion.mouthed(points, pocket);
+  const closed: FamilyConicSection.P[] = FamilyConicExcursion.mouthed(
+    points,
+    pocket,
+  );
   function mouth(degrees: number, a: number, b: number): number {
     // The ray at `degrees` meets the chord from the circle at `a` to the circle at `b` at this radius.
     const [A, B]: FamilyConicSection.P[] = [at(a, 10), at(b, 10)];

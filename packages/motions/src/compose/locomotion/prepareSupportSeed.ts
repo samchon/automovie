@@ -1,4 +1,3 @@
-import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
@@ -17,9 +16,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { listResolvedBones } from "../../posture/internal/listResolvedBones";
+import { prepareHumanCollidersLowest } from "../../posture/internal/prepareHumanCollidersLowest";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareHumanCollidersLowest } from "../../posture/internal/humanCollidersLowest";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /*
  * Start a static support solve from its predecessor aligned onto the new keyed

@@ -65,6 +65,12 @@ export interface IHumanShuffle {
 }
 
 export namespace IHumanShuffle {
+  /** One foot's swing windows in step order. */
+  export interface IFootWindows {
+    side: AutoMovieHumanSide;
+    windows: readonly ISpan[];
+  }
+
   /* A foot's window in a step. */
   export interface ISpan {
     /* The second it leaves. */

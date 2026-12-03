@@ -17,22 +17,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmPhraseStroke } from "../../compose/internal/humanArmPhraseStroke";
-import { prepareHumanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
-import { prepareHumanArmTargetPoint } from "../../compose/internal/humanArmTargetPoint";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { prepareHumanHandPlacedTarget } from "../../posture/internal/HumanHandTarget";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
+import { humanArmPhraseStroke } from "../../compose/internal/humanArmPhraseStroke";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
+import { prepareHumanArmTargetPoint } from "../../compose/internal/prepareHumanArmTargetPoint";
+import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { swipeTouchscreenScreen } from "./swipeTouchscreenScreen";
-import {
-  prepareSwipeTouchscreenStroke,
-  swipeTouchscreenStroke,
-} from "./swipeTouchscreenStroke";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import {
+  prepareHumanHandPlacedTarget,
+} from "../../posture/internal/prepareHumanHandPlacedTarget";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareSwipeTouchscreenStroke } from "./prepareSwipeTouchscreenStroke";
+import { swipeTouchscreenScreen } from "./swipeTouchscreenScreen";
+import { swipeTouchscreenStroke } from "./swipeTouchscreenStroke";
 
 /*
  * One fingertip reaches a named touchscreen, swipes in its local X direction

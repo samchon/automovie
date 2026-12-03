@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -6,26 +9,25 @@ import type {
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareWalkReachGround } from "../../compose/locomotion/walkReachGround";
+
+import type { IWalkFootEnd } from "../../compose/locomotion/IWalkFootEnd";
+import type { IWalkReachGround } from "../../compose/locomotion/IWalkReachGround";
+import { prepareWalkFootSwing } from "../../compose/locomotion/prepareWalkFootSwing";
+import { prepareWalkReachGround } from "../../compose/locomotion/prepareWalkReachGround";
+import { prepareWalkReachHeldTilt } from "../../compose/locomotion/prepareWalkReachHeldTilt";
+import { prepareWalkReachPelvis } from "../../compose/locomotion/prepareWalkReachPelvis";
+import { walkReachPrepareSwing } from "../../compose/locomotion/walkReachPrepareSwing";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
+import type { IStaggerDorsalFoot } from "./IStaggerDorsalFoot";
+import type { IStaggerDorsalPlant } from "./IStaggerDorsalPlant";
+import type { IStaggerDorsalSwing } from "./IStaggerDorsalSwing";
+import { prepareStaggerDorsal } from "./prepareStaggerDorsal";
 import { staggerBounds } from "./staggerBounds";
-import { prepareStaggerDorsal } from "./staggerDorsal";
-import type {
-  IStaggerDorsalFoot,
-  IStaggerDorsalPlant,
-  IStaggerDorsalSwing,
-} from "./staggerDorsal";
 import { staggerKnots } from "./staggerKnots";
 import { staggerLean } from "./staggerLean";
 import { staggerRecover } from "./staggerRecover";
 import { staggerSwingBow } from "./staggerSwingBow";
-import { walkReachPrepareSwing } from "../../compose/locomotion/walkReach";
-import { prepareWalkReachPelvis } from "../../compose/locomotion/walkReach";
-import { prepareWalkReachHeldTilt } from "../../compose/locomotion/walkReachHeld";
-import { prepareWalkFootSwing } from "../../compose/locomotion/walkFoot";
-import type { IWalkReachGround } from "../../compose/locomotion/walkReach";
-import type { IWalkFootEnd } from "../../compose/locomotion/walkFoot";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A stagger's feet and pelvis at every second of its plan (`stagger`): the
@@ -426,7 +428,6 @@ type ISolveResult = {
   trunk: ISolveTrunk;
   ease: number;
 };
-
 
 /*
  * The alternatives of `StaggerFeetBendEntry`'s site.

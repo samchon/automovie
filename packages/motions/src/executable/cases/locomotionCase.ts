@@ -20,11 +20,11 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FootSlip } from "./FootSlip";
 import { locomotionCaseInstants } from "./internal/locomotionCaseInstants";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * One walk or run capture case of `locomotionCases`: one body walks or runs to

@@ -1,8 +1,8 @@
-import {
-  VariationSeries
-} from "../../../../../packages/motions/src/executable/cases/VariationSeries";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  VariationSeries,
+} from "../../../../../packages/motions/src/executable/cases/VariationSeries";
 import { nclose } from "../../internal/nclose";
 
 /**

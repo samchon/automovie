@@ -31,19 +31,21 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
-import { prepareHumanArmOvershoot } from "../../posture/internal/HumanArmOvershoot";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareFitHumanLimb } from "../../posture/internal/fitHumanLimb";
-import { prepareHumanColliderPlacementPlace } from "../../posture/internal/humanColliderPlacementPlace";
-import { prepareHumanMaterialContact } from "../../posture/internal/humanMaterialContactPrepare";
-import { prepareHumanMaterialContactBody } from "../../posture/internal/humanMaterialContactPrepareBody";
-import { prepareHumanMaterialContactPoint } from "../../posture/internal/humanMaterialContactPoint";
-import { prepareHumanMaterialContactWorld } from "../../posture/internal/humanMaterialContactWorld";
 import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
+import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
+import { prepareHumanArmOvershoot } from "../../posture/internal/prepareHumanArmOvershoot";
+import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
 import { prepareHumanJointRom } from "../../posture/internal/prepareHumanJointRom";
+import {
+  prepareHumanMaterialContact,
+} from "../../posture/internal/prepareHumanMaterialContact";
+import { prepareHumanMaterialContactBody } from "../../posture/internal/prepareHumanMaterialContactBody";
+import { prepareHumanMaterialContactPoint } from "../../posture/internal/prepareHumanMaterialContactPoint";
+import { prepareHumanMaterialContactWorld } from "../../posture/internal/prepareHumanMaterialContactWorld";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareReadHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
+import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 
 /** Bind the authored tabletop geometry to the shared meeting clock. */
@@ -70,7 +72,10 @@ export function prepareHumanMeetingTabletop(
     second: {
       position,
       rotation: AutoMovieEngineQuaternion.multiply(rotation, {
-        x: 0, y: 0, z: 1, w: 0,
+        x: 0,
+        y: 0,
+        z: 1,
+        w: 0,
       }),
     },
   };
@@ -289,7 +294,11 @@ export function prepareHumanMeetingTabletop(
         undefined,
         seed === null
           ? undefined
-          : { ...seed, prescribed: true, tolerance: AutoMovieEngineRomTolerance },
+          : {
+              ...seed,
+              prescribed: true,
+              tolerance: AutoMovieEngineRomTolerance,
+            },
       );
       pose = fit.pose;
       bones = read(pose);
@@ -307,7 +316,9 @@ export function prepareHumanMeetingTabletop(
         bones = read(pose);
         palm = readPalm(bones);
       }
-      const obstacles = HumanArmClearance.prepareObstacles(body, [opposite])(entered);
+      const obstacles = HumanArmClearance.prepareObstacles(body, [opposite])(
+        entered,
+      );
       const obstruction = prepareHumanArmOvershoot(body, side)(
         obstacles,
         undefined,
@@ -318,7 +329,9 @@ export function prepareHumanMeetingTabletop(
       const shownWrist: IAutoMovieVector3 | undefined =
         bones[AutoMovieEngineBoneIndex[hand]]?.worldPosition;
       const blocked: number =
-        shownWrist === undefined ? Infinity : obstruction(shownElbow, shownWrist);
+        shownWrist === undefined
+          ? Infinity
+          : obstruction(shownElbow, shownWrist);
       const rom = prepareHumanJointRom(body);
       const range: number[] = [upper, lower, hand].map((bone): number => {
         const joint = pose.joints.find((joint) => joint.bone === bone);

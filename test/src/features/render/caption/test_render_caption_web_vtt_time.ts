@@ -1,7 +1,8 @@
-import {
-  webVttTime
-} from "../../../../../packages/render/src/caption/internal/webVttTime";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  webVttTime,
+} from "../../../../../packages/render/src/caption/internal/webVttTime";
 
 /**
  * `webVttTime` spells a millisecond offset as `HH:MM:SS.mmm`.
@@ -23,5 +24,9 @@ export function test_render_caption_web_vtt_time(): void {
     webVttTime(3_600_000 + 2 * 60_000 + 3_000 + 4),
     "01:02:03.004",
   );
-  TestValidator.equals("hundred hours", webVttTime(360_000_000), "100:00:00.000");
+  TestValidator.equals(
+    "hundred hours",
+    webVttTime(360_000_000),
+    "100:00:00.000",
+  );
 }

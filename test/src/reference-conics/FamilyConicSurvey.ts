@@ -1,4 +1,7 @@
-import { AutoMovieEngineLoftRelief, AutoMovieEngineViewChain } from "@automovie/engine";
+import {
+  AutoMovieEngineLoftRelief,
+  AutoMovieEngineViewChain,
+} from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft,
   AutoMovieHumanConicSection,
@@ -94,367 +97,6 @@ namespace FamilyConicSurvey {
     least: 60,
     phases: 120,
   };
-
-  /** The station range the figure reads a family over, caps included. */
-  function built(family: Family): [number, number] {
-    const own: { from?: number; to?: number } | undefined = BUILT[family.name];
-    const [bottom, top]: [
-      IAutoMovieHumanConicLoft.ITip | null,
-      IAutoMovieHumanConicLoft.ITip | null,
-    ] = family.tips ?? [null, null];
-    return [
-      own?.from ?? (bottom === null ? family.knots[0]! : bottom.tip),
-      own?.to ?? (top === null ? family.knots.at(-1)! : top.tip),
-    ];
-  }
-
-  /** The station range a family's fields own, between its caps and inside what the figure reads. */
-  function owned(family: Family): [number, number] {
-    const [lo, hi]: [number, number] = built(family);
-    const [bottom, top]: [
-      IAutoMovieHumanConicLoft.ITip | null,
-      IAutoMovieHumanConicLoft.ITip | null,
-    ] = family.tips ?? [null, null];
-    return [
-      Math.max(
-        family.knots[0]!,
-        lo,
-        BUILT[family.name]?.from === undefined && bottom !== null
-          ? bottom.from
-          : -Infinity,
-      ),
-      Math.min(
-        family.knots.at(-1)!,
-        hi,
-        BUILT[family.name]?.to === undefined && top !== null
-          ? top.from
-          : Infinity,
-      ),
-    ];
-  }
-
-  /** A net's height at row `a`, column `b`. */
-  function at(relief: IAutoMovieLoftRelief, a: number, b: number): number {
-    return relief.heights[a * relief.columns + b]!;
-  }
-
-  /** The station of row `a`'s control and the phase of column `b`'s, at their Greville abscissae. */
-  function site(
-    relief: IAutoMovieLoftRelief,
-    a: number,
-    b: number,
-  ): [number, number] {
-    return [
-      relief.stations.start +
-        ((a - 1) * (relief.stations.end - relief.stations.start)) /
-          (relief.rows - 3),
-      relief.phases.start +
-        ((b - 1) * AutoMovieEngineLoftRelief.width(relief)) / (relief.columns - 3),
-    ];
-  }
-
-  /** The largest, the 99th percentile and the mean of a list of magnitudes. */
-  function spread(values: number[]): {
-    max: number;
-    p99: number;
-    mean: number;
-  } {
-    if (values.length === 0) return { max: 0, p99: 0, mean: 0 };
-    const sorted: number[] = [...values].sort(
-      (x: number, y: number): number => x - y,
-    );
-    return {
-      max: sorted.at(-1)!,
-      p99: sorted[
-        Math.min(sorted.length - 1, Math.floor(0.99 * sorted.length))
-      ]!,
-      mean:
-        sorted.reduce((sum: number, x: number): number => sum + x, 0) /
-        sorted.length,
-    };
-  }
-
-  /**
-   * Whether the body's reflection maps the net's window and directions onto themselves (the namespace's third rule). The windows are
-   * stored to four decimals, so a middle within 1e-4 rad of 0 or pi counts: a window written about 3.1416 stands 7e-6 rad off pi, a
-   * micrometre on a 150 mm radius.
-   */
-  function reflective(relief: IAutoMovieLoftRelief): boolean {
-    const middle: number =
-      relief.phases.start + AutoMovieEngineLoftRelief.width(relief) / 2;
-    return (
-      Math.abs(Math.sin(middle)) < 1e-4 &&
-      Math.abs(relief.axis[2]) < 1e-9 &&
-      (relief.turn === undefined ||
-        (Math.abs(relief.turn[0]) < 1e-9 && Math.abs(relief.turn[1]) < 1e-9))
-    );
-  }
-
-  /** The largest difference between a net and another of its size, straight or with the other's columns reversed. */
-  function apart(
-    one: IAutoMovieLoftRelief,
-    other: IAutoMovieLoftRelief,
-    reversed: boolean,
-  ): number {
-    let most: number = 0;
-    for (let a: number = 0; a < one.rows; ++a)
-      for (let b: number = 0; b < one.columns; ++b)
-        most = Math.max(
-          most,
-          Math.abs(
-            at(one, a, b) - at(other, a, reversed ? one.columns - 1 - b : b),
-          ),
-        );
-    return most;
-  }
-
-  /** The four weights of a uniform cubic span and its first control, as the engine's `basis` gives them. */
-  function basis(x: number, count: number): [number, number[]] {
-    const i: number = Math.min(count - 4, Math.max(0, Math.floor(x)));
-    const f: number = x - i;
-    return [
-      i,
-      [
-        (1 - f) ** 3 / 6,
-        (3 * f ** 3 - 6 * f ** 2 + 4) / 6,
-        (-3 * f ** 3 + 3 * f ** 2 + 3 * f + 1) / 6,
-        f ** 3 / 6,
-      ],
-    ];
-  }
-
-  /** The matrix of `count` controls' weights at `samples` evenly spaced parameters over the whole window, row by sample. */
-  function design(samples: number, count: number): number[][] {
-    return Array.from(
-      { length: samples },
-      (_: unknown, k: number): number[] => {
-        const out: number[] = new Array<number>(count).fill(0);
-        const [i, w]: [number, number[]] = basis(
-          (k / (samples - 1)) * (count - 3),
-          count,
-        );
-        for (let c: number = 0; c < 4; ++c) out[i + c]! += w[c]!;
-        return out;
-      },
-    );
-  }
-
-  /** Solve `G X = B` for a symmetric positive definite `G` by Cholesky, `B` given and returned by rows. */
-  function solve(G: number[][], B: number[][]): number[][] {
-    const n: number = G.length;
-    const L: number[][] = G.map((r: number[]): number[] => [...r]);
-    for (let j: number = 0; j < n; ++j) {
-      for (let k: number = 0; k < j; ++k)
-        for (let i: number = j; i < n; ++i) L[i]![j]! -= L[i]![k]! * L[j]![k]!;
-      const d: number = Math.sqrt(L[j]![j]!);
-      for (let i: number = j; i < n; ++i) L[i]![j]! /= d;
-    }
-    const X: number[][] = B.map((r: number[]): number[] => [...r]);
-    const columns: number = B[0]?.length ?? 0;
-    for (let c: number = 0; c < columns; ++c) {
-      for (let i: number = 0; i < n; ++i) {
-        for (let k: number = 0; k < i; ++k) X[i]![c]! -= L[i]![k]! * X[k]![c]!;
-        X[i]![c]! /= L[i]![i]!;
-      }
-      for (let i: number = n - 1; i >= 0; --i) {
-        for (let k: number = i + 1; k < n; ++k)
-          X[i]![c]! -= L[k]![i]! * X[k]![c]!;
-        X[i]![c]! /= L[i]![i]!;
-      }
-    }
-    return X;
-  }
-
-  /** A net's surface on its sample grid, `PER_SPAN` samples a stored spacing, through the engine's evaluator. */
-  function surface(
-    relief: IAutoMovieLoftRelief,
-    ns: number,
-    nt: number,
-  ): number[][] {
-    const span: number = AutoMovieEngineLoftRelief.width(relief);
-    return Array.from({ length: ns }, (_: unknown, i: number): number[] =>
-      Array.from(
-        { length: nt },
-        (__: unknown, j: number): number =>
-          AutoMovieEngineLoftRelief.height(
-            relief,
-            relief.stations.start +
-              ((relief.stations.end - relief.stations.start) * i) / (ns - 1),
-            relief.phases.start + (span * j) / (nt - 1),
-          )[0],
-      ),
-    );
-  }
-
-  /**
-   * A coarser net over the same window, two ways. `greville`: each control takes the stored surface's height at its own Greville
-   * abscissa, which is Schoenberg's variation-diminishing spline; it never overshoots and rounds every feature off, so it is the
-   * pessimistic reading. `fitted`: the least-squares net on the sample grid, solved one direction at a time (a tensor-product fit on a
-   * grid separates), which is what a refit of the net at that size could reach. Both keep the three outer rings at zero.
-   */
-  function coarser(
-    relief: IAutoMovieLoftRelief,
-    rows: number,
-    columns: number,
-    F: number[][],
-  ): { greville: IAutoMovieLoftRelief; fitted: IAutoMovieLoftRelief } {
-    const span: number = AutoMovieEngineLoftRelief.width(relief);
-    function free(count: number): number[] {
-      return Array.from(
-        { length: Math.max(0, count - 6) },
-        (_: unknown, k: number): number => k + 3,
-      );
-    }
-    const [fr, fc]: [number[], number[]] = [free(rows), free(columns)];
-    const sampled: number[] = new Array<number>(rows * columns).fill(0);
-    for (const a of fr)
-      for (const b of fc)
-        sampled[a * columns + b] = AutoMovieEngineLoftRelief.height(
-          relief,
-          relief.stations.start +
-            ((a - 1) * (relief.stations.end - relief.stations.start)) / (rows - 3),
-          relief.phases.start + ((b - 1) * span) / (columns - 3),
-        )[0];
-    const A: number[][] = design(F.length, rows).map((r: number[]): number[] =>
-      fr.map((a: number): number => r[a]!),
-    );
-    const B: number[][] = design(F[0]!.length, columns).map(
-      (r: number[]): number[] => fc.map((b: number): number => r[b]!),
-    );
-    function gram(M: number[][]): number[][] {
-      return M[0]!.map((_: number, p: number): number[] =>
-        M[0]!.map((__: number, q: number): number =>
-          M.reduce(
-            (sum: number, r: number[]): number => sum + r[p]! * r[q]!,
-            0,
-          ),
-        ),
-      );
-    }
-    // C = (A^T A)^-1 A^T F B (B^T B)^-1.
-    const AtF: number[][] = fr.map((_: number, p: number): number[] =>
-      F[0]!.map((__: number, j: number): number =>
-        A.reduce(
-          (sum: number, r: number[], i: number): number =>
-            sum + r[p]! * F[i]![j]!,
-          0,
-        ),
-      ),
-    );
-    const X: number[][] = solve(gram(A), AtF);
-    const XB: number[][] = X.map((r: number[]): number[] =>
-      fc.map((_: number, q: number): number =>
-        r.reduce(
-          (sum: number, x: number, j: number): number => sum + x * B[j]![q]!,
-          0,
-        ),
-      ),
-    );
-    // Y (B^T B) = X B, solved by rows: (B^T B) Y^T = (X B)^T.
-    const Yt: number[][] = solve(
-      gram(B),
-      fc.map((_: number, q: number): number[] =>
-        XB.map((r: number[]): number => r[q]!),
-      ),
-    );
-    const fitted: number[] = new Array<number>(rows * columns).fill(0);
-    fr.forEach((a: number, p: number): void =>
-      fc.forEach(
-        (b: number, q: number): void =>
-          void (fitted[a * columns + b] = Yt[q]![p]!),
-      ),
-    );
-    return {
-      greville: { ...relief, rows, columns, heights: sampled },
-      fitted: { ...relief, rows, columns, heights: fitted },
-    };
-  }
-
-  /** A family's field vector at a station from the given knots and values, each field a natural cubic. */
-  function reader(
-    knots: number[],
-    values: number[][],
-  ): (s: number) => number[] {
-    return AutoMovieHumanConicLoft.reader({ knots, values });
-  }
-
-  /** The wall's polar radii at the given stations, `WALL.phases` round each; NaN where the section model yields no chain. */
-  function radii(
-    family: Family,
-    knots: number[],
-    values: number[][],
-    stations: number[],
-  ): Float64Array {
-    const read: (s: number) => number[] = reader(knots, values);
-    const out: Float64Array = new Float64Array(stations.length * WALL.phases);
-    stations.forEach((s: number, i: number): void => {
-      const section: IAutoMovieViewChain.ISection =
-        AutoMovieHumanConicSection.chain(read(s), family.layout);
-      for (let j: number = 0; j < WALL.phases; ++j)
-        out[i * WALL.phases + j] = AutoMovieEngineViewChain.radius(
-          section,
-          (2 * Math.PI * j) / WALL.phases,
-        );
-    });
-    return out;
-  }
-
-  /** The largest radial move between two walls on one grid, mm; infinite where the second loses a section the first has. */
-  function moved(base: Float64Array, other: Float64Array): number {
-    let most: number = 0;
-    for (let k: number = 0; k < base.length; ++k) {
-      if (Number.isNaN(base[k]!)) continue;
-      if (Number.isNaN(other[k]!)) return Infinity;
-      most = Math.max(most, Math.abs(base[k]! - other[k]!));
-    }
-    return most;
-  }
-
-  /** How many decimals a stored number is written with. */
-  function decimals(x: number): number {
-    const text: string = String(x);
-    return text.includes("e")
-      ? 12
-      : text.includes(".")
-        ? text.length - text.indexOf(".") - 1
-        : 0;
-  }
-
-  /** The largest residual of the least-squares line of `ys` over `xs`. */
-  function offLine(xs: number[], ys: number[]): number {
-    const n: number = xs.length;
-    const [mx, my]: [number, number] = [
-      xs.reduce((s: number, x: number): number => s + x, 0) / n,
-      ys.reduce((s: number, y: number): number => s + y, 0) / n,
-    ];
-    const sxx: number = xs.reduce(
-      (s: number, x: number): number => s + (x - mx) ** 2,
-      0,
-    );
-    const slope: number =
-      sxx === 0
-        ? 0
-        : xs.reduce(
-            (s: number, x: number, k: number): number =>
-              s + (x - mx) * (ys[k]! - my),
-            0,
-          ) / sxx;
-    return Math.max(
-      ...ys.map((y: number, k: number): number =>
-        Math.abs(y - my - slope * (xs[k]! - mx)),
-      ),
-    );
-  }
-
-  function fix(x: number, digits: number = 2): string {
-    return Number.isFinite(x) ? x.toFixed(digits) : "lost";
-  }
-  function pad(value: string | number, width: number): string {
-    return String(value).padStart(width);
-  }
-  function lead(value: string, width: number): string {
-    return value.padEnd(width);
-  }
 
   /** Read every family and write the survey. */
   export async function main(): Promise<void> {
@@ -1660,7 +1302,10 @@ namespace FamilyConicSurvey {
       const frame = AutoMovieHumanConicLoft.axis(family).at(
         Math.min(family.knots.at(-1)!, Math.max(family.knots[0]!, sPeak)),
       );
-      const e: number[] = AutoMovieEngineLoftRelief.direction(relief, middle)[0];
+      const e: number[] = AutoMovieEngineLoftRelief.direction(
+        relief,
+        middle,
+      )[0];
       const outward: number = [0, 1, 2].reduce(
         (sum: number, k: number): number =>
           sum +
@@ -1772,7 +1417,10 @@ namespace FamilyConicSurvey {
       new Date().toISOString().replace(/[:.]/g, "-"),
     );
     await fs.mkdir(out, { recursive: true });
-    await fs.writeFile(nodePath.join(out, "survey.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(
+      nodePath.join(out, "survey.txt"),
+      lines.join("\n") + "\n",
+    );
     await fs.writeFile(
       nodePath.join(out, "survey.json"),
       JSON.stringify(json, null, 1) + "\n",
@@ -1783,6 +1431,367 @@ namespace FamilyConicSurvey {
         out +
         "\n",
     );
+  }
+
+  /** The station range the figure reads a family over, caps included. */
+  function built(family: Family): [number, number] {
+    const own: { from?: number; to?: number } | undefined = BUILT[family.name];
+    const [bottom, top]: [
+      IAutoMovieHumanConicLoft.ITip | null,
+      IAutoMovieHumanConicLoft.ITip | null,
+    ] = family.tips ?? [null, null];
+    return [
+      own?.from ?? (bottom === null ? family.knots[0]! : bottom.tip),
+      own?.to ?? (top === null ? family.knots.at(-1)! : top.tip),
+    ];
+  }
+
+  /** The station range a family's fields own, between its caps and inside what the figure reads. */
+  function owned(family: Family): [number, number] {
+    const [lo, hi]: [number, number] = built(family);
+    const [bottom, top]: [
+      IAutoMovieHumanConicLoft.ITip | null,
+      IAutoMovieHumanConicLoft.ITip | null,
+    ] = family.tips ?? [null, null];
+    return [
+      Math.max(
+        family.knots[0]!,
+        lo,
+        BUILT[family.name]?.from === undefined && bottom !== null
+          ? bottom.from
+          : -Infinity,
+      ),
+      Math.min(
+        family.knots.at(-1)!,
+        hi,
+        BUILT[family.name]?.to === undefined && top !== null
+          ? top.from
+          : Infinity,
+      ),
+    ];
+  }
+
+  /** A net's height at row `a`, column `b`. */
+  function at(relief: IAutoMovieLoftRelief, a: number, b: number): number {
+    return relief.heights[a * relief.columns + b]!;
+  }
+
+  /** The station of row `a`'s control and the phase of column `b`'s, at their Greville abscissae. */
+  function site(
+    relief: IAutoMovieLoftRelief,
+    a: number,
+    b: number,
+  ): [number, number] {
+    return [
+      relief.stations.start +
+        ((a - 1) * (relief.stations.end - relief.stations.start)) /
+          (relief.rows - 3),
+      relief.phases.start +
+        ((b - 1) * AutoMovieEngineLoftRelief.width(relief)) / (relief.columns - 3),
+    ];
+  }
+
+  /** The largest, the 99th percentile and the mean of a list of magnitudes. */
+  function spread(values: number[]): {
+    max: number;
+    p99: number;
+    mean: number;
+  } {
+    if (values.length === 0) return { max: 0, p99: 0, mean: 0 };
+    const sorted: number[] = [...values].sort(
+      (x: number, y: number): number => x - y,
+    );
+    return {
+      max: sorted.at(-1)!,
+      p99: sorted[
+        Math.min(sorted.length - 1, Math.floor(0.99 * sorted.length))
+      ]!,
+      mean:
+        sorted.reduce((sum: number, x: number): number => sum + x, 0) /
+        sorted.length,
+    };
+  }
+
+  /**
+   * Whether the body's reflection maps the net's window and directions onto themselves (the namespace's third rule). The windows are
+   * stored to four decimals, so a middle within 1e-4 rad of 0 or pi counts: a window written about 3.1416 stands 7e-6 rad off pi, a
+   * micrometre on a 150 mm radius.
+   */
+  function reflective(relief: IAutoMovieLoftRelief): boolean {
+    const middle: number =
+      relief.phases.start + AutoMovieEngineLoftRelief.width(relief) / 2;
+    return (
+      Math.abs(Math.sin(middle)) < 1e-4 &&
+      Math.abs(relief.axis[2]) < 1e-9 &&
+      (relief.turn === undefined ||
+        (Math.abs(relief.turn[0]) < 1e-9 && Math.abs(relief.turn[1]) < 1e-9))
+    );
+  }
+
+  /** The largest difference between a net and another of its size, straight or with the other's columns reversed. */
+  function apart(
+    one: IAutoMovieLoftRelief,
+    other: IAutoMovieLoftRelief,
+    reversed: boolean,
+  ): number {
+    let most: number = 0;
+    for (let a: number = 0; a < one.rows; ++a)
+      for (let b: number = 0; b < one.columns; ++b)
+        most = Math.max(
+          most,
+          Math.abs(
+            at(one, a, b) - at(other, a, reversed ? one.columns - 1 - b : b),
+          ),
+        );
+    return most;
+  }
+
+  /** The four weights of a uniform cubic span and its first control, as the engine's `basis` gives them. */
+  function basis(x: number, count: number): [number, number[]] {
+    const i: number = Math.min(count - 4, Math.max(0, Math.floor(x)));
+    const f: number = x - i;
+    return [
+      i,
+      [
+        (1 - f) ** 3 / 6,
+        (3 * f ** 3 - 6 * f ** 2 + 4) / 6,
+        (-3 * f ** 3 + 3 * f ** 2 + 3 * f + 1) / 6,
+        f ** 3 / 6,
+      ],
+    ];
+  }
+
+  /** The matrix of `count` controls' weights at `samples` evenly spaced parameters over the whole window, row by sample. */
+  function design(samples: number, count: number): number[][] {
+    return Array.from(
+      { length: samples },
+      (_: unknown, k: number): number[] => {
+        const out: number[] = new Array<number>(count).fill(0);
+        const [i, w]: [number, number[]] = basis(
+          (k / (samples - 1)) * (count - 3),
+          count,
+        );
+        for (let c: number = 0; c < 4; ++c) out[i + c]! += w[c]!;
+        return out;
+      },
+    );
+  }
+
+  /** Solve `G X = B` for a symmetric positive definite `G` by Cholesky, `B` given and returned by rows. */
+  function solve(G: number[][], B: number[][]): number[][] {
+    const n: number = G.length;
+    const L: number[][] = G.map((r: number[]): number[] => [...r]);
+    for (let j: number = 0; j < n; ++j) {
+      for (let k: number = 0; k < j; ++k)
+        for (let i: number = j; i < n; ++i) L[i]![j]! -= L[i]![k]! * L[j]![k]!;
+      const d: number = Math.sqrt(L[j]![j]!);
+      for (let i: number = j; i < n; ++i) L[i]![j]! /= d;
+    }
+    const X: number[][] = B.map((r: number[]): number[] => [...r]);
+    const columns: number = B[0]?.length ?? 0;
+    for (let c: number = 0; c < columns; ++c) {
+      for (let i: number = 0; i < n; ++i) {
+        for (let k: number = 0; k < i; ++k) X[i]![c]! -= L[i]![k]! * X[k]![c]!;
+        X[i]![c]! /= L[i]![i]!;
+      }
+      for (let i: number = n - 1; i >= 0; --i) {
+        for (let k: number = i + 1; k < n; ++k)
+          X[i]![c]! -= L[k]![i]! * X[k]![c]!;
+        X[i]![c]! /= L[i]![i]!;
+      }
+    }
+    return X;
+  }
+
+  /** A net's surface on its sample grid, `PER_SPAN` samples a stored spacing, through the engine's evaluator. */
+  function surface(
+    relief: IAutoMovieLoftRelief,
+    ns: number,
+    nt: number,
+  ): number[][] {
+    const span: number = AutoMovieEngineLoftRelief.width(relief);
+    return Array.from({ length: ns }, (_: unknown, i: number): number[] =>
+      Array.from(
+        { length: nt },
+        (__: unknown, j: number): number =>
+          AutoMovieEngineLoftRelief.height(
+            relief,
+            relief.stations.start +
+              ((relief.stations.end - relief.stations.start) * i) / (ns - 1),
+            relief.phases.start + (span * j) / (nt - 1),
+          )[0],
+      ),
+    );
+  }
+
+  /**
+   * A coarser net over the same window, two ways. `greville`: each control takes the stored surface's height at its own Greville
+   * abscissa, which is Schoenberg's variation-diminishing spline; it never overshoots and rounds every feature off, so it is the
+   * pessimistic reading. `fitted`: the least-squares net on the sample grid, solved one direction at a time (a tensor-product fit on a
+   * grid separates), which is what a refit of the net at that size could reach. Both keep the three outer rings at zero.
+   */
+  function coarser(
+    relief: IAutoMovieLoftRelief,
+    rows: number,
+    columns: number,
+    F: number[][],
+  ): { greville: IAutoMovieLoftRelief; fitted: IAutoMovieLoftRelief } {
+    const span: number = AutoMovieEngineLoftRelief.width(relief);
+    function free(count: number): number[] {
+      return Array.from(
+        { length: Math.max(0, count - 6) },
+        (_: unknown, k: number): number => k + 3,
+      );
+    }
+    const [fr, fc]: [number[], number[]] = [free(rows), free(columns)];
+    const sampled: number[] = new Array<number>(rows * columns).fill(0);
+    for (const a of fr)
+      for (const b of fc)
+        sampled[a * columns + b] = AutoMovieEngineLoftRelief.height(
+          relief,
+          relief.stations.start +
+            ((a - 1) * (relief.stations.end - relief.stations.start)) / (rows - 3),
+          relief.phases.start + ((b - 1) * span) / (columns - 3),
+        )[0];
+    const A: number[][] = design(F.length, rows).map((r: number[]): number[] =>
+      fr.map((a: number): number => r[a]!),
+    );
+    const B: number[][] = design(F[0]!.length, columns).map(
+      (r: number[]): number[] => fc.map((b: number): number => r[b]!),
+    );
+    function gram(M: number[][]): number[][] {
+      return M[0]!.map((_: number, p: number): number[] =>
+        M[0]!.map((__: number, q: number): number =>
+          M.reduce(
+            (sum: number, r: number[]): number => sum + r[p]! * r[q]!,
+            0,
+          ),
+        ),
+      );
+    }
+    // C = (A^T A)^-1 A^T F B (B^T B)^-1.
+    const AtF: number[][] = fr.map((_: number, p: number): number[] =>
+      F[0]!.map((__: number, j: number): number =>
+        A.reduce(
+          (sum: number, r: number[], i: number): number =>
+            sum + r[p]! * F[i]![j]!,
+          0,
+        ),
+      ),
+    );
+    const X: number[][] = solve(gram(A), AtF);
+    const XB: number[][] = X.map((r: number[]): number[] =>
+      fc.map((_: number, q: number): number =>
+        r.reduce(
+          (sum: number, x: number, j: number): number => sum + x * B[j]![q]!,
+          0,
+        ),
+      ),
+    );
+    // Y (B^T B) = X B, solved by rows: (B^T B) Y^T = (X B)^T.
+    const Yt: number[][] = solve(
+      gram(B),
+      fc.map((_: number, q: number): number[] =>
+        XB.map((r: number[]): number => r[q]!),
+      ),
+    );
+    const fitted: number[] = new Array<number>(rows * columns).fill(0);
+    fr.forEach((a: number, p: number): void =>
+      fc.forEach(
+        (b: number, q: number): void =>
+          void (fitted[a * columns + b] = Yt[q]![p]!),
+      ),
+    );
+    return {
+      greville: { ...relief, rows, columns, heights: sampled },
+      fitted: { ...relief, rows, columns, heights: fitted },
+    };
+  }
+
+  /** A family's field vector at a station from the given knots and values, each field a natural cubic. */
+  function reader(
+    knots: number[],
+    values: number[][],
+  ): (s: number) => number[] {
+    return AutoMovieHumanConicLoft.reader({ knots, values });
+  }
+
+  /** The wall's polar radii at the given stations, `WALL.phases` round each; NaN where the section model yields no chain. */
+  function radii(
+    family: Family,
+    knots: number[],
+    values: number[][],
+    stations: number[],
+  ): Float64Array {
+    const read: (s: number) => number[] = reader(knots, values);
+    const out: Float64Array = new Float64Array(stations.length * WALL.phases);
+    stations.forEach((s: number, i: number): void => {
+      const section: IAutoMovieViewChain.ISection =
+        AutoMovieHumanConicSection.chain(read(s), family.layout);
+      for (let j: number = 0; j < WALL.phases; ++j)
+        out[i * WALL.phases + j] = AutoMovieEngineViewChain.radius(
+          section,
+          (2 * Math.PI * j) / WALL.phases,
+        );
+    });
+    return out;
+  }
+
+  /** The largest radial move between two walls on one grid, mm; infinite where the second loses a section the first has. */
+  function moved(base: Float64Array, other: Float64Array): number {
+    let most: number = 0;
+    for (let k: number = 0; k < base.length; ++k) {
+      if (Number.isNaN(base[k]!)) continue;
+      if (Number.isNaN(other[k]!)) return Infinity;
+      most = Math.max(most, Math.abs(base[k]! - other[k]!));
+    }
+    return most;
+  }
+
+  /** How many decimals a stored number is written with. */
+  function decimals(x: number): number {
+    const text: string = String(x);
+    return text.includes("e")
+      ? 12
+      : text.includes(".")
+        ? text.length - text.indexOf(".") - 1
+        : 0;
+  }
+
+  /** The largest residual of the least-squares line of `ys` over `xs`. */
+  function offLine(xs: number[], ys: number[]): number {
+    const n: number = xs.length;
+    const [mx, my]: [number, number] = [
+      xs.reduce((s: number, x: number): number => s + x, 0) / n,
+      ys.reduce((s: number, y: number): number => s + y, 0) / n,
+    ];
+    const sxx: number = xs.reduce(
+      (s: number, x: number): number => s + (x - mx) ** 2,
+      0,
+    );
+    const slope: number =
+      sxx === 0
+        ? 0
+        : xs.reduce(
+            (s: number, x: number, k: number): number =>
+              s + (x - mx) * (ys[k]! - my),
+            0,
+          ) / sxx;
+    return Math.max(
+      ...ys.map((y: number, k: number): number =>
+        Math.abs(y - my - slope * (xs[k]! - mx)),
+      ),
+    );
+  }
+  function fix(x: number, digits: number = 2): string {
+    return Number.isFinite(x) ? x.toFixed(digits) : "lost";
+  }
+  function pad(value: string | number, width: number): string {
+    return String(value).padStart(width);
+  }
+
+  function lead(value: string, width: number): string {
+    return value.padEnd(width);
   }
 }
 void FamilyConicSurvey.main().catch((error: unknown): void => {

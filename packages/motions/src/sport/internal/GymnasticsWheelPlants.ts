@@ -19,20 +19,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanElbowPole } from "../../compose/internal/motionHumanElbowPole";
+import { prepareHumanElbowPole } from "../../compose/internal/prepareHumanElbowPole";
 import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { prepareBlendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import {
-  GymnasticsPalmRise,
-  prepareGymnasticsPalmRise,
-} from "./GymnasticsPalmRise";
-import { layGymnasticsWheelFoot } from "./layGymnasticsWheelFoot";
-import { prepareSolveGymnasticsLaidArm } from "./solveGymnasticsLaidArm";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareHumanHandGoal } from "../../posture/internal/HumanHandTarget";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
+import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
+import { prepareHumanHandGoal } from "../../posture/internal/prepareHumanHandGoal";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { GymnasticsPalmRise } from "./GymnasticsPalmRise";
+import { layGymnasticsWheelFoot } from "./layGymnasticsWheelFoot";
+import { prepareGymnasticsPalmRise } from "./prepareGymnasticsPalmRise";
+import { prepareSolveGymnasticsLaidArm } from "./prepareSolveGymnasticsLaidArm";
 
 /*
  * The writer of a wheel's bearing limbs.

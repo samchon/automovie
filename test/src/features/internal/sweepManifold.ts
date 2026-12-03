@@ -1,9 +1,5 @@
 import type { IAutoMovieSurfaceCage } from "@automovie/interface";
 
-function undirected(a: number, b: number): string {
-  return a < b ? `${a},${b}` : `${b},${a}`;
-}
-
 /**
  * Whether a cage is a consistently wound 2-manifold whose boundary is
  * exactly its rings, as named facts: every directed edge appears once, every undirected edge
@@ -82,4 +78,8 @@ export function sweepManifold(
       [...boundary].every((e: string): boolean => rings.has(e)),
     fans,
   };
+}
+
+function undirected(a: number, b: number): string {
+  return a < b ? `${a},${b}` : `${b},${a}`;
 }

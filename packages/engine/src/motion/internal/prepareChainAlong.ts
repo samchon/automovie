@@ -9,14 +9,7 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionPath } from "../AutoMovieEngineMotionPath";
 import type { IAutoMovieEngineMotionChainAlong } from "../IAutoMovieEngineMotionChainAlong";
-import { carry } from "./bakeMotionPath";
-
-/** Arc offsets behind the chain head, in metres. */
-export interface IChainLinkOffsets {
-  from: number;
-  to: number;
-  sharesPrevious: boolean;
-}
+import { bakeMotionPath } from "./bakeMotionPath";
 
 /**
  * Read the endpoint samples and carry the leading frame onto each chord.
@@ -29,7 +22,7 @@ export function prepareChainAlong(
   path: AutoMovieEngineMotionPath.IPrepared,
   head: IAutoMovieEngineMotionChainAlong.IProps["head"],
   twist: IAutoMovieEngineMotionChainAlong.IProps["twist"],
-  offsets: readonly IChainLinkOffsets[],
+  offsets: readonly prepareChainAlong.IChainLinkOffsets[],
   length: number,
 ): IAutoMovieEngineMotionChainAlong.ILaid["at"] {
   const { length: pathLength, closed, at } = path;
@@ -63,7 +56,7 @@ export function prepareChainAlong(
           throw new RangeError(
             `Link ${index} has coincident chord endpoints. Shorten its arc span or change the head course.`,
           );
-        const rotation: IAutoMovieQuaternion = carry(
+        const rotation: IAutoMovieQuaternion = bakeMotionPath.carry(
           front.rotation,
           front.tangent,
           chord,
@@ -81,6 +74,15 @@ export function prepareChainAlong(
       },
     );
   };
+}
+
+export namespace prepareChainAlong {
+  /** Arc offsets behind the chain head, in metres. */
+  export interface IChainLinkOffsets {
+    from: number;
+    to: number;
+    sharesPrevious: boolean;
+  }
 }
 
 /** Bind the optional station twist to the link's local forward axis. */

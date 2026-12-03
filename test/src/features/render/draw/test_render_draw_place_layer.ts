@@ -1,6 +1,12 @@
 import type { IAutoMoviePlaybackTimeline } from "@automovie/interface";
-import { type IAutoMovieRenderDrawScene, AutoMovieRenderDraw } from "@automovie/render";
+import {
+  AutoMovieRenderDraw,
+  AutoMovieRenderDrawPlacement,
+  AutoMovieRenderInspectionRequest,
+  type IAutoMovieRenderDrawScene,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
+import { PerspectiveCamera, Scene } from "three";
 
 import { nclose, rejectsError } from "../../internal/predicates";
 
@@ -30,10 +36,11 @@ const CUT: IAutoMoviePlaybackTimeline = {
  *    representable second before the cut. The next layer before its in-point
  *    holds at that in-point.
  * 3. An absent entry refuses rather than placing a different shot.
+ * 4. Inspection reuses the picture's selected outgoing entry at the cut.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Uses the correct film or shot clock for each draw layer and reports an absent entry.
- * @evidence contracts/development/testing.md#behavioral-verification Calls layer placement at an in-point and cut, using available and unavailable shot-local readers.
- * @evidence contracts/development/testing.md#independent-expectations The stated source start plus retimed play gives shot second four. The outgoing hold immediately precedes the cut, and an incoming hold uses its in-point.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls layer placement at an in-point and cut, using available and unavailable shot-local readers. Inspects the cut with the picture's admitted entry and records the placement.
+ * @evidence contracts/development/testing.md#independent-expectations The stated source start plus retimed play gives shot second four. The outgoing hold immediately precedes the cut, and an incoming hold uses its in-point. The inspection still uses shot second four when the picture names the outgoing shot at the cut.
  */
 export async function test_render_draw_place_layer(): Promise<void> {
   const seeks: number[] = [];
@@ -56,10 +63,25 @@ export async function test_render_draw_place_layer(): Promise<void> {
   };
   const previous: { entry: number; shot: string } = { entry: 0, shot: "old" };
   const next: { entry: number; shot: string } = { entry: 1, shot: "next" };
-  await AutoMovieRenderDraw.placeAutoMovieDrawLayer("layer", byShot, null, 0.25);
-  await AutoMovieRenderDraw.placeAutoMovieDrawLayer("layer", byShot, previous, 0.5);
+  await AutoMovieRenderDraw.placeAutoMovieDrawLayer(
+    "layer",
+    byShot,
+    null,
+    0.25,
+  );
+  await AutoMovieRenderDraw.placeAutoMovieDrawLayer(
+    "layer",
+    byShot,
+    previous,
+    0.5,
+  );
   await AutoMovieRenderDraw.placeAutoMovieDrawLayer("layer", byShot, next, 1);
-  await AutoMovieRenderDraw.placeAutoMovieDrawLayer("layer", byShot, previous, 1);
+  await AutoMovieRenderDraw.placeAutoMovieDrawLayer(
+    "layer",
+    byShot,
+    previous,
+    1,
+  );
   await AutoMovieRenderDraw.placeAutoMovieDrawLayer("layer", film, previous, 1);
   await AutoMovieRenderDraw.placeAutoMovieDrawLayer("layer", film, next, 0.5);
   TestValidator.predicate(
@@ -93,4 +115,39 @@ export async function test_render_draw_place_layer(): Promise<void> {
       "no sequence entry 2",
     ),
   );
+
+  const subject: IAutoMovieRenderDrawScene = {
+    ...byShot,
+    scene: new Scene(),
+    camera: new PerspectiveCamera(),
+    durationSeconds: 2,
+    fps: 1,
+    width: 16,
+    height: 16,
+    dispose: (): void => {},
+  };
+  const placement: AutoMovieRenderDrawPlacement = new AutoMovieRenderDrawPlacement(
+    "layer",
+    subject,
+    { localClippingEnabled: false },
+  );
+  try {
+    await placement.inspect(
+      AutoMovieRenderInspectionRequest.parseRequest(() => undefined),
+      1,
+      undefined,
+      undefined,
+      previous,
+    );
+    const selected: [string, number, number] | undefined = shotSeeks[1];
+    TestValidator.predicate(
+      "inspection places the admitted outgoing entry on its own clock",
+      selected !== undefined &&
+        selected[0] === "old" &&
+        nclose(selected[1], 4, CLOCK_TOLERANCE) &&
+        nclose(selected[2], 1, CLOCK_TOLERANCE),
+    );
+  } finally {
+    placement.restore();
+  }
 }

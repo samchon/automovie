@@ -1,6 +1,7 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import {
   AutoMovieRenderInspectionCamera,
+  AutoMovieRenderSkinnedMesh,
   type IAutoMovieRenderDrawScene,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
@@ -30,6 +31,9 @@ import * as THREE from "three";
  *    every host, never deferred.
  * 4. A required pixel ratio stays deferred in a delivery sample whose host
  *    supplies no renderer audit, the case only a portable caller produces.
+ * 5. Exact-audit preparation grades a stock skinned cube just as the portable
+ *    path does before refusing an invalid ratio. Posing the cube back inside
+ *    during a new placed sample clears its prior edge cut.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases identify camera hosts, scene sizes, triangle thresholds, unsupported geometry, and the absent renderer audit control.
  * @evidence contracts/development/testing.md#behavioral-verification Checks that the Viewer defers expensive near-plane, surface-edge and occlusion checks, that capture and delivery complete them, and that unsupported data and missing renderer receipts remain distinguishable.
@@ -60,6 +64,7 @@ export function test_render_scene_observe_placed_camera(): void {
   function observe(
     mode: IAutoMovieRenderDrawScene.IPlacedSample["mode"],
     targets: ITargets,
+    auditRaster?: IAutoMovieRenderDrawScene.IPlacedSample["auditRaster"],
   ): IPacket {
     scene.updateMatrixWorld(true);
     camera.updateWorldMatrix(true, false);
@@ -71,6 +76,7 @@ export function test_render_scene_observe_placed_camera(): void {
         width: 100,
         height: 100,
         mode,
+        ...(auditRaster === undefined ? {} : { auditRaster }),
       },
       targets,
     });
@@ -246,8 +252,61 @@ export function test_render_scene_observe_placed_camera(): void {
     "deferred",
   );
 
+  // 5. Both geometric checks run before the exact pixel ratio is admitted.
+  const audit: IAutoMovieRenderDrawScene.IPlacedSampleAuditRaster = {
+    get renderer(): THREE.WebGLRenderer {
+      throw new Error("An invalid coverage ratio has no pixel consumer");
+    },
+    factor: 1,
+  };
+  hidden.removeFromParent();
+  const skinGeometry: THREE.BoxGeometry = boxGeometry.clone();
+  const vertices: number = skinGeometry.getAttribute("position").count;
+  const weights: Float32Array = new Float32Array(vertices * 4);
+  for (let vertex: number = 0; vertex < vertices; ++vertex)
+    weights[vertex * 4] = 1;
+  skinGeometry.setAttribute(
+    "skinIndex",
+    new THREE.Uint16BufferAttribute(new Uint16Array(vertices * 4), 4),
+  );
+  skinGeometry.setAttribute(
+    "skinWeight",
+    new THREE.Float32BufferAttribute(weights, 4),
+  );
+  const bone: THREE.Bone = new THREE.Bone();
+  const skin: AutoMovieRenderSkinnedMesh = new AutoMovieRenderSkinnedMesh(
+    skinGeometry,
+    material,
+  );
+  skin.add(bone);
+  skin.position.z = -5;
+  scene.add(skin);
+  scene.updateMatrixWorld(true);
+  skin.bind(new THREE.Skeleton([bone]));
+  const invalidRatio: ITargets = [
+    { path: "skin", target: skin, maxOcclusionRatio: -0.25 },
+  ];
+  bone.position.x = 5;
+  const portable: IPacket = observe("delivery", invalidRatio);
+  const exact: IPacket = observe("delivery", invalidRatio, audit);
+  TestValidator.equals("the stock edge cut is unchanged", codes(exact), [
+    "frame-edge-cut:confirmed",
+  ]);
+  TestValidator.equals(
+    "the stock check coverage is unchanged",
+    exact.coverage,
+    portable.coverage,
+  );
+  bone.position.x = 0;
+  TestValidator.equals(
+    "a new placed sample gets a fresh subject extent",
+    codes(observe("delivery", invalidRatio, audit)),
+    [],
+  );
+
   denseGeometry.dispose();
   blockerGeometry.dispose();
   boxGeometry.dispose();
+  skinGeometry.dispose();
   material.dispose();
 }

@@ -187,11 +187,7 @@ export const BED_BANDS: Readonly<
       2,
       `${BedBandsData.MYDAL}: the mattress`,
     ),
-    overallLength: AutoMovieArchetypeBand.metres(
-      2.06,
-      2.06,
-      BedBandsData.MYDAL,
-    ),
+    overallLength: AutoMovieArchetypeBand.metres(2.06, 2.06, BedBandsData.MYDAL),
     overallWidth: AutoMovieArchetypeBand.metres(0.97, 0.97, BedBandsData.MYDAL),
     height: AutoMovieArchetypeBand.metres(1.57, 1.57, BedBandsData.MYDAL),
     gap: AutoMovieArchetypeBand.metres(0.91, 0.91, BedBandsData.MYDAL),

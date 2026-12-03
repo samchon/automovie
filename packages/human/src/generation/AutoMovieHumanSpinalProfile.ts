@@ -32,8 +32,13 @@ export namespace AutoMovieHumanSpinalProfile {
    * @returns The height over the wall, mm; negative (a furrow).
    */
   export function height(u: number, v: number, half: number): number {
-    const across: number = AutoMovieHumanTrunkFeatureProfile.bump(Math.abs(u) / RADIUS);
-    const along: number = Math.min(1, PLATEAU * AutoMovieHumanTrunkFeatureProfile.bump(Math.abs(v) / half));
+    const across: number = AutoMovieHumanTrunkFeatureProfile.bump(
+      Math.abs(u) / RADIUS,
+    );
+    const along: number = Math.min(
+      1,
+      PLATEAU * AutoMovieHumanTrunkFeatureProfile.bump(Math.abs(v) / half),
+    );
 
     return -DEPTH * across * along;
   }

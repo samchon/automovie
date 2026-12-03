@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanClimbStairsFlight } from "@automovie/interface";
 
+import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
-import { prepareHumanFramePoint } from "../../../posture/internal/humanFramePoint";
 
 /*
  * The drawn boxes of a stair flight: each tread a 0.9 m wide block from the

@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineComposition } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineComposition,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -124,13 +127,18 @@ export async function test_motions_perform_preparation_dependencies(): Promise<v
       seed: "preparation-dependencies",
       performers,
       composition: AutoMovieEngineComposition.parallel(
-        action("lead"), action("other"), action("observer"), action("follower"),
+        action("lead"),
+        action("other"),
+        action("observer"),
+        action("follower"),
       ),
     });
   }
 
   let reads: number = 0;
-  const first = stage(() => { ++reads; });
+  const first = stage(() => {
+    ++reads;
+  });
   const fresh = stage(() => {});
   const observer = first.pose("observer");
   const follower = first.pose("follower");

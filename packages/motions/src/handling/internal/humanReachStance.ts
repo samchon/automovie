@@ -8,12 +8,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareAttemptHumanTouchStance } from "../../compose/internal/attemptHumanTouchStance";
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
+import { prepareAttemptHumanTouchStance } from "../../compose/internal/prepareAttemptHumanTouchStance";
 import { pickUpAdjust } from "./pickUpAdjust";
 import { pickUpAdjustStepped } from "./pickUpAdjustStepped";
 import { pickUpPosture } from "./pickUpPosture";
-import { preparePickUpPostureShoulder } from "./pickUpPostureShoulder";
+import { preparePickUpPostureShoulder } from "./preparePickUpPostureShoulder";
 
 /*
  * The body a hand works from when its wrist must reach a set of stops, chosen
@@ -71,8 +71,12 @@ export function humanReachStance(
   return humanReachStance.choose(context, side, {
     lower: farthest,
     nearer: NEARER.map((ratio: number): number => ratio * arm),
-    entry: { stance: humanReachStance.entered(context.entry.posture), result: false },
-    probe: (stance: pickUpPosture.IStance): boolean => reachesAll(stance.posture),
+    entry: {
+      stance: humanReachStance.entered(context.entry.posture),
+      result: false,
+    },
+    probe: (stance: pickUpPosture.IStance): boolean =>
+      reachesAll(stance.posture),
     toward: (): IAutoMovieVector3 => farthest,
     reaches: (tested: boolean): boolean => tested,
   }).stance;
@@ -121,12 +125,6 @@ export namespace humanReachStance {
      * Whether the law's hand reaches what it must from a stance.
      */
     reaches(tested: Result): boolean;
-  }
-
-  /* A tested stance with the law's result at that stance. */
-  interface ITested<Result> {
-    stance: pickUpPosture.IStance;
-    result: Result;
   }
 
   /*
@@ -196,10 +194,21 @@ export namespace humanReachStance {
     const result: Result = choice.probe(turned, base.result);
     if (choice.reaches(result) || !standing)
       return { stance: turned, tested: result, before: result };
-    const stepped = pickUpAdjustStepped(context, side, choice.toward(result), turned);
+    const stepped = pickUpAdjustStepped(
+      context,
+      side,
+      choice.toward(result),
+      turned,
+    );
     return stepped === null
       ? { stance: turned, tested: result, before: result }
       : { stance: stepped, tested: undefined, before: result };
+  }
+
+  /* A tested stance with the law's result at that stance. */
+  interface ITested<Result> {
+    stance: pickUpPosture.IStance;
+    result: Result;
   }
 }
 

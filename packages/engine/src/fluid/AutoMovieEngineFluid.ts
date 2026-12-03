@@ -1,6 +1,13 @@
 import type {
+  IAutoMovieBuiltBoundary,
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieBuiltSpace,
   IAutoMovieFluidBudget,
   IAutoMovieFluidDomain,
+  IAutoMovieFluidDrain,
+  IAutoMovieFluidSource,
+  IAutoMovieFluidSpray,
+  IAutoMovieFluidSprayParticle,
   IAutoMovieFluidSpraySample,
   IAutoMovieFluidState,
   IAutoMovieFluidSurface,
@@ -10,45 +17,25 @@ import type {
   IAutoMovieValidateFluidDomain,
   IAutoMovieValidateWaterFeatures,
   IAutoMovieValidation,
-  IAutoMovieWaterFeatureFrame,
   IAutoMovieVector3,
-  IAutoMovieFluidSpray,
-  IAutoMovieFluidSprayParticle,
   IAutoMovieViolationCollector,
-  IAutoMovieFluidSource,
-  IAutoMovieFluidDrain,
-  IAutoMovieBuiltSpace,
-  IAutoMovieBuiltEnvironment,
-  IAutoMovieBuiltBoundary,
   IAutoMovieWaterFeature,
+  IAutoMovieWaterFeatureFrame,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineValidation } from "../validation/AutoMovieEngineValidation";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
 import { AutoMovieEngineFluidMaxCells } from "./AutoMovieEngineFluidMaxCells";
-import { AutoMovieEngineFluidMaxSteps } from "./AutoMovieEngineFluidMaxSteps";
 import { AutoMovieEngineFluidMaxFlows } from "./AutoMovieEngineFluidMaxFlows";
-import { AutoMovieEngineFluidMaxSprays } from "./AutoMovieEngineFluidMaxSprays";
 import { AutoMovieEngineFluidMaxSprayParticles } from "./AutoMovieEngineFluidMaxSprayParticles";
-import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
-
-/*
- * Domain salts separate the three seeded component samples without retaining a
- * random stream.
- */
-const JITTER_X: number = 0x73707278;
-
-/*
- * Y component salt used with the same emitter seed and spawn index.
- */
-const JITTER_Y: number = 0x73707279;
-
-/*
- * Z component salt used with the same emitter seed and spawn index.
- */
-const JITTER_Z: number = 0x7370727a;
+import { AutoMovieEngineFluidMaxSprays } from "./AutoMovieEngineFluidMaxSprays";
+import { AutoMovieEngineFluidMaxSteps } from "./AutoMovieEngineFluidMaxSteps";
+import { emitFluidSpray } from "./internal/emitFluidSpray";
+import { prepareFluidSprayEmitter } from "./internal/prepareFluidSprayEmitter";
+import { prepareFluidSurfaceGrid } from "./internal/prepareFluidSurfaceGrid";
+import { sampleFluidSurfaceGrid } from "./internal/sampleFluidSurfaceGrid";
 
 /** Canonical diagnostics for deterministic shallow-water domains. */
 export namespace AutoMovieEngineFluid {
@@ -221,107 +208,31 @@ export namespace AutoMovieEngineFluid {
   export function fluidSurfaceGeometry(
     props: IAutoMovieFluidSurfaceGeometry.IProps,
   ): IAutoMovieFluidSurface {
-    const domain: IAutoMovieFluidDomain = props.domain;
-    const state: IAutoMovieFluidState = props.state;
-    if (state.domain !== domain.id)
-      throw new Error(
-        `fluid domain "${domain.id}" cannot draw a surface from a state of "${state.domain}"`,
-      );
-    const columns: number = domain.grid.columns;
-    const rows: number = domain.grid.rows;
-    const dx: number = domain.grid.cellX;
-    const dz: number = domain.grid.cellZ;
-    const origin: IAutoMovieVector3 = domain.grid.origin;
-    const dry: number = domain.solver.dryDepth;
+    assertFluidSurfaceDomain(props.domain.id, props.state.domain);
+    return sampleFluidSurfaceGrid(
+      prepareFluidSurfaceGrid(props.domain),
+      props.state,
+    );
+  }
 
-    const elevation: Float64Array = new Float64Array(columns * rows);
-    for (let cell: number = 0; cell < elevation.length; ++cell)
-      elevation[cell] = domain.bed[cell] + state.depth[cell];
-
-    const positions: number[] = [];
-    const normals: number[] = [];
-    const uvs: number[] = [];
-    const flow: number[] = [];
-    for (let row: number = 0; row < rows; ++row)
-      for (let column: number = 0; column < columns; ++column) {
-        const cell: number = row * columns + column;
-        positions.push(
-          origin.x + (column + 0.5) * dx,
-          origin.y + elevation[cell],
-          origin.z + (row + 0.5) * dz,
-        );
-        const west: number = column > 0 ? column - 1 : column;
-        const east: number = column < columns - 1 ? column + 1 : column;
-        const south: number = row > 0 ? row - 1 : row;
-        const north: number = row < rows - 1 ? row + 1 : row;
-        const slopeX: number =
-          east === west
-            ? 0
-            : (elevation[row * columns + east] -
-                elevation[row * columns + west]) /
-              ((east - west) * dx);
-        const slopeZ: number =
-          north === south
-            ? 0
-            : (elevation[north * columns + column] -
-                elevation[south * columns + column]) /
-              ((north - south) * dz);
-        const length: number = Math.sqrt(slopeX * slopeX + 1 + slopeZ * slopeZ);
-        normals.push(-slopeX / length, 1 / length, -slopeZ / length);
-        uvs.push(
-          columns > 1 ? column / (columns - 1) : 0,
-          rows > 1 ? row / (rows - 1) : 0,
-        );
-        const westFace: number = row * (columns + 1) + column;
-        const southFace: number = row * columns + column;
-        flow.push(
-          (state.velocityX[westFace] + state.velocityX[westFace + 1]) / 2,
-          (state.velocityZ[southFace] + state.velocityZ[southFace + columns]) / 2,
-        );
-      }
-
-    /*
-     * Constant-work quad-corner predicate on borrowed admitted arrays; solidity
-     * must be exactly false and depth exceed the solver's dry threshold. No extra
-     * renderer cutoff or retained state is introduced.
-     */
-    function drawable(cell: number): boolean {
-      return domain.solid[cell] === false && state.depth[cell] > dry;
-    }
-    const indices: number[] = [];
-    for (let row: number = 0; row + 1 < rows; ++row)
-      for (let column: number = 0; column + 1 < columns; ++column) {
-        const here: number = row * columns + column;
-        const ahead: number = here + columns;
-        if (
-          drawable(here) === false ||
-          drawable(here + 1) === false ||
-          drawable(ahead) === false ||
-          drawable(ahead + 1) === false
-        )
-          continue;
-        indices.push(here, ahead, here + 1, here + 1, ahead, ahead + 1);
-      }
-
-    const low: IAutoMovieVector3 = { x: Infinity, y: Infinity, z: Infinity };
-    const high: IAutoMovieVector3 = { x: -Infinity, y: -Infinity, z: -Infinity };
-    for (const index of indices) {
-      const x: number = positions[index * 3];
-      const y: number = positions[index * 3 + 1];
-      const z: number = positions[index * 3 + 2];
-      low.x = Math.min(low.x, x);
-      low.y = Math.min(low.y, y);
-      low.z = Math.min(low.z, z);
-      high.x = Math.max(high.x, x);
-      high.y = Math.max(high.y, y);
-      high.z = Math.max(high.z, z);
-    }
-    return {
-      domain: domain.id,
-      step: state.step,
-      mesh: { positions, normals, uvs, indices, skin: null },
-      bounds: indices.length === 0 ? null : { min: low, max: high },
-      flow,
+  /**
+   * Bind an admitted fluid domain for repeated free-surface reads.
+   *
+   * Keep the domain unchanged for the lifetime of the reader. It borrows the
+   * bed and retains the fixed lattice, so each solved state can be read in
+   * any order. Each read returns its own mesh, flow and bounds, and throws
+   * for a mismatched domain id.
+   *
+   * @see {@link fluidSurfaceGeometry} for state requirements and mesh semantics.
+   */
+  export function prepareFluidSurfaceGeometry(
+    domain: IAutoMovieFluidDomain,
+  ): (state: IAutoMovieFluidState) => IAutoMovieFluidSurface {
+    const grid: ReturnType<typeof prepareFluidSurfaceGrid> =
+      prepareFluidSurfaceGrid(domain);
+    return (state: IAutoMovieFluidState): IAutoMovieFluidSurface => {
+      assertFluidSurfaceDomain(grid.domain, state.domain);
+      return sampleFluidSurfaceGrid(grid, state);
     };
   }
 
@@ -412,9 +323,10 @@ export namespace AutoMovieEngineFluid {
    * representable indices, in increasing spawn order. LOD and caps are applied
    * in the CPU sample; this does not prove GPU display agreement.
    *
-   * Throws for a mismatched state domain id or an unrepresentable LOD stride.
-   * Negative distance uses the nearest LOD, and omitted distance defaults to
-   * zero. The caller admits the domain before sampling.
+   * Throws for a mismatched state domain id. Negative distance uses the nearest
+   * LOD, and omitted distance defaults to zero. The caller admits the domain
+   * before sampling. Use {@link prepareFluidSpray} to bind one domain for
+   * repeated reads.
    */
 
   export function sampleFluidSpray(
@@ -422,16 +334,52 @@ export namespace AutoMovieEngineFluid {
   ): IAutoMovieFluidSpraySample {
     const domain: IAutoMovieFluidDomain = props.domain;
     const state: IAutoMovieFluidState = props.state;
-    if (state.domain !== domain.id)
-      throw new Error(
-        `fluid domain "${domain.id}" cannot sample spray from a state of "${state.domain}"`,
-      );
+    assertFluidSprayDomain(domain.id, state.domain);
     const cameraDistance: number = props.cameraDistance ?? 0;
     const time: number = state.time;
     const particles: IAutoMovieFluidSprayParticle[] = [];
     for (const spray of domain.sprays)
-      emit({ domain, state, spray, time, cameraDistance, particles });
+      emitFluidSpray(
+        prepareFluidSprayEmitter(domain, spray),
+        state,
+        time,
+        cameraDistance,
+        particles,
+      );
     return { step: state.step, time, particles };
+  }
+
+  /**
+   * Bind an admitted fluid domain for repeated decorative spray reads.
+   *
+   * Keep the domain unchanged while using the reader. Each matching solved
+   * state supplies its own depth and domain-clock time. The optional camera
+   * distance is in metres and defaults to zero. Reads can be out of order and
+   * return their own particles. A mismatched state domain id throws.
+   *
+   * @see {@link sampleFluidSpray} for state requirements and particle semantics.
+   */
+  export function prepareFluidSpray(
+    domain: IAutoMovieFluidDomain,
+  ): (
+    state: IAutoMovieFluidState,
+    cameraDistance?: number,
+  ) => IAutoMovieFluidSpraySample {
+    const id: string = domain.id;
+    const emitters: ReturnType<typeof prepareFluidSprayEmitter>[] =
+      domain.sprays.map((spray) => prepareFluidSprayEmitter(domain, spray));
+    return (
+      state: IAutoMovieFluidState,
+      cameraDistance?: number,
+    ): IAutoMovieFluidSpraySample => {
+      assertFluidSprayDomain(id, state.domain);
+      const distance: number = cameraDistance ?? 0;
+      const time: number = state.time;
+      const particles: IAutoMovieFluidSprayParticle[] = [];
+      for (const emitter of emitters)
+        emitFluidSpray(emitter, state, time, distance, particles);
+      return { step: state.step, time, particles };
+    };
   }
 
   /**
@@ -869,20 +817,22 @@ export namespace AutoMovieEngineFluid {
       AutoMovieEngineFluidMaxFlows,
     );
     const drainIds: Set<string> = new Set<string>();
-    domain.drains.forEach((drain: IAutoMovieFluidDrain, index: number): void => {
-      const path: string = `${root}.drains[${index}]`;
-      identity(out, path, "drain", drain.id, drainIds);
-      site(out, path, domain, drain.column, drain.row);
-      AutoMovieEngineValidation.validateRange(
-        drain.flowRate,
-        `${path}.flowRate`,
-        0,
-        Infinity,
-        "drain flow rate",
-        out.items,
-      );
-      window(out, path, drain.start, drain.end);
-    });
+    domain.drains.forEach(
+      (drain: IAutoMovieFluidDrain, index: number): void => {
+        const path: string = `${root}.drains[${index}]`;
+        identity(out, path, "drain", drain.id, drainIds);
+        site(out, path, domain, drain.column, drain.row);
+        AutoMovieEngineValidation.validateRange(
+          drain.flowRate,
+          `${path}.flowRate`,
+          0,
+          Infinity,
+          "drain flow rate",
+          out.items,
+        );
+        window(out, path, drain.start, drain.end);
+      },
+    );
 
     count(
       out,
@@ -1132,106 +1082,25 @@ export namespace AutoMovieEngineFluid {
   }
 }
 
+/** Refuse a solved state whose domain id differs from the surface's owner. */
+function assertFluidSurfaceDomain(domain: string, stateDomain: string): void {
+  if (stateDomain !== domain)
+    throw new Error(
+      `fluid domain "${domain}" cannot draw a surface from a state of "${stateDomain}"`,
+    );
+}
+
+/** Refuse a solved state whose domain id differs from the spray's owner. */
+function assertFluidSprayDomain(domain: string, stateDomain: string): void {
+  if (stateDomain !== domain)
+    throw new Error(
+      `fluid domain "${domain}" cannot sample spray from a state of "${stateDomain}"`,
+    );
+}
+
 /* Number.MAX_VALUE rounds to 1024 under log2, where the power would overflow. */
 function binaryExponent(value: number): number {
   return Math.min(1023, Math.floor(Math.log2(value)));
-}
-
-/*
- * Append one emitter's newest stride-selected survivors, reversing the local
- * list for increasing index order when indices are representable. The nozzle
- * uses the current state's depth; age/window products and ballistic values are
- * not validated. One axis norm/nozzle is shared within the emitter, and
- * admitted maxParticles bounds appends even if unsafe integer subtraction stops
- * advancing. Scratch storage becomes collectible on return; appended particles
- * belong to the caller's output list.
- */
-function emit(props: IEmitProps): void {
-  const domain: IAutoMovieFluidDomain = props.domain;
-  const spray: IAutoMovieFluidSpray = props.spray;
-  const cell: number = spray.row * domain.grid.columns + spray.column;
-  const nozzle: IAutoMovieVector3 = {
-    x: domain.grid.origin.x + (spray.column + 0.5) * domain.grid.cellX,
-    y: domain.grid.origin.y + domain.bed[cell]! + props.state.depth[cell]!,
-    z: domain.grid.origin.z + (spray.row + 0.5) * domain.grid.cellZ,
-  };
-  const stride: number =
-    1 + Math.floor(Math.max(0, props.cameraDistance) / spray.lodDistance);
-  const newest: number = Math.floor(props.time * spray.rate);
-  const oldest: number = Math.floor((props.time - spray.lifetime) * spray.rate);
-  const gravity: number = domain.solver.gravity;
-  const axis: IAutoMovieVector3 = spray.direction;
-  const axisLength: number = AutoMovieEngineVector3.length(axis);
-
-  // Walk the kept indices newest-first, the multiples of the stride, so the
-  // hard cap keeps the freshest particles and a far camera never visits the
-  // indices it thins away; then put the survivors back in spawn order.
-  const collected: IAutoMovieFluidSprayParticle[] = [];
-  for (
-    let index: number = newest - (newest % stride);
-    index >= 0 && index > oldest;
-    index -= stride
-  ) {
-    if (collected.length === spray.maxParticles) break;
-    // The rounded integer window approximates birth <= time < birth + lifetime.
-    // Clamp negative computed age; there is no second lifetime or finite check.
-    const age: number = Math.max(0, props.time - index / spray.rate);
-    const direction: IAutoMovieVector3 = jitter(spray, axis, axisLength, index);
-    collected.push({
-      spray: spray.id,
-      index,
-      position: {
-        x: nozzle.x + direction.x * spray.speed * age,
-        y:
-          nozzle.y +
-          direction.y * spray.speed * age -
-          0.5 * gravity * age * age,
-        z: nozzle.z + direction.z * spray.speed * age,
-      },
-      size: spray.size,
-      ageRatio: age / spray.lifetime,
-    });
-  }
-  for (let at: number = collected.length - 1; at >= 0; --at)
-    props.particles.push(collected[at]!);
-}
-
-/*
- * Normalize the axis using the per-emitter borrowed norm, add three
- * domain-salted seeded components, then normalize the result. Constant scalar
- * work allocates one direction with no random-stream state. A nonzero
- * axis norm and nonzero jitter norm are premises, not checks made here;
- * invalid derived norms can yield nonunit directions.
- */
-function jitter(
-  spray: IAutoMovieFluidSpray,
-  axis: IAutoMovieVector3,
-  axisLength: number,
-  index: number,
-): IAutoMovieVector3 {
-  const x: number =
-    axis.x / axisLength +
-    spray.spread *
-      (2 * AutoMovieEngineMath.seededValue(spray.seed, index, JITTER_X) - 1);
-  const y: number =
-    axis.y / axisLength +
-    spray.spread *
-      (2 * AutoMovieEngineMath.seededValue(spray.seed, index, JITTER_Y) - 1);
-  const z: number =
-    axis.z / axisLength +
-    spray.spread *
-      (2 * AutoMovieEngineMath.seededValue(spray.seed, index, JITTER_Z) - 1);
-  const length: number = Math.sqrt(x * x + y * y + z * z);
-  return { x: x / length, y: y / length, z: z / length };
-}
-
-interface IEmitProps {
-  domain: IAutoMovieFluidDomain;
-  state: IAutoMovieFluidState;
-  spray: IAutoMovieFluidSpray;
-  time: number;
-  cameraDistance: number;
-  particles: IAutoMovieFluidSprayParticle[];
 }
 
 /*
@@ -1304,7 +1173,15 @@ function positive(
   label: string,
   value: number,
 ): void {
-  return AutoMovieEngineValidation.validateRange(value, path, 0, Infinity, label, out.items, false);
+  return AutoMovieEngineValidation.validateRange(
+    value,
+    path,
+    0,
+    Infinity,
+    label,
+    out.items,
+    false,
+  );
 }
 
 /*
@@ -1459,7 +1336,14 @@ function window(
     out.items,
   );
   if (end === null) return;
-  AutoMovieEngineValidation.validateRange(end, `${path}.end`, 0, Infinity, "activity end", out.items);
+  AutoMovieEngineValidation.validateRange(
+    end,
+    `${path}.end`,
+    0,
+    Infinity,
+    "activity end",
+    out.items,
+  );
   if (end <= start)
     out.push(
       "range",

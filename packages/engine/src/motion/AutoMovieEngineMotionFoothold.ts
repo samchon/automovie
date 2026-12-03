@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEnginePhysicalProp } from "../physics/AutoMovieEnginePhysicalProp";
-
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { prepareFootholdAtPoint } from "./internal/prepareFootholdAtPoint";
 import { refuseKernel } from "./internal/refuseKernel";

@@ -8,9 +8,6 @@ import { TestValidator } from "@nestia/e2e";
 import { archetypeBandSweep } from "../../internal/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/archetypeExtent";
 
-/** A millimetre, the tolerance of #3368 for a placed contact. */
-const MM: number = 1e-3;
-
 /**
  * Cricket and bowling balls, rugby balls, American footballs and pucks are
  * their rules' sizes, and each is taken at its middle with its height as the
@@ -115,3 +112,6 @@ export function test_archetype_ball_kinds(): void {
     }
   TestValidator.equals("the new balls are their rules' sizes", findings, []);
 }
+
+/** A millimetre, the tolerance of #3368 for a placed contact. */
+const MM: number = 1e-3;

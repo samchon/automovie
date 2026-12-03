@@ -1,34 +1,36 @@
 import {
   IAutoMovieHeightRule,
-  type IAutoMovieHeightSurface,
   IAutoMovieVector3,
+  type IAutoMovieHeightSurface,
   type IAutoMovieWorldGroundSample,
   type IAutoMovieWorldSurface,
 } from "@automovie/interface";
 
 import { AutoMovieEngineEnvelope } from "../../motion/AutoMovieEngineEnvelope";
 
-/*
- * Prepare the canonical surface height at XZ, without checking footprint
- * membership.
- */
-export function prepareSurfaceGround(
-  surface: IAutoMovieHeightSurface,
-): (x: number, z: number) => number {
-  const rule: IAutoMovieHeightRule | undefined = surface.height;
-  return rule === undefined
-    ? prepareAnchoredHeight(surface)
-    : prepareGroundRule(rule).height;
-}
+export namespace readSurfaceGround {
+  /*
+   * Prepare the canonical surface height at XZ, without checking footprint
+   * membership.
+   */
+  export function prepareSurfaceGround(
+    surface: IAutoMovieHeightSurface,
+  ): (x: number, z: number) => number {
+    const rule: IAutoMovieHeightRule | undefined = surface.height;
+    return rule === undefined
+      ? prepareAnchoredHeight(surface)
+      : prepareGroundRule(rule).height;
+  }
 
-/*
- * Prepare the height of a world surface at XZ with its upward normal, without
- * checking footprint membership.
- */
-export function prepareSurfaceGroundSample(
-  surface: IAutoMovieWorldSurface,
-): (x: number, z: number) => IAutoMovieWorldGroundSample {
-  return prepareGroundRule(surface.height).sample;
+  /*
+   * Prepare the height of a world surface at XZ with its upward normal, without
+   * checking footprint membership.
+   */
+  export function prepareSurfaceGroundSample(
+    surface: IAutoMovieWorldSurface,
+  ): (x: number, z: number) => IAutoMovieWorldGroundSample {
+    return prepareGroundRule(surface.height).sample;
+  }
 }
 
 /*
@@ -56,11 +58,7 @@ function prepareGroundRule(rule: IAutoMovieHeightRule): IGroundRule {
     function height(x: number, z: number): number {
       return originHeight + slopeX * x + slopeZ * z;
     }
-    const normal: IAutoMovieVector3 | null = upwardNormal(
-      -slopeX,
-      1,
-      -slopeZ,
-    );
+    const normal: IAutoMovieVector3 | null = upwardNormal(-slopeX, 1, -slopeZ);
     return {
       height,
       sample: (x: number, z: number): IAutoMovieWorldGroundSample => ({

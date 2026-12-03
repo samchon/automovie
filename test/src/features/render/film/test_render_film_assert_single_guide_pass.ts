@@ -1,7 +1,8 @@
-import {
-  assertSingleGuidePass
-} from "../../../../../packages/render/src/film/internal/assertSingleGuidePass";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  assertSingleGuidePass,
+} from "../../../../../packages/render/src/film/internal/assertSingleGuidePass";
 
 /**
  * `assertSingleGuidePass` returns the one distinct pass a deliverable declares.

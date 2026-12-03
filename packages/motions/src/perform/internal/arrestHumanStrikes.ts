@@ -11,7 +11,6 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanPreparedWeapon,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionWeaponContact,
@@ -23,16 +22,19 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import { prepareHumanColliderDistanceBody } from "../../posture/internal/prepareHumanColliderDistance";
 import { humanLimbChain } from "../../posture/internal/humanLimbChain";
+import {
+  prepareHumanColliderDistanceBody,
+} from "../../posture/internal/prepareHumanColliderDistanceBody";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanSegmentClock } from "./HumanSegmentClock";
 import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
 import { composeHumanPerson } from "./composeHumanPerson";
 import { composeHumanSegment } from "./composeHumanSegment";
+import { haltHumanMotion } from "./haltHumanMotion";
 import { humanMotionChannels } from "./humanMotionChannels";
-import { prepareReadHumanFrame } from "./readHumanFrame";
-import { prepareSweepHumanWeapon } from "./sweepHumanWeapon";
+import { prepareReadHumanFrame } from "./prepareReadHumanFrame";
+import { prepareSweepHumanWeapon } from "./prepareSweepHumanWeapon";
 
 /*
  * Where each striking limb first meets another body, and its arrest there as
@@ -163,7 +165,9 @@ function limbOf(bone: AutoMovieHumanoidBone): AutoMovieHumanLimb | undefined {
     case "leftLeg":
     case "rightLeg":
       return channel;
-    default:
+    case "root":
+    case "trunk":
+    case "head":
       return undefined;
   }
 }
@@ -252,34 +256,6 @@ function stopped(
     );
   }
   return segments;
-}
-
-/*
- * A motion that takes its stops itself, told of its contacts; none for any
- * other motion.
- */
-export function haltHumanMotion(
-  motion: IAutoMovieMotionHumanPrepared,
-  contacts: readonly IAutoMovieMotionWeaponContact[],
-): IAutoMovieMotionHumanPrepared | undefined {
-  return motion.tracks.some(
-    (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
-      track.type === "posture" && track.stop !== undefined,
-  )
-    ? {
-        ...motion,
-        tracks: motion.tracks.map(
-          (
-            track: IAutoMovieMotionHumanPreparedTrack,
-          ): IAutoMovieMotionHumanPreparedTrack => {
-            if (track.type !== "posture" || track.stop === undefined)
-              return track;
-            const { prepareRead: _prepareRead, ...base } = track;
-            return { ...base, ...track.stop(contacts) };
-          },
-        ),
-      }
-    : undefined;
 }
 
 /*
@@ -421,12 +397,14 @@ function prepareMeasured(
               best: INearest | undefined,
               { swept }: IStriking,
             ): INearest | undefined => {
+              const frame: IAutoMovieResolveContactEvents.IWeaponFrame =
+                swept.carried(t);
               const distance: number =
                 AutoMovieEngineMath.segmentSegmentDistance(
                   a,
                   b,
-                  swept.position(t),
-                  swept.tail(t),
+                  frame.position,
+                  frame.tail!,
                 );
               return best === undefined || distance < best.distance
                 ? { id: swept.id, distance }

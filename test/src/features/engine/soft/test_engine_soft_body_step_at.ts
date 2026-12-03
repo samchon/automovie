@@ -24,10 +24,6 @@ export function test_engine_soft_body_step_at(): void {
   const stepAt = AutoMovieEngineSoftBody.prepareSoftBodyStepAt(domain);
   TestValidator.equals("on a boundary", stepAt(0.5), 32);
   TestValidator.equals("inside a step", stepAt(0.51), 32);
-  TestValidator.equals(
-    "just below a boundary",
-    stepAt(0.5 - 1e-15),
-    32,
-  );
+  TestValidator.equals("just below a boundary", stepAt(0.5 - 1e-15), 32);
   TestValidator.equals("before the start", stepAt(-1), 0);
 }

@@ -13,7 +13,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanHandAttitude } from "../../../../packages/motions/src/posture/internal/HumanHandAttitude";
-import { prepareResolveHumanPosture } from "../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../internal/fixtures/humanFixtureBody";
 
 /**

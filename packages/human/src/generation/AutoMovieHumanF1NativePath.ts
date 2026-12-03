@@ -1,14 +1,15 @@
-import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
-import { AutoMovieHumanPathRuns } from "./AutoMovieHumanPathRuns";
-import {
-  AutoMovieHumanMaterialPath,
-} from "./AutoMovieHumanMaterialPath";
-import { AutoMovieHumanF1TrunkLength } from "./AutoMovieHumanF1TrunkLength";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanF1Placement,
   IAutoMovieViewAxis,
 } from "@automovie/interface";
+
+import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
+import { AutoMovieHumanF1TrunkLength } from "./AutoMovieHumanF1TrunkLength";
+import {
+  AutoMovieHumanMaterialPath,
+} from "./AutoMovieHumanMaterialPath";
+import { AutoMovieHumanPathRuns } from "./AutoMovieHumanPathRuns";
 
 /**
  * How a person's segment lengths enter the native path's families: through each family's path, never through its stations.
@@ -36,7 +37,10 @@ export namespace AutoMovieHumanF1NativePath {
    * @evidence contracts/development/common.md#meaningful-documentation Names both families' roles and the identity case.
    */
   export function create(prior: IAutoMovieHumanConicLoft.IFamily, placed: IAutoMovieHumanConicLoft.IFamily, hold?: AutoMovieHumanMaterialPath.IHold): IAutoMovieViewAxis.IAxis {
-    return AutoMovieHumanMaterialPath.create(AutoMovieHumanConicLoft.axis(placed), AutoMovieHumanMaterialPath.map(prior, placed, hold));
+    return AutoMovieHumanMaterialPath.create(
+      AutoMovieHumanConicLoft.axis(placed),
+      AutoMovieHumanMaterialPath.map(prior, placed, hold),
+    );
   }
 
   /**
@@ -67,7 +71,10 @@ export namespace AutoMovieHumanF1NativePath {
   export function trunk(placed: IAutoMovieHumanConicLoft.IFamily, frames: IAutoMovieHumanF1Placement.IFrames): IAutoMovieViewAxis.IAxis {
     return AutoMovieHumanMaterialPath.create(
       AutoMovieHumanConicLoft.axis(placed),
-      AutoMovieHumanF1TrunkLength.map(frames, placed.centres[1]! as [number, number, number]),
+      AutoMovieHumanF1TrunkLength.map(
+        frames,
+        placed.centres[1]! as [number, number, number],
+      ),
     );
   }
 }

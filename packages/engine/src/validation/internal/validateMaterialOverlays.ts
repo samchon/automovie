@@ -1,5 +1,8 @@
-import { IAutoMovieMaterialOverlay } from "@automovie/interface";
-import type { IAutoMovieViolationAppendRangeSink } from "@automovie/interface";
+import {
+  IAutoMovieMaterialOverlay,
+  type IAutoMovieViolationAppendRangeSink,
+} from "@automovie/interface";
+
 import { MAXIMUM_OVERLAYS } from "./MAXIMUM_OVERLAYS";
 
 /**

@@ -14,28 +14,6 @@ const MODELS: Readonly<
 };
 
 /**
- * One axis's pick through a fresh session, as a producer makes it.
- *
- * @param archetype The producer's name.
- * @param axis The axis.
- * @param value The alternative given, or undefined.
- * @param seed The seed.
- * @returns The alternative.
- */
-function pick(
-  archetype: string,
-  axis: string,
-  value: "a" | "b" | "c" | undefined,
-  seed: number | undefined,
-): string {
-  return new AutoMovieArchetypeDrawSession<never>(archetype, {}, seed).model(
-    axis,
-    value,
-    MODELS,
-  ).name!;
-}
-
-/**
  * A session's seeded pick is one of a producer's closed alternatives, given or
  * drawn whole.
  *
@@ -83,4 +61,26 @@ export function test_archetype_draw_pick(): void {
     findings,
     [],
   );
+}
+
+/**
+ * One axis's pick through a fresh session, as a producer makes it.
+ *
+ * @param archetype The producer's name.
+ * @param axis The axis.
+ * @param value The alternative given, or undefined.
+ * @param seed The seed.
+ * @returns The alternative.
+ */
+function pick(
+  archetype: string,
+  axis: string,
+  value: "a" | "b" | "c" | undefined,
+  seed: number | undefined,
+): string {
+  return new AutoMovieArchetypeDrawSession<never>(archetype, {}, seed).model(
+    axis,
+    value,
+    MODELS,
+  ).name!;
 }

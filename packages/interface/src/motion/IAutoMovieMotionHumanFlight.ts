@@ -1,24 +1,24 @@
 import type { IAutoMovieResolveContactEvents } from "../geometry/IAutoMovieResolveContactEvents";
-import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { IAutoMovieMotionHumanFlightVelocity } from "./IAutoMovieMotionHumanFlightVelocity";
-import type { IAutoMovieMotionHumanFlightTethered } from "./IAutoMovieMotionHumanFlightTethered";
-import type { IAutoMovieMotionHumanFlightRotated } from "./IAutoMovieMotionHumanFlightRotated";
-import type { IAutoMovieMotionHumanFlightLeapt } from "./IAutoMovieMotionHumanFlightLeapt";
-import type { IAutoMovieMotionHumanFlightImpulse } from "./IAutoMovieMotionHumanFlightImpulse";
-import type { IAutoMovieMotionHumanFlightFallen } from "./IAutoMovieMotionHumanFlightFallen";
-import type { IAutoMovieMotionHumanMeasureFailure } from "./IAutoMovieMotionHumanMeasureFailure";
-import type { IAutoMovieMotionHumanBase } from "./IAutoMovieMotionHumanBase";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieHumanPostureRotation } from "./IAutoMovieHumanPostureRotation";
+import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionFrameTargetSite } from "./IAutoMovieMotionFrameTargetSite";
-import type { IAutoMovieMotionHumanFlightMomentum } from "./IAutoMovieMotionHumanFlightMomentum";
-import type { IAutoMovieMotionHumanFlightTurns } from "./IAutoMovieMotionHumanFlightTurns";
-import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
+import type { IAutoMovieMotionHumanBase } from "./IAutoMovieMotionHumanBase";
 import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
 import type { IAutoMovieMotionHumanContactWindowGround } from "./IAutoMovieMotionHumanContactWindowGround";
 import type { IAutoMovieMotionHumanContactWindowPropSupport } from "./IAutoMovieMotionHumanContactWindowPropSupport";
+import type { IAutoMovieMotionHumanFlightFallen } from "./IAutoMovieMotionHumanFlightFallen";
+import type { IAutoMovieMotionHumanFlightImpulse } from "./IAutoMovieMotionHumanFlightImpulse";
+import type { IAutoMovieMotionHumanFlightLeapt } from "./IAutoMovieMotionHumanFlightLeapt";
+import type { IAutoMovieMotionHumanFlightMomentum } from "./IAutoMovieMotionHumanFlightMomentum";
+import type { IAutoMovieMotionHumanFlightRotated } from "./IAutoMovieMotionHumanFlightRotated";
+import type { IAutoMovieMotionHumanFlightTethered } from "./IAutoMovieMotionHumanFlightTethered";
+import type { IAutoMovieMotionHumanFlightTurns } from "./IAutoMovieMotionHumanFlightTurns";
+import type { IAutoMovieMotionHumanFlightVelocity } from "./IAutoMovieMotionHumanFlightVelocity";
+import type { IAutoMovieMotionHumanMeasureFailure } from "./IAutoMovieMotionHumanMeasureFailure";
+import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 
@@ -172,8 +172,9 @@ export namespace IAutoMovieMotionHumanFlight {
   }
 
   /** One action clock from dry line-up through the feet-first stop. */
-  export interface IFeetFirstWaterImmersion<Instant extends string>
-    extends Omit<IWaterImmersion<Instant>, "stop"> {
+  export interface IFeetFirstWaterImmersion<
+    Instant extends string,
+  > extends Omit<IWaterImmersion<Instant>, "stop"> {
     /** When the hips stop with the 14 measured markers submerged. */
     stop: Instant;
 
@@ -327,16 +328,26 @@ export namespace IAutoMovieMotionHumanFlight {
     end: IAutoMovieMotionFrameTarget;
 
     /**
-     * The highest point's height above `from`, metres; positive, and at least
-     * the rise to `to`. Absent when `seconds` is given.
+     * The highest point's height above `from`, metres or a share of the
+     * performer's leg length; positive, and at least the rise to `to`.
+     * Absent when `duration` is given.
      */
-    apex?: number;
+    apex?: number | ILegApex;
 
     /**
      * The flight's seconds from `from` to `to`; positive. Absent when `apex`
      * is given.
      */
     duration?: number;
+  }
+
+  /** A take-off apex scaled to the thigh and shank's combined length. */
+  export interface ILegApex {
+    /** The body measurement used to scale the apex. */
+    type: "leg-length";
+
+    /** The positive share of the measurement. */
+    share: number;
   }
 
   /** A ballistic flight solved in closed form. */
@@ -598,10 +609,10 @@ export namespace IAutoMovieMotionHumanFlight {
     /** The last foot leaves. */
     time: Instant;
 
-    /** The feet that push. */
+    /** Both feet or the sole bearing foot of a still one-foot stance. */
     feet: "both" | AutoMovieHumanSide;
 
-    /** The velocity at `at`, world metres per second, as `solve` gives it. */
+    /** The velocity at `time`, world metres per second. A two-foot push is vertical. */
     velocity: IAutoMovieVector3;
 
     /** Knee flexion at the deepest, degrees, 0 to 130; 70 when absent. */
@@ -625,14 +636,14 @@ export namespace IAutoMovieMotionHumanFlight {
     /** The first foot touches. */
     time: Instant;
 
-    /** The body stands. */
+    /** Recovery ends on the selected support. */
     end: Instant;
 
-    /** The feet that land, the first one first. */
-    feet: "both" | "leftFirst" | "rightFirst";
+    /** Both feet together, a single bearing foot, or a staggered two-foot arrival. */
+    feet: "both" | AutoMovieHumanSide | "leftFirst" | "rightFirst";
 
-    /** Where each foot lands; under the flight's end when absent. */
-    target?: IAutoMovieMotionHumanBase.IFootTargets;
+    /** Fixed world sole targets for the bearing feet. Defaults to the displayed footprints on the floor. */
+    target?: Partial<IAutoMovieMotionHumanBase.IFootTargets>;
 
     /** Knee flexion at the deepest, degrees, 0 to 130; by the speed when absent. */
     depth?: number;
@@ -723,6 +734,41 @@ export namespace IAutoMovieMotionHumanFlight {
     | IAutoMovieMotionHumanFlightFallen
     | IAutoMovieMotionHumanMeasureFailure;
 
+  /** The measured path and its placement on the prepared exit clock. */
+  export interface IPreparedFall {
+    /** Opening, landing and speed from the prepared exit. */
+    readonly measure: Readonly<IAutoMovieMotionHumanFlightFallen>;
+
+    /** Seconds between full canopy inflation and landing, zero without a canopy. */
+    readonly inflatedDuration: number;
+
+    /** Lay out the fall from its prepared exit and add the window's posture keys. */
+    place<Instant extends string>(
+      window: IFallWindow<Instant>,
+    ): IAutoMovieMotionHumanPreparedPart;
+  }
+
+  /**
+   * The cues and posture keys for placing a prepared fall.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IFallWindow<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The canopy starts to inflate; required when the fall has a canopy. */
+    open?: Instant;
+
+    /** The feet touch. */
+    end: Instant;
+
+    /** Whole-body postures over the fall; the entry's when absent. */
+    keys?: readonly IAutoMovieMotionHumanBase.ISupportKey<Instant>[];
+  }
+
   /**
    * A long fall with drag, and a canopy's descent
    * (`AutoMovieMotionHumanFlight.fall`).
@@ -731,21 +777,9 @@ export namespace IAutoMovieMotionHumanFlight {
    */
   export interface IFall<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > extends IMeasureFall {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
+  > extends IMeasureFall, IFallWindow<Instant> {
     /** The body leaves its support. */
     start: Instant;
-
-    /** The canopy starts to inflate; required with `canopy`. */
-    open?: Instant;
-
-    /** The feet touch. */
-    end: Instant;
-
-    /** Whole-body postures over the fall; the entry's when absent. */
-    keys?: readonly IAutoMovieMotionHumanBase.ISupportKey<Instant>[];
   }
 
   /** What launches a struck or thrown body. */

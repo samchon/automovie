@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -6,11 +7,11 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFrameFixedPoint } from "../../posture/internal/humanFramePreparePoint";
+
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFrameFixedPoint } from "../../posture/internal/prepareHumanFrameFixedPoint";
 import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Prepare the standing law's planted leg goals of a body: its

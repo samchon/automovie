@@ -36,8 +36,16 @@ export function test_viewer_root_publish_completed_frame(): void {
       return true;
     },
   };
-  AutoMovieViewerDisplay.publishCompletedFrame({ canvas, frame, explicitDraw: true });
-  AutoMovieViewerDisplay.publishCompletedFrame({ canvas, frame, explicitDraw: true });
+  AutoMovieViewerDisplay.publishCompletedFrame({
+    canvas,
+    frame,
+    explicitDraw: true,
+  });
+  AutoMovieViewerDisplay.publishCompletedFrame({
+    canvas,
+    frame,
+    explicitDraw: true,
+  });
   TestValidator.equals("the completed-frame event", types, [
     "automovie:completed-frame",
     "automovie:completed-frame",
@@ -76,7 +84,10 @@ export function test_viewer_root_publish_completed_frame(): void {
     "ordinary eager frame is retained",
     delivered[3] === eager,
   );
-  const changed: AutoMovieViewerDisplay.ICompletedFrame = { ...frame, changed: true };
+  const changed: AutoMovieViewerDisplay.ICompletedFrame = {
+    ...frame,
+    changed: true,
+  };
   AutoMovieViewerDisplay.publishCompletedFrame({ canvas, frame: changed });
   TestValidator.predicate(
     "ordinary meaningful frame is retained",

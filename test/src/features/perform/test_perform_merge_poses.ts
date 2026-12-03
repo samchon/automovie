@@ -9,22 +9,6 @@ import { TestValidator } from "@nestia/e2e";
 import { joint, makePose } from "../internal/fixtures";
 import { namedFacts, nclose, throwsError } from "../internal/predicates";
 
-function rootAt(x: number): IAutoMovieTransform {
-  return {
-    translation: { x, y: 0, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  };
-}
-
-function flexionOf(
-  pose: ReturnType<typeof makePose>,
-  bone: Parameters<typeof joint>[0],
-): number {
-  return pose.joints.find((j: IAutoMovieJointPose): boolean => j.bone === bone)!
-    .flexion!;
-}
-
 /**
  * Observe ordered pose composition through mergePoses: disjoint joints survive,
  * repeated bones and non-null roots use the later owner, and empty input
@@ -45,12 +29,10 @@ function flexionOf(
 export function test_perform_merge_poses(): void {
   const merge = AutoMovieEngineMotionSampling.prepareMergePoses();
   // 1. disjoint join, root from the rooted (covers root non-null and null)
-  const merged: IAutoMoviePose = merge(
-    [
-        makePose([joint("leftUpperLeg", { flexion: 20 })], rootAt(5)),
-        makePose([joint("leftUpperArm", { flexion: 30 })]),
-      ],
-  );
+  const merged: IAutoMoviePose = merge([
+    makePose([joint("leftUpperLeg", { flexion: 20 })], rootAt(5)),
+    makePose([joint("leftUpperArm", { flexion: 30 })]),
+  ]);
   TestValidator.equals("disjoint joints combine", merged.joints.length, 2);
   TestValidator.predicate(
     "the leg's flexion survives",
@@ -79,12 +61,10 @@ export function test_perform_merge_poses(): void {
   );
 
   // 2. same bone → later wins
-  const overridden: IAutoMoviePose = merge(
-    [
-        makePose([joint("spine", { flexion: 10 })]),
-        makePose([joint("spine", { flexion: 50 })]),
-      ],
-  );
+  const overridden: IAutoMoviePose = merge([
+    makePose([joint("spine", { flexion: 10 })]),
+    makePose([joint("spine", { flexion: 50 })]),
+  ]);
   TestValidator.equals(
     "same-bone merge keeps one joint",
     overridden.joints.length,
@@ -96,12 +76,10 @@ export function test_perform_merge_poses(): void {
   );
 
   // 3. two roots → last wins
-  const twoRoots: IAutoMoviePose = merge(
-    [
-        makePose([joint("hips")], rootAt(2)),
-        makePose([joint("chest")], rootAt(9)),
-      ],
-  );
+  const twoRoots: IAutoMoviePose = merge([
+    makePose([joint("hips")], rootAt(2)),
+    makePose([joint("chest")], rootAt(9)),
+  ]);
   TestValidator.equals(
     "the last non-null root wins",
     namedFacts([
@@ -118,10 +96,24 @@ export function test_perform_merge_poses(): void {
   TestValidator.predicate(
     "empty pose merge rejects missing base pose",
     throwsError(
-      (): IAutoMoviePose => merge(
-        [],
-      ),
+      (): IAutoMoviePose => merge([]),
       "merge poses must not be empty",
     ),
   );
+}
+
+function rootAt(x: number): IAutoMovieTransform {
+  return {
+    translation: { x, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
+
+function flexionOf(
+  pose: ReturnType<typeof makePose>,
+  bone: Parameters<typeof joint>[0],
+): number {
+  return pose.joints.find((j: IAutoMovieJointPose): boolean => j.bone === bone)!
+    .flexion!;
 }

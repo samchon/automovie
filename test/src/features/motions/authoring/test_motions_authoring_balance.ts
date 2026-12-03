@@ -29,12 +29,6 @@ import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
-/** The shift range of `keep` and `leanInto`, metres (`HumanBalance.RANGE`, documented on both members). */
-const RANGE: number = 0.4;
-
-/** `poise`'s documented tolerance along its axis, metres. */
-const POISE_TOLERANCE: number = 1e-4;
-
 /**
  * `AutoMovieMotionHumanBalance` reads a posture's support, centre and margin,
  * poises a family of postures over a point, keeps the centre over the support
@@ -56,7 +50,8 @@ const POISE_TOLERANCE: number = 1e-4;
  *    margin is positive; the quiet centre stands behind the support's middle,
  *    so a backward velocity lowers the margin, and forward velocities of 0.5,
  *    1 and 3 m/s lower it in turn until the extrapolated centre leaves the
- *    support past the toes.
+ *    support past the toes. A lateral shift admits small moves to both sides
+ *    and refuses a centre beyond the stance.
  * 4. `poise` over a family that slides the pelvis across the feet returns a
  *    member whose centre lies within the documented 0.1 mm of the point along
  *    the axis, the same share on a second call; a point outside the family is
@@ -93,15 +88,19 @@ export async function test_motions_authoring_balance(): Promise<void> {
   const weight: number = body.massModel.mass * g;
 
   // 1: the support polygon.
-  const hull: IAutoMovieVector3[] = AutoMovieMotionHumanBalance.prepareSupport(context)({
-    posture,
-  }).points;
+  const hull: IAutoMovieVector3[] = AutoMovieMotionHumanBalance.prepareSupport(context)(
+    {
+      posture,
+    },
+  ).points;
   const turns: number[] = hull.map((a, i) => {
     const b: IAutoMovieVector3 = hull[(i + 1) % hull.length]!;
     const c: IAutoMovieVector3 = hull[(i + 2) % hull.length]!;
     return (b.x - a.x) * (c.z - b.z) - (b.z - a.z) * (c.x - b.x);
   });
-  const ankles: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(context.entry.feet.left.ankle, context.entry.feet.right.ankle)(0.5);
+  const ankles: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(context.entry.feet.left.ankle, context.entry.feet.right.ankle)(
+    0.5,
+  );
   const lowest: number = Math.min(...hull.map((p) => p.y));
   TestValidator.predicate(
     "the support is convex",
@@ -167,7 +166,10 @@ export async function test_motions_authoring_balance(): Promise<void> {
       vclose(measured.centre, still.centre, 0) &&
       measured.omega === still.omega,
   );
-  TestValidator.predicate("a quiet stance has a positive margin", measured.margin > 0);
+  TestValidator.predicate(
+    "a quiet stance has a positive margin",
+    measured.margin > 0,
+  );
   TestValidator.predicate(
     "a backward velocity closes on the heels' edge",
     margin(-0.2) < measured.margin,
@@ -175,6 +177,26 @@ export async function test_motions_authoring_balance(): Promise<void> {
   TestValidator.predicate(
     "a faster forward velocity lowers the margin until it leaves the support",
     margin(0.5) > margin(1) && margin(1) > margin(3) && margin(3) < 0,
+  );
+  TestValidator.equals(
+    "opposite standing shifts keep their travel and mirror their heading",
+    [
+      AutoMovieMotionHumanBalance.lateralShift(context, 0.01),
+      AutoMovieMotionHumanBalance.lateralShift(context, -0.01),
+    ],
+    [
+      { toward: { type: "heading", azimuth: 90 }, shift: 0.01 },
+      { toward: { type: "heading", azimuth: -90 }, shift: 0.01 },
+    ],
+  );
+  const outOfStance: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () => AutoMovieMotionHumanBalance.lateralShift(context, 0.5),
+  );
+  TestValidator.equals(
+    "reject a lateral shift beyond the stance",
+    [outOfStance?.kind, outOfStance?.axis],
+    ["parameter", "by"],
   );
 
   // 4: poise.
@@ -193,14 +215,18 @@ export async function test_motions_authoring_balance(): Promise<void> {
   };
   const poised: IAutoMovieMotionHumanBalance.IPoised =
     AutoMovieMotionHumanBalance.poise(context, { posture: family, over, axis });
-  const poisedCentre: IAutoMovieVector3 = centre(
-    { posture: poised.posture },
-  ).centre;
+  const poisedCentre: IAutoMovieVector3 = centre({
+    posture: poised.posture,
+  }).centre;
   TestValidator.predicate(
     "the poised member's centre lies over the point",
     Math.abs(poisedCentre.x - over.x) <= POISE_TOLERANCE,
   );
-  TestValidator.equals("the returned posture reuses its final trial", sampled.get(poised.share), 1);
+  TestValidator.equals(
+    "the returned posture reuses its final trial",
+    sampled.get(poised.share),
+    1,
+  );
   TestValidator.equals(
     "poise is deterministic",
     AutoMovieMotionHumanBalance.poise(context, { posture: family, over, axis }).share,
@@ -234,19 +260,28 @@ export async function test_motions_authoring_balance(): Promise<void> {
   type ReadPosture = (time: number) => IAutoMovieMotionHumanPosture;
   function act(owner: IAutoMovieMotionHumanActionContext, parts: IAutoMovieMotionHumanPreparedPart[]): ReadPosture {
     const motion = AutoMovieMotionHumanAuthoring.prepare(owner, {
-      phases, base: AutoMovieMotionHumanBase.entered(owner, { phases }), parts,
+      phases,
+      base: AutoMovieMotionHumanBase.entered(owner, { phases }),
+      parts,
     });
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     return (time) => read(time, [], undefined, owner.entry.posture);
   }
   const base: ReadPosture = act(context, []);
   const kept: ReadPosture = act(context, [
-    AutoMovieMotionHumanBalance.keep(context, { phases, start: "on", end: "off" }),
+    AutoMovieMotionHumanBalance.keep(context, {
+      phases,
+      start: "on",
+      end: "off",
+    }),
   ]);
   let unchanged: boolean = true;
   for (let t: number = 0; t <= phases.end + 1e-12; t += 0.1)
     unchanged &&= vclose(kept(t).root, base(t).root, 1e-9);
-  TestValidator.predicate("keeping a balanced stance changes nothing", unchanged);
+  TestValidator.predicate(
+    "keeping a balanced stance changes nothing",
+    unchanged,
+  );
   TestValidator.predicate(
     "a null declared window writes no tracks",
     AutoMovieMotionHumanBalance.keep(context, { window: null }).tracks.length === 0,
@@ -342,7 +377,10 @@ export async function test_motions_authoring_balance(): Promise<void> {
     (sum: IAutoMovieVector3, at: IAutoMovieVector3) =>
       AutoMovieEngineVector3.add(
         sum,
-        AutoMovieEngineVector3.cross(AutoMovieEngineVector3.subtract(at, mid), each),
+        AutoMovieEngineVector3.cross(
+          AutoMovieEngineVector3.subtract(at, mid),
+          each,
+        ),
       ),
     { x: 0, y: 0, z: 0 },
   );
@@ -454,6 +492,12 @@ export async function test_motions_authoring_balance(): Promise<void> {
       null,
   );
 }
+
+/** The shift range of `keep` and `leanInto`, metres (`HumanBalance.RANGE`, documented on both members). */
+const RANGE: number = 0.4;
+
+/** `poise`'s documented tolerance along its axis, metres. */
+const POISE_TOLERANCE: number = 1e-4;
 
 /**
  * A world frame at a point, unrotated.

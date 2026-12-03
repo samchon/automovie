@@ -15,6 +15,7 @@ import type {
   IAutoMovieViewSection,
 } from "@automovie/interface";
 
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 import { AutoMovieEngineLoftCapSource } from "./AutoMovieEngineLoftCapSource";
 import { AutoMovieEngineLoftCoefficientSource } from "./AutoMovieEngineLoftCoefficientSource";
 import { AutoMovieEngineLoftContract } from "./AutoMovieEngineLoftContract";
@@ -28,7 +29,6 @@ import { AutoMovieEngineSolidChain } from "./AutoMovieEngineSolidChain";
 import { AutoMovieEngineSplineCurve } from "./AutoMovieEngineSplineCurve";
 import { AutoMovieEngineViewChain } from "./AutoMovieEngineViewChain";
 import { AutoMovieEngineViewSection } from "./AutoMovieEngineViewSection";
-import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 import { AutoMovieEngineViewSectionConic } from "./AutoMovieEngineViewSectionConic";
 
 /**
@@ -435,7 +435,9 @@ export namespace AutoMovieEngineViewLoft {
           continue;
         }
         section = AutoMovieEngineViewSection.of(box, r);
-        const fault: string | null = AutoMovieEngineViewSectionConic.fault(section);
+        const fault: string | null = AutoMovieEngineViewSectionConic.fault(
+          section,
+        );
         if (fault !== null) {
           report(
             "view section",

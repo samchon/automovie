@@ -23,12 +23,18 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Compares against literal camera records and uses separate invalid strings for overflow, repeated switches, degenerate directions and other refusals.
  */
 export function test_render_scene_parse_inspection_view(): void {
-  TestValidator.equals("film", AutoMovieRenderInspectionRequest.parseView("film"), {
-    type: "film",
-  });
+  TestValidator.equals(
+    "film",
+    AutoMovieRenderInspectionRequest.parseView("film"),
+    {
+      type: "film",
+    },
+  );
   TestValidator.equals(
     "a fixed camera",
-    AutoMovieRenderInspectionRequest.parseView("0,5,0:0,0,0@up=0,0,-1@ortho=0.004"),
+    AutoMovieRenderInspectionRequest.parseView(
+      "0,5,0:0,0,0@up=0,0,-1@ortho=0.004",
+    ),
     {
       type: "fixed",
       position: { x: 0, y: 5, z: 0 },

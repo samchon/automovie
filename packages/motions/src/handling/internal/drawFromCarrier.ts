@@ -28,12 +28,13 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
+import { preparePutDownTarget } from "../../compose/internal/preparePutDownTarget";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { preparePutDownTarget } from "../../compose/internal/putDownTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
-import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
 import { HumanPrehension } from "./HumanPrehension";
 import { drawFromCarrierJudge } from "./drawFromCarrierJudge";
 import { drawFromCarrierOver } from "./drawFromCarrierOver";
@@ -42,7 +43,6 @@ import { drawFromCarrierPulling } from "./drawFromCarrierPulling";
 import { humanReachStance } from "./humanReachStance";
 import { pickUpAdjust } from "./pickUpAdjust";
 import { pickUpPosture } from "./pickUpPosture";
-import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
 
 /*
  * Draw a gripped object out of its carrier along a straight line, the inverse

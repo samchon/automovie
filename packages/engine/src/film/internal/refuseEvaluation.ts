@@ -1,4 +1,5 @@
 import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
+
 import type { ITake } from "./ITake";
 import { safeThrownDescription } from "./safeThrownDescription";
 

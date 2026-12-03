@@ -27,7 +27,10 @@ export function test_archetype_sled_handles(): void {
     ...Array.from({ length: 20 }, (_: unknown, i: number): number => i),
   ];
   for (const seed of seeds) {
-    const sled: ReturnType<typeof AutoMovieArchetypeSled.create> = AutoMovieArchetypeSled.create({}, seed);
+    const sled: ReturnType<typeof AutoMovieArchetypeSled.create> = AutoMovieArchetypeSled.create(
+      {},
+      seed,
+    );
     const left: IAutoMovieVector3 = sled.affordance("left").frame.translation;
     const right: IAutoMovieVector3 = sled.affordance("right").frame.translation;
     if (!(left.x > 0 && right.x < 0))

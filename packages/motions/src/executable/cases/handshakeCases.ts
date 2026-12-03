@@ -14,16 +14,16 @@ import type {
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
-import { FamilyCaseKit } from "./FamilyCaseKit";
 import { handshake } from "../../handling/internal/handshake";
 import { handshakeStance } from "../../handling/internal/handshakeStance";
-import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
+import { FamilyCaseKit } from "./FamilyCaseKit";
 import { HandOverlap } from "./HandOverlap";
+import { everydayVerdicts } from "./internal/everydayVerdicts";
 
 /*
  * Capture cases of the handshake on the polygon man, for what the numeric tests

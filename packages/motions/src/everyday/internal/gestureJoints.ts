@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { prepareHumanRangeDegrees } from "../../compose/internal/humanRangeDegrees";
+import { prepareHumanRangeDegrees } from "../../compose/internal/prepareHumanRangeDegrees";
 import { gestureSignal } from "./gestureSignal";
 
 /*
@@ -201,7 +201,14 @@ function preparePattern(
     case "shakeHead":
       return (joints: Angles, u: number, envelope: number): Angles => {
         const a: number = envelope * extent;
-        write(joints, additive, "head", 0, 0, gestureJoints.ANGLES.shake * a * shake(u));
+        write(
+          joints,
+          additive,
+          "head",
+          0,
+          0,
+          gestureJoints.ANGLES.shake * a * shake(u),
+        );
         return joints;
       };
     case "shrug":
@@ -236,7 +243,14 @@ function preparePattern(
     case "chinLift":
       return (joints: Angles, _u: number, envelope: number): Angles => {
         const a: number = envelope * extent;
-        write(joints, additive, "head", gestureJoints.ANGLES.chinLift * a, 0, 0);
+        write(
+          joints,
+          additive,
+          "head",
+          gestureJoints.ANGLES.chinLift * a,
+          0,
+          0,
+        );
         return joints;
       };
     case "squareShoulders":

@@ -11,59 +11,8 @@ import {
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
+import { captureStageSubject } from "../internal/captureStageSubject";
 import { throwsError } from "../internal/throwsError";
-
-/** A shed raised in three stages over ground that stands throughout. */
-const SUBJECT: IAutoMovieCaptureSubject = {
-  name: "shed",
-  durationSeconds: 2,
-  fps: 30,
-  width: 32,
-  height: 18,
-  views: [],
-  drawables: [
-    {
-      path: "site/ground",
-      min: { x: -5, y: -0.1, z: -5 },
-      max: { x: 5, y: 0, z: 5 },
-    },
-    {
-      path: "shed/slab",
-      min: { x: -1, y: 0, z: -1 },
-      max: { x: 1, y: 0.2, z: 1 },
-    },
-    {
-      path: "shed/post",
-      min: { x: -1, y: 0.2, z: -1 },
-      max: { x: -0.9, y: 2, z: -0.9 },
-    },
-    {
-      path: "shed/roof",
-      min: { x: -1.2, y: 2, z: -1.2 },
-      max: { x: 1.2, y: 2.4, z: 1.2 },
-    },
-    {
-      path: "shed/brace",
-      min: { x: -1, y: 0.2, z: -1 },
-      max: { x: 1, y: 2, z: -0.9 },
-    },
-  ],
-  marks: [],
-  buildup: {
-    stages: [
-      { id: "foundation", label: "foundation" },
-      { id: "frame", label: "frame" },
-      { id: "roof", label: "roof" },
-    ],
-    parts: [
-      { pattern: "ground", enters: null, leaves: null },
-      { pattern: "slab", enters: "foundation", leaves: null },
-      { pattern: "post", enters: "frame", leaves: null },
-      { pattern: "brace", enters: "frame", leaves: "roof" },
-      { pattern: "roof", enters: "roof", leaves: null },
-    ],
-  },
-};
 
 /**
  * A capture with `stages` draws every cell once per stage of the subject's
@@ -88,7 +37,7 @@ const SUBJECT: IAutoMovieCaptureSubject = {
 export function test_capture_plan_stages(): void {
   function plan(
     text: string,
-    subject: IAutoMovieCaptureSubject = SUBJECT,
+    subject: IAutoMovieCaptureSubject = captureStageSubject,
   ): IAutoMovieCapturePlan {
     return AutoMovieRenderCapture.plan({
       request: AutoMovieRenderCapture.parsePlanRequest(
@@ -231,7 +180,7 @@ export function test_capture_plan_stages(): void {
   );
 
   // 5. Refusals.
-  const bare: IAutoMovieCaptureSubject = { ...SUBJECT };
+  const bare: IAutoMovieCaptureSubject = { ...captureStageSubject };
   delete bare.buildup;
   TestValidator.predicate(
     "a subject without a build-up",
@@ -245,11 +194,11 @@ export function test_capture_plan_stages(): void {
     throwsError(
       () =>
         plan("at=1&stages=plain", {
-          ...SUBJECT,
+          ...captureStageSubject,
           buildup: {
-            ...SUBJECT.buildup!,
+            ...captureStageSubject.buildup!,
             parts: [
-              ...SUBJECT.buildup!.parts,
+              ...captureStageSubject.buildup!.parts,
               { pattern: "door", enters: "frame", leaves: null },
               { pattern: "shed/gutter", enters: "roof", leaves: null },
             ],
@@ -263,7 +212,7 @@ export function test_capture_plan_stages(): void {
     throwsError(
       () =>
         plan("at=1&stages=color", {
-          ...SUBJECT,
+          ...captureStageSubject,
           buildup: {
             stages: Array.from(
               { length: AutoMovieRenderInspectionPalette.stage.length + 1 },

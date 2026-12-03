@@ -24,24 +24,24 @@ export function prepareFiniteQuaternionDot(
   const w: boolean = coefficient.w !== 0;
   if (x && !y && !z && !w)
     return (target: IAutoMovieQuaternion): number => {
-      const product: number = target.x * coefficient.x;
-      return product !== 0 ? product : full(target);
-    };
+    const product: number = target.x * coefficient.x;
+    return product !== 0 ? product : full(target);
+  };
   if (!x && y && !z && !w)
     return (target: IAutoMovieQuaternion): number => {
-      const product: number = target.y * coefficient.y;
-      return product !== 0 ? product : full(target);
-    };
+    const product: number = target.y * coefficient.y;
+    return product !== 0 ? product : full(target);
+  };
   if (!x && !y && z && !w)
     return (target: IAutoMovieQuaternion): number => {
-      const product: number = target.z * coefficient.z;
-      return product !== 0 ? product : full(target);
-    };
+    const product: number = target.z * coefficient.z;
+    return product !== 0 ? product : full(target);
+  };
   if (!x && !y && !z && w)
     return (target: IAutoMovieQuaternion): number => {
-      const product: number = target.w * coefficient.w;
-      return product !== 0 ? product : full(target);
-    };
+    const product: number = target.w * coefficient.w;
+    return product !== 0 ? product : full(target);
+  };
   return full;
 
   /*

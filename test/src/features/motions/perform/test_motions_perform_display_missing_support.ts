@@ -1,5 +1,3 @@
-import assert from "node:assert/strict";
-
 import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPrepared,
@@ -9,6 +7,7 @@ import {
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
+import assert from "node:assert/strict";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
@@ -51,14 +50,19 @@ export async function test_motions_perform_display_missing_support(): Promise<vo
       }),
     }).node,
   });
-  const result = performance.frame({ people: [{ subject: "actor", contacts: true }] });
+  const result = performance.frame({
+    people: [{ subject: "actor", contacts: true }],
+  });
   assert.ok(result.success);
   const pairs = result.value(0.5).people[0]?.contacts?.active;
   assert.ok(pairs);
-  assert.deepEqual(pairs.map((pair) => pair.support.geometry), [
-    { type: "unavailable", reason: "missingSubject" },
-    { type: "unavailable", reason: "missingSubject" },
-    { type: "unavailable", reason: "missingSite" },
-  ]);
+  assert.deepEqual(
+    pairs.map((pair) => pair.support.geometry),
+    [
+      { type: "unavailable", reason: "missingSubject" },
+      { type: "unavailable", reason: "missingSubject" },
+      { type: "unavailable", reason: "missingSite" },
+    ],
+  );
   for (const pair of pairs) assert.notEqual(pair.effector.geometry.type, "unavailable");
 }

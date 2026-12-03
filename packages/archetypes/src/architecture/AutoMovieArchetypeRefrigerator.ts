@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { FixtureDraw } from "./internal/FixtureDraw";
 import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
 import { APPLIANCE_BANDS } from "./constants/APPLIANCE_BANDS";
 import { ApplianceConstruction } from "./internal/ApplianceConstruction";
+import { FixtureDraw } from "./internal/FixtureDraw";
 
 /** Public operations for Auto Movie Archetype Refrigerator. */
 export namespace AutoMovieArchetypeRefrigerator {

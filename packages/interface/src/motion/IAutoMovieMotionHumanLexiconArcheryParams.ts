@@ -1,6 +1,6 @@
-import type { IAutoMovieMotionHumanPutDown } from "./IAutoMovieMotionHumanPutDown";
 import type { IAutoMovieMotionHumanArchery } from "./IAutoMovieMotionHumanArchery";
 import type { IAutoMovieMotionHumanOperate } from "./IAutoMovieMotionHumanOperate";
+import type { IAutoMovieMotionHumanPutDown } from "./IAutoMovieMotionHumanPutDown";
 
 /**
  * Open parameters of the archery lexicon family, keyed by each runtime export

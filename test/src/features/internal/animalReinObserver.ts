@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
@@ -61,10 +64,17 @@ export function animalReinObserver(
     contact.frame.rotation,
     { x: 1, y: 0, z: 0 },
   );
-  near("contact X follows actual rod Y", Math.abs(AutoMovieEngineVector3.dot(axis, along)), 1);
+  near(
+    "contact X follows actual rod Y",
+    Math.abs(AutoMovieEngineVector3.dot(axis, along)),
+    1,
+  );
   const middle: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     inverse,
-    AutoMovieEngineVector3.subtract(contact.frame.translation, part.transform.translation),
+    AutoMovieEngineVector3.subtract(
+      contact.frame.translation,
+      part.transform.translation,
+    ),
   );
   near("held midpoint X lies on actual rod", middle.x, 0);
   near("held midpoint Z lies on actual rod", middle.z, 0);

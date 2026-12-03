@@ -47,10 +47,17 @@ export async function test_motions_authoring_base_glide(): Promise<void> {
     left: body.surfaces.sockets.soleLeft,
     right: body.surfaces.sockets.soleRight,
   };
-  const bones = body.poseResolution.prepareBones([soles.left.bone, soles.right.bone]);
+  const bones = body.poseResolution.prepareBones([
+    soles.left.bone,
+    soles.right.bone,
+  ]);
   const solePoints = {
-    left: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(soles.left),
-    right: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(soles.right),
+    left: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      soles.left,
+    ),
+    right: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      soles.right,
+    ),
   };
   const rotation = { x: 0, y: 0, z: 0, w: 1 };
   const feet = opening.entry.feet;
@@ -62,53 +69,87 @@ export async function test_motions_authoring_base_glide(): Promise<void> {
     return { position: { x: 0.2 * t * t, y: 0, z: 0 }, rotation };
   }
   const deck: IAutoMovieMotionHumanProp = {
-    subject: "deck", frame: frame(0), motion: frame,
-    points: Object.fromEntries((["left", "right"] as const).map((side) => [
-      side, { point: stance[side], normal: { x: 0, y: 1, z: 0 } },
-    ])),
+    subject: "deck",
+    frame: frame(0),
+    motion: frame,
+    points: Object.fromEntries(
+      (["left", "right"] as const).map((side) => [
+        side,
+        { point: stance[side], normal: { x: 0, y: 1, z: 0 } },
+      ]),
+    ),
   };
-  const context = motionActionContext(body, {}, { props: [deck], posture: opening.entry.posture });
+  const context = motionActionContext(
+    body,
+    {},
+    { props: [deck], posture: opening.entry.posture },
+  );
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [{ name: "glide", length: 2, fixed: true, event: false }],
   });
   const moving = prepare(context, {
     type: "deck",
-    feet: { left: { type: "site", entity: "deck", site: "left" }, right: { type: "site", entity: "deck", site: "right" } },
+    feet: {
+      left: { type: "site", entity: "deck", site: "left" },
+      right: { type: "site", entity: "deck", site: "right" },
+    },
   });
   for (const t of [1.5, 0.3, 1.5]) {
     const posture = moving(t);
-    assert.ok(nclose(posture.root.x - context.entry.posture.root.x, 0.2 * t * t, 1e-8));
-    assert.ok(nclose(posture.roll, -Math.atan(0.4 / AutoMovieEngineGravity.STANDARD) * 180 / Math.PI, 1e-4));
+    assert.ok(
+      nclose(posture.root.x - context.entry.posture.root.x, 0.2 * t * t, 1e-8),
+    );
+    assert.ok(
+      nclose(
+        posture.roll,
+        -Math.atan(0.4 / AutoMovieEngineGravity.STANDARD) * 180 / Math.PI,
+        1e-4,
+      ),
+    );
     const shown = bones.map(display(posture));
     for (const side of ["left", "right"] as const) {
-      const sole = solePoints[side](shown[AutoMovieEngineBoneIndex[soles[side].bone]]!);
-      assert.ok(vclose(
-        sole,
-        { ...stance[side], x: stance[side].x + 0.2 * t * t },
-        AutoMovieEngineFilmTolerance.SITE,
-      ));
+      const sole = solePoints[side](
+        shown[AutoMovieEngineBoneIndex[soles[side].bone]]!,
+      );
+      assert.ok(
+        vclose(
+          sole,
+          { ...stance[side], x: stance[side].x + 0.2 * t * t },
+          AutoMovieEngineFilmTolerance.SITE,
+        ),
+      );
     }
   }
-  const worn = motionActionContext(body, {}, {
-    subject: "skater",
-    posture: opening.entry.posture,
-    props: (["left", "right"] as const).map((side): IAutoMovieMotionHumanProp => ({
-      subject: side,
-      frame: frame(0),
-      points: {},
-      worn: { subject: "skater", bone: `${side}Foot`, offset: frame(0) },
-      affordances: [{
-        id: "blade", kind: "surface", extent: null,
-        frame: AutoMovieEngineTransform.of(
-          AutoMovieEngineQuaternion.rotateVector(
-            AutoMovieEngineQuaternion.inverse(feet[side].rotation),
-            { x: 0, y: -feet[side].ankle.y, z: 0 },
-          ),
-          rotation,
-        ),
-      }],
-    })),
-  });
+  const worn = motionActionContext(
+    body,
+    {},
+    {
+      subject: "skater",
+      posture: opening.entry.posture,
+      props: (["left", "right"] as const).map(
+        (side): IAutoMovieMotionHumanProp => ({
+          subject: side,
+          frame: frame(0),
+          points: {},
+          worn: { subject: "skater", bone: `${side}Foot`, offset: frame(0) },
+          affordances: [
+            {
+              id: "blade",
+              kind: "surface",
+              extent: null,
+              frame: AutoMovieEngineTransform.of(
+                AutoMovieEngineQuaternion.rotateVector(
+                  AutoMovieEngineQuaternion.inverse(feet[side].rotation),
+                  { x: 0, y: -feet[side].ankle.y, z: 0 },
+                ),
+                rotation,
+              ),
+            },
+          ],
+        }),
+      ),
+    },
+  );
   const centre: IAutoMovieVector3 = {
     x: (feet.left.ankle.x + feet.right.ankle.x) / 2,
     y: 0,
@@ -116,10 +157,22 @@ export async function test_motions_authoring_base_glide(): Promise<void> {
   };
   const runner = {
     type: "runner",
-    feet: { left: { type: "site", entity: "left", site: "blade" }, right: { type: "site", entity: "right", site: "blade" } },
-    path: [{ ...centre, z: centre.z + 2 }], speed: 1.1, start: "start", end: "end",
+    feet: {
+      left: { type: "site", entity: "left", site: "blade" },
+      right: { type: "site", entity: "right", site: "blade" },
+    },
+    path: [{ ...centre, z: centre.z + 2 }],
+    speed: 1.1,
+    start: "start",
+    end: "end",
   } as const;
-  assert.ok(nclose(prepare(worn, runner)(1).root.z - worn.entry.posture.root.z, 1, AutoMovieEngineFilmTolerance.SITE));
+  assert.ok(
+    nclose(
+      prepare(worn, runner)(1).root.z - worn.entry.posture.root.z,
+      1,
+      AutoMovieEngineFilmTolerance.SITE,
+    ),
+  );
   const carved = prepare(worn, {
     ...runner,
     type: "edge",
@@ -131,7 +184,9 @@ export async function test_motions_authoring_base_glide(): Promise<void> {
   })(1);
   assert.ok(nclose(carved.yaw, 45, 0.5));
   assert.ok(carved.roll < -20, "the edge banks into the +X turn");
-  const refused = captureRefusal(AutoMovieMotionHumanRefusal, () => prepare(worn, { ...runner, speed: 0.5 }));
+  const refused = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    prepare(worn, { ...runner, speed: 0.5 }),
+  );
   assert.equal(refused?.kind, "parameter");
   assert.equal(refused?.axis, "on.speed");
 
@@ -140,7 +195,13 @@ export async function test_motions_authoring_base_glide(): Promise<void> {
     on: IAutoMovieMotionHumanBase.IGlideOn<string>,
   ): (t: number) => IAutoMovieMotionHumanPosture {
     const prepared = AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases, base: AutoMovieMotionHumanBase.glide<string>(context, { phases, on, crouch: 15 }), parts: [],
+      phases,
+      base: AutoMovieMotionHumanBase.glide<string>(context, {
+        phases,
+        on,
+        crouch: 15,
+      }),
+      parts: [],
     });
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, prepared);
     return (t: number) => read(t, [], undefined, context.entry.posture);

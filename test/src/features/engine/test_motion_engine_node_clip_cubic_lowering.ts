@@ -166,69 +166,6 @@ const GRID: number[] = [
   1,
 ];
 
-/** The shortest angle between two rotations, degrees, accurate near zero. */
-function degrees(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
-  // a * conjugate(b): its vector part's length and its scalar give the half
-  // angle without the cancellation an arccosine of the dot product has.
-  const w: number = a.w * b.w + a.x * b.x + a.y * b.y + a.z * b.z;
-  const x: number = -a.w * b.x + a.x * b.w - a.y * b.z + a.z * b.y;
-  const y: number = -a.w * b.y + a.y * b.w - a.z * b.x + a.x * b.z;
-  const z: number = -a.w * b.z + a.z * b.w - a.x * b.y + a.y * b.x;
-  return (2 * Math.atan2(Math.hypot(x, y, z), Math.abs(w)) * 180) / Math.PI;
-}
-
-/**
- * Whether the lowered motion stays within a bound of the cubic source at every
- * reference sample: the spine's local rotation, rest times articulation,
- * against the glTF cubic Hermite value, and the hips translation against its
- * source less the rest offset.
- */
-function within(
-  source: AutoMovieEngineSequence.ISampleClip,
-  motion: IAutoMovieMotion,
-  resolvePose: (pose: IAutoMoviePose) => IAutoMovieResolvedBone[],
-  tolerance: IAutoMovieMotionKeyTolerance,
-): boolean {
-  const samplePose = AutoMovieEngineMotionSampling.prepareSamplePose(motion);
-  const spineIndex: number = source.keys.indexOf("node:spine-node:rotation");
-  const hipsIndex: number = source.keys.indexOf("node:pelvis-node:translation");
-  return GRID.every((time: number): boolean => {
-    const pose: IAutoMoviePose = samplePose(time);
-    const spine: IAutoMovieResolvedBone = resolvePose(pose)[0]!;
-    const sampled = source.sample(time);
-    const [x, y, z, w] = sampled[spineIndex]!.value;
-    const rotated: boolean =
-      degrees(spine.localRotation, { x: x!, y: y!, z: z!, w: w! }) <=
-      tolerance.rotation + ROUNDING;
-    if (pose.root === null) return false;
-    const travel: number[] = sampled[hipsIndex]!.value;
-    const at: IAutoMovieVector3 = pose.root.translation;
-    return (
-      rotated &&
-      Math.hypot(
-        at.x - (travel[0]! - HIPS_REST.x),
-        at.y - (travel[1]! - HIPS_REST.y),
-        at.z - (travel[2]! - HIPS_REST.z),
-      ) <=
-        tolerance.translation + ROUNDING
-    );
-  });
-}
-
-/** The keyframe times of a lowered motion. */
-function times(motion: IAutoMovieMotion): number[] {
-  return motion.keyframes.map(
-    (frame: IAutoMovieKeyframe): number => frame.time,
-  );
-}
-
-/** Whether a lowered motion keeps every source key time. */
-function keys(motion: IAutoMovieMotion): boolean {
-  return [0, 0.5, 1].every((key: number): boolean =>
-    times(motion).includes(key),
-  );
-}
-
 /**
  * Imported cubic-spline node tracks lower to linearly eased clinical keyframes
  * that keep every source key and add only the keys a stated bound needs against
@@ -291,5 +228,68 @@ export function test_motion_engine_node_clip_cubic_lowering(): void {
     "a held take needs only its source keys",
     times(lower(held(), tight)),
     [0, 0.5, 1],
+  );
+}
+
+/** The shortest angle between two rotations, degrees, accurate near zero. */
+function degrees(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
+  // a * conjugate(b): its vector part's length and its scalar give the half
+  // angle without the cancellation an arccosine of the dot product has.
+  const w: number = a.w * b.w + a.x * b.x + a.y * b.y + a.z * b.z;
+  const x: number = -a.w * b.x + a.x * b.w - a.y * b.z + a.z * b.y;
+  const y: number = -a.w * b.y + a.y * b.w - a.z * b.x + a.x * b.z;
+  const z: number = -a.w * b.z + a.z * b.w - a.x * b.y + a.y * b.x;
+  return (2 * Math.atan2(Math.hypot(x, y, z), Math.abs(w)) * 180) / Math.PI;
+}
+
+/**
+ * Whether the lowered motion stays within a bound of the cubic source at every
+ * reference sample: the spine's local rotation, rest times articulation,
+ * against the glTF cubic Hermite value, and the hips translation against its
+ * source less the rest offset.
+ */
+function within(
+  source: AutoMovieEngineSequence.ISampleClip,
+  motion: IAutoMovieMotion,
+  resolvePose: (pose: IAutoMoviePose) => IAutoMovieResolvedBone[],
+  tolerance: IAutoMovieMotionKeyTolerance,
+): boolean {
+  const samplePose = AutoMovieEngineMotionSampling.prepareSamplePose(motion);
+  const spineIndex: number = source.keys.indexOf("node:spine-node:rotation");
+  const hipsIndex: number = source.keys.indexOf("node:pelvis-node:translation");
+  return GRID.every((time: number): boolean => {
+    const pose: IAutoMoviePose = samplePose(time);
+    const spine: IAutoMovieResolvedBone = resolvePose(pose)[0]!;
+    const sampled = source.sample(time);
+    const [x, y, z, w] = sampled[spineIndex]!.value;
+    const rotated: boolean =
+      degrees(spine.localRotation, { x: x!, y: y!, z: z!, w: w! }) <=
+      tolerance.rotation + ROUNDING;
+    if (pose.root === null) return false;
+    const travel: number[] = sampled[hipsIndex]!.value;
+    const at: IAutoMovieVector3 = pose.root.translation;
+    return (
+      rotated &&
+      Math.hypot(
+        at.x - (travel[0]! - HIPS_REST.x),
+        at.y - (travel[1]! - HIPS_REST.y),
+        at.z - (travel[2]! - HIPS_REST.z),
+      ) <=
+        tolerance.translation + ROUNDING
+    );
+  });
+}
+
+/** The keyframe times of a lowered motion. */
+function times(motion: IAutoMovieMotion): number[] {
+  return motion.keyframes.map(
+    (frame: IAutoMovieKeyframe): number => frame.time,
+  );
+}
+
+/** Whether a lowered motion keeps every source key time. */
+function keys(motion: IAutoMovieMotion): boolean {
+  return [0, 0.5, 1].every((key: number): boolean =>
+    times(motion).includes(key),
   );
 }

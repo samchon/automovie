@@ -1,9 +1,9 @@
-import type { IAutoMovieMotionHumanDive } from "./IAutoMovieMotionHumanDive";
 import type { IAutoMovieMotionHumanCollapse } from "./IAutoMovieMotionHumanCollapse";
+import type { IAutoMovieMotionHumanDive } from "./IAutoMovieMotionHumanDive";
+import type { IAutoMovieMotionHumanFirefight } from "./IAutoMovieMotionHumanFirefight";
 import type { IAutoMovieMotionHumanThrown } from "./IAutoMovieMotionHumanThrown";
 import type { IAutoMovieMotionHumanVehicleHit } from "./IAutoMovieMotionHumanVehicleHit";
 import type { IAutoMovieMotionHumanWireFlight } from "./IAutoMovieMotionHumanWireFlight";
-import type { IAutoMovieMotionHumanFirefight } from "./IAutoMovieMotionHumanFirefight";
 
 /**
  * Open parameters of the floorFall lexicon family, keyed by each runtime export

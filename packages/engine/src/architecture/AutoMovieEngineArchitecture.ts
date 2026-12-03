@@ -1,20 +1,72 @@
 import {
   type IAutoMovieBoundaryFace,
+  type IAutoMovieBuildingUnit,
+  type IAutoMovieBuiltBoundary,
   type IAutoMovieBuiltBoundaryIndex,
   type IAutoMovieBuiltConnector,
+  type IAutoMovieBuiltElement,
   type IAutoMovieBuiltEnvironment,
+  type IAutoMovieBuiltOpening,
   type IAutoMovieBuiltPopulation,
+  type IAutoMovieBuiltSpace,
+  type IAutoMovieBuiltSurface,
+  type IAutoMovieCarriageValue,
+  type IAutoMovieConnectorCarriage,
+  type IAutoMovieConnectorGeometry,
+  type IAutoMovieConnectorLanding,
+  type IAutoMovieConnectorSection,
+  type IAutoMovieConnectorState,
+  type IAutoMovieConstraintViolation,
+  type IAutoMovieConvexSpaceCell,
+  type IAutoMovieDerivedArtifact,
+  type IAutoMovieDesignAnalysis,
+  type IAutoMovieDesignAssetCitation,
+  type IAutoMovieDesignChange,
+  type IAutoMovieDesignDecision,
+  type IAutoMovieDesignEvidence,
+  type IAutoMovieDesignIssue,
+  type IAutoMovieDesignLifecycle,
+  type IAutoMovieDesignLineage,
+  type IAutoMovieDesignPhase,
+  type IAutoMovieDesignPoint,
+  type IAutoMovieDesignReference,
+  type IAutoMovieDesignRevision,
+  type IAutoMovieDesignScaleCandidate,
   type IAutoMovieDesignSourceFrame,
+  type IAutoMovieDesignStamp,
+  type IAutoMovieDesignSubject,
+  type IAutoMovieDesignVariant,
+  type IAutoMovieExplicitInstanceTransform,
+  type IAutoMovieGeneratedAcquisition,
+  type IAutoMovieInstanceSetDesign,
+  type IAutoMovieMaterialAssembly,
+  type IAutoMovieMaterialLayer,
+  type IAutoMovieMaterialSubstance,
+  type IAutoMovieMatrix4,
+  type IAutoMovieModel,
+  type IAutoMovieMovablePanel,
+  type IAutoMovieObservedCandidate,
+  type IAutoMovieObservedPrimitive,
+  type IAutoMovieOpeningHardware,
+  type IAutoMovieOperationState,
+  type IAutoMoviePanelValue,
+  type IAutoMoviePatternFaceFrame,
+  type IAutoMoviePatternFacet,
   type IAutoMoviePatternFinding,
   type IAutoMoviePatternInstanceTransforms,
   type IAutoMoviePatternInstancing,
   type IAutoMoviePatternPlacement,
   type IAutoMoviePatternPoint,
+  type IAutoMoviePatternTextureSheet,
+  type IAutoMoviePatternTextureTransform,
   type IAutoMoviePatternTextureTransforms,
   type IAutoMoviePatternTexturing,
+  type IAutoMoviePatternZoneQuantities,
   type IAutoMoviePlanarPoint,
+  type IAutoMovieQuaternion,
   type IAutoMovieSpaceShell,
   type IAutoMovieSurfacePattern,
+  type IAutoMovieSurfacePatternResult,
   type IAutoMovieTravelMotion,
   type IAutoMovieValidateBuiltConnectorOperation,
   type IAutoMovieValidateBuiltEnvironment,
@@ -28,82 +80,30 @@ import {
   type IAutoMovieValidateMaterialAssembly,
   type IAutoMovieValidateMaterialSubstance,
   type IAutoMovieValidation,
+  type IAutoMovieVector3,
+  type IAutoMovieViolationAppendItemsSink,
+  type IAutoMovieViolationAppendPositiveTextSink,
   type IAutoMovieViolationAppendSink,
   type IAutoMovieViolationAppendTextSink,
-  type IAutoMovieVector3,
-  type IAutoMovieSurfacePatternResult,
-  type IAutoMoviePatternFacet,
-  type IAutoMoviePatternZoneQuantities,
-  type IAutoMoviePatternFaceFrame,
-  type IAutoMovieExplicitInstanceTransform,
-  type IAutoMoviePatternTextureSheet,
-  type IAutoMoviePatternTextureTransform,
-  type IAutoMovieMaterialAssembly,
-  type IAutoMovieMaterialLayer,
   type IAutoMovieViolationCollector,
-  type IAutoMovieMaterialSubstance,
-  type IAutoMovieBuiltBoundary,
-  type IAutoMovieBuildingUnit,
-  type IAutoMovieBuiltSpace,
-  type IAutoMovieConnectorCarriage,
-  type IAutoMovieConnectorState,
-  type IAutoMovieCarriageValue,
-  type IAutoMovieBuiltOpening,
-  type IAutoMovieConnectorLanding,
-  type IAutoMovieBuiltElement,
-  type IAutoMovieConnectorSection,
-  type IAutoMovieQuaternion,
-  type IAutoMovieConnectorGeometry,
-  type IAutoMovieConstraintViolation,
-  type IAutoMovieModel,
-  type IAutoMovieBuiltSurface,
-  type IAutoMovieViolationAppendPositiveTextSink,
-  type IAutoMovieMovablePanel,
-  type IAutoMovieOperationState,
-  type IAutoMoviePanelValue,
-  type IAutoMovieOpeningHardware,
-  type IAutoMovieViolationAppendItemsSink,
-  type IAutoMovieInstanceSetDesign,
-  type IAutoMovieConvexSpaceCell,
-  type IAutoMovieMatrix4,
-  type IAutoMovieDesignEvidence,
-  type IAutoMovieDesignPhase,
-  type IAutoMovieDesignLineage,
-  type IAutoMovieDesignSubject,
-  type IAutoMovieDesignRevision,
-  type IAutoMovieDesignLifecycle,
-  type IAutoMovieDesignVariant,
-  type IAutoMovieDesignChange,
-  type IAutoMovieDesignDecision,
-  type IAutoMovieDerivedArtifact,
-  type IAutoMovieDesignAssetCitation,
-  type IAutoMovieDesignStamp,
-  type IAutoMovieObservedPrimitive,
-  type IAutoMovieDesignPoint,
-  type IAutoMovieDesignIssue,
-  type IAutoMovieDesignReference,
-  type IAutoMovieObservedCandidate,
-  type IAutoMovieDesignAnalysis,
-  type IAutoMovieDesignScaleCandidate,
-  type IAutoMovieGeneratedAcquisition,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
 import { positive } from "../geometry/internal/positive";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
-import { collectDeclaredIds } from "../validation/internal/collectDeclaredIds";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineModelValidation } from "../validation/AutoMovieEngineModelValidation";
 import { AutoMovieEngineProductionValidation } from "../validation/AutoMovieEngineProductionValidation";
-import { AutoMovieEngineValidation } from "../validation/AutoMovieEngineValidation";
-import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
-import { appendGraphCycles } from "../validation/internal/appendGraphCycles";
-import { AutoMovieEngineFullTurnEpsilon } from "./AutoMovieEngineFullTurnEpsilon";
 import { AutoMovieEngineSha256DigestPattern } from "../validation/AutoMovieEngineSha256DigestPattern";
-import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
+import { AutoMovieEngineValidation } from "../validation/AutoMovieEngineValidation";
+import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
+import { appendGraphCycles } from "../validation/internal/appendGraphCycles";
+import { collectDeclaredIds } from "../validation/internal/collectDeclaredIds";
 import { AutoMovieEngineBuiltEnvironment } from "./AutoMovieEngineBuiltEnvironment";
 import { AutoMovieEngineBuiltEnvironmentWorkflow } from "./AutoMovieEngineBuiltEnvironmentWorkflow";
+import { AutoMovieEngineFullTurnEpsilon } from "./AutoMovieEngineFullTurnEpsilon";
 import { AutoMovieEnginePlanarGeometry } from "./AutoMovieEnginePlanarGeometry";
 
 /*
@@ -188,7 +188,11 @@ const UNIT_QUATERNION_EPSILON: number = 1e-6;
 /*
  * The three world axes every vector check walks.
  */
-const VALIDATE_BUILT_POPULATION_AXES: readonly ("x" | "y" | "z")[] = ["x", "y", "z"];
+const VALIDATE_BUILT_POPULATION_AXES: readonly ("x" | "y" | "z")[] = [
+  "x",
+  "y",
+  "z",
+];
 
 /*
  * A plane normal this short or shorter has no direction.
@@ -1340,7 +1344,9 @@ export namespace AutoMovieEngineArchitecture {
         );
       },
     );
-    const stops: Set<string> = new Set(AutoMovieEngineBuiltEnvironment.connectorStops(connector));
+    const stops: Set<string> = new Set(
+      AutoMovieEngineBuiltEnvironment.connectorStops(connector),
+    );
     if (operation.states.length === 0)
       collector.push(
         "range",
@@ -1532,7 +1538,10 @@ export namespace AutoMovieEngineArchitecture {
     } else validateSections(connector.sections!, `${path}.sections`, collector);
 
     const metrics: IAutoMovieConnectorGeometry | null = measurable
-      ? AutoMovieEngineBuiltEnvironment.connectorGeometry(environment, connector.id)
+      ? AutoMovieEngineBuiltEnvironment.connectorGeometry(
+          environment,
+          connector.id,
+        )
       : null;
     if (connector.slope !== undefined) {
       if (connector.slope < 0 || connector.slope > Math.PI / 2)
@@ -1639,8 +1648,11 @@ export namespace AutoMovieEngineArchitecture {
       collector,
     );
     environment.models.forEach((model: IAutoMovieModel, index: number): void =>
-      appendNested(collector, AutoMovieEngineModelValidation.validateModel({ model }), (path: string): string =>
-        path.replace("$input", `${root}.models[${index}]`),
+      appendNested(
+        collector,
+        AutoMovieEngineModelValidation.validateModel({ model }),
+        (path: string): string =>
+          path.replace("$input", `${root}.models[${index}]`),
       ),
     );
     const referencedModelIds: Set<string> = new Set();
@@ -1754,7 +1766,13 @@ export namespace AutoMovieEngineArchitecture {
     validateBuiltBuildings(environment, root, collector);
 
     const boundaries: IValidateBuiltEnvironmentBoundaries =
-      validateBuiltBoundaries(environment, root, spaceIds, elementIds, collector);
+      validateBuiltBoundaries(
+        environment,
+        root,
+        spaceIds,
+        elementIds,
+        collector,
+      );
     // Which member already drives each element, across doors and runs alike.
     const driven: Map<string, string> = new Map();
     const hulls: Map<number, IAutoMoviePlanarPoint[]> = validateBuiltOpenings(
@@ -2540,7 +2558,9 @@ export namespace AutoMovieEngineArchitecture {
         );
         return;
       }
-    const volume: number = AutoMovieEngineBuiltEnvironment.spaceShellVolume(shell);
+    const volume: number = AutoMovieEngineBuiltEnvironment.spaceShellVolume(
+      shell,
+    );
     if (volume <= 0 || AutoMovieEngineMath.overflowsBinary64(volume))
       collector.push(
         "range",
@@ -3934,7 +3954,11 @@ export namespace AutoMovieEngineArchitecture {
     const out: IAutoMovieViolationCollector =
       new AutoMovieEngineViolationCollector();
     const root: string = "$input";
-    out.nonEmpty(`${root}.provider`, acquisition.provider, "generator provider");
+    out.nonEmpty(
+      `${root}.provider`,
+      acquisition.provider,
+      "generator provider",
+    );
     out.nonEmpty(`${root}.model`, acquisition.model, "generator model");
     if (acquisition.prompt !== null && acquisition.prompt.trim() === "")
       out.push(
@@ -4600,7 +4624,9 @@ function validateVoid(
   // The region an arc encloses is the hull's, not the corner polygon's: two
   // corners and two half turns are a circle, which the corners alone call flat.
   if (collector.items.length !== before) return null;
-  const hull: IAutoMoviePlanarPoint[] = AutoMovieEnginePlanarGeometry.outlineHull(opening.profile);
+  const hull: IAutoMoviePlanarPoint[] = AutoMovieEnginePlanarGeometry.outlineHull(
+    opening.profile,
+  );
   AutoMovieEngineBuiltEnvironmentWorkflow.appendRegionDefects(
     hull,
     `${profilePath}.outline`,

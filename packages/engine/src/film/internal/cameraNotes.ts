@@ -11,7 +11,7 @@ import { AutoMovieEngineCamera } from "../AutoMovieEngineCamera";
 import type { ICameraNotesProps } from "./ICameraNotesProps";
 import type { IPerformer } from "./IPerformer";
 import { inFrame } from "./inFrame";
-import { prepareWorldRootAt } from "./worldRootAt";
+import { prepareWorldRootAt } from "./prepareWorldRootAt";
 
 /*
  * The framing and silhouette notes, from one table of cameras and roots.

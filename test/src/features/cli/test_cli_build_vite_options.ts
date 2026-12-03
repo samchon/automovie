@@ -1,26 +1,28 @@
 import { TestValidator } from "@nestia/e2e";
 import { AutoMovieCliBuild, AutoMovieCliPage } from "automovie";
+import { deepStrictEqual } from "node:assert";
 import * as path from "node:path";
 
 /**
  * `automovie build` bundles a production's own page with the production's
- * Vite, setting through Vite's API only the bundling options the capture draw
- * page builds with, so a production's plain `vite.config.ts` needs no
- * AutoMovie setting and its `pnpm run build` cannot drift from the draw page.
+ * Vite and applies the capture draw page's resolution and bundling options.
  *
  * Scenarios:
  *
  * 1. `AutoMovieCliBuild.build`, given a Vite that records its calls, builds
- *    once at the production's root with no other top-level member, so Vite
- *    reads the production's config file, entry and output folder, and sets
- *    only target ES2022 and `build.commonjsOptions.strictRequires`. It
- *    resolves to 0.
- * 2. Those options equal the draw page's build options from
+ *    once at the production's root and lets Vite read the production's config
+ *    file, entry and output folder. It shares Three and sets target ES2022 and
+ *    `build.commonjsOptions.strictRequires`, then resolves to 0.
+ * 2. Those options equal the draw page's options from
  *    `AutoMovieCliPage.serveDrawPage`, member for member.
  * 3. Any argument is refused before Vite is called, naming the token and
  *    `vite.config.ts` as where build options belong.
  * 4. A failed Vite build rejects with a message naming the production and
  *    Vite's error as its cause.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the shared resolver and build settings, argument refusal and build failure cases.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls both public hosts and records the options each passes to Vite, then exercises refusal and failure through the build entry point.
+ * @evidence contracts/development/testing.md#independent-expectations Requires the exact production build configuration, compares both hosts' shared options and checks the refusal text and original error identity.
  */
 export async function test_cli_build_vite_options(): Promise<void> {
   const root: string = process.cwd();
@@ -45,10 +47,15 @@ export async function test_cli_build_vite_options(): Promise<void> {
   });
   TestValidator.equals("status", status, 0);
   TestValidator.equals("one build", builds.length, 1);
-  TestValidator.equals("the production's own configuration", builds[0], {
-    root,
-    build: { target: "es2022", commonjsOptions: { strictRequires: true } },
-  });
+  deepStrictEqual(
+    builds[0],
+    {
+      root,
+      resolve: { dedupe: ["three"] },
+      build: { target: "es2022", commonjsOptions: { strictRequires: true } },
+    },
+    "the production's own configuration",
+  );
 
   // 2. The same options the draw page builds with.
   const page: AutoMovieCliPage.IServeDrawPageHandle =
@@ -61,9 +68,13 @@ export async function test_cli_build_vite_options(): Promise<void> {
   TestValidator.equals("one draw page build", builds.length, 2);
   const draw: IBuildConfig = builds[1]!;
   TestValidator.equals(
-    "the draw page's bundling options",
-    [draw.build.target, draw.build.commonjsOptions],
-    [builds[0]!.build.target, builds[0]!.build.commonjsOptions],
+    "the draw page's resolution and bundling options",
+    [draw.resolve, draw.build.target, draw.build.commonjsOptions],
+    [
+      builds[0]!.resolve,
+      builds[0]!.build.target,
+      builds[0]!.build.commonjsOptions,
+    ],
   );
 
   // 3. Arguments are refused before Vite runs.
@@ -123,6 +134,7 @@ interface IRecordingVite {
 /** The members of a build configuration this case reads. */
 interface IBuildConfig {
   root: string;
+  resolve: { dedupe: string[] };
   build: {
     target: string;
     commonjsOptions: object;

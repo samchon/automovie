@@ -1,7 +1,7 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionLegged,
+  IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
 
 /*
@@ -16,12 +16,14 @@ export function prepareLeggedLead(
   plan: IAutoMovieMotionTrajectory.IPlan,
 ): (distance: number) => IAutoMovieMotionLegged.Lead {
   const regions: IRegion[] = bends(plan);
-  const changes: number[] = regions.map((region: IRegion, index: number): number => {
-    const before: IRegion | undefined = regions[index - 1];
-    return before === undefined || before.side === region.side
-      ? -Infinity
-      : (before.to + region.from) / 2;
-  });
+  const changes: number[] = regions.map(
+    (region: IRegion, index: number): number => {
+      const before: IRegion | undefined = regions[index - 1];
+      return before === undefined || before.side === region.side
+        ? -Infinity
+        : (before.to + region.from) / 2;
+    },
+  );
   // The first stretch that starts after a distance, and the first that has not
   // ended before it: a stretch holds it when the second comes first.
   const nextBy: (distance: number) => number =
@@ -41,9 +43,7 @@ export function prepareLeggedLead(
     const before: IRegion | undefined = regions[next - 1];
     const region: IRegion | undefined = regions[next];
     if (region === undefined) return before?.side ?? "left";
-    return distance < changes[next]!
-      ? before!.side
-      : region.side;
+    return distance < changes[next]! ? before!.side : region.side;
   };
 }
 

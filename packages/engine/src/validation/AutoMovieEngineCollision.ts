@@ -1,40 +1,40 @@
 import {
   IAutoMovieBody,
   IAutoMovieCapsuleProxy,
-  IAutoMovieVector3,
   IAutoMovieInteractionEvent,
-} from "@automovie/interface";
-import type {
-  IAutoMovieSceneCollision,
-  IAutoMovieBodyCollisionResult,
-  IAutoMovieDetectBodyCollision,
-  IAutoMoviePlacedContact,
-  IAutoMoviePlacedContinuity,
-  IAutoMovieSweptCapsuleCollision,
-  IAutoMovieViolationCollector,
-  IAutoMovieSkeletonTopology,
-  IAutoMovieClosestSegmentPoints,
-  IAutoMovieCollisionResponse,
-  IAutoMovieContactReceipt,
+  IAutoMovieVector3,
+  type IAutoMovieBodyCollisionResult,
+  type IAutoMovieClosestSegmentPoints,
+  type IAutoMovieCollisionResponse,
+  type IAutoMovieContactReceipt,
+  type IAutoMovieDetectBodyCollision,
+  type IAutoMoviePlacedContact,
+  type IAutoMoviePlacedContinuity,
+  type IAutoMovieSceneCollision,
+  type IAutoMovieSkeletonTopology,
+  type IAutoMovieSweptCapsuleCollision,
+  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
+import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
 import { AutoMovieEngineBoneIndex } from "../kinematics/AutoMovieEngineBoneIndex";
+import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
+import { preparePhysicalGeometryQueries } from "../physics/internal/preparePhysicalGeometryQueries";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
+import { AutoMovieEngineValidation } from "./AutoMovieEngineValidation";
+import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
 import { DEFAULT_GAIN } from "./internal/DEFAULT_GAIN";
 import { DEFAULT_SAMPLE_RATE } from "./internal/DEFAULT_SAMPLE_RATE";
-import type { ISweepCell } from "./internal/ISweepCell";
-import type { ICollisionGroup } from "./internal/ICollisionGroup";
 import type { ICollisionComparisons } from "./internal/ICollisionComparisons";
+import type { ICollisionGroup } from "./internal/ICollisionGroup";
 import type { ICollisionPair } from "./internal/ICollisionPair";
 import type { ICollisionRegion } from "./internal/ICollisionRegion";
 import type { IPenetration } from "./internal/IPenetration";
 import type { IPreparedPart } from "./internal/IPreparedPart";
+import type { ISweepCell } from "./internal/ISweepCell";
 import type { ISweepSample } from "./internal/ISweepSample";
 import type { IWitness } from "./internal/IWitness";
 import { activeAllowances } from "./internal/activeAllowances";
@@ -46,16 +46,14 @@ import { measureGrip } from "./internal/measureGrip";
 import { measureStep } from "./internal/measureStep";
 import { measureSupport } from "./internal/measureSupport";
 import { measureWitness } from "./internal/measureWitness";
-import { pairKey } from "./internal/pairKey";
 import { prepareGroups } from "./internal/prepareGroups";
+import { prepareValidationPose } from "./internal/prepareValidationPose";
 import { regionsOf } from "./internal/regionsOf";
-import { prepareValidationPose } from "./internal/resolveMap";
 import { sample } from "./internal/sample";
 import { squaredBoxGap } from "./internal/squaredBoxGap";
 import { suggestResponse } from "./internal/suggestResponse";
 import { up } from "./internal/up";
 import { validateActorCapsules } from "./internal/validateActorCapsules";
-import { AutoMovieEngineValidation } from "./AutoMovieEngineValidation";
 
 /** Detect and measure collisions and contact between placed bodies. */
 export namespace AutoMovieEngineCollision {
@@ -84,7 +82,11 @@ export namespace AutoMovieEngineCollision {
         `sampleRate must be > 0, but was ${sampleRate}`,
         sampleRate,
       );
-      return { validation: collector.toValidation(), events: [], response: null };
+      return {
+        validation: collector.toValidation(),
+        events: [],
+        response: null,
+      };
     }
 
     // Validate every capsule against its actor's rig before sampling, the same
@@ -270,9 +272,10 @@ export namespace AutoMovieEngineCollision {
   /**
    * Measure external interpenetration from the film owner's evaluated parts.
    *
-   * Same-layer paths and explicit group ownership govern comparisons. The
-   * widest candidate search sorts world group bounds on X and stops at a
-   * separating frontier. Optional region bounds are built and compared only for
+   * Same-layer paths, explicit group ownership and exact pair exclusions govern
+   * comparisons. The widest candidate search sorts world group bounds on X and
+   * stops at a separating frontier. An excluded pair still spends the visit
+   * that identifies it. Optional region bounds are built and compared only for
    * groups that overlap another group. The initialized convex query measures
    * surviving supported pairs without resampling the film. Tangency,
    * native-precision uncertainty and any overlap involving an enclosing or
@@ -281,19 +284,19 @@ export namespace AutoMovieEngineCollision {
    *
    * @param props Current world parts, local time, supplied convex query and
    *   work budget.
+   * @param exclusions Declared part path pairs, indexed in both directions.
    * @returns Stable measured findings, comparison counts and remaining
    *   coverage.
    */
   export function measureSceneCollision(
     props: IAutoMovieSceneCollision.IProps,
+    exclusions?: ReadonlyMap<string, ReadonlySet<string>>,
   ): IAutoMovieSceneCollision.IResult {
     if (props.maxComparisons < 0)
       throw new Error("Invalid scene collision time or comparison budget");
 
-    const allowances: Map<string, number> = activeAllowances(
-      props.allowances ?? [],
-      props.seconds,
-    );
+    const allowances: ReadonlyMap<string, ReadonlyMap<string, number>> =
+      activeAllowances(props.allowances ?? [], props.seconds);
     const unboundedParts: string[] = [];
     const proxyParts: string[] = [];
     const internalGroups: Map<string, IAutoMovieSceneCollision.IGroup> = new Map();
@@ -331,17 +334,25 @@ export namespace AutoMovieEngineCollision {
     /*
      * Refine a surviving group or region with the common leaf predicate.
      */
-    function visitParts(left: ICollisionRegion, right: ICollisionRegion): void {
-      for (const a of left.parts)
+    function visitParts(
+      left: ICollisionRegion,
+      right: ICollisionRegion,
+      partExclusions: typeof exclusions,
+    ): void {
+      for (const a of left.parts) {
+        const excluded: ReadonlySet<string> | undefined = partExclusions?.get(
+          a.source.id,
+        );
         for (const b of right.parts) {
           if (!spend("parts")) return;
+          if (excluded?.has(b.source.id) === true) continue;
           if (!AutoMovieEngineGeometry.subjectBoxesOverlap(a.bounds, b.bounds)) continue;
           const [first, second]: [IPreparedPart, IPreparedPart] =
             AutoMovieEngineText.compareCodeUnits(a.source.id, b.source.id) < 0
               ? [a, b]
               : [b, a];
           const allowance: number | null =
-            allowances.get(pairKey(first.source.id, second.source.id)) ?? null;
+            allowances.get(first.source.id)?.get(second.source.id) ?? null;
           const firstShape: IAutoMovieSceneCollision.IPart["geometry"] = first.source.geometry;
           const secondShape: IAutoMovieSceneCollision.IPart["geometry"] = second.source.geometry;
           if (firstShape?.kind !== "shape" || secondShape?.kind !== "shape") {
@@ -365,12 +376,22 @@ export namespace AutoMovieEngineCollision {
           };
           let contact: IAutoMovieContactReceipt | null;
           try {
-            contact = props.geometry.contact(
-              firstShape.collider,
-              secondShape.collider,
-              props.seconds,
-              margin,
-            );
+            contact =
+              first.shape?.collider === firstShape.collider &&
+              second.shape?.collider === secondShape.collider
+                ? preparePhysicalGeometryQueries.readPlacedPhysicalGeometryContact(
+                    props.geometry,
+                    first.shape,
+                    second.shape,
+                    props.seconds,
+                    margin,
+                  )
+                : props.geometry.contact(
+                    firstShape.collider,
+                    secondShape.collider,
+                    props.seconds,
+                    margin,
+                  );
           } catch (_error) {
             unavailablePairs.push(pair);
             continue;
@@ -404,6 +425,7 @@ export namespace AutoMovieEngineCollision {
             allowance,
           });
         }
+      }
     }
 
     /*
@@ -411,8 +433,12 @@ export namespace AutoMovieEngineCollision {
      * first overlap.
      */
     function visitGroupPair(left: ICollisionGroup, right: ICollisionGroup): void {
+      const partExclusions: typeof exclusions =
+        left.parts.length === 1 && right.parts.length === 1
+          ? undefined
+          : exclusions;
       if (left.regions === null || right.regions === null) {
-        visitParts(left, right);
+        visitParts(left, right, partExclusions);
         return;
       }
       const leftRegions: ICollisionRegion[] = (left.regions ??= regionsOf(left.parts));
@@ -420,16 +446,29 @@ export namespace AutoMovieEngineCollision {
       for (const a of leftRegions)
         for (const b of rightRegions) {
           if (!spend("regions")) return;
-          if (AutoMovieEngineGeometry.subjectBoxesOverlap(a.bounds, b.bounds)) visitParts(a, b);
+          if (AutoMovieEngineGeometry.subjectBoxesOverlap(a.bounds, b.bounds))
+            visitParts(a, b, partExclusions);
           if (budgetExhausted) return;
         }
     }
 
     for (const [index, left] of groups.entries()) {
+      const excluded: ReadonlySet<string> | undefined =
+        left.parts.length === 1
+          ? exclusions?.get(left.parts[0]!.source.id)
+          : undefined;
       for (let other: number = index + 1; other < groups.length; ++other) {
         const right: ICollisionGroup = groups[other]!;
         if (!spend("groups")) break;
         if (right.bounds.min.x > left.bounds.max.x) break;
+        // As in Jolt 7f019b736a52 (QuadTree::FindCollidingPairs, MIT), apply
+        // the exact pair filter before the final overlap test for two leaves.
+        if (
+          excluded !== undefined &&
+          right.parts.length === 1 &&
+          excluded.has(right.parts[0]!.source.id)
+        )
+          continue;
         if (AutoMovieEngineGeometry.subjectBoxesOverlap(left.bounds, right.bounds))
           visitGroupPair(left, right);
         if (budgetExhausted) break;
@@ -491,7 +530,10 @@ export namespace AutoMovieEngineCollision {
     const radius: number = first.radius + second.radius;
 
     const upper: number = up(up(radius) - props.maxPenetration);
-    const lower: number = Math.max(0, down(down(radius) - props.maxPenetration));
+    const lower: number = Math.max(
+      0,
+      down(down(radius) - props.maxPenetration),
+    );
     if (upper <= 0) return { success: true, type: "clear", basis, compared: 0 };
     const upperSquared = up(upper * upper);
     const firstShare = first.radius / radius;

@@ -8,9 +8,9 @@ import type {
 
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
+import { prepareBoneMap } from "./prepareBoneMap";
 import type { prepareChainFit } from "./prepareChainFit";
-import { prepareBoneMap } from "./resolveBoneMap";
-import { prepareResolvePreparedChainFrames } from "./resolvePreparedChainFrames";
+import { prepareResolvePreparedChainFrames } from "./prepareResolvePreparedChainFrames";
 
 /*
  * Complete a prepared chain with what every target of it shares: the placer of

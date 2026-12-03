@@ -1,7 +1,7 @@
 import {
   AutoMovieEngineXpbdArticulation,
-  type AutoMovieEngineXpbdBody,
   AutoMovieEngineXpbdSupportRows,
+  type AutoMovieEngineXpbdBody,
   type AutoMovieEngineXpbdWorld,
 } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";

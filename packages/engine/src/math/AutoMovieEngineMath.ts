@@ -1,54 +1,52 @@
-import type {
-  IAutoMovieAngleRange,
-  IAutoMovieBinary64Dyadic,
-  IAutoMovieClosestSegmentPoints,
-  IAutoMovieColor,
-  IAutoMovieCreateQuadraticFactor,
-  IAutoMovieCreateQuadraticMemory,
-  IAutoMovieFitRigidMeshTransform,
-  IAutoMovieHullEdge,
-  IAutoMovieJacobianCofactor,
-  IAutoMovieMeasureQuadraticState,
-  IAutoMovieQrDesignBudget,
-  IAutoMovieQrDesignReduction,
-  IAutoMovieQuadraticConicProgram,
-  IAutoMovieQuadraticConstraintBasis,
-  IAutoMovieQuadraticPolishingResult,
-  IAutoMovieQuadraticRefinementInterval,
-  IAutoMovieQuadraticRefinementNativeCall,
-  IAutoMovieQuadraticRefinementOptions,
-  IAutoMovieQuadraticRefinementResult,
-  IAutoMovieQuadraticRow,
-  IAutoMovieQuadraticState,
-  IAutoMovieQuadraticWorkingSetStep,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedPhysicalVertices,
-  IAutoMovieRigidTransformVelocity,
-  IAutoMovieRootSearch,
-  IAutoMovieRootSearchEvaluation,
-  IAutoMovieRootSearchLimit,
-  IAutoMovieRootSearchSuccess,
-  IAutoMovieSimplexAtom,
-  IAutoMovieSimplexBudget,
-  IAutoMovieSimplexMinimum,
-  IAutoMovieSingularDecomposition,
-  IAutoMovieSingularMatrixBudget,
-  IAutoMovieSolveBoundedDisplacement,
-  IAutoMovieSolveHalfPlaneProgram,
-  IAutoMovieSolveQuadraticKernel,
-  IAutoMovieSolveQuadraticProgram,
-  IAutoMovieSubjectBox,
-  IAutoMovieSwingTwistResult,
-  IAutoMovieTetrahedralizedMesh,
-  IAutoMovieTransform,
-  IAutoMovieViolationCollector,
-  IAutoMovieWeldMeshVertices,
-} from "@automovie/interface";
 import {
+  IAutoMovieMesh,
   IAutoMovieMeshPhysicalVertices,
   IAutoMovieVector3,
+  type IAutoMovieAngleRange,
+  type IAutoMovieBinary64Dyadic,
+  type IAutoMovieClosestSegmentPoints,
+  type IAutoMovieColor,
+  type IAutoMovieCreateQuadraticFactor,
+  type IAutoMovieCreateQuadraticMemory,
+  type IAutoMovieFitRigidMeshTransform,
+  type IAutoMovieHullEdge,
+  type IAutoMovieJacobianCofactor,
+  type IAutoMovieMeasureQuadraticState,
+  type IAutoMovieQrDesignBudget,
+  type IAutoMovieQrDesignReduction,
+  type IAutoMovieQuadraticConicProgram,
+  type IAutoMovieQuadraticConstraintBasis,
+  type IAutoMovieQuadraticPolishingResult,
+  type IAutoMovieQuadraticRefinementInterval,
+  type IAutoMovieQuadraticRefinementNativeCall,
+  type IAutoMovieQuadraticRefinementOptions,
+  type IAutoMovieQuadraticRefinementResult,
+  type IAutoMovieQuadraticRow,
+  type IAutoMovieQuadraticState,
+  type IAutoMovieQuadraticWorkingSetStep,
+  type IAutoMovieQuaternion,
+  type IAutoMovieResolvedPhysicalVertices,
+  type IAutoMovieRigidTransformVelocity,
+  type IAutoMovieRootSearch,
+  type IAutoMovieRootSearchEvaluation,
+  type IAutoMovieRootSearchLimit,
+  type IAutoMovieRootSearchSuccess,
+  type IAutoMovieSimplexAtom,
+  type IAutoMovieSimplexBudget,
+  type IAutoMovieSimplexMinimum,
+  type IAutoMovieSingularDecomposition,
+  type IAutoMovieSingularMatrixBudget,
+  type IAutoMovieSolveBoundedDisplacement,
+  type IAutoMovieSolveHalfPlaneProgram,
+  type IAutoMovieSolveQuadraticKernel,
+  type IAutoMovieSolveQuadraticProgram,
+  type IAutoMovieSubjectBox,
+  type IAutoMovieSwingTwistResult,
+  type IAutoMovieTetrahedralizedMesh,
+  type IAutoMovieTransform,
+  type IAutoMovieViolationCollector,
+  type IAutoMovieWeldMeshVertices,
 } from "@automovie/interface";
-import { IAutoMovieMesh } from "@automovie/interface";
 
 import { AutoMovieEngineMeshWeldGrid } from "../constants/AutoMovieEngineMeshWeldGrid";
 import { AutoMovieEngineQuadraticInfinity } from "../constants/AutoMovieEngineQuadraticInfinity";
@@ -59,27 +57,25 @@ import { AutoMovieEngineQuaternion } from "./AutoMovieEngineQuaternion";
 import { AutoMovieEngineQuaternionNlerpDotThreshold } from "./AutoMovieEngineQuaternionNlerpDotThreshold";
 import { AutoMovieEngineVector3 } from "./AutoMovieEngineVector3";
 import { AutoMovieEngineMathDelaunay } from "./internal/AutoMovieEngineMathDelaunay";
-import { MotionKeyFraction } from "./internal/motionKeyFraction";
-import {
-  preparePointSegmentLength,
-  preparePointSegmentSquaredLength,
-} from "./internal/pointSegmentParameter";
-import { prepareDenseSolver } from "./internal/prepareDenseSolver";
-import { overflowsBinary64 as isBinary64Overflow } from "./internal/overflowsBinary64";
-import { readBasisQuaternion } from "./internal/readBasisQuaternion";
-import {
-  closestPreparedSegmentPoints,
-  prepareClosestSegment,
-} from "./internal/solveClosestSegmentParameters";
-import { solveDenseSystem } from "./internal/solveDenseSystem";
-import { encloseUnitPolynomialRoots } from "./internal/solveUnitPolynomialRoots";
 import { AutoMovieEngineMathPinnedElastica } from "./internal/AutoMovieEngineMathPinnedElastica";
-import { prepareShortestArcFrom } from "./internal/prepareShortestArcFrom";
-import { shortestArcBetween } from "./internal/shortestArcBetween";
-import { prepareSplitSwingTwist } from "./internal/splitSwingTwist";
-import { prepareSwingTwistProjection } from "./internal/swingTwistProjection";
+import { MotionKeyFraction } from "./internal/MotionKeyFraction";
 import { closestSegmentDistanceSquared } from "./internal/closestSegmentDistanceSquared";
+import { equilibrateQuadraticCoefficients } from "./internal/equilibrateQuadraticCoefficients";
+import { overflowsBinary64 as isBinary64Overflow } from "./internal/overflowsBinary64";
+import { pointSegmentParameter } from "./internal/pointSegmentParameter";
+import { prepareDenseSolver } from "./internal/prepareDenseSolver";
+import { prepareShortestArcFrom } from "./internal/prepareShortestArcFrom";
+import { prepareSplitSwingTwist } from "./internal/prepareSplitSwingTwist";
+import { prepareSwingTwistProjection } from "./internal/prepareSwingTwistProjection";
+import { readBasisQuaternion } from "./internal/readBasisQuaternion";
+import { shortestArcBetween } from "./internal/shortestArcBetween";
+import { solveClosestSegmentParameters } from "./internal/solveClosestSegmentParameters";
+import { solveDenseSystem } from "./internal/solveDenseSystem";
+import { solveUnitPolynomialRoots } from "./internal/solveUnitPolynomialRoots";
 import { srgbHexChannel } from "./internal/srgbHexChannel";
+
+type QuadraticData = equilibrateQuadraticCoefficients.IQuadraticData;
+type QuadraticEdge = equilibrateQuadraticCoefficients.IQuadraticEdge;
 
 /** Public operations for Auto Movie Engine Math. */
 export namespace AutoMovieEngineMath {
@@ -577,7 +573,10 @@ export namespace AutoMovieEngineMath {
         ? { low: bracket.low, high: x }
         : { low: x, high: bracket.high };
     }
-    const whole: IBracketedCrossingResult = { low: props.low, high: props.high };
+    const whole: IBracketedCrossingResult = {
+      low: props.low,
+      high: props.high,
+    };
     let { low, high }: IBracketedCrossingResult =
       first !== 0 &&
       last !== 0 &&
@@ -819,11 +818,14 @@ export namespace AutoMovieEngineMath {
   ): (point: Pick<IAutoMovieVector3, "x" | "z">) => IAutoMovieVector3 {
     const flatStart: IAutoMovieVector3 = { x: start.x, y: 0, z: start.z };
     const flatEnd: IAutoMovieVector3 = { x: end.x, y: 0, z: end.z };
-    const flat = prepareClosestSegment(flatStart, flatEnd);
+    const flat = solveClosestSegmentParameters.prepareClosestSegment(
+      flatStart,
+      flatEnd,
+    );
     return (point: Pick<IAutoMovieVector3, "x" | "z">): IAutoMovieVector3 => {
       const query: IAutoMovieVector3 = { x: point.x, y: 0, z: point.z };
-      return closestPreparedSegmentPoints(
-        prepareClosestSegment(query, query),
+      return solveClosestSegmentParameters.closestPreparedSegmentPoints(
+        solveClosestSegmentParameters.prepareClosestSegment(query, query),
         flat,
       ).pointB;
     };
@@ -863,9 +865,9 @@ export namespace AutoMovieEngineMath {
     c: IAutoMovieVector3,
     d: IAutoMovieVector3,
   ): IAutoMovieClosestSegmentPoints {
-    return closestPreparedSegmentPoints(
-      prepareClosestSegment(a, b),
-      prepareClosestSegment(c, d),
+    return solveClosestSegmentParameters.closestPreparedSegmentPoints(
+      solveClosestSegmentParameters.prepareClosestSegment(a, b),
+      solveClosestSegmentParameters.prepareClosestSegment(c, d),
     );
   }
 
@@ -1378,39 +1380,37 @@ export namespace AutoMovieEngineMath {
       updateStarts[column + 1] = scheduled;
     }
 
+    // Factor solves are synchronous and return owned vectors.
+    let solveWorkspace: IQuadraticSolveWorkspace | undefined;
+
     /*
      * Solve stabilized factors in permuted coordinates.
      */
     function substitute(
       { lx, pivots }: INumericFactor,
       rhs: Float64Array,
-    ): Float64Array {
-      const target: Float64Array = new Float64Array(size);
-      const sums: Float64Array = new Float64Array(2 * size);
-      for (let at: number = 0; at < size; at++) sums[2 * at] = rhs[at]!;
+      target: Float64Array,
+      sums: Float64Array,
+    ): void {
+      for (let at: number = 0; at < size; at++) {
+        sums[2 * at] = rhs[at]!;
+        sums[2 * at + 1] = 0;
+      }
       for (let column: number = 0; column < size; column++) {
-        target[column] = sums[2 * column]! + sums[2 * column + 1]!;
-        for (let at: number = lp[column]!; at < lp[column + 1]!; at++)
-          AutoMovieEngineMath.addQuadraticProduct(
-            sums,
-            li[at]!,
-            -lx[at]!,
-            target[column]!,
-          );
+        const value: number = sums[2 * column]! + sums[2 * column + 1]!;
+        target[column] = value;
+        const end: number = lp[column + 1]!;
+        for (let at: number = lp[column]!; at < end; at++)
+          addQuadraticProduct(sums, li[at]!, -lx[at]!, value);
       }
       for (let column: number = size - 1; column >= 0; column--) {
         sums[2 * column] = target[column]! / pivots[column]!;
         sums[2 * column + 1] = 0;
-        for (let at: number = lp[column]!; at < lp[column + 1]!; at++)
-          AutoMovieEngineMath.addQuadraticProduct(
-            sums,
-            column,
-            -lx[at]!,
-            target[li[at]!]!,
-          );
+        const end: number = lp[column + 1]!;
+        for (let at: number = lp[column]!; at < end; at++)
+          addQuadraticProduct(sums, column, -lx[at]!, target[li[at]!]!);
         target[column] = sums[2 * column]! + sums[2 * column + 1]!;
       }
-      return target;
     }
 
     /*
@@ -1420,22 +1420,25 @@ export namespace AutoMovieEngineMath {
       { av }: INumericFactor,
       rhs: Float64Array,
       x: Float64Array,
-    ): IQuadraticResidual {
-      const error: Float64Array = new Float64Array(size);
-      const residualSums: Float64Array = new Float64Array(2 * size);
-      for (let at: number = 0; at < size; at++) residualSums[2 * at] = rhs[at]!;
+      error: Float64Array,
+      sums: Float64Array,
+    ): number {
+      for (let at: number = 0; at < size; at++) {
+        sums[2 * at] = rhs[at]!;
+        sums[2 * at + 1] = 0;
+      }
       for (let column: number = 0; column < size; column++)
         for (let at: number = ap[column]!; at < ap[column + 1]!; at++) {
           const row: number = ai[at]!;
           AutoMovieEngineMath.addQuadraticProduct(
-            residualSums,
+            sums,
             row,
             -av[at]!,
             x[column]!,
           );
           if (row !== column)
             AutoMovieEngineMath.addQuadraticProduct(
-              residualSums,
+              sums,
               column,
               -av[at]!,
               x[row]!,
@@ -1443,10 +1446,10 @@ export namespace AutoMovieEngineMath {
         }
       let norm: number = 0;
       for (let at: number = 0; at < size; at++) {
-        error[at] = residualSums[2 * at]! + residualSums[2 * at + 1]!;
+        error[at] = sums[2 * at]! + sums[2 * at + 1]!;
         norm = Math.max(norm, Math.abs(error[at]!));
       }
-      return { error, norm };
+      return norm;
     }
     return (numeric: QuadraticData): IAutoMovieCreateQuadraticFactor.IResult => {
       const numericEdges: readonly QuadraticEdge[] = numeric.edges ?? [];
@@ -1539,20 +1542,31 @@ export namespace AutoMovieEngineMath {
           // An owned solution, or a refusal of overflowing factors/refinement.
           return (rhs: Float64Array): Float64Array | undefined => {
             if (rhs.length !== size) return undefined;
-            const permuted: Float64Array = new Float64Array(size);
+            solveWorkspace ??= {
+              permuted: new Float64Array(size),
+              error: new Float64Array(size),
+              sums: new Float64Array(2 * size),
+              first: new Float64Array(size),
+              second: new Float64Array(size),
+            };
+            const { permuted, error, sums, first, second } = solveWorkspace;
             let normb: number = 0;
             for (let at: number = 0; at < size; at++) {
               permuted[at] = rhs[order[at]!]!;
               normb = Math.max(normb, Math.abs(permuted[at]!));
             }
-            let solution: Float64Array = substitute(factor, permuted);
+            let solution: Float64Array = first;
+            let trial: Float64Array = second;
+            substitute(factor, permuted, solution, sums);
             // Substitution through finite factors can overflow binary64.
             if (solution.some(AutoMovieEngineMath.overflowsBinary64))
               return undefined;
-            let { error, norm }: IQuadraticResidual = residual(
+            let norm: number = residual(
               factor,
               permuted,
               solution,
+              error,
+              sums,
             );
             if (AutoMovieEngineMath.overflowsBinary64(norm)) return undefined;
             for (
@@ -1560,22 +1574,26 @@ export namespace AutoMovieEngineMath {
               pass < 10 && norm > 1e-12 + 1e-13 * normb;
               pass++
             ) {
-              const correction: Float64Array = substitute(factor, error);
-              const trial: Float64Array = solution.map(
-                (value: number, at: number): number => value + correction[at]!,
-              );
+              substitute(factor, error, trial, sums);
+              for (let at: number = 0; at < size; at++)
+                trial[at] = solution[at]! + trial[at]!;
               if (trial.some(AutoMovieEngineMath.overflowsBinary64))
                 return undefined;
-              const next: IQuadraticResidual = residual(
+              const next: number = residual(
                 factor,
                 permuted,
                 trial,
+                error,
+                sums,
               );
-              if (AutoMovieEngineMath.overflowsBinary64(next.norm))
-                return undefined;
-              if (next.norm < norm) solution = trial;
-              const ratio: number = norm / next.norm;
-              ({ error, norm } = next);
+              if (AutoMovieEngineMath.overflowsBinary64(next)) return undefined;
+              if (next < norm) {
+                const previous: Float64Array = solution;
+                solution = trial;
+                trial = previous;
+              }
+              const ratio: number = norm / next;
+              norm = next;
               if (ratio < 5) break;
             }
             const result: Float64Array = new Float64Array(size);
@@ -2032,80 +2050,7 @@ export namespace AutoMovieEngineMath {
   export function equilibrateQuadraticProgram(
     program: QuadraticData,
   ): QuadraticData {
-    const data: QuadraticData = {
-      ...program,
-      edges: program.edges?.map((edge) => ({ ...edge })),
-      p: program.p.slice(),
-      q: program.q.slice(),
-      b: program.b.slice(),
-      values: program.values.slice(),
-      d: program.d.slice(),
-      e: program.e.slice(),
-    };
-    const dn: Float64Array = new Float64Array(data.n);
-    const en: Float64Array = new Float64Array(data.m);
-    for (let pass: number = 0; pass < 10; pass++) {
-      dn.set(data.p);
-      for (const edge of data.edges ?? []) {
-        dn[edge.column] = Math.max(dn[edge.column]!, Math.abs(edge.value));
-        dn[edge.row] = Math.max(dn[edge.row]!, Math.abs(edge.value));
-      }
-      en.fill(0);
-      for (let column: number = 0; column < data.n; column++)
-        for (
-          let at: number = data.columns[column]!;
-          at < data.columns[column + 1]!;
-          at++
-        ) {
-          const value: number = Math.abs(data.values[at]!);
-          dn[column] = Math.max(dn[column]!, value);
-          en[data.rows[at]!] = Math.max(en[data.rows[at]!]!, value);
-        }
-      for (let column: number = 0; column < data.n; column++)
-        dn[column] = Math.max(
-          1e-4 / data.d[column]!,
-          Math.min(1e4 / data.d[column]!, 1 / Math.sqrt(dn[column] || 1)),
-        );
-      for (let row: number = 0; row < data.m; row++)
-        en[row] = Math.max(
-          1e-4 / data.e[row]!,
-          Math.min(1e4 / data.e[row]!, 1 / Math.sqrt(en[row] || 1)),
-        );
-      for (const edge of data.edges ?? [])
-        edge.value *= dn[edge.row]! * dn[edge.column]!;
-      let mean: number = 0;
-      let normq: number = 0;
-      for (let column: number = 0; column < data.n; column++) {
-        data.d[column] *= dn[column]!;
-        data.p[column] *= dn[column]! * dn[column]!;
-        data.q[column] *= dn[column]!;
-        mean += data.p[column]! / data.n;
-        normq = Math.max(normq, Math.abs(data.q[column]!));
-        for (
-          let at: number = data.columns[column]!;
-          at < data.columns[column + 1]!;
-          at++
-        )
-          data.values[at] *= dn[column]! * en[data.rows[at]!]!;
-      }
-      for (let row: number = 0; row < data.m; row++) {
-        data.e[row] *= en[row]!;
-        data.b[row] *= en[row]!;
-      }
-      if (mean !== 0 && normq !== 0) {
-        const scale: number = Math.max(
-          1e-4 / data.c,
-          Math.min(1e4 / data.c, 1 / Math.max(mean, normq)),
-        );
-        data.c *= scale;
-        for (const edge of data.edges ?? []) edge.value *= scale;
-        for (let column: number = 0; column < data.n; column++) {
-          data.p[column] *= scale;
-          data.q[column] *= scale;
-        }
-      }
-    }
-    return data;
+    return equilibrateQuadraticCoefficients(program);
   }
 
   /**
@@ -2196,7 +2141,9 @@ export namespace AutoMovieEngineMath {
         yz + zy,
         -xx - yy + zz,
       ];
-      const vectors: number[] = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+      const vectors: number[] = [
+        1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1,
+      ];
       for (let sweep: number = 0; sweep < 24; sweep++) {
         let changed: boolean = false;
         for (let p: number = 0; p < 4; p++)
@@ -2325,177 +2272,11 @@ export namespace AutoMovieEngineMath {
     data: QuadraticData,
     state: IAutoMovieQuadraticState,
   ): IAutoMovieMeasureQuadraticState.IResult {
-    const gradient: Float64Array = new Float64Array(2 * data.n);
-    const constraints: Float64Array = new Float64Array(2 * data.m);
-    for (let row: number = 0; row < data.m; row++)
-      constraints[2 * row] = state.s[row]!;
-    for (let column: number = 0; column < data.n; column++)
-      for (
-        let at: number = data.columns[column]!;
-        at < data.columns[column + 1]!;
-        at++
-      ) {
-        const row: number = data.rows[at]!;
-        AutoMovieEngineMath.addQuadraticProduct(
-          gradient,
-          column,
-          -data.values[at]!,
-          state.z[row]!,
-        );
-        AutoMovieEngineMath.addQuadraticProduct(
-          constraints,
-          row,
-          data.values[at]!,
-          state.x[column]!,
-        );
-      }
-    const px = multiplyHessian(data, state.x);
-    const dots: Float64Array = new Float64Array(8);
-    for (let column: number = 0; column < data.n; column++) {
-      AutoMovieEngineMath.addQuadraticProduct(
-        dots,
-        0,
-        data.q[column]!,
-        state.x[column]!,
-      );
-      AutoMovieEngineMath.addQuadraticProduct(
-        dots,
-        3,
-        px[column]!,
-        state.x[column]!,
-      );
-    }
-    for (let row: number = 0; row < data.m; row++) {
-      AutoMovieEngineMath.addQuadraticProduct(
-        dots,
-        1,
-        data.b[row]!,
-        state.z[row]!,
-      );
-      AutoMovieEngineMath.addQuadraticProduct(
-        dots,
-        2,
-        state.s[row]!,
-        state.z[row]!,
-      );
-    }
-    const rx: Float64Array = rounded(gradient, data.n);
-    const rz: Float64Array = rounded(constraints, data.m);
-    const nx: number = scaledNorm(state.x, data.d, false);
-    const nz: number = scaledNorm(state.z, data.e, false) / data.c;
-    const ns: number = scaledNorm(state.s, data.e, true);
-    const primalInfeasibility: number =
-      scaledNorm(rx, data.d, true) / data.c / Math.max(1, nz);
-    const dualInfeasibility: number = Math.max(
-      scaledNorm(px, data.d, true) / Math.max(1, nx),
-      scaledNorm(rz, data.e, true) / Math.max(1, nx + ns),
+    return measureQuadraticIterate(
+      data,
+      state,
+      new Float64Array(state.x.length),
     );
-    for (const edge of data.edges ?? []) {
-      AutoMovieEngineMath.addQuadraticProduct(
-        gradient,
-        edge.row,
-        -edge.value,
-        state.x[edge.column]!,
-      );
-      AutoMovieEngineMath.addQuadraticProduct(
-        gradient,
-        edge.column,
-        -edge.value,
-        state.x[edge.row]!,
-      );
-    }
-    for (let column: number = 0; column < data.n; column++) {
-      AutoMovieEngineMath.addQuadraticProduct(
-        gradient,
-        column,
-        -data.p[column]!,
-        state.x[column]!,
-      );
-      AutoMovieEngineMath.addQuadraticProduct(
-        gradient,
-        column,
-        -data.q[column]!,
-        state.tau,
-      );
-      rx[column] = gradient[2 * column]! + gradient[2 * column + 1]!;
-    }
-    for (let row: number = 0; row < data.m; row++) {
-      AutoMovieEngineMath.addQuadraticProduct(
-        constraints,
-        row,
-        -data.b[row]!,
-        state.tau,
-      );
-      rz[row] = constraints[2 * row]! + constraints[2 * row + 1]!;
-    }
-
-    // Keep low parts through cancellation, not merely through each isolated dot product.
-    const metrics: Float64Array = new Float64Array(8);
-    for (let part: number = 0; part < 2; part++) {
-      const quadratic: number = dots[6 + part]! / state.tau / state.tau / 2;
-      AutoMovieEngineMath.addQuadraticProduct(
-        metrics,
-        0,
-        dots[part]! / state.tau,
-        1,
-      );
-      AutoMovieEngineMath.addQuadraticProduct(metrics, 0, quadratic, 1);
-      AutoMovieEngineMath.addQuadraticProduct(
-        metrics,
-        1,
-        -dots[2 + part]! / state.tau,
-        1,
-      );
-      AutoMovieEngineMath.addQuadraticProduct(metrics, 1, -quadratic, 1);
-      AutoMovieEngineMath.addQuadraticProduct(metrics, 2, dots[part]!, 1);
-      AutoMovieEngineMath.addQuadraticProduct(metrics, 2, dots[2 + part]!, 1);
-      AutoMovieEngineMath.addQuadraticProduct(
-        metrics,
-        2,
-        dots[6 + part]! / state.tau,
-        1,
-      );
-    }
-    AutoMovieEngineMath.addQuadraticProduct(metrics, 2, state.kappa, 1);
-    for (let part: number = 0; part < 2; part++) {
-      AutoMovieEngineMath.addQuadraticProduct(metrics, 3, metrics[part]!, 1);
-      AutoMovieEngineMath.addQuadraticProduct(
-        metrics,
-        3,
-        -metrics[2 + part]!,
-        1,
-      );
-    }
-    const objective: number = (metrics[0]! + metrics[1]!) / data.c;
-    const dualObjective: number = (metrics[2]! + metrics[3]!) / data.c;
-    const gap: number = Math.abs(metrics[6]! + metrics[7]!) / data.c;
-    return {
-      rx,
-      rz,
-      rt: metrics[4]! + metrics[5]!,
-      qx: dots[0]! + dots[1]!,
-      bz: dots[2]! + dots[3]!,
-      sz: dots[4]! + dots[5]!,
-      xpx: dots[6]! + dots[7]!,
-      objective,
-      dualObjective,
-      primalResidual:
-        scaledNorm(rz, data.e, true) /
-        state.tau /
-        Math.max(1, data.normb + (nx + ns) / state.tau),
-      dualResidual:
-        scaledNorm(rx, data.d, true) /
-        state.tau /
-        data.c /
-        Math.max(1, data.normq + (nx + nz) / state.tau),
-      primalInfeasibility,
-      dualInfeasibility,
-      gap,
-      relativeGap:
-        gap /
-        Math.max(1, Math.min(Math.abs(objective), Math.abs(dualObjective))),
-      ratio: state.kappa / state.tau,
-    };
   }
 
   /**
@@ -2781,8 +2562,8 @@ export namespace AutoMovieEngineMath {
   ): (point: IAutoMovieVector3) => IAutoMovieHullEdge {
     if (hull.length === 0)
       return (): never => {
-        throw new Error("Nearest hull edge needs a nonempty hull.");
-      };
+      throw new Error("Nearest hull edge needs a nonempty hull.");
+    };
     if (hull.length === 1)
       return (point: IAutoMovieVector3): IAutoMovieHullEdge => ({
         start: hull[0]!,
@@ -2828,10 +2609,7 @@ export namespace AutoMovieEngineMath {
    */
   export function orderQuadraticMatrix(data: QuadraticData): Int32Array {
     const size: number = data.n + data.m;
-    const graph: number[][] = Array.from(
-      { length: size },
-      (): number[] => [],
-    );
+    const graph: number[][] = Array.from({ length: size }, (): number[] => []);
     // The last column that joined each row.
     const joined: Int32Array = new Int32Array(data.m).fill(-1);
     for (let column: number = 0; column < data.n; column++)
@@ -2880,18 +2658,23 @@ export namespace AutoMovieEngineMath {
       const neighbors: number[] = graph[id]!;
       graph[id] = [];
       for (const neighbor of neighbors) {
-        const kept: number[] = graph[neighbor]!.filter(
-          (other: number): boolean => other !== id,
-        );
+        const adjacent: number[] = graph[neighbor]!;
         walk++;
-        for (const other of kept) beside[other] = walk;
+        let kept: number = 0;
+        for (const other of adjacent)
+          if (other !== id) {
+            adjacent[kept++] = other;
+            beside[other] = walk;
+          }
+        adjacent.length = kept;
         for (const other of neighbors)
           if (other !== neighbor && beside[other] !== walk)
-            kept.push(other);
-        graph[neighbor] = kept;
+            adjacent.push(other);
       }
       for (const neighbor of neighbors) {
-        degrees[neighbor] = graph[neighbor]!.length;
+        const degree: number = graph[neighbor]!.length;
+        if (degrees[neighbor] === degree) continue;
+        degrees[neighbor] = degree;
         repairDegreeHeap(queue, positions[neighbor]!, true);
       }
     }
@@ -3002,7 +2785,7 @@ export namespace AutoMovieEngineMath {
     start: IAutoMovieVector3,
     end: IAutoMovieVector3,
   ): (point: IAutoMovieVector3) => number {
-    return preparePointSegmentLength(start, end);
+    return pointSegmentParameter.preparePointSegmentLength(start, end);
   }
 
   /**
@@ -3194,7 +2977,9 @@ export namespace AutoMovieEngineMath {
 
           if (readComplementarity(at, value, candidate) > options.tolerance) {
             if (candidate === 0) {
-              return result("The original complementarity predicate rejects zero dual.");
+              return result(
+                "The original complementarity predicate rejects zero dual.",
+              );
             }
             // An upward-rounded quotient can cross the original product bound.
             // One adjacent finite Float64 toward zero is independently checked.
@@ -3203,7 +2988,9 @@ export namespace AutoMovieEngineMath {
               candidate < 0,
             );
             if (readComplementarity(at, value, candidate) > options.tolerance) {
-              return result("The rounded original complementarity interval is not representable.");
+              return result(
+                "The rounded original complementarity interval is not representable.",
+              );
             }
           }
           const change: number = candidate - dual[at];
@@ -3218,13 +3005,19 @@ export namespace AutoMovieEngineMath {
         merit = readMerit(primal, dual);
         merits.push(merit);
         if (merit < 0) {
-          return result("The original fixed-primal KKT merit is not representable.");
+          return result(
+            "The original fixed-primal KKT merit is not representable.",
+          );
         }
         if (merit <= options.tolerance) {
-          return result("The original fixed-primal full-row KKT reached the caller's threshold.");
+          return result(
+            "The original fixed-primal full-row KKT reached the caller's threshold.",
+          );
         }
         if (dualUpdates[dualUpdates.length - 1] === 0) {
-          return result("No represented original signed-dual coordinate changed.");
+          return result(
+            "No represented original signed-dual coordinate changed.",
+          );
         }
       }
       return result(
@@ -3348,12 +3141,20 @@ export namespace AutoMovieEngineMath {
             merits.push(normalMerit);
             trialPrimal = primal.slice();
             trialDual = dual.slice();
-            return result("The original full-row normal candidate reached the caller's threshold.", trialPrimal, trialDual);
+            return result(
+              "The original full-row normal candidate reached the caller's threshold.",
+              trialPrimal,
+              trialDual,
+            );
           }
         }
       }
       if (solved.primal === null && solved.flatDirection === null) {
-        return result("working-set-no-primal-or-flat-direction", trialPrimal, trialDual);
+        return result(
+          "working-set-no-primal-or-flat-direction",
+          trialPrimal,
+          trialDual,
+        );
       }
       const preceding: readonly number[] = trialPrimal;
       const target: number[] | null = solved.primal;
@@ -3397,13 +3198,21 @@ export namespace AutoMovieEngineMath {
       }
       // A flat descent that no endpoint blocks keeps its unbounded step.
       if (step === Infinity) {
-        return result("working-set-flat-descent-has-no-finite-blocker", trialPrimal, trialDual);
+        return result(
+          "working-set-flat-descent-has-no-finite-blocker",
+          trialPrimal,
+          trialDual,
+        );
       }
       const next: number[] = preceding.map(
         (value: number, at: number): number => value + step * direction[at],
       );
       if (!feasible(next)) {
-        return result("working-set-original-row-feasibility-refused", trialPrimal, trialDual);
+        return result(
+          "working-set-original-row-feasibility-refused",
+          trialPrimal,
+          trialDual,
+        );
       }
       trialPrimal = next;
       stepSizes.push(step);
@@ -3412,7 +3221,11 @@ export namespace AutoMovieEngineMath {
         const measured: number = readMerit(trialPrimal, trialDual);
         jointMerits.push(measured);
         if (measured < 0) {
-          return result("working-set-original-KKT-not-representable", trialPrimal, trialDual);
+          return result(
+            "working-set-original-KKT-not-representable",
+            trialPrimal,
+            trialDual,
+          );
         }
         const gradient: number[] = readGradient(trialPrimal, trialDual);
         let residual: number = 0;
@@ -3428,7 +3241,11 @@ export namespace AutoMovieEngineMath {
           primal = trialPrimal.slice();
           dual = trialDual.slice();
           merits.push(measured);
-          return result("The original full-row working-set KKT reached the caller's threshold.", trialPrimal, trialDual);
+          return result(
+            "The original full-row working-set KKT reached the caller's threshold.",
+            trialPrimal,
+            trialDual,
+          );
         }
       }
       // At the feasible working optimum, a wrong-sign multiplier releases its
@@ -3456,10 +3273,18 @@ export namespace AutoMovieEngineMath {
         }
       }
       if (blocking === null) {
-        return result("working-set-candidate-failed-original-KKT-without-a-blocker", trialPrimal, trialDual);
+        return result(
+          "working-set-candidate-failed-original-KKT-without-a-blocker",
+          trialPrimal,
+          trialDual,
+        );
       }
       if (entered[blocking.place] !== undefined) {
-        return result("working-set-existing-endpoint-blocked-represented-progress", trialPrimal, trialDual);
+        return result(
+          "working-set-existing-endpoint-blocked-represented-progress",
+          trialPrimal,
+          trialDual,
+        );
       }
       working.push(blocking);
       entered[blocking.place] = blocking;
@@ -3507,9 +3332,7 @@ export namespace AutoMovieEngineMath {
     const signError: number =
       (4 * degree + 2) * (degree + 1) * Number.EPSILON;
     const boundary: number[] = cuts.map((cut: number): number =>
-      cut === 0
-        ? Math.sign(input[0]!)
-        : horner(coefficients, degree, cut),
+      cut === 0 ? Math.sign(input[0]!) : horner(coefficients, degree, cut),
     );
     if (
       cuts.some(
@@ -3517,7 +3340,7 @@ export namespace AutoMovieEngineMath {
           cut !== 0 && Math.abs(boundary[i]!) <= signError,
       )
     ) {
-      const exact = encloseUnitPolynomialRoots(
+      const exact = solveUnitPolynomialRoots.encloseUnitPolynomialRoots(
         input.slice(0, degree + 1).map(MotionKeyFraction.from),
         0,
         1,
@@ -4138,6 +3961,28 @@ export namespace AutoMovieEngineMath {
   }
 
   /**
+   * Prepare a strict separation test for two closed segments.
+   *
+   * Supply finite endpoints in one metre coordinate frame. The closest-pair
+   * solve and failure contract are those of {@link segmentSegmentDistance}.
+   * Ordinary gaps clear of the rounding boundary use squared separation.
+   * Boundary and extreme cases retain the metre-norm comparison.
+   *
+   * @param radius The exclusive separation limit in metres.
+   * @returns A predicate accepting both segments' endpoints in order.
+   */
+  export function prepareSegmentSegmentDistanceBelow(
+    radius: number,
+  ): (
+    a: IAutoMovieVector3,
+    b: IAutoMovieVector3,
+    c: IAutoMovieVector3,
+    d: IAutoMovieVector3,
+  ) => boolean {
+    return closestSegmentDistanceSquared.prepareBelow(radius);
+  }
+
+  /**
    * Prepare a squared distance reader for one closed segment.
    *
    * Supply finite endpoints and query points in the same metre coordinate
@@ -4160,7 +4005,7 @@ export namespace AutoMovieEngineMath {
     start: IAutoMovieVector3,
     end: IAutoMovieVector3,
   ): (point: IAutoMovieVector3) => number {
-    return preparePointSegmentSquaredLength(start, end);
+    return pointSegmentParameter.preparePointSegmentSquaredLength(start, end);
   }
 
   /**
@@ -4474,6 +4319,15 @@ export namespace AutoMovieEngineMath {
    * inputs. Caller-specific physical acceptance and subsequent transformations
    * remain independent obligations.
    *
+   * @param data The equilibrated conic program.
+   * @param workspace Storage for one primal, slack and dual iterate.
+   * @param originalCount The number of unexpanded constraint rows.
+   * @param factor Numeric factorization for the program's changing cone diagonal.
+   * @param initialSolve Optional factor for the same program with a zero
+   * diagonal on equality rows and one on nonnegative rows. Null records a
+   * failed factorization.
+   * @returns The termination status, certificates, and resulting iterate.
+   *
    * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/core/solver.rs}
    * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/variables.rs}
    * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/info.rs}
@@ -4484,6 +4338,7 @@ export namespace AutoMovieEngineMath {
     workspace: Float64Array,
     originalCount: number,
     factor = AutoMovieEngineMath.createQuadraticFactor(data),
+    initialSolve?: ReturnType<IAutoMovieCreateQuadraticFactor.IResult["update"]>,
   ): IAutoMovieSolveQuadraticKernel.IResult {
     const state: IAutoMovieQuadraticState = {
       x: workspace.subarray(0, data.n),
@@ -4499,7 +4354,9 @@ export namespace AutoMovieEngineMath {
     for (let column: number = 0; column < data.n; column++)
       constantRhs[column] = -data.q[column]!;
     constantRhs.set(data.b, data.n);
-    const initial: Float64Array | undefined = factor.update(h)?.(constantRhs);
+    const initialize: ReturnType<IAutoMovieCreateQuadraticFactor.IResult["update"]> =
+      initialSolve === undefined ? factor.update(h) : initialSolve;
+    const initial: Float64Array | undefined = initialize?.(constantRhs);
     if (initial === undefined)
       return {
         status: 9,
@@ -4511,6 +4368,9 @@ export namespace AutoMovieEngineMath {
         primal: new Array<number>(data.n).fill(NaN),
         dual: new Array<number>(originalCount).fill(NaN),
       };
+    // The zero cone has a fixed zero diagonal. Its factor and the constant
+    // Newton right-hand side are the same as at initialization.
+    const equalitiesOnly: boolean = data.equalities === data.m;
     let status: number = 0;
     state.x.set(initial.subarray(0, data.n));
     state.z.set(initial.subarray(data.n));
@@ -4519,12 +4379,12 @@ export namespace AutoMovieEngineMath {
     shiftInterior(state.s, data.equalities);
     shiftInterior(state.z, data.equalities);
     let iterations: number = 0;
+    const px: Float64Array = new Float64Array(state.x.length);
     let reading: IAutoMovieMeasureQuadraticState.IResult =
-      AutoMovieEngineMath.measureQuadraticState(data, state);
+      measureQuadraticIterate(data, state, px);
     let previous: IAutoMovieQuadraticState | undefined;
     let prior: IAutoMovieMeasureQuadraticState.IResult | undefined;
     while (status === 0) {
-      reading = AutoMovieEngineMath.measureQuadraticState(data, state);
       status = interiorConvergence(reading, false);
       if (status !== 0) break;
       if (
@@ -4546,7 +4406,7 @@ export namespace AutoMovieEngineMath {
         state.z.set(previous.z);
         state.tau = previous.tau;
         state.kappa = previous.kappa;
-        reading = AutoMovieEngineMath.measureQuadraticState(data, state);
+        reading = prior;
         status = 10;
         break;
       }
@@ -4559,16 +4419,26 @@ export namespace AutoMovieEngineMath {
       iterations++;
       const solve:
         | ((rhs: Float64Array) => Float64Array | undefined)
-        | null = factor.update(h);
-      const constant: Float64Array | undefined = solve?.(constantRhs);
+        | null = equalitiesOnly ? initialize : factor.update(h);
+      const constant: Float64Array | undefined = equalitiesOnly
+        ? initial
+        : solve?.(constantRhs);
       if (solve === null || constant === undefined) {
         status = 9;
         break;
       }
       const mu: number =
         (reading.sz + state.tau * state.kappa) / (data.m - data.equalities + 1);
+      let schur: IQuadraticStepSchur | undefined;
+      const prepareSchur = (): IQuadraticStepSchur =>
+        (schur ??= prepareQuadraticStepSchur(
+          data,
+          state,
+          constant,
+          data.edges?.length ? px : undefined,
+        ));
       const affine: IAutoMovieQuadraticState | undefined =
-        AutoMovieEngineMath.solveQuadraticStep(
+        solveQuadraticStepWithSchur(
           data,
           state,
           reading,
@@ -4577,6 +4447,7 @@ export namespace AutoMovieEngineMath {
           0,
           mu,
           1,
+          prepareSchur,
         );
       if (affine === undefined) {
         status = 9;
@@ -4589,7 +4460,7 @@ export namespace AutoMovieEngineMath {
       );
       const sigma: number = (1 - affineLength) ** 3;
       const combined: IAutoMovieQuadraticState | undefined =
-        AutoMovieEngineMath.solveQuadraticStep(
+        solveQuadraticStepWithSchur(
           data,
           state,
           reading,
@@ -4598,6 +4469,7 @@ export namespace AutoMovieEngineMath {
           sigma,
           mu,
           iterations === 1 ? affineLength : 1,
+          prepareSchur,
           affine,
         );
       if (combined === undefined) {
@@ -4634,6 +4506,7 @@ export namespace AutoMovieEngineMath {
         combined.kappa,
       );
       state.kappa = applied[0]! + applied[1]!;
+      reading = measureQuadraticIterate(data, state, px);
     }
     if (status === 7 || status === 9 || status === 10)
       status = interiorConvergence(reading, true) || status;
@@ -4734,61 +4607,85 @@ export namespace AutoMovieEngineMath {
       AutoMovieEngineMath.solveQuadraticKernel(
         AutoMovieEngineMath.assembleQuadraticProgram(input),
       );
-    let maximumViolation: number = 0;
-    const gradient: Float64Array = new Float64Array(2 * input.linear.length);
-    for (let at: number = 0; at < input.linear.length; at++) {
-      gradient[2 * at] = input.linear[at]!;
-      AutoMovieEngineMath.addQuadraticProduct(
-        gradient,
-        at,
-        input.diagonal[at]!,
-        result.primal[at]!,
+    return measureQuadraticProgramResult(input, result);
+  }
+
+  /**
+   * Prepare a diagonal quadratic objective and finite equality rows for
+   * repeated solves with different right-hand sides. Preparation owns a
+   * snapshot of the coefficients, their Ruiz scales and the zero-cone KKT
+   * factor. Each solve starts from the new right-hand side and reports the same
+   * status, iterate and original-coordinate diagnostics as the one-shot solve.
+   *
+   * @param input The fixed objective and row coefficients. Both endpoints of
+   *   each row must be the same finite value.
+   * @returns A solver accepting one new finite value below the magnitude
+   *   sentinel for each original row, in its original order.
+   * @throws Error if the program is inadmissible, a row is an interval, or a
+   *   right-hand side has the wrong length or an unrepresentable value.
+   * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/data_updating.rs#L150-L162} for the fixed-coefficient right-hand side update.
+   * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/core/cones/zerocone.rs} for the fixed zero-cone diagonal.
+   */
+  export function prepareEqualityQuadraticProgram(
+    input: IAutoMovieSolveQuadraticProgram.IInput,
+  ): (bounds: readonly number[]) => IAutoMovieSolveQuadraticProgram.IResult {
+    const conic: IAutoMovieQuadraticConicProgram =
+      AutoMovieEngineMath.createQuadraticConicProgram(
+        AutoMovieEngineMath.assembleQuadraticProgram(input),
       );
-    }
-    const value: Float64Array = new Float64Array(2);
-    const violations: Float64Array = new Float64Array(4);
-    for (let i: number = 0; i < input.rows.length; i++) {
-      const row: IAutoMovieQuadraticRow = input.rows[i]!;
-      value.fill(0);
-      for (let j: number = 0; j < row.indices.length; j++) {
-        const id: number = row.indices[j]!;
-        AutoMovieEngineMath.addQuadraticProduct(
-          value,
-          0,
-          row.weights[j]!,
-          result.primal[id]!,
+    if (conic.equalities !== input.rows.length)
+      throw new Error(
+        "Prepared quadratic program requires finite equality rows.",
+      );
+    const original: IAutoMovieSolveQuadraticProgram.IInput = {
+      diagonal: input.diagonal.slice(),
+      linear: input.linear.slice(),
+      rows: input.rows.map((row: IAutoMovieQuadraticRow) => ({
+        ...row,
+        indices: row.indices.slice(),
+        weights: row.weights.slice(),
+      })),
+    };
+    const rowScales: Float64Array[] = [];
+    const scaled: QuadraticData = equilibrateQuadraticCoefficients(
+      conic,
+      rowScales,
+    );
+    const factor: IAutoMovieCreateQuadraticFactor.IResult =
+      AutoMovieEngineMath.createQuadraticFactor(scaled);
+    const initialize: ReturnType<IAutoMovieCreateQuadraticFactor.IResult["update"]> =
+      factor.update(new Float64Array(scaled.m));
+    return (
+      bounds: readonly number[],
+    ): IAutoMovieSolveQuadraticProgram.IResult => {
+      if (bounds.length !== scaled.m)
+        throw new Error("Quadratic vector dimensions must agree.");
+      const endpoints: number[] = new Array<number>(scaled.m);
+      const b: Float64Array = new Float64Array(scaled.m);
+      let normb: number = 0;
+      for (let row: number = 0; row < scaled.m; row++) {
+        const value: number = bounds[row]!;
+        if (!(Math.abs(value) < AutoMovieEngineQuadraticInfinity))
+          throw new Error("Quadratic coefficients must be smaller than 1e30.");
+        endpoints[row] = value;
+        b[row] = value;
+        normb = Math.max(normb, Math.abs(value));
+      }
+      // Keep every multiplication in the original Ruiz order.
+      for (const pass of rowScales)
+        for (let row: number = 0; row < b.length; row++) b[row] *= pass[row]!;
+      const result: IAutoMovieSolveQuadraticKernel.IResult =
+        AutoMovieEngineMath.solveQuadraticInterior(
+          { ...scaled, b, normb },
+          AutoMovieEngineMath.createQuadraticMemory(
+            8 * (scaled.n + 2 * scaled.m),
+          ).heap.floats,
+          scaled.m,
+          factor,
+          initialize,
         );
-        AutoMovieEngineMath.addQuadraticProduct(
-          gradient,
-          id,
-          row.weights[j]!,
-          result.dual[i]!,
-        );
-      }
-      violations.fill(0);
-      if (row.lower !== null) {
-        violations[0] = row.lower;
-        AutoMovieEngineMath.addQuadraticProduct(violations, 0, -value[0]!, 1);
-        AutoMovieEngineMath.addQuadraticProduct(violations, 0, -value[1]!, 1);
-      }
-      if (row.upper !== null) {
-        violations[2] = -row.upper;
-        AutoMovieEngineMath.addQuadraticProduct(violations, 1, value[0]!, 1);
-        AutoMovieEngineMath.addQuadraticProduct(violations, 1, value[1]!, 1);
-      }
-      maximumViolation = Math.max(
-        maximumViolation,
-        violations[0]! + violations[1]!,
-        violations[2]! + violations[3]!,
-      );
-    }
-    let stationarityResidual: number = 0;
-    for (let at: number = 0; at < input.linear.length; at++)
-      stationarityResidual = Math.max(
-        stationarityResidual,
-        Math.abs(gradient[2 * at]! + gradient[2 * at + 1]!),
-      );
-    return { ...result, maximumViolation, stationarityResidual };
+      return measureQuadraticProgramResult(original, result, endpoints);
+    };
   }
 
   /**
@@ -4821,144 +4718,24 @@ export namespace AutoMovieEngineMath {
     damping: number,
     affine?: IAutoMovieQuadraticState,
   ): IAutoMovieQuadraticState | undefined {
-    const rhs: Float64Array = new Float64Array(data.n + data.m);
-    const offset: Float64Array = new Float64Array(data.m);
-    const pair: Float64Array = new Float64Array(2);
-    const contraction: number = 1 - sigma;
-    for (let column: number = 0; column < data.n; column++)
-      rhs[column] = contraction * reading.rx[column]!;
-    for (let row: number = 0; row < data.m; row++) {
-      if (row >= data.equalities) {
-        if (affine === undefined) offset[row] = state.s[row]!;
-        else {
-          pair.fill(0);
-          AutoMovieEngineMath.addQuadraticProduct(
-            pair,
-            0,
-            state.s[row]!,
-            state.z[row]!,
-          );
-          AutoMovieEngineMath.addQuadraticProduct(
-            pair,
-            0,
-            damping * affine.s[row]!,
-            affine.z[row]!,
-          );
-          AutoMovieEngineMath.addQuadraticProduct(pair, 0, -sigma, mu);
-          offset[row] = (pair[0]! + pair[1]!) / state.z[row]!;
-        }
-      }
-      pair[0] = offset[row]!;
-      pair[1] = 0;
-      AutoMovieEngineMath.addQuadraticProduct(
-        pair,
-        0,
-        -contraction,
-        reading.rz[row]!,
-      );
-      rhs[data.n + row] = pair[0]! + pair[1]!;
-    }
-    const variable: Float64Array | undefined = solve(rhs);
-    if (variable === undefined) return undefined;
-    pair.fill(0);
-    AutoMovieEngineMath.addQuadraticProduct(pair, 0, state.tau, state.kappa);
-    AutoMovieEngineMath.addQuadraticProduct(pair, 0, -sigma, mu);
-    if (affine !== undefined)
-      AutoMovieEngineMath.addQuadraticProduct(
-        pair,
-        0,
-        damping * affine.tau,
-        affine.kappa,
-      );
-    const rk: number = pair[0]! + pair[1]!;
-    const scalars: Float64Array = new Float64Array(4);
-    AutoMovieEngineMath.addQuadraticProduct(
-      scalars,
-      0,
-      contraction,
-      reading.rt,
+    return solveQuadraticStepWithSchur(
+      data,
+      state,
+      reading,
+      solve,
+      constant,
+      sigma,
+      mu,
+      damping,
+      (): IQuadraticStepSchur =>
+        prepareQuadraticStepSchur(
+          data,
+          state,
+          constant,
+          data.edges?.length ? multiplyHessian(data, state.x) : undefined,
+        ),
+      affine,
     );
-    AutoMovieEngineMath.addQuadraticProduct(scalars, 0, -rk / state.tau, 1);
-    AutoMovieEngineMath.addQuadraticProduct(
-      scalars,
-      1,
-      state.kappa / state.tau,
-      1,
-    );
-    const px = data.edges?.length ? multiplyHessian(data, state.x) : undefined;
-    for (let column: number = 0; column < data.n; column++) {
-      const xi: number = state.x[column]! / state.tau;
-      const ci: number = constant[column]!;
-      const pxi = px ? px[column]! / state.tau : data.p[column]! * xi;
-      AutoMovieEngineMath.addQuadraticProduct(
-        scalars,
-        0,
-        data.q[column]!,
-        variable[column]!,
-      );
-      AutoMovieEngineMath.addQuadraticProduct(
-        scalars,
-        0,
-        2 * pxi,
-        variable[column]!,
-      );
-      AutoMovieEngineMath.addQuadraticProduct(scalars, 1, -data.q[column]!, ci);
-      AutoMovieEngineMath.addQuadraticProduct(scalars, 1, pxi, xi);
-      AutoMovieEngineMath.addQuadraticProduct(scalars, 1, -2 * pxi, ci);
-    }
-    for (let row: number = 0; row < data.m; row++) {
-      AutoMovieEngineMath.addQuadraticProduct(
-        scalars,
-        0,
-        data.b[row]!,
-        variable[data.n + row]!,
-      );
-      AutoMovieEngineMath.addQuadraticProduct(
-        scalars,
-        1,
-        -data.b[row]!,
-        constant[data.n + row]!,
-      );
-    }
-    const tau: number =
-      (scalars[0]! + scalars[1]!) / (scalars[2]! + scalars[3]!);
-    pair[0] = rk;
-    pair[1] = 0;
-    AutoMovieEngineMath.addQuadraticProduct(pair, 0, state.kappa, tau);
-    const kappa: number = -(pair[0]! + pair[1]!) / state.tau;
-    const x: Float64Array = new Float64Array(data.n);
-    const z: Float64Array = new Float64Array(data.m);
-    const s: Float64Array = new Float64Array(data.m);
-    for (let column: number = 0; column < data.n; column++) {
-      pair[0] = variable[column]!;
-      pair[1] = 0;
-      AutoMovieEngineMath.addQuadraticProduct(pair, 0, tau, constant[column]!);
-      x[column] = pair[0]! + pair[1]!;
-    }
-    for (let row: number = 0; row < data.m; row++) {
-      pair[0] = variable[data.n + row]!;
-      pair[1] = 0;
-      AutoMovieEngineMath.addQuadraticProduct(
-        pair,
-        0,
-        tau,
-        constant[data.n + row]!,
-      );
-      z[row] = pair[0]! + pair[1]!;
-      if (row >= data.equalities) {
-        pair[0] = -offset[row]!;
-        pair[1] = 0;
-        AutoMovieEngineMath.addQuadraticProduct(
-          pair,
-          0,
-          -state.s[row]! / state.z[row]!,
-          z[row]!,
-        );
-        s[row] = pair[0]! + pair[1]!;
-      }
-    }
-
-    return { x, z, s, tau, kappa };
   }
 
   /**
@@ -5364,6 +5141,299 @@ export namespace AutoMovieEngineMath {
     return AutoMovieEngineMathPinnedElastica.pinnedElasticaCurvature(m, length);
   }
 
+  /** Measure the iterate and write its unnormalized Hessian product. */
+  function measureQuadraticIterate(
+    data: QuadraticData,
+    state: IAutoMovieQuadraticState,
+    px: Float64Array,
+  ): IAutoMovieMeasureQuadraticState.IResult {
+    const gradient: Float64Array = new Float64Array(2 * data.n);
+    const constraints: Float64Array = new Float64Array(2 * data.m);
+    for (let row: number = 0; row < data.m; row++)
+      constraints[2 * row] = state.s[row]!;
+    for (let column: number = 0; column < data.n; column++) {
+      const x: number = state.x[column]!;
+      const end: number = data.columns[column + 1]!;
+      for (let at: number = data.columns[column]!; at < end; at++) {
+        const row: number = data.rows[at]!;
+        const weight: number = data.values[at]!;
+        AutoMovieEngineMath.addQuadraticProduct(
+          gradient,
+          column,
+          -weight,
+          state.z[row]!,
+        );
+        AutoMovieEngineMath.addQuadraticProduct(constraints, row, weight, x);
+      }
+    }
+    const rx: Float64Array = rounded(gradient, data.n);
+    const rz: Float64Array = rounded(constraints, data.m);
+    multiplyHessian(data, state.x, px, gradient);
+    const dots: Float64Array = new Float64Array(8);
+    for (let column: number = 0; column < data.n; column++) {
+      AutoMovieEngineMath.addQuadraticProduct(
+        dots,
+        0,
+        data.q[column]!,
+        state.x[column]!,
+      );
+      AutoMovieEngineMath.addQuadraticProduct(
+        dots,
+        3,
+        px[column]!,
+        state.x[column]!,
+      );
+    }
+    for (let row: number = 0; row < data.m; row++) {
+      AutoMovieEngineMath.addQuadraticProduct(
+        dots,
+        1,
+        data.b[row]!,
+        state.z[row]!,
+      );
+      AutoMovieEngineMath.addQuadraticProduct(
+        dots,
+        2,
+        state.s[row]!,
+        state.z[row]!,
+      );
+    }
+    const nx: number = scaledNorm(state.x, data.d, false);
+    const nz: number = scaledNorm(state.z, data.e, false) / data.c;
+    const ns: number = scaledNorm(state.s, data.e, true);
+    const primalInfeasibility: number =
+      scaledNorm(rx, data.d, true) / data.c / Math.max(1, nz);
+    const dualInfeasibility: number = Math.max(
+      scaledNorm(px, data.d, true) / Math.max(1, nx),
+      scaledNorm(rz, data.e, true) / Math.max(1, nx + ns),
+    );
+    for (let column: number = 0; column < data.n; column++) {
+      AutoMovieEngineMath.addQuadraticProduct(
+        gradient,
+        column,
+        -data.p[column]!,
+        state.x[column]!,
+      );
+      AutoMovieEngineMath.addQuadraticProduct(
+        gradient,
+        column,
+        -data.q[column]!,
+        state.tau,
+      );
+      rx[column] = gradient[2 * column]! + gradient[2 * column + 1]!;
+    }
+    for (let row: number = 0; row < data.m; row++) {
+      AutoMovieEngineMath.addQuadraticProduct(
+        constraints,
+        row,
+        -data.b[row]!,
+        state.tau,
+      );
+      rz[row] = constraints[2 * row]! + constraints[2 * row + 1]!;
+    }
+
+    // Keep low parts through cancellation, not merely through each isolated dot product.
+    const metrics: Float64Array = new Float64Array(8);
+    for (let part: number = 0; part < 2; part++) {
+      const quadratic: number = dots[6 + part]! / state.tau / state.tau / 2;
+      AutoMovieEngineMath.addQuadraticProduct(
+        metrics,
+        0,
+        dots[part]! / state.tau,
+        1,
+      );
+      AutoMovieEngineMath.addQuadraticProduct(metrics, 0, quadratic, 1);
+      AutoMovieEngineMath.addQuadraticProduct(
+        metrics,
+        1,
+        -dots[2 + part]! / state.tau,
+        1,
+      );
+      AutoMovieEngineMath.addQuadraticProduct(metrics, 1, -quadratic, 1);
+      AutoMovieEngineMath.addQuadraticProduct(metrics, 2, dots[part]!, 1);
+      AutoMovieEngineMath.addQuadraticProduct(metrics, 2, dots[2 + part]!, 1);
+      AutoMovieEngineMath.addQuadraticProduct(
+        metrics,
+        2,
+        dots[6 + part]! / state.tau,
+        1,
+      );
+    }
+    AutoMovieEngineMath.addQuadraticProduct(metrics, 2, state.kappa, 1);
+    for (let part: number = 0; part < 2; part++) {
+      AutoMovieEngineMath.addQuadraticProduct(metrics, 3, metrics[part]!, 1);
+      AutoMovieEngineMath.addQuadraticProduct(
+        metrics,
+        3,
+        -metrics[2 + part]!,
+        1,
+      );
+    }
+    const objective: number = (metrics[0]! + metrics[1]!) / data.c;
+    const dualObjective: number = (metrics[2]! + metrics[3]!) / data.c;
+    const gap: number = Math.abs(metrics[6]! + metrics[7]!) / data.c;
+    return {
+      rx,
+      rz,
+      rt: metrics[4]! + metrics[5]!,
+      qx: dots[0]! + dots[1]!,
+      bz: dots[2]! + dots[3]!,
+      sz: dots[4]! + dots[5]!,
+      xpx: dots[6]! + dots[7]!,
+      objective,
+      dualObjective,
+      primalResidual:
+        scaledNorm(rz, data.e, true) /
+        state.tau /
+        Math.max(1, data.normb + (nx + ns) / state.tau),
+      dualResidual:
+        scaledNorm(rx, data.d, true) /
+        state.tau /
+        data.c /
+        Math.max(1, data.normq + (nx + nz) / state.tau),
+      primalInfeasibility,
+      dualInfeasibility,
+      gap,
+      relativeGap:
+        gap /
+        Math.max(1, Math.min(Math.abs(objective), Math.abs(dualObjective))),
+      ratio: state.kappa / state.tau,
+    };
+  }
+
+  /** Solve the RHS and apply the current iterate's Schur complement. */
+  function solveQuadraticStepWithSchur(
+    data: QuadraticData,
+    state: IAutoMovieQuadraticState,
+    reading: IAutoMovieMeasureQuadraticState.IResult,
+    solve: (rhs: Float64Array) => Float64Array | undefined,
+    constant: Float64Array,
+    sigma: number,
+    mu: number,
+    damping: number,
+    prepareSchur: () => IQuadraticStepSchur,
+    affine?: IAutoMovieQuadraticState,
+  ): IAutoMovieQuadraticState | undefined {
+    const rhs: Float64Array = new Float64Array(data.n + data.m);
+    const offset: Float64Array = new Float64Array(data.m);
+    const pair: Float64Array = new Float64Array(2);
+    const contraction: number = 1 - sigma;
+    for (let column: number = 0; column < data.n; column++)
+      rhs[column] = contraction * reading.rx[column]!;
+    for (let row: number = 0; row < data.m; row++) {
+      if (row >= data.equalities) {
+        if (affine === undefined) offset[row] = state.s[row]!;
+        else {
+          pair.fill(0);
+          AutoMovieEngineMath.addQuadraticProduct(
+            pair,
+            0,
+            state.s[row]!,
+            state.z[row]!,
+          );
+          AutoMovieEngineMath.addQuadraticProduct(
+            pair,
+            0,
+            damping * affine.s[row]!,
+            affine.z[row]!,
+          );
+          AutoMovieEngineMath.addQuadraticProduct(pair, 0, -sigma, mu);
+          offset[row] = (pair[0]! + pair[1]!) / state.z[row]!;
+        }
+      }
+      pair[0] = offset[row]!;
+      pair[1] = 0;
+      AutoMovieEngineMath.addQuadraticProduct(
+        pair,
+        0,
+        -contraction,
+        reading.rz[row]!,
+      );
+      rhs[data.n + row] = pair[0]! + pair[1]!;
+    }
+    const variable: Float64Array | undefined = solve(rhs);
+    if (variable === undefined) return undefined;
+    pair.fill(0);
+    AutoMovieEngineMath.addQuadraticProduct(pair, 0, state.tau, state.kappa);
+    AutoMovieEngineMath.addQuadraticProduct(pair, 0, -sigma, mu);
+    if (affine !== undefined)
+      AutoMovieEngineMath.addQuadraticProduct(
+        pair,
+        0,
+        damping * affine.tau,
+        affine.kappa,
+      );
+    const rk: number = pair[0]! + pair[1]!;
+    const { normalizedHessian, denominator } = prepareSchur();
+    const numerator: Float64Array = new Float64Array(2);
+    AutoMovieEngineMath.addQuadraticProduct(
+      numerator,
+      0,
+      contraction,
+      reading.rt,
+    );
+    AutoMovieEngineMath.addQuadraticProduct(numerator, 0, -rk / state.tau, 1);
+    for (let column: number = 0; column < data.n; column++) {
+      AutoMovieEngineMath.addQuadraticProduct(
+        numerator,
+        0,
+        data.q[column]!,
+        variable[column]!,
+      );
+      AutoMovieEngineMath.addQuadraticProduct(
+        numerator,
+        0,
+        2 * normalizedHessian[column]!,
+        variable[column]!,
+      );
+    }
+    for (let row: number = 0; row < data.m; row++)
+      AutoMovieEngineMath.addQuadraticProduct(
+        numerator,
+        0,
+        data.b[row]!,
+        variable[data.n + row]!,
+      );
+    const tau: number = (numerator[0]! + numerator[1]!) / denominator;
+    pair[0] = rk;
+    pair[1] = 0;
+    AutoMovieEngineMath.addQuadraticProduct(pair, 0, state.kappa, tau);
+    const kappa: number = -(pair[0]! + pair[1]!) / state.tau;
+    const x: Float64Array = new Float64Array(data.n);
+    const z: Float64Array = new Float64Array(data.m);
+    const s: Float64Array = new Float64Array(data.m);
+    for (let column: number = 0; column < data.n; column++) {
+      pair[0] = variable[column]!;
+      pair[1] = 0;
+      AutoMovieEngineMath.addQuadraticProduct(pair, 0, tau, constant[column]!);
+      x[column] = pair[0]! + pair[1]!;
+    }
+    for (let row: number = 0; row < data.m; row++) {
+      pair[0] = variable[data.n + row]!;
+      pair[1] = 0;
+      AutoMovieEngineMath.addQuadraticProduct(
+        pair,
+        0,
+        tau,
+        constant[data.n + row]!,
+      );
+      z[row] = pair[0]! + pair[1]!;
+      if (row >= data.equalities) {
+        pair[0] = -offset[row]!;
+        pair[1] = 0;
+        AutoMovieEngineMath.addQuadraticProduct(
+          pair,
+          0,
+          -state.s[row]! / state.z[row]!,
+          z[row]!,
+        );
+        s[row] = pair[0]! + pair[1]!;
+      }
+    }
+
+    return { x, z, s, tau, kappa };
+  }
+
   /** Maximum supported pinned elastica parameter, `1 - 2^-40`. */
   export const PINNED_ELASTICA_HIGHEST: number =
     AutoMovieEngineMathPinnedElastica.PINNED_ELASTICA_HIGHEST;
@@ -5497,7 +5567,11 @@ export namespace AutoMovieEngineMath {
     );
     return (matrix: readonly number[]): IAutoMovieSubjectBox => {
       const min: IAutoMovieVector3 = { x: Infinity, y: Infinity, z: Infinity };
-      const max: IAutoMovieVector3 = { x: -Infinity, y: -Infinity, z: -Infinity };
+      const max: IAutoMovieVector3 = {
+        x: -Infinity,
+        y: -Infinity,
+        z: -Infinity,
+      };
       for (const { x, y, z } of corners) {
         const wx: number =
           matrix[0]! * x + matrix[4]! * y + matrix[8]! * z + matrix[12]!;
@@ -5716,6 +5790,74 @@ function admitQuadraticScalar(value: number): number {
 }
 
 /*
+ * Measure the returned iterate against the unscaled objective and rows. A
+ * prepared equality solve supplies the live endpoints of those same rows.
+ */
+function measureQuadraticProgramResult(
+  input: IAutoMovieSolveQuadraticProgram.IInput,
+  result: IAutoMovieSolveQuadraticKernel.IResult,
+  endpoints?: readonly number[],
+): IAutoMovieSolveQuadraticProgram.IResult {
+  let maximumViolation: number = 0;
+  const gradient: Float64Array = new Float64Array(2 * input.linear.length);
+  for (let at: number = 0; at < input.linear.length; at++) {
+    gradient[2 * at] = input.linear[at]!;
+    AutoMovieEngineMath.addQuadraticProduct(
+      gradient,
+      at,
+      input.diagonal[at]!,
+      result.primal[at]!,
+    );
+  }
+  const value: Float64Array = new Float64Array(2);
+  const violations: Float64Array = new Float64Array(4);
+  for (let i: number = 0; i < input.rows.length; i++) {
+    const row: IAutoMovieQuadraticRow = input.rows[i]!;
+    value.fill(0);
+    for (let j: number = 0; j < row.indices.length; j++) {
+      const id: number = row.indices[j]!;
+      AutoMovieEngineMath.addQuadraticProduct(
+        value,
+        0,
+        row.weights[j]!,
+        result.primal[id]!,
+      );
+      AutoMovieEngineMath.addQuadraticProduct(
+        gradient,
+        id,
+        row.weights[j]!,
+        result.dual[i]!,
+      );
+    }
+    violations.fill(0);
+    const lower: number | null = endpoints?.[i] ?? row.lower;
+    const upper: number | null = endpoints?.[i] ?? row.upper;
+    if (lower !== null) {
+      violations[0] = lower;
+      AutoMovieEngineMath.addQuadraticProduct(violations, 0, -value[0]!, 1);
+      AutoMovieEngineMath.addQuadraticProduct(violations, 0, -value[1]!, 1);
+    }
+    if (upper !== null) {
+      violations[2] = -upper;
+      AutoMovieEngineMath.addQuadraticProduct(violations, 1, value[0]!, 1);
+      AutoMovieEngineMath.addQuadraticProduct(violations, 1, value[1]!, 1);
+    }
+    maximumViolation = Math.max(
+      maximumViolation,
+      violations[0]! + violations[1]!,
+      violations[2]! + violations[3]!,
+    );
+  }
+  let stationarityResidual: number = 0;
+  for (let at: number = 0; at < input.linear.length; at++)
+    stationarityResidual = Math.max(
+      stationarityResidual,
+      Math.abs(gradient[2 * at]! + gradient[2 * at + 1]!),
+    );
+  return { ...result, maximumViolation, stationarityResidual };
+}
+
+/*
  * One sum or difference of the potentials: an overflowed reduced cost would
  * leave its column re-entered forever, so the table is refused instead.
  */
@@ -5754,8 +5896,9 @@ function admitJacobianTerm(result: number): number {
  * For each text, the position of the first one equal to it.
  */
 function firstOccurrences(texts: readonly string[]): number[] {
-  const order: number[] = [...texts.keys()].sort((a: number, b: number): number =>
-    texts[a]! < texts[b]! ? -1 : texts[a]! > texts[b]! ? 1 : a - b,
+  const order: number[] = [...texts.keys()].sort(
+    (a: number, b: number): number =>
+      texts[a]! < texts[b]! ? -1 : texts[a]! > texts[b]! ? 1 : a - b,
   );
   const first: number[] = new Array<number>(texts.length);
   for (const [at, text] of order.entries())
@@ -5832,12 +5975,13 @@ interface INumericFactor {
   pivots: Float64Array;
 }
 
-/*
- * What one solution leaves of its right-hand side.
- */
-interface IQuadraticResidual {
+/** Reusable buffers for one synchronous KKT solve and its refinement. */
+interface IQuadraticSolveWorkspace {
+  permuted: Float64Array;
   error: Float64Array;
-  norm: number;
+  sums: Float64Array;
+  first: Float64Array;
+  second: Float64Array;
 }
 
 interface ICreateQuadraticFactorEntryItem {
@@ -6698,21 +6842,60 @@ function axisLabel(coordinate: number): string {
     : `=${coordinate}`;
 }
 
-interface QuadraticEdge {
-  row: number;
-  column: number;
-  value: number;
-}
-
-interface QuadraticData extends IAutoMovieQuadraticConicProgram {
-  edges?: readonly QuadraticEdge[];
-}
-
-function multiplyHessian(data: QuadraticData, x: Float64Array): Float64Array {
-  const product = Float64Array.from(x, (value, i) => value * data.p[i]!);
-  for (const edge of data.edges ?? []) {
-    product[edge.row] += edge.value * x[edge.column]!;
-    product[edge.column] += edge.value * x[edge.row]!;
+/** Write P*x and optionally accumulate its negated edges into the residual. */
+function multiplyHessian(
+  data: QuadraticData,
+  x: Float64Array,
+  product: Float64Array = new Float64Array(x.length),
+  gradient?: Float64Array,
+): Float64Array {
+  for (let column: number = 0; column < x.length; column++)
+    product[column] = x[column]! * data.p[column]!;
+  // The ordinary product starts with diagonals. The compensated residual
+  // already holds -A'z and takes its diagonal terms after the edges.
+  for (const { row, column, value } of data.edges ?? []) {
+    const xColumn: number = x[column]!;
+    const xRow: number = x[row]!;
+    product[row] += value * xColumn;
+    product[column] += value * xRow;
+    if (gradient !== undefined) {
+      AutoMovieEngineMath.addQuadraticProduct(gradient, row, -value, xColumn);
+      AutoMovieEngineMath.addQuadraticProduct(gradient, column, -value, xRow);
+    }
   }
   return product;
+}
+
+interface IQuadraticStepSchur {
+  normalizedHessian: Float64Array;
+  denominator: number;
+}
+
+/** Prepare the common terms of the affine and combined Newton directions. */
+function prepareQuadraticStepSchur(
+  data: QuadraticData,
+  state: IAutoMovieQuadraticState,
+  constant: Float64Array,
+  px: Float64Array | undefined,
+): IQuadraticStepSchur {
+  const normalizedHessian: Float64Array = new Float64Array(data.n);
+  const sum: Float64Array = new Float64Array(2);
+  AutoMovieEngineMath.addQuadraticProduct(sum, 0, state.kappa / state.tau, 1);
+  for (let column: number = 0; column < data.n; column++) {
+    const xi: number = state.x[column]! / state.tau;
+    const ci: number = constant[column]!;
+    const pxi: number = px ? px[column]! / state.tau : data.p[column]! * xi;
+    normalizedHessian[column] = pxi;
+    AutoMovieEngineMath.addQuadraticProduct(sum, 0, -data.q[column]!, ci);
+    AutoMovieEngineMath.addQuadraticProduct(sum, 0, pxi, xi);
+    AutoMovieEngineMath.addQuadraticProduct(sum, 0, -2 * pxi, ci);
+  }
+  for (let row: number = 0; row < data.m; row++)
+    AutoMovieEngineMath.addQuadraticProduct(
+      sum,
+      0,
+      -data.b[row]!,
+      constant[data.n + row]!,
+    );
+  return { normalizedHessian, denominator: sum[0]! + sum[1]! };
 }

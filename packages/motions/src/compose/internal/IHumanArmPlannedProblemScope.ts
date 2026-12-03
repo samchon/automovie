@@ -1,8 +1,9 @@
-import type { IHumanArmPlannedReads } from "./IHumanArmPlannedReads";
 import type {
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
+
+import type { IHumanArmPlannedReads } from "./IHumanArmPlannedReads";
 
 /*
  * What an arms' plan builds its problem from.

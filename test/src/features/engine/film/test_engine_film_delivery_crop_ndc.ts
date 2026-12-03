@@ -34,7 +34,12 @@ export function test_engine_film_delivery_crop_ndc(): void {
     "each crop in device coordinates",
     [
       AutoMovieEngineProjection.deliveryCropNdc(undefined),
-      AutoMovieEngineProjection.deliveryCropNdc({ left: 0.25, top: 0.125, right: 0.75, bottom: 0.875 }),
+      AutoMovieEngineProjection.deliveryCropNdc({
+        left: 0.25,
+        top: 0.125,
+        right: 0.75,
+        bottom: 0.875,
+      }),
     ],
     [
       whole,
@@ -52,7 +57,13 @@ export function test_engine_film_delivery_crop_ndc(): void {
   TestValidator.predicate(
     "an unordered crop is refused",
     throwsError(
-      () => AutoMovieEngineProjection.deliveryCropNdc({ left: 0.75, top: 0, right: 0.25, bottom: 1 }),
+      () =>
+        AutoMovieEngineProjection.deliveryCropNdc({
+          left: 0.75,
+          top: 0,
+          right: 0.25,
+          bottom: 1,
+        }),
       "ordered",
     ),
   );

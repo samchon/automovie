@@ -1,7 +1,8 @@
 import type { IAutoMovieNormalizedGrammarShot } from "@automovie/interface";
+
 import type { Framing } from "./Framing";
-import { measureGrammarShotSize } from "./measureGrammarShotSize";
 import type { ShotSizeOf } from "./ShotSizeOf";
+import { measureGrammarShotSize } from "./measureGrammarShotSize";
 
 /*
  * A size reader that measures each shot boundary at most once per read; the

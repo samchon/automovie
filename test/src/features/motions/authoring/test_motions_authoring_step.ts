@@ -1,10 +1,13 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanStep,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -13,8 +16,8 @@ import {
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanDefaults,
   AutoMovieMotionHumanEvaluator,
-  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanReach,
   AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanStep,
@@ -44,13 +47,15 @@ import { vclose } from "../../internal/vclose";
  * 2. `toward` refuses a window 1 µs shorter than the steps with `parameter`
  *    (axis `end`), feasible from the opening plus the measured duration.
  * 3. `capture` of a 5 N·s push is absorbed: the part has no primitive and no
- *    event. A 1500 N·s push is beyond capture (`base`, axis `impulse`), its
- *    feasible maximum the largest push caught: 1 µN·s inside it is caught and
- *    1 µN·s beyond it refused. A forward push of 0.7 of that largest steps:
- *    the k-th landing `capture<k>` falls
- *    exactly `k` step periods after the push, the root keeps its height, the
- *    root's horizontal change equals the ankles' midpoint's at the end, and
- *    the feet move along the push; the four defaults read are reported.
+ *    event. A 1500 N·s push reports the asymptotic capture limit (`base`, axis
+ *    `impulse`). A push 1 µN·s above that limit has the same refusal. A push
+ *    1 µN·s below needs a longer window (`parameter`, axis `time`) and lands
+ *    its last step at the end of that window. At 0.7 times the limit,
+ *    `capture<k>` falls exactly `k` step periods after the push. The opening
+ *    plants hold until lift. The root follows the ankles' midpoint in the
+ *    horizontal plane and lowers when the original height puts an ankle
+ *    beyond reach. An entry with deeper knee bend keeps its height on another
+ *    capture. The part reports the four defaults it reads.
  * 4. `stance`: a hand goal within reach chooses `stay` at the entry root; a
  *    goal 1.1 m ahead chooses `step`, its root moved toward the goal by
  *    exactly the step `Reach.measure` says it needs; the candidates' order
@@ -74,7 +79,9 @@ export async function test_motions_authoring_step(): Promise<void> {
   const arrival: IAutoMovieVector3 = { x: 0, y: 0, z: 1.5 };
   const target: IAutoMovieMotionFrameTarget = world(arrival);
   const route: IAutoMovieMotionHumanStep.IMeasureLocomote = {
-    mode: "walk", path: [arrival], face: 0,
+    mode: "walk",
+    path: [arrival],
+    face: 0,
   };
   const routed: IAutoMovieMotionHumanStep.ILocomoteMeasure =
     AutoMovieMotionHumanStep.measureLocomote(context, route);
@@ -99,9 +106,17 @@ export async function test_motions_authoring_step(): Promise<void> {
     AutoMovieMotionHumanStep.toward(context, towardProps);
   const stepped: ReadPosture = act(context, phases, [towardPart]);
   const base: ReadPosture = act(context, phases, []);
-  const travelled: ReadPosture = act(context, phases, [], AutoMovieMotionHumanStep.locomote(
-    context, { ...route, phases, start: "go", end: "rest" },
-  ));
+  const travelled: ReadPosture = act(
+    context,
+    phases,
+    [],
+    AutoMovieMotionHumanStep.locomote(context, {
+      ...route,
+      phases,
+      start: "go",
+      end: "rest",
+    }),
+  );
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
   const demand = body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
   function feet(posture: IAutoMovieMotionHumanPosture) {
@@ -119,7 +134,9 @@ export async function test_motions_authoring_step(): Promise<void> {
       samples.some((t: number): boolean => t > from && t < from + routed.duration &&
         !unchangedArms(stepped(t), base(t))),
   );
-  const strikes = towardPart.events.filter(({ name }) => /HeelStrike\d+$/.test(name));
+  const strikes = towardPart.events.filter(({ name }) =>
+    /HeelStrike\d+$/.test(name),
+  );
   TestValidator.predicate(
     "toward places every measured heel strike after its opening",
     strikes.length === routed.footfalls.length &&
@@ -132,7 +149,11 @@ export async function test_motions_authoring_step(): Promise<void> {
   const short = window(routed.duration - 1e-6);
   const tooShort: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
-    () => AutoMovieMotionHumanStep.toward(context, { ...towardProps, phases: short }),
+    () =>
+      AutoMovieMotionHumanStep.toward(context, {
+        ...towardProps,
+        phases: short,
+      }),
   );
   TestValidator.predicate(
     "toward refuses a window shorter than its steps on end",
@@ -143,51 +164,80 @@ export async function test_motions_authoring_step(): Promise<void> {
   );
 
   // 3: capture.
-  const pushPhases = AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [
-      { name: "push", length: 0.2, still: true, event: false },
-      { name: "recover", length: 2.8, still: true },
-    ],
-  });
-  const push = (impulse: IAutoMovieVector3): IAutoMovieMotionHumanPreparedPart =>
-    AutoMovieMotionHumanStep.capture(context, {
-      phases: pushPhases,
+  const pushWindow = (length: number) =>
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "push", length: 0.2, still: true, event: false },
+        { name: "recover", length, still: true },
+      ],
+    });
+  const pushPhases = pushWindow(2.8);
+  const push = (
+    impulse: IAutoMovieVector3,
+    phases: typeof pushPhases = pushPhases,
+    actor: IAutoMovieMotionHumanActionContext = context,
+  ): IAutoMovieMotionHumanPreparedPart =>
+    AutoMovieMotionHumanStep.capture(actor, {
+      phases,
       impulse,
       time: "recover",
     });
-  const absorbed: IAutoMovieMotionHumanPreparedPart = push({ x: 0, y: 0, z: 5 });
+  const absorbed: IAutoMovieMotionHumanPreparedPart = push({
+    x: 0,
+    y: 0,
+    z: 5,
+  });
   TestValidator.predicate(
     "a small push is absorbed without a step",
     absorbed.tracks.length === 0 && absorbed.events.length === 0,
   );
-  // The largest push the steps catch, as the refusal of a hopeless one states
-  // it; 0.7 of it steps.
   const hopeless: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
     () => push({ x: 0, y: 0, z: 1500 }),
   );
   TestValidator.predicate(
-    "a push beyond capture is refused on impulse with the largest it catches",
+    "a push beyond capture is refused on impulse with the asymptotic limit",
     hopeless?.kind === "base" &&
       hopeless.axis === "impulse" &&
       hopeless.feasible?.kind === "range" &&
       (hopeless.feasible.maximum ?? 0) > 5,
   );
-  const largest: number =
-    hopeless?.feasible?.kind === "range" ? hopeless.feasible.maximum ?? 0 : 0;
+  const limit: number =
+    hopeless?.feasible?.kind === "range" ? (hopeless.feasible.maximum ?? 0) : 0;
+  const beyond: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () => push({ x: 0, y: 0, z: limit + 1e-6 }),
+  );
   TestValidator.predicate(
-    "a push 1 µN·s inside the largest is caught and one 1 µN·s beyond is refused",
-    captureRefusal(AutoMovieMotionHumanRefusal, () =>
-      push({ x: 0, y: 0, z: largest - 1e-6 }),
-    ) === null &&
-      captureRefusal(AutoMovieMotionHumanRefusal, () =>
-        push({ x: 0, y: 0, z: largest + 1e-6 }),
-      )?.axis === "impulse",
+    "a push 1 µN·s above the asymptotic limit is refused on impulse",
+    beyond?.kind === "base" && beyond.axis === "impulse",
+  );
+  const within: IAutoMovieVector3 = { x: 0, y: 0, z: limit - 1e-6 };
+  const timeRefusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () => push(within),
+  );
+  if (
+    timeRefusal?.kind !== "parameter" ||
+    timeRefusal.axis !== "time" ||
+    timeRefusal.feasible?.kind !== "range" ||
+    timeRefusal.feasible.maximum === null
+  )
+    throw new Error("a push 1 µN·s below the asymptotic limit needs more time");
+  const latestPush: number = timeRefusal.feasible.maximum;
+  const recovery = pushWindow(pushPhases.end - latestPush);
+  const finalLanding = push(within, recovery).events.at(-1);
+  TestValidator.predicate(
+    "the same push lands its last capture step at the end of the extended window",
+    latestPush < pushPhases.time("recover") &&
+      finalLanding !== undefined &&
+      /^capture\d+$/.test(finalLanding.name) &&
+      nclose(finalLanding.time, recovery.end, 1e-9),
   );
   const shoved: IAutoMovieMotionHumanPreparedPart = push({
     x: 0,
     y: 0,
-    z: 0.7 * largest,
+    z: 0.7 * limit,
   });
   const period: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "step.period",
@@ -205,24 +255,109 @@ export async function test_motions_authoring_step(): Promise<void> {
           nclose(e.time, at + (k + 1) * period, 1e-9),
       ),
   );
+  const openingPlants = shoved.contacts.filter((window) => window.start === 0);
   TestValidator.predicate(
-    "the root keeps its height while catching the push",
-    samples
-      .filter((t) => t <= end)
-      .every((t) => nclose(caught(t).root.y, entry.posture.root.y, 1e-9)),
+    "both opening ankles hold their place through their first plant",
+    openingPlants.length === 2 &&
+      openingPlants.every((window) => {
+        const side = window.part === "leftFoot" ? "left" : "right";
+        const sample: number = end * window.end * (1 - Number.EPSILON);
+        return vclose(feet(caught(sample))[side], entry.feet[side].ankle, 1e-9);
+      }),
   );
-  const ankles = (t: number): IAutoMovieVector3 => {
-    const placed = feet(caught(t));
-    return AutoMovieEngineVector3.prepareLerp(placed.left, placed.right)(0.5);
-  };
-  const moved: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(ankles(end * (1 - Number.EPSILON)), ankles(0));
+  const opening = feet(caught(0));
+  const final: IAutoMovieMotionHumanPosture = caught(
+    end * (1 - Number.EPSILON),
+  );
+  const landed = feet(final);
+  const moved: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    AutoMovieEngineVector3.prepareLerp(landed.left, landed.right)(0.5),
+    AutoMovieEngineVector3.prepareLerp(opening.left, opening.right)(0.5),
+  );
   const rootMoved: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    caught(end * (1 - Number.EPSILON)).root,
+    final.root,
     caught(0).root,
   );
   TestValidator.predicate(
     "the root follows the ankles' midpoint along the push",
     nclose(rootMoved.x, moved.x, 1e-9) && nclose(rootMoved.z, moved.z, 1e-9) && moved.z > 0,
+  );
+  const hips = body.poseResolution
+    .prepareBones(["leftUpperLeg", "rightUpperLeg"])
+    .map(display(final));
+  const reach: number = body.measure.thigh + body.measure.shank;
+  const restoredSpans: readonly number[] = (["left", "right"] as const).map(
+    (side): number => {
+      const hip = hips[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition;
+      const ankle = landed[side];
+      return Math.hypot(
+        hip.x - ankle.x,
+        hip.y - rootMoved.y - ankle.y,
+        hip.z - ankle.z,
+      );
+    },
+  );
+  TestValidator.predicate(
+    "the root lowers to reach an ankle beyond the original hip height's reach",
+    rootMoved.y < 0 && restoredSpans.some((span) => span > reach),
+  );
+
+  const roomy: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      posture: {
+        ...entry.posture,
+        root: { ...entry.posture.root, y: entry.posture.root.y - 0.2 },
+        limbs: {
+          ...entry.posture.limbs,
+          leftLeg: {
+            point: entry.feet.left.ankle,
+            bend: {
+              ...entry.feet.left.ankle,
+              z: entry.feet.left.ankle.z + body.measure.shank,
+            },
+            rotation: entry.feet.left.rotation,
+            planted: true,
+          },
+          rightLeg: {
+            point: entry.feet.right.ankle,
+            bend: {
+              ...entry.feet.right.ankle,
+              z: entry.feet.right.ankle.z + body.measure.shank,
+            },
+            rotation: entry.feet.right.rotation,
+            planted: true,
+          },
+        },
+      },
+    },
+  );
+  const roomyRefusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () => push({ x: 0, y: 0, z: 1500 }, pushPhases, roomy),
+  );
+  const roomyLimit: number =
+    roomyRefusal?.feasible?.kind === "range"
+      ? (roomyRefusal.feasible.maximum ?? 0)
+      : 0;
+  const roomyStep: IAutoMovieMotionHumanPreparedPart = push(
+    { x: 0, y: 0, z: 0.7 * roomyLimit },
+    pushPhases,
+    roomy,
+  );
+  const roomyRead: ReadPosture = act(roomy, pushPhases, [roomyStep]);
+  TestValidator.predicate(
+    "a capture with enough knee bend keeps its opening height",
+    roomyStep.events.length > 0 &&
+      samples
+        .filter((t) => t < end)
+        .every((t) => nclose(roomyRead(t).root.y, roomy.entry.posture.root.y, 1e-9)) &&
+      nclose(
+        roomyRead(end * (1 - Number.EPSILON)).root.y,
+        roomy.entry.posture.root.y,
+        1e-9,
+      ),
   );
   TestValidator.equals(
     "capture reports the defaults it read",
@@ -236,10 +371,13 @@ export async function test_motions_authoring_step(): Promise<void> {
   const farPoint: IAutoMovieVector3 = { x: -0.18, y: 1.2, z: 1.1 };
   const far: IAutoMovieMotionFrameTarget = world(farPoint);
   const hand = { type: "hand", side: "right" } as const;
-  const stay: IAutoMovieMotionHumanStep.IStance = AutoMovieMotionHumanStep.stance(context, {
-    goals: [{ effector: hand, target: near }],
-    candidates: ["stay", "step"],
-  });
+  const stay: IAutoMovieMotionHumanStep.IStance = AutoMovieMotionHumanStep.stance(
+    context,
+    {
+      goals: [{ effector: hand, target: near }],
+      candidates: ["stay", "step"],
+    },
+  );
   TestValidator.predicate(
     "a goal within reach stays at the entry root",
     stay.candidate === "stay" && vclose(stay.root.position, entry.posture.root, 0),
@@ -255,10 +393,13 @@ export async function test_motions_authoring_step(): Promise<void> {
     y: 0,
     z: farPoint.z - entry.posture.root.z,
   });
-  const step: IAutoMovieMotionHumanStep.IStance = AutoMovieMotionHumanStep.stance(context, {
-    goals: [{ effector: hand, target: far }],
-    candidates: ["stay", "step"],
-  });
+  const step: IAutoMovieMotionHumanStep.IStance = AutoMovieMotionHumanStep.stance(
+    context,
+    {
+      goals: [{ effector: hand, target: far }],
+      candidates: ["stay", "step"],
+    },
+  );
   TestValidator.predicate(
     "a goal out of reach steps toward it by the step it needs",
     need > 0 &&
@@ -339,7 +480,11 @@ function act(
   parts: IAutoMovieMotionHumanPreparedPart[],
   base = AutoMovieMotionHumanBase.entered(context, { phases }),
 ): ReadPosture {
-  const motion = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts });
+  const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base,
+    parts,
+  });
   const read = AutoMovieMotionHumanEvaluator.prepareRead(context.body, motion);
   return (time) => read(time, [], undefined, context.entry.posture);
 }

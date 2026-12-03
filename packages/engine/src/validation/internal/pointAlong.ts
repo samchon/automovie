@@ -1,6 +1,7 @@
 import { IAutoMovieVector3 } from "@automovie/interface";
-import { blend } from "./blend";
+
 import type { ISweepSample } from "./ISweepSample";
+import { blend } from "./blend";
 
 /*
  * Read the rounded position of the same axis point whose distance was bounded.

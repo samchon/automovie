@@ -87,19 +87,27 @@ export namespace IAutoMovieContactReceipt {
 
   /** One element of `samples` of `IAutoMovieContactReceipt`. */
   export interface ISample {
-    /** Completed fixed-step second. */ start: number;
-    /** Step end, used to convert impulse to mean force. */ end: number;
-    /** This step's normal impulse, N s. */ impulse: number;
+    /** Completed fixed-step second. */
+    start: number;
+    /** Step end, used to convert impulse to mean force. */
+    end: number;
+    /** This step's normal impulse, N s. */
+    impulse: number;
     /**
      * Normal impulse actually transferred to each canonical side after explicit
      * response gain. Omission identifies a direct solver manifold measurement;
      * compliant-solver support requires this authority explicitly.
-     */ appliedImpulse?: IAutoMovieContactReceipt.ISampleAppliedImpulse;
+     */
+    appliedImpulse?: IAutoMovieContactReceipt.ISampleAppliedImpulse;
     /** The compliant solver's contribution when a sample has one. */
     compliant?: IAutoMovieContactReceipt.ICompliantSample;
-    /** This step's world application point. */ point: IAutoMovieVector3;
-    /** This step's normal from a toward b. */ normal: IAutoMovieVector3;
-    /** This step's signed surface separation, metres. */ separation: number;
-    /** This step's surface compression, metres. */ compression: number;
+    /** This step's world application point. */
+    point: IAutoMovieVector3;
+    /** This step's normal from a toward b. */
+    normal: IAutoMovieVector3;
+    /** This step's signed surface separation, metres. */
+    separation: number;
+    /** This step's surface compression, metres. */
+    compression: number;
   }
 }

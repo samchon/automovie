@@ -6,9 +6,6 @@ import { formationCycleCadence } from "../../../../../packages/render/src/scene/
 import { sampleFormationCycleMatrix } from "../../../../../packages/render/src/scene/internal/sampleFormationCycleMatrix";
 import { createFormationCycleFixture } from "../../internal/createFormationCycleFixture";
 
-/** Tolerance of the interpolated translation. */
-const MATRIX_TOLERANCE: number = 1e-6;
-
 /**
  * The formation cycle helpers sample a baked take and advance its clock.
  *
@@ -90,3 +87,6 @@ export function test_render_scene_formation_cycle(): void {
     AutoMovieRenderFormationCycle.formationCycleOf(object) === cycle,
   );
 }
+
+/** Tolerance of the interpolated translation. */
+const MATRIX_TOLERANCE: number = 1e-6;

@@ -7,21 +7,6 @@ import type {
 import { AutoMovieMotionHumanVerdicts } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-/** One film window the verdicts read. */
-interface IWindow {
-  /** First film second. */
-  start: number;
-
-  /** Last film second. */
-  end: number;
-}
-
-/**
- * Seconds read on each side of an action, more than two 24 Hz frames so
- * adjacent windows overlap as the report requires.
- */
-const MARGIN: number = 0.1;
-
 /**
  * Assert that a take passes the shipped verdict report at the film rate: the
  * checks a viewer would show, read from the displayed performance.
@@ -79,3 +64,18 @@ export function assertTakeClean(
     faults.length === 0,
   );
 }
+
+/** One film window the verdicts read. */
+interface IWindow {
+  /** First film second. */
+  start: number;
+
+  /** Last film second. */
+  end: number;
+}
+
+/**
+ * Seconds read on each side of an action, more than two 24 Hz frames so
+ * adjacent windows overlap as the report requires.
+ */
+const MARGIN: number = 0.1;

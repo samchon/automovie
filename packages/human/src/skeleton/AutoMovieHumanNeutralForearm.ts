@@ -52,14 +52,26 @@ export namespace AutoMovieHumanNeutralForearm {
       ),
     );
     const rotation: number = Math.atan2(
-      AutoMovieHumanNeutralTurn.dot(AutoMovieHumanNeutralTurn.cross(radial, AutoMovieHumanNeutralTurn.FORWARD), down),
+      AutoMovieHumanNeutralTurn.dot(
+        AutoMovieHumanNeutralTurn.cross(
+          radial,
+          AutoMovieHumanNeutralTurn.FORWARD,
+        ),
+        down,
+      ),
       AutoMovieHumanNeutralTurn.dot(radial, AutoMovieHumanNeutralTurn.FORWARD),
     );
     function twist(share: number): AutoMovieQuaternionTuple {
-      return AutoMovieHumanSkeletonMath.fromAxisAngle(down, (rotation * share * 180) / Math.PI);
+      return AutoMovieHumanSkeletonMath.fromAxisAngle(
+        down,
+        (rotation * share * 180) / Math.PI,
+      );
     }
     return {
-      lower: AutoMovieHumanSkeletonMath.multiply(twist(1 - WRIST_TWIST), straight),
+      lower: AutoMovieHumanSkeletonMath.multiply(
+        twist(1 - WRIST_TWIST),
+        straight,
+      ),
       hand: AutoMovieHumanSkeletonMath.multiply(twist(1), bent),
       pronation: (s * rotation * 180) / Math.PI,
     };

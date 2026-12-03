@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionPreparationSuccess,
+  IAutoMovieMotionTrajectoryInterval,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -100,6 +101,19 @@ export namespace AutoMovieEnginePhysicalProp {
   export interface ISlidePlan extends IAutoMovieEngineMotionPlan {
     /** The permanent rest second on the film clock, or `Infinity` for continuing motion. */
     rest: number;
+
+    /** The zero-speed second on a straight uphill slide that turns downhill within the window. */
+    turn?: number;
+
+    /**
+     * Read the original Hermite interval of an integrated transverse slide.
+     * The query and returned times are seconds since release. States contain
+     * world XYZ position followed by XYZ velocity, and derivatives contain
+     * velocity followed by acceleration. Endpoint data retains the moving
+     * rates, independently of the held frame reader. Each read owns its arrays.
+     * Closed-form slides omit this reader.
+     */
+    interval?: (t: number) => IAutoMovieMotionTrajectoryInterval;
   }
 
   /** A coin or disc spinning down on its rim. */
@@ -222,14 +236,16 @@ export namespace AutoMovieEnginePhysicalProp {
    * Permanent rest sets the plan's end and emits one `rest` instant. That
    * may place the end beyond the requested window. A continuing slide ends
    * at the supplied second. The reader holds the endpoint frames with zero
-   * velocity and acceleration, including at the endpoints.
+   * velocity and acceleration, including at the endpoints. The integrated
+   * transverse branch also exposes its retained moving Hermite intervals.
    *
    * Follows Aghamohammadi and Aghamohammadi, arXiv:1106.2247v1, equations
    * (1) and (20). JoltPhysics 7f019b7, `Samples/Tests/General/FrictionTest.cpp`
    * (MIT), demonstrates sliding bodies at different coefficients.
    *
    * @param props The release frame, world velocity, plane and film interval.
-   * @returns The prepared slide or the failed admission condition. `interval`
+   * @returns The prepared slide, including the time of a straight uphill
+   *   reversal in the window, or the failed admission condition. `interval`
    *   identifies an `end` at or before `start`. `surface` identifies negative
    *   `surface.friction` or a `surface.normal` that lacks upward support.
    *   `leaving` identifies a normal `velocity` component whose travel over the

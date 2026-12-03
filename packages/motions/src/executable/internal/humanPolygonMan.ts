@@ -1,7 +1,10 @@
-
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
-import type { IAutoMovieBodyMeasure, IAutoMovieHumanCanonicalBody, IAutoMovieHumanParameters } from "@automovie/interface";
+import type {
+  IAutoMovieBodyMeasure,
+  IAutoMovieHumanCanonicalBody,
+  IAutoMovieHumanParameters,
+} from "@automovie/interface";
 
 /*
  * A polygon man of any Human parameters on the canonical rig, for local motion
@@ -30,7 +33,10 @@ export function humanPolygonMan(
   return {
     id,
     body,
-    measure: AutoMovieEngineKinematics.measureAutoMovieHumanoidBody(body.skeleton, body.profile),
+    measure: AutoMovieEngineKinematics.measureAutoMovieHumanoidBody(
+      body.skeleton,
+      body.profile,
+    ),
   };
 }
 

@@ -1,7 +1,7 @@
 import type { IAutoMovieProductionCheck } from "@automovie/interface";
 import { build } from "esbuild";
 import assert from "node:assert/strict";
-import { type SpawnSyncReturns, spawnSync } from "node:child_process";
+import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";

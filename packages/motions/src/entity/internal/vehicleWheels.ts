@@ -6,8 +6,8 @@ import {
 import type {
   IAutoMovieEntity,
   IAutoMovieJoint,
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionCycle,
+  IAutoMovieMotionTrajectory,
   IAutoMovieTransform,
   IAutoMovieVector3,
   IAutoMovieVehicle,
@@ -42,14 +42,17 @@ export namespace vehicleWheels {
     /* The vehicle's link frames at rest, in the root frame, in the rig's order. */
     frames: readonly (IAutoMovieTransform | undefined)[];
 
-    /* Each wheel's spin value at a time, degrees, in the wheels' order. */
-    spins(t: number): { link: Link; degrees: number }[];
+    /* One sample for all the wheels and the crank driven by a wheel. */
+    sample(
+      t: number,
+      state: IAutoMovieMotionTrajectory.IState,
+    ): vehicleRoll.IRollSample | undefined;
 
-    /* Prepare a wheel's signed roll at a time, metres. */
-    prepareRoll(link: Link): (t: number) => number;
+    /* Each wheel's spin value at the shared sample, in degrees. */
+    spins(sample: vehicleRoll.IRollSample | undefined): ISpin<Link>[];
 
-    /* Prepare a wheel's roll rate at a time, metres per second. */
-    prepareRate(link: Link): (t: number) => number;
+    /* The signed roll of the wheel named by a link. */
+    roll(link: Link): vehicleRoll.IPrepared;
 
     /* One spin cycle per wheel, named `spin:<link>`. */
     cycles: IAutoMovieMotionCycle[];
@@ -95,24 +98,27 @@ export namespace vehicleWheels {
           spin: wheel.spin,
           radius: wheel.radius,
           travel: prepareTravel(entity.rig.bones[at]!.joint),
-          roll: vehicleRoll.prepare(grid, along, true),
-          covered: vehicleRoll.prepare(grid, along, false),
+          ...vehicleRoll.prepareWheel(grid, along),
         };
       },
     );
     // The wheel a link names is found once, where a reader is prepared.
-    function of(link: Link): vehicleRoll.IPrepared {
+    function roll(link: Link): vehicleRoll.IPrepared {
       return rolling.find(
         (each: IRolling<Link>): boolean => each.spin === link,
       )!.roll;
     }
     return {
       frames,
-      spins: (t: number): { link: Link; degrees: number }[] => {
-        if (rolling.length === 0) return [];
-        const sample: vehicleRoll.IRollSample = grid.sample(t);
+      sample: (
+        t: number,
+        state: IAutoMovieMotionTrajectory.IState,
+      ): vehicleRoll.IRollSample | undefined =>
+        rolling.length === 0 ? undefined : grid.sample(t, state),
+      spins: (sample: vehicleRoll.IRollSample | undefined): ISpin<Link>[] => {
+        if (sample === undefined) return [];
         return rolling.map(
-          (each: IRolling<Link>): { link: Link; degrees: number } => ({
+          (each: IRolling<Link>): ISpin<Link> => ({
             link: each.spin,
             degrees: each.travel(
               (each.roll.atSample(sample) / each.radius) * DEGREES,
@@ -120,8 +126,7 @@ export namespace vehicleWheels {
           }),
         );
       },
-      prepareRoll: (link: Link): ((t: number) => number) => of(link).at,
-      prepareRate: (link: Link): ((t: number) => number) => of(link).rate,
+      roll,
       // A cycle's turns never decrease, so it counts the path covered: on a
       // trajectory that never reverses its phase is the spin's own.
       cycles: rolling.map(
@@ -187,12 +192,16 @@ export namespace vehicleWheels {
  * A wheel's spin link and radius, its joint value for a roll, its signed roll
  * and the path it covers.
  */
-interface IRolling<Link extends string> {
+interface IRolling<Link extends string> extends vehicleRoll.IPreparedRolls {
   spin: Link;
   radius: number;
   travel: (degrees: number) => number;
-  roll: vehicleRoll.IPrepared;
-  covered: vehicleRoll.IPrepared;
+}
+
+/* One measured wheel spin in the articulated rig. */
+interface ISpin<Link extends string> {
+  link: Link;
+  degrees: number;
 }
 
 /*

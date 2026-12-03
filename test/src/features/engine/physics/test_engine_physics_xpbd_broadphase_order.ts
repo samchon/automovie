@@ -1,7 +1,7 @@
 import {
+  AutoMovieEngineXpbdWorld,
   type AutoMovieEngineXpbdBody,
   type AutoMovieEngineXpbdCollider,
-  AutoMovieEngineXpbdWorld,
 } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalShape,

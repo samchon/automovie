@@ -1,5 +1,3 @@
-
-
 /** Deterministic text helpers shared by Engine operations. */
 export namespace AutoMovieEngineText {
   /**

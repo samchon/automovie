@@ -7,6 +7,7 @@ import type { IAutoMovieAffordance } from "../model/IAutoMovieAffordance";
 import type { IAutoMovieBody } from "../model/IAutoMovieBody";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMovieIndexedSoftCloth } from "../soft/IAutoMovieIndexedSoftCloth";
 import type { IAutoMovieSoftBodyDomain } from "../soft/IAutoMovieSoftBodyDomain";
 import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHumanScheduledInstant";
 import type { IAutoMovieMotionHumanObject } from "./IAutoMovieMotionHumanObject";
@@ -139,15 +140,16 @@ export interface IAutoMovieMotionHumanProp {
   affordances?: readonly IAutoMovieAffordance[];
 
   /**
-   * The prop's cloth or cord lattice, for a prop that bends: a towel, a flag, a
-   * rope. Its particles are solved once over the performance from the displayed
-   * poses: its anchors may ride a performer's bone
+   * The prop's lattice or indexed sewn cloth, for a prop that bends: a towel,
+   * a rope or a garment. Its particles are solved from displayed poses. Its
+   * anchors may ride a performer's bone
    * (`actor-bone`) or a rigid prop's frame (a `node` binding naming that prop's
    * subject), its body capsules a performer's bones, and a hand's grip on the
-   * prop holds the particle nearest the hand. Its rest is in world metres.
+   * prop holds its declared material particle or the particle nearest the hand.
+   * Its rest is in world metres.
    * Rigid when absent.
    */
-  soft?: IAutoMovieSoftBodyDomain;
+  soft?: IAutoMovieMotionHumanProp.ISoftDomain;
 
   /**
    * A soft cord whose first and last anchors follow a single declared span.
@@ -220,6 +222,57 @@ export interface IAutoMovieMotionHumanProp {
 
 /** Contracts used by HumanWorn.frame, ball, ladderProp, wearable. */
 export namespace IAutoMovieMotionHumanProp {
+  /** A grid cloth, model cord or sewn panel solved with a performer's display. */
+  export type ISoftDomain = IAutoMovieSoftBodyDomain | IIndexedSoftCloth;
+
+  /** A sewn panel whose boundary cycles can be named by physical vertex. */
+  export interface IIndexedSoftCloth extends IAutoMovieIndexedSoftCloth {
+    /**
+     * One physical particle on each named boundary cycle. The cycle starts at
+     * that particle and follows the faces' winding. The waistband and the two
+     * cuffs of a garment can be selected independently.
+     */
+    rims?: Readonly<Record<string, number>>;
+
+    /**
+     * Transfer the named cuff pins to the wearer's foot at one film cue.
+     * This uses the authored anchors throughout, with no separate grips on
+     * the cloth. The holder's pin stays settled from the preceding native step
+     * through the cue. The same particle receives its foot-frame target from
+     * the first native step at or after the cue, with its position preserved
+     * to the Engine's refinement tolerance. Unselected pins retain their owners.
+     */
+    cuffHandoff?: ICuffHandoff;
+  }
+
+  /** Transfer hard material pins from displayed hands to a prepared foot. */
+  export interface ICuffHandoff {
+    /** Film second or scheduled cue after insertion and before the film ends. */
+    at: AutoMovieMotionHumanScheduledInstant;
+
+    /** The named material boundary that contains every transferred pin. */
+    rim: string;
+
+    /** IDs of the cuff's existing hand-bound anchors, including its rim marker. */
+    anchors: readonly string[];
+
+    /** The receiving performer, distinct from the holder. */
+    wearer: string;
+
+    /** The receiving foot whose displayed frame carries the cuff. */
+    side: AutoMovieHumanSide;
+
+    /**
+     * The receiver stays stationary by default. A constant-velocity receiver
+     * keeps its local pose and rotation fixed through film end, beginning at
+     * the incoming ankle frame on a native cloth step. Its first pin targets
+     * equal the holder's at the cue. Playback between native steps follows
+     * the same world translation as the displayed foot. Free particles follow
+     * the indexed solver and its authored colliders.
+     */
+    motion?: "stationary" | "constant-velocity";
+  }
+
   /** Which already placed prop and model line own the endpoints of a soft cord. */
   export interface ISoftSpan {
     /** Subject id of the rigid prop in the same performance. */

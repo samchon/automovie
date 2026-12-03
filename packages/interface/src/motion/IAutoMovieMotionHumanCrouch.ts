@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
  * A crouch or a squat held in place: the hips sink over the planted feet to a

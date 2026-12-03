@@ -1,11 +1,17 @@
 import { TestValidator } from "@nestia/e2e";
 
+import type {
+  IWalkTempoClock,
+} from "../../../../../packages/motions/src/compose/locomotion/IWalkTempoClock";
+import type {
+  IWalkTempoPlan,
+} from "../../../../../packages/motions/src/compose/locomotion/IWalkTempoPlan";
 import {
   retimeWalk,
-  type IWalkTempoClock,
-  type IWalkTempoPlan,
+} from "../../../../../packages/motions/src/compose/locomotion/retimeWalk";
+import {
   walkTempoEntrainment,
-} from "../../../../../packages/motions/src/compose/locomotion/walkTempo";
+} from "../../../../../packages/motions/src/compose/locomotion/walkTempoEntrainment";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -36,7 +42,10 @@ export function test_motions_actions_walk_clock_reads(): void {
     );
   }
   const clock: IWalkTempoClock = walkTempoEntrainment(
-    [{ time: 1, side: "left" }, { time: 2, side: "right" }],
+    [
+      { time: 1, side: "left" },
+      { time: 2, side: "right" },
+    ],
     [start, last],
   )!;
   let forward: number = 0;

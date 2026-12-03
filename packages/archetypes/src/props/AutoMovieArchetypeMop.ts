@@ -1,7 +1,8 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { LongImplementDraw } from "./internal/LongImplementDraw";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { LongImplementDraw } from "./internal/LongImplementDraw";
 
 /** Public operations for Auto Movie Archetype Mop. */
 export namespace AutoMovieArchetypeMop {

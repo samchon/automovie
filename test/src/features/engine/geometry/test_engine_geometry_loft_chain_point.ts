@@ -5,8 +5,6 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-type V3 = [number, number, number];
-
 /**
  * `AutoMovieEngineLoftPoint.point(chain, s, t)` reads a spline chain's point
  * exactly as the station's whole sampler
@@ -175,3 +173,5 @@ export function test_engine_geometry_loft_chain_point(): void {
     ),
   );
 }
+
+type V3 = [number, number, number];

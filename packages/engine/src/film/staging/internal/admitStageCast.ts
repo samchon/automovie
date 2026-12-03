@@ -35,7 +35,9 @@ export function admitStageCast(
     cast.push(member);
   });
 
-  const placed: string[] = actors.map((actor: IAutoMovieStageActor): string => actor.node);
+  const placed: string[] = actors.map(
+    (actor: IAutoMovieStageActor): string => actor.node,
+  );
   declared.forEach((member: CastMember, index: number): void => {
     if (!placed.includes(member.node))
       out.push(

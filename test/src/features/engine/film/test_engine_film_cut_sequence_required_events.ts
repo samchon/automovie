@@ -64,7 +64,9 @@ export function test_engine_film_cut_sequence_required_events(): void {
     ...plan,
     requiredEvents: [{ entry: 1, event: handoff.id }],
   };
-  const kept: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(needed, [shot]);
+  const kept: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(needed, [
+    shot,
+  ]);
   if (!kept.success) throw new Error("the second play must retain the handoff");
   const events: IAutoMoviePlaybackEvent[] =
     AutoMovieEngineEditorial.sequenceEventTimeline(kept.sequence, [shot]);
@@ -101,9 +103,10 @@ export function test_engine_film_cut_sequence_required_events(): void {
     ],
   ];
   for (const [label, candidate, source, paths] of refusals) {
-    const result: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(candidate, [
-      source,
-    ]);
+    const result: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(
+      candidate,
+      [source],
+    );
     TestValidator.equals(
       label,
       result.success ? [] : result.violations.map((item): string => item.path),

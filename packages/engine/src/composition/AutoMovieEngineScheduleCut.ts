@@ -1,16 +1,16 @@
 import type {
   IAutoMovieIntent,
   IAutoMovieIntentTiming,
-  IAutoMovieScheduleContext,
-  IAutoMovieScheduleCut,
-  IAutoMovieScheduleWalk,
-  IAutoMovieIntentUntilShare,
-  IAutoMovieIntentUntilEvent,
   IAutoMovieIntentUntilAnchorEvent,
+  IAutoMovieIntentUntilEvent,
   IAutoMovieIntentUntilProximity,
-  IAutoMovieScheduleError,
-  IAutoMovieScheduleCue,
+  IAutoMovieIntentUntilShare,
   IAutoMovieMotionEvent,
+  IAutoMovieScheduleContext,
+  IAutoMovieScheduleCue,
+  IAutoMovieScheduleCut,
+  IAutoMovieScheduleError,
+  IAutoMovieScheduleWalk,
 } from "@automovie/interface";
 
 import { AutoMovieEngineScheduleError } from "./AutoMovieEngineScheduleError";
@@ -179,26 +179,26 @@ export namespace AutoMovieEngineScheduleCut {
       start: number,
       context: IAutoMovieScheduleContext,
     ): IAutoMovieScheduleCut.ICut | undefined => {
-    let cut: IAutoMovieScheduleCut.ICut | undefined;
-    switch (until.type) {
-      case "proximity": {
-        if (walk.laws.until === undefined)
+      let cut: IAutoMovieScheduleCut.ICut | undefined;
+      switch (until.type) {
+        case "proximity": {
+          if (walk.laws.until === undefined)
           throw new AutoMovieEngineScheduleError(
             `${intent.subject}.${intent.capability} cuts on proximity, which these laws cannot resolve`,
             { ...who, code: "law", value: "until" },
           );
-        const ratio: number | undefined = walk.laws.until(
-          intent,
-          { start, duration: timing.duration },
-          context,
-        );
-        if (ratio !== undefined) cut = { ratio, time: ratio * timing.duration };
-        break;
-      }
-      case "anchor-event": {
-        const events: readonly IAutoMovieScheduleCue[] | undefined =
+          const ratio: number | undefined = walk.laws.until(
+            intent,
+            { start, duration: timing.duration },
+            context,
+          );
+          if (ratio !== undefined) cut = { ratio, time: ratio * timing.duration };
+          break;
+        }
+        case "anchor-event": {
+          const events: readonly IAutoMovieScheduleCue[] | undefined =
           AutoMovieEngineScheduleWalk.instants(walk, until.of);
-        if (events === undefined)
+          if (events === undefined)
           throw new AutoMovieEngineScheduleError(
             `Cut of ${intent.subject}.${intent.capability} waits for ${until.of}, which is not placed earlier`,
             {
@@ -209,26 +209,26 @@ export namespace AutoMovieEngineScheduleCut {
               alternatives: AutoMovieEngineScheduleWalk.placed(walk),
             },
           );
-        const t: number = AutoMovieEngineScheduleWalk.instant(
-          until.of,
-          events,
-          until.event,
-          until.index ?? 0,
-          intent,
-        );
-        const time: number = t - start;
-        cut = {
+          const t: number = AutoMovieEngineScheduleWalk.instant(
+            until.of,
+            events,
+            until.event,
+            until.index ?? 0,
+            intent,
+          );
+          const time: number = t - start;
+          cut = {
           ratio: timing.duration === 0 ? 0 : time / timing.duration,
           time,
           event: `${until.of}.${until.event}`,
         };
-        break;
-      }
-      case "event": {
-        const event: IAutoMovieMotionEvent | undefined = timing.events?.find(
-          (e: IAutoMovieMotionEvent): boolean => e.name === until.event,
-        );
-        if (event === undefined)
+          break;
+        }
+        case "event": {
+          const event: IAutoMovieMotionEvent | undefined = timing.events?.find(
+            (e: IAutoMovieMotionEvent): boolean => e.name === until.event,
+          );
+          if (event === undefined)
           throw new AutoMovieEngineScheduleError(
             `${intent.subject}.${intent.capability} has no event ${until.event}; its events are ${(timing.events ?? []).map((e: IAutoMovieMotionEvent): string => e.name).join(", ") || "none"}`,
             {
@@ -240,18 +240,18 @@ export namespace AutoMovieEngineScheduleCut {
               ),
             },
           );
-        cut = {
+          cut = {
           ratio: timing.duration === 0 ? 0 : event.time / timing.duration,
           time: event.time,
           event: event.name,
         };
-        break;
+          break;
+        }
+        case "share":
+          cut = { ratio: until.ratio, time: until.ratio * timing.duration };
+          break;
       }
-      case "share":
-        cut = { ratio: until.ratio, time: until.ratio * timing.duration };
-        break;
-    }
-    if (
+      if (
       cut !== undefined &&
       (!(cut.ratio >= 0 && cut.ratio <= 1) ||
         !(cut.time >= 0 && cut.time <= timing.duration))
@@ -265,7 +265,7 @@ export namespace AutoMovieEngineScheduleCut {
           ...(until.type === "anchor-event" ? { of: until.of } : {}),
         },
       );
-    return cut;
+      return cut;
     };
   }
 }

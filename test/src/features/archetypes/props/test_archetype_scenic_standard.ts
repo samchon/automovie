@@ -10,9 +10,6 @@ import { TestValidator } from "@nestia/e2e";
 import { archetypeExtent } from "../../internal/archetypeExtent";
 import { nclose, vclose } from "../../internal/predicates";
 
-/** The positioned-contact tolerance of #3368, metres. */
-const MILLIMETRE: number = 0.001;
-
 /**
  * Both scenic standard silhouettes provide a shaft contact the film's
  * human-motion input can use.
@@ -137,3 +134,6 @@ export function test_archetype_scenic_standard(): void {
     AutoMovieArchetypeScenicStandard.create({ kind: "roundel", headSpan: 0 }),
   );
 }
+
+/** The positioned-contact tolerance of #3368, metres. */
+const MILLIMETRE: number = 0.001;

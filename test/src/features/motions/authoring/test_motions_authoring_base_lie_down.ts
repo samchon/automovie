@@ -4,16 +4,20 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPosture } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPosture,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
+import { prepareHumanCollidersLowest } from "../../../../../packages/motions/src/posture/internal/prepareHumanCollidersLowest";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
-import { prepareHumanCollidersLowest } from "../../../../../packages/motions/src/posture/internal/humanCollidersLowest";
 
 /**
  * The floor transition carries a standing body down through its route's floor
@@ -56,14 +60,21 @@ export async function test_motions_authoring_base_lie_down(): Promise<void> {
   ) {
     const phases: IAutoMovieMotionHumanPhases<string> = phased(last);
     const base = AutoMovieMotionHumanBase.lieDown(context, {
-        phases,
-        start: "getDown",
-        route: [
-          { posture: "sit", time: "seatContact" },
-          { posture: last, time: last },
-        ],
+      phases,
+      start: "getDown",
+      route: [
+        { posture: "sit", time: "seatContact" },
+        { posture: last, time: last },
+      ],
     });
-    return { phases, motion: AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] }) };
+    return {
+      phases,
+      motion: AutoMovieMotionHumanAuthoring.prepare(context, {
+        phases,
+        base,
+        parts: [],
+      }),
+    };
   }
   const { phases, motion: supine } = lain("supine");
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, supine);
@@ -79,8 +90,14 @@ export async function test_motions_authoring_base_lie_down(): Promise<void> {
     nclose(supine.end, phases.end, 1e-12) &&
       supine.ends?.kind === "lying",
   );
-  for (const time of [phases.time("supine"), phases.end - 1 / 120, phases.end]) {
-    const height = lowest(body.poseResolution.resolveMap(display(posture(time))));
+  for (const time of [
+    phases.time("supine"),
+    phases.end - 1 / 120,
+    phases.end,
+  ]) {
+    const height = lowest(
+      body.poseResolution.resolveMap(display(posture(time))),
+    );
     TestValidator.predicate(
       `the lowest collider lies on the floor at ${time} s, height ${height} m`,
       nclose(height, 0, 1e-6),

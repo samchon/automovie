@@ -6,7 +6,7 @@
 
 Put each case in `src/features/<domain>/`, a folder named for the package or topic under test. Export it as one `test_<domain>_<topic>_<case>` returning `void` or `Promise<void>`, so a name substring selects a package or topic. Keep benchmarks, sweeps and coverage tools in `src/benchmarks/`, `src/sweep/` and `src/coverage/`, outside discovery.
 
-Reuse the helpers, oracles and stored fixtures in `src/features/internal/`, such as `nclose`, `vclose` and `qclose` for floats. Record the stored Human bodies with `pnpm --filter @automovie/test fixtures`, never in a case.
+Reuse the typed fixture builders, helpers and independent oracles in `src/features/internal/`. Compare floating-point values with `nclose`, `vclose` or `qclose`.
 
 Cases answer the testing checklist, and the motion helpers `evidence.config.ts` lists answer the declaration checklists. [Contracts](../.agents/skills/contracts/SKILL.md)
 

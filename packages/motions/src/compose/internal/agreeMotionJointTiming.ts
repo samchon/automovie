@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionJointTiming } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IAgreeMotionJointTimingRole } from "./IAgreeMotionJointTimingRole";
 

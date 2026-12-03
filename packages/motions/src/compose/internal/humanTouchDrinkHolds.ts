@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanDrinkingArm } from "@automovie/interface";
 
-import { humanDrinkingArmDrinks } from "./humanDrinkingArmDrinks";
 import { HUMAN_TOUCH_DRINK_LEAN_STEP } from "./HUMAN_TOUCH_DRINK_LEAN_STEP";
+import { humanDrinkingArmDrinks } from "./humanDrinkingArmDrinks";
 
 /*
  * Whether a fitted arm drinks (`humanDrinkingArmDrinks`) with

@@ -12,10 +12,10 @@ import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanCourt as Court,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanHandling,
   AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanCourt as Court,
 } from "@automovie/motions";
 
 import { motionHumanChannel } from "../../../../../packages/motions/src/compose/internal/motionHumanChannel";
@@ -118,7 +118,12 @@ const CATCH: IAutoMovieMotionHumanPlaying<Court.IStageCatch> = {
   name: "stageCatch",
   anchor: "receipt",
   template: Court.stageCatch,
-  params: { partner: "pass", ball: "ball", hands: ["left", "right"], intercept: 0.4 },
+  params: {
+    partner: "pass",
+    ball: "ball",
+    hands: ["left", "right"],
+    intercept: 0.4,
+  },
   catching: { prop: "ball", hands: ["left", "right"] },
 };
 

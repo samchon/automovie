@@ -70,7 +70,10 @@ export async function test_motions_authoring_bend_solve(): Promise<void> {
   const solve = AutoMovieMotionHumanBend.prepareSolve(fixed);
   const request = { posture, point };
   const elbow: IAutoMovieVector3 = solve(request);
-  TestValidator.predicate("the live elbow keeps both segment lengths", keeps(elbow));
+  TestValidator.predicate(
+    "the live elbow keeps both segment lengths",
+    keeps(elbow),
+  );
 
   const shift: IAutoMovieVector3 = { x: 0.4, y: -0.2, z: 0.56 };
   TestValidator.predicate(
@@ -93,7 +96,9 @@ export async function test_motions_authoring_bend_solve(): Promise<void> {
     vclose(right({ point: mirror(point) }), mirror(elbow), 1e-4),
   );
 
-  const level: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareLevel(fixed)(request);
+  const level: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareLevel(fixed)(
+    request,
+  );
   const forearmLevel: IAutoMovieVector3 =
     AutoMovieMotionHumanBend.prepareForearmLevel(fixed)(request);
   TestValidator.predicate(
@@ -113,7 +118,10 @@ export async function test_motions_authoring_bend_solve(): Promise<void> {
       forearm ** 2 +
       2 * upper * forearm * Math.cos((flexion * Math.PI) / 180),
   );
-  const tooFolded: IAutoMovieVector3 = { ...shoulder, z: shoulder.z + distance };
+  const tooFolded: IAutoMovieVector3 = {
+    ...shoulder,
+    z: shoulder.z + distance,
+  };
   const onPosture = AutoMovieMotionHumanBend.prepareSolveAt(fixed)({ posture });
   const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
@@ -182,9 +190,10 @@ export async function test_motions_authoring_bend_solve(): Promise<void> {
 
   const refusedKey: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
-    () => AutoMovieMotionHumanBend.prepareSolveKeys(fixed, [
-      { time: 0.25, posture, point: tooFolded },
-    ]),
+    () =>
+      AutoMovieMotionHumanBend.prepareSolveKeys(fixed, [
+        { time: 0.25, posture, point: tooFolded },
+      ]),
   );
   const fallbackKey: ReturnType<typeof AutoMovieMotionHumanBend.prepareSolveKeys> =
     AutoMovieMotionHumanBend.prepareSolveKeys(

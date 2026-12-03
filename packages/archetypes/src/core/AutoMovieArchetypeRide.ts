@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
-import { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
+import { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
 import type { ArchetypeTowedGeometry } from "./internal/ArchetypeTowedGeometry";
 import { ArchetypeTowing } from "./internal/ArchetypeTowing";
 
@@ -504,7 +504,9 @@ export namespace AutoMovieArchetypeRide {
       leader: ISample<LeaderId, LeaderDimension>;
       full(): ISample<Id, Dimension>;
     } {
-      const reading: IReading<LeaderId, LeaderDimension> | undefined = leader.read?.(t);
+      const reading: IReading<LeaderId, LeaderDimension> | undefined = leader.read?.(
+        t,
+      );
       const sample: ISample<LeaderId, LeaderDimension> = reading?.sample ?? leader.at(t);
       const state: readonly number[] = heading.at(t).x;
       const theta: number = state[0]!;

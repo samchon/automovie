@@ -7,15 +7,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { throwsError } from "../../internal/throwsError";
 
-/** A foot position at a height. */
-function leftFoot(y: number): IAutoMovieContactMask.IResolvedPosition[] {
-  const bones: IAutoMovieContactMask.IResolvedPosition[] = [];
-  bones[AutoMovieEngineBoneIndex.leftFoot] = {
-    worldPosition: { x: 0, y, z: 0 },
-  };
-  return bones;
-}
-
 /**
  * `prepareContactMask` marks each sample in which the effector is at or below the
  * ground plus a tolerance.
@@ -55,4 +46,13 @@ export function test_engine_motion_contact_mask(): void {
       "non-negative",
     ),
   );
+}
+
+/** A foot position at a height. */
+function leftFoot(y: number): IAutoMovieContactMask.IResolvedPosition[] {
+  const bones: IAutoMovieContactMask.IResolvedPosition[] = [];
+  bones[AutoMovieEngineBoneIndex.leftFoot] = {
+    worldPosition: { x: 0, y, z: 0 },
+  };
+  return bones;
 }

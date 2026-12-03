@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionGround,
   IAutoMovieMotionPose,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicleDrive,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -44,7 +44,11 @@ export function test_motions_entity_vehicle_hull(): void {
     acceleration: 1,
     deceleration: 1,
   });
-  const ride: IAutoMovieMotionEntityPlan = drive({ entity, vehicle, trajectory });
+  const ride: IAutoMovieMotionEntityPlan = drive({
+    entity,
+    vehicle,
+    trajectory,
+  });
 
   // 1. The catches.
   const catches: IAutoMovieMotionEntityPlan.IInstant[] = ride.instants.filter(

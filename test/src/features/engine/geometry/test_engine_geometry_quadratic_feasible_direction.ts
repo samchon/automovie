@@ -2,9 +2,6 @@ import { AutoMovieEngineMath } from "@automovie/engine";
 import type { IAutoMovieQuadraticRow } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-type Problem = Parameters<typeof AutoMovieEngineMath.solveQuadraticProgram>[0];
-type Result = ReturnType<typeof AutoMovieEngineMath.solveQuadraticProgram>;
-
 /**
  * `solveQuadraticProgram` on semidefinite feasible-direction problems returns a
  * complete KKT certificate and tells a normal multiplier from an abnormal one.
@@ -131,3 +128,6 @@ export function test_engine_geometry_quadratic_feasible_direction(): void {
     ),
   );
 }
+type Problem = Parameters<typeof AutoMovieEngineMath.solveQuadraticProgram>[0];
+
+type Result = ReturnType<typeof AutoMovieEngineMath.solveQuadraticProgram>;

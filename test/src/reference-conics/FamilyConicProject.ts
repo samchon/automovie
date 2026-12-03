@@ -31,62 +31,6 @@ export namespace FamilyConicProject {
     at: [number, number];
   }
 
-  /** The four weights of a uniform cubic span and its first control, as the engine's own basis gives them. */
-  function basis(x: number, count: number): [number, number[]] {
-    const i: number = Math.min(count - 4, Math.max(0, Math.floor(x)));
-    const f: number = x - i;
-    return [
-      i,
-      [
-        (1 - f) ** 3 / 6,
-        (3 * f ** 3 - 6 * f ** 2 + 4) / 6,
-        (-3 * f ** 3 + 3 * f ** 2 + 3 * f + 1) / 6,
-        f ** 3 / 6,
-      ],
-    ];
-  }
-
-  /** The weights of `count` controls at `samples` evenly spaced parameters over the whole window, row by sample. */
-  function design(samples: number, count: number): number[][] {
-    return Array.from(
-      { length: samples },
-      (_: unknown, k: number): number[] => {
-        const out: number[] = new Array<number>(count).fill(0);
-        const [i, w]: [number, number[]] = basis(
-          (k / (samples - 1)) * (count - 3),
-          count,
-        );
-        for (let c: number = 0; c < 4; ++c) out[i + c]! += w[c]!;
-        return out;
-      },
-    );
-  }
-
-  /** Solve `G X = B` for a symmetric positive definite `G` by Cholesky, `B` given and returned by rows. */
-  function solve(G: number[][], B: number[][]): number[][] {
-    const n: number = G.length;
-    const L: number[][] = G.map((r: number[]): number[] => [...r]);
-    for (let j: number = 0; j < n; ++j) {
-      for (let k: number = 0; k < j; ++k)
-        for (let i: number = j; i < n; ++i) L[i]![j]! -= L[i]![k]! * L[j]![k]!;
-      const d: number = Math.sqrt(L[j]![j]!);
-      for (let i: number = j; i < n; ++i) L[i]![j]! /= d;
-    }
-    const X: number[][] = B.map((r: number[]): number[] => [...r]);
-    for (let c: number = 0; c < (B[0]?.length ?? 0); ++c) {
-      for (let i: number = 0; i < n; ++i) {
-        for (let k: number = 0; k < i; ++k) X[i]![c]! -= L[i]![k]! * X[k]![c]!;
-        X[i]![c]! /= L[i]![i]!;
-      }
-      for (let i: number = n - 1; i >= 0; --i) {
-        for (let k: number = i + 1; k < n; ++k)
-          X[i]![c]! -= L[k]![i]! * X[k]![c]!;
-        X[i]![c]! /= L[i]![i]!;
-      }
-    }
-    return X;
-  }
-
   /** A net's surface at `ns` by `nt` evenly spaced stations and phases over its whole window, through the engine's evaluator. */
   export function surface(
     relief: IAutoMovieLoftRelief,
@@ -462,5 +406,61 @@ export namespace FamilyConicProject {
       slope: (Math.atan(slope) * 180) / Math.PI,
       at: [relief.stations.start + at[0] * ds, relief.phases.start + at[1] * dt],
     };
+  }
+
+  /** The four weights of a uniform cubic span and its first control, as the engine's own basis gives them. */
+  function basis(x: number, count: number): [number, number[]] {
+    const i: number = Math.min(count - 4, Math.max(0, Math.floor(x)));
+    const f: number = x - i;
+    return [
+      i,
+      [
+        (1 - f) ** 3 / 6,
+        (3 * f ** 3 - 6 * f ** 2 + 4) / 6,
+        (-3 * f ** 3 + 3 * f ** 2 + 3 * f + 1) / 6,
+        f ** 3 / 6,
+      ],
+    ];
+  }
+
+  /** The weights of `count` controls at `samples` evenly spaced parameters over the whole window, row by sample. */
+  function design(samples: number, count: number): number[][] {
+    return Array.from(
+      { length: samples },
+      (_: unknown, k: number): number[] => {
+        const out: number[] = new Array<number>(count).fill(0);
+        const [i, w]: [number, number[]] = basis(
+          (k / (samples - 1)) * (count - 3),
+          count,
+        );
+        for (let c: number = 0; c < 4; ++c) out[i + c]! += w[c]!;
+        return out;
+      },
+    );
+  }
+
+  /** Solve `G X = B` for a symmetric positive definite `G` by Cholesky, `B` given and returned by rows. */
+  function solve(G: number[][], B: number[][]): number[][] {
+    const n: number = G.length;
+    const L: number[][] = G.map((r: number[]): number[] => [...r]);
+    for (let j: number = 0; j < n; ++j) {
+      for (let k: number = 0; k < j; ++k)
+        for (let i: number = j; i < n; ++i) L[i]![j]! -= L[i]![k]! * L[j]![k]!;
+      const d: number = Math.sqrt(L[j]![j]!);
+      for (let i: number = j; i < n; ++i) L[i]![j]! /= d;
+    }
+    const X: number[][] = B.map((r: number[]): number[] => [...r]);
+    for (let c: number = 0; c < (B[0]?.length ?? 0); ++c) {
+      for (let i: number = 0; i < n; ++i) {
+        for (let k: number = 0; k < i; ++k) X[i]![c]! -= L[i]![k]! * X[k]![c]!;
+        X[i]![c]! /= L[i]![i]!;
+      }
+      for (let i: number = n - 1; i >= 0; --i) {
+        for (let k: number = i + 1; k < n; ++k)
+          X[i]![c]! -= L[k]![i]! * X[k]![c]!;
+        X[i]![c]! /= L[i]![i]!;
+      }
+    }
+    return X;
   }
 }

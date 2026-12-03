@@ -17,15 +17,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { prepareHumanPlacedShoulders } from "../../compose/internal/humanPlacedShoulders";
-import { prepareHumanPlacedWrist } from "../../compose/internal/humanPlacedWrist";
+import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
+import { prepareHumanPlacedShoulders } from "../../compose/internal/prepareHumanPlacedShoulders";
+import { prepareHumanPlacedWrist } from "../../compose/internal/prepareHumanPlacedWrist";
+import { prepareHumanTrunkPoseFooting } from "../../compose/internal/prepareHumanTrunkPoseFooting";
+import { prepareHumanTrunkPosePlanted } from "../../compose/internal/prepareHumanTrunkPosePlanted";
+import { prepareHumanTrunkPoseSunk } from "../../compose/internal/prepareHumanTrunkPoseSunk";
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { exercise } from "../../exercise/internal/exercise";
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
-import { prepareHumanTrunkPoseFooting } from "../../compose/internal/humanTrunkPoseFooting";
-import { prepareHumanTrunkPoseSunk } from "../../compose/internal/humanTrunkPoseSunk";
-import { prepareHumanTrunkPosePlanted } from "../../compose/internal/humanTrunkPosePlanted";
 
 /*
  * A fielder's ground ball: the crouch to the ball and both hands placed, the
@@ -108,12 +108,17 @@ export function baseballGroundBall(
   const reachSquared: number = (reach * arm) ** 2;
   const read: ReturnType<typeof prepareHumanTrunkResolve> =
     prepareHumanTrunkResolve(body, HUMAN_BONES_SHOULDERS);
-  const wristFromPalm: IAutoMovieVector3 = prepareHumanPlacedWrist(body, "left")({
-    point: { x: 0, y: low * arm, z: 0 },
-    facing,
-    forward: fingers,
-  });
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.add(wristFromPalm, ahead);
+  const wristFromPalm: IAutoMovieVector3 = prepareHumanPlacedWrist(body, "left")(
+    {
+      point: { x: 0, y: low * arm, z: 0 },
+      facing,
+      forward: fingers,
+    },
+  );
+  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    wristFromPalm,
+    ahead,
+  );
   function outside(pitch: number): boolean {
     const bones: ReturnType<typeof read> = read(
       sunk(planted, nominalDepth, pitch, 0),

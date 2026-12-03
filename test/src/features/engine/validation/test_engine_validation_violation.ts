@@ -1,7 +1,8 @@
-import {
-  violation
-} from "../../../../../packages/engine/src/validation/internal/violation";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  violation,
+} from "../../../../../packages/engine/src/validation/internal/violation";
 
 /**
  * `violation` builds one constraint row from its arguments, severity defaulting to

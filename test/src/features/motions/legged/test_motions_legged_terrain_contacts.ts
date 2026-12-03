@@ -12,9 +12,9 @@ import {
   AutoMovieEngineWorld,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionGround,
   IAutoMovieMotionLegged,
+  IAutoMovieMotionTrajectory,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,

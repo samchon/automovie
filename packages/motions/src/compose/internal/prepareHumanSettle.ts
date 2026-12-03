@@ -12,13 +12,13 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import type { IHumanMinimumJerkSplineDerivatives } from "../../posture/internal/IHumanMinimumJerkSplineDerivatives";
 import { humanMinimumJerkSplineDerivatives } from "../../posture/internal/humanMinimumJerkSplineDerivatives";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
-import { prepareHumanQuinticSegmentPosition } from "../../posture/internal/humanQuinticSegmentPosition";
 import { humanQuinticSegmentPrepare } from "../../posture/internal/humanQuinticSegmentPrepare";
-import type { IHumanMinimumJerkSplineDerivatives } from "../../posture/internal/IHumanMinimumJerkSplineDerivatives";
-import { prepareMixHumanPosture } from "../../posture/internal/mixHumanPosture";
+import { prepareHumanQuinticSegmentPosition } from "../../posture/internal/prepareHumanQuinticSegmentPosition";
+import { prepareMixHumanPosture } from "../../posture/internal/prepareMixHumanPosture";
 import type { IHumanSettle } from "./IHumanSettle";
 
 /*

@@ -32,8 +32,8 @@ export function test_render_scene_construct_owned_resources(): void {
       released.push("second");
     },
   };
-  const adopted: { dispose(): void } = AutoMovieRenderSceneResource.constructOwnedResources((own) =>
-    own(second),
+  const adopted: { dispose(): void } = AutoMovieRenderSceneResource.constructOwnedResources(
+    (own) => own(second),
   );
   TestValidator.predicate(
     "transfer keeps the allocated resource",

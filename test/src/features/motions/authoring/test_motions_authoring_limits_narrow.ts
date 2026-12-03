@@ -20,9 +20,6 @@ import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 
-/** The fixed phase boundaries used by the narrowing requests. */
-type Instant = "a" | "b" | "c" | "start" | "end";
-
 /**
  * Pins joint narrowing from the command through the prepared motion and body.
  *
@@ -209,3 +206,6 @@ export async function test_motions_authoring_limits_narrow(): Promise<void> {
       AutoMovieMotionHumanBody.narrow(narrowed, {}) === body,
   );
 }
+
+/** The fixed phase boundaries used by the narrowing requests. */
+type Instant = "a" | "b" | "c" | "start" | "end";

@@ -1,9 +1,9 @@
 import {
   AutoMovieEnginePhysicalBalance,
-  type AutoMovieEnginePhysicalBalanceTypes,
   AutoMovieEnginePhysicalSpanPose,
   AutoMovieEnginePhysics,
   AutoMovieEngineVector3,
+  type AutoMovieEnginePhysicalBalanceTypes,
 } from "@automovie/engine";
 import type {
   IAutoMovieSamplePhysicalTarget,
@@ -13,12 +13,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { PhysicalDisturbance } from "../../internal/PhysicalDisturbance";
 import { PhysicalModelFixtures } from "../../internal/PhysicalModelFixtures";
-
-/**
- * How far a span pose's joint, target or planted foot may stand from where it
- * belongs, metres: a millimetre, the support rows' own convergence.
- */
-const PLACE: number = 1e-3;
 
 /**
  * A body's pose synthesized from its push response
@@ -162,3 +156,9 @@ export function test_engine_physics_physical_span_pose(): void {
   }
   TestValidator.equals("span pose", failures, []);
 }
+
+/**
+ * How far a span pose's joint, target or planted foot may stand from where it
+ * belongs, metres: a millimetre, the support rows' own convergence.
+ */
+const PLACE: number = 1e-3;

@@ -8,104 +8,6 @@ import { TestValidator } from "@nestia/e2e";
 import { namedFacts } from "../internal/predicates";
 import { softPanel } from "../internal/softFixtures";
 
-const COLUMNS: number = 5;
-const ROWS: number = 5;
-
-/** The authored pre-fold: alternate columns stand one sixteenth of a metre out. */
-function pleat(column: number): number {
-  return column % 2 === 0 ? 0.0625 : 0;
-}
-
-/**
- * A curtain on a track: five rings across the top, a floor it may not pass
- * through, and a shallow authored pleat.
- *
- * The pleat is not decoration. A perfectly flat panel under a perfectly flat
- * body force has a perfectly flat solution, so a planar curtain gathered at the
- * top would spread sideways instead of folding — buckling needs an out-of-plane
- * asymmetry, and a real curtain gets one from how it was hung. The rest mesh
- * states it, which is exactly what the domain record is for.
- *
- * `closed` is the authored rest arrangement, so its anchors carry no explicit
- * position at all; `open` gathers the same five rings into the left quarter of
- * the track, which is what a curtain being drawn actually is.
- */
-function curtain(): IAutoMovieSoftBodyDomain {
-  const flat: IAutoMovieSoftBodyDomain = softPanel({
-    columns: COLUMNS,
-    rows: ROWS,
-    origin: { x: -0.5, y: 0, z: 0 },
-  });
-  const rest: number[] = flat.rest.slice();
-  for (let row: number = 0; row < ROWS; ++row)
-    for (let column: number = 0; column < COLUMNS; ++column)
-      rest[(row * COLUMNS + column) * 3 + 2] = pleat(column);
-  return softPanel({
-    columns: COLUMNS,
-    rows: ROWS,
-    origin: { x: -0.5, y: 0, z: 0 },
-    overrides: {
-      id: "curtain",
-      rest,
-      solver: {
-        fixedStepDuration: 0.015625,
-        gravity: { x: 0, y: -8, z: 0 },
-        drag: 1,
-        iterations: 4,
-        stiffness: { structural: 1, shear: 0.5, bend: 0.25 },
-        referenceSpeed: 4,
-        maxSteps: 512,
-      },
-      anchors: Array.from(
-        { length: COLUMNS },
-        (
-          _: unknown,
-          column: number,
-        ): IAutoMovieSoftBodyDomain["anchors"][number] => ({
-          id: `ring-${column}`,
-          particle: column,
-          position: null,
-        }),
-      ),
-      states: [
-        {
-          id: "open",
-          anchors: Array.from(
-            { length: COLUMNS },
-            (
-              _: unknown,
-              column: number,
-            ): IAutoMovieSoftBodyDomain["states"][number]["anchors"][number] => ({
-              anchor: `ring-${column}`,
-              position: { x: -0.5 + column * 0.0625, y: 0, z: pleat(column) },
-            }),
-          ),
-        },
-      ],
-      colliders: [
-        {
-          kind: "plane",
-          id: "floor",
-          normal: { x: 0, y: 1, z: 0 },
-          offset: -0.9375,
-        },
-      ],
-    },
-  });
-}
-
-/** Extent of the panel's hem along one axis. */
-function hemSpan(positions: number[], axis: 0 | 1 | 2): number {
-  let low: number = Infinity;
-  let high: number = -Infinity;
-  for (let column: number = 0; column < COLUMNS; ++column) {
-    const value: number = positions[((ROWS - 1) * COLUMNS + column) * 3 + axis];
-    low = Math.min(low, value);
-    high = Math.max(high, value);
-  }
-  return high - low;
-}
-
 /**
  * Opening and closing a curtain is a boundary condition on its anchors, and the
  * folds, the sag and the contact with the floor are what the solver makes of
@@ -248,11 +150,110 @@ export function test_soft_body_curtain_states(): void {
       [
         "reproducible",
         () =>
-          AutoMovieEngineSoftBody.prepareSimulateSoftBody(domain, "open")(256).positions.every((value: number, index: number): boolean =>
-            Object.is(value, open.positions[index]),
+          AutoMovieEngineSoftBody.prepareSimulateSoftBody(domain, "open")(256).positions.every(
+            (value: number, index: number): boolean =>
+              Object.is(value, open.positions[index]),
           ),
       ],
     ]),
     { differ: true, reproducible: true },
   );
+}
+const COLUMNS: number = 5;
+
+const ROWS: number = 5;
+
+/** The authored pre-fold: alternate columns stand one sixteenth of a metre out. */
+function pleat(column: number): number {
+  return column % 2 === 0 ? 0.0625 : 0;
+}
+
+/**
+ * A curtain on a track: five rings across the top, a floor it may not pass
+ * through, and a shallow authored pleat.
+ *
+ * The pleat is not decoration. A perfectly flat panel under a perfectly flat
+ * body force has a perfectly flat solution, so a planar curtain gathered at the
+ * top would spread sideways instead of folding — buckling needs an out-of-plane
+ * asymmetry, and a real curtain gets one from how it was hung. The rest mesh
+ * states it, which is exactly what the domain record is for.
+ *
+ * `closed` is the authored rest arrangement, so its anchors carry no explicit
+ * position at all; `open` gathers the same five rings into the left quarter of
+ * the track, which is what a curtain being drawn actually is.
+ */
+function curtain(): IAutoMovieSoftBodyDomain {
+  const flat: IAutoMovieSoftBodyDomain = softPanel({
+    columns: COLUMNS,
+    rows: ROWS,
+    origin: { x: -0.5, y: 0, z: 0 },
+  });
+  const rest: number[] = flat.rest.slice();
+  for (let row: number = 0; row < ROWS; ++row)
+    for (let column: number = 0; column < COLUMNS; ++column)
+      rest[(row * COLUMNS + column) * 3 + 2] = pleat(column);
+  return softPanel({
+    columns: COLUMNS,
+    rows: ROWS,
+    origin: { x: -0.5, y: 0, z: 0 },
+    overrides: {
+      id: "curtain",
+      rest,
+      solver: {
+        fixedStepDuration: 0.015625,
+        gravity: { x: 0, y: -8, z: 0 },
+        drag: 1,
+        iterations: 4,
+        stiffness: { structural: 1, shear: 0.5, bend: 0.25 },
+        referenceSpeed: 4,
+        maxSteps: 512,
+      },
+      anchors: Array.from(
+        { length: COLUMNS },
+        (
+          _: unknown,
+          column: number,
+        ): IAutoMovieSoftBodyDomain["anchors"][number] => ({
+          id: `ring-${column}`,
+          particle: column,
+          position: null,
+        }),
+      ),
+      states: [
+        {
+          id: "open",
+          anchors: Array.from(
+            { length: COLUMNS },
+            (
+              _: unknown,
+              column: number,
+            ): IAutoMovieSoftBodyDomain["states"][number]["anchors"][number] => ({
+              anchor: `ring-${column}`,
+              position: { x: -0.5 + column * 0.0625, y: 0, z: pleat(column) },
+            }),
+          ),
+        },
+      ],
+      colliders: [
+        {
+          kind: "plane",
+          id: "floor",
+          normal: { x: 0, y: 1, z: 0 },
+          offset: -0.9375,
+        },
+      ],
+    },
+  });
+}
+
+/** Extent of the panel's hem along one axis. */
+function hemSpan(positions: number[], axis: 0 | 1 | 2): number {
+  let low: number = Infinity;
+  let high: number = -Infinity;
+  for (let column: number = 0; column < COLUMNS; ++column) {
+    const value: number = positions[((ROWS - 1) * COLUMNS + column) * 3 + axis];
+    low = Math.min(low, value);
+    high = Math.max(high, value);
+  }
+  return high - low;
 }

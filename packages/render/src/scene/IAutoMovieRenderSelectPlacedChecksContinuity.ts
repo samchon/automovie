@@ -1,4 +1,9 @@
-import type { IAutoMovieClassifyPlaybackBoundary, IAutoMoviePlaybackTimeline, IAutoMovieSequence } from "@automovie/interface";
+import type {
+  IAutoMovieClassifyPlaybackBoundary,
+  IAutoMoviePlaybackTimeline,
+  IAutoMovieSequence,
+} from "@automovie/interface";
+
 import type { IAutoMovieRenderSelectPlacedChecksTrack } from "./IAutoMovieRenderSelectPlacedChecksTrack";
 
 /** Continuous tracks evaluated across the film's cut. */

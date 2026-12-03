@@ -7,7 +7,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareLaunchPropProjectile } from "../../../../../packages/motions/src/perform/internal/launchPropProjectile";
+import { prepareLaunchPropProjectile } from "../../../../../packages/motions/src/perform/internal/prepareLaunchPropProjectile";
 
 /**
  * How far a launched centre or velocity may stand from its closed form: a few

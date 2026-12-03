@@ -57,10 +57,12 @@ export function createSurfaceVertexAdapter(
 interface ICreateSurfaceVertexAdapterResult {
   /*
    * Current posed mesh-local position before contact displacement.
-   */ point: (index: number) => IAutoMovieVector3;
+   */
+  point: (index: number) => IAutoMovieVector3;
   /*
    * Convert a posed mesh-local delta back to the source position attribute.
-   */ displacement: (
+   */
+  displacement: (
     index: number,
     value: IAutoMovieVector3,
   ) => IAutoMovieVector3;

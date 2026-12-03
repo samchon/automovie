@@ -8,20 +8,6 @@ import { TestValidator } from "@nestia/e2e";
 import { namedFacts, nclose, vclose } from "../internal/predicates";
 import { plantingRecipe } from "../internal/softFixtures";
 
-/** The same recipe at one stage of growth. */
-function at(stage: number): IAutoMoviePlantingState {
-  return AutoMovieEnginePlanting.growPlanting(
-    plantingRecipe({ growth: { stage, onset: 0.25 } }),
-  );
-}
-
-/** Length of one derived branch. */
-function span(start: IAutoMovieVector3, end: IAutoMovieVector3): number {
-  return Math.sqrt(
-    (end.x - start.x) ** 2 + (end.y - start.y) ** 2 + (end.z - start.z) ** 2,
-  );
-}
-
 /**
  * Growth is a deterministic **state**, and the extension of each level is the
  * hand-computable consequence of the stage, the onset and the level.
@@ -238,5 +224,19 @@ export function test_planting_growth_stages(): void {
       ],
     ]),
     { count: true, length: true },
+  );
+}
+
+/** The same recipe at one stage of growth. */
+function at(stage: number): IAutoMoviePlantingState {
+  return AutoMovieEnginePlanting.growPlanting(
+    plantingRecipe({ growth: { stage, onset: 0.25 } }),
+  );
+}
+
+/** Length of one derived branch. */
+function span(start: IAutoMovieVector3, end: IAutoMovieVector3): number {
+  return Math.sqrt(
+    (end.x - start.x) ** 2 + (end.y - start.y) ** 2 + (end.z - start.z) ** 2,
   );
 }

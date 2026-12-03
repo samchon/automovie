@@ -1,14 +1,14 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanGrasp } from "./IAutoMovieMotionHumanGrasp";
+import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanTarget } from "./IAutoMovieMotionHumanTarget";
+import type { IAutoMovieMotionHumanTouch } from "./IAutoMovieMotionHumanTouch";
 import type { IAutoMovieMotionHumanTouchDrink } from "./IAutoMovieMotionHumanTouchDrink";
 import type { IAutoMovieMotionHumanTouchEffector } from "./IAutoMovieMotionHumanTouchEffector";
 import type { IAutoMovieMotionHumanTouchForm } from "./IAutoMovieMotionHumanTouchForm";
-import type { IAutoMovieMotionHumanGrasp } from "./IAutoMovieMotionHumanGrasp";
-import type { IAutoMovieMotionHumanTouch } from "./IAutoMovieMotionHumanTouch";
-import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
-import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 
 /**
  * The arm a hand-to-face task lays on its place (`handToFace`): how the

@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
+import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 
 /**
  * The kinematic readings of an act's signature: what human-movement studies

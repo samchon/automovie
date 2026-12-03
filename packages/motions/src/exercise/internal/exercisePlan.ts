@@ -18,27 +18,27 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanBasePlants } from "../../compose/internal/humanBasePlants";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { prepareHumanLegPhraseBetween } from "../../compose/internal/humanLegPhraseBetween";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
-import { prepareHumanPlacedGrid } from "../../compose/internal/humanPlacedGrid";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
-import { motionManner } from "../../compose/internal/motionManner";
-import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { prepareHipJoints } from "../../posture/internal/hipJoints";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { exercise } from "./exercise";
-import { exerciseLunge } from "./exerciseLunge";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouch";
+import { motionClock } from "../../compose/internal/motionClock";
 import { motionClockRepeat } from "../../compose/internal/motionClockRepeat";
 import { motionClockSequence } from "../../compose/internal/motionClockSequence";
+import { motionManner } from "../../compose/internal/motionManner";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanLegPhraseBetween } from "../../compose/internal/prepareHumanLegPhraseBetween";
+import { prepareHumanPlacedGrid } from "../../compose/internal/prepareHumanPlacedGrid";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanPhysics } from "../../law/internal/HumanPhysics";
+import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { exercise } from "./exercise";
+import { exerciseLunge } from "./exerciseLunge";
 
 /*
  * Plan an exercise.
@@ -321,12 +321,11 @@ export function exercisePlan(
           ),
         ) / 2;
       primitives.push(
-        root(
-          (t: number): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.scale(
-              left,
-              half * (lifted.right(t) - lifted.left(t)),
-            ),
+        root((t: number): IAutoMovieVector3 =>
+          AutoMovieEngineVector3.scale(
+            left,
+            half * (lifted.right(t) - lifted.left(t)),
+          ),
         ),
       );
       for (const side of ["left", "right"] as const) {

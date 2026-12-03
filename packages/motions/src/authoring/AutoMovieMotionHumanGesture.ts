@@ -24,10 +24,12 @@ export namespace AutoMovieMotionHumanGesture {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGesture.IParams,
   ): IAutoMovieMotionHumanGesture.IPreparedStroke {
-    const stroke: HumanGestureStroke.IStroke = HumanGestureStroke.prepareStroke({
-      ...context,
-      params: props,
-    });
+    const stroke: HumanGestureStroke.IStroke = HumanGestureStroke.prepareStroke(
+      {
+        ...context,
+        params: props,
+      },
+    );
     return {
       phases: stroke.natural,
       bind(

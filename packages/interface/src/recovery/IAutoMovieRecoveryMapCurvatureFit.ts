@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieRecoveryMapMetric,
-  IAutoMovieSimplexAtom,
-} from "..";
+import type { IAutoMovieRecoveryMapMetric, IAutoMovieSimplexAtom } from "..";
 
 /** Complete optional factor/row pair or explicit pre-return arithmetic absence. */
 export interface IAutoMovieRecoveryMapCurvatureFit {

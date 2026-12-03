@@ -61,18 +61,12 @@ export async function test_engine_kinematics_gaze_chain_joints(): Promise<void> 
   );
 
   // 2.
-  TestValidator.equals(
-    "head alone",
-    flexion(
-      gaze(H / 2, 0),
-    ),
-    [["head", H / 2]],
-  );
+  TestValidator.equals("head alone", flexion(gaze(H / 2, 0)), [
+    ["head", H / 2],
+  ]);
 
   // 3.
-  const split: [string, number | null][] = flexion(
-    gaze(H + 1, 0),
-  );
+  const split: [string, number | null][] = flexion(gaze(H + 1, 0));
   TestValidator.predicate(
     "split",
     split.length === 2 &&
@@ -83,9 +77,7 @@ export async function test_engine_kinematics_gaze_chain_joints(): Promise<void> 
   );
 
   // 4.
-  const beyond: [string, number | null][] = flexion(
-    gaze(H + N + 7, 0),
-  );
+  const beyond: [string, number | null][] = flexion(gaze(H + N + 7, 0));
   TestValidator.predicate(
     "residual",
     beyond[0]![1] === N && Math.abs(beyond[1]![1]! - (H + 7)) <= 1e-12,
@@ -95,6 +87,9 @@ export async function test_engine_kinematics_gaze_chain_joints(): Promise<void> 
   TestValidator.equals(
     "twist stays on the head",
     gaze(H + 1, 3).map((joint) => [joint.bone, joint.twist]),
-    [["neck", null], ["head", 3]],
+    [
+      ["neck", null],
+      ["head", 3],
+    ],
   );
 }

@@ -28,7 +28,10 @@ export function everydayPostureCaseObstacle(
       {
         id: "edge",
         kind: "ledge",
-        frame: AutoMovieEngineTransform.of({ x: 0, y: box.height, z: box.depth }, identity),
+        frame: AutoMovieEngineTransform.of(
+          { x: 0, y: box.height, z: box.depth },
+          identity,
+        ),
         extent: null,
       },
       {

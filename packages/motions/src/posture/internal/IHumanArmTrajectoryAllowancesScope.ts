@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieMotionHumanAuditTangleModel } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieMotionHumanAuditTangleModel,
+} from "@automovie/interface";
+
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
 import type { IHumanArmTrajectoryWaypoint } from "./IHumanArmTrajectoryWaypoint";

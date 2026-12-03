@@ -2,10 +2,10 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
-import { fitCartModels } from "./fitCartModels";
 import type { ICartBuild } from "./ICartBuild";
 import type { ICartConstructionModel } from "./ICartConstructionModel";
 import type { ICartHarnessFit } from "./ICartHarnessFit";
+import { fitCartModels } from "./fitCartModels";
 
 /**
  * Assembles a land carrier of one kind. The read model is drawn first, among

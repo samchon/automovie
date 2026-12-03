@@ -1,4 +1,4 @@
-import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
+import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 
 /*
  * Prepare factor-only entry positions for rows not already column-ordered.

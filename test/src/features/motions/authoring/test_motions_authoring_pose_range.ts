@@ -1,13 +1,15 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator } from "@automovie/motions";
-import { preparedMotion } from "../../internal/prepared/preparedMotion";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanEvaluator,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
@@ -17,6 +19,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 
 /**
  * A joint's path through key postures stays between the keys, so keys inside
@@ -95,7 +98,9 @@ export async function test_motions_authoring_pose_range(): Promise<void> {
       ),
     });
   const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases, base: preparedMotion.part(), parts: [part],
+    phases,
+    base: preparedMotion.part(),
+    parts: [part],
   });
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
   let most: number = -Infinity;

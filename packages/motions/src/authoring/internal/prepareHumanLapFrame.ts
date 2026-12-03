@@ -16,13 +16,11 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-import {
-  type HumanFrameBefore,
-  type HumanFrameDelay,
-  type HumanPostureAt,
-  humanFrameScope,
-  prepareHumanFramePosture,
-} from "./humanFrameScope";
+import type { HumanFrameBefore } from "./HumanFrameBefore";
+import type { HumanFrameDelay } from "./HumanFrameDelay";
+import type { HumanPostureAt } from "./HumanPostureAt";
+import { humanFrameScope } from "./humanFrameScope";
+import { prepareHumanFramePosture } from "./prepareHumanFramePosture";
 
 /** Read the midpoint of the displayed thigh fronts in their horizontal heading. */
 export function prepareHumanLapFrame(
@@ -36,7 +34,11 @@ export function prepareHumanLapFrame(
   const body: IAutoMovieMotionHumanActionContext["body"] = partner?.body ?? context.body;
   const left: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.regions.thighFrontLeft;
   const right: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.regions.thighFrontRight;
-  const requested: readonly AutoMovieHumanoidBone[] = [...LEGS, left.bone, right.bone];
+  const requested: readonly AutoMovieHumanoidBone[] = [
+    ...LEGS,
+    left.bone,
+    right.bone,
+  ];
 
   const offset: number = context.offset;
   const delay: HumanFrameDelay = props.delay;

@@ -152,39 +152,39 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
         "translation" | "rotation"
       >[],
     ): ISwingLegResult => {
-    function pose(index: number): IAutoMovieRigidTransform | undefined {
-      const rigid:
+      function pose(index: number): IAutoMovieRigidTransform | undefined {
+        const rigid:
         | Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
         | undefined = poses[index];
-      return rigid
-        ? { position: rigid.translation(), rotation: rigid.rotation() }
-        : undefined;
-    }
-    const parent: IAutoMovieRigidTransform | undefined =
+        return rigid
+          ? { position: rigid.translation(), rotation: rigid.rotation() }
+          : undefined;
+      }
+      const parent: IAutoMovieRigidTransform | undefined =
       first && pose(parentAt);
-    const tip: IAutoMovieRigidTransform | undefined = pose(tipAt);
-    if (!first || !parent || !tip) return { mass: 0, length: 0, torque: 0 };
-    const hip: IAutoMovieVector3 = hipOf(parent);
-    const end: IAutoMovieVector3 = endOf(tip);
-    const length: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(end, hip),
-    );
-    if (length <= 0) return { mass: 0, length: 0, torque: 0 };
-    let moment: number = 0;
-    for (const { index, center, mass } of parts) {
-      const at: IAutoMovieRigidTransform | undefined = pose(index);
-      if (!at) continue;
-      moment +=
+      const tip: IAutoMovieRigidTransform | undefined = pose(tipAt);
+      if (!first || !parent || !tip) return { mass: 0, length: 0, torque: 0 };
+      const hip: IAutoMovieVector3 = hipOf(parent);
+      const end: IAutoMovieVector3 = endOf(tip);
+      const length: number = AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(end, hip),
+      );
+      if (length <= 0) return { mass: 0, length: 0, torque: 0 };
+      let moment: number = 0;
+      for (const { index, center, mass } of parts) {
+        const at: IAutoMovieRigidTransform | undefined = pose(index);
+        if (!at) continue;
+        moment +=
         mass *
         AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(center(at), hip),
         );
-    }
-    return {
-      mass: moment / length,
-      length,
-      torque,
-    };
+      }
+      return {
+        mass: moment / length,
+        length,
+        torque,
+      };
     };
   }
 
@@ -222,41 +222,41 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
       segments: readonly AutoMovieEngineXpbdBody[],
       center: IAutoMovieVector3,
     ): IAutoMovieVector3 => {
-    let total: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    for (const [index, segment] of profile.segments.entries()) {
-      const rigid: AutoMovieEngineXpbdBody | undefined = segments[index];
-      if (!rigid) continue;
-      const axes: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        rigid.rotation(),
-        segment.inertiaRotation,
-      );
-      const spin: IAutoMovieVector3 = rigid.angvel();
-      const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(axes),
-        spin,
-      );
-      const own: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        axes,
-        {
-          x: segment.inertia.x * local.x,
-          y: segment.inertia.y * local.y,
-          z: segment.inertia.z * local.z,
-        },
-      );
-      const at: IAutoMovieVector3 = rigid.worldCom();
-      const orbit: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.cross(
-          AutoMovieEngineVector3.subtract(at, center),
-          rigid.linvel(),
-        ),
-        segment.mass,
-      );
-      total = AutoMovieEngineVector3.add(
+      let total: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      for (const [index, segment] of profile.segments.entries()) {
+        const rigid: AutoMovieEngineXpbdBody | undefined = segments[index];
+        if (!rigid) continue;
+        const axes: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+          rigid.rotation(),
+          segment.inertiaRotation,
+        );
+        const spin: IAutoMovieVector3 = rigid.angvel();
+        const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.inverse(axes),
+          spin,
+        );
+        const own: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+          axes,
+          {
+            x: segment.inertia.x * local.x,
+            y: segment.inertia.y * local.y,
+            z: segment.inertia.z * local.z,
+          },
+        );
+        const at: IAutoMovieVector3 = rigid.worldCom();
+        const orbit: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.cross(
+            AutoMovieEngineVector3.subtract(at, center),
+            rigid.linvel(),
+          ),
+          segment.mass,
+        );
+        total = AutoMovieEngineVector3.add(
         total,
         AutoMovieEngineVector3.add(own, orbit),
       );
-    }
-    return total;
+      }
+      return total;
     };
   }
 
@@ -296,25 +296,6 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
     };
   }
 
-  interface IReachMean {
-    x: number;
-    z: number;
-  }
-
-  /** One edge and its outward unit normal. */
-  interface IReachEdge {
-    a: IAutoMovieVector3;
-    nx: number;
-    nz: number;
-  }
-
-  /** One part of a swinging limb and its place in the profile. */
-  interface ISwingLegPart {
-    index: number;
-    mass: number;
-    center: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3;
-  }
-
   /** The `input` argument of `swingBound`. */
   export interface ISwingBoundInput {
     /** The limb's effective mass at its endpoint, kg. */
@@ -349,5 +330,24 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
 
     /** The path's acceleration, world metres per second squared. */
     acceleration: IAutoMovieVector3;
+  }
+
+  interface IReachMean {
+    x: number;
+    z: number;
+  }
+
+  /** One edge and its outward unit normal. */
+  interface IReachEdge {
+    a: IAutoMovieVector3;
+    nx: number;
+    nz: number;
+  }
+
+  /** One part of a swinging limb and its place in the profile. */
+  interface ISwingLegPart {
+    index: number;
+    mass: number;
+    center: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3;
   }
 }

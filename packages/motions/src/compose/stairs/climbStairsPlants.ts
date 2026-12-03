@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
 
-import type { IClimbStairsPrintsEntry } from "./climbStairsPrints";
+import type { IClimbStairsPrintsEntry } from "./IClimbStairsPrintsEntry";
 
 /*
  * A stair climb's plant windows: each foot bears between its swings, from the
@@ -66,7 +66,7 @@ function footPlants(
 /*
  * The flight's heights and owner.
  */
-export interface IClimbStairsPlantsFlight {
+interface IClimbStairsPlantsFlight {
   /*
    * The flight's floor height, world metres.
    */

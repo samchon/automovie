@@ -1,4 +1,5 @@
 import nodePath from "node:path";
+
 import { FamilyConicConvert as T } from "./FamilyConicConvert";
 import { FamilyConicSource as R } from "./FamilyConicSource";
 import { FamilyConicStar as S } from "./FamilyConicStar";
@@ -41,9 +42,21 @@ export namespace FamilyConicConvertChin {
 
   /** Convert, lay out, loft and render the chin. */
   export async function main(): Promise<void> {
-    const source: R.ISource = await R.load(nodePath.resolve(process.cwd(), ".."));
-    const sections: T.ISection[] = S.regionSections(source, TRIAL, STATIONS[0], STATIONS[1]).map((section: S.IRegionSection): T.ISection => ({ s: section.s, points: section.points, closure: section.closure }));
-    await T.report("chin", sections, { ladder: T.LADDER, note: `the chin's frontal sections on a path along +x at 1,478 mm (${sections.length} stations), each closed by its chord across the box`, loft: PATH });
+    const source: R.ISource = await R.load(
+      nodePath.resolve(process.cwd(), ".."),
+    );
+    const sections: T.ISection[] = S.regionSections(source, TRIAL, STATIONS[0], STATIONS[1]).map(
+      (section: S.IRegionSection): T.ISection => ({
+        s: section.s,
+        points: section.points,
+        closure: section.closure,
+      }),
+    );
+    await T.report("chin", sections, {
+      ladder: T.LADDER,
+      note: `the chin's frontal sections on a path along +x at 1,478 mm (${sections.length} stations), each closed by its chord across the box`,
+      loft: PATH,
+    });
   }
 }
 

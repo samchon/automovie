@@ -1,11 +1,11 @@
-import {
-  AutoMovieArchetypeEnvironment
-} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
-import {
-  AutoMovieArchetypeEnvironmentFurnishing
-} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentFurnishing";
 import type { IAutoMovieMotion } from "@automovie/interface";
 
+import {
+  AutoMovieArchetypeEnvironment,
+} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
+import {
+  AutoMovieArchetypeEnvironmentFurnishing,
+} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { locationTrackedRideFixture } from "../internal/locationTrackedRideFixture";
 import { locationTrackedRidePassenger } from "../internal/locationTrackedRidePassenger";
 import { bakeEnvironmentPerformance } from "./bakeEnvironmentPerformance";

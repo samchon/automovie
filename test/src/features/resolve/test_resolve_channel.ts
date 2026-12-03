@@ -2,20 +2,6 @@ import { AutoMovieEngineResolve } from "@automovie/engine";
 import { IAutoMovieChannel } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-function node(
-  id: string,
-  path: "translation" | "rotation" | "scale" | "weights",
-): IAutoMovieChannel {
-  return { kind: "node", node: id, path };
-}
-
-function pointer(
-  ptr: string,
-  valueType: "scalar" | "vec2" | "vec3" | "vec4" | "quaternion" | "weights",
-): IAutoMovieChannel {
-  return { kind: "pointer", pointer: ptr, valueType };
-}
-
 /**
  * Canonical channel keys and the rotation test that decides slerp vs lerp.
  *
@@ -70,4 +56,18 @@ export function test_resolve_channel(): void {
     ),
     false,
   );
+}
+
+function node(
+  id: string,
+  path: "translation" | "rotation" | "scale" | "weights",
+): IAutoMovieChannel {
+  return { kind: "node", node: id, path };
+}
+
+function pointer(
+  ptr: string,
+  valueType: "scalar" | "vec2" | "vec3" | "vec4" | "quaternion" | "weights",
+): IAutoMovieChannel {
+  return { kind: "pointer", pointer: ptr, valueType };
 }

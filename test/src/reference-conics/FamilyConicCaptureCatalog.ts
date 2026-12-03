@@ -1,10 +1,14 @@
-import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
-import { AutoMovieEngineLoftPoint, AutoMovieEngineViewLoft } from "@automovie/engine";
+import {
+  AutoMovieEngineLoftPoint,
+  AutoMovieEngineViewLoft,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanF1,
   IAutoMovieSolidSurface,
   IAutoMovieViewLoft,
 } from "@automovie/interface";
+
+import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
 
 /** Display samples of actual native source factories and separately retained operator fields. */
 export namespace FamilyConicCaptureCatalog {
@@ -91,8 +95,11 @@ export namespace FamilyConicCaptureCatalog {
       for (let k: number = 0; k < rings; k++) {
         // Owned endpoints are input values; recomputing them can round outside the inclusive domain.
         const s: number =
-          k === 0 ? domain[0]! : k === rings - 1 ? domain[1]! :
-            domain[0]! + ((domain[1]! - domain[0]!) * k) / (rings - 1);
+          k === 0
+            ? domain[0]!
+            : k === rings - 1
+              ? domain[1]!
+              : domain[0]! + ((domain[1]! - domain[0]!) * k) / (rings - 1);
         add(
           id + ".ring." + k,
           Array.from(
@@ -121,7 +128,9 @@ export namespace FamilyConicCaptureCatalog {
     }
     for (const [name, part] of declared.sources) {
       try {
-        const raw: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(part);
+        const raw: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(
+          part,
+        );
         if (raw.chain === null)
           throw new Error(JSON.stringify(raw.diagnostics));
         const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> =

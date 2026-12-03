@@ -19,12 +19,6 @@ import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
 
-/** Rounding of a mass sum over the profile's segments, kilograms. */
-const MASS: number = 1e-9;
-
-/** Rounding of a mass-weighted mean of rotated points, metres. */
-const CENTRE: number = 1e-9;
-
 /**
  * `AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass` builds a body's segmental mass model, whose
  * `place` is the mass-weighted mean of the segments' centres posed on their
@@ -150,3 +144,9 @@ export async function test_engine_kinematics_resolve_center_of_mass(): Promise<v
     );
   }
 }
+
+/** Rounding of a mass sum over the profile's segments, kilograms. */
+const MASS: number = 1e-9;
+
+/** Rounding of a mass-weighted mean of rotated points, metres. */
+const CENTRE: number = 1e-9;

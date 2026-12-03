@@ -1,8 +1,8 @@
 import {
-  type AutoMovieEngineXpbdBody,
-  type AutoMovieEngineXpbdCollider,
   AutoMovieEngineXpbdWorld,
   AutoMovieEnginePhysicalSupportCollector as Collector,
+  type AutoMovieEngineXpbdBody,
+  type AutoMovieEngineXpbdCollider,
 } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalSegment,
@@ -16,15 +16,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { PhysicalFixtures } from "../../internal/PhysicalFixtures";
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
-
-/**
- * Floor friction of these cases: unlike the binding's 0.7, so a guessed
- * coefficient cannot pass.
- */
-const FLOOR_FRICTION: number = 0.3;
-
-/** Friction of the box's material. */
-const BOX_FRICTION: number = 0.9;
 
 /**
  * `AutoMovieEnginePhysicalSupportCollector` reads a body's supports from one
@@ -241,6 +232,15 @@ export async function test_engine_physics_collect_physical_supports(): Promise<v
           );
   }
 }
+
+/**
+ * Floor friction of these cases: unlike the binding's 0.7, so a guessed
+ * coefficient cannot pass.
+ */
+const FLOOR_FRICTION: number = 0.3;
+
+/** Friction of the box's material. */
+const BOX_FRICTION: number = 0.9;
 
 /** Contact depth the world leaves uncorrected in the landing case, metres. */
 const ALLOWED: number = 1e-5;

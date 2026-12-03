@@ -1,18 +1,16 @@
-import type {
-  IAutoMovieRoomVisibility,
-  IAutoMovieRoomVisibilityQuery,
-  IAutoMovieFog,
-} from "@automovie/interface";
 import {
   IAutoMovieBuiltEnvironment,
-  IAutoMovieVector3,
-  IAutoMovieBuiltSpace,
   IAutoMovieBuiltOpening,
+  IAutoMovieBuiltSpace,
   IAutoMovieConnectorLanding,
+  IAutoMovieVector3,
+  type IAutoMovieFog,
+  type IAutoMovieRoomVisibility,
+  type IAutoMovieRoomVisibilityQuery,
 } from "@automovie/interface";
 
-import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
 import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
+import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
 
 /** Public operations for Auto Movie Engine Scene. */
 export namespace AutoMovieEngineScene {

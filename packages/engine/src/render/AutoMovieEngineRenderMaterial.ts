@@ -1,10 +1,10 @@
 import type {
   AutoMovieBuiltinTexturePurpose,
   IAutoMovieMaterial,
+  IAutoMovieMaterialOverlay,
+  IAutoMovieModel,
   IAutoMovieRequiredMaterialTexturePurposes,
   IAutoMovieResolveMaterial,
-  IAutoMovieModel,
-  IAutoMovieMaterialOverlay,
 } from "@automovie/interface";
 
 import { AutoMovieEngineRenderTarget } from "./AutoMovieEngineRenderTarget";

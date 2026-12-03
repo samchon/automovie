@@ -1,4 +1,7 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineLoftParameter } from "@automovie/engine";
+import {
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineLoftParameter,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanNeckSurface,

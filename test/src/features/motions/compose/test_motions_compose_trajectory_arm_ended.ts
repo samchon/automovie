@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import { prepareTrajectoryArmGoalBaseEnded } from "../../../../../packages/motions/src/compose/internal/trajectoryArmGoalBaseEnded";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareTrajectoryArmGoalBaseEnded } from "../../../../../packages/motions/src/compose/internal/prepareTrajectoryArmGoalBaseEnded";
 
 /** A posture with both arms and a knee bent. */
 const POSTURE: IAutoMovieMotionHumanPosture = {

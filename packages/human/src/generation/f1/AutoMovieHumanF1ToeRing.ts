@@ -1,7 +1,8 @@
+import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
+
 import { AutoMovieHumanConicSection } from "../AutoMovieHumanConicSection";
 import { AutoMovieHumanF1Joints } from "../AutoMovieHumanF1Joints";
 import { AutoMovieHumanF1Placement } from "../AutoMovieHumanF1Placement";
-import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
 /*
  * f1's toe.ring tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
@@ -74,5 +75,5 @@ export const AutoMovieHumanF1ToeRing: IAutoMovieHumanConicLoft.IFamily = {
   // the cap is 0.92 of its extent (2.90 to 1.12 mm over the last span) against 0.02 to 0.21 for the other three, a cone. The wall's last
   // span is steeper there than the skin, whose top stands 1.40 to 1.60 mm over the path from 34.8 to 39.3 mm
   // (`FamilyConicScan.ts tips`), level against the wall's 0.24 mm a millimetre.
-  tips: [null, {from: 38, tip: 41.13}],
+  tips: [null, { from: 38, tip: 41.13 }],
 };

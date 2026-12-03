@@ -17,29 +17,6 @@ export namespace FamilyConicSourceSelection {
     /** Supported native camera directions. */
     views: string[];
   }
-  /** Parse one unambiguous list against actual offered identities, without modifying them. */
-  function axis(
-    args: readonly string[],
-    key: string,
-    offered: readonly string[],
-  ): string[] | null {
-    const found: string[] = args.filter(
-      (arg: string): boolean => arg === key || arg.startsWith(key + "="),
-    );
-    if (found.length === 0) return null;
-    if (found.length !== 1 || found[0] === key)
-      throw new Error(key + " requires one explicit comma-separated list");
-    const values: string[] = found[0]!.slice(key.length + 1).split(",");
-    const seen: Set<string> = new Set();
-    for (const value of values) {
-      if (value.length === 0 || !offered.includes(value) || seen.has(value))
-        throw new Error(
-          "Unknown, empty or duplicate " + key + " value: " + value,
-        );
-      seen.add(value);
-    }
-    return values;
-  }
   /**
    * Absent flags retain full output; explicit ids restrict only PNGs, never metadata.
    *
@@ -64,5 +41,28 @@ export namespace FamilyConicSourceSelection {
       sources: sources ?? [...offeredSources],
       views: views ?? [...offeredViews],
     };
+  }
+  /** Parse one unambiguous list against actual offered identities, without modifying them. */
+  function axis(
+    args: readonly string[],
+    key: string,
+    offered: readonly string[],
+  ): string[] | null {
+    const found: string[] = args.filter(
+      (arg: string): boolean => arg === key || arg.startsWith(key + "="),
+    );
+    if (found.length === 0) return null;
+    if (found.length !== 1 || found[0] === key)
+      throw new Error(key + " requires one explicit comma-separated list");
+    const values: string[] = found[0]!.slice(key.length + 1).split(",");
+    const seen: Set<string> = new Set();
+    for (const value of values) {
+      if (value.length === 0 || !offered.includes(value) || seen.has(value))
+        throw new Error(
+          "Unknown, empty or duplicate " + key + " value: " + value,
+        );
+      seen.add(value);
+    }
+    return values;
   }
 }

@@ -89,26 +89,35 @@ export async function test_motions_authoring_hand_press(): Promise<void> {
     { approach: 0.6, hold: 0.5, release: 0.4 },
   );
   const travel: number = 0.004;
-  const tip = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "indexTip");
+  const tip = AutoMovieMotionHumanHandFrame.prepareOfPose(
+    body,
+    "right",
+    "indexTip",
+  );
   const top: IAutoMovieMotionHumanHand.IFrame = tip(context.entry.pose);
   const proximal: IAutoMovieResolvedBone = body.poseResolution.resolveMap(
     context.entry.pose,
   )[AutoMovieEngineBoneIndex.rightIndexProximal]!;
   const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    proximal.worldRotation, { x: 0, y: 0, z: 1 },
+    proximal.worldRotation,
+    { x: 0, y: 0, z: 1 },
   );
   const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    top.point, proximal.worldPosition,
+    top.point,
+    proximal.worldPosition,
   );
   const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.cross(axis, arm);
   const radius: number = AutoMovieEngineVector3.length(tangent);
-  const sign: number = AutoMovieEngineVector3.dot(tangent, top.normal) < 0 ? -1 : 1;
+  const sign: number = AutoMovieEngineVector3.dot(tangent, top.normal) < 0
+    ? -1
+    : 1;
   const bend: number = sign * (360 / Math.PI) * Math.asin(travel / (2 * radius));
   // The key's straight travel is a chord between two reachable fingertip poses.
   const pressed: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     proximal.worldPosition,
     AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.prepareAxisAngle(axis)(bend), arm,
+      AutoMovieEngineQuaternion.prepareAxisAngle(axis)(bend),
+      arm,
     ),
   );
   const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
@@ -118,7 +127,10 @@ export async function test_motions_authoring_hand_press(): Promise<void> {
     type: "world",
     transform: {
       position: top.point,
-      rotation: AutoMovieEngineMath.rotationBetween({ x: 0, y: 1, z: 0 }, normal),
+      rotation: AutoMovieEngineMath.rotationBetween(
+        { x: 0, y: 1, z: 0 },
+        normal,
+      ),
     },
   };
   const request: IAutoMovieMotionHumanHand.IPress = {
@@ -154,7 +166,8 @@ export async function test_motions_authoring_hand_press(): Promise<void> {
       ) === JSON.stringify(["press.hold"]),
   );
 
-  const read = AutoMovieMotionHumanEvaluator.prepareRead(body,
+  const read = AutoMovieMotionHumanEvaluator.prepareRead(
+    body,
     AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: preparedMotion.part(),
@@ -188,24 +201,22 @@ export async function test_motions_authoring_hand_press(): Promise<void> {
 
   TestValidator.equals(
     "a fully-down instant not after the start refuses on `at`",
-    refusal(
-      (): unknown =>
-        AutoMovieMotionHumanHand.press(context, {
-          ...request,
-          start: "contact",
-          time: "start",
-        }),
+    refusal((): unknown =>
+      AutoMovieMotionHumanHand.press(context, {
+        ...request,
+        start: "contact",
+        time: "start",
+      }),
     ),
     ["parameter", "at"],
   );
   TestValidator.equals(
     "a travel that is not positive refuses on `travel`",
-    refusal(
-      (): unknown =>
-        AutoMovieMotionHumanHand.press(context, {
-          ...request,
-          travel: 0,
-        }),
+    refusal((): unknown =>
+      AutoMovieMotionHumanHand.press(context, {
+        ...request,
+        travel: 0,
+      }),
     ),
     ["parameter", "travel"],
   );
@@ -249,10 +260,7 @@ export async function test_motions_authoring_hand_press(): Promise<void> {
     entity: "remote",
     site: "button",
   };
-  const driving: IAutoMovieMotionHumanPreparedPart = pressing(
-    button,
-    "button",
-  );
+  const driving: IAutoMovieMotionHumanPreparedPart = pressing(button, "button");
   const [driven] = driving.drives;
   if (driven === undefined) throw new Error("The pressed button has no drive");
   const { times, degree, coefficients } = driven.travel;
@@ -272,9 +280,7 @@ export async function test_motions_authoring_hand_press(): Promise<void> {
   );
   TestValidator.equals(
     "a drive on a target that is not a prop's site refuses on `target`",
-    refusal(
-      (): unknown => pressing(target, "button"),
-    ),
+    refusal((): unknown => pressing(target, "button")),
     ["parameter", "target"],
   );
   TestValidator.equals(

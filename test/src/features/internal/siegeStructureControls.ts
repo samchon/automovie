@@ -1,5 +1,8 @@
 import type { AutoMovieArchetypeSiegeEngine } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
@@ -8,9 +11,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { archetypeSpanObservation } from "./archetypeSpanObservation";
 import { nclose } from "./nclose";
-
-/** The actual public launcher and its current real controls. */
-type Engine = ReturnType<typeof AutoMovieArchetypeSiegeEngine.create>;
 
 /**
  * Observe the actual pin/drawbar, fixed trestle and cross-post windlass.
@@ -70,7 +70,10 @@ export function siegeStructureControls(
   );
   point(
     `${label} actual windlass through posts`,
-    AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(shaft[0], shaft[1]), 0.5),
+    AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.add(shaft[0], shaft[1]),
+      0.5,
+    ),
     { x: 0, y: 0.6, z: 0 },
   );
   const drum: readonly [IAutoMovieVector3, IAutoMovieVector3] = ends(
@@ -99,7 +102,10 @@ export function siegeStructureControls(
   const at: IAutoMovieVector3 = pulled.affordance("pin").frame.translation;
   point(
     `${label} actual pin grip centre`,
-    AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(pin[0], pin[1]), 0.5),
+    AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.add(pin[0], pin[1]),
+      0.5,
+    ),
     at,
   );
   point(`${label} actual pin extracts on declared slider X`, at, {
@@ -170,7 +176,10 @@ export function siegeStructureControls(
     rails[1].z,
     pin[1].z,
   );
-  for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
+  for (const [side, sign] of [
+    ["left", 1],
+    ["right", -1],
+  ] as const) {
     const bed: IAutoMovieModelPart = part(source, `release-bed-${sign}`);
     if (bed.geometry.type !== "primitive" || bed.geometry.shape.type !== "box")
       throw new Error("The retained control requires two actual support beds");
@@ -178,12 +187,20 @@ export function siegeStructureControls(
     const centre: IAutoMovieVector3 = bed.transform!.translation;
     point(
       `${label}/${side} bed has a horizontal support face`,
-      AutoMovieEngineQuaternion.rotateVector(bed.transform!.rotation, { x: 0, y: 1, z: 0 }),
+      AutoMovieEngineQuaternion.rotateVector(bed.transform!.rotation, {
+        x: 0,
+        y: 1,
+        z: 0,
+      }),
       { x: 0, y: 1, z: 0 },
     );
     point(
       `${label}/${side} bed follows the slider direction`,
-      AutoMovieEngineQuaternion.rotateVector(bed.transform!.rotation, { x: 0, y: 0, z: 1 }),
+      AutoMovieEngineQuaternion.rotateVector(bed.transform!.rotation, {
+        x: 0,
+        y: 0,
+        z: 1,
+      }),
       { x: 0, y: 0, z: 1 },
     );
     const low: IAutoMovieVector3 = {
@@ -209,8 +226,11 @@ export function siegeStructureControls(
       ) <= radius &&
         low.z < rail[1].z && high.z > rail[0].z,
     );
-    near(`${label}/${side} open centre clears the descending drawbar`,
-      sign === 1 ? low.x : -high.x, rod(source, "release-link").radius);
+    near(
+      `${label}/${side} open centre clears the descending drawbar`,
+      sign === 1 ? low.x : -high.x,
+      rod(source, "release-link").radius,
+    );
     for (const travel of [0, 0.15, 0.3]) {
       const retained: Engine = source.articulate({ arm: angle, pin: travel });
       const current: readonly [IAutoMovieVector3, IAutoMovieVector3] = ends(
@@ -223,11 +243,22 @@ export function siegeStructureControls(
       );
       const endpoint: IAutoMovieVector3 = crosshead[sign === 1 ? 1 : 0];
       const crossheadRadius: number = rod(retained, "release-carriage").radius;
-      point(`${label}/${travel} actual crosshead carries the pin centre`,
-        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(crosshead[0], crosshead[1]), 0.5),
-        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(current[0], current[1]), 0.5));
-      near(`${label}/${travel}/${side} actual bed touches crosshead underside`,
-        high.y, endpoint.y - crossheadRadius);
+      point(
+        `${label}/${travel} actual crosshead carries the pin centre`,
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.add(crosshead[0], crosshead[1]),
+          0.5,
+        ),
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.add(current[0], current[1]),
+          0.5,
+        ),
+      );
+      near(
+        `${label}/${travel}/${side} actual bed touches crosshead underside`,
+        high.y,
+        endpoint.y - crossheadRadius,
+      );
       truth(
         `${label}/${travel}/${side} bed covers actual crosshead end`,
         low.x < endpoint.x && high.x > endpoint.x &&
@@ -241,14 +272,25 @@ export function siegeStructureControls(
       );
       const guideRadius: number = rod(retained, id).radius;
       for (const end of guide) {
-        near(`${label}/${travel}/${side} side guide touches crosshead cap`,
-          sign * (end.x - endpoint.x), guideRadius);
-        near(`${label}/${travel}/${side} side guide shares crosshead height`,
-          end.y, endpoint.y);
-        near(`${label}/${travel}/${side} fixed guide rests on its bed`,
-          end.y - guideRadius, high.y);
-        truth(`${label}/${travel}/${side} bed supports the guide axis`,
-          low.x < end.x && high.x > end.x);
+        near(
+          `${label}/${travel}/${side} side guide touches crosshead cap`,
+          sign * (end.x - endpoint.x),
+          guideRadius,
+        );
+        near(
+          `${label}/${travel}/${side} side guide shares crosshead height`,
+          end.y,
+          endpoint.y,
+        );
+        near(
+          `${label}/${travel}/${side} fixed guide rests on its bed`,
+          end.y - guideRadius,
+          high.y,
+        );
+        truth(
+          `${label}/${travel}/${side} bed supports the guide axis`,
+          low.x < end.x && high.x > end.x,
+        );
       }
       truth(
         `${label}/${travel}/${sign} guide covers both actual pin ends`,
@@ -318,3 +360,6 @@ export function siegeStructureControls(
     }
   }
 }
+
+/** The actual public launcher and its current real controls. */
+type Engine = ReturnType<typeof AutoMovieArchetypeSiegeEngine.create>;

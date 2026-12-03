@@ -265,9 +265,15 @@ function distanceToSurface(mesh: THREE.Mesh, point: THREE.Vector3): number {
   const closest: THREE.Vector3 = new THREE.Vector3();
   let squared: number = Infinity;
   for (let i: number = 0; i < indices.count; i += 3) {
-    mesh.getVertexPosition(indices.getX(i), triangle.a).applyMatrix4(mesh.matrixWorld);
-    mesh.getVertexPosition(indices.getX(i + 1), triangle.b).applyMatrix4(mesh.matrixWorld);
-    mesh.getVertexPosition(indices.getX(i + 2), triangle.c).applyMatrix4(mesh.matrixWorld);
+    mesh.getVertexPosition(indices.getX(i), triangle.a).applyMatrix4(
+      mesh.matrixWorld,
+    );
+    mesh.getVertexPosition(indices.getX(i + 1), triangle.b).applyMatrix4(
+      mesh.matrixWorld,
+    );
+    mesh.getVertexPosition(indices.getX(i + 2), triangle.c).applyMatrix4(
+      mesh.matrixWorld,
+    );
     squared = Math.min(
       squared,
       triangle.closestPointToPoint(point, closest).distanceToSquared(point),

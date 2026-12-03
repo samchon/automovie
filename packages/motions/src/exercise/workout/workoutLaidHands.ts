@@ -4,20 +4,20 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPlaced,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanWorkoutKind,
   IAutoMoviePose,
   IAutoMovieVector3,
-  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
-import { prepareHumanPlacedWrist } from "../../compose/internal/humanPlacedWrist";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanPlacedWrist } from "../../compose/internal/prepareHumanPlacedWrist";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { ExerciseKey } from "../internal/ExerciseKey";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Build the placed arms that lay the palms.

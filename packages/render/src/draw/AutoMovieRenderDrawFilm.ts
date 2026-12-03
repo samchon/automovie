@@ -70,13 +70,8 @@ export class AutoMovieRenderDrawFilm<
    */
   private readonly composition_: AutoMovieRenderDraw.ILayerComposition | null;
 
-  /*
-   * The shown layer's entry and shot, or null without a cut.
-   */
-  private readonly placed_: Pick<
-    IAutoMoviePlaybackLayer,
-    "entry" | "shot"
-  > | null;
+  /** The picture's placed entry and shot, or null without a cut. */
+  public readonly placed: AutoMovieRenderDraw.IPlanPicture["placed"];
 
   /** Plan the picture at the drawn second; a refused plan throws. */
   public constructor(
@@ -89,7 +84,7 @@ export class AutoMovieRenderDrawFilm<
       this.layers,
       plan.shown,
     );
-    this.placed_ = plan.placed;
+    this.placed = plan.placed;
     this.byShot = plan.shown !== null && !plan.shown.live;
   }
 
@@ -126,7 +121,7 @@ export class AutoMovieRenderDrawFilm<
     ) {
       this.props.restore();
       this.props.configureRaster();
-      sampled = await this.sample(this.placed_);
+      sampled = await this.sample(this.placed);
     }
     return (camera: THREE.Camera): void => this.draw(camera, sampled);
   }
@@ -217,7 +212,12 @@ export class AutoMovieRenderDrawFilm<
   ): (seconds: number) => Promise<void> {
     const props: AutoMovieRenderDrawFilm.IProps<TRenderer> = this.props;
     return async (at: number): Promise<void> => {
-      await AutoMovieRenderDraw.placeAutoMovieDrawLayer(props.name, props.scene, layer, at);
+      await AutoMovieRenderDraw.placeAutoMovieDrawLayer(
+        props.name,
+        props.scene,
+        layer,
+        at,
+      );
       props.scene.beforeDraw?.(props.renderer, at);
     };
   }

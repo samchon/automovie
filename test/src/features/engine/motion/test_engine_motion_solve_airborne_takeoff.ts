@@ -425,7 +425,11 @@ function tuckBetweenEnds(complaints: string[]): void {
         AIRBORNE_CORE,
         (t: number): IAutoMovieResolvedBones => {
           const radius: number = reach(t);
-          return place([origin, { x: 0, y: radius, z: 0 }, { x: 0, y: -radius, z: 0 }]);
+          return place([
+            origin,
+            { x: 0, y: radius, z: 0 },
+            { x: 0, y: -radius, z: 0 },
+          ]);
         },
       ),
       start: 0,

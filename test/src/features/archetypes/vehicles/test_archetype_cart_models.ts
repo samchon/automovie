@@ -6,33 +6,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { archetypeModelSweep } from "../../internal/archetypeModelSweep";
 
-/** An inch, metres, as the sources state their figures. */
-const IN: number = 0.0254;
-
-/** A cart's built figures for some dimensions, in order. */
-const figures =
-  (
-    params: AutoMovieArchetypeCart.IParams,
-    names: readonly AutoMovieArchetypeCart.Dimension[],
-  ): ((seed: number) => number[]) =>
-  (seed: number): number[] => {
-    const dimensions = AutoMovieArchetypeCart.create(params, seed).dimensions;
-    return names.map(
-      (name: AutoMovieArchetypeCart.Dimension): number => dimensions[name]!,
-    );
-  };
-
-/** The refusal a call throws, or null. */
-function refusal(call: () => unknown): AutoMovieArchetypeRefusal | null {
-  try {
-    call();
-  } catch (error) {
-    if (error instanceof AutoMovieArchetypeRefusal) return error;
-    throw error;
-  }
-  return null;
-}
-
 /**
  * A carrier is one read model whole, and a cart's shafts fit the horse that
  * draws it.
@@ -196,4 +169,31 @@ export function test_archetype_cart_models(): void {
     ],
     ["shaftLength", "model", "model"],
   );
+}
+
+/** An inch, metres, as the sources state their figures. */
+const IN: number = 0.0254;
+
+/** A cart's built figures for some dimensions, in order. */
+const figures =
+  (
+    params: AutoMovieArchetypeCart.IParams,
+    names: readonly AutoMovieArchetypeCart.Dimension[],
+  ): ((seed: number) => number[]) =>
+  (seed: number): number[] => {
+    const dimensions = AutoMovieArchetypeCart.create(params, seed).dimensions;
+    return names.map(
+      (name: AutoMovieArchetypeCart.Dimension): number => dimensions[name]!,
+    );
+  };
+
+/** The refusal a call throws, or null. */
+function refusal(call: () => unknown): AutoMovieArchetypeRefusal | null {
+  try {
+    call();
+  } catch (error) {
+    if (error instanceof AutoMovieArchetypeRefusal) return error;
+    throw error;
+  }
+  return null;
 }

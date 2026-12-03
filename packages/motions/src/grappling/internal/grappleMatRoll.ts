@@ -4,9 +4,10 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
+import { floorEntry } from "../../compose/floor/floorEntry";
+import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
-import { prepareFloorEntryBetween } from "../../compose/floor/floorEntry";
-import { prepareHumanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
 
 /*
  * Continue a grounded shoulder exchange into a mat roll as soon as the
@@ -34,8 +35,8 @@ export function grappleMatRoll(
     GymnasticsFlight.prepareFrozen(body);
   const seated: IAutoMovieMotionHumanPosture = frozen(plan.posture(span.start));
   const settled: IAutoMovieMotionHumanPosture = frozen(plan.posture(span.end));
-  const roll: ReturnType<typeof prepareFloorEntryBetween> =
-    prepareFloorEntryBetween(body, seated, settled);
+  const roll: ReturnType<typeof floorEntry.prepareBetween> =
+    floorEntry.prepareBetween(body, seated, settled);
   const {
     share,
   }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =

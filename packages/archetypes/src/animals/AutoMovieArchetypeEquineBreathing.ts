@@ -198,11 +198,10 @@ export namespace AutoMovieArchetypeEquineBreathing {
       const model: AutoMovieArchetype<Id, D> = base.archetype;
       const posedTrunk: IAutoMovieModelPart | undefined = model.parts[trunk];
       const frame: IAutoMovieTransform | null | undefined = posedTrunk?.transform;
-      const barrel: QuadrupedBarrel.IBar | undefined =
-        posedTrunk?.id === "trunk" && frame != null
-          ? undefined
-          : QuadrupedBarrel.posed(model, "trunk");
-      const trunkFrame: IAutoMovieTransform = barrel?.frame ?? frame!;
+      const trunkFrame: IAutoMovieTransform =
+        posedTrunk?.id === "trunk" && frame !== null && frame !== undefined
+          ? frame
+          : QuadrupedBarrel.posed(model, "trunk").frame;
       const source: AutoMovieArchetypeQuadrupedBody.IBarrelPart =
         AutoMovieArchetypeQuadruped.record(model).barrel.trunk;
       const centre: IAutoMovieVector3 = trunkFrame.translation;
@@ -305,20 +304,22 @@ export namespace AutoMovieArchetypeEquineBreathing {
     const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
     let completed: number = 0;
-    const recoveries: readonly IRecovery[] = efforts.map((effort): IRecovery => {
-      const rate: number = effort.rate - REST_RATE;
-      const integral: number = rate * effort.duration;
-      const recovery: IRecovery = {
-        start: effort.from,
-        duration: effort.duration,
-        rate,
-        depth: effort.depth - REST_DEPTH,
-        completed,
-        integral,
-      };
-      completed += (integral * 0.5) / 60;
-      return recovery;
-    });
+    const recoveries: readonly IRecovery[] = efforts.map(
+      (effort): IRecovery => {
+        const rate: number = effort.rate - REST_RATE;
+        const integral: number = rate * effort.duration;
+        const recovery: IRecovery = {
+          start: effort.from,
+          duration: effort.duration,
+          rate,
+          depth: effort.depth - REST_DEPTH,
+          completed,
+          integral,
+        };
+        completed += (integral * 0.5) / 60;
+        return recovery;
+      },
+    );
     const started: (t: number) => number =
       AutoMovieEngineKeyframeSearch.prepareFirstAfter(
         recoveries.length,

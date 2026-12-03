@@ -4,7 +4,7 @@ import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinem
 import type { AutoMovieEngineMotionJointProjection } from "../AutoMovieEngineMotionJointProjection";
 import type { IJointClamp } from "./IJointClamp";
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";
-import { prepareReadJointProjectionClamp } from "./readJointProjectionClamp";
+import { prepareReadJointProjectionClamp } from "./prepareReadJointProjectionClamp";
 
 /*
  * A reader of one query's reference clamp and of what its later candidate

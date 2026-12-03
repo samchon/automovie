@@ -9,13 +9,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
 import { GymnasticsWheel } from "../../sport/internal/GymnasticsWheel";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { ExerciseKey } from "../internal/ExerciseKey";
 import { WorkoutFloor } from "./WorkoutFloor";
 import { WorkoutKind } from "./WorkoutKind";
 import { WorkoutEquipmentData } from "./internal/WorkoutEquipmentData";
-import { prepareHumanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
 
 /*
  * The exercises of the workout law that are done on a box or a bench the author

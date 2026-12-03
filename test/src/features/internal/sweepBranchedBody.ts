@@ -85,59 +85,6 @@ const STRIPS: Array<{
 ];
 
 /**
- * A rounded section with half-axes toward `+x`, toward each side and toward
- * `-x` of its plane, metres.
- */
-function oval(
-  ahead: number,
-  side: number,
-  behind: number,
-  exponent: number,
-): IAutoMovieSweepSection {
-  return {
-    type: "superellipse",
-    right: ahead,
-    up: side,
-    left: behind,
-    down: side,
-    exponents: {
-      upperRight: exponent,
-      upperLeft: exponent,
-      lowerLeft: exponent,
-      lowerRight: exponent,
-    },
-  };
-}
-
-function point(x: number, y: number, z: number): IAutoMovieVector3 {
-  return {
-    x,
-    y,
-    z,
-  };
-}
-
-/** The mirror image across the plane `x = 0`. */
-function mirror(p: IAutoMovieVector3): IAutoMovieVector3 {
-  return point(-p.x, p.y, p.z);
-}
-
-function edge(
-  sweep: string,
-  from: [number, number],
-  to: [number, number],
-  segments: IAutoMovieSurfaceNetwork.ICounts,
-): IAutoMovieSurfaceNetworkSweepEdge {
-  return {
-    type: "sweep",
-    sweep,
-    from: { u: from[0], v: from[1] },
-    to: { u: to[0], v: to[1] },
-    segments,
-  };
-}
-
-/**
  * A branched, lofted test body, mirror-symmetric across the plane `x = 0`: a
  * trunk tube with two side tubes branching from openings in its flanks, a top
  * tube on its upper end and two fork tubes leaving its lower end on either side
@@ -411,9 +358,8 @@ export function sweepBranchedBody(
     },
   );
   function ring(sweep: string, u: number): IAutoMovieSurfaceNetwork.IEdge[] {
-    return STRIPS.map(
-      (s): IAutoMovieSurfaceNetwork.IEdge =>
-        edge(sweep, [u, s.v.start], [u, s.v.end], s.columns),
+    return STRIPS.map((s): IAutoMovieSurfaceNetwork.IEdge =>
+      edge(sweep, [u, s.v.start], [u, s.v.end], s.columns),
     );
   }
   patches.push({
@@ -424,9 +370,8 @@ export function sweepBranchedBody(
     rows: { lowest: 1, low: 1, medium: 2, high: 2 },
   });
   function forkStart(branch: string): IAutoMovieSurfaceNetwork.IEdge[] {
-    return forkStrips[branch]!.map(
-      (s): IAutoMovieSurfaceNetwork.IEdge =>
-        edge(branch, [0, s.v.start], [0, s.v.end], s.columns),
+    return forkStrips[branch]!.map((s): IAutoMovieSurfaceNetwork.IEdge =>
+      edge(branch, [0, s.v.start], [0, s.v.end], s.columns),
     );
   }
   const joinForkRows: IAutoMovieSurfaceNetwork.ICounts = {
@@ -524,5 +469,58 @@ export function sweepBranchedBody(
         ),
       },
     ],
+  };
+}
+
+/**
+ * A rounded section with half-axes toward `+x`, toward each side and toward
+ * `-x` of its plane, metres.
+ */
+function oval(
+  ahead: number,
+  side: number,
+  behind: number,
+  exponent: number,
+): IAutoMovieSweepSection {
+  return {
+    type: "superellipse",
+    right: ahead,
+    up: side,
+    left: behind,
+    down: side,
+    exponents: {
+      upperRight: exponent,
+      upperLeft: exponent,
+      lowerLeft: exponent,
+      lowerRight: exponent,
+    },
+  };
+}
+
+function point(x: number, y: number, z: number): IAutoMovieVector3 {
+  return {
+    x,
+    y,
+    z,
+  };
+}
+
+/** The mirror image across the plane `x = 0`. */
+function mirror(p: IAutoMovieVector3): IAutoMovieVector3 {
+  return point(-p.x, p.y, p.z);
+}
+
+function edge(
+  sweep: string,
+  from: [number, number],
+  to: [number, number],
+  segments: IAutoMovieSurfaceNetwork.ICounts,
+): IAutoMovieSurfaceNetworkSweepEdge {
+  return {
+    type: "sweep",
+    sweep,
+    from: { u: from[0], v: from[1] },
+    to: { u: to[0], v: to[1] },
+    segments,
   };
 }

@@ -3,14 +3,14 @@ import type {
   IAutoMovieFlameCue,
   IAutoMovieMesh,
   IAutoMoviePerformShotProps,
+  IAutoMovieProfilePoint,
   IAutoMovieSceneNode,
   IAutoMovieViolationAppendSink,
-  IAutoMovieProfilePoint,
 } from "@automovie/interface";
 
-import { appendFlamesArtifact } from "../validation/internal/appendFlamesArtifact";
-import { AutoMovieEngineRandom } from "../random/AutoMovieEngineRandom";
 import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
+import { AutoMovieEngineRandom } from "../random/AutoMovieEngineRandom";
+import { appendFlamesArtifact } from "../validation/internal/appendFlamesArtifact";
 
 /** Public operations for Auto Movie Engine Flame. */
 export namespace AutoMovieEngineFlame {
@@ -45,8 +45,8 @@ export namespace AutoMovieEngineFlame {
       bindings: props.practicalLights ?? [],
     });
     if (out.items.length > 0) return undefined;
-    return props.flames.map(
-      (cue: IAutoMovieFlameCue): IAutoMovieFlameCue => structuredClone(cue),
+    return props.flames.map((cue: IAutoMovieFlameCue): IAutoMovieFlameCue =>
+      structuredClone(cue),
     );
   }
 
@@ -117,10 +117,11 @@ export namespace AutoMovieEngineFlame {
    * not depend on the render's frame rate; 1/120 s divides the frame period of
    * 12, 24, 30 and 60 fps, and gives at least 16 keys per flicker period up to
    * 7.5 Hz, the limit flame admission enforces. `areas[i]` is the flame's
-   * silhouette area at `times[i]` from `sampleFlame`. `mean` is Ā, the mean
-   * area over the keys inside `on`, or over every key when `on` is omitted; a
-   * light whose key inside `on` holds `I_on · A / Ā` therefore averages exactly
-   * `I_on` over those keys, and the flame's luminance is `I_on / Ā` in cd/m².
+   * silhouette area at `times[i]` from the meridian used by
+   * {@link sampleAutoMovieFlame}. `mean` is Ā over the keys inside `on`, or
+   * over every key when `on` is omitted. A light whose key inside `on` holds
+   * `I_on · A / Ā` averages exactly `I_on` over those keys, and the flame's
+   * luminance is `I_on / Ā` in cd/m².
    */
   export function compileAutoMovieFlameFlicker(
     cue: Pick<IAutoMovieFlameCue, "id" | "seed" | "size" | "on">,
@@ -135,8 +136,9 @@ export namespace AutoMovieEngineFlame {
     const times: number[] = [...set]
       .filter((time: number): boolean => time >= 0 && time <= duration)
       .sort((a: number, b: number): number => a - b);
-    const areas: number[] = times.map(
-      (time: number): number => sampleAutoMovieFlame(cue, time).area,
+    const flame: IPreparedFlame = prepareFlame(cue);
+    const areas: number[] = times.map((time: number): number =>
+      flame.readArea(time),
     );
     const inside: boolean[] = times.map((time: number): boolean =>
       cue.on === undefined ? true : cue.on.start <= time && time < cue.on.end,
@@ -202,9 +204,8 @@ export namespace AutoMovieEngineFlame {
    *   `φ`, over a meridian `r0(s) = (D/2)(1 − s)^0.8` displaced by 15 % noise
    *   travelling up at `f` cells per second; the 25 % and 15 % depths are
    *   provisional estimates.
-   * - `ember`: a flat disc of the cue's radius facing `+Y`, whose glow factor `1
-   *
-   *   - 0.1 n(2 t)` varies at 2 Hz.
+   * - `ember`: a flat disc of the cue's radius facing `+Y`, whose glow factor
+   *   `1 + 0.1 n(2 t)` varies at 2 Hz.
    *
    * The silhouette area is twice the integral of the displaced meridian radius
    * over height, by the trapezoid rule on the same samples the mesh revolves,
@@ -214,86 +215,23 @@ export namespace AutoMovieEngineFlame {
     cue: Pick<IAutoMovieFlameCue, "id" | "seed" | "size">,
     seconds: number,
   ): ISampleAutoMovieFlameResult {
-    const noise: (x: number, y: number, z: number) => number =
-      AutoMovieEngineRandom.createGradientNoise3(
-        AutoMovieEngineRandom.deriveSeed(String(cue.seed), "flame"),
-      );
-    const size: IAutoMovieFlameCue["size"] = cue.size;
+    return prepareSampleAutoMovieFlame(cue)(seconds);
+  }
 
-    if (size.kind === "ember") {
-      const glow: number = 1 + EMBER_GLOW * noise(SMALL_RATE * seconds, 0.5, 0.5);
-      return {
-        mesh: AutoMovieEngineGeometry.revolveProfile({
-          profile: [
-            { x: 0, y: 0 },
-            { x: size.radius, y: 0 },
-          ],
-          segments: SEGMENTS,
-        }),
-        area: Math.PI * size.radius * size.radius * glow,
-      };
-    }
-
-    // Height, base radius law, ripple depth and the rate features rise at.
-    let height: number;
-    let radius: (s: number) => number;
-    let ripple: number;
-    let rate: number;
-    let sway: number;
-    if (size.kind === "small") {
-      height = size.height;
-      const peak: number = Math.pow(1 / 3.4, 0.5) * Math.pow(2.4 / 3.4, 1.2);
-      radius = (s: number): number =>
-        (size.radius * Math.pow(s, 0.5) * Math.pow(1 - s, 1.2)) / peak;
-      ripple = SMALL_RIPPLE;
-      rate = SMALL_RATE;
-      sway = SMALL_SWAY * height;
-    } else {
-      const frequency: number = puffingFrequency(size.diameter);
-      const phase: number = Math.PI * (1 + noise(0.5, 0.5, 7.5));
-      height =
-        heskestadFlameHeight(size.heatRelease, size.diameter) *
-        (1 + PUFF_DEPTH * Math.sin(2 * Math.PI * frequency * seconds + phase));
-      radius = (s: number): number => (size.diameter / 2) * Math.pow(1 - s, 0.8);
-      ripple = OPEN_RIPPLE;
-      rate = frequency;
-      sway = 0;
-    }
-
-    // The meridian closes on the axis at the tip; an open fire's base is a disc.
-    const profile: IAutoMovieProfilePoint[] = [];
-    if (size.kind === "open") profile.push({ x: 0, y: 0 });
-    for (let i: number = 0; i <= MERIDIAN; ++i) {
-      const s: number = i / MERIDIAN;
-      const displaced: number =
-        radius(s) *
-        (1 + ripple * noise(CELLS_PER_HEIGHT * s - rate * seconds, 0.5, 0.5));
-      profile.push({
-        x: i === MERIDIAN ? 0 : Math.max(0, displaced),
-        y: s * height,
-      });
-    }
-
-    let area: number = 0;
-    for (let i: number = 1; i < profile.length; ++i)
-      area +=
-        (profile[i - 1]!.x + profile[i]!.x) * (profile[i]!.y - profile[i - 1]!.y);
-
-    // Sway bends each ring sideways in proportion to the square of its height.
-    const mesh: IAutoMovieMesh = AutoMovieEngineGeometry.revolveProfile({
-      profile,
-      segments: SEGMENTS,
-    });
-    if (sway > 0) {
-      const leanX: number = sway * noise(SMALL_RATE * seconds, 3.5, 0.5);
-      const leanZ: number = sway * noise(SMALL_RATE * seconds, 5.5, 0.5);
-      for (let v: number = 0; v < mesh.positions.length; v += 3) {
-        const s: number = mesh.positions[v + 1]! / height;
-        mesh.positions[v] = mesh.positions[v]! + leanX * s * s;
-        mesh.positions[v + 2] = mesh.positions[v + 2]! + leanZ * s * s;
-      }
-    }
-    return { mesh, area };
+  /**
+   * Prepare a flame's shape reader from its seed and size at this call.
+   *
+   * Each shot-local second returns its own mesh in the emitter frame and
+   * silhouette area. Reads can run in any order. Prepare again to use a
+   * different seed or size.
+   */
+  export function prepareSampleAutoMovieFlame(
+    cue: Pick<IAutoMovieFlameCue, "seed" | "size">,
+  ): (seconds: number) => ISampleAutoMovieFlameResult {
+    const flame: IPreparedFlame = prepareFlame(cue);
+    const height: number = cue.size.kind === "small" ? cue.size.height : 0;
+    return (seconds: number): ISampleAutoMovieFlameResult =>
+      samplePreparedFlame(flame, height, seconds);
   }
 
   /** The result of `compileAutoMovieFlameFlicker`. */
@@ -318,6 +256,138 @@ export namespace AutoMovieEngineFlame {
 
     /** Silhouette area at the sampled instant, square metres. */
     area: number;
+  }
+
+  /** Displace the prepared meridian and revolve it at one shot-local second. */
+  function samplePreparedFlame(
+    flame: IPreparedFlame,
+    height: number,
+    seconds: number,
+  ): ISampleAutoMovieFlameResult {
+    const profile: IAutoMovieProfilePoint[] = [];
+    const area: number = flame.readArea(
+      seconds,
+      (x: number, y: number): void => {
+        profile.push({ x, y });
+      },
+    );
+    const mesh: IAutoMovieMesh = AutoMovieEngineGeometry.revolveProfile({
+      profile,
+      segments: SEGMENTS,
+    });
+
+    // Sway bends each ring sideways in proportion to the square of its height.
+    const sway: number = SMALL_SWAY * height;
+    if (sway > 0) {
+      const leanX: number = sway * flame.noise(SMALL_RATE * seconds, 3.5, 0.5);
+      const leanZ: number = sway * flame.noise(SMALL_RATE * seconds, 5.5, 0.5);
+      for (let v: number = 0; v < mesh.positions.length; v += 3) {
+        const s: number = mesh.positions[v + 1]! / height;
+        mesh.positions[v] = mesh.positions[v]! + leanX * s * s;
+        mesh.positions[v + 2] = mesh.positions[v + 2]! + leanZ * s * s;
+      }
+    }
+    return { mesh, area };
+  }
+
+  interface IPreparedFlame {
+    noise(x: number, y: number, z: number): number;
+    readArea(
+      seconds: number,
+      append?: (radius: number, height: number) => void,
+    ): number;
+  }
+
+  /** Prepare seeded noise and the cue's undisplaced meridian. */
+  function prepareFlame(
+    cue: Pick<IAutoMovieFlameCue, "seed" | "size">,
+  ): IPreparedFlame {
+    const noise: (x: number, y: number, z: number) => number =
+      AutoMovieEngineRandom.createGradientNoise3(
+        AutoMovieEngineRandom.deriveSeed(String(cue.seed), "flame"),
+      );
+    const size: IAutoMovieFlameCue["size"] = cue.size;
+    if (size.kind === "ember") {
+      const radius: number = size.radius;
+      const area: number = Math.PI * radius * radius;
+      return {
+        noise,
+        readArea(
+          seconds: number,
+          append?: (radius: number, height: number) => void,
+        ): number {
+          append?.(0, 0);
+          append?.(radius, 0);
+          return area * (1 + EMBER_GLOW * noise(SMALL_RATE * seconds, 0.5, 0.5));
+        },
+      };
+    }
+
+    let readHeight: (seconds: number) => number;
+    let readRadius: (s: number) => number;
+    let ripple: number;
+    let rate: number;
+    if (size.kind === "small") {
+      const height: number = size.height;
+      readHeight = (): number => height;
+      const peak: number = Math.pow(1 / 3.4, 0.5) * Math.pow(2.4 / 3.4, 1.2);
+      readRadius = (s: number): number =>
+        (size.radius * Math.pow(s, 0.5) * Math.pow(1 - s, 1.2)) / peak;
+      ripple = SMALL_RIPPLE;
+      rate = SMALL_RATE;
+    } else {
+      rate = puffingFrequency(size.diameter);
+      const angularRate: number = 2 * Math.PI * rate;
+      const phase: number = Math.PI * (1 + noise(0.5, 0.5, 7.5));
+      const height: number = heskestadFlameHeight(
+        size.heatRelease,
+        size.diameter,
+      );
+      const radius: number = size.diameter / 2;
+      readHeight = (seconds: number): number =>
+        height * (1 + PUFF_DEPTH * Math.sin(angularRate * seconds + phase));
+      readRadius = (s: number): number => radius * Math.pow(1 - s, 0.8);
+      ripple = OPEN_RIPPLE;
+    }
+
+    const radii: number[] = Array.from(
+      { length: MERIDIAN },
+      (_: unknown, i: number): number => readRadius(i / MERIDIAN),
+    );
+    const hasBase: boolean = size.kind === "open";
+    return {
+      noise,
+      readArea(
+        seconds: number,
+        append?: (radius: number, height: number) => void,
+      ): number {
+        const height: number = readHeight(seconds);
+        const offset: number = rate * seconds;
+        let area: number = 0;
+        let previousRadius: number = 0;
+        let previousHeight: number = 0;
+        // The first span of an open flame closes the mesh across its base.
+        if (hasBase) append?.(0, 0);
+        for (let i: number = 0; i <= MERIDIAN; ++i) {
+          const s: number = i / MERIDIAN;
+          const y: number = s * height;
+          const radius: number =
+            i === MERIDIAN
+              ? 0
+              : Math.max(
+                  0,
+                  radii[i]! *
+                    (1 + ripple * noise(CELLS_PER_HEIGHT * s - offset, 0.5, 0.5)),
+                );
+          if (i !== 0 || hasBase)
+            area += (previousRadius + radius) * (y - previousHeight);
+          append?.(radius, y);
+          previousRadius = radius;
+          previousHeight = y;
+        }
+        return area;
+      },
+    };
   }
 
   /*

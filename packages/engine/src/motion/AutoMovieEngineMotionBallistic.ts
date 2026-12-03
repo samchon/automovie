@@ -1,5 +1,7 @@
 import type {
   IAutoMovieHit,
+  IAutoMovieModel,
+  IAutoMovieModelPart,
   IAutoMovieMotionInterval,
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionTimePlacement,
@@ -12,6 +14,9 @@ import type {
   IAutoMovieProjectileState,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieSceneNode,
+  IAutoMovieStagedSetSuccess,
+  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -20,13 +25,14 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineAir } from "../physics/AutoMovieEngineAir";
 import { AutoMovieEnginePhysicalProjectile } from "../physics/AutoMovieEnginePhysicalProjectile";
+import { prepareBallisticProjectileKinematics } from "../physics/internal/prepareBallisticProjectileKinematics";
 import { resolveProjectileTangent } from "../physics/internal/resolveProjectileTangent";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import {
-  ballisticMagnusFactor,
-  prepareBallisticSpin,
-  prepareMagnusLeg,
-} from "./internal/ballisticSpin";
+import { ballisticSpin } from "./internal/ballisticSpin";
+
+const SCENE_FLIGHT: unique symbol = Symbol("staged ballistic flight");
+const SCENE_HIT: unique symbol = Symbol("staged ballistic hit");
+const SCENE_REBOUND: unique symbol = Symbol("staged ballistic continuation");
 
 /**
  * A ball's flight under gravity and optional Magnus lift, joined at impact
@@ -462,7 +468,9 @@ export namespace AutoMovieEngineMotionBallistic {
         "Supply a nonnegative ball radius, Magnus multiplier, density and friction, and positive mass, gyration and spin half-life.",
       );
     const factor: number =
-      spin === undefined ? 0 : ballisticMagnusFactor(spin, radius);
+      spin === undefined
+        ? 0
+        : ballisticSpin.ballisticMagnusFactor(spin, radius);
     const halflife: number = spin?.halflife ?? Infinity;
     if (activeDrag !== undefined) {
       if (!(radius > 0 && radius < Infinity))
@@ -508,7 +516,7 @@ export namespace AutoMovieEngineMotionBallistic {
       const spinAt: ((t: number) => IAutoMovieVector3) | undefined =
         angular === undefined
           ? undefined
-          : prepareBallisticSpin(angular, halflife);
+          : ballisticSpin.prepareBallisticSpin(angular, halflife);
       const liftRate: IAutoMovieVector3 | undefined =
         factor === 0 || angular === undefined
           ? undefined
@@ -549,18 +557,20 @@ export namespace AutoMovieEngineMotionBallistic {
             AutoMovieEngineVector3.cross(liftRate, gravity),
           ) !== 0)
       ) {
-        const curved: ReturnType<typeof prepareMagnusLeg> = prepareMagnusLeg({
-          origin: p0,
-          velocity: v0,
-          gravity,
-          liftRate,
-          turnRate,
-          spinAt: spinAt!,
-          halflife,
-          radius,
-          span,
-          planes: candidates,
-        });
+        const curved: ReturnType<typeof ballisticSpin.prepareMagnusLeg> = ballisticSpin.prepareMagnusLeg(
+          {
+            origin: p0,
+            velocity: v0,
+            gravity,
+            liftRate,
+            turnRate,
+            spinAt: spinAt!,
+            halflife,
+            radius,
+            span,
+            planes: candidates,
+          },
+        );
         free = curved.state;
         hit = curved.hit;
         which = curved.plane;
@@ -622,7 +632,7 @@ export namespace AutoMovieEngineMotionBallistic {
             prepareResting(p, tangent),
             angular === undefined
               ? undefined
-              : prepareBallisticSpin(angular, Infinity),
+              : ballisticSpin.prepareBallisticSpin(angular, Infinity),
           ),
         });
         break;
@@ -696,25 +706,26 @@ export namespace AutoMovieEngineMotionBallistic {
         AutoMovieEngineVector3.subtract(origin, ring.centre),
         n,
       );
-      const free: (t: number) => IState = prepareFree(
-        origin,
-        velocity,
-        gravity,
-      );
+      const motion: prepareBallisticProjectileKinematics.IReader =
+        prepareBallisticProjectileKinematics({
+          origin,
+          velocity,
+          gravity,
+        });
       for (const t of quadraticRoots(a, b, c).sort(
         (x: number, y: number): number => x - y,
       )) {
         if (!(t >= 0 && t <= span)) continue;
-        const state: IState = free(t);
-        if (!(AutoMovieEngineVector3.dot(state.velocity, n) > 0)) continue;
+        if (!(AutoMovieEngineVector3.dot(motion.velocity(t), n) > 0)) continue;
         const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          state.position,
+          motion.position(t),
           ring.centre,
         );
+        const height: number = AutoMovieEngineVector3.dot(off, n);
         const radial: number = Math.hypot(
-          off.x - n.x * AutoMovieEngineVector3.dot(off, n),
-          off.y - n.y * AutoMovieEngineVector3.dot(off, n),
-          off.z - n.z * AutoMovieEngineVector3.dot(off, n),
+          off.x - n.x * height,
+          off.y - n.y * height,
+          off.z - n.z * height,
         );
         if (radial <= room) return t;
       }
@@ -921,36 +932,183 @@ export namespace AutoMovieEngineMotionBallistic {
   /** Why an aim is refused. */
   export type AimRefusal = "speed" | "range" | "lead" | "target";
 
+  /** Props and launch rates for one loose sphere in a staged set. */
+  export interface ISceneFlightInput {
+    readonly staged: IAutoMovieStagedSetSuccess;
+    readonly models: readonly IAutoMovieModel[];
+    readonly prop: string;
+    readonly colliders: readonly string[];
+    readonly velocity: IAutoMovieVector3;
+    readonly gravity: IAutoMovieVector3;
+    /** Film seconds covered by this launch. */
+    readonly interval: IAutoMovieMotionInterval;
+  }
+
+  /** A launch bound to its placed prop, collider set and film interval. */
+  export interface ISceneFlight {
+    readonly [SCENE_FLIGHT]: true;
+    readonly interval: Readonly<IAutoMovieMotionInterval>;
+  }
+
+  /** World-space contact witnessed on one bound flight's launch clock. */
+  export interface ISceneHit extends IAutoMovieHit {
+    readonly [SCENE_HIT]: true;
+    readonly time: number;
+    readonly point: Readonly<IAutoMovieVector3>;
+    readonly collider: string;
+    readonly normal: Readonly<IAutoMovieVector3>;
+  }
+
+  /** A continuation produced from a bound flight and contact. */
+  export interface ISceneRebound {
+    readonly [SCENE_REBOUND]: true;
+    readonly kind: IAutoMovieProjectileContinue.ISegment["kind"];
+    /** Start on the film clock, in seconds. */
+    readonly start: number;
+  }
+
+  interface IStagedRound {
+    readonly centre: IAutoMovieVector3;
+    readonly radius: number;
+    readonly collider: IAutoMovieProjectileFirstContact.ICollider;
+  }
+
+  interface ISceneFlightData {
+    readonly projectile: IAutoMovieProjectile;
+    readonly radius: number;
+    readonly duration: number;
+    readonly colliders: ReadonlyMap<string, IStagedRound>;
+  }
+
+  interface ISceneHitData {
+    readonly flight: ISceneFlight;
+    readonly projectile: IAutoMovieProjectile;
+    readonly duration: number;
+  }
+
+  const sceneFlights: WeakMap<ISceneFlight, ISceneFlightData> = new WeakMap();
+  const sceneHits: WeakMap<IAutoMovieHit, ISceneHitData> = new WeakMap();
+  const sceneRebounds: WeakMap<
+    ISceneRebound | IAutoMovieProjectileContinue.ISegment,
+    (t: number) => IAutoMovieProjectileState
+  > = new WeakMap();
+
   /**
-   * Reports why a fixed-speed launch cannot be prepared from this input.
+   * Bind a loose staged sphere and the fixed round props it may contact.
    *
-   * A scene-bound target with a bounded trajectory is required to admit an
-   * in-film sports-ball or loose-prop launch. The callback is never read.
-   * A nonpositive speed is refused first.
+   * Each participant names an unmounted node and a matching model with one
+   * unarticulated root sphere or capsule primitive. The launch uses that
+   * sphere's displayed centre. Radius and pose come from the same staged set.
+   *
+   * @throws {TypeError} If a participant lacks the required staged geometry.
+   * @throws {RangeError} If the film interval is invalid.
+   */
+  export function prepareSceneFlight(input: ISceneFlightInput): ISceneFlight {
+    const { interval }: ISceneFlightInput = input;
+    const duration: number = interval.end - interval.start;
+    if (!(duration > 0 && duration < Infinity))
+      throw new RangeError("Ball flight requires a finite forward film interval.");
+    const lookup: IStagedRoundLookup = prepareStagedRoundLookup(input);
+    const launch: IStagedRoundShape = stagedRound(lookup, input.prop, true);
+    const colliders: Map<string, IStagedRound> = new Map();
+    for (const id of input.colliders) {
+      if (id === input.prop || colliders.has(id))
+        throw new TypeError("Ball flight requires distinct staged collider ids.");
+      const { shape, pose }: IStagedRoundShape = stagedRound(lookup, id, false);
+      colliders.set(id, {
+        centre: pose.position,
+        radius: shape.radius,
+        collider: AutoMovieEnginePhysicalProjectile.shapeCollider(
+          id,
+          shape,
+          pose,
+        ),
+      });
+    }
+    const drag: IAutoMovieProjectile.IDrag | undefined =
+      launch.model.body?.drag === undefined
+        ? undefined
+        : { ...launch.model.body.drag, mass: launch.model.body.mass };
+    const flight: ISceneFlight = Object.freeze<ISceneFlight>({
+      [SCENE_FLIGHT]: true,
+      interval: Object.freeze({ ...interval }),
+    });
+    sceneFlights.set(flight, {
+      projectile: {
+        origin: launch.pose.position,
+        velocity: { ...input.velocity },
+        gravity: { ...input.gravity },
+        attitude: { kind: "fixed", rotation: launch.pose.rotation },
+        ...(drag === undefined ? {} : { drag }),
+      },
+      radius: launch.shape.radius,
+      duration,
+      colliders,
+    });
+    return flight;
+  }
+
+  /**
+   * Solve a fixed-speed launch to the centre of a staged round prop.
+   *
+   * The existing fixed-target solver selects the requested arc inside the
+   * launch's film span. A nonpositive speed is refused first. An unbound
+   * target callback is refused without reading it.
    */
   export function aim(
-    aim: IAim,
-  ):
-    | IAutoMovieMotionPreparationSuccess<ILaunch>
-    | IAutoMovieEngineRefusal<AimRefusal> {
-    if (aim.speed <= 0)
-      return {
-        success: false,
-        type: "speed",
-        axis: "speed",
-        value: aim.speed,
-        feasible: null,
-        fix: "Supply a positive launch speed.",
-      };
-    return {
-      success: false,
-      type: "target",
-      axis: "target",
-      value: 0,
-      feasible: null,
-      fix: "Bind an in-film sports-ball or loose-prop launch and a bounded scene target before solving.",
-    };
+    flight: ISceneFlight,
+    target: string,
+    speed: number,
+    arc?: IAim["arc"],
+  ): IAimResult;
+  export function aim(input: IAim): IAimResult;
+  export function aim(
+    input: IAim | ISceneFlight,
+    target?: string,
+    launchSpeed?: number,
+    arc?: IAim["arc"],
+  ): IAimResult {
+    const speed: number = launchSpeed ?? (input as IAim).speed;
+    if (speed <= 0)
+      return refuseAim("speed", speed, "Supply a positive launch speed.");
+    const bound: ISceneFlight = input as ISceneFlight;
+    const data: ISceneFlightData | undefined = sceneFlights.get(bound);
+    const round: IStagedRound | undefined =
+      target === undefined ? undefined : data?.colliders.get(target);
+    if (data === undefined || round === undefined)
+      return refuseAim(
+        "target",
+        0,
+        "Bind an in-film sports-ball or loose-prop launch and a bounded scene target before solving.",
+      );
+    if (speed === Infinity)
+      return refuseAim("speed", speed, "Supply a finite launch speed.");
+    if (data.projectile.drag !== undefined)
+      return refuseAim(
+        "lead",
+        0,
+        "Use a drag-free launch for a fixed-speed aim.",
+      );
+    const solved: ILaunch | null =
+      AutoMovieEngineAir.prepareSolveBallisticLaunch(
+        data.projectile.origin,
+        speed,
+        data.projectile.gravity,
+        arc,
+      )(round.centre);
+    return solved !== null && solved.time <= data.duration
+      ? { success: true, value: solved }
+      : refuseAim(
+          "range",
+          speed,
+          "Place the target within the range of the launch and its film interval.",
+        );
   }
+
+  /** A fixed-speed answer or a typed reason the launch is unavailable. */
+  export type IAimResult =
+    | IAutoMovieMotionPreparationSuccess<ILaunch>
+    | IAutoMovieEngineRefusal<AimRefusal>;
 
   /** A free flight that may touch a round shape. */
   export interface ITouch {
@@ -980,56 +1138,300 @@ export namespace AutoMovieEngineMotionBallistic {
   }
 
   /**
-   * Requires a scene-bound collider for a ball touching a round shape.
+   * Find the first witness against one fixed round prop on the launch clock.
    *
-   * @throws {TypeError} The shape and pose carry no scene collider binding.
+   * Drag-free flight uses the projectile's round contact path. Use contact for
+   * a drag sweep. A plain shape and pose lack a scene collider binding.
    */
-  export function touch(_touch: ITouch): number | null {
-    throw new TypeError("Ball touch requires a scene-bound prop collider.");
-  }
-
-  /**
-   * Requires scene bindings for a prop flight and its colliders.
-   *
-   * @throws {TypeError} The flight and geometry callbacks carry no scene
-   *   binding. The callbacks are never read.
-   */
-  export function contact(
-    _projectile: IAutoMovieProjectile,
-    _colliders: readonly IAutoMovieProjectileFirstContact.ICollider[],
-    _span: IAutoMovieProjectileFirstContact.ISpan,
-    _options: IAutoMovieProjectileFirstContact.IOptions,
-  ): IAutoMovieHit | null {
-    throw new TypeError(
-      "Ball contact requires a scene-bound prop flight and colliders.",
+  export function touch(
+    flight: ISceneFlight,
+    collider: string,
+    span: IAutoMovieProjectileFirstContact.ISpan,
+  ): ISceneHit | null;
+  export function touch(input: ITouch): number | null;
+  export function touch(
+    input: ITouch | ISceneFlight,
+    id?: string,
+    span?: IAutoMovieProjectileFirstContact.ISpan,
+  ): ISceneHit | number | null {
+    const flight: ISceneFlight = input as ISceneFlight;
+    const data: ISceneFlightData | undefined = sceneFlights.get(flight);
+    const round: IStagedRound | undefined =
+      id === undefined ? undefined : data?.colliders.get(id);
+    if (data === undefined || round === undefined || span === undefined)
+      throw new TypeError("Ball touch requires a scene-bound prop collider.");
+    if (data.projectile.drag !== undefined)
+      throw new RangeError(
+        "Ball touch requires drag-free flight. Use contact for a drag sweep.",
+      );
+    return firstSceneContact(
+      flight,
+      data,
+      [round.collider],
+      span,
+      round.radius,
     );
   }
 
   /**
-   * Requires a contact witness from a scene-bound ball or loose-prop flight.
+   * Find the first witness among colliders from this bound staged flight.
+   *
+   * A plain launch and geometry callbacks lack scene bindings and are refused
+   * before reading any callback. The search retains any prepared incoming drag.
+   */
+  export function contact(
+    flight: ISceneFlight,
+    colliders: readonly string[],
+    span: IAutoMovieProjectileFirstContact.ISpan,
+    options: Pick<IAutoMovieProjectileFirstContact.IOptions, "thickness">,
+  ): ISceneHit | null;
+  export function contact(
+    projectile: IAutoMovieProjectile,
+    colliders: readonly IAutoMovieProjectileFirstContact.ICollider[],
+    span: IAutoMovieProjectileFirstContact.ISpan,
+    options: IAutoMovieProjectileFirstContact.IOptions,
+  ): IAutoMovieHit | null;
+  export function contact(
+    input: IAutoMovieProjectile | ISceneFlight,
+    colliders: readonly (string | IAutoMovieProjectileFirstContact.ICollider)[],
+    span: IAutoMovieProjectileFirstContact.ISpan,
+    options: Pick<IAutoMovieProjectileFirstContact.IOptions, "thickness">,
+  ): ISceneHit | null {
+    const flight: ISceneFlight = input as ISceneFlight;
+    const data: ISceneFlightData | undefined = sceneFlights.get(flight);
+    if (data === undefined)
+      throw new TypeError(
+        "Ball contact requires a scene-bound prop flight and colliders.",
+      );
+    const selected: IAutoMovieProjectileFirstContact.ICollider[] = colliders.map(
+      (id): IAutoMovieProjectileFirstContact.ICollider => {
+        const round: IStagedRound | undefined = data.colliders.get(id as string);
+        if (round === undefined)
+          throw new TypeError("Ball contact requires colliders bound to this flight.");
+        return round.collider;
+      },
+    );
+    if (new Set(selected).size !== selected.length)
+      throw new TypeError("Ball contact requires distinct collider ids.");
+    return firstSceneContact(flight, data, selected, span, options.thickness);
+  }
+
+  /**
+   * Continue the bound launch from its verified contact with a fixed prop.
    *
    * @throws {TypeError} The hit carries no originating flight and collider
    *   binding.
    */
   export function rebound(
-    _projectile: IAutoMovieProjectile,
-    _hit: IAutoMovieHit,
-    _outcome: IAutoMovieProjectileContinue.IOutcome,
-  ): IAutoMovieProjectileContinue.ISegment {
-    throw new TypeError("Ball rebound requires a scene-bound contact witness.");
+    flight: ISceneFlight,
+    hit: ISceneHit,
+    outcome: IAutoMovieProjectileContinue.IOutcome,
+  ): ISceneRebound;
+  export function rebound(
+    projectile: IAutoMovieProjectile,
+    hit: IAutoMovieHit,
+    outcome: IAutoMovieProjectileContinue.IOutcome,
+  ): IAutoMovieProjectileContinue.ISegment;
+  export function rebound(
+    input: IAutoMovieProjectile | ISceneFlight,
+    hit: IAutoMovieHit,
+    outcome: IAutoMovieProjectileContinue.IOutcome,
+  ): ISceneRebound | IAutoMovieProjectileContinue.ISegment {
+    const flight: ISceneFlight = input as ISceneFlight;
+    const data: ISceneHitData | undefined = sceneHits.get(hit);
+    if (data === undefined || data.flight !== flight)
+      throw new TypeError("Ball rebound requires a scene-bound contact witness.");
+    const placed: IAutoMovieProjectileContinue.IOutcome =
+      outcome.kind === "bounce"
+        ? { ...outcome, surface: { x: 0, y: 0, z: 0 } }
+        : outcome;
+    const segment: IAutoMovieProjectileContinue.ISegment =
+      AutoMovieEnginePhysicalProjectile.prepareContinueFlight(
+        data.projectile,
+        placed,
+      )(hit);
+    const { start }: Readonly<IAutoMovieMotionInterval> = flight.interval;
+    const { duration }: ISceneHitData = data;
+    const reboundStart: number = start + segment.start;
+    const reader: (t: number) => IAutoMovieProjectileState =
+      AutoMovieEnginePhysicalProjectile.prepareContinued(segment, duration);
+    const result: ISceneRebound = Object.freeze<ISceneRebound>({
+      [SCENE_REBOUND]: true,
+      kind: segment.kind,
+      start: reboundStart,
+    });
+    sceneRebounds.set(result, (t): IAutoMovieProjectileState => {
+      const second: number =
+        t <= reboundStart ? segment.start : Math.min(duration, t - start);
+      const state: IAutoMovieProjectileState = reader(second);
+      return {
+        position: { ...state.position },
+        velocity: { ...state.velocity },
+        ...(state.rotation === undefined ? {} : { rotation: { ...state.rotation } }),
+      };
+    });
+    return result;
   }
 
   /**
-   * Requires a continuation from a scene-bound ball or loose-prop contact.
+   * Read a bound continuation on the film clock, holding its endpoint outside
+   * the owned span.
    *
    * @throws {TypeError} The segment carries no originating contact binding.
    */
   export function prepareReboundAt(
-    _segment: IAutoMovieProjectileContinue.ISegment,
+    segment: ISceneRebound | IAutoMovieProjectileContinue.ISegment,
   ): (t: number) => IAutoMovieProjectileState {
-    throw new TypeError(
-      "Ball rebound sampling requires a scene-bound continuation.",
-    );
+    const read: ((t: number) => IAutoMovieProjectileState) | undefined =
+      sceneRebounds.get(segment);
+    if (read === undefined)
+      throw new TypeError(
+        "Ball rebound sampling requires a scene-bound continuation.",
+      );
+    return read;
+  }
+
+  interface IStagedRoundShape {
+    readonly model: IAutoMovieModel;
+    readonly shape: IAutoMoviePhysicalShapeSphere | IAutoMoviePhysicalShapeCapsule;
+    readonly pose: IAutoMovieRigidTransform;
+  }
+
+  interface IStagedRoundLookup {
+    node(id: string): IAutoMovieSceneNode | undefined;
+    model(id: string | undefined): IAutoMovieModel | undefined;
+    mounted(id: string): boolean;
+  }
+
+  /** Reuse each staging inventory when binding more than the launch prop. */
+  function prepareStagedRoundLookup(input: ISceneFlightInput): IStagedRoundLookup {
+    const shared: boolean = input.colliders.length !== 0;
+    let mounted: ReadonlySet<string> | undefined;
+    return {
+      node: prepareUniqueRoundLookup(input.staged.scene.nodes, shared),
+      model: prepareUniqueRoundLookup(input.models, shared),
+      mounted: (id: string): boolean => {
+        if (!shared) return input.staged.mounts.some((mount) => mount.node === id);
+        mounted ??= new Set(input.staged.mounts.map((mount) => mount.node));
+        return mounted.has(id);
+      },
+    };
+  }
+
+  /** A repeated ID is ambiguous even when both entries are the same object. */
+  function prepareUniqueRoundLookup<Value extends { readonly id: string }>(
+    values: readonly Value[],
+    shared: boolean,
+  ): (id: string | undefined) => Value | undefined {
+    if (!shared)
+      return (id: string | undefined): Value | undefined => {
+      const matches: Value[] = values.filter((value) => value.id === id);
+      return matches.length === 1 ? matches[0] : undefined;
+    };
+    const byId: Map<string, Value | null> = new Map();
+    values.forEach((value: Value): void => {
+      const id: string = value.id;
+      byId.set(id, byId.has(id) ? null : value);
+    });
+    return (id: string | undefined): Value | undefined =>
+      id === undefined ? undefined : (byId.get(id) ?? undefined);
+  }
+
+  function stagedRound(
+    lookup: IStagedRoundLookup,
+    id: string,
+    launching: boolean,
+  ): IStagedRoundShape {
+    const node: IAutoMovieSceneNode | undefined = lookup.node(id);
+    const model: IAutoMovieModel | undefined = lookup.model(node?.model);
+    const part: IAutoMovieModelPart | undefined =
+      model?.parts.length === 1 ? model.parts[0] : undefined;
+    if (
+      node === undefined ||
+      node.motion !== null ||
+      node.pose !== null ||
+      lookup.mounted(id) ||
+      model?.skeleton !== null ||
+      model.entity !== undefined ||
+      part?.geometry.type !== "primitive" ||
+      part.attachedBone !== null ||
+      part.transform !== null ||
+      !(part.geometry.shape.type === "sphere" ||
+        (!launching && part.geometry.shape.type === "capsule"))
+    )
+      throw new TypeError(`Ball flight requires a staged round prop for ${id}.`);
+    const transform: IAutoMovieTransform = node.transform;
+    const scale: number = transform.scale.x;
+    const primitive = part.geometry.shape;
+    const radius: number = scale * primitive.radius;
+    const halfLength: number =
+      primitive.type === "capsule" ? scale * (primitive.height / 2) : 0;
+    if (
+      !(scale === transform.scale.y &&
+        scale === transform.scale.z &&
+        radius > 0 &&
+        radius < Infinity &&
+        halfLength >= 0 &&
+        halfLength < Infinity)
+    )
+      throw new RangeError(`Ball flight requires a finite uniform round prop scale for ${id}.`);
+    const base = {
+      id,
+      material: part.material ?? "default",
+      transform: {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: AutoMovieEngineQuaternion.identity(),
+      },
+      radius,
+    };
+    return {
+      model,
+      shape:
+        primitive.type === "sphere"
+          ? { ...base, kind: "sphere" }
+          : { ...base, kind: "capsule", halfLength },
+      pose: {
+        position: { ...transform.translation },
+        rotation: { ...transform.rotation },
+      },
+    };
+  }
+
+  function refuseAim(
+    type: AimRefusal,
+    value: number,
+    fix: string,
+  ): IAutoMovieEngineRefusal<AimRefusal> {
+    return { success: false, type, axis: type, value, feasible: null, fix };
+  }
+
+  function firstSceneContact(
+    flight: ISceneFlight,
+    data: ISceneFlightData,
+    colliders: readonly IAutoMovieProjectileFirstContact.ICollider[],
+    span: IAutoMovieProjectileFirstContact.ISpan,
+    thickness: number,
+  ): ISceneHit | null {
+    if (!(span.start >= 0 && span.end <= data.duration))
+      throw new RangeError("Ball contact requires a search on the bound leg.");
+    const { hit, projectile }: AutoMovieEnginePhysicalProjectile.IFlightContact =
+      AutoMovieEnginePhysicalProjectile.firstContactFlight(
+        data.projectile,
+        colliders,
+        span,
+        { thickness, radius: data.radius },
+      );
+    if (hit === null || hit.normal === undefined || hit.collider === undefined)
+      return null;
+    const witnessed: ISceneHit = Object.freeze<ISceneHit>({
+      [SCENE_HIT]: true,
+      time: hit.time,
+      point: Object.freeze({ ...hit.point }),
+      normal: Object.freeze({ ...hit.normal }),
+      collider: hit.collider,
+    });
+    sceneHits.set(witnessed, { flight, projectile, duration: data.duration });
+    return witnessed;
   }
 
   /** A plane with a unit normal and half of gravity's share along it. */

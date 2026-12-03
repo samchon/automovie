@@ -8,9 +8,9 @@ import type {
   IAutoMovieHumanReferenceOutlineTypes,
 } from "@automovie/interface";
 
-import { AutoMovieHumanReferenceOutlines } from "./AutoMovieHumanReferenceOutlines";
 import { AutoMovieHumanArmBones } from "./AutoMovieHumanArmBones";
 import { AutoMovieHumanDeltoidSpan } from "./AutoMovieHumanDeltoidSpan";
+import { AutoMovieHumanReferenceOutlines } from "./AutoMovieHumanReferenceOutlines";
 
 /**
  * The arm's site laws from the person's tapes. Each section's four extents

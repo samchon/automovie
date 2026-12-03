@@ -14,10 +14,7 @@ import { AutoMovieEngineAir } from "../physics/AutoMovieEngineAir";
 import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import {
-  type IVerticalHopStance,
-  prepareVerticalHopStance,
-} from "./internal/prepareVerticalHopStance";
+import { prepareVerticalHopStance } from "./internal/prepareVerticalHopStance";
 import { refuseKernel } from "./internal/refuseKernel";
 
 /** Repeated vertical spring-mass hops with ballistic flight. */
@@ -198,7 +195,7 @@ export namespace AutoMovieEngineMotionHop {
     const speed: number = Math.sqrt(2 * g * apex);
     if (!Number.isFinite(speed))
       return refuseKernel("range", "apex", apex, "reduce the takeoff rise");
-    const stance: IVerticalHopStance = prepareVerticalHopStance(
+    const stance: prepareVerticalHopStance.IVerticalHopStance = prepareVerticalHopStance(
       stiffnessPerMass,
       speed,
       g,

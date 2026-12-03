@@ -9,11 +9,9 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanLimbReference,
   IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanCrutchSit,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionPropHold,
@@ -23,118 +21,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { crutchSitPath } from "./crutchSitPath";
-
-/*
- * Read the kit.
- * Parameter context: The crutch sit's context.
- * Returns: The kit.
- * When a crutch declares no grip or no tip.
- */
-export function prepareCrutchSitKit(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrutchSit>,
-): crutchSitKit.IKit {
-  const p: IAutoMovieMotionHumanCrutchSit = context.params;
-  const body: IAutoMovieMotionHumanBody = context.body;
-  const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const injured: AutoMovieHumanSide = p.injured ?? "left";
-  // The injured leg's limb and its two joints, fixed by the side.
-  const bones: IInjuredLeg =
-    injured === "left"
-      ? { limb: "leftLeg", upper: "leftUpperLeg", lower: "leftLowerLeg" }
-      : { limb: "rightLeg", upper: "rightUpperLeg", lower: "rightLowerLeg" };
-  function subject(side: AutoMovieHumanSide): string {
-    return side === "left" ? p.left : p.right;
-  }
-  function affordances(
-    side: AutoMovieHumanSide,
-  ): readonly IAutoMovieAffordance[] {
-    return context.prop(subject(side)).prop.affordances ?? [];
-  }
-  return {
-    body,
-    entry,
-    injured,
-    sound: injured === "left" ? "right" : "left",
-    crutch: {
-      left: crutchSitPath.crutch(p.left, affordances("left")),
-      right: crutchSitPath.crutch(p.right, affordances("right")),
-    },
-    subject,
-    affordances,
-    start: (side: AutoMovieHumanSide): IAutoMovieRigidTransform =>
-      context.prop(subject(side)).frame(context.offset),
-    goal: (
-      hand: AutoMovieHumanSide,
-    ): ((
-      held: IAutoMovieMotionHumanHeld.IHeld,
-    ) => (frame: IAutoMovieRigidTransform) => IAutoMovieHumanLimbGoal) => {
-      const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
-        body,
-        hand,
-        0.2,
-      )(entry);
-      const place: ReturnType<typeof HumanHand.preparePlace> =
-        HumanHand.preparePlace(body, hand, "grip");
-      return (
-        held: IAutoMovieMotionHumanHeld.IHeld,
-      ): ((frame: IAutoMovieRigidTransform) => IAutoMovieHumanLimbGoal) => {
-        const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-          held.frame.rotation,
-        );
-        return (frame: IAutoMovieRigidTransform): IAutoMovieHumanLimbGoal => {
-          const rotation: IAutoMovieQuaternion =
-            AutoMovieEngineQuaternion.normalize(
-              AutoMovieEngineQuaternion.multiply(frame.rotation, back),
-            );
-          const at: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-            frame.position,
-            AutoMovieEngineQuaternion.rotateVector(
-              rotation,
-              held.frame.position,
-            ),
-          );
-          return { ...place(at, rotation), bend };
-        };
-      };
-    },
-    write: (
-      posture: IAutoMovieMotionHumanPosture,
-      arms: Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal>,
-      leg: IAutoMovieHumanLimbReference,
-    ): IAutoMovieMotionHumanPosture => {
-      const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
-        ...posture.limbs,
-        leftArm: arms.left,
-        rightArm: arms.right,
-      };
-      delete limbs[bones.limb];
-      return {
-        ...posture,
-        limbs,
-        joints: {
-          ...posture.joints,
-          [bones.upper]: [...leg.upper],
-          [bones.lower]: [...leg.lower],
-        },
-      };
-    },
-    at: (plan: IAutoMovieMotionHumanActionPlan, name: string): number =>
-      (plan.events.find((e: IAutoMovieMotionEvent): boolean => e.name === name)
-        ?.time ?? plan.end),
-  };
-}
-
-/*
- * The injured leg's limb and its upper and lower joints.
- */
-interface IInjuredLeg {
-  limb: "leftLeg" | "rightLeg";
-  upper: "leftUpperLeg" | "rightUpperLeg";
-  lower: "leftLowerLeg" | "rightLowerLeg";
-}
 
 /*
  * What the crutch sit's two orders share: the sides, the crutches and their
@@ -369,28 +256,6 @@ export namespace crutchSitKit {
   }
 
   /*
-   * The reader of the angles' mix between two sets on a share.
-   */
-  type IMix = (s: number) => [number, number, number];
-
-  /*
-   * Prepare the mix of three angles with their three differences.
-   */
-  function prepareMix(
-    a: readonly [number, number, number],
-    b: readonly [number, number, number],
-  ): IMix {
-    const d0: number = b[0] - a[0];
-    const d1: number = b[1] - a[1];
-    const d2: number = b[2] - a[2];
-    return (s: number): [number, number, number] => [
-      a[0] + d0 * s,
-      a[1] + d1 * s,
-      a[2] + d2 * s,
-    ];
-  }
-
-  /*
    * A heading's level unit vector to one side, world.
    * Parameter yaw: The heading, degrees about +Y.
    * Parameter side: The side.
@@ -413,5 +278,27 @@ export namespace crutchSitKit {
   export function forward(yaw: number): IAutoMovieVector3 {
     const r: number = (yaw * Math.PI) / 180;
     return { x: Math.sin(r), y: 0, z: Math.cos(r) };
+  }
+
+  /*
+   * The reader of the angles' mix between two sets on a share.
+   */
+  type IMix = (s: number) => [number, number, number];
+
+  /*
+   * Prepare the mix of three angles with their three differences.
+   */
+  function prepareMix(
+    a: readonly [number, number, number],
+    b: readonly [number, number, number],
+  ): IMix {
+    const d0: number = b[0] - a[0];
+    const d1: number = b[1] - a[1];
+    const d2: number = b[2] - a[2];
+    return (s: number): [number, number, number] => [
+      a[0] + d0 * s,
+      a[1] + d1 * s,
+      a[2] + d2 * s,
+    ];
   }
 }

@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionHumanCarry } from "./IAutoMovieMotionHumanCarry";
 import type { IAutoMovieMotionHumanHoldInfant } from "./IAutoMovieMotionHumanHoldInfant";
 import type { IAutoMovieMotionHumanLongTool } from "./IAutoMovieMotionHumanLongTool";
+import type { IAutoMovieMotionHumanThrowObjectParams } from "./IAutoMovieMotionHumanThrowObjectParams";
 import type { IAutoMovieMotionHumanUseTool } from "./IAutoMovieMotionHumanUseTool";
 import type { IAutoMovieMotionHumanWipe } from "./IAutoMovieMotionHumanWipe";
-import type { IAutoMovieMotionHumanThrowObjectParams } from "./IAutoMovieMotionHumanThrowObjectParams";
 
 /**
  * Open parameters of the labour lexicon family, keyed by each runtime export

@@ -1,6 +1,10 @@
-import type { IAutoMovieTetrahedralizedMesh, IAutoMovieVector3 } from "@automovie/interface";
-import type { IHumanInteractionMeshSideSide } from "./IHumanInteractionMeshSideSide";
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import type {
+  IAutoMovieTetrahedralizedMesh,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { IHumanInteractionMeshSideSide } from "./IHumanInteractionMeshSideSide";
 
 /*
  * The sides of a mesh over its reference points: every tetrahedron whose

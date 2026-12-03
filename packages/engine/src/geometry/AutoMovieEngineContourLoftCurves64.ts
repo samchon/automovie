@@ -7,10 +7,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineBernsteinSubdivision64 } from "./AutoMovieEngineBernsteinSubdivision64";
-import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
-import { AutoMovieContourLoftCurves64Data } from "./internal/AutoMovieContourLoftCurves64Data";
-import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 import { AutoMovieEngineCurve } from "./AutoMovieEngineCurve";
+import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
+import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
+import { AutoMovieContourLoftCurves64Data } from "./internal/AutoMovieContourLoftCurves64Data";
 
 /**
  * Curve sampling and oriented slit construction for a generic closed-section
@@ -116,7 +116,8 @@ export namespace AutoMovieEngineContourLoftCurves64 {
       throw new Error("Source leaf lacks its generating restriction");
     const path: number = leaf.path;
     let net: AutoMovieVector3Tuple[] = leaf.original.map(
-      (p: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => AutoMovieEngineCurveMath64.clone(p),
+      (p: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple =>
+        AutoMovieEngineCurveMath64.clone(p),
     );
     for (let level: number = leaf.depth - 1; level >= 0; level--)
       net = AutoMovieEngineBernsteinSubdivision64.split(net, 0.5)[Math.floor(path / 2 ** level) % 2];

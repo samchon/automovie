@@ -1,4 +1,5 @@
 import { AutoMovieEngineMotionFrame } from "@automovie/engine";
+
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -32,8 +33,11 @@ export function test_engine_motion_frame_attach(): void {
     time: 0,
     parents: [
       { frame: () => frame(0), offset: frame(0), weight: (t) => 1 - t },
-      { frame: () => ({ ...frame(0), rotation: quarterTurn }),
-        offset: frame(2), weight: (t) => t },
+      {
+        frame: () => ({ ...frame(0), rotation: quarterTurn }),
+        offset: frame(2),
+        weight: (t) => t,
+      },
     ],
   });
   if (!turning.success) throw new Error(turning.fix);

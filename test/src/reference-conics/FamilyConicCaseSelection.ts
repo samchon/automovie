@@ -1,5 +1,6 @@
-import { FamilyConicCaseIdentity as Identity } from "./FamilyConicCaseIdentity";
 import type { IAutoMovieHumanF1Engineering } from "@automovie/interface";
+
+import { FamilyConicCaseIdentity as Identity } from "./FamilyConicCaseIdentity";
 
 /** Pure case admission shared by figure and deviation capture inputs. */
 export namespace FamilyConicCaseSelection {
@@ -110,24 +111,6 @@ export namespace FamilyConicCaseSelection {
     return keys;
   }
 
-  /** Compare both complete declared source scopes without retaining or normalizing them. */
-  function sources(
-    provided: Readonly<Record<string, string>>,
-    current: Readonly<Record<string, string>>,
-  ): void {
-    const supplied: string[] = sourcePaths(provided);
-    const actual: string[] = sourcePaths(current);
-    if (
-      supplied.length !== actual.length ||
-      supplied.some(
-        (key: string): boolean =>
-          current[key] === undefined ||
-          current[key]!.toLowerCase() !== provided[key]!.toLowerCase(),
-      )
-    )
-      throw new Error("Capture source fingerprint mismatch");
-  }
-
   /**
    * Match a selected case to its actual per-case preflight report before generation.
    *
@@ -165,6 +148,7 @@ export namespace FamilyConicCaseSelection {
       throw new Error("Capture preflight field identity mismatch");
     sources(report.sourceHashes, currentHashes);
   }
+
   /**
    * Return exactly one resolved case after matching the complete source scope.
    *
@@ -216,5 +200,22 @@ export namespace FamilyConicCaseSelection {
     )
       throw new Error("Capture case is not resolved: " + id);
     return selected;
+  }
+  /** Compare both complete declared source scopes without retaining or normalizing them. */
+  function sources(
+    provided: Readonly<Record<string, string>>,
+    current: Readonly<Record<string, string>>,
+  ): void {
+    const supplied: string[] = sourcePaths(provided);
+    const actual: string[] = sourcePaths(current);
+    if (
+      supplied.length !== actual.length ||
+      supplied.some(
+        (key: string): boolean =>
+          current[key] === undefined ||
+          current[key]!.toLowerCase() !== provided[key]!.toLowerCase(),
+      )
+    )
+      throw new Error("Capture source fingerprint mismatch");
   }
 }

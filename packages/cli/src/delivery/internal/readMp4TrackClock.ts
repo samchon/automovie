@@ -1,6 +1,6 @@
 import type { IMp4Box } from "./IMp4Box";
-import { readMp4Field } from "./readMp4Field";
 import type { IMp4TrackClock } from "./IMp4TrackClock";
+import { readMp4Field } from "./readMp4Field";
 
 /*
  * The timescale and duration of a movie, track or media header, version 0

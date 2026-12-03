@@ -18,8 +18,6 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 
-type Instant = "approach" | "hold" | "release" | "start" | "end";
-
 /**
  * A carry keeps a held tray in its hand over the authored window.
  *
@@ -106,3 +104,5 @@ export async function test_motions_authoring_custody_carry(): Promise<void> {
     refusal?.kind === "affordance" && refusal.axis === "prop",
   );
 }
+
+type Instant = "approach" | "hold" | "release" | "start" | "end";

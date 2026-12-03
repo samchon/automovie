@@ -41,11 +41,7 @@ export namespace AutoMovieHumanKnuckleSection {
     );
     const other: AutoMovieVector3Tuple = cross(normal, line);
     function point(v: number): AutoMovieVector3Tuple {
-      return [
-      positions[3 * v]!,
-      positions[3 * v + 1]!,
-      positions[3 * v + 2]!,
-    ];
+      return [positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!];
     }
     const points: [number, number][] = [];
     // Every triangle edge the plane crosses gives one section point; the

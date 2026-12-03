@@ -41,16 +41,18 @@ export function preparePhysicalContactRelease(
   };
 }
 
-/** Withdraw authored tracking while retaining the protective joint strengths. */
-export function physicalReleasedTarget(
-  target: IAutoMoviePhysicalSimulationInput.ITarget,
-): IAutoMoviePhysicalSimulationInput.ITarget {
-  return {
-    ...target,
-    dynamicSegments: undefined,
-    strength: 0,
-    jointStrength: target.releasedJointStrength ?? target.jointStrength,
-  };
+export namespace preparePhysicalContactRelease {
+  /** Withdraw authored tracking while retaining the protective joint strengths. */
+  export function physicalReleasedTarget(
+    target: IAutoMoviePhysicalSimulationInput.ITarget,
+  ): IAutoMoviePhysicalSimulationInput.ITarget {
+    return {
+      ...target,
+      dynamicSegments: undefined,
+      strength: 0,
+      jointStrength: target.releasedJointStrength ?? target.jointStrength,
+    };
+  }
 }
 
 interface IPhysicalContactRelease {

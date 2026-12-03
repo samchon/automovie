@@ -37,16 +37,182 @@ class NativePhysicalGeometryQueries implements Queries {
 
   public project: Queries["project"] = project;
 
-  public static owns(geometry: Queries): boolean {
+  public static owns(geometry: Pick<Queries, "contact">): boolean {
     return typeof geometry === "object" && geometry !== null && #native in geometry;
   }
 }
 
-/* Keep the public result's plain object prototype and own methods. */
-export function createNativePhysicalGeometryQueries(): Queries {
-  const geometry = new NativePhysicalGeometryQueries();
-  Object.setPrototypeOf(geometry, Object.prototype);
-  return geometry;
+export namespace preparePhysicalGeometryQueries {
+  /* Raw world bounds and local geometry retained by one placed scene part. */
+  export interface IPlacedShape {
+    readonly collider: Collider;
+    readonly bounds: Bounds;
+    native?: ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact>;
+  }
+
+  /* Keep the public result's plain object prototype and own methods. */
+  export function createNativePhysicalGeometryQueries(): Queries {
+    const geometry = new NativePhysicalGeometryQueries();
+    Object.setPrototypeOf(geometry, Object.prototype);
+    return geometry;
+  }
+
+  /*
+   * Prepare a shape used by one or more fixed pairs. An invalid shape retains
+   * the dynamic path, so the existing prediction and bounds checks still decide
+   * whether and when its exact geometry is queried.
+   */
+  export function preparePhysicalGeometryShape(
+    geometry: Queries,
+    collider: Shape,
+  ): IPreparedShape {
+    if (stock(geometry, "contact", contact))
+      try {
+        return {
+          collider,
+          native: AutoMovieEnginePhysics.prepareShapeContact(collider.shape),
+        };
+      } catch {
+        return { collider };
+      }
+    return { collider };
+  }
+
+  /* Bind both declared shapes while their world poses remain live. */
+  export function preparePhysicalGeometryContact(
+    geometry: Queries,
+    a: IPreparedShape,
+    b: IPreparedShape,
+  ): Contact {
+    const first = a.native;
+    const second = b.native;
+    if (first === undefined || second === undefined)
+      return (poseA, poseB, t, ...prediction) =>
+        geometry.contact(
+          { ...a.collider, pose: poseA },
+          { ...b.collider, pose: poseB },
+          t,
+          ...prediction,
+        );
+    return (poseA, poseB, t, ...prediction) => {
+      const requested: Queries["contact"] = geometry.contact;
+      if (requested !== contact)
+        return Reflect.apply(requested, geometry, [
+          { ...a.collider, pose: poseA },
+          { ...b.collider, pose: poseB },
+          t,
+          ...prediction,
+        ]);
+      const margin: number = prediction[0] === undefined ? 0 : prediction[0];
+      admitPrediction(margin);
+      const boundsA: Bounds = first.bounds(poseA);
+      const boundsB: Bounds = second.bounds(poseB);
+      return readContact(
+        a.collider,
+        b.collider,
+        t,
+        margin,
+        boundsA,
+        boundsB,
+        () =>
+          AutoMovieEnginePhysics.readShapePairContact(
+            first,
+            second,
+            poseA,
+            poseB,
+            [boundsA, boundsB],
+          ),
+      );
+    };
+  }
+
+  /*
+   * Read contact in one evaluated scene snapshot. FCL ae86ecde
+   * (CollisionObject::computeAABB, BSD) separates placed bounds from shape
+   * geometry. Retain the raw box and bind convex geometry on its first use,
+   * then share both across pairs. Keep the lighter round-pair path.
+   */
+  export function readPlacedPhysicalGeometryContact(
+    geometry: Pick<Queries, "contact">,
+    a: IPlacedShape,
+    b: IPlacedShape,
+    t: number,
+    prediction: number,
+  ): IAutoMovieContactReceipt | null {
+    if (!stock(geometry, "contact", contact))
+      return geometry.contact(a.collider, b.collider, t, prediction);
+    admitPrediction(prediction);
+    function witness(): IAutoMoviePhysicalShapePairContact {
+      const first: Collider = a.collider;
+      const second: Collider = b.collider;
+      if (
+        (first.shape.kind === "sphere" || first.shape.kind === "capsule") &&
+        (second.shape.kind === "sphere" || second.shape.kind === "capsule")
+      )
+        return AutoMovieEnginePhysics.prepareShapePairContact(
+          first.shape,
+          second.shape,
+        )(first.pose, second.pose);
+      return AutoMovieEnginePhysics.readShapePairContact(
+        (a.native ??= AutoMovieEnginePhysics.prepareShapeContact(first.shape)),
+        (b.native ??= AutoMovieEnginePhysics.prepareShapeContact(second.shape)),
+        first.pose,
+        second.pose,
+        [a.bounds, b.bounds],
+      );
+    }
+    return readContact(
+      a.collider,
+      b.collider,
+      t,
+      prediction,
+      a.bounds,
+      b.bounds,
+      witness,
+    );
+  }
+
+  /* Bind the projected shape while its pose and the point remain live. */
+  export function preparePhysicalGeometryProjection(
+    geometry: Queries,
+    shape: IPreparedShape,
+  ): Project {
+    const nearest = shape.native?.nearest;
+    if (nearest === undefined || !stock(geometry, "project", project))
+      return (pose, point) => geometry.project({ ...shape.collider, pose }, point);
+    return (pose, point) => {
+      const requested: Queries["project"] = geometry.project;
+      return requested === project
+        ? { ...nearest(pose, point, point).point }
+        : Reflect.apply(requested, geometry, [
+            { ...shape.collider, pose },
+            point,
+          ]);
+    };
+  }
+
+  /* Bind a floor query while its parent pose remains live. */
+  export function preparePhysicalGeometryMinimumY(
+    geometry: Queries,
+    shape: Shape,
+  ): (pose: Pose) => number {
+    if (stock(geometry, "minimumY", minimumY)) {
+      try {
+        const read = AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowest(
+          shape.shape,
+        );
+        return (pose) => {
+          const requested: Queries["minimumY"] = geometry.minimumY;
+          return requested === minimumY
+            ? read(pose)
+            : Reflect.apply(requested, geometry, [{ ...shape, pose }]);
+        };
+      } catch {
+        // Let the original method report invalid fixed geometry at query time.
+      }
+    }
+    return (pose) => geometry.minimumY({ ...shape, pose });
+  }
 }
 
 interface IPreparedShape {
@@ -54,113 +220,9 @@ interface IPreparedShape {
   readonly native?: ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact>;
 }
 
-/*
- * Prepare a shape used by one or more fixed pairs. An invalid shape retains
- * the dynamic path, so the existing prediction and bounds checks still decide
- * whether and when its exact geometry is queried.
- */
-export function preparePhysicalGeometryShape(
-  geometry: Queries,
-  collider: Shape,
-): IPreparedShape {
-  if (stock(geometry, "contact", contact))
-    try {
-      return {
-        collider,
-        native: AutoMovieEnginePhysics.prepareShapeContact(collider.shape),
-      };
-    } catch {
-      return { collider };
-    }
-  return { collider };
-}
-
-/* Bind both declared shapes while their world poses remain live. */
-export function preparePhysicalGeometryContact(
-  geometry: Queries,
-  a: IPreparedShape,
-  b: IPreparedShape,
-): Contact {
-  const first = a.native;
-  const second = b.native;
-  if (first === undefined || second === undefined)
-    return (poseA, poseB, t, ...prediction) =>
-      geometry.contact(
-        { ...a.collider, pose: poseA },
-        { ...b.collider, pose: poseB },
-        t,
-        ...prediction,
-      );
-  return (poseA, poseB, t, ...prediction) => {
-    const requested: Queries["contact"] = geometry.contact;
-    if (requested !== contact)
-      return Reflect.apply(requested, geometry, [
-        { ...a.collider, pose: poseA },
-        { ...b.collider, pose: poseB },
-        t,
-        ...prediction,
-      ]);
-    const margin: number = prediction[0] === undefined ? 0 : prediction[0];
-    admitPrediction(margin);
-    const boundsA: Bounds = first.bounds(poseA);
-    const boundsB: Bounds = second.bounds(poseB);
-    return readContact(
-      a.collider,
-      b.collider,
-      t,
-      margin,
-      boundsA,
-      boundsB,
-      () =>
-        AutoMovieEnginePhysics.readShapePairContact(
-          first, second, poseA, poseB, [boundsA, boundsB],
-        ),
-    );
-  };
-}
-
-/* Bind the projected shape while its pose and the point remain live. */
-export function preparePhysicalGeometryProjection(
-  geometry: Queries,
-  shape: IPreparedShape,
-): Project {
-  const nearest = shape.native?.nearest;
-  if (nearest === undefined || !stock(geometry, "project", project))
-    return (pose, point) => geometry.project({ ...shape.collider, pose }, point);
-  return (pose, point) => {
-    const requested: Queries["project"] = geometry.project;
-    return requested === project
-      ? { ...nearest(pose, point, point).point }
-      : Reflect.apply(requested, geometry, [{ ...shape.collider, pose }, point]);
-  };
-}
-
-/* Bind a floor query while its parent pose remains live. */
-export function preparePhysicalGeometryMinimumY(
-  geometry: Queries,
-  shape: Shape,
-): (pose: Pose) => number {
-  if (stock(geometry, "minimumY", minimumY)) {
-    try {
-      const read = AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowest(
-        shape.shape,
-      );
-      return (pose) => {
-        const requested: Queries["minimumY"] = geometry.minimumY;
-        return requested === minimumY
-          ? read(pose)
-          : Reflect.apply(requested, geometry, [{ ...shape, pose }]);
-      };
-    } catch {
-      // Let the original method report invalid fixed geometry at query time.
-    }
-  }
-  return (pose) => geometry.minimumY({ ...shape, pose });
-}
-
 /* Inspect the owned data method without invoking an injected getter. */
 function stock<Key extends "contact" | "minimumY" | "project">(
-  geometry: Queries,
+  geometry: Pick<Queries, "contact" | Key>,
   key: Key,
   method: Queries[Key],
 ): boolean {
@@ -191,7 +253,9 @@ function contact(
 }
 
 function project(collider: Collider, point: IAutoMovieVector3): IAutoMovieVector3 {
-  const nearest = AutoMovieEnginePhysics.preparePhysicalShapeNearest(collider.shape);
+  const nearest = AutoMovieEnginePhysics.preparePhysicalShapeNearest(
+    collider.shape,
+  );
   return { ...nearest(collider.pose, point, point).point };
 }
 

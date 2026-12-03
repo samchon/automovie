@@ -63,8 +63,7 @@ export namespace AutoMovieRenderSceneRenderMode {
     operations: readonly (() => void)[],
     primary?: AutoMovieRenderSceneResource.IPrimaryFailure,
   ): void {
-    if (primary === undefined)
-      return restoreRenderModeState(operations);
+    if (primary === undefined) return restoreRenderModeState(operations);
     return restoreRenderModeState(operations, primary);
   }
 

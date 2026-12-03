@@ -328,17 +328,14 @@ function plan(
               reason: `the entity "${entity.id}" reads "${id}" without declaring it`,
               fix: "declare every entity the plan reads in its reads",
             });
-          return (
-            people.find(
-              (person: IAutoMovieMotionEntityReader): boolean =>
-                person.entity === id,
-            ) ??
-            entities.find(
-              (
-                other: IAutoMovieMotionHumanPerformanceState.IPlannedEntity,
-              ): boolean => other.entity.id === id,
-            )!.reader!
+          const person: IAutoMovieMotionEntityReader | undefined = people.find(
+            (reader: IAutoMovieMotionEntityReader): boolean => reader.entity === id,
           );
+          if (person !== undefined) return person;
+          return entities.find(
+            (other: IAutoMovieMotionHumanPerformanceState.IPlannedEntity): boolean =>
+              other.entity.id === id,
+          )!.reader!;
         },
       }),
     );

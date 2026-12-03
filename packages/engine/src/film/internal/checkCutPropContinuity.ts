@@ -11,7 +11,7 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { prepareMirrorClipTime } from "../../math/internal/normalizeClipTime";
+import { normalizeClipTime } from "../../math/internal/normalizeClipTime";
 import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
@@ -264,7 +264,7 @@ function prepareBoundary(clips: readonly IAutoMovieClip[]): ReadBoundary {
       clip,
       mirror:
         clip.loop === "mirror" && clip.duration > 0
-          ? prepareMirrorClipTime(clip.duration)
+          ? normalizeClipTime.prepareMirrorClipTime(clip.duration)
           : undefined,
       tracks: clip.tracks.map((track) => ({
         track,

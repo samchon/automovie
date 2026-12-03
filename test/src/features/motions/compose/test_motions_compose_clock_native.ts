@@ -1,12 +1,9 @@
 import type { IAutoMovieMotionClock } from "@automovie/interface";
-import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import { TestValidator } from "@nestia/e2e";
 
+import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
-
-/** Rounding of a quintic, a share. */
-const ROUNDING: number = 1e-12;
 
 /**
  * An action's clock: named instants over a positive duration, `start` at zero
@@ -88,3 +85,6 @@ export function test_motions_compose_clock_native(): void {
         4,
   );
 }
+
+/** Rounding of a quintic, a share. */
+const ROUNDING: number = 1e-12;

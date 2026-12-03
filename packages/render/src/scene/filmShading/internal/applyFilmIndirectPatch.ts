@@ -1,8 +1,8 @@
 import * as THREE from "three";
 
+import { AutoMovieRenderMaterial } from "../../AutoMovieRenderMaterial";
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../IAutoMovieRenderMaterialShaderSource";
-import { AutoMovieRenderMaterial } from "../../AutoMovieRenderMaterial";
 
 /*
  * Give one lit material the film's indirect shading: the probes' one-bounce

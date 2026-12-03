@@ -8,9 +8,6 @@ import { TestValidator } from "@nestia/e2e";
 import { archetypeBandSweep } from "../../internal/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/archetypeExtent";
 
-/** Wulflund's rule of fit for a scabbard. */
-const FIT: string = "Wulflund, 1.5 cm longer and 2 cm wider than the blade";
-
 /**
  * Every carrier kind stays inside its cited dimensions for every seed, measured
  * on the produced thing, and a scabbard made to fit a drawn sword holds it.
@@ -162,6 +159,9 @@ export function test_archetype_weapon_carriers_bands(): void {
     }
   TestValidator.equals("the carriers stay in their cited bands", findings, []);
 }
+
+/** Wulflund's rule of fit for a scabbard. */
+const FIT: string = "Wulflund, 1.5 cm longer and 2 cm wider than the blade";
 
 /** A drawn sword and the carrier made to its blade. */
 type IFit = readonly [

@@ -32,17 +32,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
+import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
 import { motionClock } from "../../compose/internal/motionClock";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { HumanForceResponse } from "../../grappling/internal/HumanForceResponse";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareReadHumanFoot } from "../../posture/internal/prepareReadHumanFoot";
 import { StrikingLegGoals } from "../../striking/internal/StrikingLegGoals";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { AutoMovieMotionHumanReaction } from "../AutoMovieMotionHumanReaction";
@@ -50,10 +54,6 @@ import { collapse } from "./collapse";
 import { stagger } from "./stagger";
 import { staggerBounds } from "./staggerBounds";
 import { staggerRecovery } from "./staggerRecovery";
-import { prepareReadHumanFoot } from "../../posture/internal/readHumanFoot";
-import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
-import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * One perturbation law whose response follows from the forces on its performer:
@@ -357,7 +357,9 @@ export namespace perturb {
       motion: IAutoMovieMotionHumanPrepared,
     ): IAutoMovieMotionHumanPrepared {
       if (material.kind !== "prop") return finished(motion);
-      const reader: ReturnType<typeof context.prop> = context.prop(material.subject);
+      const reader: ReturnType<typeof context.prop> = context.prop(
+        material.subject,
+      );
       const site = material.point === undefined
         ? undefined
         : reader.prepareSite?.(material.point);
@@ -370,7 +372,10 @@ export namespace perturb {
       ): IAutoMovieMotionHumanActionPlan.Read {
         return (t, projection, evaluation) => {
           const carry = carryAt(context.offset + t);
-          return HumanSupportCarry.posture(carry, read(t, projection, evaluation));
+          return HumanSupportCarry.posture(
+            carry,
+            read(t, projection, evaluation),
+          );
         };
       }
       return finished({

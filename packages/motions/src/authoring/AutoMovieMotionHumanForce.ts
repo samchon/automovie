@@ -4,6 +4,7 @@ import {
   type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanForceDirected,
@@ -11,33 +12,32 @@ import type {
   IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTurnHumanPosture,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { prepareHumanForceExchangeAnswer } from "../compose/internal/humanForceExchangeAnswer";
-import { prepareHumanForceExchangeDrawn } from "../compose/internal/humanForceExchangeDrawn";
-import { prepareHumanForceExchangeEdge } from "../compose/internal/humanForceExchangeEdge";
-import { prepareHumanForceExchangeEntry } from "../compose/internal/humanForceExchangeEntry";
-import { prepareHumanForceExchangePartner } from "../compose/internal/humanForceExchangePartner";
-import { humanForceExchangeSustained } from "../compose/internal/humanForceExchangeSustained";
-import { prepareHumanForceExchangeThrown } from "../compose/internal/humanForceExchangeThrown";
 import type { IHumanForceExchangeAnswer } from "../compose/internal/IHumanForceExchangeAnswer";
 import type { IHumanForceExchangeStance } from "../compose/internal/IHumanForceExchangeStance";
 import type { IHumanForceExchangeThrow } from "../compose/internal/IHumanForceExchangeThrow";
+import { humanForceExchangeSustained } from "../compose/internal/humanForceExchangeSustained";
+import { prepareHumanForceExchangeAnswer } from "../compose/internal/prepareHumanForceExchangeAnswer";
+import { prepareHumanForceExchangeDrawn } from "../compose/internal/prepareHumanForceExchangeDrawn";
+import { prepareHumanForceExchangeEdge } from "../compose/internal/prepareHumanForceExchangeEdge";
+import { prepareHumanForceExchangeEntry } from "../compose/internal/prepareHumanForceExchangeEntry";
+import { prepareHumanForceExchangePartner } from "../compose/internal/prepareHumanForceExchangePartner";
+import { prepareHumanForceExchangeThrown } from "../compose/internal/prepareHumanForceExchangeThrown";
+import type { IHumanChangeKey } from "../compose/prepared/IHumanChangeKey";
 import type { IHumanPathKey } from "../compose/prepared/IHumanPathKey";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
-import { prepareKeyHumanPath } from "../compose/prepared/keyHumanPath";
 import { placeHumanKeys } from "../compose/prepared/placeHumanKeys";
-import type { IHumanChangeKey } from "../compose/prepared/IHumanChangeKey";
 import { prepareHumanChange } from "../compose/prepared/prepareHumanChange";
-import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanPathError } from "../compose/prepared/prepareHumanPathError";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
+import { prepareKeyHumanPath } from "../compose/prepared/prepareKeyHumanPath";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { turnHumanPosture } from "../posture/internal/turnHumanPosture";
@@ -45,8 +45,8 @@ import { AutoMovieMotionHumanBalance } from "./AutoMovieMotionHumanBalance";
 import type { IInfluenceKeyTime } from "./internal/IInfluenceKeyTime";
 import { influenceKeyTimes } from "./internal/influenceKeyTimes";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
+import { prepareReadHumanStance } from "./internal/prepareReadHumanStance";
 import { readHumanPushImpulse } from "./internal/readHumanPushImpulse";
-import { prepareReadHumanStance } from "./internal/readHumanStance";
 
 /**
  * A force exchanged through grips: the pull one performer exerts on another,

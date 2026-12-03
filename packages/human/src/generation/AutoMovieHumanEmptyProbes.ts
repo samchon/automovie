@@ -194,32 +194,6 @@ export namespace AutoMovieHumanEmptyProbes {
     );
   }
 
-  /** Place one gap probe using the walls already prepared by the declaration. */
-  function betweenWalls(
-    name: string,
-    a: AutoMovieHumanEmptyProbeWalls.IWall,
-    b: AutoMovieHumanEmptyProbeWalls.IWall,
-  ): IProbe {
-    const [short, long] = span(a.family) <= span(b.family) ? [a, b] : [b, a];
-    const station: number =
-      (short.family.knots[0]! + short.family.knots.at(-1)!) / 2;
-    const gap: AutoMovieHumanEmptyProbeWalls.IGap =
-      AutoMovieHumanEmptyProbeWalls.facing(
-        { wall: short, reflected: false },
-        station,
-        { wall: long, reflected: false },
-      );
-    const derivation: string = `between ${short.family.name} at the middle station ${round(station)} mm of its path and ${long.family.name} at ${round(gap.other)} mm, where its path comes nearest`;
-    return gap.gap >= gap.required
-      ? { type: "placed", name, derivation, point: gap.middle }
-      : {
-          type: "unplaced",
-          name,
-          derivation,
-          reason: `the facing walls stand ${round(gap.gap)} mm apart, under the ${round(gap.required)} mm that twice the larger ring phase spacing requires`,
-        };
-  }
-
   /**
    * The probe between two sides that part along a path from a common root,
    * such as the two legs below the crotch: at the station of `a`'s path
@@ -320,6 +294,32 @@ export namespace AutoMovieHumanEmptyProbes {
           point: [probe.point[0], probe.point[1], -probe.point[2]],
         }
       : { type: "unplaced", name, derivation, reason: probe.reason };
+  }
+
+  /** Place one gap probe using the walls already prepared by the declaration. */
+  function betweenWalls(
+    name: string,
+    a: AutoMovieHumanEmptyProbeWalls.IWall,
+    b: AutoMovieHumanEmptyProbeWalls.IWall,
+  ): IProbe {
+    const [short, long] = span(a.family) <= span(b.family) ? [a, b] : [b, a];
+    const station: number =
+      (short.family.knots[0]! + short.family.knots.at(-1)!) / 2;
+    const gap: AutoMovieHumanEmptyProbeWalls.IGap =
+      AutoMovieHumanEmptyProbeWalls.facing(
+        { wall: short, reflected: false },
+        station,
+        { wall: long, reflected: false },
+      );
+    const derivation: string = `between ${short.family.name} at the middle station ${round(station)} mm of its path and ${long.family.name} at ${round(gap.other)} mm, where its path comes nearest`;
+    return gap.gap >= gap.required
+      ? { type: "placed", name, derivation, point: gap.middle }
+      : {
+          type: "unplaced",
+          name,
+          derivation,
+          reason: `the facing walls stand ${round(gap.gap)} mm apart, under the ${round(gap.required)} mm that twice the larger ring phase spacing requires`,
+        };
   }
 
   /*

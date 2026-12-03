@@ -1,6 +1,6 @@
-import type { IAutoMovieMotionHumanStand } from "./IAutoMovieMotionHumanStand";
 import type { IAutoMovieMotionHumanCrouch } from "./IAutoMovieMotionHumanCrouch";
 import type { IAutoMovieMotionHumanRest } from "./IAutoMovieMotionHumanRest";
+import type { IAutoMovieMotionHumanStand } from "./IAutoMovieMotionHumanStand";
 
 /**
  * The standing postures: quiet standing, shifting weight, bending, crouching,
@@ -24,7 +24,6 @@ import type { IAutoMovieMotionHumanRest } from "./IAutoMovieMotionHumanRest";
  * @template Chain The chain every method returns; the chain implements this
  *   interface.
  */
-
 
 /** The parameter types of the Stance methods. */
 export namespace IAutoMovieMotionHumanStance {

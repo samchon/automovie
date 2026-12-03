@@ -18,20 +18,28 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { crawl } from "../../floor/internal/crawl";
+
+import type {
+  ISupportTrajectoryTrajectory,
+} from "../../compose/locomotion/ISupportTrajectoryTrajectory";
+import { planSupport } from "../../compose/locomotion/planSupport";
+import {
+  prepareSupportContactOnFloors,
+} from "../../compose/locomotion/prepareSupportContactOnFloors";
+import {
+  prepareSupportContactPoints,
+} from "../../compose/locomotion/prepareSupportContactPoints";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
+import { crawl } from "../../floor/internal/crawl";
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { HumanCrutchStairsRefuse } from "./HumanCrutchStairsRefuse";
 import { carryCrutchHands } from "./carryCrutchHands";
-import { crutchHeldLeg, prepareCrutchHeldLeg } from "./crutchHeldLeg";
+import { crutchHeldLeg } from "./crutchHeldLeg";
 import { crutchStairsFlight } from "./crutchStairsFlight";
-import { prepareReadCrutchToePositions } from "./readCrutchToePositions";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareSupportContactPoints } from "../../compose/locomotion/supportContact";
-import { prepareSupportContactOnFloors } from "../../compose/locomotion/supportContact";
-import { planSupport } from "../../compose/locomotion/support";
-import type { ISupportTrajectoryTrajectory } from "../../compose/locomotion/supportTrajectory";
-import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { prepareCrutchHeldLeg } from "./prepareCrutchHeldLeg";
+import { prepareReadCrutchToePositions } from "./prepareReadCrutchToePositions";
 
 /*
  * Climbing stairs on two crutches: "up with the good, down with the bad"

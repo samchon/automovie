@@ -1,5 +1,5 @@
-import type { IAutoMovieHumanTrunkNeckSeat } from "./IAutoMovieHumanTrunkNeckSeat";
 import type { IAutoMovieHumanTrunkConnection } from "./IAutoMovieHumanTrunkConnection";
+import type { IAutoMovieHumanTrunkNeckSeat } from "./IAutoMovieHumanTrunkNeckSeat";
 
 /**
  * Type contracts exchanged by AutoMovieHumanNeckBoundary; runtime evaluation

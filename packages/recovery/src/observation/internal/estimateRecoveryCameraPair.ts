@@ -9,10 +9,8 @@ import type {
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
-import {
-  type IRecoveryCancellation,
-  pollRecoveryCancellation,
-} from "../../internal/pollRecoveryCancellation";
+import type { IRecoveryCancellation } from "../../internal/IRecoveryCancellation";
+import { pollRecoveryCancellation } from "../../internal/pollRecoveryCancellation";
 import { AutoMovieRecoveryCameraMap } from "../AutoMovieRecoveryCameraMap";
 import { AutoMovieRecoveryObservation } from "../AutoMovieRecoveryObservation";
 import { AutoMovieRecoveryTrackLineage } from "../AutoMovieRecoveryTrackLineage";
@@ -80,7 +78,11 @@ export function estimateRecoveryCameraPair(
     checkpoint("image-features", 0, 2);
     for (const view of stable.views) {
       features.push(
-        AutoMovieRecoveryObservation.extractImageFeatures(view, stable.policy, stable.budget),
+        AutoMovieRecoveryObservation.extractImageFeatures(
+          view,
+          stable.policy,
+          stable.budget,
+        ),
       );
       checkpoint("image-features", features.length, 2);
     }

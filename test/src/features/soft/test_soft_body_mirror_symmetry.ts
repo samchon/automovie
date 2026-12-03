@@ -8,7 +8,71 @@ import { TestValidator } from "@nestia/e2e";
 import { namedFacts, nclose } from "../internal/predicates";
 import { softPanel } from "../internal/softFixtures";
 
+/**
+ * Verify exact reflection of a symmetric cloth's positions and velocities after
+ * the preserved 128-step active solve.
+ *
+ * Scenarios:
+ *
+ * 1. After 128 steps every particle's position is the exact negation in `x`, and
+ *    the exact equal in `y` and `z`, of its mirror partner's.
+ * 2. The same holds for velocities, so the symmetry is a property of the state and
+ *    not only of where the particles happened to land.
+ * 3. The particle on the mirror plane keeps `x` exactly zero rather than a
+ *    residual, which is what the two-term fold buys over a running total.
+ * 4. The panel really did move and really did touch a collider, so the symmetry is
+ *    being asserted about a live solve and not about an untouched rest mesh.
+ * 5. Breaking the authored symmetry by one anchor breaks the reflection, which
+ *    proves the check can fail.
+ *
+ * @evidence contracts/development/testing.md#behavioral-verification Mirror partners and the centre column expose changed neighbour/fold ordering; motion and contact facts prevent untouched rest from satisfying the property, while an asymmetric anchor must break it.
+ * @evidence contracts/development/testing.md#independent-expectations Geometric reflection x->-x with equal y/z follows the authored symmetric field independently of computed trajectory values. Zero-tolerance nclose preserves exact finite numeric equality, with Object.is additionally distinguishing centre-column signed zero; this 128-step witness proves neither every duration nor cross-host bit identity.
+ * @evidence contracts/development/common.md#meaningful-documentation A moving panel in contact retains reflected position and velocity at the sampled step, including zero on its central plane. Moving one anchor breaks that symmetry.
+ */
+export function test_soft_body_mirror_symmetry(): void {
+  const domain: IAutoMovieSoftBodyDomain = symmetric();
+  const solved: IAutoMovieSoftBodyState =
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(domain)(128);
+  TestValidator.equals(
+    "a symmetric panel stays exactly symmetric",
+    namedFacts([
+      ["positions", (): boolean => reflected(solved.positions)],
+      ["velocities", (): boolean => reflected(solved.velocities)],
+      [
+        "centreColumn",
+        (): boolean =>
+          [0, 1, 2, 3].every((row: number): boolean =>
+            Object.is(solved.positions[(row * COLUMNS + 2) * 3], 0),
+          ),
+      ],
+      ["moved", (): boolean => solved.maxSpeed > 0],
+      ["touched", (): boolean => solved.contacts > 0],
+    ]),
+    {
+      positions: true,
+      velocities: true,
+      centreColumn: true,
+      moved: true,
+      touched: true,
+    },
+  );
+
+  const lopsided: IAutoMovieSoftBodyDomain = symmetric();
+  lopsided.anchors[1] = {
+    id: "hook-right",
+    particle: COLUMNS - 1,
+    position: { x: 0.25, y: 0, z: 0 },
+  };
+  TestValidator.equals(
+    "breaking the authored symmetry breaks the reflection",
+    reflected(
+      AutoMovieEngineSoftBody.prepareSimulateSoftBody(lopsided)(128).positions,
+    ),
+    false,
+  );
+}
 const COLUMNS: number = 5;
+
 const ROWS: number = 4;
 
 /**
@@ -74,68 +138,4 @@ function reflected(values: number[]): boolean {
       if (!nclose(values[there + 2], values[here + 2], 0)) return false;
     }
   return true;
-}
-
-/**
- * Verify exact reflection of a symmetric cloth's positions and velocities after
- * the preserved 128-step active solve.
- *
- * Scenarios:
- *
- * 1. After 128 steps every particle's position is the exact negation in `x`, and
- *    the exact equal in `y` and `z`, of its mirror partner's.
- * 2. The same holds for velocities, so the symmetry is a property of the state and
- *    not only of where the particles happened to land.
- * 3. The particle on the mirror plane keeps `x` exactly zero rather than a
- *    residual, which is what the two-term fold buys over a running total.
- * 4. The panel really did move and really did touch a collider, so the symmetry is
- *    being asserted about a live solve and not about an untouched rest mesh.
- * 5. Breaking the authored symmetry by one anchor breaks the reflection, which
- *    proves the check can fail.
- *
- * @evidence contracts/development/testing.md#behavioral-verification Mirror partners and the centre column expose changed neighbour/fold ordering; motion and contact facts prevent untouched rest from satisfying the property, while an asymmetric anchor must break it.
- * @evidence contracts/development/testing.md#independent-expectations Geometric reflection x->-x with equal y/z follows the authored symmetric field independently of computed trajectory values. Zero-tolerance nclose preserves exact finite numeric equality, with Object.is additionally distinguishing centre-column signed zero; this 128-step witness proves neither every duration nor cross-host bit identity.
- * @evidence contracts/development/common.md#meaningful-documentation A moving panel in contact retains reflected position and velocity at the sampled step, including zero on its central plane. Moving one anchor breaks that symmetry.
- */
-export function test_soft_body_mirror_symmetry(): void {
-  const domain: IAutoMovieSoftBodyDomain = symmetric();
-  const solved: IAutoMovieSoftBodyState =
-    AutoMovieEngineSoftBody.prepareSimulateSoftBody(domain)(128);
-  TestValidator.equals(
-    "a symmetric panel stays exactly symmetric",
-    namedFacts([
-      ["positions", (): boolean => reflected(solved.positions)],
-      ["velocities", (): boolean => reflected(solved.velocities)],
-      [
-        "centreColumn",
-        (): boolean =>
-          [0, 1, 2, 3].every((row: number): boolean =>
-            Object.is(solved.positions[(row * COLUMNS + 2) * 3], 0),
-          ),
-      ],
-      ["moved", (): boolean => solved.maxSpeed > 0],
-      ["touched", (): boolean => solved.contacts > 0],
-    ]),
-    {
-      positions: true,
-      velocities: true,
-      centreColumn: true,
-      moved: true,
-      touched: true,
-    },
-  );
-
-  const lopsided: IAutoMovieSoftBodyDomain = symmetric();
-  lopsided.anchors[1] = {
-    id: "hook-right",
-    particle: COLUMNS - 1,
-    position: { x: 0.25, y: 0, z: 0 },
-  };
-  TestValidator.equals(
-    "breaking the authored symmetry breaks the reflection",
-    reflected(
-      AutoMovieEngineSoftBody.prepareSimulateSoftBody(lopsided)(128).positions,
-    ),
-    false,
-  );
 }

@@ -3,6 +3,8 @@ import type { IPlaygroundComposition } from "../playground/structures/IPlaygroun
 import { SCENES } from "../scenes/SCENES";
 import { SceneStatus } from "../scenes/package/SceneStatus";
 import type { IScene } from "../scenes/structures/IScene";
+import { MOTION_SOLO_DEFAULTS, MOTION_SOLO_TRIALS } from "./MOTION_SOLO_TRIALS";
+import { MotionInventory } from "./package/MotionInventory";
 
 /**
  * Where the site's scenes use each action or row: the reverse index the
@@ -64,7 +66,9 @@ export namespace MotionUsage {
       for (const performer of scene.composition.performers)
         performer.actions.forEach((action): void => visit(action, false));
       const mutual: boolean = scene.composition.mutuals.some(
-        (m: IPlaygroundComposition.IMutual): boolean => m.name === name,
+        (m: IPlaygroundComposition.IMutual): boolean =>
+          m.name === name ||
+          (MotionInventory.mutual(m.name)?.actions.includes(name) ?? false),
       );
       if (params === null && !mutual) continue;
       scenes.push({ id: scene.id, title: scene.title });
@@ -95,36 +99,41 @@ export namespace MotionUsage {
   }
 
   /**
-   * What a "Try it" link opens. A primary action is tried alone when its first
-   * use needs no other person, object or authored force. An unused action is
-   * tried alone with no parameters. A use that needs its scene, including an
-   * overlay on a carrier or a mutual action, opens the first playing scene that
-   * performs it.
+   * What a "Try it" link opens. A standalone trial uses an authored action
+   * sequence or copies compatible parameters from the action's first scene.
+   * A use that needs its scene opens the first playing scene that performs it.
    *
    * @param name The action's or row's name.
    * @returns The link's text and composition, or null when no trial would play.
    */
   export function trial(name: string): ITrial | null {
     const use: IUse = of(name);
-    const params: Record<string, unknown> | null =
-      use.first === null ? {} : use.first.params;
+    const params: Record<string, unknown> | null = use.first?.params ?? null;
     const scene: IScene | undefined = SCENES.find(
       (s: IScene): boolean => s.id === use.first?.scene,
     );
-    if (
+    const copied: IPlaygroundComposition.IAction | undefined =
       params !== null &&
       use.first?.overlay !== true &&
       (scene?.composition?.forces?.length ?? 0) === 0 &&
       (scene === undefined ||
         scene.composition === null ||
         !names(scene.composition, params))
-    )
+        ? { name, params }
+        : undefined;
+    const authored: readonly IPlaygroundComposition.IAction[] | undefined =
+      MOTION_SOLO_TRIALS.get(name);
+    const single: IPlaygroundComposition.IAction | undefined =
+      use.first === null ? MOTION_SOLO_DEFAULTS.get(name) : copied;
+    const actions: readonly IPlaygroundComposition.IAction[] | undefined =
+      authored ?? (single === undefined ? undefined : [single]);
+    if (actions !== undefined)
       return {
         label: "Try it alone",
         alone: true,
         scene: null,
         composition: {
-          version: 1,
+          version: PlaygroundAddress.VERSION,
           seed: "try",
           performers: [
             {
@@ -135,8 +144,8 @@ export namespace MotionUsage {
               yaw: 0,
               proficiency: "trained",
               actions: [
-                { name: "stand", params: { seconds: OPENING } },
-                { name, params },
+                { name: "stand", params: { hold: OPENING } },
+                ...actions,
               ],
             },
           ],

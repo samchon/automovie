@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
 import { ExerciseKey } from "../../internal/ExerciseKey";
 
 export namespace WorkoutHangingData {
@@ -84,6 +84,27 @@ export namespace WorkoutHangingData {
   }
 
   /*
+   * A hanging kind: both hands grip the bar.
+   */
+  export function kind(
+    reps: number,
+    route: IAutoMovieMotionHumanWorkoutKind["route"],
+  ): IAutoMovieMotionHumanWorkoutKind {
+    return {
+      base: "hanging",
+      anchor: "bar",
+      pin: ["gripLeft", "gripRight"],
+      supports: [
+        { part: "leftHand", kind: "grip", prop: true },
+        { part: "rightHand", kind: "grip", prop: true },
+      ],
+      enter: 1,
+      count: reps,
+      route,
+    };
+  }
+
+  /*
    * Prepare whether the grips stand wider than the free grip at an abduction.
    * Parameter body: The body.
    * Parameter shoulder: The shoulders' flexion, degrees.
@@ -119,27 +140,6 @@ export namespace WorkoutHangingData {
         bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
       );
       return hands > FREE_GRIP * shoulders;
-    };
-  }
-
-  /*
-   * A hanging kind: both hands grip the bar.
-   */
-  export function kind(
-    reps: number,
-    route: IAutoMovieMotionHumanWorkoutKind["route"],
-  ): IAutoMovieMotionHumanWorkoutKind {
-    return {
-      base: "hanging",
-      anchor: "bar",
-      pin: ["gripLeft", "gripRight"],
-      supports: [
-        { part: "leftHand", kind: "grip", prop: true },
-        { part: "rightHand", kind: "grip", prop: true },
-      ],
-      enter: 1,
-      count: reps,
-      route,
     };
   }
 }

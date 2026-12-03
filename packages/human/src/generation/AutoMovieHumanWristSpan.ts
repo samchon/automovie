@@ -84,16 +84,18 @@ export namespace AutoMovieHumanWristSpan {
         AutoMovieHumanArmRows.row("f0.95", flat),
         far.row,
       ],
-      knots: [
-        near.knot,
-        [eighty, girths[1]!],
-        far.knot,
-      ],
+      knots: [near.knot, [eighty, girths[1]!], far.knot],
       girthsAtWrist,
     };
   }
 
-  interface IPieceNear { row: IAutoMovieHumanArmPiece.IRow; knot: [number, number] }
+  interface IPieceNear {
+    row: IAutoMovieHumanArmPiece.IRow;
+    knot: [number, number];
+  }
 
-  interface IPieceFar { row: IAutoMovieHumanArmPiece.IRow; knot: [number, number] }
+  interface IPieceFar {
+    row: IAutoMovieHumanArmPiece.IRow;
+    knot: [number, number];
+  }
 }

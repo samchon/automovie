@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeManoeuvre } from "./AutoMovieArchetypeManoeuvre";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeUnits } from "./AutoMovieArchetypeUnits";
 
 /**

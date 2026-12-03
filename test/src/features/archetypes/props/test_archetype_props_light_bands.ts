@@ -8,10 +8,6 @@ import { TestValidator } from "@nestia/e2e";
 import { archetypeBandSweep } from "../../internal/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/archetypeExtent";
 
-/** Dietz's lantern, with its handle extended as a museum measured it. */
-const LANTERN: string =
-  "Dietz #20 Junior, lanternnet.com and the Morehead State museum";
-
 /**
  * Lights stay inside their cited dimensions for every seed, measured on the
  * produced thing; each flame stands on top of what burns, the pendant shines
@@ -308,3 +304,7 @@ export function test_archetype_props_light_bands(): void {
   }
   TestValidator.equals("lights stay in their cited bands", findings, []);
 }
+
+/** Dietz's lantern, with its handle extended as a museum measured it. */
+const LANTERN: string =
+  "Dietz #20 Junior, lanternnet.com and the Morehead State museum";

@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
 import { physicalBalanceAssessment } from "./physicalBalanceAssessment";
 
 /*
@@ -92,17 +92,16 @@ export namespace physicalBalancePair {
         );
       }
       function after(d: IAutoMovieVector3): IAutoMovieVector3[] {
-        return held(
-          hullOf([
-            ...rest,
-            ...moved(lead, d),
-            ...moved(partner, d),
-          ]),
-        );
+        return held(hullOf([...rest, ...moved(lead, d), ...moved(partner, d)]));
       }
       const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-      const stillExcess = AutoMovieEnginePhysicalBalance.prepareExcess(after(still));
-      const diverge = AutoMovieEnginePhysicalBalance.prepareDiverge(capturePoint, holding);
+      const stillExcess = AutoMovieEnginePhysicalBalance.prepareExcess(
+        after(still),
+      );
+      const diverge = AutoMovieEnginePhysicalBalance.prepareDiverge(
+        capturePoint,
+        holding,
+      );
       function place(xi: IAutoMovieVector3): IAutoMovieVector3 {
         if (stillExcess(xi) <= 0) return still;
         const aim: IAutoMovieVector3 = {
@@ -147,7 +146,9 @@ export namespace physicalBalancePair {
         if (Math.hypot(travel.x - before.x, travel.z - before.z) <= physicalBalanceAssessment.SETTLED)
           break;
       }
-      const violation: number = AutoMovieEnginePhysicalBalance.prepareExcess(after(travel))(landing);
+      const violation: number = AutoMovieEnginePhysicalBalance.prepareExcess(after(travel))(
+        landing,
+      );
       return {
         travel,
         distance,

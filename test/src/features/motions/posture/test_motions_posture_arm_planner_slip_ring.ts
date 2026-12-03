@@ -1,27 +1,20 @@
-import { TestValidator } from "@nestia/e2e";
-
-import { armPlannerFixture } from "../../internal/armPlanner/armPlannerFixture";
+import { checkPairedArmPlannerSpeed } from "../../internal/armPlanner/checkPairedArmPlannerSpeed";
 
 /**
- * The arm planner on the problem a ring slipped onto a partner's finger, both
- * arms, whose hold instant's inverse kinematics failed from every seed, stored
- * once (`armPlanner/slipRing.json`, `armPlannerFixture`) and solved once.
+ * Reduce the ring placement's fixed-clock speed refusal to a paired grasp
+ * with a site carried by the opposite forearm.
  *
  * Scenarios:
  *
- * 1. The solve admits a trajectory, raising no refusal.
- * 2. Every hold frame's hand lies within its site's disc, every instant every 5 ms
- *    within the joints' ranges, the model's reading of the played grid within
- *    its tolerance, and the played arms C2 across every knot.
+ * 1. The laid route keeps its site disc but exceeds the wrist speed limit.
+ * 2. The paired solve keeps the carried site on the original clock and stays
+ *    within speed, clearance and distal joint bounds through C2 joins.
+ * 3. The carried site moves far enough to expose a stationary world-space grasp.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Describes the stored ring-placement problem and the need to solve both posed arms through its hold.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the planner once on the exact fixture and checks the resulting arm and hand playback.
- * @evidence contracts/development/testing.md#independent-expectations The declared finger site disc, articulated ranges at 5 ms intervals and derivative continuity provide bounds independent of the solve's success status.
+ * @evidence contracts/development/common.md#meaningful-documentation Explains speed repair for a pair and the movable contact carried by a forearm.
+ * @evidence contracts/development/testing.md#behavioral-verification The typed two-arm solve repairs a refused laid route and reads its actual arm and hand playback.
+ * @evidence contracts/development/testing.md#independent-expectations Local target coordinates, the fixed wrist pace, joint ranges at 5 ms and derivative continuity provide bounds independent of solve success.
  */
-export async function test_motions_posture_arm_planner_slip_ring(): Promise<void> {
-  TestValidator.equals(
-    "planned within the planner's contracts",
-    await armPlannerFixture.planned("slipRing"),
-    [],
-  );
+export function test_motions_posture_arm_planner_slip_ring(): void {
+  checkPairedArmPlannerSpeed("forearm");
 }

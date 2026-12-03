@@ -76,10 +76,13 @@ export interface IAutoMoviePhysicalProfile {
 export namespace IAutoMoviePhysicalProfile {
   /** One element of `collisionExclusions` of `IAutoMoviePhysicalProfile`. */
   export interface ICollisionExclusion {
-    /** First segment. */ a: string;
+    /** First segment. */
+    a: string;
 
-    /** Second segment. */ b: string;
+    /** Second segment. */
+    b: string;
 
-    /** Geometric reason for this exclusion. */ reason: string;
+    /** Geometric reason for this exclusion. */
+    reason: string;
   }
 }

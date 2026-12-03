@@ -5,9 +5,6 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
-/** Rounding of the quintic's few products, in the offset's unit. */
-const ROUNDING: number = 1e-12;
-
 /**
  * `prepareInertializeOffset` decays a transition offset on Bollo's quintic (GDC 2018):
  * it starts at the offset `x0` with its velocity `v0`, ends at the decay time
@@ -112,3 +109,6 @@ export function test_engine_motion_inertialize_offset(): void {
     ),
   );
 }
+
+/** Rounding of the quintic's few products, in the offset's unit. */
+const ROUNDING: number = 1e-12;

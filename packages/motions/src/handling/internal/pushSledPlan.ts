@@ -24,34 +24,39 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { walkDelayed } from "../../compose/locomotion/walkDelayed";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
+
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
+import type { HumanArmJointTrajectoryReader } from "../../compose/internal/HumanArmJointTrajectoryReader";
+import type { IHumanArmJointTrajectoryCarrier } from "../../compose/internal/IHumanArmJointTrajectoryCarrier";
+import type { IHumanArmJointTrajectoryInput } from "../../compose/internal/IHumanArmJointTrajectoryInput";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanArmJointTrajectoryCarrier } from "../../compose/internal/prepareHumanArmJointTrajectoryCarrier";
+import { prepareHumanTrunkPoseSunk } from "../../compose/internal/prepareHumanTrunkPoseSunk";
+import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
+import { planStand } from "../../compose/locomotion/planStand";
+import { planWalk } from "../../compose/locomotion/planWalk";
+import { walkDelayed } from "../../compose/locomotion/walkDelayed";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_CHEST } from "../../posture/internal/HUMAN_BONES_CHEST";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { preparePlaceHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { humanFreedomChoiceChosen } from "../../posture/internal/humanFreedomChoiceChosen";
+import {
+  prepareHumanHandAlignment,
+} from "../../posture/internal/prepareHumanHandAlignment";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import {
+  preparePlaceHumanHandSurface,
+} from "../../posture/internal/preparePlaceHumanHandSurface";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { pushSled } from "./pushSled";
 import { pushSledCarry } from "./pushSledCarry";
 import { pushSledHandles } from "./pushSledHandles";
 import { pushSledStance } from "./pushSledStance";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { planWalk } from "../../compose/locomotion/walk";
-import { planStand } from "../../compose/locomotion/stand";
-import { prepareHumanTrunkPoseSunk } from "../../compose/internal/humanTrunkPoseSunk";
-import type { IHumanArmJointTrajectoryCarrier } from "../../compose/internal/IHumanArmJointTrajectoryCarrier";
-import type { IHumanArmJointTrajectoryInput } from "../../compose/internal/IHumanArmJointTrajectoryInput";
-import type { HumanArmJointTrajectoryReader } from "../../compose/internal/HumanArmJointTrajectoryReader";
-import { prepareHumanArmJointTrajectoryCarrier } from "../../compose/internal/humanArmJointTrajectoryCarrier";
-import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { humanFreedomChoiceChosen } from "../../posture/internal/HumanFreedomChoice";
 
 /*
  * Plan a push.
@@ -455,7 +460,10 @@ export function pushSledPlan(
         weight,
         posture: {
           ...posture,
-          joints: { ...posture.joints, ...(read >= pushSled.SETTLE ? fist : {}) },
+          joints: {
+            ...posture.joints,
+            ...(read >= pushSled.SETTLE ? fist : {}),
+          },
           limbs,
         },
       };

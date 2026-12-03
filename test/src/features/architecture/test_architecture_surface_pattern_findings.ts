@@ -12,44 +12,6 @@ import { TestValidator } from "@nestia/e2e";
 import { pattern, rectangle, zone } from "../internal/patternFixtures";
 import { namedFacts, nclose } from "../internal/predicates";
 
-/** One course of modules, laid only on the lattice row through the region. */
-const course =
-  (
-    size: number,
-    grainDeg: number,
-    height: number,
-  ): AutoMovieSurfacePatternGenerator =>
-  ({
-    column,
-    row,
-    origin,
-    period,
-  }: {
-    column: number;
-    row: number;
-    origin: IAutoMoviePatternPoint;
-    period: { u: number; v: number };
-  }): {
-    id: string;
-    center: { u: number; v: number };
-    size: { u: number; v: number };
-    rotationDeg: number;
-    grainDeg: number;
-    mirror: false;
-  }[] =>
-    row !== 0
-      ? []
-      : [
-          {
-            id: `c${column}`,
-            center: { u: origin.u + period.u / 2, v: height / 2 },
-            size: { u: size, v: height },
-            rotationDeg: 0,
-            grainDeg,
-            mirror: false,
-          },
-        ];
-
 /**
  * The three neighbour defects a laid pattern reports, and the transition where
  * one zone meets another.
@@ -610,3 +572,41 @@ export function test_architecture_surface_pattern_findings(): void {
     0,
   );
 }
+
+/** One course of modules, laid only on the lattice row through the region. */
+const course =
+  (
+    size: number,
+    grainDeg: number,
+    height: number,
+  ): AutoMovieSurfacePatternGenerator =>
+  ({
+    column,
+    row,
+    origin,
+    period,
+  }: {
+    column: number;
+    row: number;
+    origin: IAutoMoviePatternPoint;
+    period: { u: number; v: number };
+  }): {
+    id: string;
+    center: { u: number; v: number };
+    size: { u: number; v: number };
+    rotationDeg: number;
+    grainDeg: number;
+    mirror: false;
+  }[] =>
+    row !== 0
+      ? []
+      : [
+          {
+            id: `c${column}`,
+            center: { u: origin.u + period.u / 2, v: height / 2 },
+            size: { u: size, v: height },
+            rotationDeg: 0,
+            grainDeg,
+            mirror: false,
+          },
+        ];

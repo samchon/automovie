@@ -39,6 +39,39 @@ export namespace IAutoMovieMotionOscillator {
     time: number;
   }
 
+  /** The initial position and velocity of one end of a free spring. */
+  export interface IPairEnd extends IState {
+    /** The end's inertial mass, kilograms, positive. */
+    mass: number;
+  }
+
+  /** A damped linear spring between two freely translating masses. */
+  export interface IPair extends ISpring {
+    /** The first mass's position in metres and velocity in metres per second. */
+    first: IPairEnd;
+
+    /** The second mass's position and velocity in the same world frame. */
+    second: IPairEnd;
+
+    /** The second position minus the first at rest, world metres. */
+    restOffset: IAutoMovieVector3;
+  }
+
+  /** Both masses' positions in metres and velocities in metres per second. */
+  export interface IPairSample {
+    first: IState;
+    second: IState;
+  }
+
+  /** A reciprocal spring response prepared from its initial state. */
+  export interface IPairResponse {
+    /** Upper bound in metres on the norm of the pair's rest-offset error. */
+    extensionBound: number;
+
+    /** Read both masses at finite, nonnegative elapsed seconds. */
+    at(t: number): IPairSample;
+  }
+
   /** A settling time asked of a spring. */
   export interface ISettling extends ISpring {
     /**

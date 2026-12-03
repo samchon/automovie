@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
@@ -68,7 +68,10 @@ const LIMIT = { velocity: 1.5, acceleration: 16.1 } as const;
  */
 export async function test_motions_authoring_trace_surface(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const phases: IAutoMovieMotionHumanPhases<string> = AutoMovieMotionHumanPhases.sequence(
     context,
     {
@@ -78,7 +81,11 @@ export async function test_motions_authoring_trace_surface(): Promise<void> {
       ],
     },
   );
-  const origin: IAutoMovieVector3 = { x: -0.15, y: 0.75 * body.measure.stature, z: 0.35 };
+  const origin: IAutoMovieVector3 = {
+    x: -0.15,
+    y: 0.75 * body.measure.stature,
+    z: 0.35,
+  };
   const frame: IAutoMovieMotionFrameTarget = {
     type: "world",
     transform: { position: origin, rotation: { x: 0, y: 0, z: 0, w: 1 } },
@@ -92,14 +99,29 @@ export async function test_motions_authoring_trace_surface(): Promise<void> {
     end: "after",
   });
   const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases, base: preparedMotion.part(), parts: [part],
+    phases,
+    base: preparedMotion.part(),
+    parts: [part],
   });
-  const inputs = motion.inputs.map(({ target }) => AutoMovieMotionHumanFrame.prepareSample(context, { target }));
+  const inputs = motion.inputs.map(({ target }) =>
+    AutoMovieMotionHumanFrame.prepareSample(context, { target }),
+  );
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
-  const hand = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "indexTip");
+  const hand = AutoMovieMotionHumanHandFrame.prepareOfPose(
+    body,
+    "right",
+    "indexTip",
+  );
   function tip(time: number): IAutoMovieVector3 {
-    const pose = display(read(time, inputs.map((input) => input(time)), undefined, context.entry.posture));
+    const pose = display(
+      read(
+        time,
+        inputs.map((input) => input(time)),
+        undefined,
+        context.entry.posture,
+      ),
+    );
     return hand(pose).point;
   }
   const from: number = phases.time("write");
@@ -115,7 +137,9 @@ export async function test_motions_authoring_trace_surface(): Promise<void> {
   let seated: number = 0;
   let peak: number = 0;
   for (let k: number = 0; k <= 400; ++k) {
-    const time: number = k === 400 ? lastSecond : from + ((to - from) * k) / 400;
+    const time: number = k === 400
+      ? lastSecond
+      : from + ((to - from) * k) / 400;
     const height: number = tip(time).y - origin.y;
     lowest = Math.min(lowest, height);
     if (time <= liftsAt || time >= landsAt) seated = Math.max(seated, Math.abs(height));
@@ -134,7 +158,10 @@ export async function test_motions_authoring_trace_surface(): Promise<void> {
     `both pen-down spans and their joins stay seated (worst gap ${(seated * 1000).toFixed(4)} mm)`,
     seated <= 1e-6,
   );
-  TestValidator.predicate("the displayed lift reaches its 6 mm waypoint", peak >= 0.006 - 1e-4);
+  TestValidator.predicate(
+    "the displayed lift reaches its 6 mm waypoint",
+    peak >= 0.006 - 1e-4,
+  );
 
   const inside = (seconds: number): boolean =>
     timed.surfaces.some((s) => s.start <= seconds && seconds <= s.end);
@@ -174,7 +201,11 @@ export async function test_motions_authoring_trace_surface(): Promise<void> {
     frame: { position: origin, rotation: { x: 0, y: 0, z: 0, w: 1 } },
     points: {},
   };
-  const base: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, { props: [desk] });
+  const base: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    { props: [desk] },
+  );
   const onDesk: IAutoMovieMotionHumanActionContext = {
     ...base,
     prop: (name: string): IAutoMovieMotionHumanPropReader => ({

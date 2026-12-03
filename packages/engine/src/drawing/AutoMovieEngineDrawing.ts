@@ -1,31 +1,52 @@
 import type {
   AutoMovieDrawingProjection,
+  AutoMovieDrawingRole,
+  AutoMovieDrawingScheduleSubject,
+  AutoMovieQuantityBasis,
+  AutoMovieQuantitySubject,
+  AutoMovieQuantityUnit,
   IAutoMovieBoundaryFace,
+  IAutoMovieBuiltBoundary,
+  IAutoMovieBuiltConnector,
   IAutoMovieBuiltElement,
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltOpening,
   IAutoMovieBuiltSpace,
+  IAutoMovieConnectorLanding,
+  IAutoMovieConnectorSection,
   IAutoMovieDeriveDrawing,
   IAutoMovieDeriveDrawingSchedule,
   IAutoMovieDraftDrawingLines,
   IAutoMovieDrawing,
+  IAutoMovieDrawingAnnotation,
+  IAutoMovieDrawingAnnotationSpec,
   IAutoMovieDrawingCellSection,
+  IAutoMovieDrawingConnectorPlace,
   IAutoMovieDrawingDesignIndex,
+  IAutoMovieDrawingDimension,
+  IAutoMovieDrawingDimensionSpec,
   IAutoMovieDrawingEdge,
   IAutoMovieDrawingExtent,
   IAutoMovieDrawingFeature,
   IAutoMovieDrawingFeatureResolution,
   IAutoMovieDrawingFrame,
+  IAutoMovieDrawingGap,
+  IAutoMovieDrawingLine,
   IAutoMovieDrawingOpeningMark,
+  IAutoMovieDrawingOpeningPlace,
   IAutoMovieDrawingPoint,
   IAutoMovieDrawingRange,
+  IAutoMovieDrawingRegion,
   IAutoMovieDrawingSchedule,
   IAutoMovieDrawingScheduleBox,
+  IAutoMovieDrawingSchedulePlace,
+  IAutoMovieDrawingScheduleRow,
   IAutoMovieDrawingToSvg,
   IAutoMovieDrawingTriangle,
   IAutoMovieDrawingView,
   IAutoMovieHalfSpacePlane,
   IAutoMovieMeasureQuantities,
+  IAutoMovieMesh,
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieOpeningArc,
@@ -34,60 +55,39 @@ import type {
   IAutoMovieOpeningNominalExtent,
   IAutoMovieOpeningProfile,
   IAutoMoviePlanarPoint,
+  IAutoMovieQuantityContributor,
+  IAutoMovieQuantityFinding,
   IAutoMovieQuantityReport,
   IAutoMovieSectionDrawingSpaces,
-  IAutoMovieVector3,
-  IAutoMovieBuiltBoundary,
-  IAutoMovieMesh,
-  AutoMovieDrawingRole,
-  IAutoMovieDrawingRegion,
-  IAutoMovieDrawingLine,
-  IAutoMovieDrawingDimension,
-  IAutoMovieDrawingAnnotation,
-  IAutoMovieDrawingGap,
-  IAutoMovieDrawingDimensionSpec,
-  IAutoMovieValidation,
-  IAutoMovieDrawingAnnotationSpec,
-  IAutoMovieDrawingScheduleRow,
-  IAutoMovieDrawingSchedulePlace,
-  AutoMovieDrawingScheduleSubject,
   IAutoMovieSubjectBox,
-  IAutoMovieBuiltConnector,
-  IAutoMovieConnectorSection,
-  IAutoMovieDrawingOpeningPlace,
-  IAutoMovieDrawingConnectorPlace,
-  IAutoMovieConnectorLanding,
-  AutoMovieQuantitySubject,
-  AutoMovieQuantityUnit,
-  IAutoMovieQuantityFinding,
-  IAutoMovieQuantityContributor,
-  AutoMovieQuantityBasis,
+  IAutoMovieValidation,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineArchitecture } from "../architecture/AutoMovieEngineArchitecture";
+import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
+import { AutoMovieEnginePlanarGeometry } from "../architecture/AutoMovieEnginePlanarGeometry";
+import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
+import { AutoMovieEnginePlanarArea } from "../geometry/AutoMovieEnginePlanarArea";
+import { AutoMovieEnginePlanarRegion } from "../geometry/AutoMovieEnginePlanarRegion";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
+import { AutoMovieEngineSpace } from "../space/AutoMovieEngineSpace";
+import { AutoMovieEngineCanonicalJson } from "../text/AutoMovieEngineCanonicalJson";
+import { AutoMovieEngineDrawingArcStep } from "./AutoMovieEngineDrawingArcStep";
 import { AutoMovieEngineDrawingCellBound } from "./AutoMovieEngineDrawingCellBound";
+import { AutoMovieEngineDrawingDecimals } from "./AutoMovieEngineDrawingDecimals";
 import { AutoMovieEngineDrawingEpsilon } from "./AutoMovieEngineDrawingEpsilon";
 import { AutoMovieEngineDrawingRoles } from "./AutoMovieEngineDrawingRoles";
+import { AutoMovieEngineDrawingScheduleMaxMembers } from "./AutoMovieEngineDrawingScheduleMaxMembers";
 import { AutoMovieEngineDrawingSvgMargin } from "./AutoMovieEngineDrawingSvgMargin";
 import { AutoMovieEngineOpeningBulgeEpsilon } from "./AutoMovieEngineOpeningBulgeEpsilon";
-import { AutoMovieEngineDrawingArcStep } from "./AutoMovieEngineDrawingArcStep";
-import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
-import { AutoMovieEngineCanonicalJson } from "../text/AutoMovieEngineCanonicalJson";
-import { AutoMovieEngineDrawingScheduleMaxMembers } from "./AutoMovieEngineDrawingScheduleMaxMembers";
 import { AutoMovieEngineQuantityCellUnionApproximation } from "./AutoMovieEngineQuantityCellUnionApproximation";
 import { AutoMovieEngineQuantityMaxContributors } from "./AutoMovieEngineQuantityMaxContributors";
 import { AutoMovieEngineQuantitySubjects } from "./AutoMovieEngineQuantitySubjects";
-import { AutoMovieEngineSpace } from "../space/AutoMovieEngineSpace";
-import { AutoMovieEngineDrawingDecimals } from "./AutoMovieEngineDrawingDecimals";
-import { AutoMovieEnginePlanarRegion } from "../geometry/AutoMovieEnginePlanarRegion";
-import { AutoMovieEnginePlanarGeometry } from "../architecture/AutoMovieEnginePlanarGeometry";
-import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
-import { AutoMovieEngineArchitecture } from "../architecture/AutoMovieEngineArchitecture";
-import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
-import { AutoMovieEnginePlanarArea } from "../geometry/AutoMovieEnginePlanarArea";
 
 /*
  * Distance in metres within which a corner counts as on or inside a plane.
@@ -327,10 +327,19 @@ export namespace AutoMovieEngineDrawing {
     planes: readonly IAutoMovieHalfSpacePlane[],
   ): IAutoMovieDrawingCellSection.IResult {
     let polygon: IAutoMovieDrawingPoint[] = [
-      { x: -AutoMovieEngineDrawingCellBound, y: -AutoMovieEngineDrawingCellBound },
-      { x: AutoMovieEngineDrawingCellBound, y: -AutoMovieEngineDrawingCellBound },
+      {
+        x: -AutoMovieEngineDrawingCellBound,
+        y: -AutoMovieEngineDrawingCellBound,
+      },
+      {
+        x: AutoMovieEngineDrawingCellBound,
+        y: -AutoMovieEngineDrawingCellBound,
+      },
       { x: AutoMovieEngineDrawingCellBound, y: AutoMovieEngineDrawingCellBound },
-      { x: -AutoMovieEngineDrawingCellBound, y: AutoMovieEngineDrawingCellBound },
+      {
+        x: -AutoMovieEngineDrawingCellBound,
+        y: AutoMovieEngineDrawingCellBound,
+      },
     ];
     for (const plane of planes) {
       const a: number = AutoMovieEngineVector3.dot(plane.normal, frame.right);
@@ -646,7 +655,10 @@ export namespace AutoMovieEngineDrawing {
     const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.scale(view.direction, -1),
     );
-    const raw: IAutoMovieVector3 = AutoMovieEngineVector3.cross(view.up, normal);
+    const raw: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      view.up,
+      normal,
+    );
     if (AutoMovieEngineVector3.length(raw) <= AutoMovieEngineDrawingEpsilon)
       throw new Error(
         `drawing view "${view.id}" up must not be parallel to its direction`,
@@ -767,14 +779,20 @@ export namespace AutoMovieEngineDrawing {
         width: extent.width,
         height: extent.height,
       };
-    const boundary: IAutoMovieBuiltBoundary = boundaryOf(design, opening.boundary)!;
+    const boundary: IAutoMovieBuiltBoundary = boundaryOf(
+      design,
+      opening.boundary,
+    )!;
     return {
       ...identity,
       basis: "profile",
       polygon: autoMovieOpeningOutlinePoints(opening.profile!).map(
         (point: IAutoMoviePlanarPoint): IAutoMovieDrawingPoint =>
           roundAutoMovieDrawingPoint(
-            projectAutoMovieDrawingPoint(frame, autoMovieBoundaryFacePoint(boundary.face!, point)),
+            projectAutoMovieDrawingPoint(
+              frame,
+              autoMovieBoundaryFacePoint(boundary.face!, point),
+            ),
           ),
       ),
       width: extent.width,
@@ -806,7 +824,9 @@ export namespace AutoMovieEngineDrawing {
     model: IAutoMovieModel,
     part: IAutoMovieModelPart,
   ): IAutoMovieDrawingTriangle[] {
-    const source: IAutoMovieMesh = AutoMovieEngineGeometry.realizeGeometry(part.geometry).mesh;
+    const source: IAutoMovieMesh = AutoMovieEngineGeometry.realizeGeometry(
+      part.geometry,
+    ).mesh;
     const positions: readonly number[] = source.positions;
     if (positions.length % 3 !== 0)
       throw new Error(
@@ -843,7 +863,9 @@ export namespace AutoMovieEngineDrawing {
             part.transform.scale,
           );
     function place(point: IAutoMovieVector3): IAutoMovieVector3 {
-      return matrix === null ? point : AutoMovieEngineMatrix4.transformPoint(matrix, point);
+      return matrix === null
+        ? point
+        : AutoMovieEngineMatrix4.transformPoint(matrix, point);
     }
     const triangles: IAutoMovieDrawingTriangle[] = [];
     for (let index: number = 0; index < indices.length; index += 3)
@@ -961,7 +983,9 @@ export namespace AutoMovieEngineDrawing {
         const left: string = keys[index]!;
         const right: string = keys[(index + 1) % 3]!;
         if (left === right) continue;
-        const id: string = left < right ? `${left}|${right}` : `${right}|${left}`;
+        const id: string = left < right
+          ? `${left}|${right}`
+          : `${right}|${left}`;
         let current: IEdgeOwners | undefined = owners.get(id);
         if (current === undefined) {
           current = {
@@ -1293,7 +1317,9 @@ export namespace AutoMovieEngineDrawing {
    * @returns The void's area in square metres, rounded to the drawing grid.
    */
   export function autoMovieOpeningArea(profile: IAutoMovieOpeningProfile): number {
-    let doubled: number = AutoMovieEnginePlanarArea.measureDoubled(profile.outline);
+    let doubled: number = AutoMovieEnginePlanarArea.measureDoubled(
+      profile.outline,
+    );
     for (let index: number = 0; index < profile.outline.length; ++index) {
       const arc: IAutoMovieOpeningArc | null = autoMovieOpeningArc(
         profile.outline[index]!,
@@ -1323,7 +1349,9 @@ export namespace AutoMovieEngineDrawing {
   export function autoMovieOpeningExtent(
     profile: IAutoMovieOpeningProfile,
   ): IAutoMovieOpeningExtent.IResult {
-    const bounds: IOpeningExtentBounds = AutoMovieEnginePlanarGeometry.polygonBounds(AutoMovieEnginePlanarGeometry.outlineHull(profile));
+    const bounds: IOpeningExtentBounds = AutoMovieEnginePlanarGeometry.polygonBounds(
+      AutoMovieEnginePlanarGeometry.outlineHull(profile),
+    );
     return {
       width: roundAutoMovieDrawingScalar(bounds.max.x - bounds.min.x),
       height: roundAutoMovieDrawingScalar(bounds.max.y - bounds.min.y),
@@ -1530,9 +1558,11 @@ export namespace AutoMovieEngineDrawing {
       view,
     }: { environment: IAutoMovieBuiltEnvironment; view: IAutoMovieDrawingView } =
       props;
-    const validated: IAutoMovieValidation = AutoMovieEngineArchitecture.validateBuiltEnvironment({
-      environment,
-    });
+    const validated: IAutoMovieValidation = AutoMovieEngineArchitecture.validateBuiltEnvironment(
+      {
+        environment,
+      },
+    );
     if (validated.success === false) {
       const first: (typeof validated.violations)[number] =
         validated.violations[0]!;
@@ -1544,7 +1574,10 @@ export namespace AutoMovieEngineDrawing {
     requireUniqueIds(view, "annotation", view.annotations);
     const frame: IAutoMovieDrawingFrame = autoMovieDrawingFrame(view);
     const cut: boolean = autoMovieDrawingHasCut(view.projection);
-    const spaces: Set<string> | null = autoMovieDrawingIncludedSpaces(environment, view);
+    const spaces: Set<string> | null = autoMovieDrawingIncludedSpaces(
+      environment,
+      view,
+    );
     const drawn = (kind: string, space: string | null): boolean =>
       (view.elementKinds.length === 0 || view.elementKinds.includes(kind)) &&
       (spaces === null || (space !== null && spaces.has(space)));
@@ -1653,8 +1686,12 @@ export namespace AutoMovieEngineDrawing {
         remedy:
           "read the note's position as an anchor and measure the set text in whatever renders it; the drawing's extent holds every note's anchor and not necessarily its last letter",
       });
-    gaps.sort((left: IAutoMovieDrawingGap, right: IAutoMovieDrawingGap): number =>
-      AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(left.subject, right.subject),
+    gaps.sort(
+      (left: IAutoMovieDrawingGap, right: IAutoMovieDrawingGap): number =>
+        AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(
+          left.subject,
+          right.subject,
+        ),
     );
 
     const drawing: Omit<IAutoMovieDrawing, "digest"> = {
@@ -1687,7 +1724,9 @@ export namespace AutoMovieEngineDrawing {
     };
     return {
       ...drawing,
-      digest: AutoMovieEngineRenderTarget.autoMovieRenderDigest(AutoMovieEngineCanonicalJson.canonicalize(drawing)),
+      digest: AutoMovieEngineRenderTarget.autoMovieRenderDigest(
+        AutoMovieEngineCanonicalJson.canonicalize(drawing),
+      ),
     };
   }
   /**
@@ -1737,9 +1776,11 @@ export namespace AutoMovieEngineDrawing {
       environment: IAutoMovieBuiltEnvironment;
       subject: AutoMovieDrawingScheduleSubject;
     } = props;
-    const validated: IAutoMovieValidation = AutoMovieEngineArchitecture.validateBuiltEnvironment({
-      environment,
-    });
+    const validated: IAutoMovieValidation = AutoMovieEngineArchitecture.validateBuiltEnvironment(
+      {
+        environment,
+      },
+    );
     if (validated.success === false) {
       const first: (typeof validated.violations)[number] =
         validated.violations[0]!;
@@ -1814,7 +1855,9 @@ export namespace AutoMovieEngineDrawing {
     };
     return {
       ...schedule,
-      digest: AutoMovieEngineRenderTarget.autoMovieRenderDigest(AutoMovieEngineCanonicalJson.canonicalize(schedule)),
+      digest: AutoMovieEngineRenderTarget.autoMovieRenderDigest(
+        AutoMovieEngineCanonicalJson.canonicalize(schedule),
+      ),
     };
   }
   /**
@@ -1922,7 +1965,9 @@ export namespace AutoMovieEngineDrawing {
     environment: IAutoMovieBuiltEnvironment,
     includes: (model: IAutoMovieModel, part: IAutoMovieModelPart) => boolean = () => true,
   ): IAutoMovieDrawingDesignIndex {
-    const matrices: number[][] = AutoMovieEngineBuiltEnvironment.environmentWorldMatrices(environment);
+    const matrices: number[][] = AutoMovieEngineBuiltEnvironment.environmentWorldMatrices(
+      environment,
+    );
     const tessellated = new Map<IAutoMovieModel, Map<IAutoMovieModelPart, ReadDrawingTriangles>>();
     for (const model of environment.models) {
       const parts = new Map<IAutoMovieModelPart, ReadDrawingTriangles>();
@@ -1932,7 +1977,9 @@ export namespace AutoMovieEngineDrawing {
           const triangles = autoMovieDrawingPartTriangles(model, part);
           parts.set(part, () => triangles);
         } catch (error) {
-          parts.set(part, (): never => { throw error; });
+          parts.set(part, (): never => {
+            throw error;
+          });
         }
       }
       if (parts.size > 0) tessellated.set(model, parts);
@@ -1989,9 +2036,11 @@ export namespace AutoMovieEngineDrawing {
       throw new Error(
         `quantity report contributor bound must be at least 1, but was ${bound}`,
       );
-    const validated: IAutoMovieValidation = AutoMovieEngineArchitecture.validateBuiltEnvironment({
-      environment,
-    });
+    const validated: IAutoMovieValidation = AutoMovieEngineArchitecture.validateBuiltEnvironment(
+      {
+        environment,
+      },
+    );
     if (validated.success === false) {
       const first: (typeof validated.violations)[number] =
         validated.violations[0]!;
@@ -2033,7 +2082,11 @@ export namespace AutoMovieEngineDrawing {
     for (const space of environment.spaces) {
       if (space.fidelity === "faceted") faceted.push(space.id);
       if (space.shell !== undefined) {
-        add("space-volume", space.id, AutoMovieEngineBuiltEnvironment.spaceShellVolume(space.shell));
+        add(
+          "space-volume",
+          space.id,
+          AutoMovieEngineBuiltEnvironment.spaceShellVolume(space.shell),
+        );
         continue;
       }
       for (const cell of space.cells) {
@@ -2098,8 +2151,12 @@ export namespace AutoMovieEngineDrawing {
     }
 
     gaps.push(...MEASURE_AUTO_MOVIE_QUANTITIES_FIXED_GAPS);
-    gaps.sort((left: IAutoMovieDrawingGap, right: IAutoMovieDrawingGap): number =>
-      AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(left.subject, right.subject),
+    gaps.sort(
+      (left: IAutoMovieDrawingGap, right: IAutoMovieDrawingGap): number =>
+        AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(
+          left.subject,
+          right.subject,
+        ),
     );
 
     const report: Omit<IAutoMovieQuantityReport, "digest"> = {
@@ -2114,7 +2171,9 @@ export namespace AutoMovieEngineDrawing {
     };
     return {
       ...report,
-      digest: AutoMovieEngineRenderTarget.autoMovieRenderDigest(AutoMovieEngineCanonicalJson.canonicalize(report)),
+      digest: AutoMovieEngineRenderTarget.autoMovieRenderDigest(
+        AutoMovieEngineCanonicalJson.canonicalize(report),
+      ),
     };
   }
   /**
@@ -2458,7 +2517,9 @@ export namespace AutoMovieEngineDrawing {
           cell: cell.id,
           kind: space.kind,
           polygon,
-          area: roundAutoMovieDrawingScalar(autoMovieDrawingPolygonArea(polygon)),
+          area: roundAutoMovieDrawingScalar(
+            autoMovieDrawingPolygonArea(polygon),
+          ),
           finish: finishes.get(space.id) ?? null,
         });
       }
@@ -2470,7 +2531,9 @@ export namespace AutoMovieEngineDrawing {
     );
     return {
       regions,
-      faceted: faceted.sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds),
+      faceted: faceted.sort(
+        AutoMovieEngineRenderTarget.compareAutoMovieRenderIds,
+      ),
       shelled,
       unbounded,
     };
@@ -2598,7 +2661,9 @@ function visibleOpenings(
       .filter((boundary) => boundary.spaces.some((space) => spaces.has(space)))
       .map((boundary) => boundary.id),
   );
-  return environment.openings.filter((opening) => boundaries.has(opening.boundary));
+  return environment.openings.filter((opening) =>
+    boundaries.has(opening.boundary),
+  );
 }
 
 function openingFillElements(openings: readonly IAutoMovieBuiltOpening[]): string[] {
@@ -2882,8 +2947,16 @@ function boxOf(
     coordinates(points, "z"),
   );
   return {
-    min: AutoMovieEngineDrawing.roundAutoMovieDrawingVector({ x: x.min, y: y.min, z: z.min }),
-    max: AutoMovieEngineDrawing.roundAutoMovieDrawingVector({ x: x.max, y: y.max, z: z.max }),
+    min: AutoMovieEngineDrawing.roundAutoMovieDrawingVector({
+      x: x.min,
+      y: y.min,
+      z: z.min,
+    }),
+    max: AutoMovieEngineDrawing.roundAutoMovieDrawingVector({
+      x: x.max,
+      y: y.max,
+      z: z.max,
+    }),
   };
 }
 
@@ -2975,7 +3048,9 @@ function span(
   corners: readonly IAutoMovieVector3[],
   axis: "x" | "y" | "z",
 ): number {
-  const range: ISpanRange = AutoMovieEngineDrawing.autoMovieDrawingRange(axisValues(corners, axis));
+  const range: ISpanRange = AutoMovieEngineDrawing.autoMovieDrawingRange(
+    axisValues(corners, axis),
+  );
   return range.max - range.min;
 }
 
@@ -3032,12 +3107,14 @@ function sectionRegions(
   spaces: ReadonlySet<string> | null,
   gaps: IAutoMovieDrawingGap[],
 ): IAutoMovieDrawingRegion[] {
-  const section: IAutoMovieSectionDrawingSpaces.IResult = AutoMovieEngineDrawing.sectionAutoMovieDrawingSpaces({
-    environment,
-    frame,
-    design,
-    spaces,
-  });
+  const section: IAutoMovieSectionDrawingSpaces.IResult = AutoMovieEngineDrawing.sectionAutoMovieDrawingSpaces(
+    {
+      environment,
+      frame,
+      design,
+      spaces,
+    },
+  );
   if (section.faceted.length !== 0)
     gaps.push({
       // The same subject and word the quantity report uses, so a sheet and a
@@ -3308,7 +3385,10 @@ function scheduleGaps(
     });
   return gaps.sort(
     (left: IAutoMovieDrawingGap, right: IAutoMovieDrawingGap): number =>
-      AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(left.subject, right.subject),
+      AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(
+        left.subject,
+        right.subject,
+      ),
   );
 }
 
@@ -3391,7 +3471,11 @@ function openingOccurrences(
 ): IOccurrence[] {
   const design: IAutoMovieDrawingDesignIndex = AutoMovieEngineDrawing.indexAutoMovieDrawingDesign(
     environment,
-    drawingPartDemand(environment, openingFillElements(environment.openings), []),
+    drawingPartDemand(
+      environment,
+      openingFillElements(environment.openings),
+      [],
+    ),
   );
   return environment.openings.map(
     (opening: IAutoMovieBuiltEnvironment["openings"][number]): IOccurrence => {
@@ -3477,7 +3561,9 @@ function openingPlace(
   environment: IAutoMovieBuiltEnvironment,
   boundary: IAutoMovieBuiltBoundary,
 ): IAutoMovieDrawingOpeningPlace {
-  const separates: string[] = [...boundary.spaces].sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds);
+  const separates: string[] = [...boundary.spaces].sort(
+    AutoMovieEngineRenderTarget.compareAutoMovieRenderIds,
+  );
   return {
     kind: "opening",
     building: buildingOfAny(environment, separates),
@@ -3532,7 +3618,10 @@ function buildingOfAny(
 ): string | null {
   const units: Set<string> = new Set(
     spaces.map((space: string): string =>
-      AutoMovieEngineBuiltEnvironment.environmentBuildingOfSpace(environment, space),
+      AutoMovieEngineBuiltEnvironment.environmentBuildingOfSpace(
+        environment,
+        space,
+      ),
     ),
   );
   return units.size === 1 ? [...units][0]! : null;
@@ -3608,7 +3697,11 @@ function elementDrawable(
     id: element.id,
     kind: element.kind,
     space: element.space,
-    triangles: AutoMovieEngineDrawing.autoMovieDrawingElementTriangles(design, element, model),
+    triangles: AutoMovieEngineDrawing.autoMovieDrawingElementTriangles(
+      design,
+      element,
+      model,
+    ),
   };
 }
 
@@ -3620,7 +3713,9 @@ function boundaryDrawable(boundary: IAutoMovieBuiltBoundary): IDrawable {
     id: boundary.id,
     kind: boundary.kind,
     space: boundary.spaces[0]!,
-    triangles: AutoMovieEngineDrawing.autoMovieBoundaryShellTriangles(boundary.face!),
+    triangles: AutoMovieEngineDrawing.autoMovieBoundaryShellTriangles(
+      boundary.face!,
+    ),
   };
 }
 
@@ -3632,9 +3727,18 @@ function* cornerDistances(
   triangles: readonly IAutoMovieDrawingTriangle[],
 ): Generator<number, void, undefined> {
   for (const triangle of triangles) {
-    yield AutoMovieEngineDrawing.autoMovieDrawingPlaneDistance(frame, triangle.a);
-    yield AutoMovieEngineDrawing.autoMovieDrawingPlaneDistance(frame, triangle.b);
-    yield AutoMovieEngineDrawing.autoMovieDrawingPlaneDistance(frame, triangle.c);
+    yield AutoMovieEngineDrawing.autoMovieDrawingPlaneDistance(
+      frame,
+      triangle.a,
+    );
+    yield AutoMovieEngineDrawing.autoMovieDrawingPlaneDistance(
+      frame,
+      triangle.b,
+    );
+    yield AutoMovieEngineDrawing.autoMovieDrawingPlaneDistance(
+      frame,
+      triangle.c,
+    );
   }
 }
 
@@ -3650,9 +3754,15 @@ function draftSilhouette(
 ): void {
   const kept: readonly IAutoMovieDrawingTriangle[] =
     cut && role !== "overhead"
-      ? AutoMovieEngineDrawing.clipAutoMovieDrawingTriangles(frame, drawable.triangles)
+      ? AutoMovieEngineDrawing.clipAutoMovieDrawingTriangles(
+          frame,
+          drawable.triangles,
+        )
       : drawable.triangles;
-  for (const edge of AutoMovieEngineDrawing.autoMovieDrawingSilhouetteEdges(frame, kept)) {
+  for (const edge of AutoMovieEngineDrawing.autoMovieDrawingSilhouetteEdges(
+    frame,
+    kept,
+  )) {
     // A silhouette edge in the cut plane is the boundary the clip created,
     // which the cut linework already draws.
     if (cut && onPlane(frame, edge.from) && onPlane(frame, edge.to)) continue;
@@ -3859,7 +3969,10 @@ function canonicalEdges(
     for (let index: number = 0; index < 3; ++index) {
       const from: IWelded = corners[index]!;
       const to: IWelded = corners[(index + 1) % 3]!;
-      const forward: number = resolveAutoMovieDrawingFeatureComparePoints(from, to);
+      const forward: number = resolveAutoMovieDrawingFeatureComparePoints(
+        from,
+        to,
+      );
       if (forward === 0) continue;
       const ordered: IWeldedEdge =
         forward < 0 ? { from, to } : { from: to, to: from };

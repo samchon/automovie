@@ -1,17 +1,15 @@
-import { type AutoMovieArchetype, AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSession, AutoMovieArchetypeMass, AutoMovieArchetypeUnits, AutoMovieArchetypeClub } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeBuilder,
+  AutoMovieArchetypeClub,
+  AutoMovieArchetypeDrawSession,
+  AutoMovieArchetypeMass,
+  AutoMovieArchetypeUnits,
+  type AutoMovieArchetype,
+} from "@automovie/archetypes";
 import type { IAutoMoviePrimitiveShape } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose, vclose } from "../../internal/predicates";
-
-/** An empty builder for a made-up solid. */
-function builder(): AutoMovieArchetypeBuilder<never, never> {
-  return new AutoMovieArchetypeBuilder<never, never>({
-    material: "steel",
-    name: "solid",
-    draw: new AutoMovieArchetypeDrawSession<never>("solid", {}, undefined),
-  });
-}
 
 /**
  * An archetype's mass properties follow from its parts, and a bat's come out where measured bats' do.
@@ -93,10 +91,12 @@ export function test_archetype_contract_mass(): void {
       Math.abs(swing - measured * OZ_IN2) <= 0.1 * measured * OZ_IN2,
     );
   }
-  const bat: ReturnType<typeof AutoMovieArchetypeClub.create> = AutoMovieArchetypeClub.create({
-    kind: "bat",
-    model: "s154",
-  });
+  const bat: ReturnType<typeof AutoMovieArchetypeClub.create> = AutoMovieArchetypeClub.create(
+    {
+      kind: "bat",
+      model: "s154",
+    },
+  );
   const balance: number = bat.properties.centerOfMass.y;
 
   // One wood throughout, so each bar weighs as its volume, radius squared times length, and the bat balances at the bars' volume-weighted mean height.
@@ -120,4 +120,13 @@ export function test_archetype_contract_mass(): void {
       nclose(bat.properties.centerOfMass.x, 0, 1e-12) &&
       nclose(bat.properties.centerOfMass.z, 0, 1e-12),
   );
+}
+
+/** An empty builder for a made-up solid. */
+function builder(): AutoMovieArchetypeBuilder<never, never> {
+  return new AutoMovieArchetypeBuilder<never, never>({
+    material: "steel",
+    name: "solid",
+    draw: new AutoMovieArchetypeDrawSession<never>("solid", {}, undefined),
+  });
 }

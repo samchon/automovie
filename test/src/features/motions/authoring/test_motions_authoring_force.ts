@@ -1,15 +1,20 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanSustainedForce,
   IAutoMovieMotionHumanSustainedForceConstant,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanBase, AutoMovieMotionHumanEvaluator } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanEvaluator,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import { AutoMovieMotionHumanForce } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanForce";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
@@ -65,11 +70,11 @@ export async function test_motions_authoring_force(): Promise<void> {
       nclose(drawn.speed, 0.3 * Math.sinh(3), 1e-12) &&
       nclose(drawn.extrapolated, 0.1 * Math.expm1(3), 1e-12),
   );
-  TestValidator.equals(
-    "a negative second reads rest",
-    readDrawn(-1),
-    { offset: 0, speed: 0, extrapolated: 0 },
-  );
+  TestValidator.equals("a negative second reads rest", readDrawn(-1), {
+    offset: 0,
+    speed: 0,
+    extrapolated: 0,
+  });
 
   // 2. The breaking pull and its instant.
   const inverse: boolean[] = [];

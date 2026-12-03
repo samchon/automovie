@@ -11,41 +11,6 @@ import { nclose, throwsError } from "../../internal/predicates";
 import { sameFilmProductionRenderFrames } from "../../internal/sameFilmProductionRenderFrames";
 import { sameFilmProductionRenderLayers } from "../../internal/sameFilmProductionRenderLayers";
 
-function segment(
-  partial: Partial<IAutoMovieFilmTimelineSegment> &
-    Pick<
-      IAutoMovieFilmTimelineSegment,
-      "shot" | "sourceInFrame" | "sourceOutFrame" | "startFrame" | "endFrame"
-    >,
-): IAutoMovieFilmTimelineSegment {
-  return {
-    headHandleFrames: 0,
-    tailHandleFrames: 0,
-    transitionIn: { kind: "cut" },
-    transitionOut: { kind: "cut" },
-    ...partial,
-  };
-}
-
-function timeline(
-  segments: IAutoMovieFilmTimelineSegment[],
-  totalFrames: number,
-  clock: Pick<IAutoMovieFilmTimeline, "fps" | "frameRate"> = { fps: 24 },
-): IAutoMovieFilmTimeline {
-  return {
-    version: 1,
-    builder: "test",
-    inputFingerprint: `sha256:${"a".repeat(64)}`,
-    sourceDigest: `sha256:${"b".repeat(64)}`,
-    id: "film",
-    ...clock,
-    totalFrames,
-    segments,
-    omissions: [],
-    tracks: { audio: [], captions: [], effects: [] },
-  };
-}
-
 /**
  * Samples a film timeline and checks fade/dissolve layers, hard-cut source
  * frames, rational-rate timestamp, reverse-order consistency and located
@@ -91,7 +56,10 @@ export function test_engine_film_production_frame_sampling(): void {
     20,
   );
   function layers(frame: number): IAutoMovieProductionRenderLayer[] {
-    return AutoMovieEngineProduction.sampleProductionRenderFrame(edit, frame).layers;
+    return AutoMovieEngineProduction.sampleProductionRenderFrame(
+      edit,
+      frame,
+    ).layers;
   }
 
   TestValidator.predicate(
@@ -297,7 +265,10 @@ export function test_engine_film_production_frame_sampling(): void {
       ),
       orphanDissolve: throwsError(
         (): IAutoMovieProductionRenderFrame =>
-          AutoMovieEngineProduction.sampleProductionRenderFrame(firstDissolve, 0),
+          AutoMovieEngineProduction.sampleProductionRenderFrame(
+            firstDissolve,
+            0,
+          ),
         'Segment "x" dissolves without an outgoing segment.',
       ),
     },
@@ -315,4 +286,39 @@ export function test_engine_film_production_frame_sampling(): void {
       [{ shot: "x", sourceFrame: 2, weight: 1 }],
     ),
   );
+}
+
+function segment(
+  partial: Partial<IAutoMovieFilmTimelineSegment> &
+    Pick<
+      IAutoMovieFilmTimelineSegment,
+      "shot" | "sourceInFrame" | "sourceOutFrame" | "startFrame" | "endFrame"
+    >,
+): IAutoMovieFilmTimelineSegment {
+  return {
+    headHandleFrames: 0,
+    tailHandleFrames: 0,
+    transitionIn: { kind: "cut" },
+    transitionOut: { kind: "cut" },
+    ...partial,
+  };
+}
+
+function timeline(
+  segments: IAutoMovieFilmTimelineSegment[],
+  totalFrames: number,
+  clock: Pick<IAutoMovieFilmTimeline, "fps" | "frameRate"> = { fps: 24 },
+): IAutoMovieFilmTimeline {
+  return {
+    version: 1,
+    builder: "test",
+    inputFingerprint: `sha256:${"a".repeat(64)}`,
+    sourceDigest: `sha256:${"b".repeat(64)}`,
+    id: "film",
+    ...clock,
+    totalFrames,
+    segments,
+    omissions: [],
+    tracks: { audio: [], captions: [], effects: [] },
+  };
 }

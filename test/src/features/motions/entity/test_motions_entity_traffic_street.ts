@@ -27,21 +27,39 @@ export function test_motions_entity_traffic_street(): void {
     ]);
   if (!route.success) throw new Error(route.reason);
   const leader: AutoMovieEngineMotionTraffic.IVehicle = {
-    id: "leader", lane: "main", distance: 12, speed: 0,
-    length: 4, width: 2, start: 8,
+    id: "leader",
+    lane: "main",
+    distance: 12,
+    speed: 0,
+    length: 4,
+    width: 2,
+    start: 8,
   };
   const follower: AutoMovieEngineMotionTraffic.IVehicle = {
-    ...leader, id: "follower", distance: 5, start: 8.25,
+    ...leader,
+    id: "follower",
+    distance: 5,
+    start: 8.25,
   };
   const props: AutoMovieMotionTraffic.IStreet = {
     lanes: [{ id: "main", trajectory: route.plan, width: 3.5, limit: 10 }],
     vehicles: [follower, leader],
-    start: 8, end: 10, step: 0.25,
-    signals: [{ lane: "main", distance: 12, light: (t) => t < 9 ? "red" : "green" }],
+    start: 8,
+    end: 10,
+    step: 0.25,
+    signals: [
+      { lane: "main", distance: 12, light: (t) => t < 9 ? "red" : "green" },
+    ],
   };
-  const result: AutoMovieMotionTraffic.IResult = AutoMovieMotionTraffic.street(props);
+  const result: AutoMovieMotionTraffic.IResult = AutoMovieMotionTraffic.street(
+    props,
+  );
   if (!result.success) throw new Error(result.fix);
-  TestValidator.equals("vehicle order", result.value.map((drive) => drive.id), ["follower", "leader"]);
+  TestValidator.equals(
+    "vehicle order",
+    result.value.map((drive) => drive.id),
+    ["follower", "leader"],
+  );
   const [following, leading] = result.value;
   TestValidator.predicate(
     "vehicle entry uses its own time and lane distance",
@@ -53,11 +71,16 @@ export function test_motions_entity_traffic_street(): void {
   );
   TestValidator.predicate(
     "green light publishes the go event at its film second",
-    leading!.events.some((event) => event.type === "go" && nclose(event.time, 9, 1e-9)),
+    leading!.events.some(
+      (event) => event.type === "go" && nclose(event.time, 9, 1e-9),
+    ),
   );
-  const refused: AutoMovieMotionTraffic.IResult = AutoMovieMotionTraffic.street({
-    ...props, vehicles: [{ ...leader, lane: "unconnected" }],
-  });
+  const refused: AutoMovieMotionTraffic.IResult = AutoMovieMotionTraffic.street(
+    {
+      ...props,
+      vehicles: [{ ...leader, lane: "unconnected" }],
+    },
+  );
   TestValidator.predicate(
     "unconnected lane is reported on the vehicle",
     !refused.success && refused.type === "lanes" && refused.axis === "vehicles[0].lane",

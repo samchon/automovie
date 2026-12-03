@@ -10,106 +10,6 @@ import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { humanWeaponDefenceClassify } from "./humanWeaponDefenceClassify";
 
 /*
- * Whether a defence is in time, late or fails against one strike, decided from
- * the two performers' timing before any geometry, and how a forced outcome is
- * realised with plausible human timing (`AutoMovieMotionHumanWeapon.defend`).
- *
- * The defender starts at `t_start = launch + RT - lead x telegraph`, where `RT`
- * is a simple reaction time from the defender's ex-Gaussian, `lead` the
- * anticipation the defender's skill buys and `telegraph` in [0, 1] how much of
- * the attack its preparation shows. With the defence's own movement time
- * `T_def` and the attacker's contact second `t_hit`, the margin is `m = t_hit -
- * (t_start + T_def)`:
- *
- * - `m >= 0`: in time; the defending limb or head is in place at contact.
- * - `-T_def / 2 < m < 0`: late; the strike lands through the half-made guard.
- * - Otherwise: fail; the strike lands as if undefended.
- *
- * Forcing an outcome draws `m` from the forced band intersected with the
- * plausible band (every reaction time and lead inside its 1 to 99 % range),
- * solves `t_start`, and splits it into a reaction time and a lead, each in its
- * range. When the bands do not meet, the attacker's strike duration is
- * stretched or shortened within its own allowed factor first; if no factor
- * suffices, the forced outcome is refused with the outcomes plausible timing
- * does reach. An implausible reaction time is never used.
- */
-/*
- * The ex-Gaussian simple reaction law of a skill, seconds: mu 335, sigma 60,
- * tau 40 ms for a novice to 290, 40, 20 ms for an elite on the `reaction`
- * axis (Liu et al. 2018, combat athletes' reaction times).
- */
-function humanWeaponDefenceLaw(
-  skill: IAutoMovieMotionHumanSkill,
-): IAutoMovieReactionTimeDistribution {
-  return {
-    mu: HumanSkill.quantity(skill, "reaction", 0.335, 0.29),
-    sigma: HumanSkill.quantity(skill, "reaction", 0.06, 0.04),
-    tau: HumanSkill.quantity(skill, "reaction", 0.04, 0.02),
-  };
-}
-
-/*
- * The 1 % and 99 % points of a skill's reaction time, seconds: the normal
- * part's 2.326 sigma below the mean, and above it the normal's 2.326 sigma
- * plus the exponential's 99 % point (tau ln 100), a conservative bound of the
- * sum's upper tail.
- */
-function humanWeaponDefenceReactions(
-  skill: IAutoMovieMotionHumanSkill,
-): readonly [number, number] {
-  const r: IAutoMovieReactionTimeDistribution = humanWeaponDefenceLaw(skill);
-  return [
-    r.mu - 2.326 * r.sigma,
-    r.mu + 2.326 * r.sigma + r.tau * Math.log(100),
-  ];
-}
-
-/*
- * One simple reaction time, seconds, drawn from the skill's ex-Gaussian and
- * clamped to its 1 to 99 % band, reading the stream's indices `index` to
- * `index + 2`.
- */
-function humanWeaponDefenceReaction(
-  skill: IAutoMovieMotionHumanSkill,
-  random: IAutoMovieRandom,
-  index: number,
-): number {
-  const draw: number = HumanSkill.reaction(humanWeaponDefenceLaw(skill), random, index);
-  const [low, high] = humanWeaponDefenceReactions(skill);
-  return Math.min(high, Math.max(low, draw));
-}
-
-/*
- * The anticipation lead band, seconds: how much earlier than a pure reaction
- * a defender can start by reading the attacker's preparation. Provisional 0
- * to 0.03 s for a novice and 0.08 to 0.15 s for an elite on the
- * `anticipation` axis, after the expert advantage of occlusion and
- * video-response studies (Mori, Ohtani and Imanaka 2002, Hum Mov Sci 21:213);
- * no study located measures the lead in live striking.
- */
-function humanWeaponDefenceAnticipation(
-  skill: IAutoMovieMotionHumanSkill,
-): readonly [number, number] {
-  return [
-    HumanSkill.quantity(skill, "anticipation", 0, 0.08),
-    HumanSkill.quantity(skill, "anticipation", 0.03, 0.15),
-  ];
-}
-
-/*
- * The margin band an outcome occupies, seconds, before plausibility; open
- * ends are infinite.
- */
-function humanWeaponDefenceBand(
-  outcome: IAutoMovieMotionHumanDefenceOutcome.Outcome,
-  movement: number,
-): readonly [number, number] {
-  if (outcome === "inTime") return [0, Infinity];
-  if (outcome === "late") return [-0.5 * movement, 0];
-  return [-Infinity, -0.5 * movement];
-}
-
-/*
  * Decide a defence: drawn from the defender's skill, or forced into a band.
  * Refuses with `parameter` on `attack.hit` for a contact not after the
  * launch, on `movement` for a time that is not positive, on
@@ -195,7 +95,10 @@ export function humanWeaponDefenceDecide(
   // lead, the latest reacts slowest with none.
   const earliest: number = rLow - aHigh * input.telegraph;
   const latest: number = rHigh - aLow * input.telegraph;
-  const wanted: readonly [number, number] = humanWeaponDefenceBand(forced, input.movement);
+  const wanted: readonly [number, number] = humanWeaponDefenceBand(
+    forced,
+    input.movement,
+  );
   function plausible(factor: number): readonly [number, number] {
     const delivery: number = (input.hit - input.launch) * factor;
     return [
@@ -283,4 +186,108 @@ export function humanWeaponDefenceDecide(
     stretch: factor,
     hit,
   };
+}
+
+/*
+ * Whether a defence is in time, late or fails against one strike, decided from
+ * the two performers' timing before any geometry, and how a forced outcome is
+ * realised with plausible human timing (`AutoMovieMotionHumanWeapon.defend`).
+ *
+ * The defender starts at `t_start = launch + RT - lead x telegraph`, where `RT`
+ * is a simple reaction time from the defender's ex-Gaussian, `lead` the
+ * anticipation the defender's skill buys and `telegraph` in [0, 1] how much of
+ * the attack its preparation shows. With the defence's own movement time
+ * `T_def` and the attacker's contact second `t_hit`, the margin is `m = t_hit -
+ * (t_start + T_def)`:
+ *
+ * - `m >= 0`: in time; the defending limb or head is in place at contact.
+ * - `-T_def / 2 < m < 0`: late; the strike lands through the half-made guard.
+ * - Otherwise: fail; the strike lands as if undefended.
+ *
+ * Forcing an outcome draws `m` from the forced band intersected with the
+ * plausible band (every reaction time and lead inside its 1 to 99 % range),
+ * solves `t_start`, and splits it into a reaction time and a lead, each in its
+ * range. When the bands do not meet, the attacker's strike duration is
+ * stretched or shortened within its own allowed factor first; if no factor
+ * suffices, the forced outcome is refused with the outcomes plausible timing
+ * does reach. An implausible reaction time is never used.
+ */
+/*
+ * The ex-Gaussian simple reaction law of a skill, seconds: mu 335, sigma 60,
+ * tau 40 ms for a novice to 290, 40, 20 ms for an elite on the `reaction`
+ * axis (Liu et al. 2018, combat athletes' reaction times).
+ */
+function humanWeaponDefenceLaw(
+  skill: IAutoMovieMotionHumanSkill,
+): IAutoMovieReactionTimeDistribution {
+  return {
+    mu: HumanSkill.quantity(skill, "reaction", 0.335, 0.29),
+    sigma: HumanSkill.quantity(skill, "reaction", 0.06, 0.04),
+    tau: HumanSkill.quantity(skill, "reaction", 0.04, 0.02),
+  };
+}
+
+/*
+ * The 1 % and 99 % points of a skill's reaction time, seconds: the normal
+ * part's 2.326 sigma below the mean, and above it the normal's 2.326 sigma
+ * plus the exponential's 99 % point (tau ln 100), a conservative bound of the
+ * sum's upper tail.
+ */
+function humanWeaponDefenceReactions(
+  skill: IAutoMovieMotionHumanSkill,
+): readonly [number, number] {
+  const r: IAutoMovieReactionTimeDistribution = humanWeaponDefenceLaw(skill);
+  return [
+    r.mu - 2.326 * r.sigma,
+    r.mu + 2.326 * r.sigma + r.tau * Math.log(100),
+  ];
+}
+
+/*
+ * One simple reaction time, seconds, drawn from the skill's ex-Gaussian and
+ * clamped to its 1 to 99 % band, reading the stream's indices `index` to
+ * `index + 2`.
+ */
+function humanWeaponDefenceReaction(
+  skill: IAutoMovieMotionHumanSkill,
+  random: IAutoMovieRandom,
+  index: number,
+): number {
+  const draw: number = HumanSkill.reaction(
+    humanWeaponDefenceLaw(skill),
+    random,
+    index,
+  );
+  const [low, high] = humanWeaponDefenceReactions(skill);
+  return Math.min(high, Math.max(low, draw));
+}
+
+/*
+ * The anticipation lead band, seconds: how much earlier than a pure reaction
+ * a defender can start by reading the attacker's preparation. Provisional 0
+ * to 0.03 s for a novice and 0.08 to 0.15 s for an elite on the
+ * `anticipation` axis, after the expert advantage of occlusion and
+ * video-response studies (Mori, Ohtani and Imanaka 2002, Hum Mov Sci 21:213);
+ * no study located measures the lead in live striking.
+ */
+function humanWeaponDefenceAnticipation(
+  skill: IAutoMovieMotionHumanSkill,
+): readonly [number, number] {
+  return [
+    HumanSkill.quantity(skill, "anticipation", 0, 0.08),
+    HumanSkill.quantity(skill, "anticipation", 0.03, 0.15),
+  ];
+}
+
+/*
+ * The margin band an outcome occupies, seconds, before plausibility; open
+ * ends are infinite.
+ */
+function humanWeaponDefenceBand(
+  outcome: IAutoMovieMotionHumanDefenceOutcome.Outcome,
+  movement: number,
+): readonly [number, number] {
+  if (outcome === "inTime") return [0, Infinity];
+  if (outcome === "late") return [-0.5 * movement, 0];
+  return [-Infinity, -0.5 * movement];
 }

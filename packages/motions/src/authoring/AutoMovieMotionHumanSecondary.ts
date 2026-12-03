@@ -1,13 +1,13 @@
 import type {
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanDefault,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieBone,
   AutoMovieHumanoidBone,
+  IAutoMovieBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAffect,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBreath,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanLayer,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSecondary,
 } from "@automovie/interface";
 

@@ -1,19 +1,17 @@
-import type {
-  IAutoMovieRenderSubject,
-  IAutoMovieRenderSubjectOfCompiledShot,
-  IAutoMovieRenderSubjectOfShot,
-  IAutoMovieRenderTextureSource,
-  IAutoMovieRenderTextureResidency,
-} from "@automovie/interface";
 import {
   IAutoMovieCompiledShotSource,
-  IAutoMovieWaterFeature,
-  IAutoMovieSoftFurnishing,
-  IAutoMoviePlantingInstallation,
-  IAutoMoviePlantingDomain,
   IAutoMovieFluidDomain,
-  IAutoMovieSoftBodyDomain,
   IAutoMoviePlantingCluster,
+  IAutoMoviePlantingDomain,
+  IAutoMoviePlantingInstallation,
+  IAutoMovieSoftBodyDomain,
+  IAutoMovieSoftFurnishing,
+  IAutoMovieWaterFeature,
+  type IAutoMovieRenderSubject,
+  type IAutoMovieRenderSubjectOfCompiledShot,
+  type IAutoMovieRenderSubjectOfShot,
+  type IAutoMovieRenderTextureResidency,
+  type IAutoMovieRenderTextureSource,
 } from "@automovie/interface";
 
 import { AutoMovieEngineRenderTarget } from "./AutoMovieEngineRenderTarget";

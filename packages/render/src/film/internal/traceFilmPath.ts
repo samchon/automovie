@@ -1,4 +1,7 @@
-import type { IAutoMoviePathFrame, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePathFrame,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IAutoMovieRenderMotionTrailSource } from "../../draw/IAutoMovieRenderMotionTrailSource";
 import { readMotionTrailSample } from "../../draw/internal/readMotionTrailSample";

@@ -16,16 +16,15 @@ import { nclose } from "../../internal/nclose";
  * and a rig's hand breadth from the hand's own colliders across its knuckle
  * line.
  *
- * The rig and profile are the stored people (`humanFixture`), no figure
- * prepared.
+ * The rig and profile come from the canonical people (`humanFixture`).
  *
  * Scenarios:
  *
  * 1. For the average man and the small woman, the rig and its profile raised
  *    0.25 m measure every height 0.25 m higher, and every length, spacing,
  *    breadth, radius and the mass as at rest.
- * 2. The measured ankle height is the stored one and lies above the floor and
- *    below the hips.
+ * 2. The measured ankle height is the mean neutral altitude of the two foot
+ *    segments and lies above the floor and below the hips.
  * 3. The collider hand breadth errs wide of the identity's skin measure by at
  *    most the round palm cylinder's excess over the flattened knuckle row, and
  *    never narrow.
@@ -92,9 +91,17 @@ export async function test_engine_kinematics_measure_humanoid_body_floor(): Prom
     }
 
     // 2. The ankle height above the floor.
+    const leftFoot: IAutoMoviePhysicalSegment = person.profile.segments.find(
+      ({ bone }: IAutoMoviePhysicalSegment): boolean => bone === "leftFoot",
+    )!;
+    const rightFoot: IAutoMoviePhysicalSegment = person.profile.segments.find(
+      ({ bone }: IAutoMoviePhysicalSegment): boolean => bone === "rightFoot",
+    )!;
+    const ankleHeight: number =
+      (leftFoot.neutral.position.y + rightFoot.neutral.position.y) / 2;
     TestValidator.predicate(
-      `${name}: the measure reads the stored ankle height`,
-      nclose(rest.ankleHeight, person.measure.ankleHeight, ROUNDING),
+      `${name}: the measure reads the neutral foot height`,
+      nclose(rest.ankleHeight, ankleHeight, ROUNDING),
     );
     TestValidator.predicate(
       `${name}: the ankle stands above the floor and below the hips`,

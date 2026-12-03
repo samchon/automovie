@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanHeadTilt } from "./IAutoMovieMotionHumanHeadTilt";
 import type { IAutoMovieMotionHumanGesture } from "./IAutoMovieMotionHumanGesture";
+import type { IAutoMovieMotionHumanHeadTilt } from "./IAutoMovieMotionHumanHeadTilt";
 
 /**
  * Open parameters of the upperGesture lexicon family, keyed by each runtime

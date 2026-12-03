@@ -1,4 +1,5 @@
 import nodePath from "node:path";
+
 import { FamilyConicConvert as T } from "./FamilyConicConvert";
 import { FamilyConicSource as R } from "./FamilyConicSource";
 import { FamilyConicStar as S } from "./FamilyConicStar";
@@ -42,9 +43,21 @@ export namespace FamilyConicConvertLids {
 
   /** Convert, lay out, loft and render the lids. */
   export async function main(): Promise<void> {
-    const source: R.ISource = await R.load(nodePath.resolve(process.cwd(), ".."));
-    const sections: T.ISection[] = S.regionSections(source, TRIAL, STATIONS[0], STATIONS[1]).map((section: S.IRegionSection): T.ISection => ({ s: section.s, points: section.points, closure: section.closure }));
-    await T.report("lids", sections, { ladder: T.LADDER, note: `the +Z lids' sagittal sections on a path along +z behind the eye (${sections.length} stations), each closed by its chord across the box`, loft: PATH });
+    const source: R.ISource = await R.load(
+      nodePath.resolve(process.cwd(), ".."),
+    );
+    const sections: T.ISection[] = S.regionSections(source, TRIAL, STATIONS[0], STATIONS[1]).map(
+      (section: S.IRegionSection): T.ISection => ({
+        s: section.s,
+        points: section.points,
+        closure: section.closure,
+      }),
+    );
+    await T.report("lids", sections, {
+      ladder: T.LADDER,
+      note: `the +Z lids' sagittal sections on a path along +z behind the eye (${sections.length} stations), each closed by its chord across the box`,
+      loft: PATH,
+    });
   }
 }
 

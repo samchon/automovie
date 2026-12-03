@@ -34,7 +34,10 @@ export namespace AutoMovieEngineViewJointedPath {
     const directions: AutoMovieVector3Tuple[] = [];
     const lengths: number[] = [];
     for (let i: number = 0; i + 1 < m; i++) {
-      const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(centres[i + 1]!, centres[i]!);
+      const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+        centres[i + 1]!,
+        centres[i]!,
+      );
       const l: number = Math.hypot(d[0], d[1], d[2]);
       // The upper bound detects overflow of this code's own separation
       // arithmetic, not an invalid input.
@@ -55,7 +58,10 @@ export namespace AutoMovieEngineViewJointedPath {
       const b: AutoMovieVector3Tuple = directions[i]!;
       const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(a, b);
       const ln: number = Math.hypot(n[0], n[1], n[2]);
-      const angle: number = Math.atan2(ln, AutoMovieEngineSolidVector.dot(a, b));
+      const angle: number = Math.atan2(
+        ln,
+        AutoMovieEngineSolidVector.dot(a, b),
+      );
       if (angle >= Math.PI - 1e-9)
         return {
           success: false,
@@ -78,7 +84,10 @@ export namespace AutoMovieEngineViewJointedPath {
       };
       if (turn.angle > 0) {
         const displacement: AutoMovieVector3Tuple = integrate(a, turn, 2 * h);
-        const bisector: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(a, b);
+        const bisector: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+          a,
+          b,
+        );
         turn.setback = AutoMovieEngineSolidVector.dot(displacement, bisector) / AutoMovieEngineSolidVector.dot(bisector, bisector);
       }
       turns.push(turn);
@@ -158,10 +167,18 @@ export namespace AutoMovieEngineViewJointedPath {
         at += share;
         if (share < 2 * turn.half) break;
       }
-      const v: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(u, tangent);
+      const v: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+        u,
+        tangent,
+      );
       return {
         value: {
-          origin: inside ? point : AutoMovieEngineSolidVector.add(point, AutoMovieEngineSolidVector.scale(tangent, station - at)),
+          origin: inside
+            ? point
+            : AutoMovieEngineSolidVector.add(
+                point,
+                AutoMovieEngineSolidVector.scale(tangent, station - at),
+              ),
           u: [...u],
           v,
         },
@@ -291,8 +308,17 @@ function rotate(
   const c: number = Math.cos(angle);
   const s: number = Math.sin(angle);
   return AutoMovieEngineSolidVector.add(
-    AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(a, c), AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.cross(axis, a), s)),
-    AutoMovieEngineSolidVector.scale(axis, AutoMovieEngineSolidVector.dot(axis, a) * (1 - c)),
+    AutoMovieEngineSolidVector.add(
+      AutoMovieEngineSolidVector.scale(a, c),
+      AutoMovieEngineSolidVector.scale(
+        AutoMovieEngineSolidVector.cross(axis, a),
+        s,
+      ),
+    ),
+    AutoMovieEngineSolidVector.scale(
+      axis,
+      AutoMovieEngineSolidVector.dot(axis, a) * (1 - c),
+    ),
   );
 }
 

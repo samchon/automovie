@@ -16,9 +16,6 @@ import { archetypeBandSweep } from "../../internal/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/archetypeExtent";
 import { archetypeModelSweep } from "../../internal/archetypeModelSweep";
 
-/** A millimetre, the tolerance of #3368 for a placed contact. */
-const MM: number = 1e-3;
-
 /**
  * A steel drum and a keg stand at their sources' sizes, taken by two hands at
  * the top rim's ends and stacked on along their tops.
@@ -135,3 +132,6 @@ export function test_archetype_barrel(): void {
     [],
   );
 }
+
+/** A millimetre, the tolerance of #3368 for a placed contact. */
+const MM: number = 1e-3;

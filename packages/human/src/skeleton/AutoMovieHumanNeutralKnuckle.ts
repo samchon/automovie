@@ -86,7 +86,10 @@ export namespace AutoMovieHumanNeutralKnuckle {
       b: IAutoMovieHumanNeutralKnuckle.IFinger,
     ): number {
       const gap: number = Math.abs(
-        AutoMovieHumanNeutralTurn.dot(AutoMovieHumanSkeletonMath.sub(a.knuckle, b.knuckle), across),
+        AutoMovieHumanNeutralTurn.dot(
+          AutoMovieHumanSkeletonMath.sub(a.knuckle, b.knuckle),
+          across,
+        ),
       );
       let most: number = 0;
       a.depths.forEach((depth: number, k: number): void => {
@@ -107,7 +110,10 @@ export namespace AutoMovieHumanNeutralKnuckle {
     // Each line in the palm's plane at neutral: the hand's across direction
     // carried by its turn, taken square to the arm's line.
     const side3: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.unit(
-      AutoMovieHumanNeutralTurn.perpendicular(AutoMovieHumanSkeletonMath.rotate(hand, across), down),
+      AutoMovieHumanNeutralTurn.perpendicular(
+        AutoMovieHumanSkeletonMath.rotate(hand, across),
+        down,
+      ),
     );
     FINGERS.forEach((f: string, i: number): void => {
       const a: number = angles[i]!;
@@ -141,7 +147,12 @@ export namespace AutoMovieHumanNeutralKnuckle {
     hand: AutoMovieQuaternionTuple,
     line: AutoMovieVector3Tuple,
   ): AutoMovieQuaternionTuple {
-    return AutoMovieHumanNeutralTurn.straighten(body, `${side}${finger}Proximal`, hand, line);
+    return AutoMovieHumanNeutralTurn.straighten(
+      body,
+      `${side}${finger}Proximal`,
+      hand,
+      line,
+    );
   }
 
   /*

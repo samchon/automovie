@@ -18,7 +18,7 @@ import type {
 
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareCarryHumanPosture } from "../../posture/internal/carryHumanPosture";
+import { prepareCarryHumanPosture } from "../../posture/internal/prepareCarryHumanPosture";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareGlideSlope } from "./prepareGlideSlope";
 
@@ -129,7 +129,12 @@ export namespace HumanSurfaceGlide {
       0,
       "s",
     );
-    const speed: number = AutoMovieMotionHumanRefusal.Bound.above("speed", params.speed, 0, "m/s");
+    const speed: number = AutoMovieMotionHumanRefusal.Bound.above(
+      "speed",
+      params.speed,
+      0,
+      "m/s",
+    );
     const acquire: number = end * ACQUIRE;
     const braking: number = params.stop === true ? end * BRAKE : 0;
     const brakeStart: number = end - braking;

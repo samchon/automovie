@@ -113,181 +113,6 @@ export namespace AutoMovieEngineMeshExtract {
       );
   }
 
-  /** Cut a station list using its frame's prepared vertex heights. */
-  function outlineWithHeights(
-    mesh: IAutoMovieMillimeterMesh,
-    frame: IAutoMovieMeshSectionFrame,
-    stations: readonly number[],
-    axis: 0 | 1 | 2,
-    height: Float64Array,
-    tolerance: number,
-    bridge: number,
-  ): IAutoMovieMeshSectionCut[] {
-    const n: AutoMovieVector3Tuple = frame.axes[axis];
-    const a: AutoMovieVector3Tuple = frame.axes[((axis + 1) % 3) as 0 | 1 | 2];
-    const b: AutoMovieVector3Tuple = frame.axes[((axis + 2) % 3) as 0 | 1 | 2];
-    const count: number = Math.floor(mesh.indices.length / 3);
-    const r2: number = Math.SQRT1_2;
-    const directions: [
-      keyof NonNullable<IAutoMovieMeshSectionCut["extremes"]>,
-      AutoMovieVector3Tuple,
-    ][] = [
-      ["+a", a],
-      ["-a", scale(a, -1)],
-      ["+b", b],
-      ["-b", scale(b, -1)],
-      ["+a+b", scale(AutoMovieEngineSolidVector.add(a, b), r2)],
-      ["+a-b", scale(AutoMovieEngineSolidVector.sub(a, b), r2)],
-      ["-a+b", scale(AutoMovieEngineSolidVector.sub(b, a), r2)],
-      ["-a-b", scale(AutoMovieEngineSolidVector.add(a, b), -r2)],
-    ];
-    const sections: IAutoMovieMeshSectionCut[] = stations.map(
-      (station: number): IAutoMovieMeshSectionCut => {
-        // Crossing points by the edge they lie on, and each triangle's segment between two edges.
-        const point: Map<string, AutoMovieVector3Tuple> = new Map();
-        const segments: [string, string][] = [];
-        // A vertex on the plane counts as above it (simulation of simplicity).
-        function above(v: number): boolean {
-          return height[v]! - station >= 0;
-        }
-        for (let t: number = 0; t < count; ++t) {
-          const ids: number[] = [
-            mesh.indices[3 * t]!,
-            mesh.indices[3 * t + 1]!,
-            mesh.indices[3 * t + 2]!,
-          ];
-          const nodes: string[] = [];
-          for (let k: number = 0; k < 3; ++k) {
-            const i: number = ids[k]!;
-            const j: number = ids[(k + 1) % 3]!;
-            if (above(i) === above(j)) continue;
-            const key: string = i < j ? `${i},${j}` : `${j},${i}`;
-            if (!point.has(key)) {
-              const di: number = height[i]! - station;
-              const dj: number = height[j]! - station;
-              const p: AutoMovieVector3Tuple = at(mesh, i);
-              const q: AutoMovieVector3Tuple = at(mesh, j);
-              const w: number = di / (di - dj);
-              point.set(key, [
-                p[0] + w * (q[0] - p[0]),
-                p[1] + w * (q[1] - p[1]),
-                p[2] + w * (q[2] - p[2]),
-              ]);
-            }
-            nodes.push(key);
-          }
-          // Under the perturbation a triangle crosses on zero or two edges. The
-          // segment runs along n x N (N the triangle's winding normal), so on a
-          // consistently wound closed surface every piece of the cut turns the
-          // same way round the solid and its ends meet tail to head.
-          if (nodes.length === 2) {
-            const winding: AutoMovieVector3Tuple =
-              AutoMovieEngineSolidVector.cross(
-                AutoMovieEngineSolidVector.sub(
-                  at(mesh, ids[1]!),
-                  at(mesh, ids[0]!),
-                ),
-                AutoMovieEngineSolidVector.sub(
-                  at(mesh, ids[2]!),
-                  at(mesh, ids[0]!),
-                ),
-              );
-            const along: number = AutoMovieEngineSolidVector.dot(
-              AutoMovieEngineSolidVector.sub(
-                point.get(nodes[1]!)!,
-                point.get(nodes[0]!)!,
-              ),
-              AutoMovieEngineSolidVector.cross(n, winding),
-            );
-            segments.push(
-              along >= 0 ? [nodes[0]!, nodes[1]!] : [nodes[1]!, nodes[0]!],
-            );
-          }
-        }
-        if (point.size === 0)
-          return {
-            station,
-            count: 0,
-            loops: [],
-            outer: [],
-            extremes: null,
-            flags: [],
-          };
-        const centre: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
-          frame.origin,
-          scale(n, station),
-        );
-        const extremes: Partial<
-          NonNullable<IAutoMovieMeshSectionCut["extremes"]>
-        > = {};
-        for (const [name, d] of directions) {
-          let best: IAutoMovieMeshExtract.IExtreme | null = null;
-          for (const p of point.values()) {
-            const reach: number = AutoMovieEngineSolidVector.dot(
-              AutoMovieEngineSolidVector.sub(p, centre),
-              d,
-            );
-            if (best === null || reach > best.reach) best = { point: p, reach };
-          }
-          extremes[name] = best!;
-        }
-        const { loops, dangling } = chain(
-          segments,
-          (key: string): [number, number] => {
-            const p: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
-              point.get(key)!,
-              centre,
-            );
-            return [
-              AutoMovieEngineSolidVector.dot(p, a),
-              AutoMovieEngineSolidVector.dot(p, b),
-            ];
-          },
-        );
-        const broken: number = loops.filter(
-          (l: IAutoMovieMeshSectionChain): boolean => !l.closed,
-        ).length;
-        const envelope: IOutlineEnvelope = enclose(loops, bridge);
-        const flags: string[] =
-          dangling === 0
-            ? []
-            : [
-                `open: ${dangling} dangling crossings in ${broken} broken chains`,
-              ];
-        flags.push(...envelope.gaps);
-        if (envelope.unclosed !== 0)
-          flags.push(
-            `unclosed: ${envelope.unclosed} chains left open past the ${bridge} mm bridge`,
-          );
-        return {
-          station,
-          count: point.size,
-          loops,
-          outer: envelope.outer,
-          extremes: extremes as NonNullable<
-            IAutoMovieMeshSectionCut["extremes"]
-          >,
-          flags,
-        };
-      },
-    );
-    for (let i: number = 1; i + 1 < sections.length; ++i) {
-      const [p, c, q] = [
-        sections[i - 1]!.extremes,
-        sections[i]!.extremes,
-        sections[i + 1]!.extremes,
-      ];
-      if (p === null || c === null || q === null) continue;
-      for (const [name] of directions) {
-        const jump: number =
-          c[name].reach - (p[name].reach + q[name].reach) / 2;
-        if (Math.abs(jump) > tolerance)
-          sections[i]!.flags.push(`jump ${name}: ${jump.toFixed(3)} mm`);
-      }
-    }
-    return sections;
-  }
-
   /**
    * The fewest value-and-slope knots that hold a dense run within the
    * tolerance. Every sample starts as a knot with its central-difference slope;
@@ -685,6 +510,181 @@ export namespace AutoMovieEngineMeshExtract {
     const h: number = s1 - s0;
     const [h00, h10, h01, h11] = basis((s - s0) / h);
     return h00 * v0 + h10 * h * m0 + h01 * v1 + h11 * h * m1;
+  }
+
+  /** Cut a station list using its frame's prepared vertex heights. */
+  function outlineWithHeights(
+    mesh: IAutoMovieMillimeterMesh,
+    frame: IAutoMovieMeshSectionFrame,
+    stations: readonly number[],
+    axis: 0 | 1 | 2,
+    height: Float64Array,
+    tolerance: number,
+    bridge: number,
+  ): IAutoMovieMeshSectionCut[] {
+    const n: AutoMovieVector3Tuple = frame.axes[axis];
+    const a: AutoMovieVector3Tuple = frame.axes[((axis + 1) % 3) as 0 | 1 | 2];
+    const b: AutoMovieVector3Tuple = frame.axes[((axis + 2) % 3) as 0 | 1 | 2];
+    const count: number = Math.floor(mesh.indices.length / 3);
+    const r2: number = Math.SQRT1_2;
+    const directions: [
+      keyof NonNullable<IAutoMovieMeshSectionCut["extremes"]>,
+      AutoMovieVector3Tuple,
+    ][] = [
+      ["+a", a],
+      ["-a", scale(a, -1)],
+      ["+b", b],
+      ["-b", scale(b, -1)],
+      ["+a+b", scale(AutoMovieEngineSolidVector.add(a, b), r2)],
+      ["+a-b", scale(AutoMovieEngineSolidVector.sub(a, b), r2)],
+      ["-a+b", scale(AutoMovieEngineSolidVector.sub(b, a), r2)],
+      ["-a-b", scale(AutoMovieEngineSolidVector.add(a, b), -r2)],
+    ];
+    const sections: IAutoMovieMeshSectionCut[] = stations.map(
+      (station: number): IAutoMovieMeshSectionCut => {
+        // Crossing points by the edge they lie on, and each triangle's segment between two edges.
+        const point: Map<string, AutoMovieVector3Tuple> = new Map();
+        const segments: [string, string][] = [];
+        // A vertex on the plane counts as above it (simulation of simplicity).
+        function above(v: number): boolean {
+          return height[v]! - station >= 0;
+        }
+        for (let t: number = 0; t < count; ++t) {
+          const ids: number[] = [
+            mesh.indices[3 * t]!,
+            mesh.indices[3 * t + 1]!,
+            mesh.indices[3 * t + 2]!,
+          ];
+          const nodes: string[] = [];
+          for (let k: number = 0; k < 3; ++k) {
+            const i: number = ids[k]!;
+            const j: number = ids[(k + 1) % 3]!;
+            if (above(i) === above(j)) continue;
+            const key: string = i < j ? `${i},${j}` : `${j},${i}`;
+            if (!point.has(key)) {
+              const di: number = height[i]! - station;
+              const dj: number = height[j]! - station;
+              const p: AutoMovieVector3Tuple = at(mesh, i);
+              const q: AutoMovieVector3Tuple = at(mesh, j);
+              const w: number = di / (di - dj);
+              point.set(key, [
+                p[0] + w * (q[0] - p[0]),
+                p[1] + w * (q[1] - p[1]),
+                p[2] + w * (q[2] - p[2]),
+              ]);
+            }
+            nodes.push(key);
+          }
+          // Under the perturbation a triangle crosses on zero or two edges. The
+          // segment runs along n x N (N the triangle's winding normal), so on a
+          // consistently wound closed surface every piece of the cut turns the
+          // same way round the solid and its ends meet tail to head.
+          if (nodes.length === 2) {
+            const winding: AutoMovieVector3Tuple =
+              AutoMovieEngineSolidVector.cross(
+                AutoMovieEngineSolidVector.sub(
+                  at(mesh, ids[1]!),
+                  at(mesh, ids[0]!),
+                ),
+                AutoMovieEngineSolidVector.sub(
+                  at(mesh, ids[2]!),
+                  at(mesh, ids[0]!),
+                ),
+              );
+            const along: number = AutoMovieEngineSolidVector.dot(
+              AutoMovieEngineSolidVector.sub(
+                point.get(nodes[1]!)!,
+                point.get(nodes[0]!)!,
+              ),
+              AutoMovieEngineSolidVector.cross(n, winding),
+            );
+            segments.push(
+              along >= 0 ? [nodes[0]!, nodes[1]!] : [nodes[1]!, nodes[0]!],
+            );
+          }
+        }
+        if (point.size === 0)
+          return {
+            station,
+            count: 0,
+            loops: [],
+            outer: [],
+            extremes: null,
+            flags: [],
+          };
+        const centre: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+          frame.origin,
+          scale(n, station),
+        );
+        const extremes: Partial<
+          NonNullable<IAutoMovieMeshSectionCut["extremes"]>
+        > = {};
+        for (const [name, d] of directions) {
+          let best: IAutoMovieMeshExtract.IExtreme | null = null;
+          for (const p of point.values()) {
+            const reach: number = AutoMovieEngineSolidVector.dot(
+              AutoMovieEngineSolidVector.sub(p, centre),
+              d,
+            );
+            if (best === null || reach > best.reach) best = { point: p, reach };
+          }
+          extremes[name] = best!;
+        }
+        const { loops, dangling } = chain(
+          segments,
+          (key: string): [number, number] => {
+            const p: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+              point.get(key)!,
+              centre,
+            );
+            return [
+              AutoMovieEngineSolidVector.dot(p, a),
+              AutoMovieEngineSolidVector.dot(p, b),
+            ];
+          },
+        );
+        const broken: number = loops.filter(
+          (l: IAutoMovieMeshSectionChain): boolean => !l.closed,
+        ).length;
+        const envelope: IOutlineEnvelope = enclose(loops, bridge);
+        const flags: string[] =
+          dangling === 0
+            ? []
+            : [
+                `open: ${dangling} dangling crossings in ${broken} broken chains`,
+              ];
+        flags.push(...envelope.gaps);
+        if (envelope.unclosed !== 0)
+          flags.push(
+            `unclosed: ${envelope.unclosed} chains left open past the ${bridge} mm bridge`,
+          );
+        return {
+          station,
+          count: point.size,
+          loops,
+          outer: envelope.outer,
+          extremes: extremes as NonNullable<
+            IAutoMovieMeshSectionCut["extremes"]
+          >,
+          flags,
+        };
+      },
+    );
+    for (let i: number = 1; i + 1 < sections.length; ++i) {
+      const [p, c, q] = [
+        sections[i - 1]!.extremes,
+        sections[i]!.extremes,
+        sections[i + 1]!.extremes,
+      ];
+      if (p === null || c === null || q === null) continue;
+      for (const [name] of directions) {
+        const jump: number =
+          c[name].reach - (p[name].reach + q[name].reach) / 2;
+        if (Math.abs(jump) > tolerance)
+          sections[i]!.flags.push(`jump ${name}: ${jump.toFixed(3)} mm`);
+      }
+    }
+    return sections;
   }
 
   /*

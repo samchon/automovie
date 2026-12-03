@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
 import { AutoMovieMotionHumanAuditBalance } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditBalance";
 
 /**

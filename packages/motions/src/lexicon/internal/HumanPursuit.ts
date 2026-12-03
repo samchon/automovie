@@ -11,22 +11,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type IHumanGazeModifier,
-  prepareHumanGazeLayer,
-} from "../../compose/internal/HumanGazeLayer";
-import { walkApproachChest } from "../../compose/locomotion/walkApproach";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
-import { approach } from "../../everyday/internal/approach";
+import type { IHumanGazeModifier } from "../../compose/internal/IHumanGazeModifier";
+import { prepareHumanGazeLayer } from "../../compose/internal/prepareHumanGazeLayer";
 import { HUMAN_GAIT_CONFRONT } from "../../compose/locomotion/HUMAN_GAIT_CONFRONT";
 import { HUMAN_GAIT_ESCORT } from "../../compose/locomotion/HUMAN_GAIT_ESCORT";
 import { HUMAN_GAIT_FOLLOW } from "../../compose/locomotion/HUMAN_GAIT_FOLLOW";
+import { RUN_INTERRUPTS } from "../../compose/locomotion/RUN_INTERRUPTS";
+import { RUN_NAME } from "../../compose/locomotion/RUN_NAME";
+import { RUN_YIELDS } from "../../compose/locomotion/RUN_YIELDS";
+import { planRun } from "../../compose/locomotion/planRun";
+import { walkApproachChest } from "../../compose/locomotion/walkApproachChest";
+import { approach } from "../../everyday/internal/approach";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { planRun } from "../../compose/locomotion/run";
-import { RUN_NAME } from "../../compose/locomotion/run";
-import { RUN_INTERRUPTS } from "../../compose/locomotion/run";
-import { RUN_YIELDS } from "../../compose/locomotion/run";
 
 /*
  * Travel relative to another person, each a row of `approach`: the composition

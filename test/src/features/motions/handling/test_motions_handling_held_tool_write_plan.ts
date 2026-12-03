@@ -115,10 +115,17 @@ export async function test_motions_handling_held_tool_write_plan(): Promise<void
   ] as const) {
     TestValidator.predicate(
       `the nib occupies its authored paper point at ${time} s`,
-      vclose(toolAt(time), pagePoint({ x, y, z }), AutoMovieEngineFilmTolerance.REFINEMENT),
+      vclose(
+        toolAt(time),
+        pagePoint({ x, y, z }),
+        AutoMovieEngineFilmTolerance.REFINEMENT,
+      ),
     );
   }
-  TestValidator.predicate("the interior vertex replays", vclose(toolAt(0.375), interior));
+  TestValidator.predicate(
+    "the interior vertex replays",
+    vclose(toolAt(0.375), interior),
+  );
 
   TestValidator.equals(
     "a tip the pen does not declare refuses",

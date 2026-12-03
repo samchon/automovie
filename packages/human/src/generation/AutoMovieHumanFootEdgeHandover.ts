@@ -1,5 +1,5 @@
-import type { AutoMovieVector2Tuple } from "@automovie/interface";
 import { AutoMovieEngineEnvelope } from "@automovie/engine";
+import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 /**
  * The hand-over of a plantar contact edge's tangent and curvature from the

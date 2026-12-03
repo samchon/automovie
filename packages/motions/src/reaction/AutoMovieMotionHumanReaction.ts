@@ -7,9 +7,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanEntry } from "../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanStep } from "../authoring/AutoMovieMotionHumanStep";
@@ -46,6 +46,7 @@ export namespace AutoMovieMotionHumanReaction {
    * @throws {AutoMovieMotionHumanRefusal} On an unsupported entry, invalid
    *   timing, or an impulse beyond the feet's admitted capture range.
    * @see AutoMovieMotionHumanStep.capture
+   * @mechanics delegated
    */
   export function balanceRecovery(
     context: IAutoMovieMotionHumanActionContext<IBalanceRecovery>,
@@ -105,6 +106,7 @@ export namespace AutoMovieMotionHumanReaction {
    * @returns The prepared motion.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `hold`) for a
    *   negative hold; give 0 or more.
+   * @mechanics delegated
    */
   export function knockdown(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKnockdown.IParams>,
@@ -131,7 +133,10 @@ export namespace AutoMovieMotionHumanReaction {
               unit: "s",
               axis: "timing",
               scatter: [0.1, 0.1],
-              source: { type: "provisional", missing: "a measured knockdown seat-contact time" },
+              source: {
+                type: "provisional",
+                missing: "a measured knockdown seat-contact time",
+              },
             },
           },
           fixed: true,

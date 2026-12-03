@@ -8,9 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { prepareCrutchSitDown } from "./crutchSitDown";
-import { crutchSitKit, prepareCrutchSitKit } from "./crutchSitKit";
-import { prepareCrutchSitUp } from "./crutchSitUp";
+import { crutchSitKit } from "./crutchSitKit";
+import { prepareCrutchSitDown } from "./prepareCrutchSitDown";
+import { prepareCrutchSitKit } from "./prepareCrutchSitKit";
+import { prepareCrutchSitUp } from "./prepareCrutchSitUp";
 
 /*
  * Sit down onto a chair with two crutches, or rise from it, in the prescribed

@@ -64,7 +64,11 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
       /*
        * Part partials at this accepted preimage.
        */
-      const a: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(part, p.s, p.phi);
+      const a: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(
+        part,
+        p.s,
+        p.phi,
+      );
 
       /*
        * Current host-face partials at the same meeting.
@@ -87,7 +91,10 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
        * Original normalized intersection tangent, absent at degeneracy.
        */
       const t: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
-        AutoMovieEngineSolidVector.cross(AutoMovieEngineSolidVector.cross(a.u, a.v), AutoMovieEngineSolidVector.cross(b.u, b.v)),
+        AutoMovieEngineSolidVector.cross(
+          AutoMovieEngineSolidVector.cross(a.u, a.v),
+          AutoMovieEngineSolidVector.cross(b.u, b.v),
+        ),
       );
       if (t === null)
         return AutoMovieSolidTraceObservation.fail(
@@ -97,7 +104,9 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
           p.face,
           { part: a, host: b },
         );
-      return along !== null && AutoMovieEngineSolidVector.dot(t, along) < 0 ? AutoMovieEngineSolidVector.scale(t, -1) : t;
+      return along !== null && AutoMovieEngineSolidVector.dot(t, along) < 0
+        ? AutoMovieEngineSolidVector.scale(t, -1)
+        : t;
     }
 
     /*
@@ -105,7 +114,11 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
      */
     function across(c: AutoMovieVector3Tuple, m: AutoMovieVector3Tuple): IAutoMovieSolidTraceLaw.ILaw {
       return {
-        g: (p: AutoMovieVector3Tuple): number => AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, c), m),
+        g: (p: AutoMovieVector3Tuple): number =>
+          AutoMovieEngineSolidVector.dot(
+            AutoMovieEngineSolidVector.sub(p, c),
+            m,
+          ),
         grad: (): [AutoMovieVector3Tuple, number] => [m, 0],
         gt: (): number => 0,
         extra: (): number => 0,
@@ -133,7 +146,11 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
     /*
      * Part jet used by the original seed plane and initial chord.
      */
-    const a0: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(part, x0[0], x0[1]);
+    const a0: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(
+      part,
+      x0[0],
+      x0[1],
+    );
 
     /*
      * Host jet used by the seed-plane tangent.
@@ -153,7 +170,10 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
      * Original seed tangent before the existing correction solve.
      */
     const t0: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
-      AutoMovieEngineSolidVector.cross(AutoMovieEngineSolidVector.cross(a0.u, a0.v), AutoMovieEngineSolidVector.cross(b0.u, b0.v)),
+      AutoMovieEngineSolidVector.cross(
+        AutoMovieEngineSolidVector.cross(a0.u, a0.v),
+        AutoMovieEngineSolidVector.cross(b0.u, b0.v),
+      ),
     );
     if (t0 === null)
       return { success: false, reason: "the surfaces touch at the seed" };
@@ -197,7 +217,10 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
       /*
        * World tangent prediction at the requested mm chord.
        */
-      const predicted: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(p.point, AutoMovieEngineSolidVector.scale(T, h));
+      const predicted: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+        p.point,
+        AutoMovieEngineSolidVector.scale(T, h),
+      );
 
       /*
        * Accepted preimages before the original secant guess.
@@ -208,7 +231,9 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
       const previousChord: number =
         previous === null || previous.face !== p.face
           ? 0
-          : AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(p.point, previous.point));
+          : AutoMovieEngineSolidVector.norm(
+              AutoMovieEngineSolidVector.sub(p.point, previous.point),
+            );
       const advance: number = previousChord === 0 ? 0 : h / previousChord;
 
       /** Same-face secant in the requested chord's scale. */
@@ -247,7 +272,9 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
         observation,
       );
       if (next === null) return null;
-      const distance: number = AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(next.point, predicted));
+      const distance: number = AutoMovieEngineSolidVector.norm(
+        AutoMovieEngineSolidVector.sub(next.point, predicted),
+      );
       const allowance: number = 0.25 * h + 10 * tolerance;
       if (observation?.step !== undefined && observation.step !== null) {
         observation.step.distance = distance;
@@ -294,7 +321,10 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
       /*
        * Current consistently directed tangent.
        */
-      let T: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(T0, sense);
+      let T: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+        T0,
+        sense,
+      );
 
       /*
        * Previous first-walk iterate used by the existing predictor.
@@ -339,7 +369,10 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
         /*
          * Displacement from the current point back toward its start.
          */
-        const ahead: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(start.point, p.point);
+        const ahead: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+          start.point,
+          p.point,
+        );
         const closing: number = AutoMovieEngineSolidVector.norm(ahead);
         if (
           k > 2 &&
@@ -385,7 +418,11 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
         /*
          * Continue the first walk with the same tangent orientation.
          */
-        const t: AutoMovieVector3Tuple | null = tangent(p, T, attempt ?? undefined);
+        const t: AutoMovieVector3Tuple | null = tangent(
+          p,
+          T,
+          attempt ?? undefined,
+        );
         if (t === null) {
           retain(attempt?.failure?.reason ?? "singular-tangent");
           return {

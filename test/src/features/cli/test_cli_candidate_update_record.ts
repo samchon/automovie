@@ -113,15 +113,13 @@ export function test_cli_candidate_update_record(): void {
     "accepted",
   );
 
-  TestValidator.error(
-    "second intake",
-    (): IAutoMovieCliCandidateRecord =>
-      AutoMovieCliCandidate.update(output, opened, {
-        type: "open",
-        commission: "motion-hint",
-        production: "independent",
-        at: "2026-03-01T09:00:00Z",
-      }),
+  TestValidator.error("second intake", (): IAutoMovieCliCandidateRecord =>
+    AutoMovieCliCandidate.update(output, opened, {
+      type: "open",
+      commission: "motion-hint",
+      production: "independent",
+      at: "2026-03-01T09:00:00Z",
+    }),
   );
   TestValidator.error(
     "second first candidate",

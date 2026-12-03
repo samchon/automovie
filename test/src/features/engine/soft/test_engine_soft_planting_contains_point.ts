@@ -20,7 +20,10 @@ import { TestValidator } from "@nestia/e2e";
 export function test_engine_soft_planting_contains_point(): void {
   TestValidator.predicate(
     "no envelope",
-    AutoMovieEnginePlanting.plantingContainsPoint({ kind: "none" }, { x: 100, y: 100, z: 100 }),
+    AutoMovieEnginePlanting.plantingContainsPoint(
+      { kind: "none" },
+      { x: 100, y: 100, z: 100 },
+    ),
   );
   const box: IAutoMoviePruningEnvelope = {
     kind: "box",

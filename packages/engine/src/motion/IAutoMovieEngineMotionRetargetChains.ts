@@ -5,9 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IAutoMovieEngineMotionRetargetChainsPelvis } from "./IAutoMovieEngineMotionRetargetChainsPelvis";
 import type { IAutoMovieEngineMotionRetargetChainsForward } from "./IAutoMovieEngineMotionRetargetChainsForward";
 import type { IAutoMovieEngineMotionRetargetChainsInverse } from "./IAutoMovieEngineMotionRetargetChainsInverse";
+import type { IAutoMovieEngineMotionRetargetChainsPelvis } from "./IAutoMovieEngineMotionRetargetChainsPelvis";
 import type { IAutoMovieEngineMotionRetargetChainsPlant } from "./IAutoMovieEngineMotionRetargetChainsPlant";
 
 /** Retargeting by named chains between any two skeletons. */

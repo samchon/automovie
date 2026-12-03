@@ -21,29 +21,34 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { HUMAN_TIMING_PAUSES } from "../../compose/internal/HUMAN_TIMING_PAUSES";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
+import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { humanHandForm } from "../../compose/internal/humanHandForm";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
-import { prepareHumanArmObservationReaching } from "../../compose/internal/humanArmObservationReaching";
-import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { humanJointsAdd } from "../../compose/internal/humanJointsAdd";
 import { humanJointsChannels } from "../../compose/internal/humanJointsChannels";
-import { prepareHumanRangeDegrees } from "../../compose/internal/humanRangeDegrees";
-import { prepareHumanTargetFallback } from "../../compose/internal/humanTargetFallback";
-import { preparePlaceHumanTargetGrid } from "../../compose/internal/placeHumanTargetGrid";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionManner } from "../../compose/internal/motionManner";
-import { prepareHumanHandPlacedTarget, prepareHumanHandTarget } from "../../posture/internal/HumanHandTarget";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
-import { HUMAN_TIMING_PAUSES } from "../../compose/internal/HUMAN_TIMING_PAUSES";
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { motionManner } from "../../compose/internal/motionManner";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import {
+  prepareHumanArmObservationReaching,
+} from "../../compose/internal/prepareHumanArmObservationReaching";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
+import { prepareHumanRangeDegrees } from "../../compose/internal/prepareHumanRangeDegrees";
+import { prepareHumanTargetFallback } from "../../compose/internal/prepareHumanTargetFallback";
+import { preparePlaceHumanTargetGrid } from "../../compose/internal/preparePlaceHumanTargetGrid";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import {
+  prepareHumanHandPlacedTarget,
+} from "../../posture/internal/prepareHumanHandPlacedTarget";
+import { prepareHumanHandTarget } from "../../posture/internal/prepareHumanHandTarget";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /*
  * A whole-body self action while standing: the yawn-and-stretch with both arms
@@ -150,12 +155,15 @@ export namespace selfAction {
       kind === "stretch" || kind === "victory"
         ? (["right", "left"] as const).map(
             (side: AutoMovieHumanSide): IRaised =>
-              prepareRaised(side, kind === "victory" ? "fist" : "flat", PLACES[kind], false),
+              prepareRaised(
+                side,
+                kind === "victory" ? "fist" : "flat",
+                PLACES[kind],
+                false,
+              ),
           )
         : kind === "fistPump"
-          ? [
-              prepareRaised(p.hand ?? "right", "fist", PLACES.fistPump, true),
-            ]
+          ? [prepareRaised(p.hand ?? "right", "fist", PLACES.fistPump, true)]
           : [];
 
     // The rise lasts the free-space transport of the hand's travel, and at
@@ -216,11 +224,7 @@ export namespace selfAction {
     // their mirror places (measured). As one problem of both arms they
     // mirrored, at several times the cost of two.
     const together: IAutoMovieMotionHumanArmPlanned.ITogether | undefined =
-      humanArmPlannedTogether(
-        context.handover,
-        true,
-        context.tempo,
-      );
+      humanArmPlannedTogether(context.handover, true, context.tempo);
     // The pump's fist drops a fifth of the arm and rises again `count` times
     // over the stroke.
     const dip: number = 0.2 * arm * modifiers.extent;
@@ -282,8 +286,12 @@ export namespace selfAction {
         case "fistPump":
           return raised.flatMap(raise);
         case "neckRoll": {
-          const flex: number = prepareHumanRangeDegrees("neck", "flexion")("light");
-          const side: number = prepareHumanRangeDegrees("neck", "abduction")("light");
+          const flex: number = prepareHumanRangeDegrees("neck", "flexion")(
+            "light",
+          );
+          const side: number = prepareHumanRangeDegrees("neck", "abduction")(
+            "light",
+          );
           return [
             circle((c: number, s: number) => ({
               neck: [
@@ -362,10 +370,7 @@ export namespace selfAction {
     pump: boolean,
   ): IRaised["placed"] {
     const gridAt = preparePlaceHumanTargetGrid(body, side);
-    const hand = prepareHumanTargetFallback(
-      body,
-      gridAt(grid),
-    );
+    const hand = prepareHumanTargetFallback(body, gridAt(grid));
     const options: IAutoMovieMotionHumanTarget.IHand = {
       surface: shape === "fist" ? "fist" : "palm",
       shape,
@@ -373,7 +378,12 @@ export namespace selfAction {
     };
     const goal = prepareHumanArmTargetGoal(body, side);
     if (!pump) {
-      const target = prepareHumanHandTarget(body, side, { x: 0, y: -1, z: 0 }, options);
+      const target = prepareHumanHandTarget(
+        body,
+        side,
+        { x: 0, y: -1, z: 0 },
+        options,
+      );
       return (posture, drop) => {
         const point = hand(posture).point;
         return goal(target(posture, { ...point, y: point.y - drop }));
@@ -386,10 +396,12 @@ export namespace selfAction {
       drop: number,
     ): IAutoMovieHumanLimbGoal => {
       const { point }: IAutoMovieMotionHumanTarget.IPlace = hand(posture);
-      return goal(target(posture, {
-        point: { ...point, y: point.y - drop },
-        normal: AutoMovieEngineVector3.subtract(elbow(posture).point, point),
-      }));
+      return goal(
+        target(posture, {
+          point: { ...point, y: point.y - drop },
+          normal: AutoMovieEngineVector3.subtract(elbow(posture).point, point),
+        }),
+      );
     };
   }
 

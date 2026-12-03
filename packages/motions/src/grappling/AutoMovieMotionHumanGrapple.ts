@@ -40,7 +40,14 @@ export namespace AutoMovieMotionHumanGrapple {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKuzushi.IParams>,
   ): IAutoMovieMotionHumanPrepared {
     const depth: number = context.params.depth ?? 15;
-    AutoMovieMotionHumanRefusal.Bound.within("depth", depth, 0, 30, "degrees", "minimum");
+    AutoMovieMotionHumanRefusal.Bound.within(
+      "depth",
+      depth,
+      0,
+      30,
+      "degrees",
+      "minimum",
+    );
     const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
       "hold",
       context.params.hold ?? 1,

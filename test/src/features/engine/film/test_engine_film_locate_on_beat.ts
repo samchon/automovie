@@ -7,25 +7,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { createScriptTree } from "../../internal/createScriptTree";
 
-function sample(): IAutoMovieConstraintViolation[] {
-  return [
-    {
-      kind: "physics",
-      severity: "warning",
-      path: "$input.support.overshoot",
-      expected: "would topple",
-      value: 0.2,
-    },
-    {
-      kind: "type",
-      severity: "error",
-      path: "$input.id",
-      expected: "must be a shot id",
-      value: null,
-    },
-  ];
-}
-
 /**
  * Beat location preserves feedback fields and leaves original violations
  * unstamped.
@@ -93,4 +74,23 @@ export function test_engine_film_locate_on_beat(): void {
       ),
     true,
   );
+}
+
+function sample(): IAutoMovieConstraintViolation[] {
+  return [
+    {
+      kind: "physics",
+      severity: "warning",
+      path: "$input.support.overshoot",
+      expected: "would topple",
+      value: 0.2,
+    },
+    {
+      kind: "type",
+      severity: "error",
+      path: "$input.id",
+      expected: "must be a shot id",
+      value: null,
+    },
+  ];
 }

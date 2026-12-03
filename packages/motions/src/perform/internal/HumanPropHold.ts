@@ -99,7 +99,10 @@ export namespace HumanPropHold {
       index,
       frame: (bones: IAutoMovieResolvedBones): IAutoMovieRigidTransform => {
         const { worldPosition, worldRotation } = bones[index]!;
-        return { position: { ...worldPosition }, rotation: { ...worldRotation } };
+        return {
+          position: { ...worldPosition },
+          rotation: { ...worldRotation },
+        };
       },
     };
   }

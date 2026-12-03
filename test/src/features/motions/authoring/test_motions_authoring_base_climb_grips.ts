@@ -52,20 +52,38 @@ export async function test_motions_authoring_base_climb_grips(): Promise<void> {
   const ladder: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "ladder",
     AutoMovieArchetypeLadder.create({
-      kind: "fixed", rungs: 5, spacing: 0.3, width: 0.41, rungDiameter: 0.03,
+      kind: "fixed",
+      rungs: 5,
+      spacing: 0.3,
+      width: 0.41,
+      rungDiameter: 0.03,
     }),
     { at: { x: 0, y: 0, z: 0.35 }, yaw: 180, fixed: true },
   );
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, { props: [ladder] });
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    { props: [ladder] },
+  );
   const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
     AutoMovieMotionHumanPosture.prepareDisplay(body);
   for (const grips of ["rungs", "rails"] as const) {
-    const route: IAutoMovieMotionHumanBaseClimbLadder = { type: "ladder", ladder: "ladder", rungs: 1, grips };
+    const route: IAutoMovieMotionHumanBaseClimbLadder = {
+      type: "ladder",
+      ladder: "ladder",
+      rungs: 1,
+      grips,
+    };
     const motion: IAutoMovieMotionHumanPrepared = placed(context, route);
     assert.equal(motion.ends?.kind, "hanging");
     const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
       AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
-    for (const limb of ["rightHand", "rightFoot", "leftHand", "leftFoot"] as const) {
+    for (const limb of [
+      "rightHand",
+      "rightFoot",
+      "leftHand",
+      "leftFoot",
+    ] as const) {
       const release: number = cue(motion, `${limb}Release1`);
       const arrival: number = cue(motion, `${limb}Contact1`);
       assert.ok(release < arrival);
@@ -87,24 +105,41 @@ export async function test_motions_authoring_base_climb_grips(): Promise<void> {
         assert.equal(contact.support.subject, "ladder");
         const site: string = contact.support.point!.split("@")[0]!;
         assert.match(site, grips === "rails" ? /Rail$/ : /^rung\d+$/);
-        const affordance: IAutoMovieAffordance = ladder.affordances!.find(({ id }) => id === site)!;
+        const affordance: IAutoMovieAffordance = ladder.affordances!.find(
+          ({ id }) => id === site,
+        )!;
         const center: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           ladder.frame.position,
-          AutoMovieEngineQuaternion.rotateVector(ladder.frame.rotation, affordance.frame.translation),
+          AutoMovieEngineQuaternion.rotateVector(
+            ladder.frame.rotation,
+            affordance.frame.translation,
+          ),
         );
         const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.multiply(ladder.frame.rotation, affordance.frame.rotation),
+          AutoMovieEngineQuaternion.multiply(
+            ladder.frame.rotation,
+            affordance.frame.rotation,
+          ),
           { x: 1, y: 0, z: 0 },
         );
-        const socket = body.surfaces.sockets[contact.part === "leftHand" ? "gripLeft" : "gripRight"];
-        const point = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(socket);
+        const socket = body.surfaces.sockets[contact.part === "leftHand"
+          ? "gripLeft"
+          : "gripRight"];
+        const point = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+          socket,
+        );
         const index: number = AutoMovieEngineBoneIndex[socket.bone];
         const shown: IAutoMovieVector3 = point(before[index]!).point;
         const distance: number = AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.cross(AutoMovieEngineVector3.subtract(shown, center), axis),
+          AutoMovieEngineVector3.cross(
+            AutoMovieEngineVector3.subtract(shown, center),
+            axis,
+          ),
         );
         if (distance > 0.01) {
-          const authored = motion.tracks.find((track) => track.type === "posture")?.read(middle);
+          const authored = motion.tracks.find((track) => track.type === "posture")?.read(
+            middle,
+          );
           const side = contact.part === "leftHand" ? "left" : "right";
           assert.fail(`${contact.part} at ${site} is ${distance} m from its bar during ${limb} at ${middle} s: ${JSON.stringify({
             center, axis, shown,
@@ -122,7 +157,9 @@ export async function test_motions_authoring_base_climb_grips(): Promise<void> {
     }
 
     function bones(t: number): IAutoMovieResolvedBones {
-      return body.poseResolution.resolveMap(display(read(t, [], undefined, context.entry.posture)));
+      return body.poseResolution.resolveMap(
+        display(read(t, [], undefined, context.entry.posture)),
+      );
     }
   }
 
@@ -130,21 +167,31 @@ export async function test_motions_authoring_base_climb_grips(): Promise<void> {
     ...ladder,
     affordances: ladder.affordances!.filter(({ id }) => id !== "leftRail"),
   };
-  const oneRail: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, { props: [missing] });
+  const oneRail: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    { props: [missing] },
+  );
   const route: IAutoMovieMotionHumanBaseClimbLadder = {
-    type: "ladder", ladder: "ladder", rungs: 1, grips: "rails",
+    type: "ladder",
+    ladder: "ladder",
+    rungs: 1,
+    grips: "rails",
   };
   const refusal = AutoMovieMotionHumanBase.measureClimb(oneRail, { route });
   assert.ok(!refusal.success);
   assert.equal(refusal.axis, "route.grips");
-  assert.ok(AutoMovieMotionHumanBase.measureClimb(oneRail, { route: { ...route, grips: "rungs" } }).success);
+  assert.ok(
+    AutoMovieMotionHumanBase.measureClimb(oneRail, { route: { ...route, grips: "rungs" } }).success,
+  );
 
   const loft: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "loft",
     {
       affordances: [
         testAffordance("edge", "surface", { x: 0, y: 0, z: 0 }, undefined, {
-          width: 0.8, depth: 0.8,
+          width: 0.8,
+          depth: 0.8,
         }),
       ],
     },
@@ -157,9 +204,16 @@ export async function test_motions_authoring_base_climb_grips(): Promise<void> {
   const handholds: IAutoMovieMotionHumanPreparedContact[] =
     access.contacts.filter(({ kind }) => kind === "grip");
   assert.ok(handholds.length >= 2);
-  assert.ok(handholds.every(({ support }) => support.kind === "prop" && /Rail:/.test(support.point ?? "")));
+  assert.ok(
+    handholds.every(
+      ({ support }) => support.kind === "prop" && /Rail:/.test(support.point ?? ""),
+    ),
+  );
   const transfer: number = cue(access, "leftLanding") / access.end;
-  assert.equal(handholds.filter(({ start, end }) => start <= transfer && transfer < end).length, 2);
+  assert.equal(
+    handholds.filter(({ start, end }) => start <= transfer && transfer < end).length,
+    2,
+  );
   assert.equal(access.ends?.kind, "standing");
 
   function placed(
@@ -169,18 +223,32 @@ export async function test_motions_authoring_base_climb_grips(): Promise<void> {
     const measure = AutoMovieMotionHumanBase.measureClimb(at, { route });
     assert.ok(measure.success, measure.success ? undefined : measure.reason);
     const phases = AutoMovieMotionHumanPhases.sequence(at, {
-      phases: [{ name: "move", length: measure.duration + 0.5, fixed: true, event: false }],
+      phases: [
+        {
+          name: "move",
+          length: measure.duration + 0.5,
+          fixed: true,
+          event: false,
+        },
+      ],
     });
     return AutoMovieMotionHumanAuthoring.prepare(at, {
       phases,
-      base: AutoMovieMotionHumanBase.climb(at, { route, phases, start: "move", end: "end" }),
+      base: AutoMovieMotionHumanBase.climb(at, {
+        route,
+        phases,
+        start: "move",
+        end: "end",
+      }),
       parts: [],
     });
   }
 }
 
 function cue(motion: IAutoMovieMotionHumanPrepared, name: string): number {
-  const time: number | undefined = motion.events.find((event) => event.name === name)?.time;
+  const time: number | undefined = motion.events.find(
+    (event) => event.name === name,
+  )?.time;
   assert.ok(time !== undefined, name);
   return time;
 }

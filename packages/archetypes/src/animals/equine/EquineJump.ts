@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
@@ -340,7 +340,9 @@ export namespace EquineJump {
       first.strides.secondsAt(n) < plan.when(request.end);
       n++
     ) {
-      const stride: QuadrupedStridePlan.IPreparedStride = first.strides.strideOf(n);
+      const stride: QuadrupedStridePlan.IPreparedStride = first.strides.strideOf(
+        n,
+      );
       if (
         !AutoMovieArchetypeQuadrupedGait.LEADED.includes(stride.gait) ||
         [n - 1, n + 1, n + 2].some((k: number): boolean => {

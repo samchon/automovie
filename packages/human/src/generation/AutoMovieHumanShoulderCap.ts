@@ -29,7 +29,10 @@ export namespace AutoMovieHumanShoulderCap {
    * PRIOR.arm.upper`), the same bone the arm's tube is built about, so the
    * shoulders' ellipse and the arm's tube stand on one axis.
    */
-  export const ABDUCTION: number = Math.atan2(AutoMovieHumanShoulderCapData.HUMERUS[2]!, -AutoMovieHumanShoulderCapData.HUMERUS[1]!);
+  export const ABDUCTION: number = Math.atan2(
+    AutoMovieHumanShoulderCapData.HUMERUS[2]!,
+    -AutoMovieHumanShoulderCapData.HUMERUS[1]!,
+  );
 
   /** Forward drift of the arm's axis per millimetre of descent: the humerus direction's forward over its downward component. */
   export const FORWARD: number = AutoMovieHumanShoulderCapData.HUMERUS[0]! / -AutoMovieHumanShoulderCapData.HUMERUS[1]!;

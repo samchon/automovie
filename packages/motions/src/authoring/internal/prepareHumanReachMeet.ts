@@ -23,24 +23,27 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
-  IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HUMAN_GRIP_CANDIDATES_STEP } from "../../compose/internal/HUMAN_GRIP_CANDIDATES_STEP";
 import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
+import { keyHumanLimbPoint } from "../../compose/prepared/keyHumanLimbPoint";
+import { prepareFitHumanLimbKey } from "../../compose/prepared/prepareFitHumanLimbKey";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
-import { prepareFitHumanLimbKey } from "../../compose/prepared/fitHumanLimbKey";
-import { keyHumanLimbPoint } from "../../compose/prepared/keyHumanLimbPoint";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { radiansHumanCurve } from "../../compose/prepared/radiansHumanCurve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareLayPreparedLimb } from "../../perform/internal/layPreparedLimb";
+import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
-import { preparePlaceHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
+import {
+  preparePlaceHumanHandSurface,
+} from "../../posture/internal/preparePlaceHumanHandSurface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
@@ -89,15 +92,18 @@ export function prepareHumanReachMeet<Instant extends string>(
     prepareHumanBeneath(context);
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
     prepareAssembleHumanPosture(body);
-  const readBones: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
-    "head",
-    "leftUpperArm",
-    "rightUpperArm",
-    "leftLowerArm",
-    "rightLowerArm",
-    "leftHand",
-    "rightHand",
-  ]);
+  const readBones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    [
+      "head",
+      "leftUpperArm",
+      "rightUpperArm",
+      "leftLowerArm",
+      "rightLowerArm",
+      "leftHand",
+      "rightHand",
+    ],
+  );
   const weights: AutoMovieEngineMotionKeyCurve.IKey[] = [
     ...(ready === 0 ? [] : [{ type: "stop" as const, time: 0, value: 0 }]),
     { type: "stop", time: ready, value: 1 },
@@ -133,7 +139,10 @@ export function prepareHumanReachMeet<Instant extends string>(
     contact === "fingertips" ? "point" : "flat";
   const tracks: IAutoMovieMotionHumanPreparedTrack[] = [];
   for (const side of HumanHand.SIDES) {
-    const fingers: ReturnType<typeof HumanHandShape> = HumanHandShape(side, shape);
+    const fingers: ReturnType<typeof HumanHandShape> = HumanHandShape(
+      side,
+      shape,
+    );
     tracks.push(prepareArm(side, fingers));
     for (const [bone, angles] of Object.entries(fingers))
       tracks.push({
@@ -189,7 +198,10 @@ export function prepareHumanReachMeet<Instant extends string>(
     const handSlot: number = AutoMovieEngineBoneIndex[`${side}Hand`];
     const elbowSlot: number = AutoMovieEngineBoneIndex[`${side}LowerArm`];
     const shoulderSlot: number = AutoMovieEngineBoneIndex[`${side}UpperArm`];
-    const surface: IAutoMovieMotionHumanHand.Surface = meetSurface(contact, side);
+    const surface: IAutoMovieMotionHumanHand.Surface = meetSurface(
+      contact,
+      side,
+    );
     const local: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
       body,
       side,
@@ -204,7 +216,11 @@ export function prepareHumanReachMeet<Instant extends string>(
       body,
       HumanHand.frameBones(body, side, surface),
     );
-    const preferred: IAutoMovieQuaternion = meetRotation(contact, side, site.rotation);
+    const preferred: IAutoMovieQuaternion = meetRotation(
+      contact,
+      side,
+      site.rotation,
+    );
     // Roll around the contact normal to keep opposing palms or a palm and
     // dorsum facing each other. At the fingertips, keep the palms down and
     // vary the index approach within their plane.
@@ -212,13 +228,16 @@ export function prepareHumanReachMeet<Instant extends string>(
       AutoMovieEngineQuaternion.prepareAxisAngle(
         contact === "fingertips" ? { x: 0, y: -1, z: 0 } : local.normal,
       );
-    const fit: ReturnType<typeof prepareFitHumanLimbKey> = prepareFitHumanLimbKey({
-      body,
-      limb,
-      command: "AutoMovieMotionHumanReach.meet",
-      ...(context.work === undefined ? {} : { work: context.work }),
-    });
-    const settled: Map<IAutoMoviePose, IAutoMovieSwivelSeed> = new Map();
+    const fit: ReturnType<typeof prepareFitHumanLimbKey> = prepareFitHumanLimbKey(
+      {
+        body,
+        limb,
+        command: "AutoMovieMotionHumanReach.meet",
+        ...(context.work === undefined ? {} : { work: context.work }),
+      },
+    );
+    type FittedKey = ReturnType<typeof fit>;
+    const settled: Map<IAutoMoviePose, FittedKey> = new Map();
     let refusal: AutoMovieMotionHumanRefusal | undefined;
     for (const turn of CONTACT_TURNS) {
       const wrist: IAutoMovieMotionHumanHand.IWrist = place(
@@ -231,12 +250,12 @@ export function prepareHumanReachMeet<Instant extends string>(
         const stops: readonly IHumanLimbKey[] = keys.map(
           (key: IMeetKey): IHumanLimbKey => stop(key, wrist),
         );
-        const meeting: Map<IAutoMoviePose, IAutoMovieSwivelSeed> = new Map();
-        const seeds: readonly IAutoMovieSwivelSeed[] = stops.map(
-          (key: IHumanLimbKey, index: number): IAutoMovieSwivelSeed => {
-            const cache: Map<IAutoMoviePose, IAutoMovieSwivelSeed> =
+        const meeting: Map<IAutoMoviePose, FittedKey> = new Map();
+        const seeds: readonly FittedKey[] = stops.map(
+          (key: IHumanLimbKey, index: number): FittedKey => {
+            const cache: Map<IAutoMoviePose, FittedKey> =
               keys[index]!.resting ? settled : meeting;
-            let seed: IAutoMovieSwivelSeed | undefined = cache.get(key.pose);
+            let seed: FittedKey | undefined = cache.get(key.pose);
             if (seed === undefined) {
               seed = fit(key, index);
               cache.set(key.pose, seed);
@@ -249,23 +268,36 @@ export function prepareHumanReachMeet<Instant extends string>(
           limb,
           start: 0,
           end: trackEnd,
-          position: prepareHumanCurve({ type: "vector", keys: stops.map(keyHumanLimbPoint) }),
+          position: prepareHumanCurve({
+            type: "vector",
+            keys: stops.map(keyHumanLimbPoint),
+          }),
           rotation: prepareHumanCurve({
             type: "rotation",
-            keys: stops.map(({ time, goal }) => ({ type: "stop", time, value: goal.rotation })),
+            keys: stops.map(({ time, goal }) => ({
+              type: "stop",
+              time,
+              value: goal.rotation,
+            })),
           }),
-          swivel: angle((seed: IAutoMovieSwivelSeed): number => seed.swivel, true),
-          twist: angle((seed: IAutoMovieSwivelSeed): number => seed.twist ?? 0, false),
+          swivel: angle((seed: FittedKey): number => seed.swivel, true),
+          twist: angle((seed: FittedKey): number => seed.twist ?? 0, false),
         };
         function angle(
-          value: (seed: IAutoMovieSwivelSeed) => number,
+          value: (seed: FittedKey) => number,
           wrap: boolean,
         ): IAutoMovieMotionHumanPreparedCurve {
-          return radiansHumanCurve(prepareHumanCurve({
-            type: "scalar",
-            angle: wrap,
-            keys: stops.map(({ time }, i) => ({ type: "stop", time, value: value(seeds[i]!) })),
-          }));
+          return radiansHumanCurve(
+            prepareHumanCurve({
+              type: "scalar",
+              angle: wrap,
+              keys: stops.map(({ time }, i) => ({
+                type: "stop",
+                time,
+                value: value(seeds[i]!),
+              })),
+            }),
+          );
         }
         const lay: ReturnType<typeof prepareLayPreparedLimb> =
           prepareLayPreparedLimb(body, arm);
@@ -317,11 +349,18 @@ export function prepareHumanReachMeet<Instant extends string>(
           type: "stop",
           time,
           pose,
-          goal: { point: hand.worldPosition, rotation: hand.worldRotation, bend: elbow },
+          goal: {
+            point: hand.worldPosition,
+            rotation: hand.worldRotation,
+            bend: elbow,
+          },
         };
       }
       const shoulder: IAutoMovieVector3 = bones[shoulderSlot]!.worldPosition;
-      const distance: number = AutoMovieEngineVector3.distance(shoulder, wrist.point);
+      const distance: number = AutoMovieEngineVector3.distance(
+        shoulder,
+        wrist.point,
+      );
       if (distance > maximum)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
@@ -342,7 +381,9 @@ export function prepareHumanReachMeet<Instant extends string>(
         pose,
         goal: {
           ...wrist,
-          bend: pole === null ? elbow : AutoMovieEngineVector3.add(shoulder, pole),
+          bend: pole === null
+            ? elbow
+            : AutoMovieEngineVector3.add(shoulder, pole),
           reach: "exact",
         },
       };

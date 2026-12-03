@@ -11,8 +11,6 @@ import { ConstructionChecks } from "../../internal/construction/ConstructionChec
 import { ConstructionRead } from "../../internal/construction/ConstructionRead";
 import { ConstructionShapes } from "../../internal/construction/ConstructionShapes";
 
-type P2 = [number, number];
-
 /**
  * A view part whose fullness is its tape girth (`IAutoMovieConstructionGirth`)
  * realizes sections whose taut tape is that girth; one girth gives one
@@ -73,14 +71,12 @@ export function test_engine_geometry_construction_view_girth(): void {
   const bound: number = ConstructionChecks.polarSpline(a, b, part.order);
   const tolerance: number = 2 * Math.PI * bound + 4e-6 * perimeter;
   function ring(s: number, n: number): P2[] {
-    return Array.from(
-      { length: n },
-      (_: unknown, k: number): P2 =>
-        ConstructionChecks.chart(
-          frame,
-          s,
-          surface.jet(s, (2 * Math.PI * k) / n).p,
-        ),
+    return Array.from({ length: n }, (_: unknown, k: number): P2 =>
+      ConstructionChecks.chart(
+        frame,
+        s,
+        surface.jet(s, (2 * Math.PI * k) / n).p,
+      ),
     );
   }
   function hull(points: P2[]): number {
@@ -135,3 +131,5 @@ export function test_engine_geometry_construction_view_girth(): void {
     ) > tolerance,
   );
 }
+
+type P2 = [number, number];

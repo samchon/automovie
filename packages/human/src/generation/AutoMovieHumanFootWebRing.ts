@@ -5,8 +5,8 @@ import type {
   IAutoMovieHumanFootWebRing,
 } from "@automovie/interface";
 
-import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
 import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
+import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
 
 /**
  * The web ring: the body's first section, in the oblique plane along the
@@ -29,7 +29,13 @@ export namespace AutoMovieHumanFootWebRing {
     const pinches: IOfPinch[] = AutoMovieHumanFootPrior.PRIOR.clefts.map(
       (c: readonly [number, number]): { dorsal: number; plantar: number } =>
         ring.pinches(
-          AutoMovieHumanFootGeometry.dot(AutoMovieHumanFootGeometry.sub(k.at(c[0], c[1], 0), ring.frame.origin), ring.frame.v),
+          AutoMovieHumanFootGeometry.dot(
+            AutoMovieHumanFootGeometry.sub(
+              k.at(c[0], c[1], 0),
+              ring.frame.origin,
+            ),
+            ring.frame.v,
+          ),
         ),
     );
     const count: number = AutoMovieHumanFootPrior.PRIOR.toes.length;

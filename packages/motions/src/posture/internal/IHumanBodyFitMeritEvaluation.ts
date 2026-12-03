@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanSequentialConvex } from "@automovie/interface";
-import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
+
 import type { IHumanBodyFitMeritMisses } from "./IHumanBodyFitMeritMisses";
+import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
 import type { IHumanFitPairsGap } from "./IHumanFitPairsGap";
 
 /*
@@ -23,7 +24,6 @@ export interface IHumanBodyFitMeritEvaluation
    * preserving part order and repeated indices for overlapping parts.
    */
   touching: readonly number[];
-
 
   /*
    * Actual gap and both current closest witnesses in the fit's unchanged pair

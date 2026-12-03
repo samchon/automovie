@@ -2,8 +2,8 @@ import {
   AutoMovieEngineGeometry,
   AutoMovieEngineMath,
   AutoMovieEnginePhysics,
-  type AutoMovieEnginePhysicsGjkTypes,
   AutoMovieEngineVector3,
+  type AutoMovieEnginePhysicsGjkTypes,
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
@@ -42,9 +42,8 @@ export function mountCastObstruction(
       distance,
     );
     return {
-      points: moving.points.map(
-        (point: IAutoMovieVector3): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.add(point, delta),
+      points: moving.points.map((point: IAutoMovieVector3): IAutoMovieVector3 =>
+        AutoMovieEngineVector3.add(point, delta),
       ),
       radius: moving.radius,
     };

@@ -110,7 +110,9 @@ export namespace EquineRideTerrain {
         footwork.slide !== undefined,
         animal,
       );
-    const corner: QuadrupedCorner.Clear = QuadrupedCorner.of(trajectory.footing);
+    const corner: QuadrupedCorner.Clear = QuadrupedCorner.of(
+      trajectory.footing,
+    );
     function mover(
       limb: AutoMovieArchetypeQuadrupedBody.Limb,
     ): (point: IAutoMovieVector3) => IAutoMovieVector3 {

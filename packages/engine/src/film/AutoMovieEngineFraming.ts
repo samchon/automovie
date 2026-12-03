@@ -36,8 +36,7 @@ import { AutoMovieEngineMinMeasuredSubjectHeight } from "./AutoMovieEngineMinMea
 import type { IGroupNodeFraming } from "./internal/IGroupNodeFraming";
 import type { IInterval } from "./internal/IInterval";
 import { actorMovementOf } from "./internal/actorMovementOf";
-import { modelRestParts } from "./internal/modelRestParts";
-import { modelRestPartsExtent } from "./internal/modelRestPartsExtent";
+import { modelRestExtent } from "./internal/modelRestExtent";
 import { prepareBakedTransform } from "./internal/prepareBakedTransform";
 import { resolvedPerformShotPoint } from "./internal/resolvedPerformShotPoint";
 import { skeletonRestFrames } from "./internal/skeletonRestFrames";
@@ -376,7 +375,7 @@ export namespace AutoMovieEngineFraming {
   export function computeModelRestExtent(
     model: IAutoMovieModel,
   ): IAutoMovieComputeModelRestExtent.IResult {
-    return modelRestPartsExtent(modelRestParts(model));
+    return modelRestExtent(model);
   }
 
   /**
@@ -502,7 +501,10 @@ export namespace AutoMovieEngineFraming {
      * Prepare a node's model-space extent, with a rig fallback when the model has
      * no measured extent.
      */
-    function nodeExtent(node: string): IAutoMovieSubjectBox {
+    function nodeExtent(
+      node: string,
+      modelExtents?: Map<IAutoMovieModel, IAutoMovieSubjectBox | null>,
+    ): IAutoMovieSubjectBox {
       const staffed: IAutoMovieSceneNode | undefined = stagedNodes.get(node);
       const model: IAutoMovieModel | undefined =
         staffed === undefined
@@ -510,8 +512,16 @@ export namespace AutoMovieEngineFraming {
           : (props.models ?? []).find(
               (entry: IAutoMovieModel): boolean => entry.id === staffed.model,
             );
-      const extent: IAutoMovieSubjectBox | null =
-        model === undefined ? null : computeModelRestExtent(model);
+      let extent: IAutoMovieSubjectBox | null = null;
+      if (model !== undefined) {
+        const prepared: IAutoMovieSubjectBox | null | undefined =
+          modelExtents?.get(model);
+        if (prepared !== undefined) extent = prepared;
+        else {
+          extent = computeModelRestExtent(model);
+          modelExtents?.set(model, extent);
+        }
+      }
       const rig: IAutoMovieSkeleton | null =
         extent === null ? context.skeleton(node) : null;
       return nodeSubjectExtent(
@@ -540,6 +550,11 @@ export namespace AutoMovieEngineFraming {
     ): IAutoMovieFramedSubject => {
       if (on.kind === "group") {
         const nodes: IGroupNodeFraming[] = [];
+        // Group instances share rest geometry. Placements and rig fallbacks
+        // are still evaluated for each node.
+        const modelExtents:
+          | Map<IAutoMovieModel, IAutoMovieSubjectBox | null>
+          | undefined = on.nodes.length > 1 ? new Map() : undefined;
         let actorDriven: boolean = false;
         for (const node of on.nodes) {
           const point: IAutoMovieVector3 | undefined =
@@ -550,7 +565,7 @@ export namespace AutoMovieEngineFraming {
           actorDriven ||= at !== null;
           nodes.push({
             node,
-            extent: nodeExtent(node),
+            extent: nodeExtent(node, modelExtents),
             at: at ?? (() => point),
           });
         }

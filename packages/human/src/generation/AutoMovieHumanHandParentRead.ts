@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineIllinois,
   AutoMovieEngineLoftViewRead,
+  AutoMovieEngineSolidVector,
   AutoMovieEngineViewAxis,
   AutoMovieEngineViewSection,
   AutoMovieEngineViewSectionConic,
@@ -13,7 +14,6 @@ import type {
   IAutoMovieViewPart,
   IAutoMovieViewSection,
 } from "@automovie/interface";
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
 
 /**
  * Original parent-coordinate and native-section reads shared by hand

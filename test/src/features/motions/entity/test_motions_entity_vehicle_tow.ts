@@ -6,11 +6,11 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionPose,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicleDrive,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -71,11 +71,7 @@ export function test_motions_entity_vehicle_tow(): void {
   for (const seconds of [0.5, 2, 3.9, 5.5, 6.7]) {
     TestValidator.predicate(
       `the coupling holds the site at ${seconds} s`,
-      vclose(
-        coupling(seconds).position,
-        hitch(seconds).position,
-        1e-9,
-      ),
+      vclose(coupling(seconds).position, hitch(seconds).position, 1e-9),
     );
   }
   for (const seconds of [0.5, 2, 3.9]) {

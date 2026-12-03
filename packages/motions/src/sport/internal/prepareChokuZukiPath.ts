@@ -1,12 +1,12 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTargetGridHeight } from "../../compose/internal/humanTargetGridHeight";
-import { prepareHumanKnotTrajectory } from "../../posture/internal/prepareHumanKnotTrajectory";
+import { prepareHumanTargetGridHeight } from "../../compose/internal/prepareHumanTargetGridHeight";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { prepareHumanKnotTrajectory } from "../../posture/internal/prepareHumanKnotTrajectory";
 
 /*
  * Prepare a choku-zuki fist's path over the punch's progress `u` in [0, 1]: its

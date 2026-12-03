@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineAffordanceArticulation,
   AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineMotionSampling,
   AutoMovieEnginePhysics,
@@ -29,6 +30,7 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanOperateDrive,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPickUp,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedInput,
@@ -47,58 +49,62 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { operate as operateLaw } from "../affordance/internal/operate";
 import { operateDrive } from "../affordance/internal/operateDrive";
-import { HUMAN_GRIP_CANDIDATES_CONTACT } from "../compose/internal/HUMAN_GRIP_CANDIDATES_CONTACT";
 import { HUMAN_CHANNEL_ORDER } from "../compose/internal/HUMAN_CHANNEL_ORDER";
-import { prepareHumanGripOnAt } from "../compose/internal/humanGripOnAt";
+import { HUMAN_GRIP_CANDIDATES_CONTACT } from "../compose/internal/HUMAN_GRIP_CANDIDATES_CONTACT";
+import { HUMAN_GRIP_CLOSING } from "../compose/internal/HUMAN_GRIP_CLOSING";
+import type { IHumanGripChoiceChosen } from "../compose/internal/IHumanGripChoiceChosen";
+import type { IHumanGripChoiceProps } from "../compose/internal/IHumanGripChoiceProps";
 import type { IHumanGripOnHeld } from "../compose/internal/IHumanGripOnHeld";
 import { humanCustodyFrame } from "../compose/internal/humanCustodyFrame";
-import { prepareHumanCustodyPlaced } from "../compose/internal/humanCustodyPlaced";
 import { motionHumanGripChoice } from "../compose/internal/motionHumanGripChoice";
+import { prepareCloseHumanGrip } from "../compose/internal/prepareCloseHumanGrip";
+import { prepareHumanCustodyPlaced } from "../compose/internal/prepareHumanCustodyPlaced";
+import { prepareHumanGripBones } from "../compose/internal/prepareHumanGripBones";
+import { prepareHumanGripClearance } from "../compose/internal/prepareHumanGripClearance";
+import { prepareHumanGripOnAt } from "../compose/internal/prepareHumanGripOnAt";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
-import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { planHumanAction } from "../compose/prepared/planHumanAction";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
-import { prepareReadPreparedRotation } from "../perform/internal/readPreparedRotation";
-import { prepareReadPreparedVector } from "../perform/internal/readPreparedVector";
-import { HUMAN_GRIP_CLOSING } from "../compose/internal/HUMAN_GRIP_CLOSING";
-import { prepareHumanGripBones } from "../compose/internal/humanGripBones";
-import { prepareHumanGripClearance } from "../compose/internal/prepareHumanGripClearance";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
+import {
+  prepareHumanStopScalarCurve,
+} from "../compose/prepared/prepareHumanStopScalarCurve";
 import { HumanPrehension } from "../handling/internal/HumanPrehension";
 import { HumanPreshape } from "../handling/internal/HumanPreshape";
+import { preparePickUp as preparePickupMotion } from "../handling/internal/preparePickUp";
 import { preparePickUpDigitTrajectory } from "../handling/internal/preparePickUpDigitTrajectory";
-import { preparePickUp as preparePickupMotion } from "../handling/internal/pickUp";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { prepareReadPreparedRotation } from "../perform/internal/prepareReadPreparedRotation";
+import { prepareReadPreparedVector } from "../perform/internal/prepareReadPreparedVector";
 import { HumanHand } from "../posture/internal/HumanHand";
+import { HumanHandShape } from "../posture/internal/HumanHandShape";
+import {
+  prepareAlignHumanHandSurface,
+} from "../posture/internal/prepareAlignHumanHandSurface";
+import { prepareHumanHandAlignment } from "../posture/internal/prepareHumanHandAlignment";
 import { prepareHumanShapeBlend } from "../posture/internal/prepareHumanShapeBlend";
+import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
-import { prepareCloseHumanGrip } from "../compose/internal/closeHumanGrip";
 import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSlot } from "./AutoMovieMotionHumanSlot";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import { alongGrip } from "./internal/alongGrip";
+import { atGripPoint } from "./internal/atGripPoint";
+import { gripSlide } from "./internal/gripSlide";
+import { prepareHumanGripBodyGoal } from "./internal/prepareHumanGripBodyGoal";
 import { prepareHumanGripFixedHingeDriveProfile } from "./internal/prepareHumanGripFixedHingeDriveProfile";
-import {
-  alongGrip,
-  atGripPoint,
-  gripSlide,
-  prepareHumanGripBodyGoal,
-  readGripArrival,
-  refuseMovingGrip,
-  setGripArrival,
-} from "./internal/prepareHumanGripOnGeometry";
-import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
-import type { IHumanGripChoiceChosen } from "../compose/internal/IHumanGripChoiceChosen";
-import type { IHumanGripChoiceProps } from "../compose/internal/IHumanGripChoiceProps";
-import { planHumanAction } from "../compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
-import { operate as operateLaw } from "../affordance/internal/operate";
-import {
-  prepareAlignHumanHandSurface,
-  prepareHumanHandAlignment,
-} from "../posture/internal/alignHumanHandSurface";
-import { HumanHandShape } from "../posture/internal/HumanHandShape";
+import { readGripArrival } from "./internal/readGripArrival";
+import { refuseMovingGrip } from "./internal/refuseMovingGrip";
+import { setGripArrival } from "./internal/setGripArrival";
+
+const prepareHandBackTurn: (degrees: number) => IAutoMovieQuaternion =
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
 
 /**
  * A hand that grips a site: reaches it, closes the digits on it, moves it
@@ -114,6 +120,115 @@ import { HumanHandShape } from "../posture/internal/HumanHandShape";
  * grip claims its site for the hand (`IAutoMovieMotionSlot`).
  */
 export namespace AutoMovieMotionHumanGrip {
+  /** The site and hold of an open hand's dorsal contact. */
+  export interface IHandBack<Instant extends string> {
+    /** The phases that resolve the hold and return instants. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The hand that touches the body. */
+    side: AutoMovieHumanSide;
+
+    /** The performer's body site the hand rests on. */
+    site: AutoMovieHumanoidRegion;
+
+    /** When the hand arrives on the site. */
+    contact: Instant;
+
+    /** When the hand leaves the site. */
+    release: Instant;
+
+    /** When the arm and hand have returned to the underlying posture. */
+    back: Instant;
+
+    /** The angle about the site's +Y, in degrees. */
+    turn: number;
+
+    /** The elbow direction used while reaching the site. */
+    elbow?: IAutoMovieMotionHumanReach.IArm<Instant>["elbow"];
+  }
+
+  /**
+   * Rest the back of an open hand on the performer's own body.
+   *
+   * The arm fits the dorsal surface to the moving site at the authored angle,
+   * claims the site as a grip, and returns after release. The public contact
+   * uses film shares, and `grip` and `release` events use action seconds.
+   *
+   * @param context The performer and their underlying motion.
+   * @param props The contacted site, hand, turn and named instants.
+   * @returns The fitted arm, grip claim, events and dorsal contact window.
+   * @throws {AutoMovieMotionHumanRefusal} As the reach or site claim refuses.
+   */
+  export function handBack<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IHandBack<Instant>,
+  ): IAutoMovieMotionHumanPreparedPart {
+    const { phases, side, site, contact, release, back }: IHandBack<Instant> =
+      props;
+    const reached: IAutoMovieMotionHumanPreparedPart =
+      AutoMovieMotionHumanReach.arm(context, {
+        phases,
+        side,
+        back,
+        ...(props.elbow === undefined ? {} : { elbow: props.elbow }),
+        shape: "flat",
+        stages: [
+          {
+            type: "goal",
+            start: contact,
+            end: release,
+            touch: true,
+            goal: {
+              effector: { type: "hand", side, surface: "handBack" },
+              target: { type: "site", site },
+              align: "contact",
+              offset: {
+                position: { x: 0, y: 0, z: 0 },
+                rotation: prepareHandBackTurn(props.turn),
+              },
+            },
+          },
+        ],
+      });
+    const slot: IAutoMovieMotionHumanPreparedPart =
+      AutoMovieMotionHumanSlot.claim(context, {
+        phases,
+        entity: context.subject,
+        site,
+        role: "grip",
+        side,
+        start: contact,
+        end: release,
+      });
+    const start: number = phases.time(contact);
+    const end: number = phases.time(release);
+    return {
+      ...reached,
+      claims: [...reached.claims, ...slot.claims],
+      events: [
+        ...reached.events,
+        { name: "grip", time: start },
+        { name: "release", time: end },
+      ],
+      contacts: [
+        ...reached.contacts,
+        {
+          part: `${side}Hand`,
+          kind: "grip",
+          start: start / phases.end,
+          end: end / phases.end,
+          region: side === "left" ? "handBackLeft" : "handBackRight",
+          support: {
+            kind: "person",
+            subject: context.subject,
+            type: "region",
+            region: site,
+          },
+        },
+      ],
+    };
+  }
+
   /**
    * Prepare the reach, closure and optional upright lift of one prop.
    *
@@ -366,7 +481,9 @@ export namespace AutoMovieMotionHumanGrip {
       props.start === undefined ? 0 : props.phases.time(props.start);
     const closed: number = props.phases.time(props.time);
     const release: number | undefined =
-      props.release === undefined ? undefined : props.phases.time(props.release);
+      props.release === undefined
+        ? undefined
+        : props.phases.time(props.release);
     const reader: IAutoMovieMotionHumanPropReader | undefined =
       props.target.entity === undefined
         ? undefined
@@ -526,7 +643,10 @@ export namespace AutoMovieMotionHumanGrip {
         ? undefined
         : attached
           ? readGripArrival(context, grasp.goal.target, closed)
-          : refuseMovingGrip(closed, "a moving grip must carry the prop as it brakes");
+          : refuseMovingGrip(
+              closed,
+              "a moving grip must carry the prop as it brakes",
+            );
     const brakeAt: Instant | undefined =
       velocity === undefined
         ? undefined
@@ -536,25 +656,29 @@ export namespace AutoMovieMotionHumanGrip {
     const brake: IAutoMovieMotionHumanReach.IStage<Instant>[] =
       velocity === undefined || (hold === undefined && later.length !== 0)
         ? []
-        : [{
-            type: "goal",
-            start: brakeAt!,
-            touch: true,
-            goal: {
-              ...grasp.goal,
-              setback: 0,
-              track: "frozen",
-              target: {
-                type: "world",
-                transform: {
-                  ...grasp.socket!,
-                  position: AutoMovieEngineVector3.addScaled(
-                    grasp.socket!.position, velocity, (braked! - closed) / 2,
-                  ),
+        : [
+            {
+              type: "goal",
+              start: brakeAt!,
+              touch: true,
+              goal: {
+                ...grasp.goal,
+                setback: 0,
+                track: "frozen",
+                target: {
+                  type: "world",
+                  transform: {
+                    ...grasp.socket!,
+                    position: AutoMovieEngineVector3.addScaled(
+                      grasp.socket!.position,
+                      velocity,
+                      (braked! - closed) / 2,
+                    ),
+                  },
                 },
               },
             },
-          }];
+          ];
     if (
       braked !== undefined &&
       (!(braked > closed) || (brake.length === 0 && later[0]?.type !== "goal"))
@@ -657,21 +781,23 @@ export namespace AutoMovieMotionHumanGrip {
           const held = grasp.fingers?.[track.bone];
           if (held === undefined) return [track];
           const read = prepareReadPreparedVector(track.angles);
-          return [{
-            ...track,
-            angles: prepareHumanCurve({
-              type: "vector",
-              keys: track.angles.times.map(
-                (time: number): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
-                  type: "stop",
-                  time,
-                  value: time < closed && track.angles.times.length > 1
-                    ? read(time)
-                    : { x: held[0], y: held[1], z: held[2] },
-                }),
-              ),
-            }),
-          }];
+          return [
+            {
+              ...track,
+              angles: prepareHumanCurve({
+                type: "vector",
+                keys: track.angles.times.map(
+                  (time: number): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+                    type: "stop",
+                    time,
+                    value: time < closed && track.angles.times.length > 1
+                      ? read(time)
+                      : { x: held[0], y: held[1], z: held[2] },
+                  }),
+                ),
+              }),
+            },
+          ];
         },
       ),
     };
@@ -1142,6 +1268,61 @@ export namespace AutoMovieMotionHumanGrip {
   }
 
   /**
+   * Measure a staged slider's remaining stroke to rest or its forward stop.
+   *
+   * The named slider must move declared parts over a positive travel. Read its
+   * current coordinate at the occurrence offset with the same coupling rules
+   * as {@link drive}. Zero travel is valid when the slider is already there.
+   *
+   * @param context The staged prop reader and the action's first film second.
+   * @param props The prop, slider, endpoint and input to name in a refusal.
+   * @returns Signed drive travel and unsigned timing distance, in metres.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `axis` when the
+   *   slider is incompatible, or `parameter` on `kind` for invalid joint state.
+   * @throws {Error} When the occurrence cannot read the prop.
+   * @see https://box2d.org/doc_version_2_4/classb2_prismatic_joint.html
+   */
+  export function measureSlide(
+    context: Pick<IAutoMovieMotionHumanActionContext, "prop" | "offset">,
+    props: IAutoMovieMotionHumanGrip.IMeasureSlide,
+  ): IAutoMovieMotionHumanGrip.ISlideMeasurement {
+    const reader: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
+    const sites: readonly IAutoMovieAffordance[] = reader.prop.affordances ?? [];
+    const slider: IAutoMovieAffordance | undefined = sites.find(
+      (site) => site.id === props.site,
+    );
+    if (
+      reader.prop.articulate === undefined ||
+      slider?.kind !== "slider" ||
+      slider.travel === undefined ||
+      slider.travel <= 0 ||
+      !slider.parts?.length
+    )
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: props.axis,
+        value: props.site,
+        reason: "the mechanism needs an articulated slider with positive travel and visible parts",
+        fix: "declare the prop's slider and the parts it moves",
+      });
+    const current: number | null = AutoMovieEngineAffordanceArticulation.travel(
+      sites,
+      reader.state?.(context.offset) ?? {},
+      slider.id,
+    );
+    if (current === null)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "kind",
+        value: slider.id,
+        reason: `the current state of "${props.prop}" does not determine a valid travel of "${slider.id}"`,
+        fix: "give one valid input per coupled degree of freedom in the prop's current state",
+      });
+    const travel: number = (props.to === "rest" ? 0 : slider.travel) - current;
+    return { travel, distance: Math.abs(travel) };
+  }
+
+  /**
    * A gripping hand that drives a mechanism: pressed along the target's +Y,
    * turned about it, slid along it, or swung about a hinge line; and, when the
    * target resolves to a joint, that joint's travel on `profile`
@@ -1198,8 +1379,9 @@ export namespace AutoMovieMotionHumanGrip {
    * contact on the moving site from `at` to `until` without carrying the prop.
    * A prop's articulation gets a drive whose travel is
    * the articulation's state at the action's start plus the move's travel on a
-   * minimum-jerk move from `at` to `until`, held there after; the events
-   * `drive` at `at` and `driven` at `until`.
+   * minimum-jerk move from `at` to `until`. The drive retains both exact
+   * stops and holds the final value after `until`. The events are `drive`
+   * at `at` and `driven` at `until`.
    *
    * Variation: through the reach; the move itself is the mechanism's.
    *
@@ -1381,13 +1563,10 @@ export namespace AutoMovieMotionHumanGrip {
                   // The travel from where the articulation rests as the
                   // action enters, on a minimum-jerk move between two stops
                   // (Flash and Hogan 1985), held at its end after.
-                  travel: prepareHumanCurve({
-                    type: "scalar",
-                    keys: [
-                      { type: "stop", time: held, value: driven.base },
-                      { type: "stop", time: end, value: driven.base + amount },
-                    ],
-                  }),
+                  travel: prepareHumanStopScalarCurve(
+                    { type: "stop", time: held, value: driven.base },
+                    { type: "stop", time: end, value: driven.base + amount },
+                  ),
                 },
               ],
       }),
@@ -1488,7 +1667,8 @@ export namespace AutoMovieMotionHumanGrip {
    *
    * Use it for a cover drawn up over a body, a towel pulled off a rail, a
    * curtain drawn: a soft prop with no rigid site to grasp, whose nearest
-   * particle binds to the hand while the grip lasts. A `reach` stage or a trace
+   * particle binds to the hand while the grip lasts. Name `particle` to take a
+   * particular free material point that the displayed socket reaches. A trace
    * of `AutoMovieMotionHumanReach.arm` moves the hand; for a rigid site the
    * digits close on, use `on`.
    *
@@ -1500,8 +1680,8 @@ export namespace AutoMovieMotionHumanGrip {
    * Result: the hand's fist as `AutoMovieMotionHumanHand.shape` prepares it
    * from `from` to `until`, rising over the window's first tenth and falling
    * over its last; a `grip` contact window on the prop over the same span, by
-   * which the soft prop binds the particle nearest the hand's grip socket when
-   * the grip closes. No event, slot claim or default: a soft prop has no site
+   * which the soft prop binds the chosen or nearest particle when the grip
+   * closes. No event, slot claim or default: a soft prop has no rigid site
    * to claim. Skill and seed change nothing.
    *
    * Source: the fist as `AutoMovieMotionHumanHand.shape` writes it; the
@@ -1513,7 +1693,8 @@ export namespace AutoMovieMotionHumanGrip {
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `until` when it does
    *   not come after `at`, and on `at` when `from` comes after it: name the
-   *   instants in order.
+   *   instants in order. A material grip requires a soft prop. Performance
+   *   preparation refuses an unavailable particle or one outside the contact bound.
    */
   export function soft<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -1525,6 +1706,17 @@ export namespace AutoMovieMotionHumanGrip {
     if (props.start !== undefined)
       ordered("at", props.phases.time(props.start), start, false);
     ordered("until", start, end, true);
+    if (
+      props.particle !== undefined &&
+      context.prop(props.prop).prop.soft === undefined
+    )
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "prop",
+        value: props.prop,
+        reason: "a material particle must belong to a soft prop",
+        fix: "name a prop with a soft domain",
+      });
     return joinHumanParts([
       AutoMovieMotionHumanHand.shape(context, {
         phases: props.phases,
@@ -1540,7 +1732,11 @@ export namespace AutoMovieMotionHumanGrip {
             kind: "grip",
             start: start / duration,
             end: end / duration,
-            support: { kind: "prop", subject: props.prop },
+            support: {
+              kind: "prop",
+              subject: props.prop,
+              ...(props.particle === undefined ? {} : { materialParticle: props.particle }),
+            },
           },
         ],
       }),
@@ -1723,12 +1919,22 @@ function prepareAffordance<Instant extends string>(
       time: t,
       ...(rides.length === 0 ? {} : { rides }),
     };
-    let chosen: IHumanGripChoiceChosen = motionHumanGripChoice(choosing, options);
+    let chosen: IHumanGripChoiceChosen = motionHumanGripChoice(
+      choosing,
+      options,
+    );
     const close = prepareCloseHumanGrip(context.body, props.side, chosen.grip);
     let closure: IAutoMovieMotionHumanGrip.ICloseResult =
       close(chosen.wrist, chosen.colliders);
     const calibrated = calibrateGripCapsule(
-      context, reader, declared, shift, options, chosen, closure, close,
+      context,
+      reader,
+      declared,
+      shift,
+      options,
+      chosen,
+      closure,
+      close,
     );
     if (calibrated !== undefined) {
       chosen = calibrated.chosen;
@@ -1873,7 +2079,8 @@ function calibrateGripCapsule(
     options,
   );
   const held: IAutoMovieMotionHumanGrip.ICloseResult = close(
-    chosen.wrist, nominal.colliders,
+    chosen.wrist,
+    nominal.colliders,
   );
   const joints: IAutoMovieMotionHumanPosture["joints"] | undefined =
     preparePickUpDigitTrajectory(context.body, options.side, collider).close(
@@ -1883,7 +2090,10 @@ function calibrateGripCapsule(
     );
   return joints === undefined
     ? undefined
-    : { chosen: { ...chosen, aperture: nominal.aperture }, closure: { joints, gaps: {} } };
+    : {
+        chosen: { ...chosen, aperture: nominal.aperture },
+        closure: { joints, gaps: {} },
+      };
 }
 
 /**
@@ -2514,10 +2724,7 @@ function clearPreshape(
     (k: IBound, i: number): IDigitKey => ({
       time: k.time,
       joints: closure(
-        Math.min(
-          bound[i]!,
-          share((k.time - start) / (end - start)),
-        ),
+        Math.min(bound[i]!, share((k.time - start) / (end - start))),
       ),
     }),
   );
@@ -2729,7 +2936,6 @@ const STILL_PLACE: number = 1e-9;
 
 /** The largest turn of a held prop that leaves it still, degrees. */
 const STILL_TURN: number = 1e-7;
-
 
 /** A prop of the performance, or none where the subject names no prop. */
 function readProp(

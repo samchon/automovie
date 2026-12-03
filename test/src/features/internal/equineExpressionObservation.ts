@@ -2,7 +2,11 @@ import {
   AutoMovieArchetypeFrame,
   type AutoMovieArchetypeRide,
 } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieTransform,
@@ -85,11 +89,14 @@ export namespace equineExpressionObservation {
     )
       throw new Error(`${id} is not a bar`);
     const world: IAutoMovieTransform = frame(sample, id);
-    const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(world.rotation, {
-      x: 0,
-      y: geometry.shape.height / 2,
-      z: 0,
-    });
+    const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      world.rotation,
+      {
+        x: 0,
+        y: geometry.shape.height / 2,
+        z: 0,
+      },
+    );
     return {
       from: AutoMovieEngineVector3.subtract(world.translation, half),
       to: AutoMovieEngineVector3.add(world.translation, half),

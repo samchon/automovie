@@ -45,7 +45,10 @@ export function resolveProjectileTangent(
   const stop: number =
     ball === undefined ? speed : speed / (1 + 1 / ball.gyration);
   const impulse: number = Math.min(frictionLimit, stop);
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(slide, 1 / speed);
+  const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    slide,
+    1 / speed,
+  );
   return {
     loss: AutoMovieEngineVector3.scale(along, impulse),
     spin:

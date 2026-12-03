@@ -14,11 +14,9 @@ import type {
 } from "@automovie/interface";
 
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import {
-  prepareRacketStanceTransfer,
-  racketStanceTransfer,
-} from "./racketStanceTransfer";
-import { prepareHumanLegArc } from "../../compose/internal/humanLegArc";
+import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
+import { prepareRacketStanceTransfer } from "./prepareRacketStanceTransfer";
+import { racketStanceTransfer } from "./racketStanceTransfer";
 
 /*
  * Prepare the support intervals and knee loading for ready and split-step
@@ -181,10 +179,8 @@ export function racketStance(
           t: number,
         ): IAutoMovieMotionHumanFoot.IPlacement => {
           if (t < outward.start || t >= inward.end) return rest;
-          if (t < outward.end)
-            return arcOut(outEase(t));
-          if (t >= inward.start)
-            return arcIn(inEase(t));
+          if (t < outward.end) return arcOut(outEase(t));
+          if (t >= inward.start) return arcIn(inEase(t));
           if (!split || t < flight.start) return open;
           if (t >= flight.end) return landed;
           const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(

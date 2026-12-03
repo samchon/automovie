@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
@@ -7,7 +8,6 @@ import {
   readXpbdArticulationContactResponse,
 } from "./internal/readXpbdArticulationContactResponse";
 import { solveXpbdArticulation } from "./internal/solveXpbdArticulation";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 
 /**
  * One articulation's impulse response by the articulated-body algorithm

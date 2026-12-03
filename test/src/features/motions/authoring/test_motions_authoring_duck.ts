@@ -5,25 +5,30 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanDuck,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPosture, AutoMovieMotionHumanRefusal } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPosture,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanDuck } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDuck";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
-import { preparedMotion } from "../../internal/prepared/preparedMotion";
+import { prepareHumanCollidersPlaced } from "../../../../../packages/motions/src/posture/internal/prepareHumanCollidersPlaced";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
-import { prepareHumanCollidersPlaced } from "../../../../../packages/motions/src/posture/internal/prepareHumanCollidersPlaced";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 
 /**
  * `AutoMovieMotionHumanDuck` bows the least that clears an edge, drops the
@@ -66,7 +71,10 @@ export async function test_motions_authoring_duck(): Promise<void> {
     const margin: number = 0.05;
 
     const bowed = AutoMovieMotionHumanDuck.prepareBowed(standing);
-    const depth = AutoMovieMotionHumanDuck.prepareDepth(body, { posture: standing, margin });
+    const depth = AutoMovieMotionHumanDuck.prepareDepth(body, {
+      posture: standing,
+      margin,
+    });
     const crown = prepareCrown(body);
     const none = bowed(0);
     const full = bowed(1);
@@ -96,8 +104,12 @@ export async function test_motions_authoring_duck(): Promise<void> {
 
     // The boundary pair: an edge at the margin above the crown (plus a
     // rounding nanometre) needs no duck; one a millimetre lower does.
-    const free: IAutoMovieMotionHumanDuck.IDuck = depth(edge(upright + margin + EPSILON));
-    const short: IAutoMovieMotionHumanDuck.IDuck = depth(edge(upright + margin - 0.001));
+    const free: IAutoMovieMotionHumanDuck.IDuck = depth(
+      edge(upright + margin + EPSILON),
+    );
+    const short: IAutoMovieMotionHumanDuck.IDuck = depth(
+      edge(upright + margin - 0.001),
+    );
     TestValidator.predicate(
       `${name}: an edge at the margin needs no duck, one a millimetre lower does`,
       free.share === 0 && free.drop === 0 && short.share > 0 && short.drop === 0,
@@ -131,11 +143,7 @@ export async function test_motions_authoring_duck(): Promise<void> {
 
     TestValidator.equals(
       `${name}: an edge 5 cm above the floor refuses on the edge, a passable height above it`,
-      refusal(
-        (): unknown =>
-          depth(edge(0.05)),
-        0.05,
-      ),
+      refusal((): unknown => depth(edge(0.05)), 0.05),
       ["reach", "edge", true],
     );
 
@@ -194,7 +202,9 @@ export async function test_motions_authoring_duck(): Promise<void> {
       },
     );
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases, base: preparedMotion.part(), parts: [passing],
+      phases,
+      base: preparedMotion.part(),
+      parts: [passing],
     });
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     const samples: number[] = [];
@@ -221,7 +231,9 @@ function prepareCrown(body: IAutoMovieMotionHumanBody) {
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
   const head = body.poseResolution.prepareBones(["head"]);
   const place = prepareHumanCollidersPlaced(body, ["head"], (segment) =>
-    segment.shapes.map((shape) => AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape)),
+    segment.shapes.map((shape) =>
+      AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape),
+    ),
   );
   return (posture: IAutoMovieMotionHumanPosture): number => {
     let top = -Infinity;

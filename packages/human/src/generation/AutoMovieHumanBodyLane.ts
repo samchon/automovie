@@ -174,7 +174,9 @@ export namespace AutoMovieHumanBodyLane {
         trunk.sources.filter((entry) => entry.name === name).at(-1);
       if (source === undefined || raw === source.result) continue;
       sources.push({ name, result: raw });
-      diagnostics.push(...raw.diagnostics.slice(source.result.diagnostics.length));
+      diagnostics.push(
+        ...raw.diagnostics.slice(source.result.diagnostics.length),
+      );
     }
     let root: IAutoMovieConstructionNode | null = trunk.trunk;
 
@@ -211,7 +213,10 @@ export namespace AutoMovieHumanBodyLane {
         let tree: IAutoMovieConstructionNode | null = host;
         for (const branch of list) {
           const source: ReturnType<typeof sourceOf> = sourceOf(branch);
-          const digit: IAutoMovieConstructionView | null = original(source.name, branch.definition);
+          const digit: IAutoMovieConstructionView | null = original(
+            source.name,
+            branch.definition,
+          );
           if (digit === null || tree === null || host === null) continue;
           const base: AutoMovieVector3Tuple = source.centres[0]!;
           let nearest: number = Infinity;

@@ -22,6 +22,10 @@ import { vclose } from "../../internal/vclose";
  * 3. An off-grid onset preserves the prefix and changes the desired speed for
  *    the suffix. An onset at the final second preserves the unconfigured pass.
  * 4. Negative coefficients and a zero desired speed are refused at ingress.
+ * 5. Persistent overlaps confirm in input order. A one-knot overlap is
+ *    skipped, and later sustained entries each report their first knot.
+ * 6. Three distant pairs include equal summed radii and a larger sum. Each
+ *    pair's added outward acceleration follows its own contact depth.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the contact depth, zero-penetration boundary, obstacle motion, onset and refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public steering planner with in-memory discs and one translated footprint, then reads its trajectories and contacts.
@@ -31,8 +35,13 @@ export function test_engine_steer_crowd_contact_forces(): void {
   function point(x: number, z: number): IAutoMovieVector3 {
     return { x, y: 0, z };
   }
-  function disc(x: number, goal: IAutoMovieVector3): IAutoMovieCrowdAgent {
-    return { at: point(x, 0), goal, radius: 0.5, speed: 1, start: 0 };
+  function disc(
+    x: number,
+    goal: IAutoMovieVector3,
+    z: number = 0,
+    radius: number = 0.5,
+  ): IAutoMovieCrowdAgent {
+    return { at: point(x, z), goal, radius, speed: 1, start: 0 };
   }
   const step: number = 1 / 16384;
   const pair: IAutoMovieSteerCrowd.IProps = {
@@ -91,6 +100,34 @@ export function test_engine_steer_crowd_contact_forces(): void {
     TestValidator.predicate(
       `disc ${i} receives slip damping against its tangential drive`,
       nclose((withSlip.z - without.z) / step ** 2, sign * 3, 0.02),
+    );
+  }
+
+  const mixed: IAutoMovieSteerCrowd.IProps = {
+    ...pair,
+    agents: [
+      disc(-0.375, point(-0.375, 20)),
+      disc(0.375, point(0.375, -20)),
+      disc(-0.375, point(-0.375, 70), 50, 0.375),
+      disc(0.375, point(0.375, 30), 50, 0.625),
+      disc(-0.53125, point(-0.53125, 120), 100),
+      disc(0.53125, point(0.53125, 80), 100, 0.625),
+    ],
+  };
+  const mixedReference: IAutoMovieSteerCrowd.IResult =
+    AutoMovieEngineMotionCrowd.steer(mixed);
+  const mixedCompressed: IAutoMovieSteerCrowd.IResult =
+    AutoMovieEngineMotionCrowd.steer({ ...mixed, panic: body });
+  // The first two pairs overlap by 1 - 0.75 m. The last overlaps by
+  // 1.125 - 1.0625 m. Outward acceleration is 8 times each overlap.
+  for (const [index, acceleration] of [-2, 2, -2, 2, -0.5, 0.5].entries()) {
+    const ordinary: number =
+      mixedReference.trajectories[index]!.at(step).velocity.x;
+    const compressed: number =
+      mixedCompressed.trajectories[index]!.at(step).velocity.x;
+    TestValidator.predicate(
+      `disc ${index} receives the response for its pair's summed radius`,
+      nclose((compressed - ordinary) / step, acceleration, 0.004),
     );
   }
 
@@ -176,10 +213,12 @@ export function test_engine_steer_crowd_contact_forces(): void {
     nclose(switched.at(solo.end).velocity.x, expected, 1e-7),
   );
 
-  const ignored: IAutoMovieSteerCrowd.IResult = AutoMovieEngineMotionCrowd.steer({
-    ...pair,
-    panic: { ...body, speed: 1.2, start: pair.end },
-  });
+  const ignored: IAutoMovieSteerCrowd.IResult = AutoMovieEngineMotionCrowd.steer(
+    {
+      ...pair,
+      panic: { ...body, speed: 1.2, start: pair.end },
+    },
+  );
   for (const i of [0, 1])
     for (const t of [pair.start, step / 2, pair.end])
       TestValidator.predicate(
@@ -208,4 +247,75 @@ export function test_engine_steer_crowd_contact_forces(): void {
         "contact requires",
       ),
     );
+
+  const tick: number = 1 / 8;
+  const footprint: readonly IAutoMovieVector3[] = [
+    point(-1 / 8, -1 / 2),
+    point(1 / 8, -1 / 2),
+    point(1 / 8, 1 / 2),
+    point(-1 / 8, 1 / 2),
+  ];
+  const { contacts }: IAutoMovieSteerCrowd.IResult =
+    AutoMovieEngineMotionCrowd.steer({
+      agents: [1 / 2, 10, 0, 1 / 4].map(
+        (x: number): IAutoMovieCrowdAgent => ({
+          ...disc(x, point(x, 0)),
+          start: 2,
+        }),
+      ),
+      obstacles: [
+        { footprint },
+        {
+          footprint,
+          motion: (t: number): IAutoMovieCrowdAgent.IObstaclePlacement => ({
+            position: point(
+              t === tick ||
+                (3 * tick <= t && t <= 4 * tick) ||
+                (7 * tick <= t && t <= 8 * tick)
+                ? 0
+                : 20,
+              0,
+            ),
+            yaw: 0,
+          }),
+        },
+      ],
+      start: 0,
+      end: 8 * tick,
+      step: tick,
+    });
+  const expectedContacts: readonly (readonly [
+    number,
+    IAutoMovieCrowdAgent.IContactOther["kind"],
+    number,
+    number,
+    number,
+  ])[] = [
+    [0, "agent", 2, 0, 1 / 2],
+    [0, "agent", 3, 0, 3 / 4],
+    [0, "obstacle", 0, 0, 1 / 8],
+    [2, "agent", 3, 0, 3 / 4],
+    [2, "obstacle", 0, 0, 5 / 8],
+    [3, "obstacle", 0, 0, 3 / 8],
+    [0, "obstacle", 1, 3 * tick, 1 / 8],
+    [2, "obstacle", 1, 3 * tick, 5 / 8],
+    [3, "obstacle", 1, 3 * tick, 3 / 8],
+    [0, "obstacle", 1, 7 * tick, 1 / 8],
+    [2, "obstacle", 1, 7 * tick, 5 / 8],
+    [3, "obstacle", 1, 7 * tick, 3 / 8],
+  ];
+  TestValidator.predicate(
+    "overlap confirmation preserves input order, onset and re-entry",
+    contacts.length === expectedContacts.length &&
+      contacts.every(({ agent, other, time, depth }, index): boolean => {
+        const [a, kind, b, onset, penetration] = expectedContacts[index]!;
+        return (
+          agent === a &&
+          other.kind === kind &&
+          other.index === b &&
+          nclose(time, onset, 1e-12) &&
+          nclose(depth, penetration, 1e-12)
+        );
+      }),
+  );
 }

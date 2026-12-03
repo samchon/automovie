@@ -68,8 +68,14 @@ export namespace AutoMovieHumanPathRuns {
     const path = pathResult.value;
     const turns: IAutoMovieViewJointedPath.ITurn[] = path.turns;
     const last: IAutoMovieViewJointedPath.ITurn | undefined = turns.at(-1);
-    const end: number = last === undefined ? path.lengths[0]! : last.start + 2 * last.half + path.lengths.at(-1)! - last.setback;
-    return [0, ...turns.map((turn: IAutoMovieViewJointedPath.ITurn): number => turn.start + turn.half), end];
+    const end: number = last === undefined
+      ? path.lengths[0]!
+      : last.start + 2 * last.half + path.lengths.at(-1)! - last.setback;
+    return [
+      0,
+      ...turns.map((turn: IAutoMovieViewJointedPath.ITurn): number => turn.start + turn.half),
+      end,
+    ];
   }
 
   /**
@@ -103,14 +109,24 @@ export namespace AutoMovieHumanPathRuns {
 
     // The window of interior end i (between runs i - 1 and i) has half length h[i]; h[0] and h[n] are the path's ends, without one.
     const h: number[] = [0, ...halves, 0];
-    const L: number[] = from.slice(1).map((s: number, i: number): number => s - from[i]!);
+    const L: number[] = from.slice(1).map(
+      (s: number, i: number): number => s - from[i]!,
+    );
     for (let i: number = 0; i < n; ++i) if (h[i]! + h[i + 1]! > L[i]!) throw new Error("smooth material map windows overlap in run " + i);
 
     // Tridiagonal rows: lower k_(i-1), diagonal k_i, upper k_(i+1) = the person's run length.
-    const lower: number[] = L.map((_: number, i: number): number => SHARE * h[i]!);
-    const upper: number[] = L.map((_: number, i: number): number => SHARE * h[i + 1]!);
-    const diagonal: number[] = L.map((length: number, i: number): number => length - lower[i]! - upper[i]!);
-    const k: number[] = to.slice(1).map((s: number, i: number): number => s - to[i]!);
+    const lower: number[] = L.map(
+      (_: number, i: number): number => SHARE * h[i]!,
+    );
+    const upper: number[] = L.map(
+      (_: number, i: number): number => SHARE * h[i + 1]!,
+    );
+    const diagonal: number[] = L.map(
+      (length: number, i: number): number => length - lower[i]! - upper[i]!,
+    );
+    const k: number[] = to.slice(1).map(
+      (s: number, i: number): number => s - to[i]!,
+    );
     for (let i: number = 1; i < n; ++i) {
       const f: number = lower[i]! / diagonal[i - 1]!;
       diagonal[i] = diagonal[i]! - f * upper[i - 1]!;
@@ -125,7 +141,11 @@ export namespace AutoMovieHumanPathRuns {
       while (run < n - 1 && s > a[run + 1]!) ++run;
 
       // The window at this run's start or end, when the station lies in one.
-      const end: number = s - a[run]! < h[run]! ? run : a[run + 1]! - s < h[run + 1]! ? run + 1 : -1;
+      const end: number = s - a[run]! < h[run]!
+        ? run
+        : a[run + 1]! - s < h[run + 1]!
+          ? run + 1
+          : -1;
       if (end < 1 || end > n - 1) return [b[run]! + k[run]! * (s - a[run]!) + (run > 0 ? SHARE * h[run]! * (k[run - 1]! - k[run]!) : 0), k[run]!, 0];
       const w: number = h[end]!;
       const t: number = (s - a[end]! + w) / (2 * w);
@@ -271,7 +291,11 @@ export namespace AutoMovieHumanPathRuns {
     const x: number = (s - c + w) / (2 * w);
     if (x <= 0) return [0, 0, 0];
     if (x >= 1) return [s - c, 1, 0];
-    return [2 * w * x * x * x * x * (2.5 + x * (-3 + x)), x * x * x * (10 + x * (-15 + 6 * x)), (30 * x * x * (1 - x) * (1 - x)) / (2 * w)];
+    return [
+      2 * w * x * x * x * x * (2.5 + x * (-3 + x)),
+      x * x * x * (10 + x * (-15 + 6 * x)),
+      (30 * x * x * (1 - x) * (1 - x)) / (2 * w),
+    ];
   }
 
   /**
@@ -289,12 +313,22 @@ export namespace AutoMovieHumanPathRuns {
     const n: number = from.length - 1;
     if (n < 1 || from.length !== to.length || halves.length !== n - 1) throw new Error("cornered material map needs matching run ends and one window per interior end");
     if (from.every((s: number, k: number): boolean => Object.is(s, to[k]))) return identity;
-    const moves: number[] = from.slice(1).map((s: number, i: number): number => (to[i + 1]! - to[i]!) / (s - from[i]!) - 1);
+    const moves: number[] = from.slice(1).map(
+      (s: number, i: number): number => (to[i + 1]! - to[i]!) / (s - from[i]!) - 1,
+    );
     if (!moves.every((g: number): boolean => g > -1)) throw new Error("cornered material map is not monotone: a run's ratio is not positive");
     function jet(s: number): [number, number, number] {
-      const out: [number, number, number] = [s + to[0]! - from[0]! + moves[0]! * (s - from[0]!), 1 + moves[0]!, 0];
+      const out: [number, number, number] = [
+        s + to[0]! - from[0]! + moves[0]! * (s - from[0]!),
+        1 + moves[0]!,
+        0,
+      ];
       for (let i: number = 1; i < n; ++i) {
-        const r: [number, number, number] = rounded(s, from[i]!, halves[i - 1]!);
+        const r: [number, number, number] = rounded(
+          s,
+          from[i]!,
+          halves[i - 1]!,
+        );
         const g: number = moves[i]! - moves[i - 1]!;
         out[0] += g * r[0];
         out[1] += g * r[1];
@@ -306,7 +340,9 @@ export namespace AutoMovieHumanPathRuns {
   }
 
   /** The identity station map, shared by every unchanged path: its input bit for bit, slope one, no bend. */
-  export const identity: IMap = Object.assign((s: number): number => s, { jet: (s: number): [number, number, number] => [s, 1, 0] });
+  export const identity: IMap = Object.assign((s: number): number => s, {
+    jet: (s: number): [number, number, number] => [s, 1, 0],
+  });
 
   /**
    * The first station of `from + k step` (k = 0, 1, ...) not past `to` at which `read` is greatest (`pick` 1) or least (`pick` -1); a

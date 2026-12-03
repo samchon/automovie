@@ -1,10 +1,10 @@
 import { HUMAN_PATH_PARAMETERIZATION_INITIAL_X } from "./HUMAN_PATH_PARAMETERIZATION_INITIAL_X";
 import type { IHumanPathParameterizationProblem } from "./IHumanPathParameterizationProblem";
 import type { IHumanPathParameterizationResult } from "./IHumanPathParameterizationResult";
-import type { IHumanPathParameterizationStage } from "./IHumanPathParameterizationStages";
+import type { IHumanPathParameterizationStage } from "./IHumanPathParameterizationStage";
 import type { IHumanSeidelFeasible2 } from "./IHumanSeidelFeasible2";
 import type { IHumanSeidelInfeasible } from "./IHumanSeidelInfeasible";
-import { prepareSolveHumanPathStage } from "./solveHumanPathStage";
+import { prepareSolveHumanPathStage } from "./prepareSolveHumanPathStage";
 import { solveHumanPathStages } from "./solveHumanPathStages";
 
 /*
@@ -50,21 +50,13 @@ export function parametrizeHumanPath(
   for (let i: number = n - 1; i >= 0; --i) {
     const next: [number, number] = controllable[i + 1]!;
     const up: IHumanSeidelFeasible2 | IHumanSeidelInfeasible =
-      solve[i]!(
-        [1e-9, -1],
-        HUMAN_PATH_PARAMETERIZATION_INITIAL_X,
-        next,
-      );
+      solve[i]!([1e-9, -1], HUMAN_PATH_PARAMETERIZATION_INITIAL_X, next);
     if (!up.feasible)
       return { status: "controllable", parametrization, controllable };
     controllable[i]![1] = up.optvar[1];
     upperControls[i] = up.optvar[0];
     const down: IHumanSeidelFeasible2 | IHumanSeidelInfeasible =
-      solve[i]!(
-        [-1e-9, 1],
-        HUMAN_PATH_PARAMETERIZATION_INITIAL_X,
-        next,
-      );
+      solve[i]!([-1e-9, 1], HUMAN_PATH_PARAMETERIZATION_INITIAL_X, next);
     if (!down.feasible)
       return { status: "controllable", parametrization, controllable };
     controllable[i]![0] = Math.max(0, down.optvar[1]);
@@ -76,11 +68,7 @@ export function parametrizeHumanPath(
     const delta: number = stages[i]!.delta!;
     const x: number = parametrization[i]!;
     const solved: IHumanSeidelFeasible2 | IHumanSeidelInfeasible =
-      solve[i]!(
-        [-2 * delta, -1],
-        [x, x],
-        controllable[i + 1]!,
-      );
+      solve[i]!([-2 * delta, -1], [x, x], controllable[i + 1]!);
     // At the upper bound of a controllable set the stage is degenerate, a
     // vertex admitting a single control, which the backward pass found.
     let u: number;

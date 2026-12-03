@@ -8,51 +8,6 @@ import { TestValidator } from "@nestia/e2e";
 import { namedFacts, throwsError } from "../internal/predicates";
 import { exactValues, softPanel } from "../internal/softFixtures";
 
-/** A panel with every accumulating term live: gravity, drag, wind, contact. */
-function seekable(): IAutoMovieSoftBodyDomain {
-  return softPanel({
-    columns: 4,
-    rows: 4,
-    origin: { x: -0.375, y: 0, z: 0 },
-    overrides: {
-      id: "seekable",
-      solver: {
-        fixedStepDuration: 0.015625,
-        gravity: { x: 0, y: -8, z: 0 },
-        drag: 0.75,
-        iterations: 3,
-        stiffness: { structural: 1, shear: 0.5, bend: 0.25 },
-        referenceSpeed: 4,
-        maxSteps: 64,
-      },
-      anchors: [
-        { id: "hook", particle: 0, position: null },
-        { id: "hem", particle: 3, position: null },
-      ],
-      states: [
-        {
-          id: "gathered",
-          anchors: [{ anchor: "hem", position: { x: -0.25, y: 0, z: 0 } }],
-        },
-      ],
-      colliders: [
-        {
-          kind: "plane",
-          id: "floor",
-          normal: { x: 0, y: 1, z: 0 },
-          offset: -1.5,
-        },
-      ],
-      wind: {
-        direction: { x: 0.5, y: 0, z: 1 },
-        acceleration: 1,
-        gustAcceleration: 3,
-        gustHz: 6,
-      },
-    },
-  });
-}
-
 /**
  * Seeking a soft body is absolute: any order of requests yields the same states
  * as playing straight through, and the same request twice yields bit-identical
@@ -94,9 +49,7 @@ export function test_soft_body_seek_determinism(): void {
   const ascending: string[] = Array.from(
     { length: 17 },
     (_: unknown, step: number): string =>
-      AutoMovieEngineSoftBody.softBodyStateDigest(
-        simulate(step),
-      ),
+      AutoMovieEngineSoftBody.softBodyStateDigest(simulate(step)),
   );
   const scrambled: number[] = [
     13, 0, 7, 16, 2, 11, 4, 9, 15, 1, 6, 12, 3, 10, 5, 8, 14,
@@ -323,4 +276,49 @@ export function test_soft_body_seek_determinism(): void {
       runaway: true,
     },
   );
+}
+
+/** A panel with every accumulating term live: gravity, drag, wind, contact. */
+function seekable(): IAutoMovieSoftBodyDomain {
+  return softPanel({
+    columns: 4,
+    rows: 4,
+    origin: { x: -0.375, y: 0, z: 0 },
+    overrides: {
+      id: "seekable",
+      solver: {
+        fixedStepDuration: 0.015625,
+        gravity: { x: 0, y: -8, z: 0 },
+        drag: 0.75,
+        iterations: 3,
+        stiffness: { structural: 1, shear: 0.5, bend: 0.25 },
+        referenceSpeed: 4,
+        maxSteps: 64,
+      },
+      anchors: [
+        { id: "hook", particle: 0, position: null },
+        { id: "hem", particle: 3, position: null },
+      ],
+      states: [
+        {
+          id: "gathered",
+          anchors: [{ anchor: "hem", position: { x: -0.25, y: 0, z: 0 } }],
+        },
+      ],
+      colliders: [
+        {
+          kind: "plane",
+          id: "floor",
+          normal: { x: 0, y: 1, z: 0 },
+          offset: -1.5,
+        },
+      ],
+      wind: {
+        direction: { x: 0.5, y: 0, z: 1 },
+        acceleration: 1,
+        gustAcceleration: 3,
+        gustHz: 6,
+      },
+    },
+  });
 }

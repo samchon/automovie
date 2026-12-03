@@ -375,7 +375,14 @@ export namespace AutoMovieRecoveryEventCurve {
       unit: "mm",
       phaseUnit: "mm",
       phaseIntervals: [width],
-      spans: [[a, AutoMovieEngineCurveMath64.mix(ma, mb, 1 / 3), AutoMovieEngineCurveMath64.mix(ma, mb, 2 / 3), b]],
+      spans: [
+        [
+          a,
+          AutoMovieEngineCurveMath64.mix(ma, mb, 1 / 3),
+          AutoMovieEngineCurveMath64.mix(ma, mb, 2 / 3),
+          b,
+        ],
+      ],
     });
   }
 

@@ -84,7 +84,10 @@ export async function test_motions_compose_bend_lazy_clearance(): Promise<void> 
   })({ posture });
   const preparedModelReads: number = modelReads;
   TestValidator.equals("binding places the trunk once", trunkReads, 1);
-  TestValidator.predicate("preparation reads the model", preparedModelReads > 0);
+  TestValidator.predicate(
+    "preparation reads the model",
+    preparedModelReads > 0,
+  );
   const points: readonly IAutoMovieVector3[] = [first, second, beyond];
   const elbows: readonly IAutoMovieVector3[] = points.map(
     (point: IAutoMovieVector3): IAutoMovieVector3 => solve({ point }),

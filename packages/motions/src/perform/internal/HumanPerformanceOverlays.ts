@@ -6,10 +6,10 @@ import type {
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanMotionChannels } from "./humanMotionChannels";
-import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
 import { humanChannelClaims } from "../../compose/internal/humanChannelClaims";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
+import { humanMotionChannels } from "./humanMotionChannels";
 
 /*
  * A planned action placed over its carrier: the channels it claims checked

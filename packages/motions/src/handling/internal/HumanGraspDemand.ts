@@ -21,11 +21,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanHeldGrasped } from "../../compose/internal/prepareHumanHeldGrasped";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingHeldFrame } from "../../striking/internal/StrikingHeldFrame";
 import { StrikingHeldGoal } from "../../striking/internal/StrikingHeldGoal";
-import { prepareHumanHeldGrasped } from "../../compose/internal/humanHeldGrasped";
 
 /*
  * A grip judged by what the performer's next action on the prop will do with it
@@ -124,10 +124,7 @@ export namespace HumanGraspDemand {
       const wrist: IAutoMovieMotionHumanHand.IWrist = {
         point: AutoMovieEngineVector3.subtract(
           demand.frame.point,
-          AutoMovieEngineQuaternion.rotateVector(
-            demand.frame.rotation,
-            socket,
-          ),
+          AutoMovieEngineQuaternion.rotateVector(demand.frame.rotation, socket),
         ),
         rotation: demand.frame.rotation,
       };

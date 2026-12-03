@@ -1,6 +1,6 @@
-import { HUMAN_CAPTURE_PEOPLE } from "../../../packages/human/src/capture/HUMAN_CAPTURE_PEOPLE";
 import path from "node:path";
 
+import { HUMAN_CAPTURE_PEOPLE } from "../../../packages/human/src/capture/HUMAN_CAPTURE_PEOPLE";
 import { FamilyConicCaptureInput as Input } from "./FamilyConicCaptureInput";
 import { FamilyConicFigureCapture as Figure } from "./FamilyConicFigureCapture";
 import { FamilyConicNativeCapture as Native } from "./FamilyConicNativeCapture";

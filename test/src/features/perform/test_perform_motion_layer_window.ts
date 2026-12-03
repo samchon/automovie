@@ -63,7 +63,10 @@ export function test_perform_motion_layer_window(): void {
     active.pose.joints.some((j) => j.bone === "head") &&
       active.expression !== null,
   );
-  const padded = AutoMovieEnginePerformance.compilePerformance([look, face], synthesizeLayerTestAction)
+  const padded = AutoMovieEnginePerformance.compilePerformance(
+    [look, face],
+    synthesizeLayerTestAction,
+  )
     .performances[actor]!;
   const prior = AutoMovieEngineMotionSampling.prepareSampleMotion(padded)(1.5);
   TestValidator.equals(

@@ -6,8 +6,8 @@ import type {
   IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCourt } from "../AutoMovieMotionHumanCourt";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanCourt } from "../AutoMovieMotionHumanCourt";
 
 /*
  * Resolve the one spherical ball a court release moves: a portable prop with

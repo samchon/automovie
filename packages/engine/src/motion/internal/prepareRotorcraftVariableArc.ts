@@ -11,25 +11,9 @@ import { AutoMovieEngineVector3 as V } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
 import type { AutoMovieEngineMotionRotorcraft as Rotorcraft } from "../AutoMovieEngineMotionRotorcraft";
 import type { IAutoMovieEngineRefusal } from "../IAutoMovieEngineRefusal";
+import { prepareRotorcraftArcAttitude } from "./prepareRotorcraftArcAttitude";
 import { prepareRotorcraftArcPhase } from "./prepareRotorcraftArcPhase";
 import { refuseKernel } from "./refuseKernel";
-import { prepareRotorcraftArcAttitude } from "./rotorcraftArcAttitude";
-
-/** A rotor's inverse moment allocation row and its norm. */
-interface IAllocationRow {
-  row: IAutoMovieVector3;
-  scale: number;
-}
-
-/** A rotor's blade direction and speed limit. */
-interface IBlade {
-  sign: number;
-  limit: number;
-  limitSquared: number;
-}
-
-/** Limit of the continuous allocation proof's interval tree depth. */
-const MAX_DEPTH: number = 12;
 
 /**
  * Prepare a cubic flat-output arc between its authored endpoint states.
@@ -144,10 +128,10 @@ export function prepareRotorcraftVariableArc(
     }),
   );
   const turnAt: (t: number) => number[] = fixedAxis ? fixedTurns : readTurns;
-  const startSquared: number = fixedAxis
-    ? collectiveScale * V.length(lift)
+  const startSquared: number = fixedAxis ? collectiveScale * V.length(lift) : 0;
+  const endSquared: number = fixedAxis
+    ? collectiveScale * V.length(finalLift)
     : 0;
-  const endSquared: number = fixedAxis ? collectiveScale * V.length(finalLift) : 0;
   const startSpeed: number = Math.sqrt(startSquared);
   const fixedAttitude: IAutoMovieQuaternion | undefined = fixedAxis
     ? attitude.at(0).rotation()
@@ -317,6 +301,22 @@ export function prepareRotorcraftVariableArc(
     return undefined;
   }
 }
+
+/** A rotor's inverse moment allocation row and its norm. */
+interface IAllocationRow {
+  row: IAutoMovieVector3;
+  scale: number;
+}
+
+/** A rotor's blade direction and speed limit. */
+interface IBlade {
+  sign: number;
+  limit: number;
+  limitSquared: number;
+}
+
+/** Limit of the continuous allocation proof's interval tree depth. */
+const MAX_DEPTH: number = 12;
 
 /** Invert Drake's force and moment allocation for two centred arms. */
 function allocate(rotors: readonly Rotorcraft.IRotor[]): IAllocationRow[] {

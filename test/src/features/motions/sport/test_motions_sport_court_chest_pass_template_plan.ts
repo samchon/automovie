@@ -17,13 +17,13 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanCourt as Court,
   AutoMovieMotionHumanEvaluator,
-  AutoMovieMotionHumanFrame as Frame,
   AutoMovieMotionHumanHandFrame,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanCourt as Court,
+  AutoMovieMotionHumanFrame as Frame,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
@@ -127,7 +127,10 @@ export async function test_motions_sport_court_chest_pass_template_plan(): Promi
         name,
         nclose(plan.events[index]!.time, time / pace, 1e-9),
       );
-    TestValidator.predicate("recovery end", nclose(plan.end, 2.02 / pace, 1e-9));
+    TestValidator.predicate(
+      "recovery end",
+      nclose(plan.end, 2.02 / pace, 1e-9),
+    );
     TestValidator.equals(
       "both arms deliver",
       plan.tracks.flatMap((track) =>
@@ -142,12 +145,26 @@ export async function test_motions_sport_court_chest_pass_template_plan(): Promi
     );
 
     const grips = plan.contacts.filter(({ kind }) => kind === "grip");
-    TestValidator.equals("only the entered hand carries the ball", grips.map(({ part }) => part), ["rightHand"]);
-    TestValidator.predicate("grip closes its window on release", nclose(grips[0]!.end * plan.end, 0.61 / pace, 1e-9));
-    TestValidator.equals("one released ball", plan.launches.map(({ prop }) => prop), [ball.subject]);
+    TestValidator.equals(
+      "only the entered hand carries the ball",
+      grips.map(({ part }) => part),
+      ["rightHand"],
+    );
+    TestValidator.predicate(
+      "grip closes its window on release",
+      nclose(grips[0]!.end * plan.end, 0.61 / pace, 1e-9),
+    );
+    TestValidator.equals(
+      "one released ball",
+      plan.launches.map(({ prop }) => prop),
+      [ball.subject],
+    );
     const launch: IAutoMovieMotionPropLaunch = plan.launches[0]!;
     if (launch.sphere === undefined) throw new Error("Expected spherical flight");
-    TestValidator.predicate("action-local release", nclose(launch.time, 0.61 / pace, 1e-9));
+    TestValidator.predicate(
+      "action-local release",
+      nclose(launch.time, 0.61 / pace, 1e-9),
+    );
 
     const entered = bones.map(context.entry.pose);
     const attachment = AutoMovieEngineRigidTransform.prepareRelative(
@@ -159,12 +176,16 @@ export async function test_motions_sport_court_chest_pass_template_plan(): Promi
       delay: delay ?? 0,
     }));
     function read(t: number): IAutoMovieResolvedBones {
-      return bones.map(display(posture(
-        t,
-        inputs.map(({ read, delay }) => read(t - delay)),
-        undefined,
-        context.entry.posture,
-      )));
+      return bones.map(
+        display(
+          posture(
+            t,
+            inputs.map(({ read, delay }) => read(t - delay)),
+            undefined,
+            context.entry.posture,
+          ),
+        ),
+      );
     }
     const releaseBones = read(launch.time);
     const released = AutoMovieEngineRigidTransform.prepareCompose(
@@ -188,15 +209,24 @@ export async function test_motions_sport_court_chest_pass_template_plan(): Promi
     ]) {
       const shown = t === launch.time ? releaseBones : read(t);
       for (const { name, index, place, anchor } of contacts) {
-        const gap = AutoMovieEngineVector3.distance(place(shown[index]!).point, anchor);
+        const gap = AutoMovieEngineVector3.distance(
+          place(shown[index]!).point,
+          anchor,
+        );
         TestValidator.predicate(
           `${name} holds its entered world contact at ${t} s (${gap} m)`,
           gap <= AutoMovieEngineFilmTolerance.SLIP,
         );
       }
     }
-    TestValidator.predicate("release starts from the displayed grip", vclose(launch.point, released.position, 1e-6));
-    const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(released.rotation, launch.sphere.centre);
+    TestValidator.predicate(
+      "release starts from the displayed grip",
+      vclose(launch.point, released.position, 1e-6),
+    );
+    const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      released.rotation,
+      launch.sphere.centre,
+    );
     const centre: IAutoMovieVector3 = {
       x: launch.point.x + offset.x,
       y: launch.point.y + offset.y,
@@ -217,6 +247,7 @@ export async function test_motions_sport_court_chest_pass_template_plan(): Promi
     TestValidator.predicate(
       "the launch carries the fixed aim and flight time to playback",
       launch.aim !== undefined &&
+        "duration" in launch.aim &&
         vclose(launch.aim.point, params.at, 1e-9) &&
         nclose(launch.aim.duration, 0.42, 1e-9),
     );
@@ -225,9 +256,15 @@ export async function test_motions_sport_court_chest_pass_template_plan(): Promi
     const replayed = AutoMovieEngineRigidTransform.prepareCompose(
       wrist(read(launch.time)),
     )(attachment);
-    TestValidator.predicate("release read is order independent", vclose(replayed.position, released.position, 1e-9));
+    TestValidator.predicate(
+      "release read is order independent",
+      vclose(replayed.position, released.position, 1e-9),
+    );
     const repeated = Court.chestPass(context).launches[0]!;
-    TestValidator.predicate("the seed replays the launch", vclose(repeated.point, launch.point, 1e-9) && vclose(repeated.velocity, launch.velocity, 1e-9));
+    TestValidator.predicate(
+      "the seed replays the launch",
+      vclose(repeated.point, launch.point, 1e-9) && vclose(repeated.velocity, launch.velocity, 1e-9),
+    );
   }
   const take: AutoMovieMotionHumanPerformance =
     new AutoMovieMotionHumanPerformance({
@@ -284,5 +321,9 @@ export async function test_motions_sport_court_chest_pass_template_plan(): Promi
   const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     Court.chestPass(motionActionContext(body, params, { ...held, holds: {} })),
   );
-  TestValidator.equals("the adjacent loose ball is refused", [refusal?.kind, refusal?.axis], ["affordance", "prop"]);
+  TestValidator.equals(
+    "the adjacent loose ball is refused",
+    [refusal?.kind, refusal?.axis],
+    ["affordance", "prop"],
+  );
 }

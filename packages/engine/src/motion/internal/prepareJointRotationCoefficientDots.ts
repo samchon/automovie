@@ -9,9 +9,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { prepareBilinearQuaternionSwivelRoots } from "../../math/internal/bilinearQuaternionSwivelRoots";
+import { prepareBilinearQuaternionSwivelRoots } from "../../math/internal/prepareBilinearQuaternionSwivelRoots";
 import { prepareFiniteQuaternionDot } from "../../math/internal/prepareFiniteQuaternionDot";
-import { type IClinicalAxis, prepareClinicalAxis } from "./readClinicalAxisAngle";
+import { prepareClinicalAxis } from "./prepareClinicalAxis";
 
 /*
  * Prepare the box objective's fixed-rig coefficients for actual fixed outputs.
@@ -30,7 +30,10 @@ export function prepareJointRotationCoefficientDots(
   const factors: IFactor[] = [];
   const nullable: IFixed[] = [];
   for (const name of props.order) {
-    const axis: IClinicalAxis = prepareClinicalAxis(props.frame, name);
+    const axis: prepareClinicalAxis.IClinicalAxis = prepareClinicalAxis(
+      props.frame,
+      name,
+    );
     const direction: IAutoMovieVector3 = axis.direction(props.basis);
     const index: number = props.mobile.indexOf(name);
     if (index >= 0) {

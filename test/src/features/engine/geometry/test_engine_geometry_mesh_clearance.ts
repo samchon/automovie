@@ -4,8 +4,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { throwsError } from "../../internal/throwsError";
 
-type Gap = { triangle: number; minimum: number };
-
 /**
  * `measureMeshClearance(front, back, axis)` reads, for each front triangle
  * whose projection overlaps the back, the least signed plane depth difference
@@ -288,3 +286,5 @@ export function test_engine_geometry_mesh_clearance(): void {
     ),
   );
 }
+
+type Gap = { triangle: number; minimum: number };

@@ -12,16 +12,22 @@ export namespace IAutoMoviePhysicalContactBindingRows {
    * start and receiver-local feature.
    */
   export interface IInput {
-    /** Source body identity. */ body: string;
-    /** Immutable profiles for this invocation. */ profiles: Readonly<
+    /** Source body identity. */
+    body: string;
+    /** Immutable profiles for this invocation. */
+    profiles: Readonly<
       Record<string, IAutoMoviePhysicalProfile>
     >;
-    /** Coherent source seed. */ initial: IAutoMoviePoses;
-    /** Simultaneous actual receiver placements. */ actual: Readonly<
+    /** Coherent source seed. */
+    initial: IAutoMoviePoses;
+    /** Simultaneous actual receiver placements. */
+    actual: Readonly<
       Record<string, IAutoMoviePoses>
     >;
-    /** Positive-weight relationships in their original order. */ bindings: readonly IAutoMoviePhysicalContactBinding[];
-    /** Initialized convex queries. */ geometry: IAutoMoviePreparePhysicalGeometry.IQueries;
+    /** Positive-weight relationships in their original order. */
+    bindings: readonly IAutoMoviePhysicalContactBinding[];
+    /** Initialized convex queries. */
+    geometry: IAutoMoviePreparePhysicalGeometry.IQueries;
   }
 
   /**

@@ -20,11 +20,11 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
+import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { composeHumanSegment } from "./composeHumanSegment";
-import { humanMotionDrives } from "./humanMotionChannels";
-import { preparePosedHumanFrame } from "./readHumanFrame";
+import { humanMotionDrives } from "./humanMotionDrives";
+import { preparePosedHumanFrame } from "./preparePosedHumanFrame";
 
 /*
  * The holds a person's actions left, each with its holding arm in the moving
@@ -45,6 +45,38 @@ export function carryHumanHolds(
   const { body } = person.performer;
   const posed: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose =
     preparePosedHumanFrame(body);
+  let outgoing: IAutoMoviePose | undefined;
+  const carries: Partial<
+    Record<AutoMovieHumanSide, IAutoMovieMotionHumanSegment.ICarry>
+  > = {};
+  // Each hold that reaches the outgoing instant shares the placed pose and
+  // the arm captured for its side.
+  function carry(
+    side: AutoMovieHumanSide,
+    time: number,
+  ): IAutoMovieMotionHumanSegment.ICarry {
+    const terminal: boolean = Object.is(time, segment.end);
+    const prepared: IAutoMovieMotionHumanSegment.ICarry | undefined = terminal
+      ? carries[side]
+      : undefined;
+    if (prepared !== undefined) return prepared;
+    const frame: AutoMovieHumanoidBone = framed(segment, side, time) ?? CARRIED;
+    const pose: IAutoMoviePose =
+      terminal && outgoing !== undefined
+        ? outgoing
+        : posed(segment.composed.read(time).posture);
+    const result: IAutoMovieMotionHumanSegment.ICarry = captured(
+      body,
+      side,
+      frame,
+      pose,
+    );
+    if (terminal) {
+      outgoing = pose;
+      carries[side] = result;
+    }
+    return result;
+  }
   return person.holds.map(
     (
       held: IAutoMovieMotionHumanSegment.IHeld,
@@ -65,12 +97,7 @@ export function carryHumanHolds(
       const time: number = Math.max(held.start, segment.end);
       return {
         ...held,
-        carry: captured(
-          body,
-          held.side,
-          framed(segment, held.side, time) ?? CARRIED,
-          posed(segment.composed.read(time).posture),
-        ),
+        carry: carry(held.side, time),
       };
     },
   );
@@ -117,7 +144,9 @@ export namespace carryHumanHolds {
       right: !humanMotionDrives(segment.motion, "right"),
     };
     let changed: boolean = false;
-    for (const [time, hands] of [...endings].sort(([a], [b]): number => a - b)) {
+    for (const [time, hands] of [...endings].sort(
+      ([a], [b]): number => a - b,
+    )) {
       // Take the displayed left limit, including any fading channels on the
       // carrier. The exact entry read would also retain outgoing free joints.
       const before: number = Math.max(

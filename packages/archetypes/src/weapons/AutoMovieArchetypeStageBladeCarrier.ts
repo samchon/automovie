@@ -1,10 +1,11 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
+import { HolsterRecipe } from "./internal/HolsterRecipe";
 import { StageBladeCarrierRecipe } from "./internal/StageBladeCarrierRecipe";
 import { StageCarrierConstruction } from "./internal/StageCarrierConstruction";
-import { HolsterRecipe } from "./internal/HolsterRecipe";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 
 /** Public operations for Auto Movie Archetype Stage Blade Carrier. */
 export namespace AutoMovieArchetypeStageBladeCarrier {

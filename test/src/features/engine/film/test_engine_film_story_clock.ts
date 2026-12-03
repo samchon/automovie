@@ -32,32 +32,6 @@ const REALIZED: Readonly<Record<string, number>> = {
 };
 
 /**
- * Evaluate the supplied events with the authored pin/realization tables or
- * explicit refusal overrides; the owning entry derives expected story seconds
- * and messages from these inputs.
- */
-function sync(
-  events: ReadonlyArray<{ shot: string; event: string }>,
-  toleranceSeconds: number,
-  overrides: {
-    pin?: (shot: string) => IAutoMovieShotStoryTime | null;
-    realized?: (shot: string, event: string) => number | null;
-  } = {},
-): ReturnType<typeof AutoMovieEngineStory.evaluateAutoMovieStorySync> {
-  return AutoMovieEngineStory.evaluateAutoMovieStorySync({
-    events,
-    toleranceSeconds,
-    pin:
-      overrides.pin ??
-      ((shot: string): IAutoMovieShotStoryTime | null => PINS[shot] ?? null),
-    realized:
-      overrides.realized ??
-      ((shot: string, event: string): number | null =>
-        REALIZED[`${shot} ${event}`] ?? null),
-  });
-}
-
-/**
  * The production story clock: what the film asserts happened, as opposed to the
  * order it shows things in.
  *
@@ -291,4 +265,30 @@ export function test_engine_film_story_clock(): void {
       emptyNamesReason: true,
     },
   );
+}
+
+/**
+ * Evaluate the supplied events with the authored pin/realization tables or
+ * explicit refusal overrides; the owning entry derives expected story seconds
+ * and messages from these inputs.
+ */
+function sync(
+  events: ReadonlyArray<{ shot: string; event: string }>,
+  toleranceSeconds: number,
+  overrides: {
+    pin?: (shot: string) => IAutoMovieShotStoryTime | null;
+    realized?: (shot: string, event: string) => number | null;
+  } = {},
+): ReturnType<typeof AutoMovieEngineStory.evaluateAutoMovieStorySync> {
+  return AutoMovieEngineStory.evaluateAutoMovieStorySync({
+    events,
+    toleranceSeconds,
+    pin:
+      overrides.pin ??
+      ((shot: string): IAutoMovieShotStoryTime | null => PINS[shot] ?? null),
+    realized:
+      overrides.realized ??
+      ((shot: string, event: string): number | null =>
+        REALIZED[`${shot} ${event}`] ?? null),
+  });
 }

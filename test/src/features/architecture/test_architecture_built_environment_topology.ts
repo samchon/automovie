@@ -1,4 +1,8 @@
-import { AutoMovieEngineBuiltEnvironment, AutoMovieEngineBuiltEnvironmentWorkflow, AutoMovieEngineArchitecture } from "@automovie/engine";
+import {
+  AutoMovieEngineArchitecture,
+  AutoMovieEngineBuiltEnvironment,
+  AutoMovieEngineBuiltEnvironmentWorkflow,
+} from "@automovie/engine";
 import type {
   IAutoMovieBuiltConnector,
   IAutoMovieBuiltEnvironment,
@@ -42,9 +46,18 @@ export function test_architecture_built_environment_topology(): void {
   TestValidator.equals(
     "every logical space names its owning building unit",
     {
-      hall: AutoMovieEngineBuiltEnvironment.environmentBuildingOfSpace(citadel, "hall"),
-      duplex: AutoMovieEngineBuiltEnvironment.environmentBuildingOfSpace(citadel, "duplex"),
-      annexUpper: AutoMovieEngineBuiltEnvironment.environmentBuildingOfSpace(citadel, "annex-storey-1"),
+      hall: AutoMovieEngineBuiltEnvironment.environmentBuildingOfSpace(
+        citadel,
+        "hall",
+      ),
+      duplex: AutoMovieEngineBuiltEnvironment.environmentBuildingOfSpace(
+        citadel,
+        "duplex",
+      ),
+      annexUpper: AutoMovieEngineBuiltEnvironment.environmentBuildingOfSpace(
+        citadel,
+        "annex-storey-1",
+      ),
     },
     { hall: "keep", duplex: "keep", annexUpper: "annex" },
   );
@@ -55,8 +68,14 @@ export function test_architecture_built_environment_topology(): void {
   TestValidator.equals(
     "the sky-bridge is a work-owned relation between two units at two heights",
     {
-      from: AutoMovieEngineBuiltEnvironment.environmentBuildingOfSpace(citadel, bridge.from),
-      to: AutoMovieEngineBuiltEnvironment.environmentBuildingOfSpace(citadel, bridge.to),
+      from: AutoMovieEngineBuiltEnvironment.environmentBuildingOfSpace(
+        citadel,
+        bridge.from,
+      ),
+      to: AutoMovieEngineBuiltEnvironment.environmentBuildingOfSpace(
+        citadel,
+        bridge.to,
+      ),
     },
     { from: "keep", to: "annex" },
   );

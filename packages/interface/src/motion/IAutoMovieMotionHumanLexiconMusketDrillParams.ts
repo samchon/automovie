@@ -1,6 +1,6 @@
+import type { IAutoMovieMotionHumanOperate } from "./IAutoMovieMotionHumanOperate";
 import type { IAutoMovieMotionHumanPickUp } from "./IAutoMovieMotionHumanPickUp";
 import type { IAutoMovieMotionHumanPutDown } from "./IAutoMovieMotionHumanPutDown";
-import type { IAutoMovieMotionHumanOperate } from "./IAutoMovieMotionHumanOperate";
 import type { IAutoMovieMotionHumanTouch } from "./IAutoMovieMotionHumanTouch";
 import type { IAutoMovieMotionHumanWeaponPresent } from "./IAutoMovieMotionHumanWeaponPresent";
 

@@ -1,9 +1,11 @@
-import { FamilyConicCaseIdentity as Identity } from "./FamilyConicCaseIdentity";
-import { AutoMovieEngineLoftViewSource, AutoMovieEngineViewLoft as AutoMovieViewLoft } from "@automovie/engine";
 import {
-  AutoMovieHumanConicLoft as Loft,
+  AutoMovieEngineLoftViewSource,
+  AutoMovieEngineViewLoft as AutoMovieViewLoft,
+} from "@automovie/engine";
+import {
   AutoMovieHumanF1 as Figure,
   AutoMovieHumanF1NativeLaw as Law,
+  AutoMovieHumanConicLoft as Loft,
 } from "@automovie/human";
 import type {
   IAutoMovieHumanConicLoft,
@@ -13,6 +15,8 @@ import type {
 import fs from "node:fs/promises";
 import path from "node:path";
 
+import { FamilyConicCaseIdentity as Identity } from "./FamilyConicCaseIdentity";
+
 /**
  * Deepen the completed native round's actual entry-admission failures.
  * Reads its exact resolved fields and the same production generating owner.
@@ -20,124 +24,6 @@ import path from "node:path";
  * inspected before any geometry correction; no target is solved again.
  */
 namespace FamilyConicNativeAdmission {
-  /** Every requested scope is explicit; no failed source is replaced by F1. */
-  interface Scope {
-    name: string;
-    family: IAutoMovieHumanConicLoft.IFamily;
-    usage: string;
-  }
-  /** Actual caller variants that can change native cap/pole bindings. */
-  function scopes(family: IAutoMovieHumanConicLoft.IFamily): Scope[] {
-    return [
-      {
-        name: "full",
-        family,
-        usage: "complete native family on authored knots",
-      },
-      {
-        name: "open-bottom",
-        family: { ...family, tips: [null, family.tips?.[1] ?? null] },
-        usage: "exact fanSeams child request; no bottom cap",
-      },
-      {
-        name: "open-top",
-        family: { ...family, tips: [family.tips?.[0] ?? null, null] },
-        usage: "fan host/continued source scope",
-      },
-      {
-        name: "open-both",
-        family: { ...family, tips: undefined },
-        usage: "exact fanSeams host/valley request",
-      },
-      {
-        name: "bare",
-        family: {
-          ...family,
-          tips: undefined,
-          reliefs: undefined,
-          turn: undefined,
-        },
-        usage: "explicit bare native scope, not full-skin admission",
-      },
-    ];
-  }
-  /** Retain the actual engine refusal and source parameter/domain/sampling context. */
-  function inspect(
-    family: IAutoMovieHumanConicLoft.IFamily,
-    originals: ReadonlyMap<string, IAutoMovieViewPart>,
-  ): unknown[] {
-    return scopes(family).map((scope): unknown => {
-      const began: number = performance.now();
-      try {
-        const part = Loft.part(scope.family, [...scope.family.knots]);
-        const scalar = AutoMovieEngineLoftViewSource.create(part);
-        const raw = AutoMovieViewLoft.create(part);
-        const bank = originals.get(family.name);
-        let bankGrid: unknown = null;
-        if (raw.chain === null && bank !== undefined) {
-          try {
-            const other = Loft.part(scope.family, [...bank.stations]),
-              loft = AutoMovieViewLoft.create(other);
-            bankGrid = {
-              stations: other.stations,
-              samples: other.samples,
-              pole: other.pole ?? null,
-              diagnostics: loft.diagnostics,
-              admitted: loft.chain !== null,
-            };
-          } catch (error: unknown) {
-            bankGrid = {
-              unavailable:
-                error instanceof Error ? error.message : String(error),
-            };
-          }
-        }
-        return {
-          name: family.name,
-          scope: scope.name,
-          usage: scope.usage,
-          admitted: raw.chain !== null,
-          diagnostics: raw.diagnostics,
-          scalarAdmission:
-            scalar === null
-              ? null
-              : {
-                  diagnostics: scalar.diagnostics,
-                  source:
-                    scalar.source === null
-                      ? null
-                      : { domain: scalar.source.domain },
-                },
-          source: {
-            stations: part.stations,
-            samples: part.samples,
-            phases: part.phases ?? null,
-            pole: part.pole ?? null,
-            capRequest: scope.family.tips ?? null,
-            fieldControls:
-              raw.chain === null
-                ? {
-                    front: part.front,
-                    side: part.side,
-                    fullness: part.fullness,
-                  }
-                : null,
-          },
-          bankGrid,
-          milliseconds: performance.now() - began,
-        };
-      } catch (error: unknown) {
-        return {
-          name: family.name,
-          scope: scope.name,
-          usage: scope.usage,
-          admitted: false,
-          unavailable: error instanceof Error ? error.message : String(error),
-          milliseconds: performance.now() - began,
-        };
-      }
-    });
-  }
   /**
    * Collect all independent source/scope refusals from the already resolved case catalog.
    *
@@ -308,6 +194,124 @@ namespace FamilyConicNativeAdmission {
       }),
       { flag: "wx" },
     );
+  }
+  /** Every requested scope is explicit; no failed source is replaced by F1. */
+  interface Scope {
+    name: string;
+    family: IAutoMovieHumanConicLoft.IFamily;
+    usage: string;
+  }
+  /** Actual caller variants that can change native cap/pole bindings. */
+  function scopes(family: IAutoMovieHumanConicLoft.IFamily): Scope[] {
+    return [
+      {
+        name: "full",
+        family,
+        usage: "complete native family on authored knots",
+      },
+      {
+        name: "open-bottom",
+        family: { ...family, tips: [null, family.tips?.[1] ?? null] },
+        usage: "exact fanSeams child request; no bottom cap",
+      },
+      {
+        name: "open-top",
+        family: { ...family, tips: [family.tips?.[0] ?? null, null] },
+        usage: "fan host/continued source scope",
+      },
+      {
+        name: "open-both",
+        family: { ...family, tips: undefined },
+        usage: "exact fanSeams host/valley request",
+      },
+      {
+        name: "bare",
+        family: {
+          ...family,
+          tips: undefined,
+          reliefs: undefined,
+          turn: undefined,
+        },
+        usage: "explicit bare native scope, not full-skin admission",
+      },
+    ];
+  }
+  /** Retain the actual engine refusal and source parameter/domain/sampling context. */
+  function inspect(
+    family: IAutoMovieHumanConicLoft.IFamily,
+    originals: ReadonlyMap<string, IAutoMovieViewPart>,
+  ): unknown[] {
+    return scopes(family).map((scope): unknown => {
+      const began: number = performance.now();
+      try {
+        const part = Loft.part(scope.family, [...scope.family.knots]);
+        const scalar = AutoMovieEngineLoftViewSource.create(part);
+        const raw = AutoMovieViewLoft.create(part);
+        const bank = originals.get(family.name);
+        let bankGrid: unknown = null;
+        if (raw.chain === null && bank !== undefined) {
+          try {
+            const other = Loft.part(scope.family, [...bank.stations]),
+              loft = AutoMovieViewLoft.create(other);
+            bankGrid = {
+              stations: other.stations,
+              samples: other.samples,
+              pole: other.pole ?? null,
+              diagnostics: loft.diagnostics,
+              admitted: loft.chain !== null,
+            };
+          } catch (error: unknown) {
+            bankGrid = {
+              unavailable:
+                error instanceof Error ? error.message : String(error),
+            };
+          }
+        }
+        return {
+          name: family.name,
+          scope: scope.name,
+          usage: scope.usage,
+          admitted: raw.chain !== null,
+          diagnostics: raw.diagnostics,
+          scalarAdmission:
+            scalar === null
+              ? null
+              : {
+                  diagnostics: scalar.diagnostics,
+                  source:
+                    scalar.source === null
+                      ? null
+                      : { domain: scalar.source.domain },
+                },
+          source: {
+            stations: part.stations,
+            samples: part.samples,
+            phases: part.phases ?? null,
+            pole: part.pole ?? null,
+            capRequest: scope.family.tips ?? null,
+            fieldControls:
+              raw.chain === null
+                ? {
+                    front: part.front,
+                    side: part.side,
+                    fullness: part.fullness,
+                  }
+                : null,
+          },
+          bankGrid,
+          milliseconds: performance.now() - began,
+        };
+      } catch (error: unknown) {
+        return {
+          name: family.name,
+          scope: scope.name,
+          usage: scope.usage,
+          admitted: false,
+          unavailable: error instanceof Error ? error.message : String(error),
+          milliseconds: performance.now() - began,
+        };
+      }
+    });
   }
 }
 void FamilyConicNativeAdmission.main().catch((error: unknown): void => {

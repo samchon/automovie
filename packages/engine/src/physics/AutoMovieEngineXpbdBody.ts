@@ -145,7 +145,10 @@ export class AutoMovieEngineXpbdBody {
   public translation(): IAutoMovieVector3 {
     return AutoMovieEngineVector3.subtract(
       this.center,
-      AutoMovieEngineQuaternion.rotateVector(this.orientation, this.centerOfMass),
+      AutoMovieEngineQuaternion.rotateVector(
+        this.orientation,
+        this.centerOfMass,
+      ),
     );
   }
 
@@ -350,7 +353,10 @@ export class AutoMovieEngineXpbdBody {
   public velocityAtPoint(point: IAutoMovieVector3): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
       this.velocity,
-      AutoMovieEngineVector3.cross(this.angularVelocity, AutoMovieEngineVector3.subtract(point, this.center)),
+      AutoMovieEngineVector3.cross(
+        this.angularVelocity,
+        AutoMovieEngineVector3.subtract(point, this.center),
+      ),
     );
   }
 
@@ -410,7 +416,12 @@ export class AutoMovieEngineXpbdBody {
     point: IAutoMovieVector3,
   ): void {
     this.addForce(force);
-    this.addTorque(AutoMovieEngineVector3.cross(AutoMovieEngineVector3.subtract(point, this.center), force));
+    this.addTorque(
+      AutoMovieEngineVector3.cross(
+        AutoMovieEngineVector3.subtract(point, this.center),
+        force,
+      ),
+    );
   }
 
   /** Clear the accumulated force to zero. */

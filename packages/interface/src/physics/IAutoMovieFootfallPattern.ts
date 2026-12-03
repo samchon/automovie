@@ -27,15 +27,20 @@ export namespace IAutoMovieFootfallPattern {
    * `IAutoMovieFootfallPattern`.
    */
   export interface ILimbFloorPoint {
-    /** Segment carrying the witness. */ bone: string;
-    /** Segment-local surface location, metres. */ localPoint: IAutoMovieVector3;
+    /** Segment carrying the witness. */
+    bone: string;
+    /** Segment-local surface location, metres. */
+    localPoint: IAutoMovieVector3;
   }
 
   /** The `reach` of one element of `limbs` of `IAutoMovieFootfallPattern`. */
   export interface ILimbReach {
-    /** First joint. */ root: string;
-    /** Middle joint. */ middle: string;
-    /** Last joint. */ tip: string;
+    /** First joint. */
+    root: string;
+    /** Middle joint. */
+    middle: string;
+    /** Last joint. */
+    tip: string;
   }
 
   /** The `offset` of one element of `limbs` of `IAutoMovieFootfallPattern`. */

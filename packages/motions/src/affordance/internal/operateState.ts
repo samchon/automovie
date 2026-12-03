@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanOperateDrive,
@@ -67,16 +70,24 @@ export namespace operateState {
         // from the line's foot level with the handle.
         const axis: IAutoMovieVector3 = hinge!.axis ?? { x: 0, y: 1, z: 0 };
         const foot: IAutoMovieVector3 = operateDrive.foot(hinge!, place.point);
-        const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(place.point, foot);
+        const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          place.point,
+          foot,
+        );
         const sign: number =
-          AutoMovieEngineVector3.dot(AutoMovieEngineVector3.cross(axis, arm), n) >= 0 ? 1 : -1;
+          AutoMovieEngineVector3.dot(AutoMovieEngineVector3.cross(axis, arm), n) >= 0
+            ? 1
+            : -1;
         const turning: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
           AutoMovieEngineQuaternion.prepareAxisAngle(axis);
         const swing: number = sign * mechanism.swing;
         return (ratio: number): IAutoMovieMotionHumanOperateState.IAtResult => {
           const turn: ReturnType<typeof turning> = turning(swing * ratio);
           return {
-            point: AutoMovieEngineVector3.add(foot, AutoMovieEngineQuaternion.rotateVector(turn, arm)),
+            point: AutoMovieEngineVector3.add(
+              foot,
+              AutoMovieEngineQuaternion.rotateVector(turn, arm),
+            ),
             normal: AutoMovieEngineQuaternion.rotateVector(turn, n),
             roll: 0,
           };

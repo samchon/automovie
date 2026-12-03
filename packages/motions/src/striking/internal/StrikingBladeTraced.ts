@@ -5,7 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { preparePrecisionStrokePeak } from "../../lexicon/internal/precisionStrokePeak";
+import {
+  preparePrecisionStrokePeak,
+} from "../../lexicon/internal/preparePrecisionStrokePeak";
 
 /*
  * Plan a one-handed stroke whose path stays in one basin of the arm (a thrust

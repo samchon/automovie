@@ -11,7 +11,9 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
@@ -30,7 +32,9 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../carrier/internal/HumanSupportFrame";
-import { prepareHumanLegGoal } from "../compose/internal/humanLegGoal";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../compose/internal/prepareLiveHumanLegGoal";
 import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "../compose/prepared/IHumanLimbTrackKeys";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
@@ -38,24 +42,26 @@ import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { personContactSupport } from "../law/internal/personContactSupport";
-import { prepareLayPreparedLimb } from "../perform/internal/layPreparedLimb";
-import { preparePlacePreparedBone } from "../perform/internal/placePreparedBone";
+import { prepareLayPreparedLimb } from "../perform/internal/prepareLayPreparedLimb";
+import { preparePlacePreparedBone } from "../perform/internal/preparePlacePreparedBone";
+import { HUMAN_FOOT_ROTATION_PITCH } from "../posture/internal/HUMAN_FOOT_ROTATION_PITCH";
+import { HumanFootRotation } from "../posture/internal/HumanFootRotation";
+import { humanFootHeadingPitch } from "../posture/internal/humanFootHeadingPitch";
+import { humanFootRoll } from "../posture/internal/humanFootRoll";
+import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
+import {
+  prepareAssembleHumanPosture,
+} from "../posture/internal/prepareAssembleHumanPosture";
+import { prepareHumanFootOffset } from "../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootSockets } from "../posture/internal/prepareHumanFootSockets";
 import { preparePoseBones } from "../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../posture/internal/prepareResolveHumanPosture";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLimits } from "./AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 import { prepareHumanFootPedal } from "./internal/prepareHumanFootPedal";
-import { prepareHumanFootOffset } from "../posture/internal/prepareHumanFootOffset";
-import { HumanFootRotation } from "../posture/internal/HumanFootRotation";
-import { prepareHumanFootSockets } from "../posture/internal/humanFootSockets";
-import { humanFootRoll } from "../posture/internal/humanFootRoll";
-import { humanFootHeadingPitch } from "../posture/internal/humanFootHeadingPitch";
-import { HUMAN_FOOT_ROTATION_PITCH } from "../posture/internal/HUMAN_FOOT_ROTATION_PITCH";
-import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { prepareAssembleHumanPosture } from "../posture/internal/assembleHumanPosture";
 
 /**
  * Places a foot: planted on a surface bearing on a point, rocked about its
@@ -70,27 +76,136 @@ import { prepareAssembleHumanPosture } from "../posture/internal/assembleHumanPo
  */
 export namespace AutoMovieMotionHumanFoot {
   /**
+   * Prepare a repeated floor pattern at the displayed entry foot positions.
+   *
+   * Each footprint retains its foot's entry rotation. Its translation is in
+   * the body's heading, in shoulder widths, and its clearance scales with
+   * stature. The returned targets are fixed at preparation.
+   */
+  export function pattern<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFoot.IPattern<Instant>,
+  ): Pick<IAutoMovieMotionHumanBase.IFootwork<Instant>, "steps" | "lift"> {
+    const width: number = 2 * context.body.measure.shoulderHalfWidth;
+    const across: number = props.lead === "right" ? width : -width;
+    const follow: AutoMovieHumanSide = props.lead === "right"
+      ? "left"
+      : "right";
+    const heading: IAutoMovieQuaternion = humanPostureHeading({
+      yaw: context.entry.posture.yaw,
+      pitch: 0,
+      roll: 0,
+    });
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      heading,
+    );
+    const used: readonly IAutoMovieMotionHumanFoot.IPatternStep[] = props.pattern.slice(
+      0,
+      props.windows.length,
+    );
+    const leading: IFootPatternFrame | undefined = used.some(([lead]) => lead)
+      ? footprintFrame(context, props.lead, heading, inverse)
+      : undefined;
+    const following: IFootPatternFrame | undefined = used.some(
+      ([lead]) => !lead,
+    )
+      ? footprintFrame(context, follow, heading, inverse)
+      : undefined;
+    const cycle: readonly IFootPatternStep[] = used.map(
+      ([lead, lateral, forward]): IFootPatternStep => {
+        const frame: IFootPatternFrame = (lead ? leading : following)!;
+        return {
+          side: lead ? props.lead : follow,
+          target: {
+            type: "offset",
+            of: frame.target,
+            transform: {
+              position: { x: lateral * across, y: 0, z: forward * width },
+              rotation: frame.relativeRotation,
+            },
+          },
+        };
+      },
+    );
+    const steps: IAutoMovieMotionHumanBase.IFootfall<Instant>[] = props.windows.map(
+      (window: IAutoMovieMotionHumanFoot.IPatternWindow<Instant>, index: number): IAutoMovieMotionHumanBase.IFootfall<Instant> => ({
+        ...window,
+        ...cycle[index % cycle.length]!,
+      }),
+    );
+    return { steps, lift: props.clearance * context.body.measure.stature };
+  }
+
+  /** Keep a support at the displayed entry sole or ball with a vertical normal. */
+  export function entryContact<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    side: AutoMovieHumanSide,
+    point?: "ball",
+  ): IAutoMovieMotionHumanBase.ISupportContact<Instant> {
+    return {
+      effector: {
+        type: "foot",
+        side,
+        ...(point === undefined ? {} : { point }),
+      },
+      target: {
+        type: "world",
+        transform: {
+          position: entryFootPoint(context, side, point ?? "sole"),
+          rotation: AutoMovieEngineQuaternion.identity(),
+        },
+      },
+    };
+  }
+
+  /** Measure the seconds for a positive whole `count` at `rate` beats per second. */
+  export function bounceDuration({
+    count,
+    rate,
+  }: { count: number; rate: number }): number {
+    const beats: number = AutoMovieMotionHumanRefusal.Bound.integer(
+      "count",
+      count,
+    );
+    const duration: number = beats / rate;
+    if (!(rate > 0 && duration > 0 && Number.isFinite(duration)))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "rate",
+        value: rate,
+        reason: "the bounce rate must yield a finite positive duration",
+        fix: "give a positive number of beats per second",
+      });
+    return duration;
+  }
+
+  /**
    * Bounce a seated foot's heel about its planted ball.
    *
-   * Over `start` to `end`, each complete beat raises the heel by `lift`
-   * metres along the support normal and lowers it again. Any time left over
-   * is spent at rest. The ball follows the support and the toes return to
-   * their entry flexion. The part declares the ball plant through the window.
+   * Give `rate` and `lift` to raise the heel by that many metres at each
+   * complete beat, holding rest through any remaining partial beat. Give
+   * `count` and `angle` to fill `start` to `end` with exactly that many beats
+   * at the specified peak rocker in degrees. A counted part marks its first
+   * `heelPeak` and final `heelDown`. Both forms keep the ball on the support
+   * through the window and return the toes to their entry flexion.
    *
    * @param context The occurrence's context.
-   * @param props The phases, foot, window, beats per second and heel rise.
+   * @param props The phases, foot, window and requested heel beats.
    * @returns The rocking leg, toe track and ball plant.
    * @throws {AutoMovieMotionHumanRefusal} `base` on `base` without a seated
    *   entry and a planted foot, `parameter` on `to` for a reversed or empty
-   *   window, `parameter` on `rate` unless a positive beat fits, or `reach`
-   *   on `lift` outside the positive rise the leg and foot can realize.
+   *   window, `parameter` on `rate` unless a positive beat fits, `parameter`
+   *   on `count` unless it is a positive whole number, or `reach` on `lift`
+   *   or `angle` when the leg and foot cannot realize the requested rocker.
    */
   export function bounce<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFoot.IBounce<Instant>,
+    props:
+      | IAutoMovieMotionHumanFoot.IBounce<Instant>
+      | IAutoMovieMotionHumanFoot.IBounceByCount<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
     const { body, entry }: IAutoMovieMotionHumanActionContext = context;
-    const { phases, side, rate, lift } = props;
+    const { phases, side } = props;
     const start: number = phases.time(props.start);
     const end: number = phases.time(props.end);
     forward(props.end, start, end);
@@ -103,21 +218,34 @@ export namespace AutoMovieMotionHumanFoot {
         reason: "heel bouncing needs a seated entry with the bouncing foot planted",
         fix: "sit and plant the bouncing foot before the bounce",
       });
-    const period: number = 1 / rate;
-    const beats: number = Math.floor((end - start) / period);
+    const counted = "count" in props;
+    const count: number | undefined = counted
+      ? AutoMovieMotionHumanRefusal.Bound.integer("count", props.count)
+      : undefined;
+    const period: number = counted
+      ? (end - start) / props.count
+      : 1 / props.rate;
+    const beats: number = count ?? Math.floor((end - start) / period);
     if (!(period > 0 && beats >= 1))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
-        axis: "rate",
-        value: rate,
+        axis: counted ? "count" : "rate",
+        value: counted ? props.count : props.rate,
         reason: "the window must hold at least one complete positive beat",
         fix: "give the window more time or choose a positive rate that fits",
       });
-    const frame: IFootCommandFrame = prepareFootCommandFrame(context, side, "bounce", start);
+    const frame: IFootCommandFrame = prepareFootCommandFrame(
+      context,
+      side,
+      "bounce",
+      start,
+    );
     const opening: IAutoMovieRigidTransform | undefined = frame.at?.(0);
     const toes = `${side}Toes` as const;
     const knee = `${side}LowerLeg` as const;
-    const posed: IAutoMovieResolvedBones = preparePoseBones(body, [knee])(entry.pose);
+    const posed: IAutoMovieResolvedBones = preparePoseBones(body, [knee])(
+      entry.pose,
+    );
     const toeEntry: IAutoMoviePose["joints"][number] | undefined =
       entry.pose.joints.find((joint): boolean => joint.bone === toes);
     const toeFlexion: number = toeEntry?.flexion ?? 0;
@@ -141,16 +269,26 @@ export namespace AutoMovieMotionHumanFoot {
     const toeRange: IAutoMovieMotionHumanLimits.IRange | undefined = joints[toes]?.flexion;
     const ankleRange: IAutoMovieMotionHumanLimits.IRange | undefined =
       joints[`${side}Foot`]?.flexion;
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(heel, ball);
+    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      heel,
+      ball,
+    );
     const heelHeight: IRockerHeight = rockerHeight(rotation, offset);
-    const limit: number = Math.max(0, Math.min(
-      ankleRange === undefined ? 90 : ankleRange.maximum - ankleRange.minimum,
-      (Math.atan2(heelHeight.sine, heelHeight.cosine) * 180) / Math.PI,
-    ));
+    const limit: number = Math.max(
+      0,
+      Math.min(
+        ankleRange === undefined ? 90 : ankleRange.maximum - ankleRange.minimum,
+        (Math.atan2(heelHeight.sine, heelHeight.cosine) * 180) / Math.PI,
+      ),
+    );
     const maximum: number = heelHeight.at(limit) - heelHeight.cosine;
-    if (!(lift > 0 && lift <= maximum))
-      throw footLiftRefusal(side, lift, maximum);
-    const peak: number = heelHeight.angle(heelHeight.cosine + lift);
+    if (counted
+      ? !(props.angle > 0 && props.angle <= limit)
+      : !(props.lift > 0 && props.lift <= maximum))
+      throw refuseRocker(true);
+    const peak: number = counted
+      ? props.angle
+      : heelHeight.angle(heelHeight.cosine + props.lift);
     const correction: ((angle: number, ankle: IAutoMovieVector3, rotation: IAutoMovieQuaternion) => number) | undefined =
       body.surfaces.sockets[side === "left" ? "toeLeft" : "toeRight"].bone === toes
         ? prepareBounceToe(body, side, toeFlexion, rotation, ankle)
@@ -181,10 +319,10 @@ export namespace AutoMovieMotionHumanFoot {
           AutoMovieEngineQuaternion.rotateVector(rotated, ball),
         );
         const flexion: number =
-          angle === 0 ? toeFlexion : correction?.(angle, point, rotated) ?? toeFlexion;
+          angle === 0 ? toeFlexion : (correction?.(angle, point, rotated) ?? toeFlexion);
         if (!(flexion <= (toeRange?.maximum ?? Infinity) &&
               flexion >= (toeRange?.minimum ?? -Infinity)))
-          throw footLiftRefusal(side, lift);
+          throw refuseRocker();
         return {
           goal: {
             type: index === 0 || index === segments ? "stop" : "pass",
@@ -207,11 +345,25 @@ export namespace AutoMovieMotionHumanFoot {
       ),
     ];
     const leg: IAutoMovieMotionHumanPreparedLimb = fitFootCommand(
-      context, side, "bounce", 0, period,
+      context,
+      side,
+      "bounce",
+      0,
+      period,
       keys.map(({ goal }: IBounceKey): IHumanLimbKey => goal),
-      frame.input, lift,
+      frame.input,
+      refuseRocker,
     );
-    admitBounceRocker(context, side, leg, rise, opening, ball, heel, lift);
+    admitBounceRocker(
+      context,
+      side,
+      leg,
+      rise,
+      opening,
+      ball,
+      heel,
+      refuseRocker,
+    );
     const toe: IAutoMovieMotionHumanPreparedJoint | undefined = correction === undefined
       ? undefined
       : prepareHumanJointTrack({
@@ -222,15 +374,21 @@ export namespace AutoMovieMotionHumanFoot {
           angles: keys.map(({ goal, flexion }: IBounceKey) => ({
             type: goal.type === "stop" ? "stop" : "pass",
             time: goal.time,
-            value: { x: flexion, y: toeEntry?.abduction ?? 0, z: toeEntry?.twist ?? 0 },
+            value: {
+              x: flexion,
+              y: toeEntry?.abduction ?? 0,
+              z: toeEntry?.twist ?? 0,
+            },
           })),
         });
     const times: number[] = [start];
     for (let beat: number = 0; beat < beats; ++beat)
       for (let key: number = 1; key < keys.length; ++key)
-        times.push(start + (key === keys.length - 1
-          ? (beat + 1) * period
-          : beat * period + keys[key]!.goal.time));
+        times.push(counted && beat === beats - 1 && key === keys.length - 1
+          ? end
+          : start + (key === keys.length - 1
+              ? (beat + 1) * period
+              : beat * period + keys[key]!.goal.time));
     const repeat = prepareFootBounceRepeat(times, beats);
     const window = { start, end };
     return prepareHumanPart({
@@ -246,7 +404,26 @@ export namespace AutoMovieMotionHumanFoot {
       ],
       inputs: frame.input === undefined ? [] : [frame.input],
       contacts: [footCommandContact(side, frame.support, "plant", "ball", start, end, phases.end)],
+      ...(counted ? { events: [
+        { name: "heelPeak", time: start + period / 2 },
+        { name: "heelDown", time: end },
+      ] } : {}),
     });
+
+    function refuseRocker(reportRange: boolean = false): AutoMovieMotionHumanRefusal {
+      if (!counted)
+        return footLiftRefusal(side, props.lift, reportRange ? maximum : undefined);
+      return new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "angle",
+        value: props.angle,
+        ...(reportRange
+          ? { feasible: { kind: "range", minimum: 0, maximum: limit, unit: "deg" } }
+          : {}),
+        reason: `the ${side} foot cannot rock ${props.angle.toFixed(3)} degrees on the planted ball`,
+        fix: "ask for a smaller positive rocker angle with the foot planted flat",
+      });
+    }
   }
 
   /**
@@ -317,7 +494,12 @@ export namespace AutoMovieMotionHumanFoot {
         reason: "a slide needs a foot that already bears on its support",
         fix: "plant the sliding foot before starting the slide",
       });
-    const frame: IFootCommandFrame = prepareFootCommandFrame(context, side, "slide", start);
+    const frame: IFootCommandFrame = prepareFootCommandFrame(
+      context,
+      side,
+      "slide",
+      start,
+    );
     const opening: IAutoMovieRigidTransform | undefined = frame.at?.(start);
     const inverse: IAutoMovieQuaternion | undefined = opening === undefined
       ? undefined
@@ -369,9 +551,14 @@ export namespace AutoMovieMotionHumanFoot {
         fix: "give a travel vector along the support plane",
       });
     const local: ((point: IAutoMovieVector3) => IAutoMovieVector3) | undefined =
-      opening === undefined ? undefined : AutoMovieEngineRigidTransform.prepareLocalPoint(opening);
+      opening === undefined
+        ? undefined
+        : AutoMovieEngineRigidTransform.prepareLocalPoint(opening);
     const origin: IAutoMovieVector3 = local?.(displayed.worldPosition) ?? displayed.worldPosition;
-    const target: IAutoMovieVector3 = AutoMovieEngineVector3.add(origin, { ...along, y: 0 });
+    const target: IAutoMovieVector3 = AutoMovieEngineVector3.add(origin, {
+      ...along,
+      y: 0,
+    });
     const goal: IHumanLimbKey["goal"] = {
       point: origin,
       bend: local?.(bend) ?? bend,
@@ -386,10 +573,26 @@ export namespace AutoMovieMotionHumanFoot {
         ? first
         : assemble(beneath(end)).pose;
     const track: IAutoMovieMotionHumanPreparedLimb = fitFootCommand(
-      context, side, "slide", start, phases.end,
+      context,
+      side,
+      "slide",
+      start,
+      phases.end,
       [
-        { type: "stop", time: start, pose: first, goal, ...(opening === undefined ? {} : { frame: opening }) },
-        { type: "stop", time: end, pose: last, goal: { ...goal, point: target }, ...(closing === undefined ? {} : { frame: closing }) },
+        {
+          type: "stop",
+          time: start,
+          pose: first,
+          goal,
+          ...(opening === undefined ? {} : { frame: opening }),
+        },
+        {
+          type: "stop",
+          time: end,
+          pose: last,
+          goal: { ...goal, point: target },
+          ...(closing === undefined ? {} : { frame: closing }),
+        },
       ],
       frame.input,
       AutoMovieEngineVector3.length(along),
@@ -400,8 +603,24 @@ export namespace AutoMovieMotionHumanFoot {
       tracks: [track],
       inputs: frame.input === undefined ? [] : [frame.input],
       contacts: [
-        footCommandContact(side, frame.support, "bear", point, start, end, phases.end),
-        footCommandContact(side, frame.support, "plant", point, end, phases.end, phases.end),
+        footCommandContact(
+          side,
+          frame.support,
+          "bear",
+          point,
+          start,
+          end,
+          phases.end,
+        ),
+        footCommandContact(
+          side,
+          frame.support,
+          "plant",
+          point,
+          end,
+          phases.end,
+          phases.end,
+        ),
       ],
     });
   }
@@ -733,7 +952,9 @@ export namespace AutoMovieMotionHumanFoot {
     const start: number = props.phases.time(props.start);
     const end: number = props.phases.time(props.end);
     const peak: number =
-      props.peak === undefined ? (start + end) / 2 : props.phases.time(props.peak);
+      props.peak === undefined
+        ? (start + end) / 2
+        : props.phases.time(props.peak);
     const fall: number =
       props.holdEnd === undefined ? peak : props.phases.time(props.holdEnd);
     if (!(start <= peak && peak <= fall && fall <= end && start < end))
@@ -833,6 +1054,48 @@ export namespace AutoMovieMotionHumanFoot {
   }
 }
 
+interface IFootPatternFrame {
+  target: IAutoMovieMotionFrameTargetWorld;
+  relativeRotation: IAutoMovieQuaternion;
+}
+
+type IFootPatternStep = Pick<IAutoMovieMotionHumanBase.IFootfall<string>, "side" | "target">;
+
+/** Bind the body's forward axes at a foot while retaining its displayed attitude. */
+function footprintFrame(
+  context: IAutoMovieMotionHumanActionContext,
+  side: AutoMovieHumanSide,
+  heading: IAutoMovieQuaternion,
+  inverse: IAutoMovieQuaternion,
+): IFootPatternFrame {
+  return {
+    target: {
+      type: "world",
+      transform: {
+        position: entryFootPoint(context, side, "ball"),
+        rotation: heading,
+      },
+    },
+    relativeRotation: AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(
+        inverse,
+        context.entry.feet[side].rotation,
+      ),
+    ),
+  };
+}
+
+/** Read a material sole or ball point on the displayed entry foot. */
+function entryFootPoint(
+  context: IAutoMovieMotionHumanActionContext,
+  side: AutoMovieHumanSide,
+  point: "ball" | "sole",
+): IAutoMovieVector3 {
+  return AutoMovieMotionHumanFrame.prepareAt(context, {
+    target: { type: "site", site: `${point}${side === "left" ? "Left" : "Right"}` },
+  })(0).position;
+}
+
 /*
  * Refuses a window that does not run forward, on the instant that ends it.
  */
@@ -870,7 +1133,9 @@ function prepareFootCommandFrame(
       ? { type: "root", entity: support.subject }
       : { type: "site", entity: support.subject, site: support.point };
   else {
-    const site: ReturnType<typeof personContactSupport> = personContactSupport(support);
+    const site: ReturnType<typeof personContactSupport> = personContactSupport(
+      support,
+    );
     target = site.type === "bone"
       ? { type: "link", entity: support.subject, link: site.bone }
       : { type: "site", entity: support.subject, site: site.region };
@@ -892,7 +1157,14 @@ function footCommandContact(
   end: number,
   duration: number,
 ): IAutoMovieMotionHumanContactWindow {
-  return { part: `${side}Foot`, support, kind, socket, start: start / duration, end: end / duration };
+  return {
+    part: `${side}Foot`,
+    support,
+    kind,
+    socket,
+    start: start / duration,
+    end: end / duration,
+  };
 }
 
 /** Prepare the limb keys and name an exact reach failure on the authored input. */
@@ -904,7 +1176,7 @@ function fitFootCommand(
   end: number,
   keys: IHumanLimbTrackKeys["keys"],
   input: IAutoMovieMotionHumanPreparedInput | undefined,
-  distance: number,
+  distance: number | (() => AutoMovieMotionHumanRefusal),
 ): IAutoMovieMotionHumanPreparedLimb {
   try {
     return prepareHumanLimbTrack({
@@ -920,7 +1192,7 @@ function fitFootCommand(
   } catch (error: unknown) {
     if (!(error instanceof AutoMovieMotionHumanRefusal) || error.kind !== "reach")
       throw error;
-    if (command === "bounce") throw footLiftRefusal(side, distance);
+    if (typeof distance === "function") throw distance();
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "along",
@@ -961,12 +1233,16 @@ function rockerHeight(
   rotation: IAutoMovieQuaternion,
   { y, z }: IAutoMovieVector3,
 ): IRockerHeight {
-  const cosine: number = AutoMovieEngineQuaternion.rotateVector(
-    rotation, { x: 0, y, z },
-  ).y;
-  const sine: number = AutoMovieEngineQuaternion.rotateVector(
-    rotation, { x: 0, y: -z, z: y },
-  ).y;
+  const cosine: number = AutoMovieEngineQuaternion.rotateVector(rotation, {
+    x: 0,
+    y,
+    z,
+  }).y;
+  const sine: number = AutoMovieEngineQuaternion.rotateVector(rotation, {
+    x: 0,
+    y: -z,
+    z: y,
+  }).y;
   const radius: number = Math.hypot(sine, cosine);
   // Measure the inverse from the entry root, including falling heights
   // whose slope is negative (the toe lies forward of the rocker).
@@ -996,9 +1272,12 @@ function prepareBounceToe(
 ): (angle: number, point: IAutoMovieVector3, rocked: IAutoMovieQuaternion) => number {
   // Retain the toe pad's height as in everyday/internal/seatedHeelBounce.ts.
   const mtp: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "mtp")();
-  const toe: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "toe")(entry);
+  const toe: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "toe")(
+    entry,
+  );
   const height: IRockerHeight = rockerHeight(
-    rotation, AutoMovieEngineVector3.subtract(toe, mtp),
+    rotation,
+    AutoMovieEngineVector3.subtract(toe, mtp),
   );
   const neutral: number =
     ankle.y + AutoMovieEngineQuaternion.rotateVector(rotation, mtp).y + height.cosine;
@@ -1018,10 +1297,11 @@ function admitBounceRocker(
   frame: IAutoMovieRigidTransform | undefined,
   ball: IAutoMovieVector3,
   heel: IAutoMovieVector3,
-  lift: number,
+  refuse: () => AutoMovieMotionHumanRefusal,
 ): void {
   const lay: ReturnType<typeof prepareLayPreparedLimb> = prepareLayPreparedLimb(
-    context.body, frame === undefined ? track : { ...track, source: 0 },
+    context.body,
+    frame === undefined ? track : { ...track, source: 0 },
   );
   const foot: ReturnType<typeof preparePlacePreparedBone> =
     preparePlacePreparedBone(context.body, `${side}Foot`);
@@ -1030,21 +1310,35 @@ function admitBounceRocker(
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const inputs: readonly IAutoMovieMotionFrameSample[] = frame === undefined
     ? []
-    : [{ transform: frame, velocity: zero, angularVelocity: zero, acceleration: zero }];
+    : [
+        {
+          transform: frame,
+          velocity: zero,
+          angularVelocity: zero,
+          acceleration: zero,
+        },
+      ];
   const world: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> | undefined =
-    frame === undefined ? undefined : AutoMovieEngineRigidTransform.prepareCompose(frame);
+    frame === undefined
+      ? undefined
+      : AutoMovieEngineRigidTransform.prepareCompose(frame);
   for (const { goal: key } of rise) {
-    const local: IAutoMovieRigidTransform = { position: key.goal.point, rotation: key.goal.rotation };
+    const local: IAutoMovieRigidTransform = {
+      position: key.goal.point,
+      rotation: key.goal.rotation,
+    };
     const target: IAutoMovieRigidTransform = world?.(local) ?? local;
     const asked: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
       AutoMovieEngineRigidTransform.preparePoint(target);
     const shown: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
-      AutoMovieEngineRigidTransform.preparePoint(foot(lay(key.time, inputs, neutral)));
+      AutoMovieEngineRigidTransform.preparePoint(
+        foot(lay(key.time, inputs, neutral)),
+      );
     if (
       AutoMovieEngineVector3.distance(shown(ball), asked(ball)) > AutoMovieEngineFilmTolerance.RIGID ||
       AutoMovieEngineVector3.distance(shown(heel), asked(heel)) > AutoMovieEngineFilmTolerance.RIGID
     )
-      throw footLiftRefusal(side, lift);
+      throw refuse();
   }
 }
 
@@ -1061,12 +1355,19 @@ function prepareFootBounceRepeat(
 ): (curve: IAutoMovieMotionHumanPreparedCurve) => IAutoMovieMotionHumanPreparedCurve {
   return (curve: IAutoMovieMotionHumanPreparedCurve): IAutoMovieMotionHumanPreparedCurve => {
     const coefficients: number[] = [];
-    const origins: number[] | undefined = curve.origins === undefined ? undefined : [];
+    const origins: number[] | undefined = curve.origins === undefined
+      ? undefined
+      : [];
     for (let beat: number = 0; beat < beats; ++beat) {
       coefficients.push(...curve.coefficients);
       if (curve.origins !== undefined) origins?.push(...curve.origins);
     }
-    return { ...curve, times, coefficients, ...(origins === undefined ? {} : { origins }) };
+    return {
+      ...curve,
+      times,
+      coefficients,
+      ...(origins === undefined ? {} : { origins }),
+    };
   };
 }
 

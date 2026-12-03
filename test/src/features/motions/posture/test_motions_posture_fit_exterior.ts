@@ -14,18 +14,18 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { HUMAN_BODY_FIT_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_BODY_FIT_TOLERANCE";
+import type { HumanFitExteriorReader } from "../../../../../packages/motions/src/posture/internal/HumanFitExteriorReader";
+import type { IHumanFitExteriorPair } from "../../../../../packages/motions/src/posture/internal/IHumanFitExteriorPair";
+import { humanFitExteriorMiss } from "../../../../../packages/motions/src/posture/internal/humanFitExteriorMiss";
+import { humanFitExteriorPrepare } from "../../../../../packages/motions/src/posture/internal/humanFitExteriorPrepare";
+import { prepareHumanBodyFitFit } from "../../../../../packages/motions/src/posture/internal/prepareHumanBodyFitFit";
+import { prepareHumanFitExteriorRow } from "../../../../../packages/motions/src/posture/internal/prepareHumanFitExteriorRow";
 import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
-import { HUMAN_BODY_FIT_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_BODY_FIT_TOLERANCE";
-import type { IHumanFitExteriorPair } from "../../../../../packages/motions/src/posture/internal/IHumanFitExteriorPair";
-import type { HumanFitExteriorReader } from "../../../../../packages/motions/src/posture/internal/HumanFitExteriorReader";
-import { humanFitExteriorPrepare } from "../../../../../packages/motions/src/posture/internal/humanFitExteriorPrepare";
-import { humanFitExteriorMiss } from "../../../../../packages/motions/src/posture/internal/humanFitExteriorMiss";
-import { prepareHumanFitExteriorRow } from "../../../../../packages/motions/src/posture/internal/humanFitExteriorRow";
-import { prepareHumanBodyFitFit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFit";
 
 /** The two equal spheres' exactly representable radius, metres. */
 const RADIUS: number = 1 / 8;
@@ -53,28 +53,6 @@ const SPHERE: IAutoMoviePhysicalShape = {
   radius: RADIUS,
   transform: { position: ZERO, rotation: IDENTITY },
 };
-
-/** Place the sphere, whose shape origin coincides with this frame. */
-function frame(position: IAutoMovieVector3): IAutoMovieRigidTransform {
-  return { position, rotation: IDENTITY };
-}
-
-/** A single fixed sphere supplied through the exterior fit contract. */
-function surrounding(
-  position: IAutoMovieVector3,
-): IAutoMovieMotionHumanBodyFitTypes.IExterior {
-  return {
-    bones: ["hips"],
-    obstacles: [
-      {
-        subject: "fixture",
-        part: "sphere",
-        pose: frame(position),
-        shapes: [SPHERE],
-      },
-    ],
-  };
-}
 
 /**
  * The exterior fit reads an actual signed gap once, linearizes it about the
@@ -469,4 +447,26 @@ export async function test_motions_posture_fit_exterior(): Promise<void> {
       decoy.exteriorContacts[0]?.subject === "fixture" &&
       nclose(decoy.exteriorContacts[0].separation, 1 / 8, POSITION_ROUNDOFF),
   );
+}
+
+/** Place the sphere, whose shape origin coincides with this frame. */
+function frame(position: IAutoMovieVector3): IAutoMovieRigidTransform {
+  return { position, rotation: IDENTITY };
+}
+
+/** A single fixed sphere supplied through the exterior fit contract. */
+function surrounding(
+  position: IAutoMovieVector3,
+): IAutoMovieMotionHumanBodyFitTypes.IExterior {
+  return {
+    bones: ["hips"],
+    obstacles: [
+      {
+        subject: "fixture",
+        part: "sphere",
+        pose: frame(position),
+        shapes: [SPHERE],
+      },
+    ],
+  };
 }

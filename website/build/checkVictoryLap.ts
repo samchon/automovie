@@ -10,7 +10,7 @@ import { AutoMovieMotionHumanHandFrame } from "@automovie/motions";
 import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { prepareHumanFootSockets } from "../../packages/motions/src/posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../packages/motions/src/posture/internal/prepareHumanFootSockets";
 import { PlaygroundPerformance } from "../src/playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../src/playground/structures/IPlaygroundComposition";
 import { SCENES } from "../src/scenes/SCENES";

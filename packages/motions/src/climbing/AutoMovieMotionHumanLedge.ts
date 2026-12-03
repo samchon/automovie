@@ -115,6 +115,7 @@ export namespace AutoMovieMotionHumanLedge {
    * @throws {AutoMovieMotionHumanRefusal} `base` on `base` for an entry other
    *   than hanging. The phase clock refuses a nonpositive hold. The support
    *   fit refuses grips it cannot reach.
+   * @mechanics delegated
    */
   export function hang(
     context: IAutoMovieMotionHumanActionContext<IHang>,
@@ -168,6 +169,7 @@ export namespace AutoMovieMotionHumanLedge {
    *   than hanging. The phase clock refuses negative lengths or a clock with
    *   no duration. The support fit refuses unreachable grips or a transfer
    *   that leaves the body unsupported.
+   * @mechanics delegated
    */
   export function shimmy(
     context: IAutoMovieMotionHumanActionContext<IShimmy>,
@@ -259,6 +261,7 @@ export namespace AutoMovieMotionHumanLedge {
    *   than hanging. The phase clock refuses negative lengths or a clock with
    *   no duration. The support fit refuses unreachable contacts, unordered
    *   keys or an unsupported interval.
+   * @mechanics delegated
    */
   export function mantle(
     context: IAutoMovieMotionHumanActionContext<IAscent>,
@@ -277,6 +280,7 @@ export namespace AutoMovieMotionHumanLedge {
    * @returns The climb-up, decisive at `bothFeetDown`. Skill and seed keep the cues.
    * @throws {AutoMovieMotionHumanRefusal} The entry, phase and support refusals
    *   of {@link mantle}.
+   * @mechanics delegated
    */
   export function climbUp(
     context: IAutoMovieMotionHumanActionContext<IAscent>,
@@ -297,6 +301,7 @@ export namespace AutoMovieMotionHumanLedge {
    * @throws {AutoMovieMotionHumanRefusal} As the branch drop refuses an
    *   incompatible entry, invalid seconds or a non-descending or off-floor route.
    * @see https://github.com/mrdoob/three.js/blob/55ac1a2b1c21705e768cac2d0542f48d7e69bd32/src/extras/core/Curve.js#L199-L240
+   * @mechanics delegated
    */
   export function dropDown(
     context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanLadderTreeClimb.IBranchDrop>,

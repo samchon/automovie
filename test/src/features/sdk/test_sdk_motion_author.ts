@@ -74,7 +74,11 @@ export function test_sdk_motion_author(): void {
     );
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
-        { name: "reach", length: { type: "transport", reach: 0.5 }, event: false },
+        {
+          name: "reach",
+          length: { type: "transport", reach: 0.5 },
+          event: false,
+        },
         { name: "press", length: hold, still: true },
         { name: "release", length: { type: "transport", reach: 0.5 } },
       ],
@@ -144,7 +148,11 @@ export function test_sdk_motion_author(): void {
     { x: 0.4, y: 1.25, z: 0.2 },
     AutoMovieEngineQuaternion.rotateVector(yaw, { x: -0.15, y: 0, z: 0.45 }),
   );
-  const target: IAutoMovieMotionTarget = { kind: "point", frame: "world", at: bell };
+  const target: IAutoMovieMotionTarget = {
+    kind: "point",
+    frame: "world",
+    at: bell,
+  };
 
   const body: IAutoMovieMotionHumanBody = sdkBody("a");
   const input = (
@@ -190,7 +198,9 @@ export function test_sdk_motion_author(): void {
   const segments: readonly IAutoMovieMotionHumanSegment[] = take.segments("a");
   TestValidator.equals(
     "the specialized stand and authored template play under their own names",
-    segments.map((segment: IAutoMovieMotionHumanSegment): string => segment.name),
+    segments.map(
+      (segment: IAutoMovieMotionHumanSegment): string => segment.name,
+    ),
     ["quiet", "pressBell", "quiet"],
   );
   TestValidator.equals(

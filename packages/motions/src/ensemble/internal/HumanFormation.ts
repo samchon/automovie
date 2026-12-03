@@ -11,7 +11,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFormationPath } from "./HumanFormationPath";
-import { prepareFormationTrajectoryFrame } from "./formationTrajectoryFrame";
+import { prepareFormationTrajectoryFrame } from "./prepareFormationTrajectoryFrame";
 
 /*
  * Formations: validating one, and reading where each member's slot stands at a

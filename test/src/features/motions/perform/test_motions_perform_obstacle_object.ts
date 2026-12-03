@@ -96,9 +96,17 @@ export function test_motions_perform_obstacle_object(): void {
     halfExtents: P(0.5, 0.4, 0.25),
     transform: { position: P(0, 0.4, 0), rotation: IDENTITY },
   };
-  const placeCrate = HumanObstacle.prepareObject("crate", { shapes: () => [box] });
-  const crate: IAutoMovieMotionHumanObstacle = placeCrate({ at: P(2, 0, 0), yaw: 0 });
-  const turned: IAutoMovieMotionHumanObstacle = placeCrate({ at: P(2, 0, 0), yaw: 90 });
+  const placeCrate = HumanObstacle.prepareObject("crate", {
+    shapes: () => [box],
+  });
+  const crate: IAutoMovieMotionHumanObstacle = placeCrate({
+    at: P(2, 0, 0),
+    yaw: 0,
+  });
+  const turned: IAutoMovieMotionHumanObstacle = placeCrate({
+    at: P(2, 0, 0),
+    yaw: 90,
+  });
   TestValidator.predicate(
     "a box's footprint",
     rectangle(crate, 1.5, 2.5, -0.25, 0.25) &&

@@ -1,4 +1,5 @@
 import { IAutoMovieBody, IAutoMovieVector3 } from "@automovie/interface";
+
 import { DEFAULT_HARDNESS } from "./DEFAULT_HARDNESS";
 import { DEFAULT_PENETRABILITY } from "./DEFAULT_PENETRABILITY";
 import type { IImpactBody } from "./IImpactBody";

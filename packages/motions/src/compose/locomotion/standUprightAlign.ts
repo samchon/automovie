@@ -1,0 +1,175 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanStandUpright,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
+import { HUMAN_BONES_HEAD } from "../../posture/internal/HUMAN_BONES_HEAD";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { STAND_UPRIGHT_BASE } from "./STAND_UPRIGHT_BASE";
+import { STAND_UPRIGHT_COLUMN } from "./STAND_UPRIGHT_COLUMN";
+import { STAND_UPRIGHT_EARLY_HIP_AHEAD } from "./STAND_UPRIGHT_EARLY_HIP_AHEAD";
+import { STAND_UPRIGHT_HEAD_RANGE } from "./STAND_UPRIGHT_HEAD_RANGE";
+import { STAND_UPRIGHT_LOW } from "./STAND_UPRIGHT_LOW";
+import { STAND_UPRIGHT_NECK } from "./STAND_UPRIGHT_NECK";
+import { STAND_UPRIGHT_TRUNK } from "./STAND_UPRIGHT_TRUNK";
+import { WALK_ROOT_REFERENCE_HIP } from "./WALK_ROOT_REFERENCE_HIP";
+
+/*
+ * Solve a body's alignment: the plumb-line trunk and neck, the level head,
+ * then the lean. The body's record reads it once, on its first use
+ * (`IAutoMovieMotionHumanBody.upright`).
+ * Parameter body: The body.
+ * Returns: Its alignment.
+ */
+export function standUprightAlign(
+  body: IAutoMovieMotionHumanBody,
+): IAutoMovieMotionHumanStandUpright.IAlignment {
+  const readHead: IHumanPoseBones = preparePoseBones(body, HUMAN_BONES_HEAD);
+  const readColumn: IHumanPoseBones = preparePoseBones(
+    body,
+    STAND_UPRIGHT_COLUMN,
+  );
+  function bent(
+    bone: AutoMovieHumanoidBone,
+    flexion: number,
+  ): IAutoMovieJointPose {
+    return { bone, flexion, abduction: 0, twist: 0 };
+  }
+  function pose(joints: IAutoMovieJointPose[]): IAutoMoviePose {
+    return { skeleton: body.skeleton.id, root: null, joints };
+  }
+  function column(
+    trunk: number,
+    neck: number,
+  ): IAutoMovieJointPose[] {
+    return [bent("spine", trunk), bent("chest", trunk), bent("neck", neck)];
+  }
+  const base: IAutoMovieResolvedBones = preparePoseBones(
+    body,
+    STAND_UPRIGHT_BASE,
+  )(pose([]));
+  const hips: number = middle(
+    base[AutoMovieEngineBoneIndex.leftUpperLeg]!,
+    base[AutoMovieEngineBoneIndex.rightUpperLeg]!,
+  );
+  const ankles: number = middle(
+    base[AutoMovieEngineBoneIndex.leftFoot]!,
+    base[AutoMovieEngineBoneIndex.rightFoot]!,
+  );
+  // For a trunk flexion, the neck flexion within the comfortable cervical
+  // range that brings the ear closest over the hips, and the squared
+  // distances of the shoulders and the ear from the hips' vertical.
+  function neckOf(f: number): number {
+    return bisect((n: number): number => {
+      return ear(readHead(pose(column(f, n)))) - hips;
+    }, STAND_UPRIGHT_NECK);
+  }
+  function fit(f: number): number {
+    const n: number = neckOf(f);
+    const map: IAutoMovieResolvedBones = readColumn(pose(column(f, n)));
+    const s: number =
+      middle(
+        map[AutoMovieEngineBoneIndex.leftUpperArm]!,
+        map[AutoMovieEngineBoneIndex.rightUpperArm]!,
+      ) - hips;
+    const e: number = ear(map) - hips;
+    return s * s + e * e;
+  }
+  const trunk: number = minimum(fit, -STAND_UPRIGHT_TRUNK, STAND_UPRIGHT_TRUNK);
+  const neck: number = neckOf(trunk);
+  const head: number = bisect(
+    (h: number): number =>
+      AutoMovieEngineQuaternion.rotateVector(
+        readHead(pose([...column(trunk, neck), bent("head", h)]))[
+          AutoMovieEngineBoneIndex.head
+        ]!.worldRotation,
+        { x: 0, y: 0, z: 1 },
+      ).y,
+    STAND_UPRIGHT_HEAD_RANGE,
+  );
+  const joints: Partial<
+    Record<AutoMovieHumanoidBone, readonly [number, number, number]>
+  > = {
+    spine: [trunk, 0, 0],
+    chest: [trunk, 0, 0],
+    neck: [neck, 0, 0],
+    head: [head, 0, 0],
+  };
+  // Translating the pelvis by this difference places the measured hip
+  // midpoint over planted ankles regardless of the rig's neutral offset.
+  const ahead: number =
+    STAND_UPRIGHT_EARLY_HIP_AHEAD *
+    (body.measure.hipHeight / WALK_ROOT_REFERENCE_HIP);
+  return { joints, lean: ahead - (hips - ankles) };
+}
+
+interface IBisectClosed {
+  low: number;
+  high: number;
+}
+
+/*
+ * Two joints' middle along z, metres.
+ */
+function middle(a: IAutoMovieResolvedBone, b: IAutoMovieResolvedBone): number {
+  return (a.worldPosition.z + b.worldPosition.z) / 2;
+}
+
+/*
+ * The head joint, at the atlanto-occipital joint near the ear's height,
+ * standing for the ear.
+ */
+function ear(map: IAutoMovieResolvedBones): number {
+  return map[AutoMovieEngineBoneIndex.head]!.worldPosition.z;
+}
+
+/*
+ * The angle of the pure fixed-body cost's low on [lo, hi] degrees, by Brent's
+ * method (`bracketedMinimum`), to within `LOW` of it: Brent's stopping rule
+ * places its point within about three tolerances of the low, so the tolerance
+ * is a third of that.
+ */
+function minimum(
+  cost: (angle: number) => number,
+  lo: number,
+  hi: number,
+): number {
+  return AutoMovieEngineMath.bracketedMinimum(
+    cost,
+    lo,
+    hi,
+    STAND_UPRIGHT_LOW / 3,
+  ).at;
+}
+
+/*
+ * The zero of a monotonic residual on [-range, range] degrees, or the end
+ * nearer to it when it has none there: the bracket closed to the width 40
+ * bisections leave, by false position on the residual and bisection for
+ * whatever width that leaves (`bracketedCrossing`), and its middle taken.
+ */
+function bisect(residual: (angle: number) => number, range: number): number {
+  const a: number = residual(-range);
+  const b: number = residual(range);
+  if (a * b > 0) return Math.abs(a) < Math.abs(b) ? -range : range;
+  const closed: IBisectClosed = AutoMovieEngineMath.bracketedCrossing({
+    f: residual,
+    past: (value: number): boolean => value * a <= 0,
+    low: -range,
+    high: range,
+    known: { low: a, high: b },
+    tolerance: 2 * range * 2 ** -40,
+  });
+  return (closed.low + closed.high) / 2;
+}

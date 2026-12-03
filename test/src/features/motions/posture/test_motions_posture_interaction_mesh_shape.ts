@@ -3,23 +3,6 @@ import { TestValidator } from "@nestia/e2e";
 import { humanInteractionMeshShape } from "../../../../../packages/motions/src/posture/internal/humanInteractionMeshShape";
 import { nclose } from "../../internal/nclose";
 
-/** Rounding of a propagation and a centroid shift, metres. */
-const ROUNDING: number = 1e-12;
-
-/** Whether a shape is the expected coordinates. */
-function same(
-  shape: Float64Array | undefined,
-  expected: readonly number[],
-): boolean {
-  return (
-    shape !== undefined &&
-    shape.length === expected.length &&
-    expected.every((v: number, i: number): boolean =>
-      nclose(shape[i]!, v, ROUNDING),
-    )
-  );
-}
-
 /**
  * `humanInteractionMeshShape` is an interaction mesh's aligned start shape:
  * from the first point, each bone carries its reference direction scaled to its
@@ -109,5 +92,22 @@ export function test_motions_posture_interaction_mesh_shape(): void {
       ),
     ],
     [undefined, undefined, undefined],
+  );
+}
+
+/** Rounding of a propagation and a centroid shift, metres. */
+const ROUNDING: number = 1e-12;
+
+/** Whether a shape is the expected coordinates. */
+function same(
+  shape: Float64Array | undefined,
+  expected: readonly number[],
+): boolean {
+  return (
+    shape !== undefined &&
+    shape.length === expected.length &&
+    expected.every((v: number, i: number): boolean =>
+      nclose(shape[i]!, v, ROUNDING),
+    )
   );
 }

@@ -49,7 +49,11 @@ export async function test_motions_striking_guard_step(): Promise<void> {
     .segments("a")
     .map((segment: IAutoMovieMotionHumanSegment): string => segment.name)
     .filter((name: string): boolean => name === "guard" || name === "step");
-  TestValidator.equals("guard, then two steps", names, ["guard", "step", "step"]);
+  TestValidator.equals("guard, then two steps", names, [
+    "guard",
+    "step",
+    "step",
+  ]);
 
   // 2. The verdicts.
   assertTakeClean("guard and step", take);

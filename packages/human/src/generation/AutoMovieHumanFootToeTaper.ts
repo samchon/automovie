@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanMonotoneCubic } from "../lofting/AutoMovieHumanMonotoneCubic";
-import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
 import { AutoMovieHumanDigitSpan } from "./AutoMovieHumanDigitSpan";
+import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
 
 /**
  * A toe's taper along its line: the digit span law

@@ -54,7 +54,12 @@ export function test_recovery_internal_filter_image_gaussian(): void {
   for (let k: number = -4; k <= 4; k++) total += Math.exp(-0.5 * k * k);
   const g0: number = 1 / total;
   const g1: number = Math.exp(-0.5) / total;
-  const centre: Float64Array = AutoMovieRecoveryObservation.filterImageGaussian(impulse, 9, 9, 1);
+  const centre: Float64Array = AutoMovieRecoveryObservation.filterImageGaussian(
+    impulse,
+    9,
+    9,
+    1,
+  );
   const derivative: Float64Array = AutoMovieRecoveryObservation.filterImageGaussian(
     impulse,
     9,

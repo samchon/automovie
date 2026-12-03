@@ -1,14 +1,17 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRise,
 } from "@automovie/interface";
 
-import { prepareHumanRiseLegs } from "../../compose/internal/humanRiseLegs";
-import { prepareHumanRiseLift } from "../../compose/internal/humanRiseLift";
-import { prepareHumanTrunkPoseSunk } from "../../compose/internal/humanTrunkPoseSunk";
-import { prepareMinimizeHumanBrent } from "../../posture/internal/minimizeHumanBrent";
+import { prepareHumanRiseLegs } from "../../compose/internal/prepareHumanRiseLegs";
+import { prepareHumanRiseLift } from "../../compose/internal/prepareHumanRiseLift";
+import { prepareHumanTrunkPoseSunk } from "../../compose/internal/prepareHumanTrunkPoseSunk";
+import { prepareMinimizeHumanBrent } from "../../posture/internal/prepareMinimizeHumanBrent";
 
 /**
  * Prepare the head goal's optional changes of height, on the feet beneath it.
@@ -51,9 +54,17 @@ export function prepareTrunkHeadRecourse(
     for (const mode of order) {
       const limit: number = mode === "rise" ? 35 : 0.12;
       const resolution: number = resolutions[mode];
-      const shift = mode === "rise" ? prepareHumanRiseLift(body, stance) : undefined;
+      const shift = mode === "rise"
+        ? prepareHumanRiseLift(body, stance)
+        : undefined;
       const legs = mode === "rise"
-        ? prepareHumanRiseLegs({ body, stance, start: 0, end: limit, degrees: (value) => value })
+        ? prepareHumanRiseLegs({
+            body,
+            stance,
+            start: 0,
+            end: limit,
+            degrees: (value) => value,
+          })
         : undefined;
       function at(amount: number): T {
         if (legs === undefined || shift === undefined)

@@ -5,12 +5,6 @@ import { PhysicalModelFixtures } from "../../internal/PhysicalModelFixtures";
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 
 /**
- * The relative slack a stated push may stand past its closed-form ceiling: a
- * thousandth, for the pendulum's discretised readings of the subject.
- */
-const CEILING_SLACK: number = 1e-3;
-
-/**
  * The pushes the disturbance tests state lie where the inverted pendulum puts
  * them, checked once here so no simulation repeats it.
  *
@@ -115,3 +109,9 @@ export function test_engine_physics_physical_disturbance_bounds(): void {
     }
   TestValidator.equals("disturbance bounds", failures, []);
 }
+
+/**
+ * The relative slack a stated push may stand past its closed-form ceiling: a
+ * thousandth, for the pendulum's discretised readings of the subject.
+ */
+const CEILING_SLACK: number = 1e-3;

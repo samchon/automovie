@@ -1,6 +1,6 @@
 import {
-  AutoMovieEnginePlanarHull,
   AutoMovieEngineIllinois,
+  AutoMovieEnginePlanarHull,
   AutoMovieEngineViewCurves,
   AutoMovieEngineViewOutline,
   AutoMovieEngineViewSection,
@@ -218,7 +218,10 @@ export namespace AutoMovieHumanTrunkTape {
       };
     }
     const hullVertices = AutoMovieEnginePlanarHull.prepareVertices(0, 1);
-    const boundaryLength = AutoMovieEnginePlanarHull.prepareBoundaryLength(0, 1);
+    const boundaryLength = AutoMovieEnginePlanarHull.prepareBoundaryLength(
+      0,
+      1,
+    );
     /*
      * The perimeter of a point set's convex hull (Andrew's monotone chain).
      * Parameter points: The points `[x, z]`.
@@ -397,9 +400,16 @@ export namespace AutoMovieHumanTrunkTape {
    */
   const ON_PLANE: number = 1e-6;
 
-  interface ISolveOwnersEntry { owner: string; station?: number; phase?: number }
+  interface ISolveOwnersEntry {
+    owner: string;
+    station?: number;
+    phase?: number;
+  }
 
-  interface ISolveSource { station: number; phase: number }
+  interface ISolveSource {
+    station: number;
+    phase: number;
+  }
 
   interface ISolveWitnessItem {
     point: [number, number];
@@ -408,7 +418,11 @@ export namespace AutoMovieHumanTrunkTape {
     phase?: number;
   }
 
-  interface ICutOwnersEntry { owner: string; station?: number; phase?: number }
+  interface ICutOwnersEntry {
+    owner: string;
+    station?: number;
+    phase?: number;
+  }
 }
 
 /*

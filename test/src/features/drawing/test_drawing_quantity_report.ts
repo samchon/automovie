@@ -1,9 +1,9 @@
 import { AutoMovieEngineDrawing } from "@automovie/engine";
 import {
+  IAutoMovieBuiltEnvironment,
   type AutoMovieQuantityBasis,
   type AutoMovieQuantitySubject,
   type AutoMovieQuantityUnit,
-  IAutoMovieBuiltEnvironment,
   type IAutoMovieDrawingGap,
   type IAutoMovieQuantityContributor,
   type IAutoMovieQuantityFinding,

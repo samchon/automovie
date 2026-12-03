@@ -1,4 +1,8 @@
-import { AutoMovieEngineDrawing, AutoMovieEngineBuiltEnvironment, AutoMovieEngineArchitecture } from "@automovie/engine";
+import {
+  AutoMovieEngineArchitecture,
+  AutoMovieEngineBuiltEnvironment,
+  AutoMovieEngineDrawing,
+} from "@automovie/engine";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltSpace,
@@ -110,7 +114,11 @@ export function test_architecture_built_space_shell(): void {
 
   TestValidator.predicate(
     "the shell encloses the hall less its atrium, exactly",
-    nclose(AutoMovieEngineBuiltEnvironment.spaceShellVolume(HALL), 10 * 4 * 10 - 4 * 4 * 4, 1e-9),
+    nclose(
+      AutoMovieEngineBuiltEnvironment.spaceShellVolume(HALL),
+      10 * 4 * 10 - 4 * 4 * 4,
+      1e-9,
+    ),
   );
 
   const cube: IAutoMovieSpaceShell = boxShell(

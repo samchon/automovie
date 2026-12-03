@@ -8,22 +8,6 @@ import type {
 import type { AutoMovieEngineMotionFoothold } from "../AutoMovieEngineMotionFoothold";
 import { prepareFootholdAtPoint } from "./prepareFootholdAtPoint";
 
-/** The resolved world contact that the stride retains. */
-interface IContact {
-  position: IAutoMovieVector3;
-  normal: IAutoMovieVector3;
-}
-
-/** One trial at its integer offset from the nominal plant. */
-interface IOffset {
-  x: number;
-  z: number;
-  squared: number;
-}
-
-/** The most site trials one stance may perform, including its nominal plant. */
-const MAX_CANDIDATES: number = 4_096;
-
 /**
  * Find the nearest sampled holding contact within the stance's range.
  *
@@ -83,6 +67,22 @@ export function findStrideFoothold(
     return !foothold.slips && (contains?.(foothold.position) ?? true);
   }
 }
+
+/** The resolved world contact that the stride retains. */
+interface IContact {
+  position: IAutoMovieVector3;
+  normal: IAutoMovieVector3;
+}
+
+/** One trial at its integer offset from the nominal plant. */
+interface IOffset {
+  x: number;
+  z: number;
+  squared: number;
+}
+
+/** The most site trials one stance may perform, including its nominal plant. */
+const MAX_CANDIDATES: number = 4_096;
 
 /** Return the accepted position and normal that stride reads. */
 function contact(

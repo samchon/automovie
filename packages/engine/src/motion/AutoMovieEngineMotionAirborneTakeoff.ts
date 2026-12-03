@@ -9,14 +9,11 @@ import type {
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionTrajectory } from "./AutoMovieEngineMotionTrajectory";
-import { prepareAirborneQuadratureAggregate } from "./internal/AirborneQuadratureAggregate";
 import type { AirborneQuadratureAggregateTypes } from "./internal/AirborneQuadratureAggregateTypes";
-import { prepareAirborneTakeoffAngles } from "./internal/airborne/AirborneTakeoffAngles";
 import { AirborneTakeoffLinear } from "./internal/airborne/AirborneTakeoffLinear";
-import {
-  type AirborneTakeoffTrial,
-  prepareAirborneTakeoffTrial,
-} from "./internal/airborne/AirborneTakeoffTrial";
+import { AirborneTakeoffTrial } from "./internal/airborne/AirborneTakeoffTrial";
+import { prepareAirborneTakeoffAngles } from "./internal/airborne/prepareAirborneTakeoffAngles";
+import { prepareAirborneQuadratureAggregate } from "./internal/prepareAirborneQuadratureAggregate";
 
 /** Public take-off solving operations for Engine Motion. */
 export namespace AutoMovieEngineMotionAirborneTakeoff {
@@ -194,14 +191,7 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
       fb.map(Math.abs),
     );
     const leaves: IPanel[] = [
-      panel(
-        start,
-        end,
-        fa,
-        fm,
-        fb,
-        simpson(start, end, fa, fm, fb),
-      ),
+      panel(start, end, fa, fm, fb, simpson(start, end, fa, fm, fb)),
     ];
     if (components !== undefined) {
       const aggregate: AirborneQuadratureAggregateTypes.IAggregate<IPanel> =
@@ -366,7 +356,7 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
      */
     type IPoint = AirborneTakeoffTrial.IPoint;
     const operation: AirborneTakeoffTrial.IOperation =
-      prepareAirborneTakeoffTrial(props, axes, frame);
+      AirborneTakeoffTrial.prepareAirborneTakeoffTrial(props, axes, frame);
     function norm(r: readonly number[]): number {
       return Math.hypot(...r);
     }

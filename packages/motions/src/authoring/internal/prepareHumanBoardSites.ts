@@ -12,8 +12,12 @@ export function prepareHumanBoardSites(
   second: string,
 ): ((film: number) => readonly [IAutoMovieRigidTransform, IAutoMovieRigidTransform]) | undefined {
   const sites: readonly IAutoMovieAffordance[] = board.prop.affordances ?? [];
-  const a: IAutoMovieAffordance | undefined = sites.find((site) => site.id === first);
-  const b: IAutoMovieAffordance | undefined = sites.find((site) => site.id === second);
+  const a: IAutoMovieAffordance | undefined = sites.find(
+    (site) => site.id === first,
+  );
+  const b: IAutoMovieAffordance | undefined = sites.find(
+    (site) => site.id === second,
+  );
   if (a === undefined || b === undefined) return undefined;
   if (board.prepareSite !== undefined) {
     const readA = board.prepareSite(first);
@@ -29,7 +33,9 @@ export function prepareHumanBoardSites(
     rotation: b.frame.rotation,
   };
   return (film) => {
-    const world = AutoMovieEngineRigidTransform.prepareCompose(board.frame(film));
+    const world = AutoMovieEngineRigidTransform.prepareCompose(
+      board.frame(film),
+    );
     return [world(localA), world(localB)];
   };
 }

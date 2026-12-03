@@ -20,16 +20,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import type { prepareHumanTouchContactsSided } from "../../compose/internal/humanTouchContactsSided";
-import { prepareHumanTouchLaidBend } from "../../compose/internal/humanTouchLaidBend";
-import { prepareHumanTouchLaidLaid } from "../../compose/internal/humanTouchLaidLaid";
-import { prepareHumanTouchLaidSettled } from "../../compose/internal/humanTouchLaidSettled";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanTouchArmReference } from "../../compose/internal/prepareHumanTouchArmReference";
+import type { prepareHumanTouchContactsSided } from "../../compose/internal/prepareHumanTouchContactsSided";
+import { prepareHumanTouchLaidBend } from "../../compose/internal/prepareHumanTouchLaidBend";
+import { prepareHumanTouchLaidLaid } from "../../compose/internal/prepareHumanTouchLaidLaid";
+import { prepareHumanTouchLaidSettled } from "../../compose/internal/prepareHumanTouchLaidSettled";
 import { touchPrimitive } from "../../compose/internal/touchPrimitive";
 import type { touchCrossedSupport } from "./touchCrossedSupport";
 import { touchHold } from "./touchHold";
 import { touchRegion } from "./touchRegion";
-import { prepareHumanTouchArmReference } from "../../compose/internal/humanTouchArmReference";
 
 /*
  * One touching hand's primitives (`touch`): the hand laid on its region the way
@@ -142,7 +142,10 @@ export function touchHand(
   const rests: ReturnType<typeof resting> = resting(side);
   function preparePartner(target: Extract<IAutoMovieMotionTarget, { kind: "person" }>) {
     const others = touchHold.prepareOthers(context, target, clock);
-    return { others, perceived: touchHold.preparePerceived(clock, placed, others) };
+    return {
+      others,
+      perceived: touchHold.preparePerceived(clock, placed, others),
+    };
   }
   return touchPrimitive({
     body,

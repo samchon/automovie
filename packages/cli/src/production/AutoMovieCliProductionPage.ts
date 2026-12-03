@@ -2,6 +2,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import type { AutoMovieCliProductionPageTypes } from "./AutoMovieCliProductionPageTypes";
+import { planPageResolveOptions } from "./internal/planPageResolveOptions";
 
 /*
  * The config file names Vite looks for in a root, in Vite's order
@@ -60,7 +61,12 @@ export namespace AutoMovieCliProductionPage {
     };
   }
 
-  /** Plan the Vite config that serves or bundles a written module page. */
+  /**
+   * Plan the Vite config that serves or bundles a written module page.
+   *
+   * Vite merges the page's Three deduplication with the production's resolver
+   * options when the page root can resolve Three.
+   */
   export function planViteConfig(
     page: AutoMovieCliProductionPageTypes.PageConfig,
   ): AutoMovieCliProductionPageTypes.ViteConfig {
@@ -70,6 +76,7 @@ export namespace AutoMovieCliProductionPage {
       publicDir: page.publicDir,
       logLevel: "warn",
       clearScreen: false,
+      resolve: planPageResolveOptions(page.folder),
       optimizeDeps: { entries: ["index.html"] },
     };
   }

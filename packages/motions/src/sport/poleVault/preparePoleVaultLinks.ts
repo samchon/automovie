@@ -89,9 +89,8 @@ export function preparePoleVaultLinks(
         return AutoMovieEngineRigidTransform.prepareCompose(frame(found));
       },
     );
-    return prepared.map(
-      (grip: IGrip): IAutoMovieRigidTransform =>
-        grip.owner === undefined ? grip.rest : frames[grip.owner]!(grip.at!),
+    return prepared.map((grip: IGrip): IAutoMovieRigidTransform =>
+      grip.owner === undefined ? grip.rest : frames[grip.owner]!(grip.at!),
     );
   };
 }

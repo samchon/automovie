@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanApproach,
   IAutoMovieMotionHumanLexiconPursuitParams,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanRun,
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanWalkParams,
@@ -20,11 +19,10 @@ import { HUMAN_GAIT_HURRY } from "../compose/locomotion/HUMAN_GAIT_HURRY";
 import { HUMAN_GAIT_STROLL } from "../compose/locomotion/HUMAN_GAIT_STROLL";
 import { HUMAN_GAIT_SWAGGER } from "../compose/locomotion/HUMAN_GAIT_SWAGGER";
 import { HUMAN_GAIT_TRUDGE } from "../compose/locomotion/HUMAN_GAIT_TRUDGE";
-import { RUN_INTERRUPTS, RUN_YIELDS } from "../compose/locomotion/run";
-import { WALK_FROUDE } from "../compose/locomotion/WALK_FROUDE";
+import { RUN_INTERRUPTS } from "../compose/locomotion/RUN_INTERRUPTS";
+import { RUN_YIELDS } from "../compose/locomotion/RUN_YIELDS";
 import { WALK_YIELDS } from "../compose/locomotion/WALK_YIELDS";
 import { walkCuts } from "../compose/locomotion/walkCuts";
-import { walkWalking } from "../compose/locomotion/walkWalking";
 
 /**
  * The gait templates: going somewhere on foot. Each returns its prepared
@@ -52,6 +50,7 @@ export namespace AutoMovieMotionHumanGait {
    * @param context The route and remaining walk options.
    * @returns The {@link walk} row with provisional stride 0.9 and arm swing 0.8.
    * @throws {AutoMovieMotionHumanRefusal} As {@link walk}.
+   * @mechanics delegated
    */
   export function stroll(
     context: IAutoMovieMotionHumanActionContext<IStrideRow>,
@@ -68,6 +67,7 @@ export namespace AutoMovieMotionHumanGait {
    * @param context The route and remaining walk options.
    * @returns The fast {@link walk} row with provisional stride 1.1 and arm swing 1.3.
    * @throws {AutoMovieMotionHumanRefusal} As {@link walk}.
+   * @mechanics delegated
    */
   export function hurry(
     context: IAutoMovieMotionHumanActionContext<IStrideRow>,
@@ -84,6 +84,7 @@ export namespace AutoMovieMotionHumanGait {
    * @param context The route and remaining walk options.
    * @returns The {@link walk} row with provisional stride 0.8 and arm swing 0.4.
    * @throws {AutoMovieMotionHumanRefusal} As {@link walk}.
+   * @mechanics delegated
    */
   export function trudge(
     context: IAutoMovieMotionHumanActionContext<IStrideRow>,
@@ -100,6 +101,7 @@ export namespace AutoMovieMotionHumanGait {
    * @param context The route and remaining walk options.
    * @returns The {@link walk} row with provisional arm swing 1.5 and elbows 20 degrees out.
    * @throws {AutoMovieMotionHumanRefusal} As {@link walk}.
+   * @mechanics delegated
    */
   export function swagger(
     context: IAutoMovieMotionHumanActionContext<ICarriageRow>,
@@ -116,6 +118,7 @@ export namespace AutoMovieMotionHumanGait {
    * @param context The route and remaining run options.
    * @returns The jog row of {@link run}, with its footfalls and cuts.
    * @throws {AutoMovieMotionHumanRefusal} As {@link run}.
+   * @mechanics delegated
    */
   export function jog(
     context: IAutoMovieMotionHumanActionContext<IRunRow>,
@@ -129,6 +132,7 @@ export namespace AutoMovieMotionHumanGait {
    * @param context The route and remaining run options.
    * @returns The sprint row of {@link run}, with its footfalls and cuts.
    * @throws {AutoMovieMotionHumanRefusal} As {@link run}.
+   * @mechanics delegated
    */
   export function sprint(
     context: IAutoMovieMotionHumanActionContext<IRunRow>,
@@ -145,6 +149,7 @@ export namespace AutoMovieMotionHumanGait {
    *
    * @param context The occurrence, including the destination and running pace.
    * @returns The prepared run with its footfalls and transition windows.
+   * @mechanics delegated
    */
   export function run(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRun.IParams>,
@@ -177,6 +182,7 @@ export namespace AutoMovieMotionHumanGait {
    * @returns The prepared approach with its footfalls and arrival.
    * @throws {AutoMovieMotionHumanRefusal} As {@link AutoMovieMotionHumanStep.approach}
    *   refuses.
+   * @mechanics delegated
    */
   export function approach(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanApproach.IParams>,
@@ -205,6 +211,7 @@ export namespace AutoMovieMotionHumanGait {
    * @param context The person and the remaining approach options.
    * @returns The tracking row of {@link approach}, decisive at `arrive`.
    * @throws {AutoMovieMotionHumanRefusal} As {@link approach}.
+   * @mechanics delegated
    */
   export function follow(
     context: IAutoMovieMotionHumanActionContext<
@@ -223,6 +230,7 @@ export namespace AutoMovieMotionHumanGait {
    * @param context The person, composed first, and the remaining approach options.
    * @returns The left-side tracking row of {@link approach}.
    * @throws {AutoMovieMotionHumanRefusal} As {@link approach}.
+   * @mechanics delegated
    */
   export function escort(
     context: IAutoMovieMotionHumanActionContext<
@@ -241,6 +249,7 @@ export namespace AutoMovieMotionHumanGait {
    * @param context The person and the remaining approach options, including tracking.
    * @returns The front-side row of {@link approach}.
    * @throws {AutoMovieMotionHumanRefusal} As {@link approach}.
+   * @mechanics delegated
    */
   export function confront(
     context: IAutoMovieMotionHumanActionContext<
@@ -269,14 +278,13 @@ export namespace AutoMovieMotionHumanGait {
    *   refuses.
    * For a manner, station, cadence, support or authored turn, the gait
    * command plans the timing and contacts together.
+   * @mechanics delegated
    */
   export function walk(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const motion: IAutoMovieMotionHumanStep.IPreparedLocomotion = prepareWalk(context);
-    const phases = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [{ name: "travel", length: motion.end, fixed: true, event: false }],
-    });
+    const { phases, base }: IAutoMovieMotionHumanStep.IPreparedWalk =
+      AutoMovieMotionHumanStep.prepareWalk(context, context.params);
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       interrupts: AutoMovieMotionHumanCut.table({
         rows: [
@@ -286,62 +294,19 @@ export namespace AutoMovieMotionHumanGait {
           { target: "approach", window: "anytime", blend: "deliberate" },
           { target: "jump", window: "anytime", blend: 0.15 },
           { target: "look", window: { start: 1, end: 1 }, blend: "deliberate" },
-          { target: "gesture", window: { start: 1, end: 1 }, blend: "deliberate" },
+          {
+            target: "gesture",
+            window: { start: 1, end: 1 },
+            blend: "deliberate",
+          },
           { target: "rest", window: { start: 1, end: 1 }, blend: "deliberate" },
           { target: "sit", window: { start: 1, end: 1 }, blend: "deliberate" },
         ],
       }),
       yields: ["head", "leftHand", "rightHand", "leftArm", "rightArm"],
       phases,
-      base: motion.place({ phases, start: "start", end: "end" }),
+      base,
       parts: [],
-    });
-  }
-
-  function prepareWalk(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkParams>,
-  ): IAutoMovieMotionHumanStep.IPreparedLocomotion {
-    const p: IAutoMovieMotionHumanWalkParams = context.params;
-    if (
-      p.manner !== undefined ||
-      p.station !== undefined ||
-      p.cadence !== undefined ||
-      p.on !== undefined ||
-      (p.facing?.type === "toward" && p.facing.turn !== undefined) ||
-      (context.tempo !== undefined && context.tempo !== 1)
-    ) {
-      const part: IAutoMovieMotionHumanStep.IGaitPart =
-        AutoMovieMotionHumanStep.gait(context, {
-          gait: walkWalking(WALK_FROUDE[p.pace ?? "normal"]),
-          ...(p.on === undefined ? {} : { on: p.on }),
-        });
-      return {
-        end: part.end,
-        place: (): IAutoMovieMotionHumanPreparedPart => part,
-      };
-    }
-    return AutoMovieMotionHumanStep.prepareLocomote(context, {
-      mode: "walk",
-      path: [...(p.via ?? []), p.to],
-      speed: p.pace ?? "normal",
-      ...(p.facing === undefined
-        ? {}
-        : {
-            facing:
-              p.facing.type === "yaw"
-                ? p.facing
-                : {
-                    type: "world",
-                    transform: {
-                      position: p.facing.toward,
-                      rotation: { x: 0, y: 0, z: 0, w: 1 },
-                    },
-                  },
-          }),
-      ...(p.face === undefined ? {} : { face: p.face }),
-      ...(p.stride === undefined ? {} : { stride: p.stride }),
-      ...(p.armSwing === undefined ? {} : { armSwing: p.armSwing }),
-      ...(p.elbows === undefined ? {} : { elbows: p.elbows }),
     });
   }
 }

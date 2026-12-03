@@ -13,9 +13,9 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineBernsteinAlgebra64 } from "./AutoMovieEngineBernsteinAlgebra64";
 import { AutoMovieEngineBernsteinGrid64 } from "./AutoMovieEngineBernsteinGrid64";
 import { AutoMovieEngineCanonicalBoundary64 } from "./AutoMovieEngineCanonicalBoundary64";
+import { AutoMovieEngineCurve } from "./AutoMovieEngineCurve";
 import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
 import { addLineStation } from "./curve/internal/addLineStation";
-import { AutoMovieEngineCurve } from "./AutoMovieEngineCurve";
 
 /**
  * Emit planned atlas patches with unchanged yield, allocation and cleanup
@@ -55,10 +55,19 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
     }: IAutoMovieBicubicAtlasRegistry64.IResult = registered;
     function jet(p: number, u: number, v: number): IEmitJetResult {
       const grid: AutoMovieBernsteinGrid64 = plans[p]!.grid,
-        poly: AutoMovieBernsteinPolynomial64 = AutoMovieEngineBernsteinGrid64.gridValue(grid, v),
-        du: AutoMovieVector3Tuple = AutoMovieEngineBernsteinAlgebra64.value(AutoMovieEngineBernsteinAlgebra64.tangent(poly), u),
+        poly: AutoMovieBernsteinPolynomial64 = AutoMovieEngineBernsteinGrid64.gridValue(
+          grid,
+          v,
+        ),
+        du: AutoMovieVector3Tuple = AutoMovieEngineBernsteinAlgebra64.value(
+          AutoMovieEngineBernsteinAlgebra64.tangent(poly),
+          u,
+        ),
         dv: AutoMovieVector3Tuple = AutoMovieEngineBernsteinAlgebra64.value(
-          AutoMovieEngineBernsteinGrid64.gridValue(AutoMovieEngineBernsteinGrid64.gridTangent(grid), v),
+          AutoMovieEngineBernsteinGrid64.gridValue(
+            AutoMovieEngineBernsteinGrid64.gridTangent(grid),
+            v,
+          ),
           u,
         ),
         n: AutoMovieVector3Tuple = cross(du, dv),
@@ -68,7 +77,9 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
         length > 0 && !AutoMovieEngineMath.overflowsBinary64(length);
       return {
         position: AutoMovieEngineBernsteinAlgebra64.value(poly, u),
-        normal: regular ? AutoMovieEngineCurveMath64.scale(n, 1 / length) : [0, 0, 0],
+        normal: regular
+          ? AutoMovieEngineCurveMath64.scale(n, 1 / length)
+          : [0, 0, 0],
         regular,
       };
     }
@@ -320,7 +331,10 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
           let counted: boolean = false;
           for (const samples of AutoMovieEngineCurve.triangulateParameterCell64(
             boundary,
-            (sample: IAutoMovieBicubicAtlas64.ISample): [number, number] => [sample.u, sample.v],
+            (sample: IAutoMovieBicubicAtlas64.ISample): [number, number] => [
+              sample.u,
+              sample.v,
+            ],
           )) {
             if (chunk.counts.vertices + 3 > input.maxVerticesPerChunk) {
               qualify();
@@ -330,7 +344,9 @@ export namespace AutoMovieEngineCurveBicubicAtlasEmit64 {
             const a: IAutoMovieBicubicAtlas64.IVertex = vertex(samples[0]),
               b: IAutoMovieBicubicAtlas64.IVertex = vertex(samples[1]),
               c: IAutoMovieBicubicAtlas64.IVertex = vertex(samples[2]);
-            let range: IAutoMovieBicubicAtlas64.IRange | undefined = chunk.faceRanges.at(-1);
+            let range: IAutoMovieBicubicAtlas64.IRange | undefined = chunk.faceRanges.at(
+              -1,
+            );
             if (
               !range ||
               range.u0 !== cell.u0 ||

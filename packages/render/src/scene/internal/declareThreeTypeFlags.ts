@@ -1,4 +1,5 @@
 import type {} from "three";
+
 import type { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
 
 /**

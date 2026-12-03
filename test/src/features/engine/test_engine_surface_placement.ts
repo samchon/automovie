@@ -1,6 +1,9 @@
-
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { IAutoMovieHumanoidSurfaces, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { vclose } from "../internal/vclose";
@@ -27,36 +30,72 @@ export function test_engine_surface_placement(): void {
   const half: number = Math.SQRT1_2;
   const rotation: IAutoMovieQuaternion = { x: 0, y: half, z: 0, w: half };
   const origin: IAutoMovieVector3 = { x: 10, y: 20, z: 30 };
-  const bone: Parameters<ReturnType<typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace>>[0] = { worldPosition: origin, worldRotation: rotation };
+  const bone: Parameters<ReturnType<typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace>>[0] = {
+    worldPosition: origin,
+    worldRotation: rotation,
+  };
   const local: IAutoMovieVector3 = { x: 2, y: 3, z: 4 };
-  const frame: IAutoMovieHumanoidSurfaces.IFrame = { bone: "head", point: local, normal: { x: 1, y: 0, z: 0 }, forward: { x: 0, y: 0, z: 1 } };
-  const pairFrame: IAutoMovieHumanoidSurfaces.IFrame = { ...frame,
-    get forward(): never { throw new Error("point/normal does not demand forward"); },
+  const frame: IAutoMovieHumanoidSurfaces.IFrame = {
+    bone: "head",
+    point: local,
+    normal: { x: 1, y: 0, z: 0 },
+    forward: { x: 0, y: 0, z: 1 },
   };
-  const pointFrame: IAutoMovieHumanoidSurfaces.IFrame = { ...frame,
-    get normal(): never { throw new Error("point does not demand normal"); },
-    get forward(): never { throw new Error("point does not demand forward"); },
+  const pairFrame: IAutoMovieHumanoidSurfaces.IFrame = {
+    ...frame,
+    get forward(): never {
+      throw new Error("point/normal does not demand forward");
+    },
   };
-  const normalFrame: IAutoMovieHumanoidSurfaces.IFrame = { ...frame,
-    get point(): never { throw new Error("normal does not demand point"); },
-    get forward(): never { throw new Error("normal does not demand forward"); },
+  const pointFrame: IAutoMovieHumanoidSurfaces.IFrame = {
+    ...frame,
+    get normal(): never {
+      throw new Error("point does not demand normal");
+    },
+    get forward(): never {
+      throw new Error("point does not demand forward");
+    },
   };
-  const normalBone: Parameters<ReturnType<typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace>>[0] = { worldRotation: rotation,
-    get worldPosition(): never { throw new Error("normal does not demand parent position"); },
+  const normalFrame: IAutoMovieHumanoidSurfaces.IFrame = {
+    ...frame,
+    get point(): never {
+      throw new Error("normal does not demand point");
+    },
+    get forward(): never {
+      throw new Error("normal does not demand forward");
+    },
   };
-  const readNormal = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfaceNormal(normalFrame);
-  const readPair = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(pairFrame);
+  const normalBone: Parameters<ReturnType<typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace>>[0] = {
+    worldRotation: rotation,
+    get worldPosition(): never {
+      throw new Error("normal does not demand parent position");
+    },
+  };
+  const readNormal = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfaceNormal(
+    normalFrame,
+  );
+  const readPair = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+    pairFrame,
+  );
   const normal: IAutoMovieVector3 = readNormal(normalBone);
-  const complete = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(frame)(bone);
+  const complete = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(frame)(
+    bone,
+  );
   const pair = readPair(bone);
-  const point: IAutoMovieVector3 = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(pointFrame)(bone);
+  const point: IAutoMovieVector3 = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(pointFrame)(
+    bone,
+  );
   const expected: IAutoMovieVector3 = { x: 14, y: 23, z: 28 };
   TestValidator.predicate("actual surface fields follow the literal Y90 rigid transform",
     vclose(complete.point, expected, 1e-12) && vclose(pair.point, expected, 1e-12) && vclose(point, expected, 1e-12) &&
     vclose(complete.normal, { x: 0, y: 0, z: -1 }, 1e-12) && vclose(pair.normal, { x: 0, y: 0, z: -1 }, 1e-12) &&
     vclose(normal, { x: 0, y: 0, z: -1 }, 1e-12) &&
     complete.forward !== undefined && vclose(complete.forward, { x: 1, y: 0, z: 0 }, 1e-12));
-  TestValidator.equals("the demanded pair owns only point and normal", Object.keys(pair), ["point", "normal"]);
+  TestValidator.equals(
+    "the demanded pair owns only point and normal",
+    Object.keys(pair),
+    ["point", "normal"],
+  );
   pair.point.x = 777;
   pair.normal.y = 888;
   normal.y = 555;

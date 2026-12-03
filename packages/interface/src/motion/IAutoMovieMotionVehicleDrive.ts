@@ -1,8 +1,8 @@
 import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
 import type { IAutoMovieVehicle } from "../entity/IAutoMovieVehicle";
-import type { IAutoMovieMotionTrajectory } from "./IAutoMovieMotionTrajectory";
 import type { IAutoMovieMotionEntityReader } from "./IAutoMovieMotionEntityReader";
 import type { IAutoMovieMotionGround } from "./IAutoMovieMotionGround";
+import type { IAutoMovieMotionTrajectory } from "./IAutoMovieMotionTrajectory";
 import type { IAutoMovieMotionVehicleDriveFailure } from "./IAutoMovieMotionVehicleDriveFailure";
 import type { IAutoMovieMotionVehicleDriveSuccess } from "./IAutoMovieMotionVehicleDriveSuccess";
 

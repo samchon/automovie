@@ -37,7 +37,11 @@ export function test_engine_motion_ballistic_rebound_parity(): void {
     velocity: { x: 3, y: -2, z: 0 },
     gravity: zero,
   };
-  for (const [friction, impulse] of [[0, 0], [0.1, 0.3], [1, 4 / 7]] as const) {
+  for (const [friction, impulse] of [
+    [0, 0],
+    [0.1, 0.3],
+    [1, 4 / 7],
+  ] as const) {
     const automatic: AutoMovieEngineMotionBallistic.IPrepared =
       AutoMovieEngineMotionBallistic.prepare({
         ...projectile,

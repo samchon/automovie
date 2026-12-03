@@ -6,26 +6,12 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import { MOTION_MANNER_PRESETS } from "../../../../../packages/motions/src/compose/internal/MOTION_MANNER_PRESETS";
-import { motionMannerTime } from "../../../../../packages/motions/src/compose/internal/motionMannerTime";
+import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import { motionManner } from "../../../../../packages/motions/src/compose/internal/motionManner";
+import { motionMannerTime } from "../../../../../packages/motions/src/compose/internal/motionMannerTime";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { nclose } from "../../internal/nclose";
-
-/** Rounding of a few products and sums of seconds. */
-const ROUNDING: number = 1e-12;
-
-/** The step of the central difference a rate is read by, seconds. */
-const H: number = 1e-6;
-
-/**
- * Agreement of two central differences of the clock's smooth progress: the
- * truncation, h² over six of its third derivative, and the rounding, ε over h,
- * are both far below it.
- */
-const DIFFERENCE: number = 1e-6;
-
 
 /**
  * A manner's time scaling: `motionManner.resolve` turns a pace into the tempo
@@ -76,8 +62,12 @@ export function test_motions_compose_manner_pace(): void {
   };
 
   // 1. The tempo of a pace.
-  const fast: ReturnType<typeof motionManner> = motionManner(context, { pace: 2 });
-  const usual: ReturnType<typeof motionManner> = motionManner(context, { pace: 1 });
+  const fast: ReturnType<typeof motionManner> = motionManner(context, {
+    pace: 2,
+  });
+  const usual: ReturnType<typeof motionManner> = motionManner(context, {
+    pace: 1,
+  });
   TestValidator.predicate(
     "a pace's tempo",
     nclose(fast.tempo, 0.5, ROUNDING) &&
@@ -114,14 +104,16 @@ export function test_motions_compose_manner_pace(): void {
   );
 
   // 4. The weary preset.
-  const weary: ReturnType<typeof motionManner> = motionManner(context, MOTION_MANNER_PRESETS.weary);
+  const weary: ReturnType<typeof motionManner> = motionManner(
+    context,
+    MOTION_MANNER_PRESETS.weary,
+  );
   TestValidator.predicate(
     "weary's tempo and hold, its instants kept",
     nclose(weary.tempo, 1.21 / 0.8, ROUNDING) &&
       nclose(weary.hold, (1.21 / 0.8) * 1.09, ROUNDING) &&
       names(motionMannerTime(clock, weary)).join() === names(clock).join(),
   );
-
 
   const varied: ReturnType<typeof motionManner> = motionManner(context, {
     variation: 1,
@@ -140,3 +132,16 @@ export function test_motions_compose_manner_pace(): void {
       nclose(consistent.extent, 1 + 0.08 * extent, ROUNDING),
   );
 }
+
+/** Rounding of a few products and sums of seconds. */
+const ROUNDING: number = 1e-12;
+
+/** The step of the central difference a rate is read by, seconds. */
+const H: number = 1e-6;
+
+/**
+ * Agreement of two central differences of the clock's smooth progress: the
+ * truncation, h² over six of its third derivative, and the rounding, ε over h,
+ * are both far below it.
+ */
+const DIFFERENCE: number = 1e-6;

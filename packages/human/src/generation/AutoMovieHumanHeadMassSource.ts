@@ -16,12 +16,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanHeadBackProfile } from "./AutoMovieHumanHeadBackProfile";
-import { AutoMovieHumanHeadPrior } from "./AutoMovieHumanHeadPrior";
-import { AutoMovieHumanHeadVault } from "./AutoMovieHumanHeadVault";
 import { AutoMovieHumanHeadFrontSource } from "./AutoMovieHumanHeadFrontSource";
 import { AutoMovieHumanHeadMassProfile } from "./AutoMovieHumanHeadMassProfile";
+import { AutoMovieHumanHeadPrior } from "./AutoMovieHumanHeadPrior";
 import { AutoMovieHumanHeadSectionConstraints } from "./AutoMovieHumanHeadSectionConstraints";
 import { AutoMovieHumanHeadSourceAxis } from "./AutoMovieHumanHeadSourceAxis";
+import { AutoMovieHumanHeadVault } from "./AutoMovieHumanHeadVault";
 
 /**
  * Original mass outlines, fullness and placement, retaining the existing source
@@ -195,7 +195,10 @@ export namespace AutoMovieHumanHeadMassSource {
     const preparedFront: IAutoMovieViewOutline.IOutline =
       preparedFrontResult.value;
     function readFront(y: number): number {
-      const valueResult = AutoMovieEngineViewOutlineRead.value(preparedFront, y);
+      const valueResult = AutoMovieEngineViewOutlineRead.value(
+        preparedFront,
+        y,
+      );
       if (!valueResult.success)
         throw new Error(`Head front declaration: ${valueResult.reason}`);
       return valueResult.value;

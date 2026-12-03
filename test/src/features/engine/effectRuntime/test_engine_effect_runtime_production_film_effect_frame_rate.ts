@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilmEffectRuntimeError, AutoMovieEngineEffect } from "@automovie/engine";
+import {
+  AutoMovieEngineEffect,
+  AutoMovieEngineFilmEffectRuntimeError,
+} from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 /**
@@ -16,7 +19,10 @@ import { TestValidator } from "@nestia/e2e";
 export function test_engine_effect_runtime_production_film_effect_frame_rate(): void {
   TestValidator.equals(
     "a bare rate",
-    AutoMovieEngineEffect.productionFilmEffectFrameRate(24, "film-effect-input-invalid"),
+    AutoMovieEngineEffect.productionFilmEffectFrameRate(
+      24,
+      "film-effect-input-invalid",
+    ),
     { numerator: 24, denominator: 1 },
   );
   TestValidator.equals(

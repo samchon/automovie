@@ -267,10 +267,7 @@ export namespace AutoMovieEngineMotionAttitude {
         const state: IAutoMovieMotionProfile.IState = profile.at(t);
         return {
           rotation: AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(
-              about(state.value),
-              start,
-            ),
+            AutoMovieEngineQuaternion.multiply(about(state.value), start),
           ),
           angularVelocity: AutoMovieEngineVector3.scale(
             axis,
@@ -402,15 +399,13 @@ export namespace AutoMovieEngineMotionAttitude {
             return read;
           },
         );
-      between.push(
-        (t: number): IAutoMovieQuaternion[] => {
-          const u: number = (t - segmentStart) / duration;
-          return arcs.map(
-            (arc: (u: number) => IAutoMovieQuaternion): IAutoMovieQuaternion =>
-              arc(u),
-          );
-        },
-      );
+      between.push((t: number): IAutoMovieQuaternion[] => {
+        const u: number = (t - segmentStart) / duration;
+        return arcs.map(
+          (arc: (u: number) => IAutoMovieQuaternion): IAutoMovieQuaternion =>
+            arc(u),
+        );
+      });
       current = next;
       remaining = behind;
     }

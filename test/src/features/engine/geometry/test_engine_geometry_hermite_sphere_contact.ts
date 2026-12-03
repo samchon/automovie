@@ -76,9 +76,7 @@ export function test_engine_geometry_hermite_sphere_contact(): void {
   }
 
   // x = 1 + (1/4 - t)(1/2 - t)(3/4 - t), y = z = 0.
-  const cubic = bind(
-    hermite(cell(0, 1, 35 / 32, 29 / 32, -11 / 16, -11 / 16)),
-  );
+  const cubic = bind(hermite(cell(0, 1, 35 / 32, 29 / 32, -11 / 16, -11 / 16)));
   const later = cubic.first({ start: 5 / 8, end: 1 });
   const earliest = cubic.first({ start: 0, end: 1 });
   const entry = earliest.type === "hits" ? earliest.hits[0] : undefined;

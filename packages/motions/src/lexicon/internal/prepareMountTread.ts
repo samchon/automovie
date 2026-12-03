@@ -4,11 +4,11 @@ import {
   AutoMovieEngineMath,
   AutoMovieEnginePhysicalPlanarPolygon,
   AutoMovieEnginePhysics,
-  type AutoMovieEnginePhysicsContactTypes,
-  type AutoMovieEnginePhysicsGjkTypes,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
+  type AutoMovieEnginePhysicsContactTypes,
+  type AutoMovieEnginePhysicsGjkTypes,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -27,11 +27,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { mountCastObstruction } from "./mountCastObstruction";
 import type { prepareMountSeat } from "./prepareMountSeat";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 
 /*
  * Prepare supported placements of a posed foot within a named stirrup. Carry
@@ -112,7 +112,9 @@ export function prepareMountTread(
     (part: IAutoMovieMotionHumanColliders.IPlaced): ICell[] => {
       const pose: IAutoMovieRigidTransform = compose(relative(part.pose));
       const owner: IAutoMovieRigidTransform = relative(
-        AutoMovieEngineRigidTransform.bone(bones[AutoMovieEngineBoneIndex[part.bone]]!),
+        AutoMovieEngineRigidTransform.bone(
+          bones[AutoMovieEngineBoneIndex[part.bone]]!,
+        ),
       );
       return part.shapes.map(
         (shape: IAutoMoviePhysicalShape): ICell => ({
@@ -121,7 +123,9 @@ export function prepareMountTread(
           shape,
           owner,
           bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(pose),
-          solid: AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape)(pose),
+          solid: AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape)(
+            pose,
+          ),
           patch: AutoMovieEnginePhysics.preparePhysicalShapeContactManifold(
             shape,
             plate.shape,
@@ -186,9 +190,13 @@ export function prepareMountTread(
   let open: Span[] = [[bounds.min.x, bounds.max.x]];
   for (const hardware of below ? [plate, ...iron] : iron) {
     const host: AutoMovieEnginePhysicsGjkTypes.ISolid =
-      AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(hardware.shape)(hardware.pose);
+      AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(hardware.shape)(
+        hardware.pose,
+      );
     const limits: IAutoMoviePhysicalShapeBounds.IResult =
-      AutoMovieEnginePhysics.preparePhysicalShapeBounds(hardware.shape)(hardware.pose);
+      AutoMovieEnginePhysics.preparePhysicalShapeBounds(hardware.shape)(
+        hardware.pose,
+      );
     for (const actor of actors) {
       if (
         (hardware === plate && actor.bounds.min.y >= -precision) ||
@@ -375,7 +383,9 @@ function clearsPlaced(
   const gjk = AutoMovieEnginePhysics.preparePhysicalShapeGjk(precision);
   for (const obstacle of [plate, ...iron]) {
     const other: IAutoMoviePhysicalShapeBounds.IResult =
-      AutoMovieEnginePhysics.preparePhysicalShapeBounds(obstacle.shape)(obstacle.pose);
+      AutoMovieEnginePhysics.preparePhysicalShapeBounds(obstacle.shape)(
+        obstacle.pose,
+      );
     const near: ICell[] = actors.filter(
       ({ bounds }: ICell): boolean =>
         bounds.max.x > other.min.x &&
@@ -387,7 +397,9 @@ function clearsPlaced(
     );
     if (near.length === 0) continue;
     const host: AutoMovieEnginePhysicsGjkTypes.ISolid =
-      AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(obstacle.shape)(obstacle.pose);
+      AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(obstacle.shape)(
+        obstacle.pose,
+      );
     for (const actor of near) {
       const gap: AutoMovieEnginePhysicsGjkTypes.IBound = gjk(actor.solid, host);
       if (gap.lower >= 0) continue;

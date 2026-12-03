@@ -19,12 +19,6 @@ const BLADE: string[] = [1, 2, 3, 4, 5, 6].map(
 const HILT: string[] = ["guard", "grip", "pommel"];
 
 /**
- * Albion Swords' published figures for two longswords and two single-hand
- * swords.
- */
-const ALBION: string = "Albion Swords: Crecy, Regent, Knight, Poitiers";
-
-/**
  * Blades, shields, polearms and the pell stay inside their cited dimensions for
  * every seed, and a blade balances where its maker measured it.
  *
@@ -301,3 +295,9 @@ export function test_archetype_weapon_blades(): void {
     findings.push(`a pell's target sites span ${span} m more than its height`);
   TestValidator.equals("blades hold their cited properties", findings, []);
 }
+
+/**
+ * Albion Swords' published figures for two longswords and two single-hand
+ * swords.
+ */
+const ALBION: string = "Albion Swords: Crecy, Regent, Knight, Poitiers";

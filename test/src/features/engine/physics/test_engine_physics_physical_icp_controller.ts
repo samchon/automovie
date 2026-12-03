@@ -27,28 +27,6 @@ interface IPlane {
 /** The capture point's natural frequency for a 0.9 m pendulum, 1/s. */
 const OMEGA: number = Math.sqrt(9.81 / 0.9);
 
-/** The controller's step, seconds. */
-const DT: number = 0.004;
-
-/** A square support of a half width about the origin. */
-function square(half: number): IPlane[] {
-  return [
-    { x: -half, y: -half },
-    { x: half, y: -half },
-    { x: half, y: half },
-    { x: -half, y: half },
-  ];
-}
-
-/** Assert a value matches a closed form to the accumulated rounding of its size. */
-function close(title: string, actual: number, expected: number): void {
-  TestValidator.predicate(
-    `${title}: ${actual} vs ${expected}`,
-    Math.abs(actual - expected) <=
-      PhysicalTolerance.ACCUMULATED * Math.max(SCALE, Math.abs(expected)),
-  );
-}
-
 /**
  * `AutoMovieEnginePhysicalIcpController` follows IHMC's ICP feedback program
  * (`ICPControllerHelper`, `ICPControllerQPSolver`, `ICPController`,
@@ -224,4 +202,26 @@ export function test_engine_physics_physical_icp_controller(): void {
     stuck: false,
     integral: { x: 0, y: 0 },
   });
+}
+
+/** The controller's step, seconds. */
+const DT: number = 0.004;
+
+/** A square support of a half width about the origin. */
+function square(half: number): IPlane[] {
+  return [
+    { x: -half, y: -half },
+    { x: half, y: -half },
+    { x: half, y: half },
+    { x: -half, y: half },
+  ];
+}
+
+/** Assert a value matches a closed form to the accumulated rounding of its size. */
+function close(title: string, actual: number, expected: number): void {
+  TestValidator.predicate(
+    `${title}: ${actual} vs ${expected}`,
+    Math.abs(actual - expected) <=
+      PhysicalTolerance.ACCUMULATED * Math.max(SCALE, Math.abs(expected)),
+  );
 }

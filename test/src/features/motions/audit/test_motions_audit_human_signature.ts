@@ -13,6 +13,7 @@ import type {
 import { AutoMovieMotionHumanSignature } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareHumanFootSockets } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootSockets";
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -20,7 +21,6 @@ import { nclose } from "../../internal/nclose";
 import { resolvedBones } from "../../internal/resolvedBones";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
-import { prepareHumanFootSockets } from "../../../../../packages/motions/src/posture/internal/humanFootSockets";
 
 /** Rounding of a few trigonometric readings, degrees, metres, seconds. */
 const ROUNDING: number = 1e-9;

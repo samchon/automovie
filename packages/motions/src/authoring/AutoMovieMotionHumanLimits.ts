@@ -10,9 +10,9 @@ import type {
   IAutoMovieMotionHumanRange,
 } from "@automovie/interface";
 
-import { prepareHumanRangeLimit } from "../compose/internal/humanRangeLimit";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanRangeLimit } from "../compose/internal/prepareHumanRangeLimit";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 
 /**
  * The body's joint ranges, the one source every fit and every check reads, and

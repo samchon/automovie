@@ -183,9 +183,15 @@ export function test_engine_geometry_mesh_ray_admission(): void {
       return super.has(ordinal);
     }
   }
-  const nested: IAutoMovieMeshRayHit | null = split.nearestHit(edge, down, 0, 0, {
-    excludedTriangles: new NestedReadExclusions(),
-  });
+  const nested: IAutoMovieMeshRayHit | null = split.nearestHit(
+    edge,
+    down,
+    0,
+    0,
+    {
+      excludedTriangles: new NestedReadExclusions(),
+    },
+  );
   TestValidator.predicate(
     "nested traversal leaves the outer triangle order intact",
     nested?.triangle === 0 && Object.is(nested.distance, 0),

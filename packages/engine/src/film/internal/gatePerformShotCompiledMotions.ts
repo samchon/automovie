@@ -39,10 +39,12 @@ export function gatePerformShotCompiledMotions(
   for (const [node, motion] of Object.entries(compiled.performances)) {
     const rig: IAutoMovieSkeleton | null = skeleton(node);
     if (rig === null) continue;
-    const validated: IAutoMovieValidation = AutoMovieEngineMotionValidation.validateMotion({
-      motion,
-      skeleton: rig,
-    });
+    const validated: IAutoMovieValidation = AutoMovieEngineMotionValidation.validateMotion(
+      {
+        motion,
+        skeleton: rig,
+      },
+    );
     if (validated.success === false)
       for (const violation of validated.violations)
         out.items.push({

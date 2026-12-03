@@ -11,9 +11,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
-import { HumanFootOutline } from "./HumanFootOutline";
 import { HUMAN_FOOT_SOCKETS } from "./HUMAN_FOOT_SOCKETS";
+import { HumanFootOutline } from "./HumanFootOutline";
+import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
 
 /*
  * Prepare a flat-toed foot's ankle-local sole points for changing placements.
@@ -46,11 +46,10 @@ export function prepareHumanFootSole(
     ),
   ];
   return (foot: IAutoMovieMotionHumanFoot.IPlacement): IAutoMovieVector3[] =>
-    local.map(
-      (point: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(
-          foot.ankle,
-          AutoMovieEngineQuaternion.rotateVector(foot.rotation, point),
-        ),
+    local.map((point: IAutoMovieVector3): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.add(
+        foot.ankle,
+        AutoMovieEngineQuaternion.rotateVector(foot.rotation, point),
+      ),
     );
 }

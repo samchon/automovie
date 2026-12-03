@@ -109,7 +109,9 @@ export namespace AutoMovieCliProduction {
         .find((line: string): boolean => line.startsWith(oidHeader))
         ?.slice(oidHeader.length);
       if (commit === undefined || commit === "(initial)") return "unrecorded";
-      return lines.some((line: string): boolean => line !== "" && line[0] !== "#")
+      return lines.some(
+        (line: string): boolean => line !== "" && line[0] !== "#",
+      )
         ? `${commit}+changes`
         : commit;
     } catch {

@@ -3,7 +3,9 @@ import {
   AutoMovieCliProductionPage,
   type AutoMovieCliProductionPageTypes,
 } from "automovie";
+import { deepStrictEqual } from "node:assert";
 import * as path from "node:path";
+import * as vite from "vite";
 
 /**
  * The Vite configuration of a written module page serves the page from its own
@@ -21,10 +23,12 @@ import * as path from "node:path";
  * 3. The entry holds none of the characters that make Vite treat it as a glob, and
  *    resolved against the root it is the page's own `index.html`, even when the
  *    folder lies under `node_modules` and holds parentheses.
+ * 4. A production's Three installation is shared by its subject and the SDK.
+ *    Vite keeps the production's own deduplicated packages and conditions.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the page root, retained Vite and public callbacks, disabled fallbacks, and literal entry under a dependency directory.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the exported Vite planner for fixtures with and without production configuration and for a page under `node_modules` with parentheses. Checks the planned fields and resolves the dependency entry to the actual page.
- * @evidence contracts/development/testing.md#independent-expectations Compares the explicit Vite option records, checks the entry against literal glob metacharacters, and computes the expected `index.html` path from the fixture root with Node's path resolver.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the page root, retained production options, disabled fallbacks, literal scanner entry and shared Three installation.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the exported planner with and without production configuration, resolves the entry under a folder with parentheses and passes its options to Vite's merger.
+ * @evidence contracts/development/testing.md#independent-expectations Compares the explicit Vite options, resolves the expected page entry with Node and requires the merged config to retain the production's package and condition alongside Three.
  */
 export function test_cli_module_page_vite_config(): void {
   // 1. A production with a configuration file and a public folder.
@@ -35,8 +39,7 @@ export function test_cli_module_page_vite_config(): void {
     "automovie",
     "inspect-1-2",
   );
-  TestValidator.equals(
-    "the page's configuration",
+  deepStrictEqual(
     AutoMovieCliProductionPage.planViteConfig({
       folder,
       configFile: path.resolve("production", "vite.config.ts"),
@@ -48,8 +51,10 @@ export function test_cli_module_page_vite_config(): void {
       publicDir: path.resolve("production", "public"),
       logLevel: "warn",
       clearScreen: false,
+      resolve: { dedupe: ["three"] },
       optimizeDeps: { entries: ["index.html"] },
     },
+    "the page's configuration",
   );
 
   // 2. A production with neither.
@@ -87,5 +92,15 @@ export function test_cli_module_page_vite_config(): void {
     "the page's own index.html",
     entries.map((entry: string): string => path.resolve(awkward, entry)),
     [path.join(awkward, "index.html")],
+  );
+
+  // 4. Vite adds Three to the production's resolver settings.
+  deepStrictEqual(
+    vite.mergeConfig(
+      { resolve: { dedupe: ["react"], conditions: ["production-custom"] } },
+      bare,
+    ).resolve,
+    { dedupe: ["react", "three"], conditions: ["production-custom"] },
+    "the production's resolver options and a shared Three package",
   );
 }

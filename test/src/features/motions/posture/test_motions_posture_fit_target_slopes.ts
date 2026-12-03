@@ -10,42 +10,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { humanFitTargetSlopesRotation } from "../../../../../packages/motions/src/posture/internal/humanFitTargetSlopesRotation";
+import { prepareHumanFitTargetSlopesNormal } from "../../../../../packages/motions/src/posture/internal/prepareHumanFitTargetSlopesNormal";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
-import { humanFitTargetSlopesRotation } from "../../../../../packages/motions/src/posture/internal/humanFitTargetSlopesRotation";
-import { prepareHumanFitTargetSlopesNormal } from "../../../../../packages/motions/src/posture/internal/humanFitTargetSlopesNormal";
-
-/** Central differences' step, radians. */
-const STEP: number = 1e-5;
-
-/** Central differences' error, O(STEP²) plus rounding over STEP. */
-const DIFFERENCE: number = 1e-8;
-
-/** A rotation vector's quaternion, `Exp`. */
-function exp(v: IAutoMovieVector3): IAutoMovieQuaternion {
-  const angle: number = AutoMovieEngineVector3.length(v);
-  if (angle === 0) return { x: 0, y: 0, z: 0, w: 1 };
-  return AutoMovieEngineQuaternion.prepareAxisAngle(
-    AutoMovieEngineVector3.scale(v, 1 / angle),
-  )((angle * 180) / Math.PI);
-}
-
-/** A quaternion's rotation vector, `Log`, on the short arc. */
-function log(q: IAutoMovieQuaternion): IAutoMovieVector3 {
-  const s: number = q.w < 0 ? -1 : 1;
-  const v: IAutoMovieVector3 = { x: s * q.x, y: s * q.y, z: s * q.z };
-  const sine: number = AutoMovieEngineVector3.length(v);
-  return sine === 0
-    ? v
-    : AutoMovieEngineVector3.scale(v, (2 * Math.atan2(sine, s * q.w)) / sine);
-}
-
-/** A twist with an angular part only. */
-function twist(
-  angular: IAutoMovieVector3,
-): IAutoMovieMotionHumanJacobian.ITwist {
-  return { angular, linear: { x: 0, y: 0, z: 0 } };
-}
 
 /**
  * `HumanFitTargetSlopes` differentiates a body fit's angular targets.
@@ -174,4 +142,36 @@ export function test_motions_posture_fit_target_slopes(): void {
         "non-antiparallel",
       ),
   );
+}
+
+/** Central differences' step, radians. */
+const STEP: number = 1e-5;
+
+/** Central differences' error, O(STEP²) plus rounding over STEP. */
+const DIFFERENCE: number = 1e-8;
+
+/** A rotation vector's quaternion, `Exp`. */
+function exp(v: IAutoMovieVector3): IAutoMovieQuaternion {
+  const angle: number = AutoMovieEngineVector3.length(v);
+  if (angle === 0) return { x: 0, y: 0, z: 0, w: 1 };
+  return AutoMovieEngineQuaternion.prepareAxisAngle(
+    AutoMovieEngineVector3.scale(v, 1 / angle),
+  )((angle * 180) / Math.PI);
+}
+
+/** A quaternion's rotation vector, `Log`, on the short arc. */
+function log(q: IAutoMovieQuaternion): IAutoMovieVector3 {
+  const s: number = q.w < 0 ? -1 : 1;
+  const v: IAutoMovieVector3 = { x: s * q.x, y: s * q.y, z: s * q.z };
+  const sine: number = AutoMovieEngineVector3.length(v);
+  return sine === 0
+    ? v
+    : AutoMovieEngineVector3.scale(v, (2 * Math.atan2(sine, s * q.w)) / sine);
+}
+
+/** A twist with an angular part only. */
+function twist(
+  angular: IAutoMovieVector3,
+): IAutoMovieMotionHumanJacobian.ITwist {
+  return { angular, linear: { x: 0, y: 0, z: 0 } };
 }

@@ -1,5 +1,8 @@
 import type { AutoMovieArchetypeSiegeEngine } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
@@ -7,9 +10,6 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { archetypeSpanObservation } from "./archetypeSpanObservation";
-
-/** Actual source and posed public launcher. */
-type Engine = ReturnType<typeof AutoMovieArchetypeSiegeEngine.create>;
 
 /**
  * Inspect every real siege solid at all dimension-derived support extrema.
@@ -151,6 +151,9 @@ export function siegeStructureFloor(
     if (angle >= first && angle <= last) angles.add(angle);
   }
 }
+
+/** Actual source and posed public launcher. */
+type Engine = ReturnType<typeof AutoMovieArchetypeSiegeEngine.create>;
 
 /**
  * Every vertex follows from the actual box dimensions and current rigid

@@ -1,19 +1,17 @@
-import type {
-  IAutoMovieLookAt,
-  IAutoMovieViolationAppendRangeSink,
-} from "@automovie/interface";
 import {
   IAutoMovieBone,
   IAutoMovieJointConstraint,
   IAutoMovieSkeleton,
+  type IAutoMovieLookAt,
+  type IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
 
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import type { AutoMovieLookAtRange } from "./AutoMovieLookAtRange";
 import { EYES } from "./EYES";
+import { RANGES } from "./RANGES";
 import { negativeReach } from "./negativeReach";
 import { positiveReach } from "./positiveReach";
-import { RANGES } from "./RANGES";
 
 /**
  * Admit a model's gaze declaration against its skeleton.

@@ -1,4 +1,7 @@
-import type { IAutoMovieJointAxes, IAutoMovieRestFrame } from "@automovie/interface";
+import type {
+  IAutoMovieJointAxes,
+  IAutoMovieRestFrame,
+} from "@automovie/interface";
 
 import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 import type { IPreparedJointConvention } from "./IPreparedJointConvention";

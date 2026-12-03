@@ -12,8 +12,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { vclose } from "../../internal/vclose";
 
-type Link = "trunk" | "shoulder" | "arm" | "hand" | "tail";
-
 /**
  * An entity's scoped read gives some links' frames, each the one its whole pose
  * gives, without composing the rest.
@@ -127,12 +125,16 @@ export function test_engine_entity_links_scoped(): void {
         rotation: { x: 0, y: 0, z: 0, w: 1 },
       },
       links: {
-        shoulder: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(shoulderDeg),
+        shoulder: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+          shoulderDeg,
+        ),
       },
       travels: { arm: armDeg, tail: tailDeg },
     };
   }
 }
+
+type Link = "trunk" | "shoulder" | "arm" | "hand" | "tail";
 
 function entity(): IAutoMovieEntity<Link, never> {
   const at = (x: number, y: number, z: number): IAutoMovieTransform => ({

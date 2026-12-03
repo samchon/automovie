@@ -30,7 +30,10 @@ export function test_engine_composition_resolve_zone(): void {
       landmarks: { door: { x: 12, y: 0, z: 21 } },
     },
   ];
-  const centre: IAutoMovieVector3 = AutoMovieEngineCompositionZone.resolve(zones, "yard");
+  const centre: IAutoMovieVector3 = AutoMovieEngineCompositionZone.resolve(
+    zones,
+    "yard",
+  );
   TestValidator.equals("centre", centre, { x: 10, y: 0, z: 20 });
   TestValidator.predicate("copy", centre !== zones[0]!.center);
   TestValidator.equals(
@@ -38,18 +41,26 @@ export function test_engine_composition_resolve_zone(): void {
     AutoMovieEngineCompositionZone.resolve(zones, "yard", "door"),
     { x: 12, y: 0, z: 21 },
   );
-  const ahead: IAutoMovieVector3 = AutoMovieEngineCompositionZone.resolve(zones, "yard", {
-    bearing: 0,
-    share: 0.5,
-  });
+  const ahead: IAutoMovieVector3 = AutoMovieEngineCompositionZone.resolve(
+    zones,
+    "yard",
+    {
+      bearing: 0,
+      share: 0.5,
+    },
+  );
   TestValidator.predicate(
     "ahead",
     nclose(ahead.x, 10, 1e-12) && nclose(ahead.z, 22, 1e-12),
   );
-  const side: IAutoMovieVector3 = AutoMovieEngineCompositionZone.resolve(zones, "yard", {
-    bearing: Math.PI / 2,
-    share: 1,
-  });
+  const side: IAutoMovieVector3 = AutoMovieEngineCompositionZone.resolve(
+    zones,
+    "yard",
+    {
+      bearing: Math.PI / 2,
+      share: 1,
+    },
+  );
   TestValidator.predicate(
     "side",
     nclose(side.x, 14, 1e-12) && nclose(side.z, 20, 1e-12),
@@ -60,12 +71,17 @@ export function test_engine_composition_resolve_zone(): void {
   );
   TestValidator.predicate(
     "landmark name",
-    throwsError(() => AutoMovieEngineCompositionZone.resolve(zones, "yard", "gate")),
+    throwsError(() =>
+      AutoMovieEngineCompositionZone.resolve(zones, "yard", "gate"),
+    ),
   );
   TestValidator.predicate(
     "share",
     throwsError(() =>
-      AutoMovieEngineCompositionZone.resolve(zones, "yard", { bearing: 0, share: 2 }),
+      AutoMovieEngineCompositionZone.resolve(zones, "yard", {
+        bearing: 0,
+        share: 2,
+      }),
     ),
   );
 }

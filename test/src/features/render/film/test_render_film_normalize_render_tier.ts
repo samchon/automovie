@@ -1,7 +1,8 @@
-import {
-  normalizeRenderTier
-} from "../../../../../packages/render/src/film/internal/normalizeRenderTier";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  normalizeRenderTier,
+} from "../../../../../packages/render/src/film/internal/normalizeRenderTier";
 
 /**
  * `normalizeRenderTier` admits the final tier or a bounded cheaper proxy.

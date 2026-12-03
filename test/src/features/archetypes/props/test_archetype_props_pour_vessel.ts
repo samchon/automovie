@@ -37,20 +37,24 @@ import { nclose, vclose } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations Uses the cup's 82 to 90 mm diameter and 55 mm height and the jug's 110 mm diameter and 170 to 210 mm height. A vertical mouth ray must reach the measured vessel floor within `1e-7` m, and the cup lip coincides with the innermost front point of the rim.
  */
 export function test_archetype_props_pour_vessel(): void {
-  const cup: ReturnType<typeof AutoMovieArchetypePourVessel.create> = AutoMovieArchetypePourVessel.create({
-    kind: "cup",
-    id: "recipient",
-    height: 0.055,
-    diameter: 0.082,
-    mass: 0.165,
-  });
-  const pitcher: ReturnType<typeof AutoMovieArchetypePourVessel.create> = AutoMovieArchetypePourVessel.create({
-    kind: "pitcher",
-    id: "source",
-    height: 0.17,
-    diameter: 0.11,
-    mass: 0.68,
-  });
+  const cup: ReturnType<typeof AutoMovieArchetypePourVessel.create> = AutoMovieArchetypePourVessel.create(
+    {
+      kind: "cup",
+      id: "recipient",
+      height: 0.055,
+      diameter: 0.082,
+      mass: 0.165,
+    },
+  );
+  const pitcher: ReturnType<typeof AutoMovieArchetypePourVessel.create> = AutoMovieArchetypePourVessel.create(
+    {
+      kind: "pitcher",
+      id: "source",
+      height: 0.17,
+      diameter: 0.11,
+      mass: 0.68,
+    },
+  );
   const cupShapes: IAutoMoviePhysicalShape[] = cup.shapes();
   const pitcherShapes: IAutoMoviePhysicalShape[] = pitcher.shapes();
   const pose: IAutoMovieRigidTransform = {

@@ -60,7 +60,9 @@ export function test_soft_body_budget_report(): void {
     rows: 4,
     overrides: { id: "drape" },
   });
-  const budget: ReturnType<typeof AutoMovieEngineSoftBody.softBodyBudget> = AutoMovieEngineSoftBody.softBodyBudget(domain);
+  const budget: ReturnType<typeof AutoMovieEngineSoftBody.softBodyBudget> = AutoMovieEngineSoftBody.softBodyBudget(
+    domain,
+  );
   TestValidator.equals(
     "every cost is the hand computation over the lattice",
     {
@@ -129,8 +131,15 @@ export function test_soft_body_budget_report(): void {
     "the travel number is the documented ratio and the panel is accepted",
     namedFacts([
       ["travel", () => Object.is(budget.travel, 0.25)],
-      ["function", () => Object.is(AutoMovieEngineSoftBody.softBodyTravelNumber(domain), 0.25)],
-      ["accepted", () => AutoMovieEngineSoftBody.validateSoftBodyDomain({ domain }).success === true],
+      [
+        "function",
+        () =>
+          Object.is(AutoMovieEngineSoftBody.softBodyTravelNumber(domain), 0.25),
+      ],
+      [
+        "accepted",
+        () => AutoMovieEngineSoftBody.validateSoftBodyDomain({ domain }).success === true,
+      ],
     ]),
     { travel: true, function: true, accepted: true },
   );
@@ -205,8 +214,15 @@ export function test_soft_body_budget_report(): void {
   TestValidator.equals(
     "a lattice nobody could walk is measured without walking it",
     namedFacts([
-      ["travel", () => Object.is(AutoMovieEngineSoftBody.softBodyTravelNumber(absurd), 0)],
-      ["budget", () => Object.is(AutoMovieEngineSoftBody.softBodyBudget(absurd).travel, 0)],
+      [
+        "travel",
+        () => Object.is(AutoMovieEngineSoftBody.softBodyTravelNumber(absurd), 0),
+      ],
+      [
+        "budget",
+        () =>
+          Object.is(AutoMovieEngineSoftBody.softBodyBudget(absurd).travel, 0),
+      ],
       [
         "refused",
         () =>
@@ -237,8 +253,14 @@ export function test_soft_body_budget_report(): void {
   TestValidator.equals(
     "a single particle has no constraint to cross, and is refused for it",
     namedFacts([
-      ["travel", () => Object.is(AutoMovieEngineSoftBody.softBodyTravelNumber(lone), 0)],
-      ["structural", () => AutoMovieEngineSoftBody.softBodyBudget(lone).structural === 0],
+      [
+        "travel",
+        () => Object.is(AutoMovieEngineSoftBody.softBodyTravelNumber(lone), 0),
+      ],
+      [
+        "structural",
+        () => AutoMovieEngineSoftBody.softBodyBudget(lone).structural === 0,
+      ],
       [
         "refused",
         () =>

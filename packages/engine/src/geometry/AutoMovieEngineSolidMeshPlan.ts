@@ -7,11 +7,11 @@ import type {
   IAutoMovieSolidMeshPlanConstructionRefusal,
 } from "@automovie/interface";
 
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 import { AutoMovieEngineSolidMeshConstraints } from "./AutoMovieEngineSolidMeshConstraints";
 import { AutoMovieEngineSolidMeshIncidence } from "./AutoMovieEngineSolidMeshIncidence";
 import { isOnSolidChartSegment } from "./construction/internal/isOnSolidChartSegment";
 import { regionSolidMesh } from "./construction/internal/regionSolidMesh";
-import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 
 /**
  * A finite visibility triangulation of an indexed native-chart partition.
@@ -168,7 +168,14 @@ export namespace AutoMovieEngineSolidMeshPlan {
       }
     }
     const inserted: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[]> =
-      AutoMovieEngineConstruction.insertSolidMeshPoints(vertices, split, triangles, keeps, period, indexed);
+      AutoMovieEngineConstruction.insertSolidMeshPoints(
+        vertices,
+        split,
+        triangles,
+        keeps,
+        period,
+        indexed,
+      );
     if (!inserted.success) return refused(inserted.reason);
     const legalized: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[]> =
       AutoMovieEngineConstruction.legalizeSolidMesh(
@@ -237,10 +244,12 @@ function refused(reason: string): IAutoMovieSolidMeshPlanConstructionRefusal {
 interface Component {
   /*
    * Directed original-ID occurrences and cover lifts.
-   */ walk: IAutoMovieSolidMeshIncidence.IWalk;
+   */
+  walk: IAutoMovieSolidMeshIncidence.IWalk;
   /*
    * Whether the finite left probe is inside this zero-winding boundary.
-   */ outer: boolean;
+   */
+  outer: boolean;
 }
 
 /*

@@ -113,7 +113,15 @@ export namespace AutoMovieHumanRootMerge {
     ]);
     for (const { knot, side, proud, arc } of places) {
       if (arc === true) {
-        shoulder(child, values, knot, side, proud, axis.at(child.knots[knot]!), cast);
+        shoulder(
+          child,
+          values,
+          knot,
+          side,
+          proud,
+          axis.at(child.knots[knot]!),
+          cast,
+        );
         continue;
       }
       const f: number = at[extremes[side]!]!;
@@ -415,9 +423,20 @@ export namespace AutoMovieHumanRootMerge {
             REGISTER_SPAN_MM,
         );
         if (far) continue;
-        const c: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(rings[i + 1]![j]!, a);
-        triangles.push([a, AutoMovieHumanSegmentFrame.sub(rings[i + 1]![k]!, a), c]);
-        triangles.push([a, c, AutoMovieHumanSegmentFrame.sub(rings[i]![j]!, a)]);
+        const c: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(
+          rings[i + 1]![j]!,
+          a,
+        );
+        triangles.push([
+          a,
+          AutoMovieHumanSegmentFrame.sub(rings[i + 1]![k]!, a),
+          c,
+        ]);
+        triangles.push([
+          a,
+          c,
+          AutoMovieHumanSegmentFrame.sub(rings[i]![j]!, a),
+        ]);
       }
     return (
       origin: AutoMovieVector3Tuple,
@@ -425,13 +444,22 @@ export namespace AutoMovieHumanRootMerge {
     ): number | null => {
       let best: number | null = null;
       for (const [a, e, f] of triangles) {
-        const q: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.cross(direction, f!);
+        const q: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.cross(
+          direction,
+          f!,
+        );
         const det: number = AutoMovieHumanSegmentFrame.dot(e!, q);
         if (det === 0) continue;
-        const w: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(origin, a!);
+        const w: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(
+          origin,
+          a!,
+        );
         const x: number = AutoMovieHumanSegmentFrame.dot(w, q) / det;
         if (x < 0 || x > 1) continue;
-        const r: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.cross(w, e!);
+        const r: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.cross(
+          w,
+          e!,
+        );
         const y: number = AutoMovieHumanSegmentFrame.dot(direction, r) / det;
         if (y < 0 || x + y > 1) continue;
         const h: number = AutoMovieHumanSegmentFrame.dot(f!, r) / det;

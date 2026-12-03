@@ -26,15 +26,21 @@ import { vclose } from "../../internal/vclose";
 export function test_engine_math_rigid_transform(): void {
   const parent: IAutoMovieRigidTransform = {
     position: { x: 0, y: 1, z: 0 },
-    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+      90,
+    ),
   };
   const local: IAutoMovieRigidTransform = {
     position: { x: 1, y: 0, z: 0 },
-    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+      30,
+    ),
   };
 
   // 1.
-  const world: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(parent)(local);
+  const world: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(parent)(
+    local,
+  );
   TestValidator.predicate(
     "a composed child stands in its parent's frame",
     vclose(world.position, { x: 0, y: 1, z: -1 }, 1e-12) &&
@@ -46,7 +52,9 @@ export function test_engine_math_rigid_transform(): void {
   );
 
   // 2.
-  const back: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(parent)(world);
+  const back: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(parent)(
+    world,
+  );
   TestValidator.predicate(
     "a world frame read in its parent's frame is the child's",
     vclose(back.position, local.position, 1e-12) &&
@@ -54,7 +62,9 @@ export function test_engine_math_rigid_transform(): void {
   );
 
   // 3.
-  const found: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareParent(local)(world);
+  const found: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareParent(local)(
+    world,
+  );
   TestValidator.predicate(
     "the parent that places the child is found",
     vclose(found.position, parent.position, 1e-12) &&

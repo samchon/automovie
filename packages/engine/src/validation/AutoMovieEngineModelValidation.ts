@@ -2,34 +2,34 @@ import {
   AutoMovieHumanoidBone,
   AutoMovieTextureBinding,
   IAutoMovieAffordance,
+  IAutoMovieAssetProvenance,
+  IAutoMovieAssetUse,
+  IAutoMovieBone,
   IAutoMovieImage,
   IAutoMovieMaterial,
   IAutoMovieMaterialOverlay,
-  IAutoMovieValidation,
   IAutoMovieModel,
   IAutoMovieModelPart,
-  IAutoMovieBone,
-  IAutoMovieAssetProvenance,
-  IAutoMovieAssetUse,
-} from "@automovie/interface";
-import type {
-  IAutoMovieMaterialTextureSlotsMaterialTextureSlot,
-  IAutoMovieTextureClosureInput,
-  IAutoMovieTextureImageFacts,
-  IAutoMovieValidateModel,
-  IAutoMovieValidateProfileCapabilities,
-  IAutoMovieValidateTextureScale,
-  IAutoMovieViolationCollector,
-  IAutoMovieSceneEnvironmentUse,
-  IAutoMovieSurfaceGraphicImageUse,
+  IAutoMovieValidation,
+  type IAutoMovieMaterialTextureSlotsMaterialTextureSlot,
+  type IAutoMovieSceneEnvironmentUse,
+  type IAutoMovieSurfaceGraphicImageUse,
+  type IAutoMovieTextureClosureInput,
+  type IAutoMovieTextureImageFacts,
+  type IAutoMovieValidateModel,
+  type IAutoMovieValidateProfileCapabilities,
+  type IAutoMovieValidateTextureScale,
+  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
-import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
 import { AutoMovieEngineRenderTexture } from "../render/AutoMovieEngineRenderTexture";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { validateTextureReference } from "./internal/validateTextureReference";
-import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
+import { AutoMovieEngineAffordanceValidation } from "./AutoMovieEngineAffordanceValidation";
+import { AutoMovieEngineShapeValidation } from "./AutoMovieEngineShapeValidation";
+import { AutoMovieEngineValidation } from "./AutoMovieEngineValidation";
+import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
 import { ENVIRONMENT_MEDIA } from "./internal/ENVIRONMENT_MEDIA";
 import type { ISurfaceSpan } from "./internal/ISurfaceSpan";
 import { MATERIAL_MEDIA } from "./internal/MATERIAL_MEDIA";
@@ -58,9 +58,7 @@ import { validateMaterialProcedural } from "./internal/validateMaterialProcedura
 import { validateMaterialWear } from "./internal/validateMaterialWear";
 import { validateModelImages } from "./internal/validateModelImages";
 import { validateSkeletonGraph } from "./internal/validateSkeletonGraph";
-import { AutoMovieEngineAffordanceValidation } from "./AutoMovieEngineAffordanceValidation";
-import { AutoMovieEngineShapeValidation } from "./AutoMovieEngineShapeValidation";
-import { AutoMovieEngineValidation } from "./AutoMovieEngineValidation";
+import { validateTextureReference } from "./internal/validateTextureReference";
 
 /** Validate models, their materials, textures and profile capabilities. */
 export namespace AutoMovieEngineModelValidation {
@@ -226,9 +224,11 @@ export namespace AutoMovieEngineModelValidation {
 
     if (model.body !== null) AutoMovieEngineShapeValidation.validateBody(model.body, `${path}.body`, collector);
 
-    const profileValidation: IAutoMovieValidation = validateProfileCapabilities({
-      profiles: model.profiles ?? [],
-    });
+    const profileValidation: IAutoMovieValidation = validateProfileCapabilities(
+      {
+        profiles: model.profiles ?? [],
+      },
+    );
     collector.items.push(
       ...(profileValidation.success
         ? (profileValidation.warnings ?? [])
@@ -248,7 +248,11 @@ export namespace AutoMovieEngineModelValidation {
         collector,
       );
       affordances.forEach((affordance: IAutoMovieAffordance, i: number): void =>
-        AutoMovieEngineAffordanceValidation.validateAffordance(affordance, `${path}.affordances[${i}]`, collector),
+        AutoMovieEngineAffordanceValidation.validateAffordance(
+          affordance,
+          `${path}.affordances[${i}]`,
+          collector,
+        ),
       );
       validateAffordanceArticulation(
         affordances,
@@ -627,7 +631,11 @@ export namespace AutoMovieEngineModelValidation {
           overlay.baseColorTexture,
           "srgb",
         );
-        add(`.overlays[${index}].normalTexture`, overlay.normalTexture, "linear");
+        add(
+          `.overlays[${index}].normalTexture`,
+          overlay.normalTexture,
+          "linear",
+        );
       },
     );
     return slots;

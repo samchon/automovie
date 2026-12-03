@@ -6,9 +6,10 @@ import {
   AutoMovieHumanNeutral,
   AutoMovieHumanSkeleton,
 } from "@automovie/human";
-import { f1 } from "../../../packages/motions/src/executable/population/human-parameters/internal/f1";
 import { createHash } from "node:crypto";
 import { writeFile } from "node:fs/promises";
+
+import { f1 } from "../../../packages/motions/src/executable/population/human-parameters/internal/f1";
 
 /**
  * Record the binding and pose readers of one ordinary published calibration.

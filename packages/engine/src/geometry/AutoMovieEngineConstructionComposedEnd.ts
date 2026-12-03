@@ -65,7 +65,15 @@ export namespace AutoMovieEngineConstructionComposedEnd {
       least === 1 ? 1 : 0,
       least === 2 ? 1 : 0,
     ];
-    const axis: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.sub(seed, AutoMovieEngineSolidVector.scale(normal, AutoMovieEngineSolidVector.dot(seed, normal))));
+    const axis: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+      AutoMovieEngineSolidVector.sub(
+        seed,
+        AutoMovieEngineSolidVector.scale(
+          normal,
+          AutoMovieEngineSolidVector.dot(seed, normal),
+        ),
+      ),
+    );
     if (axis === null)
       return {
         success: false,
@@ -73,19 +81,33 @@ export namespace AutoMovieEngineConstructionComposedEnd {
       };
     // Bound after the refusal, so the hoisted readers below see a present axis.
     const e1: AutoMovieVector3Tuple = axis;
-    const e2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(normal, e1);
+    const e2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+      normal,
+      e1,
+    );
     function flat(p: AutoMovieVector3Tuple): V2 {
-      return [AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, input.point), e1), AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, input.point), e2)];
+      return [
+        AutoMovieEngineSolidVector.dot(
+          AutoMovieEngineSolidVector.sub(p, input.point),
+          e1,
+        ),
+        AutoMovieEngineSolidVector.dot(
+          AutoMovieEngineSolidVector.sub(p, input.point),
+          e2,
+        ),
+      ];
     }
     function lean(d: AutoMovieVector3Tuple): V2 {
-      return [AutoMovieEngineSolidVector.dot(d, e1), AutoMovieEngineSolidVector.dot(d, e2)];
+      return [
+        AutoMovieEngineSolidVector.dot(d, e1),
+        AutoMovieEngineSolidVector.dot(d, e2),
+      ];
     }
 
     const polygons: V2[][] = sections.map(
       (s: IAutoMovieConstructionComposedEnd.ISection): V2[] =>
-        Array.from(
-          { length: m },
-          (_: unknown, k: number): V2 => flat(s.at((turn * k) / m).point),
+        Array.from({ length: m }, (_: unknown, k: number): V2 =>
+          flat(s.at((turn * k) / m).point),
         ),
     );
     const centres: V2[] = polygons.map(
@@ -146,9 +168,15 @@ export namespace AutoMovieEngineConstructionComposedEnd {
           ];
           let settled: boolean = false;
           for (let step: number = 0; step < 32 && !settled; ++step) {
-            const A: { point: AutoMovieVector3Tuple; first: AutoMovieVector3Tuple } = sections[i]!.at(x);
-            const B: { point: AutoMovieVector3Tuple; first: AutoMovieVector3Tuple } = sections[k]!.at(y);
-            const gap: V2 = lean(AutoMovieEngineSolidVector.sub(A.point, B.point));
+            const A: { point: AutoMovieVector3Tuple; first: AutoMovieVector3Tuple } = sections[i]!.at(
+              x,
+            );
+            const B: { point: AutoMovieVector3Tuple; first: AutoMovieVector3Tuple } = sections[k]!.at(
+              y,
+            );
+            const gap: V2 = lean(
+              AutoMovieEngineSolidVector.sub(A.point, B.point),
+            );
             const [da, db]: [V2, V2] = [lean(A.first), lean(B.first)];
             const det: number = -da[0] * db[1] + da[1] * db[0];
             if (det === 0) break;
@@ -232,8 +260,12 @@ export namespace AutoMovieEngineConstructionComposedEnd {
         side(forks[0]!) >= side(forks[1]!)
           ? [forks[0]!, forks[1]!]
           : [forks[1]!, forks[0]!];
-      const chord: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.sub(second.point, first.point));
-      const heading: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.add(lower.axis, upper.axis));
+      const chord: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+        AutoMovieEngineSolidVector.sub(second.point, first.point),
+      );
+      const heading: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+        AutoMovieEngineSolidVector.add(lower.axis, upper.axis),
+      );
       if (chord === null)
         return {
           success: false,
@@ -245,18 +277,32 @@ export namespace AutoMovieEngineConstructionComposedEnd {
           reason: `the axes of ${lower.name} and ${upper.name} are opposite, so they have no bisector`,
         };
       // The bisector's part square to the chord, the sine of their angle: at the rounding of two unit vectors it is no direction.
-      const across2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(heading, AutoMovieEngineSolidVector.scale(chord, AutoMovieEngineSolidVector.dot(heading, chord)));
+      const across2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+        heading,
+        AutoMovieEngineSolidVector.scale(
+          chord,
+          AutoMovieEngineSolidVector.dot(heading, chord),
+        ),
+      );
       const square: AutoMovieVector3Tuple | null =
-        AutoMovieEngineSolidVector.norm(across2) > 64 * Number.EPSILON ? AutoMovieEngineSolidVector.unit(across2) : null;
+        AutoMovieEngineSolidVector.norm(across2) > 64 * Number.EPSILON
+          ? AutoMovieEngineSolidVector.unit(across2)
+          : null;
       if (square === null)
         return {
           success: false,
           reason: `the bisector of the axes of ${lower.name} and ${upper.name} runs along the chord between their forks, so no seam plane stands`,
         };
-      const raw: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(chord, square);
+      const raw: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+        chord,
+        square,
+      );
       const toward: number = AutoMovieEngineSolidVector.dot(
         raw,
-        AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(e1, across[0]), AutoMovieEngineSolidVector.scale(e2, across[1])),
+        AutoMovieEngineSolidVector.add(
+          AutoMovieEngineSolidVector.scale(e1, across[0]),
+          AutoMovieEngineSolidVector.scale(e2, across[1]),
+        ),
       );
       if (toward === 0)
         return {
@@ -388,9 +434,8 @@ export namespace AutoMovieEngineConstructionComposedEnd {
     // Each piece at `samples + 1` equal shares, in the plane: where a distance to the outline starts from.
     const samples: V2[][] = pieces.map(
       (piece: IAutoMovieConstructionComposedEnd.IPiece): V2[] =>
-        Array.from(
-          { length: m + 1 },
-          (_: unknown, k: number): V2 => flat(read(piece, k / m).point),
+        Array.from({ length: m + 1 }, (_: unknown, k: number): V2 =>
+          flat(read(piece, k / m).point),
         ),
     );
     const composition: IAutoMovieConstructionComposedEnd.IComposition = {
@@ -481,10 +526,14 @@ export namespace AutoMovieEngineConstructionComposedEnd {
     let sum: AutoMovieVector3Tuple = [0, 0, 0];
     for (let k: number = 0; k < samples; ++k) {
       const psi: number = (2 * Math.PI * k) / samples;
-      const along: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(surface.jet(cut.at(psi)[0], psi).u);
+      const along: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+        surface.jet(cut.at(psi)[0], psi).u,
+      );
       if (along !== null) sum = AutoMovieEngineSolidVector.add(sum, AutoMovieEngineSolidVector.scale(along, into));
     }
-    const axis: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(sum);
+    const axis: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+      sum,
+    );
     if (axis === null)
       return {
         success: false,
@@ -498,7 +547,10 @@ export namespace AutoMovieEngineConstructionComposedEnd {
         const j: IAutoMovieSolidSurface.IJet = surface.jet(u, psi);
         return {
           point: [j.p[0], j.p[1], j.p[2]],
-          first: AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(j.u, slope), j.v),
+          first: AutoMovieEngineSolidVector.add(
+            AutoMovieEngineSolidVector.scale(j.u, slope),
+            j.v,
+          ),
           second: AutoMovieEngineSolidVector.combine([
             [slope * slope, j.uu],
             [2 * slope, j.uv],

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineLoftStations,
   AutoMovieEngineSolidChain,
   AutoMovieEngineSolidMesh,
   AutoMovieEngineSolidMeshTessellate,
@@ -20,7 +21,6 @@ import type {
 
 import { AutoMovieHumanLoftMesh } from "../lofting/AutoMovieHumanLoftMesh";
 import { AutoMovieHumanBodySurfaceRead } from "./AutoMovieHumanBodySurfaceRead";
-import { AutoMovieEngineLoftStations } from "@automovie/engine";
 
 /**
  * The skin of the solids: every chain a merge or diff names, and every face of
@@ -334,7 +334,12 @@ export namespace AutoMovieHumanBodySurfaceSolids {
             apex,
           ],
         );
-        AutoMovieEngineSolidMeshTessellate.close(mesh, fan, s, inverted.has(name));
+        AutoMovieEngineSolidMeshTessellate.close(
+          mesh,
+          fan,
+          s,
+          inverted.has(name),
+        );
       }
     }
 

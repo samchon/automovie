@@ -15,8 +15,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  type AutoMovieMotionHumanChain,
   AutoMovieMotionHumanPerformance,
+  type AutoMovieMotionHumanChain,
 } from "@automovie/motions";
 
 import { AutoMovieMotionHumanAudit } from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAudit";
@@ -232,8 +232,7 @@ export namespace motionHumanLaw {
       const a: IAutoMovieVector3 = at(times[i]!);
       const b: IAutoMovieVector3 = at(times[i + 1]!);
       const value: number = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
-      if (value > worst.value)
-        worst = { value, time: times[i]!, where: bone };
+      if (value > worst.value) worst = { value, time: times[i]!, where: bone };
     }
     return worst;
   }

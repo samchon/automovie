@@ -15,7 +15,6 @@ import type {
   IAutoMovieViewSection,
 } from "@automovie/interface";
 
-
 /**
  * Common generating scalar controls and local native field, before either
  * adjoining original is published.

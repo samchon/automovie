@@ -16,9 +16,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
-/** The step a planted foot's jump is read at, seconds: a millisecond. */
-const READ: number = 0.001;
-
 /**
  * A run arrives without jumping its feet and squares up to its facing only
  * once it has stopped.
@@ -141,3 +138,6 @@ export async function test_motions_actions_run_arrival(): Promise<void> {
     Math.abs(posture(last).yaw - 90) <= 1,
   );
 }
+
+/** The step a planted foot's jump is read at, seconds: a millisecond. */
+const READ: number = 0.001;

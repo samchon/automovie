@@ -7,9 +7,6 @@ import { TestValidator } from "@nestia/e2e";
 
 const RAD: number = Math.PI / 180;
 const STEP: number = AutoMovieEngineRomTolerance;
-const FIRST: number = 30;
-const SECOND: number = 40;
-
 /**
  * Digit descent completes missing analytic columns at the same pose.
  *
@@ -39,6 +36,9 @@ export function test_engine_kinematics_digit_mixed_jacobian(): void {
       ),
   );
 }
+const FIRST: number = 30;
+
+const SECOND: number = 40;
 
 /** Expose the opening probes and compare every accepted primary Jacobian. */
 function fit(mixed: boolean): number[] {

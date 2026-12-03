@@ -7,33 +7,10 @@ import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import nodePath from "node:path";
 import { gzipSync } from "node:zlib";
+
 import { ConicPaperRender as R } from "./ConicPaperRender";
 import { ReferenceRuledRealization } from "./ReferenceRuledRealization";
 import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
-
-/** Exact saved file commitment; an original historical address is retained beside its explicit current address. */
-interface Member {
-  path: string;
-  bytes: number;
-  sha256: string;
-}
-/** The exact supply-selected recipe; this entry never searches for a latest observation or refits a source. */
-interface Recipe {
-  schema: string;
-  operator: string;
-  sourceEpoch: string;
-  curves: Member;
-  continuation: Member;
-  originalModel: Member;
-  observationContext: Member;
-}
-/** Only attribution and span counts are inspected here; the original owner reads the complete curve artifact. */
-type Curve = IAutoMovieRecoveryCurveBundle.ICurve;
-/** Closed and open source authorities have different saved topology and are counted separately. */
-interface Bundle {
-  loft: { sections: { loops: { curve: Curve }[] }[] };
-  reports: { open: { curve: Curve; quality?: { status: string } }[] }[];
-}
 
 /**
  * Recreate the exact supply-selected f1 recoveryLocal ruled baseline from saved
@@ -52,7 +29,11 @@ export async function ReferenceRuledBaseline(): Promise<void> {
     "432cb0b72031588f3c0f45770413e3a276947e1e372d0f843955a54ee63c1fb2";
   const recipeId: string =
     "de308faf2422cd0e07d06fbc5cd8cb6eddadf00d81285388dc084ded5729dbc9";
-  const observation: string = nodePath.join(person, "recovery-diagnostics", epoch);
+  const observation: string = nodePath.join(
+    person,
+    "recovery-diagnostics",
+    epoch,
+  );
   const out: string = nodePath.join(
     root,
     "test/.shots/conic-paper-study",
@@ -68,7 +49,10 @@ export async function ReferenceRuledBaseline(): Promise<void> {
       memory: process.memoryUsage(),
       ...details,
     };
-    await fs.writeFile(nodePath.join(out, "phase.json"), JSON.stringify(record));
+    await fs.writeFile(
+      nodePath.join(out, "phase.json"),
+      JSON.stringify(record),
+    );
     process.stdout.write(
       JSON.stringify({ event: "reference-ruled-phase", out, ...record }) + "\n",
     );
@@ -149,7 +133,10 @@ export async function ReferenceRuledBaseline(): Promise<void> {
       policy: object;
     };
   };
-  await read(nodePath.join(person, "reference-model.json"), recipe.originalModel);
+  await read(
+    nodePath.join(person, "reference-model.json"),
+    recipe.originalModel,
+  );
   if (
     graph.provenance.sourceEpoch !== epoch ||
     graph.provenance.curveBundleSha256 !== recipe.curves.sha256 ||
@@ -317,6 +304,30 @@ export async function ReferenceRuledBaseline(): Promise<void> {
     ),
   );
   await phase("complete");
+}
+/** Exact saved file commitment; an original historical address is retained beside its explicit current address. */
+interface Member {
+  path: string;
+  bytes: number;
+  sha256: string;
+}
+/** The exact supply-selected recipe; this entry never searches for a latest observation or refits a source. */
+interface Recipe {
+  schema: string;
+  operator: string;
+  sourceEpoch: string;
+  curves: Member;
+  continuation: Member;
+  originalModel: Member;
+  observationContext: Member;
+}
+/** Only attribution and span counts are inspected here; the original owner reads the complete curve artifact. */
+type Curve = IAutoMovieRecoveryCurveBundle.ICurve;
+
+/** Closed and open source authorities have different saved topology and are counted separately. */
+interface Bundle {
+  loft: { sections: { loops: { curve: Curve }[] }[] };
+  reports: { open: { curve: Curve; quality?: { status: string } }[] }[];
 }
 
 /** Count unique original span identities inside explicitly selected source curves. */

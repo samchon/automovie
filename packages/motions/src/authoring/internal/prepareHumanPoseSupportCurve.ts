@@ -4,7 +4,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { polynomialThroughReads } from "../../compose/prepared/polynomialThroughReads";
 import type { IPrepareHumanAdaptiveKnotsKnots } from "../../posture/internal/IPrepareHumanAdaptiveKnotsKnots";
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
@@ -17,7 +16,7 @@ export function prepareHumanPoseSupportCurve(
 ): IAutoMovieMotionHumanPreparedCurve {
   const times: number[] = [stops[0]!];
   const coefficients: number[] = [];
-  const degree: 5 = 5;
+  const degree = 5 as const;
   for (let i: number = 1; i < stops.length; ++i) {
     const start: number = stops[i - 1]!;
     const end: number = stops[i]!;
@@ -25,7 +24,8 @@ export function prepareHumanPoseSupportCurve(
       start,
       end,
       requiredTimes: keys,
-      finest: HUMAN_ARM_TRAJECTORY_STEP / 2,
+      // The lowest collider can change inside a short interval. Fit its
+      // continuous envelope to the spatial bound even there.
       tolerance: {
         kind: "absolute",
         absolute: AutoMovieEngineFilmTolerance.REFINEMENT,

@@ -285,9 +285,6 @@ export namespace FamilyConicSection {
   /** The least turning, radians, that counts as a feature: an inflection's strength from which its line stands wholly on it. */
   export const FEATURE_LEAST: number = 0.05;
 
-  /** Step of the headings a feature's seed tangent is searched in where its reading does not make both its arcs conics, radians. */
-  const FEATURE_STEP: number = 0.01;
-
   /** One end of an arc of a section's conic conversion: its point, its unit tangent, whether its two arcs bend opposite ways, and the arc it starts. */
   export interface IEnd {
     /** The arc's start in the section's chart, mm. */
@@ -312,6 +309,9 @@ export namespace FamilyConicSection {
       weight: number;
     } | null;
   }
+
+  /** Step of the headings a feature's seed tangent is searched in where its reading does not make both its arcs conics, radians. */
+  const FEATURE_STEP: number = 0.01;
 
   /** Fairing cutoff of a section before its conversion, mm of girth (`FamilyConicFair.FAIR_MM`, with its basis). */
   export const FAIR_MM: number = F.FAIR_MM;
@@ -346,7 +346,10 @@ export namespace FamilyConicSection {
   ): { ends: IEnd[]; at: (phi: number) => { point: P; tangent: P } } {
     // The faired section with its inflections as breaks (`FamilyConicFair.curve`, which states the fairing law, the seam and the breaks).
     const curve = F.curve(points, { fairMm });
-    const result = AutoMovieRecoveryConicApproximation.approximateAhn(curve, CONVERT);
+    const result = AutoMovieRecoveryConicApproximation.approximateAhn(
+      curve,
+      CONVERT,
+    );
     const arcs = [...result.arcs].sort(
       (p, q): number => p.domain[0] - q.domain[0],
     );
@@ -446,63 +449,6 @@ export namespace FamilyConicSection {
         const got: IEnd = split(ends, phi);
         return { point: got.point, tangent: got.tangent };
       },
-    };
-  }
-
-  /** The point of a section's conversion at a phase, on the arc that spans it, and its tangent: an exact split of that conic. */
-  function split(ends: readonly IEnd[], phi: number): IEnd {
-    function phase(q: readonly number[]): number {
-      return Math.atan2(q[1]!, q[0]!);
-    }
-    function off(x: number): number {
-      return (((x - phi) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-    }
-    // The arc whose start lies last before the phase.
-    const arc: IEnd = ends.reduce(
-      (best: IEnd, end: IEnd): IEnd =>
-        off(phase(end.point)) > off(phase(best.point)) ? end : best,
-    );
-    const [p0, p1, p2] = arc.arc!.controls;
-    const w: number = arc.arc!.weight;
-    function at(t: number): { point: P; tangent: P } {
-      const b0: number = (1 - t) ** 2,
-        b1: number = 2 * t * (1 - t) * w,
-        b2: number = t * t;
-      const D: number = b0 + b1 + b2;
-      const N: P = [
-        b0 * p0[0] + b1 * p1[0] + b2 * p2[0],
-        b0 * p0[1] + b1 * p1[1] + b2 * p2[1],
-      ];
-      const dD: number = -2 * (1 - t) + 2 * (1 - 2 * t) * w + 2 * t;
-      const dN: P = [
-        -2 * (1 - t) * p0[0] + 2 * (1 - 2 * t) * w * p1[0] + 2 * t * p2[0],
-        -2 * (1 - t) * p0[1] + 2 * (1 - 2 * t) * w * p1[1] + 2 * t * p2[1],
-      ];
-      const d: P = [dN[0] * D - N[0] * dD, dN[1] * D - N[1] * dD];
-      const l: number = Math.hypot(d[0], d[1]) || 1;
-      return { point: [N[0] / D, N[1] / D], tangent: [d[0] / l, d[1] / l] };
-    }
-    let lo: number = 0,
-      hi: number = 1;
-    const start: number = phase(p0);
-    const span: number =
-      (((phase(p2) - start) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-    const target: number =
-      (((phi - start) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-    for (let i: number = 0; i < 50; ++i) {
-      const m: number = (lo + hi) / 2;
-      const o: number =
-        (((phase(at(m).point) - start) % (2 * Math.PI)) + 2 * Math.PI) %
-        (2 * Math.PI);
-      if (o < Math.min(target, span)) lo = m;
-      else hi = m;
-    }
-    const got = at((lo + hi) / 2);
-    return {
-      point: got.point,
-      tangent: got.tangent,
-      inflection: false,
-      arc: null,
     };
   }
 
@@ -852,248 +798,6 @@ export namespace FamilyConicSection {
     });
   }
 
-  /**
-   * An extreme anchor's point on a section: a median extreme where the median ray meets it, any other the point of its window farthest
-   * along its axis (`pick`: the largest, the least, or the largest in size).
-   */
-  function extreme(
-    points: readonly P[],
-    anchor: IAnchor,
-    openings: readonly [number, number][] = [],
-  ): P {
-    const axis: 0 | 1 = anchor.kind === "u" ? 0 : 1;
-    if (anchor.mid === true) {
-      const front: boolean =
-        anchor.window === undefined ||
-        Math.cos((anchor.window[0] + anchor.window[1]) / 2) > 0;
-      return [(front ? 1 : -1) * radius(points, front ? 0 : Math.PI), 0];
-    }
-    // The extreme is the skin's: a closure across an opening (`openings`) is the part's field extended over a hole another part fills, and
-    // it may bulge past the skin's own extreme. f1's trunk at 1,306 mm read its side extreme on the arm's closure, 207.6 mm out where the
-    // skin's widest stands at 188.7, and 2 mm on, back on the skin, 46 mm away.
-    function opened(q: P): boolean {
-      const phi: number = Math.atan2(q[1], q[0]);
-      return openings.some(([a, b]: readonly [number, number]): boolean => {
-        const span: number =
-          (((b - a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-        const off: number =
-          (((phi - a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-        return off > 1e-9 && off < span - 1e-9;
-      });
-    }
-    const inside: P[] = points.filter((q: P): boolean => {
-      if (opened(q)) return false;
-      if (anchor.window === undefined) return true;
-      let phi: number = Math.atan2(q[1], q[0]);
-      while (phi < anchor.window[0]) phi += 2 * Math.PI;
-      return phi <= anchor.window[1];
-    });
-    const sign: number =
-      anchor.pick === "max" ? 1 : anchor.pick === "min" ? -1 : 0;
-    return inside.reduce(
-      (a: P, b: P): P =>
-        (
-          sign === 0
-            ? Math.abs(b[axis]) > Math.abs(a[axis])
-            : sign * b[axis] > sign * a[axis]
-        )
-          ? b
-          : a,
-    );
-  }
-
-  /**
-   * A section's conversion with its ripples removed (lofting.md, Fitting: "fair each section to the scale of the form, which means removing
-   * the ripples smaller than the features the form keeps"): each run of the converted chain's pieces between consecutive inflections whose
-   * own turn is below the ramp's floor (half `FEATURE_LEAST`), a ripple that binds no line, is replaced by its convex hull on the side its
-   * neighbouring pieces turn, so no layout arc spans a sign change of the chain's curvature. Its inflections leave the conversion's ends.
-   * A run whose neighbours turn opposite ways holds a real inflection and is left as it is. On f1's head read as its hull, a faired edge
-   * flipped its curvature at bends of 0.1 to 0.3 degrees, and arcs between anchors across the flips were refused.
-   *
-   * @param conversion The section's conversion (`converted`).
-   * @param changes Filled, when given, with the largest distance any point moved, mm.
-   */
-  function bridged(
-    conversion: ReturnType<typeof converted>,
-    changes?: number[],
-  ): ReturnType<typeof converted> {
-    const ends: IEnd[] = conversion.ends;
-    function turnOf(end: IEnd): number {
-      const [p0, p1, p2] = end.arc!.controls;
-      const d: number =
-        Math.atan2(p2[1] - p1[1], p2[0] - p1[0]) -
-        Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
-      return Math.atan2(Math.sin(d), Math.cos(d));
-    }
-    const at: number[] = ends
-      .map((end: IEnd, i: number): number => (end.inflection ? i : -1))
-      .filter((i: number): boolean => i >= 0);
-    const n: number = at.length;
-    // Each piece from one inflection to the next: its signed turn.
-    const pieces: number[] = at.map((first: number, k: number): number => {
-      let sum: number = 0;
-      for (
-        let i: number = first;
-        i !== at[(k + 1) % n]!;
-        i = (i + 1) % ends.length
-      )
-        sum += turnOf(ends[i]!);
-      return sum;
-    });
-    const ripple: boolean[] = pieces.map(
-      (turn: number): boolean => Math.abs(turn) < FEATURE_LEAST / 2,
-    );
-    if (
-      n < 2 ||
-      ripple.every((x: boolean): boolean => x) ||
-      !ripple.some((x: boolean): boolean => x)
-    ) {
-      changes?.push(0);
-      return conversion;
-    }
-    // Windows: maximal runs of ripple pieces, from the inflection that starts the first to the one that ends the last, with the side the
-    // pieces either side turn; a run between pieces of opposite turns keeps its inflection.
-    const windows: {
-      from: number;
-      to: number;
-      side: number;
-      first: number;
-      last: number;
-    }[] = [];
-    function phase(k: number): number {
-      return Math.atan2(ends[at[k]!]!.point[1], ends[at[k]!]!.point[0]);
-    }
-    const begin: number = ripple.findIndex(
-      (x: boolean, k: number): boolean => !x && ripple[(k + 1) % n]!,
-    );
-    for (let step: number = 0, k: number = (begin + 1) % n; step < n; ) {
-      if (!ripple[k]!) {
-        k = (k + 1) % n;
-        ++step;
-        continue;
-      }
-      const first: number = k;
-      while (ripple[k]! && step < n) {
-        k = (k + 1) % n;
-        ++step;
-      }
-      const last: number = (k - 1 + n) % n;
-      const before: number = Math.sign(pieces[(first - 1 + n) % n]!),
-        after: number = Math.sign(pieces[k]!);
-      if (before === after)
-        windows.push({
-          from: phase(first),
-          to: phase((last + 1) % n),
-          side: before,
-          first,
-          last,
-        });
-    }
-    // Each window's hull as a graph over its chord, from samples every quarter degree: the outer hull on the side its neighbours turn (a
-    // left turn bulges to the right of its chord: the least ordinate in the chord's frame), by the monotone chain.
-    type Bridge = { a: number; span: number; origin: P; along: P; hull: P[] };
-    function chart(b: Bridge, p: P): P {
-      return [
-      (p[0] - b.origin[0]) * b.along[0] + (p[1] - b.origin[1]) * b.along[1],
-      -(p[0] - b.origin[0]) * b.along[1] + (p[1] - b.origin[1]) * b.along[0],
-    ];
-    }
-    function onHull(
-      hull: readonly P[],
-      x: number,
-    ): { y: number; p: P; q: P } {
-      let j: number = 0;
-      while (j + 1 < hull.length - 1 && hull[j + 1]![0] < x) ++j;
-      const [p, q] = [hull[j]!, hull[Math.min(j + 1, hull.length - 1)]!];
-      return {
-        y:
-          q[0] === p[0]
-            ? p[1]
-            : p[1] + ((q[1] - p[1]) * (x - p[0])) / (q[0] - p[0]),
-        p,
-        q,
-      };
-    }
-    let moved: number = 0;
-    const bridges: Bridge[] = windows.map((w): Bridge => {
-      const span: number =
-        (((w.to - w.from) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-      const count: number = Math.max(
-        8,
-        Math.ceil(span / ((0.25 * Math.PI) / 180)),
-      );
-      const samples: P[] = Array.from(
-        { length: count + 1 },
-        (_: unknown, i: number): P =>
-          conversion.at(w.from + (span * i) / count).point,
-      );
-      const origin: P = samples[0]!,
-        end: P = samples[count]!;
-      const length: number =
-        Math.hypot(end[0] - origin[0], end[1] - origin[1]) || 1;
-      const bridge: Bridge = {
-        a: w.from,
-        span,
-        origin,
-        along: [(end[0] - origin[0]) / length, (end[1] - origin[1]) / length],
-        hull: [],
-      };
-      const local: P[] = samples.map((p: P): P => chart(bridge, p));
-      for (const p of [...local].sort((x: P, y: P): number => x[0] - y[0])) {
-        while (bridge.hull.length >= 2) {
-          const [o, q] = [
-            bridge.hull[bridge.hull.length - 2]!,
-            bridge.hull[bridge.hull.length - 1]!,
-          ];
-          const cross: number =
-            (q[0] - o[0]) * (p[1] - o[1]) - (q[1] - o[1]) * (p[0] - o[0]);
-          if (w.side > 0 ? cross <= 0 : cross >= 0) bridge.hull.pop();
-          else break;
-        }
-        bridge.hull.push(p);
-      }
-      for (const p of local)
-        moved = Math.max(moved, Math.abs(onHull(bridge.hull, p[0]).y - p[1]));
-      return bridge;
-    });
-    changes?.push(moved);
-    const removed: Set<number> = new Set();
-    for (const w of windows)
-      for (let k: number = w.first; ; k = (k + 1) % n) {
-        removed.add(at[k]!);
-        if (k === (w.last + 1) % n) break;
-      }
-    return {
-      ends: ends.map(
-        (end: IEnd, i: number): IEnd =>
-          removed.has(i) ? { ...end, inflection: false } : end,
-      ),
-      at: (phi: number): { point: P; tangent: P } => {
-        const got = conversion.at(phi);
-        for (const b of bridges) {
-          const off: number =
-            (((phi - b.a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-          if (off > b.span) continue;
-          const x: number = chart(b, got.point)[0];
-          const { y, p, q } = onHull(b.hull, x);
-          const l: number = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
-          const d: P = [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
-          return {
-            point: [
-              b.origin[0] + x * b.along[0] - y * b.along[1],
-              b.origin[1] + x * b.along[1] + y * b.along[0],
-            ],
-            tangent: [
-              d[0] * b.along[0] - d[1] * b.along[1],
-              d[0] * b.along[1] + d[1] * b.along[0],
-            ],
-          };
-        }
-        return got;
-      },
-    };
-  }
-
   /** Feature anchors placed from outside (`seedAll`): each listed anchor's point and unit tangent. */
   export type Placement = (
     found: readonly (P | null)[],
@@ -1428,6 +1132,301 @@ export namespace FamilyConicSection {
     }
     values.push(...shoulders.slice(0, layout.mirror ? K - 1 : K));
     return values;
+  }
+
+  /** The point of a section's conversion at a phase, on the arc that spans it, and its tangent: an exact split of that conic. */
+  function split(ends: readonly IEnd[], phi: number): IEnd {
+    function phase(q: readonly number[]): number {
+      return Math.atan2(q[1]!, q[0]!);
+    }
+    function off(x: number): number {
+      return (((x - phi) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    }
+    // The arc whose start lies last before the phase.
+    const arc: IEnd = ends.reduce((best: IEnd, end: IEnd): IEnd =>
+      off(phase(end.point)) > off(phase(best.point)) ? end : best,
+    );
+    const [p0, p1, p2] = arc.arc!.controls;
+    const w: number = arc.arc!.weight;
+    function at(t: number): { point: P; tangent: P } {
+      const b0: number = (1 - t) ** 2,
+        b1: number = 2 * t * (1 - t) * w,
+        b2: number = t * t;
+      const D: number = b0 + b1 + b2;
+      const N: P = [
+        b0 * p0[0] + b1 * p1[0] + b2 * p2[0],
+        b0 * p0[1] + b1 * p1[1] + b2 * p2[1],
+      ];
+      const dD: number = -2 * (1 - t) + 2 * (1 - 2 * t) * w + 2 * t;
+      const dN: P = [
+        -2 * (1 - t) * p0[0] + 2 * (1 - 2 * t) * w * p1[0] + 2 * t * p2[0],
+        -2 * (1 - t) * p0[1] + 2 * (1 - 2 * t) * w * p1[1] + 2 * t * p2[1],
+      ];
+      const d: P = [dN[0] * D - N[0] * dD, dN[1] * D - N[1] * dD];
+      const l: number = Math.hypot(d[0], d[1]) || 1;
+      return { point: [N[0] / D, N[1] / D], tangent: [d[0] / l, d[1] / l] };
+    }
+    let lo: number = 0,
+      hi: number = 1;
+    const start: number = phase(p0);
+    const span: number =
+      (((phase(p2) - start) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    const target: number =
+      (((phi - start) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    for (let i: number = 0; i < 50; ++i) {
+      const m: number = (lo + hi) / 2;
+      const o: number =
+        (((phase(at(m).point) - start) % (2 * Math.PI)) + 2 * Math.PI) %
+        (2 * Math.PI);
+      if (o < Math.min(target, span)) lo = m;
+      else hi = m;
+    }
+    const got = at((lo + hi) / 2);
+    return {
+      point: got.point,
+      tangent: got.tangent,
+      inflection: false,
+      arc: null,
+    };
+  }
+
+  /**
+   * An extreme anchor's point on a section: a median extreme where the median ray meets it, any other the point of its window farthest
+   * along its axis (`pick`: the largest, the least, or the largest in size).
+   */
+  function extreme(
+    points: readonly P[],
+    anchor: IAnchor,
+    openings: readonly [number, number][] = [],
+  ): P {
+    const axis: 0 | 1 = anchor.kind === "u" ? 0 : 1;
+    if (anchor.mid === true) {
+      const front: boolean =
+        anchor.window === undefined ||
+        Math.cos((anchor.window[0] + anchor.window[1]) / 2) > 0;
+      return [(front ? 1 : -1) * radius(points, front ? 0 : Math.PI), 0];
+    }
+    // The extreme is the skin's: a closure across an opening (`openings`) is the part's field extended over a hole another part fills, and
+    // it may bulge past the skin's own extreme. f1's trunk at 1,306 mm read its side extreme on the arm's closure, 207.6 mm out where the
+    // skin's widest stands at 188.7, and 2 mm on, back on the skin, 46 mm away.
+    function opened(q: P): boolean {
+      const phi: number = Math.atan2(q[1], q[0]);
+      return openings.some(([a, b]: readonly [number, number]): boolean => {
+        const span: number =
+          (((b - a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+        const off: number =
+          (((phi - a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+        return off > 1e-9 && off < span - 1e-9;
+      });
+    }
+    const inside: P[] = points.filter((q: P): boolean => {
+      if (opened(q)) return false;
+      if (anchor.window === undefined) return true;
+      let phi: number = Math.atan2(q[1], q[0]);
+      while (phi < anchor.window[0]) phi += 2 * Math.PI;
+      return phi <= anchor.window[1];
+    });
+    const sign: number =
+      anchor.pick === "max" ? 1 : anchor.pick === "min" ? -1 : 0;
+    return inside.reduce((a: P, b: P): P =>
+      (sign === 0
+        ? Math.abs(b[axis]) > Math.abs(a[axis])
+        : sign * b[axis] > sign * a[axis])
+        ? b
+        : a,
+    );
+  }
+
+  /**
+   * A section's conversion with its ripples removed (lofting.md, Fitting: "fair each section to the scale of the form, which means removing
+   * the ripples smaller than the features the form keeps"): each run of the converted chain's pieces between consecutive inflections whose
+   * own turn is below the ramp's floor (half `FEATURE_LEAST`), a ripple that binds no line, is replaced by its convex hull on the side its
+   * neighbouring pieces turn, so no layout arc spans a sign change of the chain's curvature. Its inflections leave the conversion's ends.
+   * A run whose neighbours turn opposite ways holds a real inflection and is left as it is. On f1's head read as its hull, a faired edge
+   * flipped its curvature at bends of 0.1 to 0.3 degrees, and arcs between anchors across the flips were refused.
+   *
+   * @param conversion The section's conversion (`converted`).
+   * @param changes Filled, when given, with the largest distance any point moved, mm.
+   */
+  function bridged(
+    conversion: ReturnType<typeof converted>,
+    changes?: number[],
+  ): ReturnType<typeof converted> {
+    const ends: IEnd[] = conversion.ends;
+    function turnOf(end: IEnd): number {
+      const [p0, p1, p2] = end.arc!.controls;
+      const d: number =
+        Math.atan2(p2[1] - p1[1], p2[0] - p1[0]) -
+        Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
+      return Math.atan2(Math.sin(d), Math.cos(d));
+    }
+    const at: number[] = ends
+      .map((end: IEnd, i: number): number => (end.inflection ? i : -1))
+      .filter((i: number): boolean => i >= 0);
+    const n: number = at.length;
+    // Each piece from one inflection to the next: its signed turn.
+    const pieces: number[] = at.map((first: number, k: number): number => {
+      let sum: number = 0;
+      for (
+        let i: number = first;
+        i !== at[(k + 1) % n]!;
+        i = (i + 1) % ends.length
+      )
+        sum += turnOf(ends[i]!);
+      return sum;
+    });
+    const ripple: boolean[] = pieces.map(
+      (turn: number): boolean => Math.abs(turn) < FEATURE_LEAST / 2,
+    );
+    if (
+      n < 2 ||
+      ripple.every((x: boolean): boolean => x) ||
+      !ripple.some((x: boolean): boolean => x)
+    ) {
+      changes?.push(0);
+      return conversion;
+    }
+    // Windows: maximal runs of ripple pieces, from the inflection that starts the first to the one that ends the last, with the side the
+    // pieces either side turn; a run between pieces of opposite turns keeps its inflection.
+    const windows: {
+      from: number;
+      to: number;
+      side: number;
+      first: number;
+      last: number;
+    }[] = [];
+    function phase(k: number): number {
+      return Math.atan2(ends[at[k]!]!.point[1], ends[at[k]!]!.point[0]);
+    }
+    const begin: number = ripple.findIndex(
+      (x: boolean, k: number): boolean => !x && ripple[(k + 1) % n]!,
+    );
+    for (let step: number = 0, k: number = (begin + 1) % n; step < n; ) {
+      if (!ripple[k]!) {
+        k = (k + 1) % n;
+        ++step;
+        continue;
+      }
+      const first: number = k;
+      while (ripple[k]! && step < n) {
+        k = (k + 1) % n;
+        ++step;
+      }
+      const last: number = (k - 1 + n) % n;
+      const before: number = Math.sign(pieces[(first - 1 + n) % n]!),
+        after: number = Math.sign(pieces[k]!);
+      if (before === after)
+        windows.push({
+          from: phase(first),
+          to: phase((last + 1) % n),
+          side: before,
+          first,
+          last,
+        });
+    }
+    // Each window's hull as a graph over its chord, from samples every quarter degree: the outer hull on the side its neighbours turn (a
+    // left turn bulges to the right of its chord: the least ordinate in the chord's frame), by the monotone chain.
+    type Bridge = { a: number; span: number; origin: P; along: P; hull: P[] };
+    function chart(b: Bridge, p: P): P {
+      return [
+        (p[0] - b.origin[0]) * b.along[0] + (p[1] - b.origin[1]) * b.along[1],
+        -(p[0] - b.origin[0]) * b.along[1] + (p[1] - b.origin[1]) * b.along[0],
+      ];
+    }
+    function onHull(
+      hull: readonly P[],
+      x: number,
+    ): { y: number; p: P; q: P } {
+      let j: number = 0;
+      while (j + 1 < hull.length - 1 && hull[j + 1]![0] < x) ++j;
+      const [p, q] = [hull[j]!, hull[Math.min(j + 1, hull.length - 1)]!];
+      return {
+        y:
+          q[0] === p[0]
+            ? p[1]
+            : p[1] + ((q[1] - p[1]) * (x - p[0])) / (q[0] - p[0]),
+        p,
+        q,
+      };
+    }
+    let moved: number = 0;
+    const bridges: Bridge[] = windows.map((w): Bridge => {
+      const span: number =
+        (((w.to - w.from) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      const count: number = Math.max(
+        8,
+        Math.ceil(span / ((0.25 * Math.PI) / 180)),
+      );
+      const samples: P[] = Array.from(
+        { length: count + 1 },
+        (_: unknown, i: number): P =>
+          conversion.at(w.from + (span * i) / count).point,
+      );
+      const origin: P = samples[0]!,
+        end: P = samples[count]!;
+      const length: number =
+        Math.hypot(end[0] - origin[0], end[1] - origin[1]) || 1;
+      const bridge: Bridge = {
+        a: w.from,
+        span,
+        origin,
+        along: [(end[0] - origin[0]) / length, (end[1] - origin[1]) / length],
+        hull: [],
+      };
+      const local: P[] = samples.map((p: P): P => chart(bridge, p));
+      for (const p of [...local].sort((x: P, y: P): number => x[0] - y[0])) {
+        while (bridge.hull.length >= 2) {
+          const [o, q] = [
+            bridge.hull[bridge.hull.length - 2]!,
+            bridge.hull[bridge.hull.length - 1]!,
+          ];
+          const cross: number =
+            (q[0] - o[0]) * (p[1] - o[1]) - (q[1] - o[1]) * (p[0] - o[0]);
+          if (w.side > 0 ? cross <= 0 : cross >= 0) bridge.hull.pop();
+          else break;
+        }
+        bridge.hull.push(p);
+      }
+      for (const p of local)
+        moved = Math.max(moved, Math.abs(onHull(bridge.hull, p[0]).y - p[1]));
+      return bridge;
+    });
+    changes?.push(moved);
+    const removed: Set<number> = new Set();
+    for (const w of windows)
+      for (let k: number = w.first; ; k = (k + 1) % n) {
+        removed.add(at[k]!);
+        if (k === (w.last + 1) % n) break;
+      }
+    return {
+      ends: ends.map(
+        (end: IEnd, i: number): IEnd =>
+          removed.has(i) ? { ...end, inflection: false } : end,
+      ),
+      at: (phi: number): { point: P; tangent: P } => {
+        const got = conversion.at(phi);
+        for (const b of bridges) {
+          const off: number =
+            (((phi - b.a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+          if (off > b.span) continue;
+          const x: number = chart(b, got.point)[0];
+          const { y, p, q } = onHull(b.hull, x);
+          const l: number = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+          const d: P = [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
+          return {
+            point: [
+              b.origin[0] + x * b.along[0] - y * b.along[1],
+              b.origin[1] + x * b.along[1] + y * b.along[0],
+            ],
+            tangent: [
+              d[0] * b.along[0] - d[1] * b.along[1],
+              d[0] * b.along[1] + d[1] * b.along[0],
+            ],
+          };
+        }
+        return got;
+      },
+    };
   }
 
   /**

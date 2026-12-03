@@ -1,4 +1,3 @@
-import { resolvedBones } from "../../internal/resolvedBones";
 import type {
   IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanAuditMotion,
@@ -6,15 +5,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanAuditContinuity } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditContinuity";
-
-/** The step's size, metres. */
-const STEP: number = 0.2;
-
-/**
- * What the hand's steady 1 m/s adds over the finest interval, metres: `1 / (8 *
- * 4^5)` s of travel, rounded up.
- */
-const FINEST: number = 2e-4;
+import { resolvedBones } from "../../internal/resolvedBones";
 
 /**
  * `AutoMovieMotionHumanAuditContinuity.resolve` quarters one interval five
@@ -68,3 +59,12 @@ export function test_motions_audit_auto_movie_motion_human_audit_continuity_reso
     { value: 0, time: 1, where: "none" },
   );
 }
+
+/** The step's size, metres. */
+const STEP: number = 0.2;
+
+/**
+ * What the hand's steady 1 m/s adds over the finest interval, metres: `1 / (8 *
+ * 4^5)` s of travel, rounded up.
+ */
+const FINEST: number = 2e-4;

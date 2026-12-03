@@ -4,4 +4,4 @@
  * `AutoMovieHumanoidBone` union has no such member), so it can never collide
  * with a lowered bone node id.
  */
-export const AutoMovieEngineMotionRootNodeId: "root" = "root";
+export const AutoMovieEngineMotionRootNodeId = "root" as const;

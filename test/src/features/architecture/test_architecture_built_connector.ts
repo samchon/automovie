@@ -1,4 +1,8 @@
-import { AutoMovieEngineBuiltEnvironment, AutoMovieEngineBuiltEnvironmentWorkflow, AutoMovieEngineArchitecture } from "@automovie/engine";
+import {
+  AutoMovieEngineArchitecture,
+  AutoMovieEngineBuiltEnvironment,
+  AutoMovieEngineBuiltEnvironmentWorkflow,
+} from "@automovie/engine";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieConnectorGeometry,
@@ -201,23 +205,20 @@ export function test_architecture_built_connector(): void {
 
   TestValidator.predicate(
     "an unknown connector refuses geometry",
-    throwsError(
-      (): IAutoMovieConnectorGeometry =>
-        AutoMovieEngineBuiltEnvironment.connectorGeometry(source, "missing"),
+    throwsError((): IAutoMovieConnectorGeometry =>
+      AutoMovieEngineBuiltEnvironment.connectorGeometry(source, "missing"),
     ),
   );
   TestValidator.predicate(
     "an unknown connector refuses a section",
-    throwsError(
-      (): IAutoMovieConnectorSectionAt =>
-        AutoMovieEngineBuiltEnvironment.connectorSectionAt(source, "missing", 0),
+    throwsError((): IAutoMovieConnectorSectionAt =>
+      AutoMovieEngineBuiltEnvironment.connectorSectionAt(source, "missing", 0),
     ),
   );
   TestValidator.predicate(
     "a parameter outside the route is refused",
-    throwsError(
-      (): IAutoMovieConnectorSectionAt =>
-        AutoMovieEngineBuiltEnvironment.connectorSectionAt(source, "flight", 1.5),
+    throwsError((): IAutoMovieConnectorSectionAt =>
+      AutoMovieEngineBuiltEnvironment.connectorSectionAt(source, "flight", 1.5),
     ),
   );
   TestValidator.predicate(

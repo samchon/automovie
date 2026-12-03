@@ -1,8 +1,8 @@
 import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
 import type { IAutoMovieSwivelNear } from "../pose/IAutoMovieSwivelNear";
 import type { IAutoMovieSwivelSeed } from "../pose/IAutoMovieSwivelSeed";
-import type { IAutoMovieSeededChainFit } from "./IAutoMovieSeededChainFit";
 import type { AutoMovieHumanLimb } from "./AutoMovieHumanLimb";
+import type { IAutoMovieSeededChainFit } from "./IAutoMovieSeededChainFit";
 
 /** Companion helpers of {@link resolveHumanPosture}. */
 export namespace IAutoMovieMotionHumanResolveHumanPosture {

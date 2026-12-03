@@ -5,7 +5,6 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-
   AutoMovieMotionHumanHandAxis,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
@@ -15,15 +14,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareSolveHumanHandDirection } from "./solveHumanHandDirection";
-import { prepareHumanHandTip } from "./HumanHandShape";
-import { preparePlaceHumanHandSurface } from "./placeHumanHandSurface";
-import { prepareReadHumanHandFrame } from "./readHumanHandFrame";
-import { humanHandFrameBones } from "./readHumanHandFrame";
-import { prepareHumanHandFramePoint } from "./readHumanHandFrame";
-import { prepareHumanHandAlignment } from "./alignHumanHandSurface";
-import { prepareHumanCollidersReading } from "./HumanColliders";
 import type { HumanWorldFrameKey } from "./HumanWorldFrameKey";
+import { humanHandFrameBones } from "./humanHandFrameBones";
+import { prepareHumanCollidersReading } from "./prepareHumanCollidersReading";
+import { prepareHumanHandAlignment } from "./prepareHumanHandAlignment";
+import { prepareHumanHandFramePoint } from "./prepareHumanHandFramePoint";
+import { prepareHumanHandTip } from "./prepareHumanHandTip";
+import { preparePlaceHumanHandSurface } from "./preparePlaceHumanHandSurface";
+import { prepareReadHumanHandFrame } from "./prepareReadHumanHandFrame";
+import { prepareSolveHumanHandDirection } from "./prepareSolveHumanHandDirection";
 
 /*
  * A hand brought to a target: which wrist point and hand rotation put a chosen
@@ -163,7 +162,11 @@ export namespace HumanHand {
       case "littleTip":
       case "littlePad":
         return true;
-      default:
+      case "palm":
+      case "grip":
+      case "fist":
+      case "handBack":
+      case "wrist":
         return false;
     }
   }
@@ -197,7 +200,11 @@ export namespace HumanHand {
         case "littleTip":
         case "littlePad":
           return left ? "leftLittleDistal" : "rightLittleDistal";
-        default:
+        case "palm":
+        case "grip":
+        case "fist":
+        case "handBack":
+        case "wrist":
           return left ? "leftHand" : "rightHand";
       }
     };
@@ -232,8 +239,7 @@ export namespace HumanHand {
     const socket: IAutoMovieHumanoidSurfaces.IFrame =
       body.surfaces.sockets[side === "left" ? "palmLeft" : "palmRight"];
     const bone: AutoMovieHumanoidBone = socket.bone;
-    if (body.colliders.bones.every((solid) => solid !== bone))
-      return undefined;
+    if (body.colliders.bones.every((solid) => solid !== bone)) return undefined;
     const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
     const still: (IAutoMovieResolvedBone | undefined)[] = [];
     still[AutoMovieEngineBoneIndex[bone]] = {

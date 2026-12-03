@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../AutoMovieEngineVector3";
-import { prepareShortestArcTurn } from "./shortestArcTurn";
+import { prepareShortestArcTurn } from "./prepareShortestArcTurn";
 
 /*
  * Fixed-source shortest-arc preparation for repeated target directions.

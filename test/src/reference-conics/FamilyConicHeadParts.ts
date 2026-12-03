@@ -1,4 +1,7 @@
-import { AutoMovieHumanF1FaceCentres as C, AutoMovieHumanF1FacePriors as P } from "@automovie/human";
+import {
+  AutoMovieHumanF1FaceCentres as C,
+  AutoMovieHumanF1FacePriors as P,
+} from "@automovie/human";
 
 /**
  * The head's parts as the fit will take them, as far as they go before the fit tool exports its part record: each part's path, the
@@ -110,16 +113,6 @@ export namespace FamilyConicHeadParts {
   /** How deep under the auricle's plate the wall leaves the skin out, mm: past the concha's floor, short of the skull's far side. */
   export const AURICLE_DEPTH_MM: number = 30;
 
-  function sub(a: V, b: V): V {
-    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-  }
-  function dot(a: V, b: V): number {
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  }
-  function along(o: V, d: V, t: number): V {
-    return [o[0] + t * d[0], o[1] + t * d[1], o[2] + t * d[2]];
-  }
-
   /**
    * The auricle's outline as a signed measure, nonpositive inside: an elliptic cylinder square to the ear's plate, about the middle of the
    * outline's box in the plate, its semi-axes those of the box grown until every outline point stands `AURICLE_MARGIN_MM` inside, and
@@ -136,18 +129,29 @@ export namespace FamilyConicHeadParts {
     const points: V[] = auricle.outline.map(local);
     const xs: number[] = points.map((q: V): number => q[0]);
     const ys: number[] = points.map((q: V): number => q[1]);
-    const centre: [number, number] = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
-    const half: [number, number] = [(Math.max(...xs) - Math.min(...xs)) / 2, (Math.max(...ys) - Math.min(...ys)) / 2];
+    const centre: [number, number] = [
+      (Math.min(...xs) + Math.max(...xs)) / 2,
+      (Math.min(...ys) + Math.max(...ys)) / 2,
+    ];
+    const half: [number, number] = [
+      (Math.max(...xs) - Math.min(...xs)) / 2,
+      (Math.max(...ys) - Math.min(...ys)) / 2,
+    ];
     // The box's own ellipse leaves its corners out; grow it uniformly until it holds every outline point, then by the margin.
-    const grow: number = Math.max(1, ...points.map((q: V): number => Math.hypot((q[0] - centre[0]) / half[0], (q[1] - centre[1]) / half[1])));
-    const semi: [number, number] = [half[0] * grow + AURICLE_MARGIN_MM, half[1] * grow + AURICLE_MARGIN_MM];
+    const grow: number = Math.max(
+      1,
+      ...points.map((q: V): number => Math.hypot((q[0] - centre[0]) / half[0], (q[1] - centre[1]) / half[1])),
+    );
+    const semi: [number, number] = [
+      half[0] * grow + AURICLE_MARGIN_MM,
+      half[1] * grow + AURICLE_MARGIN_MM,
+    ];
     return (p: V): number => {
       const q: V = local(p);
       const inside: number = (Math.hypot((q[0] - centre[0]) / semi[0], (q[1] - centre[1]) / semi[1]) - 1) * Math.min(semi[0], semi[1]);
       return Math.max(inside, -(q[2] + AURICLE_DEPTH_MM));
     };
   }
-
   /**
    * The head's wall, the +Z eye and the lips.
    *
@@ -159,13 +163,20 @@ export namespace FamilyConicHeadParts {
    */
   export function build(m: ILandmarks, axes: [V, V, V], origin: V, neck: V, ear?: IAuricle): IPart[] {
     const ring: C.IPlane = C.ring(neck, origin, m.cervical);
-    const frame: ReturnType<typeof C.eye> = C.eye(m.globe, m.endocanthion, m.exocanthion, axes[0]);
+    const frame: ReturnType<typeof C.eye> = C.eye(
+      m.globe,
+      m.endocanthion,
+      m.exocanthion,
+      axes[0],
+    );
     const orbit: (p: V) => number = C.orbit(frame);
     const mouth: C.IMuzzle = C.muzzle(m.stomion, m.cheilion, axes[0], axes[2]);
     const wedge: (p: V) => number = C.wedge(mouth, m.sublabiale, m.subnasale);
     const line: V = frame.axes[2];
     const tent: (p: V) => number = C.nasal(m.nasion, m.subnasale, m.alarBase);
-    const pinna: (p: V) => number = ear === undefined ? (): number => 1 : auricle(ear);
+    const pinna: (p: V) => number = ear === undefined
+      ? (): number => 1
+      : auricle(ear);
     const rise: V = sub(origin, ring.point);
     const crown: V = along(origin, rise, PAST_ORIGIN_MM / Math.hypot(...rise));
 
@@ -188,7 +199,11 @@ export namespace FamilyConicHeadParts {
     }
     const upper: V = square(m.subnasale);
     const seal: V = square(m.stomion);
-    const bisector: V = [upper[0] + seal[0], upper[1] + seal[1], upper[2] + seal[2]];
+    const bisector: V = [
+      upper[0] + seal[0],
+      upper[1] + seal[1],
+      upper[2] + seal[2],
+    ];
     const lipsUp: V = along([0, 0, 0], bisector, 1 / Math.hypot(...bisector));
     const parts: Omit<IPart, "domain">[] = [
       {
@@ -240,6 +255,27 @@ export namespace FamilyConicHeadParts {
         outside: (p: V): number => Math.max(wedge(p), -tent(p)),
       },
     ];
-    return parts.map((one: Omit<IPart, "domain">): IPart => ({ ...one, domain: [0, one.name === "head" ? null : Math.hypot(...sub(one.centres[1], one.centres[0]))] }));
+    return parts.map(
+      (one: Omit<IPart, "domain">): IPart => ({
+        ...one,
+        domain: [
+          0,
+          one.name === "head"
+            ? null
+            : Math.hypot(...sub(one.centres[1], one.centres[0])),
+        ],
+      }),
+    );
+  }
+  function sub(a: V, b: V): V {
+    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  }
+
+  function dot(a: V, b: V): number {
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  }
+
+  function along(o: V, d: V, t: number): V {
+    return [o[0] + t * d[0], o[1] + t * d[1], o[2] + t * d[2]];
   }
 }

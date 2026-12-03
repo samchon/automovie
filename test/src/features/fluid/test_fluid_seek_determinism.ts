@@ -6,47 +6,6 @@ import { exactArray, flatBasin } from "../internal/fluidFixtures";
 import { namedFacts, nclose, throwsError } from "../internal/predicates";
 
 /**
- * Build the original disturbed 6x4 domain with live source, drain and drag,
- * capped at step 64; the owning entry observes order, repeat and seek-boundary
- * behavior.
- */
-function seekable(): IAutoMovieFluidDomain {
-  const depth: number[] = new Array<number>(24).fill(0.25);
-  depth[9] = 0.5;
-  return flatBasin({
-    columns: 6,
-    rows: 4,
-    depth: 0.25,
-    overrides: {
-      id: "seekable",
-      depth,
-      solver: {
-        fixedStepDuration: 0.015625,
-        gravity: 8,
-        drag: 0.5,
-        dryDepth: 0,
-        referenceDepth: 0.5,
-        maxSteps: 64,
-      },
-      sources: [
-        { id: "jet", column: 1, row: 1, flowRate: 0.05, start: 0, end: null },
-      ],
-      drains: [
-        {
-          id: "return",
-          column: 4,
-          row: 2,
-          flowRate: 0.02,
-          sillLevel: 0.1,
-          start: 0,
-          end: null,
-        },
-      ],
-    },
-  });
-}
-
-/**
  * Observe absolute CPU seeks in the selected scrambled order and repeated
  * requests at step 40, including fixed-step time snapping and refusal bounds.
  *
@@ -240,4 +199,45 @@ export function test_fluid_seek_determinism(): void {
       atBudget: true,
     },
   );
+}
+
+/**
+ * Build the original disturbed 6x4 domain with live source, drain and drag,
+ * capped at step 64; the owning entry observes order, repeat and seek-boundary
+ * behavior.
+ */
+function seekable(): IAutoMovieFluidDomain {
+  const depth: number[] = new Array<number>(24).fill(0.25);
+  depth[9] = 0.5;
+  return flatBasin({
+    columns: 6,
+    rows: 4,
+    depth: 0.25,
+    overrides: {
+      id: "seekable",
+      depth,
+      solver: {
+        fixedStepDuration: 0.015625,
+        gravity: 8,
+        drag: 0.5,
+        dryDepth: 0,
+        referenceDepth: 0.5,
+        maxSteps: 64,
+      },
+      sources: [
+        { id: "jet", column: 1, row: 1, flowRate: 0.05, start: 0, end: null },
+      ],
+      drains: [
+        {
+          id: "return",
+          column: 4,
+          row: 2,
+          flowRate: 0.02,
+          sillLevel: 0.1,
+          start: 0,
+          end: null,
+        },
+      ],
+    },
+  });
 }

@@ -35,12 +35,14 @@ export function archetypeCaptureAnimals(): Readonly<
   const parts: (AutoMovieArchetypeQuadrupedBody.Bone | undefined)[] =
     horse.parts.map(
       (part: IAutoMovieModelPart): AutoMovieArchetypeQuadrupedBody.Bone | undefined =>
-        bones.has(part.id) ? undefined : head.includes(part.id) ? "head" : "trunk",
+        bones.has(part.id)
+          ? undefined
+          : head.includes(part.id)
+            ? "head"
+            : "trunk",
     );
   const contacts: AutoMovieArchetypeQuadrupedBody.Bone[] =
-    horse.affordances.map(
-      (): AutoMovieArchetypeQuadrupedBody.Bone => "trunk",
-    );
+    horse.affordances.map((): AutoMovieArchetypeQuadrupedBody.Bone => "trunk");
 
   /*
    * An authored test angle isolates each axial control without changing the

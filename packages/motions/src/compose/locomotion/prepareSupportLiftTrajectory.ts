@@ -1,5 +1,7 @@
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
+import type { IPrepareSupportLiftTrajectoryTrajectory } from "./IPrepareSupportLiftTrajectoryTrajectory";
+import type { PrepareSupportLiftTrajectoryExact } from "./PrepareSupportLiftTrajectoryExact";
 
 /*
  * A support interval's root lift over its share, planned once and read by every
@@ -21,36 +23,19 @@ export function prepareSupportLiftTrajectory(
   least: number,
   exact: PrepareSupportLiftTrajectoryExact,
 ): IPrepareSupportLiftTrajectoryTrajectory {
-  const trajectory: (ratio: number) => number[] = prepareHumanSampledTrajectory({
-    start: 0,
-    end: 1,
-    sample: (ratio: number): number[] => [exact(ratio)],
-    tolerance: {
-      kind: "absolute",
-      absolute: HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000,
+  const trajectory: (ratio: number) => number[] = prepareHumanSampledTrajectory(
+    {
+      start: 0,
+      end: 1,
+      sample: (ratio: number): number[] => [exact(ratio)],
+      tolerance: {
+        kind: "absolute",
+        absolute: HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000,
+      },
+      step: least,
     },
-    step: least,
-  });
+  );
   return {
     read: (ratio: number): number => trajectory(ratio)[0]!,
   };
-}
-
-/*
- * Companion types of prepareSupportLiftTrajectory.
- */
-
-/*
- * The exact root lift at a share of the interval, metres.
- */
-export type PrepareSupportLiftTrajectoryExact = (ratio: number) => number;
-
-/*
- * A planned lift: its reader.
- */
-export interface IPrepareSupportLiftTrajectoryTrajectory {
-  /*
-   * The lift at a share, metres, read from the prepared knots.
-   */
-  read(ratio: number): number;
 }

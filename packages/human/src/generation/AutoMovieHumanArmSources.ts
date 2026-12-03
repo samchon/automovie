@@ -12,17 +12,17 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieHumanTrunkRows } from "./AutoMovieHumanTrunkRows";
-import { AutoMovieHumanHandAttachment } from "./AutoMovieHumanHandAttachment";
-import { AutoMovieHumanDigitInterim } from "./AutoMovieHumanDigitInterim";
-import { AutoMovieHumanDigitWalk } from "./AutoMovieHumanDigitWalk";
-import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
 import { AutoMovieHumanArmFrame } from "./AutoMovieHumanArmFrame";
 import { AutoMovieHumanArmHandControls } from "./AutoMovieHumanArmHandControls";
 import { AutoMovieHumanArmInterim } from "./AutoMovieHumanArmInterim";
 import { AutoMovieHumanArmWalk } from "./AutoMovieHumanArmWalk";
-import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
+import { AutoMovieHumanDigitInterim } from "./AutoMovieHumanDigitInterim";
+import { AutoMovieHumanDigitWalk } from "./AutoMovieHumanDigitWalk";
+import { AutoMovieHumanHandAttachment } from "./AutoMovieHumanHandAttachment";
 import { AutoMovieHumanHandParent } from "./AutoMovieHumanHandParent";
+import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
+import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
+import { AutoMovieHumanTrunkRows } from "./AutoMovieHumanTrunkRows";
 
 /**
  * Arm and hand original factories from direct rest/attachment definitions,
@@ -121,35 +121,32 @@ export namespace AutoMovieHumanArmSources {
       );
 
     const armControls: () => IAutoMovieHumanArmWalk.IPrepared =
-      AutoMovieHumanSiteViewPart.lazy(
-        (): IAutoMovieHumanArmWalk.IPrepared =>
-          AutoMovieHumanArmWalk.prepare(
-            `arm.${side}`,
-            { shoulder, elbow, wrist },
-            knuckle,
-            palmDepth / 2,
-            arm,
-            { elbow: depth("elbow"), wrist: depth("wrist") },
-            AutoMovieHumanTrunkRows.MAX_GAP,
-            crease,
-            hand.frame.across,
-            {
-              breadth: input.arms.bideltoid,
-              lateral: Math.abs(shoulder[2]),
-              humerus,
-            },
-            { frame: frame(), hand: shared() },
-          ),
+      AutoMovieHumanSiteViewPart.lazy((): IAutoMovieHumanArmWalk.IPrepared =>
+        AutoMovieHumanArmWalk.prepare(
+          `arm.${side}`,
+          { shoulder, elbow, wrist },
+          knuckle,
+          palmDepth / 2,
+          arm,
+          { elbow: depth("elbow"), wrist: depth("wrist") },
+          AutoMovieHumanTrunkRows.MAX_GAP,
+          crease,
+          hand.frame.across,
+          {
+            breadth: input.arms.bideltoid,
+            lateral: Math.abs(shoulder[2]),
+            humerus,
+          },
+          { frame: frame(), hand: shared() },
+        ),
       );
     const armDefinition: () => IAutoMovieHumanSourceDefinition =
-      AutoMovieHumanSiteViewPart.lazy(
-        (): IAutoMovieHumanSourceDefinition =>
-          AutoMovieHumanSiteDefinition.publish(armControls()),
+      AutoMovieHumanSiteViewPart.lazy((): IAutoMovieHumanSourceDefinition =>
+        AutoMovieHumanSiteDefinition.publish(armControls()),
       );
     const handParent: () => IAutoMovieHumanHandParent.IOutput =
-      AutoMovieHumanSiteViewPart.lazy(
-        (): IAutoMovieHumanHandParent.IOutput =>
-          AutoMovieHumanHandParent.fromControls(shared().hand),
+      AutoMovieHumanSiteViewPart.lazy((): IAutoMovieHumanHandParent.IOutput =>
+        AutoMovieHumanHandParent.fromControls(shared().hand),
       );
     function branch(
       walk: IAutoMovieHumanDigitWalk.IInput,
@@ -206,19 +203,18 @@ export namespace AutoMovieHumanArmSources {
     );
     digits.set(
       `thumb.${side}`,
-      AutoMovieHumanSiteViewPart.lazy(
-        (): IAutoMovieHumanBodyLane.IDigit =>
-          branch(
-            AutoMovieHumanDigitInterim.finger(
-              `thumb.${side}`,
-              hand.thumb.centres,
-              hand.thumb.dorsal,
-              measures.sex,
-              handLength,
-              1,
-              input.scale,
-            ),
+      AutoMovieHumanSiteViewPart.lazy((): IAutoMovieHumanBodyLane.IDigit =>
+        branch(
+          AutoMovieHumanDigitInterim.finger(
+            `thumb.${side}`,
+            hand.thumb.centres,
+            hand.thumb.dorsal,
+            measures.sex,
+            handLength,
+            1,
+            input.scale,
           ),
+        ),
       ),
     );
 

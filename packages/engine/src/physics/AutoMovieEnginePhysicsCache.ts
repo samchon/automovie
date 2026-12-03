@@ -10,10 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { physicalPlaybackInterpolation } from "./internal/physicalPlaybackInterpolation";
-import {
-  prepareCompletedPhysicalOwnership,
-  prepareSamplePhysicalOwnership,
-} from "./internal/samplePhysicalOwnership";
+import { samplePhysicalOwnership } from "./internal/samplePhysicalOwnership";
 
 /**
  * Owned fixed-step replay data. Readers never advance a solver. Checkpoints
@@ -101,7 +98,7 @@ export class AutoMovieEnginePhysicsCache {
     /** Complete film seconds. */
     public readonly end: number,
   ) {
-    this.owner = prepareSamplePhysicalOwnership(this.ownership, end);
+    this.owner = samplePhysicalOwnership.prepareSamplePhysicalOwnership(this.ownership, end);
     this.breaks = physicalPlaybackInterpolation.prepareBreaks(
       this.contacts,
       this.impulses,
@@ -211,8 +208,11 @@ export class AutoMovieEnginePhysicsCache {
    * @internal
    */
   public prepareCompletedOwnership(): ReturnType<
-    typeof prepareCompletedPhysicalOwnership
+    typeof samplePhysicalOwnership.prepareCompletedPhysicalOwnership
   > {
-    return prepareCompletedPhysicalOwnership(this.ownership, this.end);
+    return samplePhysicalOwnership.prepareCompletedPhysicalOwnership(
+      this.ownership,
+      this.end,
+    );
   }
 }

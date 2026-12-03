@@ -87,7 +87,8 @@ export namespace IAutoMovieHumanFootSource {
 
     domain: readonly [number, number];
 
-    /** Actual value and separately available physical2 within this interval. */ at(
+    /** Actual value and separately available physical2 within this interval. */
+    at(
       station: number,
     ): IStation;
   }

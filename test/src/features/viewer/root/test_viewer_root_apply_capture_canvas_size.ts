@@ -17,9 +17,27 @@ export function test_viewer_root_apply_capture_canvas_size(): void {
   const canvas: { style: { width: string; height: string } } = {
     style: { width: "", height: "" },
   };
-  AutoMovieViewerDisplay.applyCaptureCanvasSize({ canvas, width: 640, height: 360 });
-  TestValidator.equals("size", canvas.style, { width: "640px", height: "360px" });
-  AutoMovieViewerDisplay.applyCaptureCanvasSize({ canvas, width: 0, height: 100 });
-  AutoMovieViewerDisplay.applyCaptureCanvasSize({ canvas, width: 100, height: -1 });
-  TestValidator.equals("kept", canvas.style, { width: "640px", height: "360px" });
+  AutoMovieViewerDisplay.applyCaptureCanvasSize({
+    canvas,
+    width: 640,
+    height: 360,
+  });
+  TestValidator.equals("size", canvas.style, {
+    width: "640px",
+    height: "360px",
+  });
+  AutoMovieViewerDisplay.applyCaptureCanvasSize({
+    canvas,
+    width: 0,
+    height: 100,
+  });
+  AutoMovieViewerDisplay.applyCaptureCanvasSize({
+    canvas,
+    width: 100,
+    height: -1,
+  });
+  TestValidator.equals("kept", canvas.style, {
+    width: "640px",
+    height: "360px",
+  });
 }

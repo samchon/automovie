@@ -1,0 +1,133 @@
+name: Merge pull request
+run-name: 'Format and merge PR #${{ inputs.pull_request }}'
+on:
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: Number of the pull request ready to merge
+        required: true
+        type: number
+
+permissions:
+  contents: read
+  pull-requests: read
+
+defaults:
+  run:
+    shell: pwsh
+
+concurrency:
+  group: format-and-merge-${{ inputs.pull_request }}
+  cancel-in-progress: false
+
+jobs:
+  format:
+    if: github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    outputs:
+      ref: ${{ steps.target.outputs.ref }}
+      sha: ${{ steps.target.outputs.sha }}
+    steps:
+      - name: Resolve the pull request head
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAS_MERGE_TOKEN: ${{ secrets.FORMAT_MERGE_TOKEN != '' }}
+          PR_NUMBER: ${{ inputs.pull_request }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if ($env:HAS_MERGE_TOKEN -ne 'true') { throw 'Set the FORMAT_MERGE_TOKEN repository secret.' }
+          if ($env:PR_NUMBER -notmatch '^[1-9][0-9]*$') { throw 'Supply a pull request number.' }
+          $pullPath = "repos/$env:GITHUB_REPOSITORY/pulls/$env:PR_NUMBER"
+          $pullJson = gh api $pullPath
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $pull = $pullJson | ConvertFrom-Json
+          if ($pull.state -ne 'open' -or $pull.draft -or $pull.mergeable -eq $false) {
+            throw 'The pull request must be open, ready for review, and free of merge conflicts.'
+          }
+          if ($pull.head.repo.full_name -ne $env:GITHUB_REPOSITORY -or $pull.head.ref -eq $env:DEFAULT_BRANCH) {
+            throw 'The pull request needs a topic branch in this repository.'
+          }
+          $branchRef = "refs/heads/$($pull.head.ref)"
+          git check-ref-format $branchRef
+          if ($LASTEXITCODE -ne 0 -or $pull.head.sha -notmatch '^[0-9a-f]{40}$') {
+            throw 'The pull request head could not be resolved.'
+          }
+          "ref=$branchRef", "sha=$($pull.head.sha)" >> $env:GITHUB_OUTPUT
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.target.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22.x
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/ttsc
+          key: ttsc-build-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm format
+      - name: Save formatting changes
+        run: |
+          git add -u -- config packages test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git diff --cached --binary --output="$env:RUNNER_TEMP/format.patch"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: format-patch
+          path: ${{ runner.temp }}/format.patch
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  merge:
+    needs: format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.format.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: format-patch
+          path: ${{ runner.temp }}
+      - name: Commit formatting and squash-merge
+        env:
+          # A repository write token preserves the normal PR and master CI events.
+          GH_TOKEN: ${{ secrets.FORMAT_MERGE_TOKEN }}
+          PR_NUMBER: ${{ inputs.pull_request }}
+          HEAD_REF: ${{ needs.format.outputs.ref }}
+          HEAD_SHA: ${{ needs.format.outputs.sha }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $pullPath = "repos/$env:GITHUB_REPOSITORY/pulls/$env:PR_NUMBER"
+          $currentJson = gh api $pullPath
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $current = $currentJson | ConvertFrom-Json
+          if ($current.state -ne 'open' -or $current.draft -or $current.head.sha -cne $env:HEAD_SHA -or
+              "refs/heads/$($current.head.ref)" -cne $env:HEAD_REF -or (git rev-parse HEAD) -cne $env:HEAD_SHA) {
+            throw 'The pull request changed while formatting. Run the workflow again to merge its current head.'
+          }
+          $mergeSha = $env:HEAD_SHA
+          $patch = Get-Item -LiteralPath "$env:RUNNER_TEMP/format.patch"
+          if ($patch.Length -gt 0) {
+            git apply --index --include='config/**' --include='packages/**' --include='test/**' -- $patch.FullName
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'style: format workspace'
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if ((git rev-parse 'HEAD^') -cne $env:HEAD_SHA) { throw 'The format commit did not extend the selected head.' }
+            $mergeSha = git rev-parse HEAD
+            $branchRef = $env:HEAD_REF
+            $lease = "--force-with-lease=${branchRef}:$env:HEAD_SHA"
+            git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push $lease origin "HEAD:${branchRef}"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          $mergeJson = @{sha = $mergeSha; merge_method = 'squash'} | ConvertTo-Json -Compress |
+            gh api --method PUT "$pullPath/merge" --input -
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $result = $mergeJson | ConvertFrom-Json
+          if (-not $result.merged) { throw $result.message }
+          Write-Output "Merged PR #$env:PR_NUMBER as $($result.sha)."

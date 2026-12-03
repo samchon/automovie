@@ -10,6 +10,49 @@ import type {
 
 import { assertArchitectureDesignObservationPromotionPart1 } from "../internal/assertArchitectureDesignObservationPromotionPart1";
 
+/**
+ * Promote eligible recorded observations into proposed metric outlines while
+ * preserving withheld/skipped reasons and source data.
+ *
+ * Scenarios:
+ *
+ * 1. Out of six readings of one sheet, exactly one promotes: the rest are withheld
+ *    as ambiguous, blocked, non-geometric, unscaled, or unclaimed, and the two
+ *    barren analyses are reported as skipped rather than as silence.
+ * 2. Two competing centrelines are both withheld, and neither is chosen by
+ *    confidence, count, or order: ambiguity is not broken by the engine.
+ * 3. Deleting the competition is not enough — a 0.6 reading still fails the
+ *    default certainty floor, and clears it only when the caller lowers the bar
+ *    on purpose.
+ * 4. At the lowered 0.5 floor an open issue still blocks the 0.6-confidence inner
+ *    reading; closing it releases that candidate beside the already eligible
+ *    readings.
+ * 5. A text label never becomes geometry, and an unsettled section scale is
+ *    refused rather than resolved to either of its two candidates.
+ * 6. A reading no analysis produced is withheld as unobserved, so a candidate
+ *    cannot enter the design by simply existing.
+ * 7. The same authored reference produces equal promotion data twice, and it still
+ *    equals a fresh source fixture after the calls.
+ * 8. The mapping from sheet to world is hand-checked, including the frame's
+ *    optional placement transform, and refuses outright on an unsettled scale.
+ * 9. A direct coordinate-query call with a degenerate axis maps without dividing
+ *    by zero; this bypasses reference admission, which rejects that frame.
+ * 10. An invalid reference and an out-of-range confidence floor both throw instead
+ *     of returning a partial promotion.
+ *
+ * @evidence contracts/development/testing.md#behavioral-verification The ordered assertion part calls promoteDesignObservations, designReferenceWorldPoint and designFrameScale, inspecting promoted ids/outlines/semantic label, withholding reason codes, skipped analysis/status pairs, scale answers and refusal fragments. Releasing ambiguous/unclaimed/text readings or inventing a section scale changes these observations; independent detail-message wording and image recognition accuracy are not asserted.
+ * @evidence contracts/development/testing.md#independent-expectations Authored 0.01 m/unit coordinates map to (1,0,1),(1,0,5),(3,0,5), and scale 2 plus a Y quarter-turn and translation (10,1,-2) maps (500,400) to (18,1,-12) under original vclose limits. Literal gate outcomes distinguish default floor 1, lowered 0.5 and zero; plain-data replay/nonmutation use sameProductData at numeric tolerance zero and share the same product function, beside those independent coordinates and verdicts.
+ * @evidence contracts/development/common.md#meaningful-documentation Candidate certainty, competition, blocking issues and provenance distinguish promoted from withheld readings. A hand-mapped frame checks sheet coordinates, and invalid reference or threshold inputs throw.
+ */
+export function test_architecture_design_observation_promotion(): void {
+  assertArchitectureDesignObservationPromotionPart1(
+    planFrame,
+    sectionFrame,
+    observation,
+    verdicts,
+  );
+}
+
 const PLAN_DIGEST: string =
   "sha256:1111111111111111111111111111111111111111111111111111111111111111" as string;
 
@@ -279,47 +322,4 @@ function verdicts(
         `${entry.analysis}:${entry.status}`,
     ),
   };
-}
-
-/**
- * Promote eligible recorded observations into proposed metric outlines while
- * preserving withheld/skipped reasons and source data.
- *
- * Scenarios:
- *
- * 1. Out of six readings of one sheet, exactly one promotes: the rest are withheld
- *    as ambiguous, blocked, non-geometric, unscaled, or unclaimed, and the two
- *    barren analyses are reported as skipped rather than as silence.
- * 2. Two competing centrelines are both withheld, and neither is chosen by
- *    confidence, count, or order: ambiguity is not broken by the engine.
- * 3. Deleting the competition is not enough — a 0.6 reading still fails the
- *    default certainty floor, and clears it only when the caller lowers the bar
- *    on purpose.
- * 4. At the lowered 0.5 floor an open issue still blocks the 0.6-confidence inner
- *    reading; closing it releases that candidate beside the already eligible
- *    readings.
- * 5. A text label never becomes geometry, and an unsettled section scale is
- *    refused rather than resolved to either of its two candidates.
- * 6. A reading no analysis produced is withheld as unobserved, so a candidate
- *    cannot enter the design by simply existing.
- * 7. The same authored reference produces equal promotion data twice, and it still
- *    equals a fresh source fixture after the calls.
- * 8. The mapping from sheet to world is hand-checked, including the frame's
- *    optional placement transform, and refuses outright on an unsettled scale.
- * 9. A direct coordinate-query call with a degenerate axis maps without dividing
- *    by zero; this bypasses reference admission, which rejects that frame.
- * 10. An invalid reference and an out-of-range confidence floor both throw instead
- *     of returning a partial promotion.
- *
- * @evidence contracts/development/testing.md#behavioral-verification The ordered assertion part calls promoteDesignObservations, designReferenceWorldPoint and designFrameScale, inspecting promoted ids/outlines/semantic label, withholding reason codes, skipped analysis/status pairs, scale answers and refusal fragments. Releasing ambiguous/unclaimed/text readings or inventing a section scale changes these observations; independent detail-message wording and image recognition accuracy are not asserted.
- * @evidence contracts/development/testing.md#independent-expectations Authored 0.01 m/unit coordinates map to (1,0,1),(1,0,5),(3,0,5), and scale 2 plus a Y quarter-turn and translation (10,1,-2) maps (500,400) to (18,1,-12) under original vclose limits. Literal gate outcomes distinguish default floor 1, lowered 0.5 and zero; plain-data replay/nonmutation use sameProductData at numeric tolerance zero and share the same product function, beside those independent coordinates and verdicts.
- * @evidence contracts/development/common.md#meaningful-documentation Candidate certainty, competition, blocking issues and provenance distinguish promoted from withheld readings. A hand-mapped frame checks sheet coordinates, and invalid reference or threshold inputs throw.
- */
-export function test_architecture_design_observation_promotion(): void {
-  assertArchitectureDesignObservationPromotionPart1(
-    planFrame,
-    sectionFrame,
-    observation,
-    verdicts,
-  );
 }

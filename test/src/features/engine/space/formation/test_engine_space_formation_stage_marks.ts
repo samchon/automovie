@@ -92,7 +92,10 @@ export function test_engine_space_formation_stage_marks(): void {
       unitDesign.facingDeg,
     );
     return place(unit(time))({
-      position: AutoMovieEnginePopulationFormation.formationSlotPosition(unitDesign, slot),
+      position: AutoMovieEnginePopulationFormation.formationSlotPosition(
+        unitDesign,
+        slot,
+      ),
       facingDeg: unitDesign.facingDeg,
       member: member(time),
     });

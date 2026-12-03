@@ -9,35 +9,6 @@ import { atLeast, flatBasin } from "../internal/fluidFixtures";
 import { namedFacts, nclose, throwsError } from "../internal/predicates";
 
 /**
- * Construct the original six-cell descending bed and initially dry lower reach,
- * shallowly applying only the two malformed-state overrides when requested.
- */
-function ledge(
-  overrides: Partial<IAutoMovieFluidDomain> = {},
-): IAutoMovieFluidDomain {
-  return flatBasin({
-    columns: 6,
-    rows: 1,
-    depth: 0,
-    overrides: {
-      id: "water-wall",
-      bed: [1, 1, 1, 0, 0, 0],
-      depth: [0.5, 0.5, 0.5, 0, 0, 0],
-      solid: new Array<boolean>(6).fill(false),
-      solver: {
-        fixedStepDuration: 0.015625,
-        gravity: 8,
-        drag: 0,
-        dryDepth: 0,
-        referenceDepth: 1.5,
-        maxSteps: 5_000,
-      },
-      ...overrides,
-    },
-  });
-}
-
-/**
  * A shallow-water field redistributes an upper pool into dry cells below a 1 m
  * bed ledge while retaining the authored total volume within tolerance.
  *
@@ -120,4 +91,33 @@ export function test_fluid_waterfall_ledge(): void {
     ]),
     { infiniteBed: true },
   );
+}
+
+/**
+ * Construct the original six-cell descending bed and initially dry lower reach,
+ * shallowly applying only the two malformed-state overrides when requested.
+ */
+function ledge(
+  overrides: Partial<IAutoMovieFluidDomain> = {},
+): IAutoMovieFluidDomain {
+  return flatBasin({
+    columns: 6,
+    rows: 1,
+    depth: 0,
+    overrides: {
+      id: "water-wall",
+      bed: [1, 1, 1, 0, 0, 0],
+      depth: [0.5, 0.5, 0.5, 0, 0, 0],
+      solid: new Array<boolean>(6).fill(false),
+      solver: {
+        fixedStepDuration: 0.015625,
+        gravity: 8,
+        drag: 0,
+        dryDepth: 0,
+        referenceDepth: 1.5,
+        maxSteps: 5_000,
+      },
+      ...overrides,
+    },
+  });
 }

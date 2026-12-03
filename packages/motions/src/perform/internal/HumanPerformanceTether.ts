@@ -13,12 +13,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadHumanGrips } from "./readHumanGrips";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
+import { findHumanProp } from "./findHumanProp";
 import { humanTetherCatenary } from "./humanTetherCatenary";
 import { humanTetherReach } from "./humanTetherReach";
-import { findHumanProp } from "./findHumanProp";
+import { prepareBeginHumanTether as prepareBegin } from "./prepareBeginHumanTether";
+import { prepareReadHumanGrips } from "./prepareReadHumanGrips";
+import { readDeclaredHumanTetherProp as declared } from "./readDeclaredHumanTetherProp";
+import { refuseHumanTether as refuse } from "./refuseHumanTether";
+import { requireHumanTetherProp as prop } from "./requireHumanTetherProp";
 
 /*
  * The lines between props (`IAutoMovieMotionHumanTether`): where a line lies at
@@ -283,7 +286,9 @@ function prepareLine(
     findHumanProp(self, owner.subject)!;
   const { length }: IAutoMovieMotionHumanTether = tether;
   const paid: ((t: number) => number) | undefined =
-    length.kind === "free" ? undefined : preparePaid(self, length, tied, driver);
+    length.kind === "free"
+      ? undefined
+      : preparePaid(self, length, tied, driver);
   return {
     frame: (t, own, path): IAutoMovieRigidTransform =>
       source.display!.frame(t, own, path),
@@ -360,49 +365,7 @@ function preparePaid(
     HumanPerformanceObject.prepareState(self, owner);
   const begin: () => number = prepareBegin(self, owner, point);
   return (t: number): number =>
-    (tied?.start ?? begin()) > t
-      ? 0
-      : (state(t)[point] ?? 0);
-}
-
-/*
- * The film second a drive or a track first moves a line's articulation:
- * `-Infinity` for a track, `Infinity` where none does and for a free line.
- */
-export function beginHumanTether(
-  self: IAutoMovieMotionHumanPerformanceState,
-  { length }: IAutoMovieMotionHumanTether,
-): number {
-  if (length.kind === "free") return Infinity;
-  const owner: IAutoMovieMotionHumanProp = prop(self, length.articulation.prop);
-  return prepareBegin(self, owner, length.articulation.point)();
-}
-
-/* The first writer, with fixed prop tracks selected before a live read. */
-function prepareBegin(
-  self: IAutoMovieMotionHumanPerformanceState,
-  owner: IAutoMovieMotionHumanProp,
-  articulation: string,
-): () => number {
-  if (
-    (owner.tracks ?? []).some(
-      (track: IAutoMovieMotionHumanProp.ITrack): boolean =>
-        track.articulation === articulation,
-    )
-  )
-    return (): number => -Infinity;
-  return (): number => {
-    let first: number = Infinity;
-    for (const person of self.people)
-      for (const segment of [...person.segments, ...person.overlays])
-        for (const drive of segment.motion.drives)
-          if (
-            drive.prop === owner.subject &&
-            drive.articulation === articulation
-          )
-            first = Math.min(first, segment.offset + drive.travel.times[0]!);
-    return first;
-  };
+    (tied?.start ?? begin()) > t ? 0 : (state(t)[point] ?? 0);
 }
 
 /*
@@ -427,45 +390,4 @@ function preparePoint(owner: IAutoMovieMotionHumanProp, id: string): Point {
       ),
     );
   };
-}
-
-/*
- * A declared prop, or a refusal.
- */
-function prop(
-  self: IAutoMovieMotionHumanPerformanceState,
-  subject: string,
-): IAutoMovieMotionHumanProp {
-  return declared(findHumanProp(self, subject), subject);
-}
-
-/*
- * The prop of a state a prop's name found, or a refusal.
- */
-function declared(
-  state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined,
-  subject: string,
-): IAutoMovieMotionHumanProp {
-  if (state === undefined)
-    throw refuse("tether", subject, `no prop is named ${subject}`);
-  return state.prop;
-}
-
-type RefuseValue = string | number;
-
-/*
- * A tether refusal.
- */
-function refuse(
-  axis: string,
-  value: RefuseValue,
-  reason: string,
-): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
-    kind: "parameter",
-    axis,
-    value,
-    reason,
-    fix: "declare the line between existing props' points with line out",
-  });
 }

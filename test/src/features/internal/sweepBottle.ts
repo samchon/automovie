@@ -37,30 +37,6 @@ const ROWS: IAutoMovieSurfaceNetwork.ICounts = {
 };
 
 /**
- * A section with equal half-axes along `x` and `y` of its plane and one
- * exponent, metres.
- */
-function rounded(
-  x: number,
-  y: number,
-  exponent: number,
-): IAutoMovieSweepSection {
-  return {
-    type: "superellipse",
-    right: x,
-    up: y,
-    left: x,
-    down: y,
-    exponents: {
-      upperRight: exponent,
-      upperLeft: exponent,
-      lowerLeft: exponent,
-      lowerRight: exponent,
-    },
-  };
-}
-
-/**
  * A rigid product-like test body: a flask-shaped bottle lofted from six
  * stations, a rounded-square body rising from a rounded heel and narrowing
  * through a shoulder into a round neck with a lip, its mouth left open as a
@@ -261,5 +237,29 @@ export function sweepBottle(
         ),
       },
     ],
+  };
+}
+
+/**
+ * A section with equal half-axes along `x` and `y` of its plane and one
+ * exponent, metres.
+ */
+function rounded(
+  x: number,
+  y: number,
+  exponent: number,
+): IAutoMovieSweepSection {
+  return {
+    type: "superellipse",
+    right: x,
+    up: y,
+    left: x,
+    down: y,
+    exponents: {
+      upperRight: exponent,
+      upperLeft: exponent,
+      lowerLeft: exponent,
+      lowerRight: exponent,
+    },
   };
 }

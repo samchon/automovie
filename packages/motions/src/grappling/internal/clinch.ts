@@ -25,23 +25,26 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { humanArmPhraseVisit } from "../../compose/internal/humanArmPhraseVisit";
-import { prepareHumanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
-import { prepareHumanHandPlacedTarget } from "../../posture/internal/HumanHandTarget";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionManner } from "../../compose/internal/motionManner";
-import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
-import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { planStand } from "../../compose/locomotion/stand";
-import { MOTION_CLOCK_START } from "../../compose/internal/MOTION_CLOCK_START";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { HUMAN_TIMING_PAUSES } from "../../compose/internal/HUMAN_TIMING_PAUSES";
-import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
+import { MOTION_CLOCK_START } from "../../compose/internal/MOTION_CLOCK_START";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanArmPhraseVisit } from "../../compose/internal/humanArmPhraseVisit";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { motionManner } from "../../compose/internal/motionManner";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
+import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
+import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
+import { planStand } from "../../compose/locomotion/planStand";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
+import {
+  prepareHumanHandPlacedTarget,
+} from "../../posture/internal/prepareHumanHandPlacedTarget";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * Taking a clinch grip on a partner standing within reach and holding it: the

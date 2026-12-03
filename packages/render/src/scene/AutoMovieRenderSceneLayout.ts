@@ -414,9 +414,11 @@ export namespace AutoMovieRenderSceneLayout {
   ): IAutoMovieRenderPlantingObject {
     const geometryDisposals: (() => void)[] = [];
     const instanceDisposals: (() => void)[] = [];
-    const dispose: () => void = AutoMovieRenderSceneRenderMode.restoreOnce((): void => {
-      restoreRenderModeState([...geometryDisposals, ...instanceDisposals]);
-    });
+    const dispose: () => void = AutoMovieRenderSceneRenderMode.restoreOnce(
+      (): void => {
+        restoreRenderModeState([...geometryDisposals, ...instanceDisposals]);
+      },
+    );
     try {
       const group: THREE.Group = new THREE.Group();
       group.name = `planting:${props.arrangement.cluster}`;
@@ -572,7 +574,10 @@ export namespace AutoMovieRenderSceneLayout {
             ),
             scale.set(leaf.scale.x, leaf.scale.y, leaf.scale.z),
           );
-          leaves.setMatrixAt(leafSlot, world.multiplyMatrices(placement, local));
+          leaves.setMatrixAt(
+            leafSlot,
+            world.multiplyMatrices(placement, local),
+          );
           ++leafSlot;
         }
       }
@@ -715,7 +720,9 @@ export namespace AutoMovieRenderSceneLayout {
     >();
     const rests: IJointRest[] = [];
     for (const placement of props.scene.nodes) {
-      const spec: IAutoMoviePropSpec | undefined = registry.get(placement.model);
+      const spec: IAutoMoviePropSpec | undefined = registry.get(
+        placement.model,
+      );
       // A placement no prop registry claims is a set piece or an actor, and a
       // rigid prop declares no joints; both stand exactly as the host built them.
       if (spec === undefined || spec.articulation === null) continue;

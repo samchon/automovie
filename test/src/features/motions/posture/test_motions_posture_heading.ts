@@ -5,9 +5,6 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
-/** Rounding of three quaternion products and their inverse, degrees. */
-const ROUNDING: number = 1e-9;
-
 /**
  * `Pose.heading` composes a posture's heading as yaw about world +Y,
  * then pitch about the turned +X, then roll about the turned +Z, normalized;
@@ -87,3 +84,6 @@ export function test_motions_posture_heading(): void {
     ),
   );
 }
+
+/** Rounding of three quaternion products and their inverse, degrees. */
+const ROUNDING: number = 1e-9;

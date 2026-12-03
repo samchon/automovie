@@ -1,24 +1,13 @@
-import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import type {
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanAuditPartner,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { AutoMovieMotionHumanAuditPartner } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditPartner";
-import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
-/**
- * How deep a body standing in another's place passes into it, at least, metres:
- * a quarter of the chest's depth, half the depth a probe on one trunk's surface
- * lies inside the other's coinciding trunk at its centre line.
- *
- * @param body The body.
- * @returns Metres.
- */
-function deep(body: IAutoMovieMotionHumanBody): number {
-  return body.measure.chestDepth / 4;
-}
+import { AutoMovieMotionHumanAuditPartner } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditPartner";
+import { auditStanceMotion } from "../../internal/auditStanceMotion";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
  * `AutoMovieMotionHumanAuditPartner.measure` reads how deep two people pass
@@ -78,4 +67,16 @@ export async function test_motions_audit_auto_movie_motion_human_audit_partner_m
       met.worst.time >= 0.75 &&
       met.pairs[0]!.depth === met.worst.value,
   );
+}
+
+/**
+ * How deep a body standing in another's place passes into it, at least, metres:
+ * a quarter of the chest's depth, half the depth a probe on one trunk's surface
+ * lies inside the other's coinciding trunk at its centre line.
+ *
+ * @param body The body.
+ * @returns Metres.
+ */
+function deep(body: IAutoMovieMotionHumanBody): number {
+  return body.measure.chestDepth / 4;
 }

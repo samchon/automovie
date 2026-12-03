@@ -16,14 +16,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
 import { seated } from "../../everyday/internal/seated";
 import { seatedHands } from "../../everyday/internal/seatedHands";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { pickUpPosture } from "./pickUpPosture";
-import { preparePickUpPostureShoulder } from "./pickUpPostureShoulder";
-import { prepareHumanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
+import { preparePickUpPostureShoulder } from "./preparePickUpPostureShoulder";
 
 /*
  * A seated body leaned forward until the arm reaches a grip: the trunk inclines

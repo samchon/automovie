@@ -40,8 +40,12 @@ import { vclose } from "../../internal/vclose";
 export async function test_motions_authoring_tool_cycles(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const standing = motionActionContext(body, {});
-  const wrist: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(standing, { target: { type: "link", link: "rightHand" } })(0);
-  const grip: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(standing, { target: { type: "site", site: "gripRight" } })(0);
+  const wrist: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(standing, { target: { type: "link", link: "rightHand" } })(
+    0,
+  );
+  const grip: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(standing, { target: { type: "site", site: "gripRight" } })(
+    0,
+  );
   function tool(length: number): IAutoMovieMotionHumanProp {
     const handle: IAutoMovieAffordance = {
       id: "grip",

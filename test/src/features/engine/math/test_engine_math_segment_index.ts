@@ -1,20 +1,6 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
-// The pre-optimization behavior: the first i with times[i] <= time <=
-// times[i+1], given times[0] < time < times[last], the exact scan both
-// samplers ran before the binary search replaced it.
-function linearSegment(times: readonly number[], time: number): number {
-  for (let i: number = 0; i < times.length - 1; ++i)
-    if (time >= times[i]! && time <= times[i + 1]!) return i;
-  throw new Error("time outside interior");
-}
-
-const at: (times: readonly number[]) => (i: number) => number =
-  (times: readonly number[]): ((i: number) => number) =>
-  (i: number): number =>
-    times[i]!;
-
 /**
  * Binary segment lookup retains the ending-segment tie at an interior key.
  *
@@ -94,3 +80,17 @@ export function test_engine_math_segment_index(): void {
     2,
   );
 }
+
+// The pre-optimization behavior: the first i with times[i] <= time <=
+// times[i+1], given times[0] < time < times[last], the exact scan both
+// samplers ran before the binary search replaced it.
+function linearSegment(times: readonly number[], time: number): number {
+  for (let i: number = 0; i < times.length - 1; ++i)
+    if (time >= times[i]! && time <= times[i + 1]!) return i;
+  throw new Error("time outside interior");
+}
+
+const at: (times: readonly number[]) => (i: number) => number =
+  (times: readonly number[]): ((i: number) => number) =>
+  (i: number): number =>
+    times[i]!;

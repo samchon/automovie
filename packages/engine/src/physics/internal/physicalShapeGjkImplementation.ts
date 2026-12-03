@@ -197,8 +197,10 @@ function preparePhysicalShapeGjk(
       return unresolved();
     const arithmetic: Enclosure = new Enclosure();
     return certify(
-      aPoints.map(exactVector),
-      bPoints.map(exactVector),
+      aPoints,
+      bPoints,
+      exactVector,
+      probeExact,
       arithmetic.add(exact(a.radius), exact(b.radius)),
       floor,
       axis,
@@ -244,6 +246,8 @@ function preparePhysicalShapeGjkPair(
       second.points.map((point) =>
         arithmetic.vectorSum(relative, rotateB(point)),
       ),
+      keepEnclosed,
+      probeEnclosed,
       radius,
       floor,
       axis,
@@ -341,7 +345,45 @@ interface ISupportProbe {
   maximum: number;
 }
 
-function probe(
+/*
+ * JoltPhysics 7f019b7 (ConvexHullShape.cpp, HullNoConvex::GetSupport) scans
+ * raw vertices and returns just the winner. An exact world vertex likewise
+ * needs an interval record only when it enters the distance proof.
+ */
+function probeExact(
+  points: readonly IAutoMovieVector3[],
+  direction: IAutoMovieVector3,
+): ISupportProbe {
+  let point: IAutoMovieVector3 = points[0]!;
+  let estimate: number = -Infinity;
+  let maximum: number = -Infinity;
+  for (const vertex of points) {
+    const px: number = vertex.x * direction.x;
+    const py: number = vertex.y * direction.y;
+    const pz: number = vertex.z * direction.z;
+    const projection: number = px + py + pz;
+    if (projection > estimate) {
+      estimate = projection;
+      point = vertex;
+    }
+    if (
+      projection < maximum &&
+      projectionBelow(px, py, pz, projection, maximum)
+    )
+      continue;
+    maximum = Math.max(
+      maximum,
+      projectUpper(vertex.x, vertex.y, vertex.z, direction, px, py, pz),
+    );
+  }
+  return { point: exactVector(point), maximum };
+}
+
+function keepEnclosed(point: IEnclosedVector): IEnclosedVector {
+  return point;
+}
+
+function probeEnclosed(
   points: readonly IEnclosedVector[],
   direction: IAutoMovieVector3,
   arithmetic: Enclosure,
@@ -386,6 +428,25 @@ function probe(
   return { point, maximum };
 }
 
+/* Read the directed upper endpoint of a binary64 vertex's projection. */
+function projectUpper(
+  x: number,
+  y: number,
+  z: number,
+  direction: IAutoMovieVector3,
+  px: number,
+  py: number,
+  pz: number,
+): number {
+  return sumUpper(
+    sumUpper(
+      productUpper(x, direction.x, px),
+      productUpper(y, direction.y, py),
+    ),
+    productUpper(z, direction.z, pz),
+  );
+}
+
 /**
  * Discard a point projection only when its original directed sum cannot win.
  *
@@ -414,9 +475,15 @@ function projectionBelow(
   );
 }
 
-function certify(
-  a: readonly IEnclosedVector[],
-  b: readonly IEnclosedVector[],
+function certify<Point>(
+  a: readonly Point[],
+  b: readonly Point[],
+  enclose: (point: Point) => IEnclosedVector,
+  probe: (
+    points: readonly Point[],
+    direction: IAutoMovieVector3,
+    arithmetic: Enclosure,
+  ) => ISupportProbe,
   radius: IInterval,
   floor: number | undefined,
   seed: IAutoMovieVector3 | undefined,
@@ -488,7 +555,7 @@ function certify(
   const initial: IAutoMovieVector3 | undefined =
     seed === undefined ? undefined : scaledDirection(seed);
   if (a.length === 1 && b.length === 1) {
-    const only: IProofPair = pair(a[0]!, b[0]!);
+    const only: IProofPair = pair(enclose(a[0]!), enclose(b[0]!));
     if (initial !== undefined) {
       retainLower(
         arithmetic.dot(only.difference, exactVector(initial))[0],
@@ -507,7 +574,7 @@ function certify(
   }
   const start: IProofPair =
     initial === undefined
-      ? pair(a[0]!, b[0]!)
+      ? pair(enclose(a[0]!), enclose(b[0]!))
       : support(initial, Math.hypot(initial.x, initial.y, initial.z));
   if (settled()) return finish();
 

@@ -23,11 +23,9 @@ import { readCollisionMesh } from "./readCollisionMesh";
  * built model whose parts moved apart since build adds the pairs of its rigid
  * groups that touched as built (`AutoMovieRenderCollisionSource.assemblyContacts`).
  * Parameter layer: The placed layer and its source-owned identities.
- * Parameter budget: Posed-vertex allowance charged when a surface is read, and an
+ * Parameter budget: Posed vertices for exact skin bounds and surfaces, and an
  * optional part allowance charged per collected part.
- * Returns: Parts in traversal order, posed surfaces by part, unsupported
- * reasons by part, whether a part was omitted at the allowance, and the
- * declared exclusions.
+ * Returns: Parts, their surfaces and coverage, and the declared exclusions.
  */
 export function collectCollisionParts(
   layer: collectCollisionParts.ILayer,
@@ -84,7 +82,9 @@ export function collectCollisionParts(
       assembly = { groups };
     }
     if (AutoMovieRenderThreeKind.isMesh(object)) {
-      const group: IAutoMovieSceneCollision.IGroup | undefined = assembly?.groups.get(object);
+      const group: IAutoMovieSceneCollision.IGroup | undefined = assembly?.groups.get(
+        object,
+      );
       meshes.push({ mesh: object, ...(group === undefined ? {} : { group }) });
     }
     for (let i: number = object.children.length - 1; i >= 0; --i)
@@ -96,6 +96,7 @@ export function collectCollisionParts(
   const declared: Set<string> = new Set(
     parts.map((part: IAutoMovieSceneCollision.IPart): string => part.id),
   );
+  let boundsDeferred: boolean = false;
   const add: readCollisionMesh.IAdd = (
     part: IAutoMovieSceneCollision.IPart,
     surface?: collectCollisionParts.IPartSurface,
@@ -104,7 +105,11 @@ export function collectCollisionParts(
     parts.push(part);
     if (budget.parts !== undefined) --budget.parts;
     if (surface !== undefined) surfaces.set(part.id, surface);
-    if (reason !== undefined) reasons.set(part.id, reason);
+    if (reason !== undefined) {
+      reasons.set(part.id, reason);
+      if (reason === readCollisionMesh.BOUND_BUDGET_REASON)
+        boundsDeferred = true;
+    }
   };
   let truncated: boolean = false;
   const identities: Map<THREE.Object3D, string> = new Map();
@@ -214,7 +219,16 @@ export function collectCollisionParts(
       exclude(second, first);
     }
   }
-  return { parts, surfaces, reasons, truncated, exclusions, owners, bodies };
+  return {
+    parts,
+    surfaces,
+    reasons,
+    boundsDeferred,
+    truncated,
+    exclusions,
+    owners,
+    bodies,
+  };
 }
 
 /*
@@ -342,7 +356,7 @@ export namespace collectCollisionParts {
   }
 
   /*
-   * Parts, their drawn surfaces and unsupported reasons.
+   * Parts, their drawn surfaces and collection coverage.
    */
   export interface IResult {
     /*
@@ -357,6 +371,10 @@ export namespace collectCollisionParts {
      * Why a part has no geometry, by part identity.
      */
     readonly reasons: ReadonlyMap<string, string>;
+    /*
+     * Whether the posed-vertex allowance prevented bounding an eligible skin.
+     */
+    readonly boundsDeferred: boolean;
     /*
      * Whether the part allowance prevented collecting an eligible part.
      */

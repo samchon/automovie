@@ -40,7 +40,11 @@ export function controlConvention(
     case "normal":
       return { pass, kind: "camera" };
     case "outline":
-      return { pass, kind: "inverted-hull", edgeWidth: AutoMovieRenderEdgeWidth };
+      return {
+        pass,
+        kind: "inverted-hull",
+        edgeWidth: AutoMovieRenderEdgeWidth,
+      };
     case "pose":
       return { pass, kind: "bone-segments" };
     case "albedo":

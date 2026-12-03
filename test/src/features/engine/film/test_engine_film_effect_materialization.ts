@@ -1,12 +1,12 @@
 import { AutoMovieEngineEffect } from "@automovie/engine";
 import {
   IAutoMovieCompiledFilmEffect,
-  type IAutoMovieFilmEffectCurrentIdentity,
   IAutoMovieFilmTimeline,
   IAutoMovieProductionFrameRate,
-  type IAutoMovieShotEffectFilmInterval,
   IAutoMovieWorldDesign,
   IAutoMovieWorldEffectZone,
+  type IAutoMovieFilmEffectCurrentIdentity,
+  type IAutoMovieShotEffectFilmInterval,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -27,12 +27,6 @@ const EXPECTED_CUES: ReadonlyArray<[string, string, number, number, number]> = [
   ["mist", "yard", 12, 24, 0.5],
   ["dew", "yard", 24, 30, 0.5],
 ];
-
-/**
- * Exact in binary64: integer frame products fit and both sides round the same
- * quotient once.
- */
-const FRAME_SECONDS_TOLERANCE: number = 0;
 
 /**
  * Film cue materialization enforces current identity, rational clock and
@@ -463,3 +457,9 @@ export function test_engine_film_effect_materialization(): void {
     output[0]!,
   );
 }
+
+/**
+ * Exact in binary64: integer frame products fit and both sides round the same
+ * quotient once.
+ */
+const FRAME_SECONDS_TOLERANCE: number = 0;

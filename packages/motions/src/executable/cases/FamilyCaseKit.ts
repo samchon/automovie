@@ -16,11 +16,11 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
 
 /*
  * The shared steps of the step 2 to 5 family capture cases: a polygon man of
@@ -133,8 +133,7 @@ export namespace FamilyCaseKit {
       const found = segment.motion.events.find(
         (e: IAutoMovieMotionEvent): boolean => e.name === name,
       );
-      if (found !== undefined)
-        return segment.offset + found.time;
+      if (found !== undefined) return segment.offset + found.time;
     }
     throw new Error(`${subject} has no event ${name}`);
   }

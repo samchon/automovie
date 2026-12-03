@@ -1,8 +1,8 @@
-import type { IAutoMovieHumanPair } from "./IAutoMovieHumanPair";
 import type { IAutoMovieHumanArmPose } from "./IAutoMovieHumanArmPose";
 import type { IAutoMovieHumanHeadPose } from "./IAutoMovieHumanHeadPose";
 import type { IAutoMovieHumanLegPose } from "./IAutoMovieHumanLegPose";
 import type { IAutoMovieHumanNeckPose } from "./IAutoMovieHumanNeckPose";
+import type { IAutoMovieHumanPair } from "./IAutoMovieHumanPair";
 import type { IAutoMovieHumanPelvisPose } from "./IAutoMovieHumanPelvisPose";
 import type { IAutoMovieHumanSpinePose } from "./IAutoMovieHumanSpinePose";
 

@@ -1,3 +1,11 @@
+import { AutoMovieHumanSegmentFrame as F } from "@automovie/human";
+import type {
+  IAutoMovieHumanSegmentFrame,
+  IAutoMovieViewOutline,
+} from "@automovie/interface";
+import fs from "node:fs/promises";
+import path from "node:path";
+
 import { FamilyConicCaptureFrame as Frame } from "./FamilyConicCaptureFrame";
 import { FamilyConicCaptureFraming as Framing } from "./FamilyConicCaptureFraming";
 import { FamilyConicCaptureInput as Input } from "./FamilyConicCaptureInput";
@@ -15,13 +23,6 @@ import type {
 import { NodeCanvasCamera as Camera } from "./render/NodeCanvasCamera";
 import { NodeCanvasRaster } from "./render/NodeCanvasRaster";
 import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
-import { AutoMovieHumanSegmentFrame as F } from "@automovie/human";
-import type {
-  IAutoMovieHumanSegmentFrame,
-  IAutoMovieViewOutline,
-} from "@automovie/interface";
-import fs from "node:fs/promises";
-import path from "node:path";
 
 /** Existing source/reference drawing through fixed cameras, without another source or renderer law. */
 export namespace FamilyConicSourceDrawing {
@@ -63,42 +64,6 @@ export namespace FamilyConicSourceDrawing {
 
     /** Same fixed frame plans, retained on partial failure. */
     framingPlans: Framing.IPlan[];
-  }
-
-  /** Convert only display coordinates; kernel source/control values stay in their declared units. */
-  function metres(point: readonly number[]): N.Point {
-    return [point[0]! / 1000, point[1]! / 1000, point[2]! / 1000];
-  }
-
-  /** Fit the fixed authored/reference points in the source's own frame using existing camera/frame owners. */
-  function camera(
-    view: string,
-    points: readonly N.Point[],
-    width: number,
-    height: number,
-    frame?: IAutoMovieHumanSegmentFrame,
-  ): N.Camera {
-    if (frame === undefined) return Camera.fit(view, points, width, height);
-    const local: N.Point[] = points.map(
-      (point: N.Point): N.Point =>
-        metres(
-          F.toLocal(frame, [1000 * point[0], 1000 * point[1], 1000 * point[2]]),
-        ),
-    );
-    const fitted: N.Camera = Camera.fit(view, local, width, height);
-    return {
-      ...fitted,
-      target: metres(
-        F.toWorld(frame, [
-          1000 * fitted.target[0],
-          1000 * fitted.target[1],
-          1000 * fitted.target[2],
-        ]),
-      ),
-      right: F.toWorldDirection(frame, fitted.right),
-      up: F.toWorldDirection(frame, fitted.up),
-      back: F.toWorldDirection(frame, fitted.back),
-    };
   }
 
   /**
@@ -358,5 +323,40 @@ export namespace FamilyConicSourceDrawing {
         { stage: "original-scalar-chart", realization: "not-requested", diagnosticCount: null },
       );
     }
+  }
+
+  /** Convert only display coordinates; kernel source/control values stay in their declared units. */
+  function metres(point: readonly number[]): N.Point {
+    return [point[0]! / 1000, point[1]! / 1000, point[2]! / 1000];
+  }
+
+  /** Fit the fixed authored/reference points in the source's own frame using existing camera/frame owners. */
+  function camera(
+    view: string,
+    points: readonly N.Point[],
+    width: number,
+    height: number,
+    frame?: IAutoMovieHumanSegmentFrame,
+  ): N.Camera {
+    if (frame === undefined) return Camera.fit(view, points, width, height);
+    const local: N.Point[] = points.map((point: N.Point): N.Point =>
+      metres(
+        F.toLocal(frame, [1000 * point[0], 1000 * point[1], 1000 * point[2]]),
+      ),
+    );
+    const fitted: N.Camera = Camera.fit(view, local, width, height);
+    return {
+      ...fitted,
+      target: metres(
+        F.toWorld(frame, [
+          1000 * fitted.target[0],
+          1000 * fitted.target[1],
+          1000 * fitted.target[2],
+        ]),
+      ),
+      right: F.toWorldDirection(frame, fitted.right),
+      up: F.toWorldDirection(frame, fitted.up),
+      back: F.toWorldDirection(frame, fitted.back),
+    };
   }
 }

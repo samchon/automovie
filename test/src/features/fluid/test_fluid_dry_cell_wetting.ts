@@ -9,37 +9,6 @@ import { atLeast, flatBasin } from "../internal/fluidFixtures";
 import { nclose } from "../internal/predicates";
 
 /**
- * Build the original one-row strand from borrowed bed/depth arrays with the
- * optional dry threshold; the owning cases derive reachable and blocked cells
- * from these authored levels.
- */
-function strand(props: {
-  bed: number[];
-  depth: number[];
-  dryDepth?: number;
-}): IAutoMovieFluidDomain {
-  return flatBasin({
-    columns: props.bed.length,
-    rows: 1,
-    depth: 0,
-    overrides: {
-      id: "strand",
-      bed: props.bed,
-      depth: props.depth,
-      solid: new Array<boolean>(props.bed.length).fill(false),
-      solver: {
-        fixedStepDuration: 0.015625,
-        gravity: 8,
-        drag: 0,
-        dryDepth: props.dryDepth ?? 0,
-        referenceDepth: 1,
-        maxSteps: 5_000,
-      },
-    },
-  });
-}
-
-/**
  * Water wets a dry cell it can actually reach, refuses to climb ground standing
  * above its own surface, and never leaves a cell holding a negative depth.
  *
@@ -132,4 +101,35 @@ export function test_fluid_dry_cell_wetting(): void {
     "sub-threshold film has no outgoing face speed",
     Object.is(filmed.velocityX[2], 0) && nclose(filmed.velocityX[2], 0, 0),
   );
+}
+
+/**
+ * Build the original one-row strand from borrowed bed/depth arrays with the
+ * optional dry threshold; the owning cases derive reachable and blocked cells
+ * from these authored levels.
+ */
+function strand(props: {
+  bed: number[];
+  depth: number[];
+  dryDepth?: number;
+}): IAutoMovieFluidDomain {
+  return flatBasin({
+    columns: props.bed.length,
+    rows: 1,
+    depth: 0,
+    overrides: {
+      id: "strand",
+      bed: props.bed,
+      depth: props.depth,
+      solid: new Array<boolean>(props.bed.length).fill(false),
+      solver: {
+        fixedStepDuration: 0.015625,
+        gravity: 8,
+        drag: 0,
+        dryDepth: props.dryDepth ?? 0,
+        referenceDepth: 1,
+        maxSteps: 5_000,
+      },
+    },
+  });
 }

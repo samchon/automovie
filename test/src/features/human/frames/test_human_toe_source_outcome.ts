@@ -90,8 +90,7 @@ function expectFailure(
 ): void {
   const source: IAutoMovieHumanToePart.ISourceResult =
     AutoMovieHumanToePart.source(input);
-  if (source.success)
-    throw new Error("The invalid toe source must be refused");
+  if (source.success) throw new Error("The invalid toe source must be refused");
   TestValidator.predicate(
     "source refusal retains the original null payload",
     source.part === null && source.loft === null && source.view === null,

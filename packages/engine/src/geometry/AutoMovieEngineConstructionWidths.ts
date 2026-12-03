@@ -145,7 +145,10 @@ export namespace AutoMovieEngineConstructionWidths {
       case "chord":
         if (width.value <= 0)
           return failure(`the ${side} chord ${width.value} m is not positive`);
-        return { success: true, value: (): number => width.value * AutoMovieEngineConstructionViews.SCALE };
+        return {
+          success: true,
+          value: (): number => width.value * AutoMovieEngineConstructionViews.SCALE,
+        };
       case "chords": {
         if (
           width.values.length < 4 ||
@@ -155,7 +158,9 @@ export namespace AutoMovieEngineConstructionWidths {
             `the ${side} chord table needs at least four positive values`,
           );
         const table: WidthLaw = periodic(
-          width.values.map((v: number): number => v * AutoMovieEngineConstructionViews.SCALE),
+          width.values.map(
+            (v: number): number => v * AutoMovieEngineConstructionViews.SCALE,
+          ),
           0,
         );
         if (width.clock !== "phase") return { success: true, value: table };
@@ -209,7 +214,9 @@ export namespace AutoMovieEngineConstructionWidths {
 
           // Without a reach, the ball's tangent length alone, cut at the cap.
           if (reach === undefined) {
-            values.push(Math.min(width.cap, ball) * AutoMovieEngineConstructionViews.SCALE);
+            values.push(
+              Math.min(width.cap, ball) * AutoMovieEngineConstructionViews.SCALE,
+            );
             continue;
           }
 
@@ -237,8 +244,12 @@ export namespace AutoMovieEngineConstructionWidths {
             p,
             R * AutoMovieEngineConstructionViews.SCALE,
           );
-          const chord: number = contact === null ? ball : contact[side] / AutoMovieEngineConstructionViews.SCALE;
-          values.push(Math.min(width.cap, Math.hypot(reach, chord)) * AutoMovieEngineConstructionViews.SCALE);
+          const chord: number = contact === null
+            ? ball
+            : contact[side] / AutoMovieEngineConstructionViews.SCALE;
+          values.push(
+            Math.min(width.cap, Math.hypot(reach, chord)) * AutoMovieEngineConstructionViews.SCALE,
+          );
         }
         return {
           success: true,
@@ -327,7 +338,10 @@ export namespace AutoMovieEngineConstructionWidths {
     const face: IAutoMovieSolidSurface = curve.host.faces[p.face]!;
     const h: IAutoMovieSolidSurface.IJet = face.jet(p.y, p.theta);
     const q: IAutoMovieSolidSurface.IJet = curve.part.jet(p.s, p.phi);
-    const nh: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.cross(h.u, h.v), face.orientation);
+    const nh: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+      AutoMovieEngineSolidVector.cross(h.u, h.v),
+      face.orientation,
+    );
     const np: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
       AutoMovieEngineSolidVector.cross(q.u, q.v),
       curve.part.orientation * (curve.diff ? -1 : 1),
@@ -436,14 +450,26 @@ export namespace AutoMovieEngineConstructionWidths {
 
     // The side's square direction and the normal the rail turns toward (`AutoMovieEngineSolidRail.at`).
     const own: IAutoMovieSolidSurface.IJet = side === "part" ? a : b;
-    const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(own.u, own.v);
-    const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(n, p.tangent);
+    const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+      own.u,
+      own.v,
+    );
+    const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+      n,
+      p.tangent,
+    );
     const length: number = AutoMovieEngineSolidVector.norm(d);
     if (length <= 0) return 0;
     const target: AutoMovieVector3Tuple =
       side === "part"
-        ? AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.cross(b.u, b.v), face.orientation * (curve.diff ? -1 : 1))
-        : AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.cross(a.u, a.v), curve.part.orientation);
+        ? AutoMovieEngineSolidVector.scale(
+            AutoMovieEngineSolidVector.cross(b.u, b.v),
+            face.orientation * (curve.diff ? -1 : 1),
+          )
+        : AutoMovieEngineSolidVector.scale(
+            AutoMovieEngineSolidVector.cross(a.u, a.v),
+            curve.part.orientation,
+          );
     const facing: number = AutoMovieEngineSolidVector.dot(d, target);
     if (Math.abs(facing) <= 0) return 0;
     return (AutoMovieEngineSolidVector.dot(k, d) / length) * Math.sign(facing);
@@ -461,8 +487,14 @@ export namespace AutoMovieEngineConstructionWidths {
     const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(j.u, j.v);
     const ln: number = AutoMovieEngineSolidVector.norm(n);
     if (ln <= 0) return 0;
-    const unit: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(n, 1 / ln);
-    const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(unit, tangent);
+    const unit: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+      n,
+      1 / ln,
+    );
+    const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+      unit,
+      tangent,
+    );
     // d = a S_u + b S_v by the first fundamental form.
     const E: number = AutoMovieEngineSolidVector.dot(j.u, j.u);
     const F: number = AutoMovieEngineSolidVector.dot(j.u, j.v);

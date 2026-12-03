@@ -3,10 +3,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 
-type Critical = Parameters<
-  typeof AutoMovieRecoveryShape.prepareCriticalBrackets
->[0][number];
-
 /**
  * `prepareRecoveryCriticalBrackets` brackets each critical level by min(step /
  * 100, a quarter of the gap to each neighbouring height), swaps the level for
@@ -77,3 +73,7 @@ export function test_recovery_internal_prepare_critical_brackets(): void {
   ]);
   TestValidator.equals("one gap", gaps.length, 1);
 }
+
+type Critical = Parameters<
+  typeof AutoMovieRecoveryShape.prepareCriticalBrackets
+>[0][number];

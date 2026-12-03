@@ -101,8 +101,14 @@ export namespace AutoMovieRecoveryGeometry {
     plane: IAutoMoviePlaneFrame,
     point: AutoMovieVector3Tuple,
   ): AutoMovieVector2Tuple {
-    const relative: AutoMovieVector3Tuple = AutoMovieRecoveryGeometry.sub(point, plane.origin);
-    return [AutoMovieRecoveryGeometry.dot(relative, plane.u), AutoMovieRecoveryGeometry.dot(relative, plane.v)];
+    const relative: AutoMovieVector3Tuple = AutoMovieRecoveryGeometry.sub(
+      point,
+      plane.origin,
+    );
+    return [
+      AutoMovieRecoveryGeometry.dot(relative, plane.u),
+      AutoMovieRecoveryGeometry.dot(relative, plane.v),
+    ];
   }
 
   /**
@@ -181,7 +187,9 @@ export namespace AutoMovieRecoveryGeometry {
       policy !== "boundary-regular-path-v1"
     )
       throw new Error("Unknown PL critical classification policy");
-    const direction: AutoMovieVector3Tuple = AutoMovieRecoveryGeometry.norm(axis);
+    const direction: AutoMovieVector3Tuple = AutoMovieRecoveryGeometry.norm(
+      axis,
+    );
     if (AutoMovieRecoveryGeometry.dot(direction, direction) === 0)
       throw new Error("Critical height axis is zero");
     if (scalarHeights && scalarHeights.length !== skin.vertices.length)
@@ -403,7 +411,10 @@ export namespace AutoMovieRecoveryGeometry {
     const n: AutoMovieVector3Tuple = AutoMovieRecoveryGeometry.norm(normal);
     const projected: AutoMovieVector3Tuple = AutoMovieRecoveryGeometry.sub(
       reference,
-      AutoMovieRecoveryGeometry.mul(n, AutoMovieRecoveryGeometry.dot(reference, n)),
+      AutoMovieRecoveryGeometry.mul(
+        n,
+        AutoMovieRecoveryGeometry.dot(reference, n),
+      ),
     );
     if (AutoMovieRecoveryGeometry.len(projected) < 1e-6)
       throw new Error("Plane reference is parallel to its normal");
@@ -469,13 +480,22 @@ export namespace AutoMovieRecoveryGeometry {
         const t: [number, number, number] = skin.triangles[triangle];
         const normal: AutoMovieVector3Tuple = AutoMovieRecoveryGeometry.mul(
           AutoMovieRecoveryGeometry.cross(
-            AutoMovieRecoveryGeometry.sub(skin.vertices[t[1]], skin.vertices[t[0]]),
-            AutoMovieRecoveryGeometry.sub(skin.vertices[t[2]], skin.vertices[t[0]]),
+            AutoMovieRecoveryGeometry.sub(
+              skin.vertices[t[1]],
+              skin.vertices[t[0]],
+            ),
+            AutoMovieRecoveryGeometry.sub(
+              skin.vertices[t[2]],
+              skin.vertices[t[0]],
+            ),
           ),
           outward,
         );
         const sense: number = Math.sign(
-          AutoMovieRecoveryGeometry.dot(AutoMovieRecoveryGeometry.sub(b.p, a.p), AutoMovieRecoveryGeometry.cross(plane.n, normal)),
+          AutoMovieRecoveryGeometry.dot(
+            AutoMovieRecoveryGeometry.sub(b.p, a.p),
+            AutoMovieRecoveryGeometry.cross(plane.n, normal),
+          ),
         );
         if (sense)
           return (

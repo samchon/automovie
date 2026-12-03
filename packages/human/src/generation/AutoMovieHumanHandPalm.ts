@@ -1,4 +1,7 @@
-import { AutoMovieEngineCurve } from "@automovie/engine";
+import {
+  AutoMovieEngineCurve,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
 import type {
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,
@@ -14,13 +17,12 @@ import type {
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
-import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
-import { AutoMovieHumanLimbFrame } from "./AutoMovieHumanLimbFrame";
 import { AutoMovieHumanArmCurveSpec } from "./AutoMovieHumanArmCurveSpec";
+import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
 import { AutoMovieHumanHandSide } from "./AutoMovieHumanHandSide";
 import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
+import { AutoMovieHumanLimbFrame } from "./AutoMovieHumanLimbFrame";
 import { AutoMovieHumanPalmRelief } from "./AutoMovieHumanPalmRelief";
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
 
 /**
  * The palm's chain, its sections square to the hand's axis, each carrying the
@@ -170,9 +172,8 @@ export namespace AutoMovieHumanHandPalm {
         : [...boundary].reverse();
     const edge: IAutoMovieCubicBezierCurve64 = linearRing(
       "shared conic edge",
-      ordered.map(
-        (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
-          coordinates === undefined ? world(p) : coordinates.into(0, p),
+      ordered.map((p: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
+        coordinates === undefined ? world(p) : coordinates.into(0, p),
       ),
     );
     const rows: IAutoMovieContourLoft64.ISection[] = sections.map(

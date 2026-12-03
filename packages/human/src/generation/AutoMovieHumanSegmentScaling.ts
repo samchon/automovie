@@ -1,8 +1,9 @@
-import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
+
+import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 
 /**
  * Segment lengths as edits of a chain: a segment's length moves the joint at its far end along the segment, so every joint centre and
@@ -30,7 +31,6 @@ export namespace AutoMovieHumanSegmentScaling {
     ratio?: never;
   }
 
-
   /**
    * A local vector scaled along the unit `a` by `along` and along the unit `b`, square to `a`, by `across`; the third direction kept.
    * Equal ratios of one return the vector itself.
@@ -49,8 +49,13 @@ export namespace AutoMovieHumanSegmentScaling {
       throw new Error("segment scaling axes must be unit and square");
     return (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
       if (along === 1 && across === 1) return p;
-      const [pa, pb]: number[] = [AutoMovieHumanSegmentFrame.dot(p, a), AutoMovieHumanSegmentFrame.dot(p, b)];
-      return [0, 1, 2].map((c: number): number => p[c]! + (along - 1) * pa! * a[c]! + (across - 1) * pb! * b[c]!) as AutoMovieVector3Tuple;
+      const [pa, pb]: number[] = [
+        AutoMovieHumanSegmentFrame.dot(p, a),
+        AutoMovieHumanSegmentFrame.dot(p, b),
+      ];
+      return [0, 1, 2].map(
+        (c: number): number => p[c]! + (along - 1) * pa! * a[c]! + (across - 1) * pb! * b[c]!,
+      ) as AutoMovieVector3Tuple;
     };
   }
 

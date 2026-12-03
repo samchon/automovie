@@ -1,8 +1,9 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
-import {
-  readsInspectorPlacedScene
-} from "../../../../../packages/viewer/src/inspector/internal/readsInspectorPlacedScene";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  readsInspectorPlacedScene,
+} from "../../../../../packages/viewer/src/inspector/internal/readsInspectorPlacedScene";
 
 /**
  * `readsInspectorPlacedScene` is true for a subject that observes its

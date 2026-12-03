@@ -13,13 +13,13 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanHeadMedianProfile } from "./AutoMovieHumanHeadMedianProfile";
-import { AutoMovieHumanHeadPrior } from "./AutoMovieHumanHeadPrior";
 import { AutoMovieHumanHeadAnchors } from "./AutoMovieHumanHeadAnchors";
 import { AutoMovieHumanHeadComposer } from "./AutoMovieHumanHeadComposer";
+import { AutoMovieHumanHeadMedianProfile } from "./AutoMovieHumanHeadMedianProfile";
 import { AutoMovieHumanHeadNeckScalars } from "./AutoMovieHumanHeadNeckScalars";
 import { AutoMovieHumanHeadOriginalSources } from "./AutoMovieHumanHeadOriginalSources";
 import { AutoMovieHumanHeadPose } from "./AutoMovieHumanHeadPose";
+import { AutoMovieHumanHeadPrior } from "./AutoMovieHumanHeadPrior";
 import { AutoMovieHumanHeadTree } from "./AutoMovieHumanHeadTree";
 
 /**

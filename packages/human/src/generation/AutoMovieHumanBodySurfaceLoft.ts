@@ -1,4 +1,7 @@
-import { AutoMovieEngineLoftSection } from "@automovie/engine";
+import {
+  AutoMovieEngineLoftSection,
+  AutoMovieEngineLoftStations,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanBodySurfaceLoft,
   IAutoMovieHumanSurfaceAppendage,
@@ -13,7 +16,6 @@ import { AutoMovieHumanBodyRoots } from "./AutoMovieHumanBodyRoots";
 import { AutoMovieHumanBodySurfacePhases } from "./AutoMovieHumanBodySurfacePhases";
 import { AutoMovieHumanBodySurfacePoles } from "./AutoMovieHumanBodySurfacePoles";
 import { AutoMovieHumanBodySurfaceRead } from "./AutoMovieHumanBodySurfaceRead";
-import { AutoMovieEngineLoftStations } from "@automovie/engine";
 
 /**
  * A chain lofted between its owned and inherited rings and poles, its holes,

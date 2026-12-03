@@ -4,9 +4,9 @@ import {
   IAutoMovieBone,
   IAutoMovieJointAxes,
   IAutoMovieJointConstraint,
-  type IAutoMovieJointPose,
   IAutoMoviePose,
   IAutoMovieSkeleton,
+  type IAutoMovieJointPose,
   type IAutoMovieTransform,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";

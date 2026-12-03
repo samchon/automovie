@@ -1,15 +1,12 @@
 import {
-  type AutoMovieArchetype,
   AutoMovieArchetypeSiegeEngine,
+  type AutoMovieArchetype,
 } from "@automovie/archetypes";
 import { AutoMovieEngineAir } from "@automovie/engine";
 import type { IAutoMovieProjectileState } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { siegeThrow } from "../../internal/siegeThrow";
-
-/** Standard gravity, metres per second squared. */
-const G: number = 9.80665;
 
 /**
  * A throw is deterministic from its pin's second, and a drag-free flight from
@@ -79,3 +76,6 @@ export function test_archetype_siege_launch_seed(): void {
     }
   TestValidator.equals("a throw is the pin second's alone", findings, []);
 }
+
+/** Standard gravity, metres per second squared. */
+const G: number = 9.80665;

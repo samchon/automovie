@@ -1,16 +1,27 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanPosture,
+  AutoMovieMotionHumanReach,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanBase, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPhases, AutoMovieMotionHumanPosture, AutoMovieMotionHumanReach } from "@automovie/motions";
+
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { captureRefusal } from "../../internal/captureRefusal";
-import { vclose } from "../../internal/vclose";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
+import { vclose } from "../../internal/vclose";
 
 /**
  * An arm goal's elbow follows its rule.
@@ -34,10 +45,23 @@ import { motionActionContext } from "../../internal/motionActionContext";
  */
 export async function test_motions_authoring_reach_elbow(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
-  const demand = body.poseResolution.prepareBones(["rightUpperArm", "rightLowerArm", "rightHand"]);
-  const shoulder = demand.map(context.entry.pose)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
-  const phases = AutoMovieMotionHumanPhases.of(context, { approach: 1, hold: 0.5, release: 1 });
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
+  const demand = body.poseResolution.prepareBones([
+    "rightUpperArm",
+    "rightLowerArm",
+    "rightHand",
+  ]);
+  const shoulder = demand.map(
+    context.entry.pose,
+  )[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+  const phases = AutoMovieMotionHumanPhases.of(context, {
+    approach: 1,
+    hold: 0.5,
+    release: 1,
+  });
   const base = AutoMovieMotionHumanBase.entered(context, { phases });
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
   const rotation = AutoMovieEngineQuaternion.identity();
@@ -45,28 +69,38 @@ export async function test_motions_authoring_reach_elbow(): Promise<void> {
     const part = AutoMovieMotionHumanReach.arm(context, {
       phases,
       side: "right",
-      stages: [{
-        type: "goal",
-        start: "contact",
-        end: "release",
-        touch: true,
-        goal: {
-          effector: { type: "hand", side: "right", surface: "wrist" },
-          target: {
-            type: "world",
-            transform: {
-              position: { ...shoulder, z: shoulder.z + 0.45 },
-              rotation,
+      stages: [
+        {
+          type: "goal",
+          start: "contact",
+          end: "release",
+          touch: true,
+          goal: {
+            effector: { type: "hand", side: "right", surface: "wrist" },
+            target: {
+              type: "world",
+              transform: {
+                position: { ...shoulder, z: shoulder.z + 0.45 },
+                rotation,
+              },
             },
+            align: "frame",
           },
-          align: "frame",
         },
-      }],
+      ],
       ...(elbow === undefined ? {} : { elbow }),
     });
-    const motion = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [part] });
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base,
+      parts: [part],
+    });
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
-    const bones = demand.map(display(read(phases.time("contact"), [], undefined, context.entry.posture)));
+    const bones = demand.map(
+      display(
+        read(phases.time("contact"), [], undefined, context.entry.posture),
+      ),
+    );
     return {
       elbow: bones[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition,
       wrist: bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
@@ -92,15 +126,26 @@ export async function test_motions_authoring_reach_elbow(): Promise<void> {
       phases,
       side: "right",
       knee: { type: "level" },
-      stages: [{
-        type: "goal",
-        start: "contact",
-        goal: {
-          effector: { type: "foot", side: "right" },
-          target: { type: "world", transform: { position: { x: shoulder.x, y: 0.3, z: 0.4 }, rotation } },
+      stages: [
+        {
+          type: "goal",
+          start: "contact",
+          goal: {
+            effector: { type: "foot", side: "right" },
+            target: {
+              type: "world",
+              transform: {
+                position: { x: shoulder.x, y: 0.3, z: 0.4 },
+                rotation,
+              },
+            },
+          },
         },
-      }],
+      ],
     }),
   );
-  TestValidator.predicate("a knee given an elbow rule is refused", refused?.kind === "parameter" && refused.axis === "knee");
+  TestValidator.predicate(
+    "a knee given an elbow rule is refused",
+    refused?.kind === "parameter" && refused.axis === "knee",
+  );
 }

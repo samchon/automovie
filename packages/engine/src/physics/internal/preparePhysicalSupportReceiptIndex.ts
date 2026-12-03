@@ -55,7 +55,9 @@ export function preparePhysicalSupportReceiptIndex(
     for (const entry of queue) {
       const samples: IAutoMovieContactReceipt.ISample[] | undefined =
         entry.receipt.samples;
-      const tail: IAutoMovieContactReceipt.ISample | undefined = samples?.at(-1);
+      const tail: IAutoMovieContactReceipt.ISample | undefined = samples?.at(
+        -1,
+      );
       if (tail === undefined || (tail.start <= time && time > tail.end + dt)) {
         queue.delete(entry);
         continue;

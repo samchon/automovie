@@ -11,25 +11,6 @@ import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * Agreement of a take-off with its hand calculation, in the unit of the
- * quantity.
- */
-const TAKE_OFF: number = 1e-5;
-
-/** The total of one subject, or null when the report has none. */
-function total(
-  report: IAutoMovieQuantityReport,
-  subject: AutoMovieQuantitySubject,
-): number | null {
-  return (
-    report.findings.find(
-      (finding: IAutoMovieQuantityFinding): boolean =>
-        finding.subject === subject,
-    )?.total ?? null
-  );
-}
-
-/**
  * `measureQuantities` takes off counts, areas and volumes from a built
  * environment.
  *
@@ -100,5 +81,24 @@ export function test_engine_drawing_measure_quantities(): void {
         }),
       "contributor bound",
     ),
+  );
+}
+
+/**
+ * Agreement of a take-off with its hand calculation, in the unit of the
+ * quantity.
+ */
+const TAKE_OFF: number = 1e-5;
+
+/** The total of one subject, or null when the report has none. */
+function total(
+  report: IAutoMovieQuantityReport,
+  subject: AutoMovieQuantitySubject,
+): number | null {
+  return (
+    report.findings.find(
+      (finding: IAutoMovieQuantityFinding): boolean =>
+        finding.subject === subject,
+    )?.total ?? null
   );
 }

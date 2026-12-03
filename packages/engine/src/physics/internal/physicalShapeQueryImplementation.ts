@@ -10,19 +10,12 @@ import type {
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import {
-  type IPreparedClosestSegment,
-  prepareClosestSegment,
-  solveClosestSegmentParameters,
-} from "../../math/internal/solveClosestSegmentParameters";
+import { solveClosestSegmentParameters } from "../../math/internal/solveClosestSegmentParameters";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import { physicalHullFlat } from "./physicalHullFlat";
-import { prepareReadPhysicalHullFacesPoint } from "./readPhysicalHullFacesPoint";
-import {
-  preparePhysicalShapeFrame,
-  type physicalShapeFrame,
-} from "./physicalShapeFrame";
-import { prepareDeepestSegment, prepareSolveHullSegment } from "./solveHullSegment";
+import { physicalShapeFrame } from "./physicalShapeFrame";
+import { prepareReadPhysicalHullFacesPoint } from "./prepareReadPhysicalHullFacesPoint";
+import { solveHullSegment } from "./solveHullSegment";
 
 /*
  * Internal typed entry points for full and scalar shape proximity.
@@ -121,7 +114,7 @@ function prepareDistance(
 function preparePlacedQuery(
   shape: IAutoMoviePhysicalShape,
 ): (pose: IAutoMovieRigidTransform) => IQuery {
-  const frameAt = preparePhysicalShapeFrame(shape);
+  const frameAt = physicalShapeFrame.preparePhysicalShapeFrame(shape);
   const query = prepareQuery(shape);
   return (pose) => query(frameAt(pose));
 }
@@ -158,7 +151,9 @@ function prepareQuery(
   const hullSegment:
     | ((a: IAutoMovieVector3, b: IAutoMovieVector3) => number)
     | undefined =
-    hull === undefined ? undefined : prepareSolveHullSegment(hull);
+    hull === undefined
+      ? undefined
+      : solveHullSegment.prepareSolveHullSegment(hull);
   const localShape: IAutoMoviePhysicalShape =
     shape.kind === "box"
       ? { ...shape, halfExtents: { ...shape.halfExtents } }
@@ -379,8 +374,7 @@ function prepareBoxEndpoint(
       const to: number = end[axis];
       const h: number = half[axis];
       if (Math.abs(from) <= h && Math.abs(to) <= h) continue;
-      if (!(from > h && to >= from) && !(from < -h && to <= from))
-        return false;
+      if (!(from > h && to >= from) && !(from < -h && to <= from)) return false;
       ++outside;
       if (from !== to) recedes = true;
     }
@@ -407,8 +401,8 @@ function prepareBoxMinimum(
 ) => number | undefined {
   const endpoint: ReturnType<typeof prepareBoxEndpoint> =
     prepareBoxEndpoint(half);
-  const deepest: ReturnType<typeof prepareDeepestSegment> =
-    prepareDeepestSegment(
+  const deepest: ReturnType<typeof solveHullSegment.prepareDeepestSegment> =
+    solveHullSegment.prepareDeepestSegment(
       BOX_AXES.flatMap((axis) =>
         [-1, 1].map((sign) => ({
           normal: { x: 0, y: 0, z: 0, [axis]: sign },
@@ -416,7 +410,7 @@ function prepareBoxMinimum(
         })),
       ),
     );
-  const edges: IPreparedClosestSegment[] = [];
+  const edges: solveClosestSegmentParameters.IPreparedClosestSegment[] = [];
   for (const axis of BOX_AXES) {
     const [u, v] = BOX_AXES.filter((other) => other !== axis);
     for (const side of [-1, 1])
@@ -428,7 +422,10 @@ function prepareBoxMinimum(
           [v!]: height * half[v!],
         };
         edges.push(
-          prepareClosestSegment(start, { ...start, [axis]: half[axis] }),
+          solveClosestSegmentParameters.prepareClosestSegment(start, {
+            ...start,
+            [axis]: half[axis],
+          }),
         );
       }
   }
@@ -445,7 +442,10 @@ function prepareBoxMinimum(
     if (interior !== null)
       return distance(along(interior)) < gap ? interior : parameter;
 
-    const segment: IPreparedClosestSegment = prepareClosestSegment(a, b);
+    const segment: solveClosestSegmentParameters.IPreparedClosestSegment = solveClosestSegmentParameters.prepareClosestSegment(
+      a,
+      b,
+    );
     for (const edge of edges) {
       let candidate: number;
       try {

@@ -1,8 +1,11 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -13,8 +16,8 @@ import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanEvaluator,
-  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
@@ -27,12 +30,6 @@ import { vclose } from "../../internal/vclose";
 
 /** The sampling step, seconds. */
 const STEP: number = 1 / 30;
-
-/** The still wait before the first step in the reference act, seconds. */
-const WAIT: number = 0.4;
-
-/** The still rest after the arrival in the reference act, seconds. */
-const REST: number = 0.5;
 
 /**
  * `AutoMovieMotionHumanBase.route` measures a walk or run to a floor frame, and
@@ -531,6 +528,12 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
   );
 }
 
+/** The still wait before the first step in the reference act, seconds. */
+const WAIT: number = 0.4;
+
+/** The still rest after the arrival in the reference act, seconds. */
+const REST: number = 0.5;
+
 interface TravelObservation {
   native(time: number): IAutoMovieMotionHumanPosture;
   duration: number;
@@ -584,10 +587,17 @@ function travel(
   });
   const native = base.tracks.find((track) => track.type === "posture");
   if (native?.type !== "posture") throw new Error("Travel must supply its authored route");
-  const motion = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] });
+  const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base,
+    parts: [],
+  });
   const read = AutoMovieMotionHumanEvaluator.prepareRead(context.body, motion);
   const display = AutoMovieMotionHumanPosture.prepareDisplay(context.body);
-  const feet = context.body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
+  const feet = context.body.poseResolution.prepareBones([
+    "leftFoot",
+    "rightFoot",
+  ]);
   return {
     plan: {
       duration: motion.end,
@@ -595,7 +605,9 @@ function travel(
       events: base.events,
       contacts: motion.contacts,
       posture(time) {
-        const posture = time >= motion.end ? native.read(time) : read(time, [], undefined, context.entry.posture);
+        const posture = time >= motion.end
+          ? native.read(time)
+          : read(time, [], undefined, context.entry.posture);
         const bones = feet.map(display(posture));
         return {
           ...posture,

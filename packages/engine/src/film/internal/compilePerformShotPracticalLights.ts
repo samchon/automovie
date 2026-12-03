@@ -13,8 +13,9 @@ import type {
 } from "@automovie/interface";
 
 import { appendLightMotionsArtifact } from "../../validation/internal/appendLightMotionsArtifact";
-import { AutoMovieEnginePractical } from "../AutoMovieEnginePractical";
 import { AutoMovieEngineFlame } from "../AutoMovieEngineFlame";
+import { compilePracticalLightClip } from "./compilePracticalLightClip";
+import { preparePracticalPropMotion } from "./preparePracticalPropMotion";
 
 /*
  * Resolve practical bindings against the staged scene and models and bake them
@@ -56,6 +57,22 @@ export function compilePerformShotPracticalLights(
   );
   const clips: IAutoMovieClip[] = [...(lightMotions ?? [])];
   const sources: Map<number, string> = new Map();
+  const propMotions: Map<
+    IAutoMovieSceneNode,
+    preparePracticalPropMotion.IMotion
+  > = new Map();
+
+  function motionOf(
+    prop: IAutoMovieSceneNode,
+  ): preparePracticalPropMotion.IMotion {
+    const existing: preparePracticalPropMotion.IMotion | undefined =
+      propMotions.get(prop);
+    if (existing !== undefined) return existing;
+    const prepared: preparePracticalPropMotion.IMotion =
+      preparePracticalPropMotion(prop, objectMotions);
+    propMotions.set(prop, prepared);
+    return prepared;
+  }
 
   for (const [index, binding] of props.practicalLights.entries()) {
     const path: string = `$input.practicalLights[${index}]`;
@@ -110,24 +127,25 @@ export function compilePerformShotPracticalLights(
       (cue: IAutoMovieFlameCue): boolean => cue.light === binding.id,
     );
     try {
-      const clip: IAutoMovieClip = AutoMovieEnginePractical.compilePracticalLightMotion({
-        id: binding.id,
-        duration: props.performance.duration,
-        light,
-        prop,
-        objectMotions,
-        emitter,
-        sampleTimes: binding.sampleTimes,
-        on: binding.on,
-        ...(flame === undefined
-          ? {}
-          : {
-              flicker: AutoMovieEngineFlame.compileAutoMovieFlameFlicker(
-                { ...flame, on: binding.on },
-                props.performance.duration,
-              ),
-            }),
-      });
+      const clip: IAutoMovieClip = compilePracticalLightClip(
+        {
+          id: binding.id,
+          duration: props.performance.duration,
+          light,
+          emitter,
+          sampleTimes: binding.sampleTimes,
+          on: binding.on,
+          ...(flame === undefined
+            ? {}
+            : {
+                flicker: AutoMovieEngineFlame.compileAutoMovieFlameFlicker(
+                  { ...flame, on: binding.on },
+                  props.performance.duration,
+                ),
+              }),
+        },
+        () => motionOf(prop),
+      );
       sources.set(clips.length, path);
       clips.push(clip);
     } catch (error) {

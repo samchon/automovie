@@ -1,10 +1,10 @@
 import {
   AutoMovieEngineMath,
   AutoMovieEnginePhysics,
-  type AutoMovieEnginePhysicsGjkTypes,
   AutoMovieEnginePlanarGeometry,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
+  type AutoMovieEnginePhysicsGjkTypes,
 } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalShape,
@@ -36,21 +36,29 @@ export function prepareMountSeat(
   input: prepareMountSeat.IInput,
 ): prepareMountSeat.ISeat | undefined {
   const { deck, pelvis, obstacles } = input;
-  const support = AutoMovieEnginePhysics.preparePhysicalShapeBounds(deck.shape)(deck.pose);
+  const support = AutoMovieEnginePhysics.preparePhysicalShapeBounds(deck.shape)(
+    deck.pose,
+  );
   if (pelvis.length === 0 || support.min.x > 0 || support.max.x < 0)
     return undefined;
   const bodies = pelvis.map((part: prepareMountSeat.ISolid) => ({
     part,
-    bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(part.shape)(part.pose),
+    bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(part.shape)(
+      part.pose,
+    ),
   }));
   const rise: number =
     support.max.y - Math.min(...bodies.map(({ bounds }) => bounds.min.y));
   const tolerance: number = seatPrecision(support, rise);
   let clear: Span[] = [[support.min.z, support.max.z]];
   const surrounding = obstacles.map((part: prepareMountSeat.ISolid) => ({
-    bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(part.shape)(part.pose),
+    bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(part.shape)(
+      part.pose,
+    ),
     faces: boxFaces(part),
-    solid: AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(part.shape)(part.pose),
+    solid: AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(part.shape)(
+      part.pose,
+    ),
   }));
   for (const { part: body, bounds } of bodies) {
     const raised: IAutoMovieRigidTransform = {
@@ -97,8 +105,7 @@ export function prepareMountSeat(
   for (const range of clear) {
     const z: number = AutoMovieEngineMath.midpoint(range[0], range[1]);
     const shift: IAutoMovieVector3 = { x: 0, y: rise, z };
-    if (bears(shift))
-      return { point: shift, range };
+    if (bears(shift)) return { point: shift, range };
   }
   return undefined;
 }
@@ -122,7 +129,9 @@ export namespace prepareMountSeat {
     const { deck, pelvis } = input;
     const support: ReturnType<
       ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>
-    > = AutoMovieEnginePhysics.preparePhysicalShapeBounds(deck.shape)(deck.pose);
+    > = AutoMovieEnginePhysics.preparePhysicalShapeBounds(deck.shape)(
+      deck.pose,
+    );
     return prepareBearsPatch(
       deck,
       pelvis,

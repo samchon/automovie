@@ -47,5 +47,8 @@ export function test_engine_motion_brachiation_continuous(): void {
     ...input,
     holds: [holds[0]!, { ...holds[1]!, z: 2 * radius + 0.001 }],
   });
-  TestValidator.predicate("mismatched spacing refuses", !gap.success && gap.type === "mode");
+  TestValidator.predicate(
+    "mismatched spacing refuses",
+    !gap.success && gap.type === "mode",
+  );
 }

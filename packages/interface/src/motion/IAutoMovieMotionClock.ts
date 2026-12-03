@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
 import type { IAutoMovieMotionClockInstant } from "./IAutoMovieMotionClockInstant";
+import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
 
 /**
  * An action clock resolving named instants and progress in seconds since that

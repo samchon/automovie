@@ -7,9 +7,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { vclose } from "../../internal/vclose";
 
-/** Roundoff of the lid's rigid rotation over sub-metre distances. */
-const POSITION: number = 1e-9;
-
 /**
  * Closing a stock laptop moves the screen and grasp with its rigid lid.
  *
@@ -75,3 +72,6 @@ export function test_archetype_laptop_hinge(): void {
     open.articulate({ hinge: 111 }),
   );
 }
+
+/** Roundoff of the lid's rigid rotation over sub-metre distances. */
+const POSITION: number = 1e-9;

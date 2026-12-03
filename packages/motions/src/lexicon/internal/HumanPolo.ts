@@ -1,4 +1,3 @@
-import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
@@ -23,21 +22,22 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HUMAN_TRUNK_POSE_CHEST";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_RIGHT_SHOULDER } from "../../posture/internal/HUMAN_BONES_RIGHT_SHOULDER";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareMixHumanPosture } from "../../posture/internal/mixHumanPosture";
+import { prepareMixHumanPosture } from "../../posture/internal/prepareMixHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingHeldGoal } from "../../striking/internal/StrikingHeldGoal";
 import { HumanMountedFrame } from "./HumanMountedFrame";
 import { HumanPoloForm } from "./HumanPoloForm";
 import { HumanPoloHand } from "./HumanPoloHand";
 import { humanPoloTimetable } from "./humanPoloTimetable";
-import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HUMAN_TRUNK_POSE_CHEST";
 
 /*
  * A polo stroke from the saddle (`IAutoMovieMotionHumanPolo`): carried on the
@@ -131,11 +131,7 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
   const turned: IAutoMovieMotionHumanPosture["joints"] = {
     ...local.joints,
     chest: [chest[0], chest[1], chest[2] + HUMAN_TRUNK_POSE_CHEST * turn],
-    spine: [
-      spine[0],
-      spine[1],
-      spine[2] + (1 - HUMAN_TRUNK_POSE_CHEST) * turn,
-    ],
+    spine: [spine[0], spine[1], spine[2] + (1 - HUMAN_TRUNK_POSE_CHEST) * turn],
   };
   const posed = (degrees: number): IAutoMovieMotionHumanPosture => ({
     ...local,
@@ -292,16 +288,14 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
   const topArm: number = lifted > contactArm ? lifted - 2 * Math.PI : lifted;
   const armAt = (t: number): number => {
     if (t < top) return topArm;
-    if (t < contact)
-      return topArm + (contactArm - topArm) * downswing(t);
+    if (t < contact) return topArm + (contactArm - topArm) * downswing(t);
     return contactArm + (finishArm - contactArm) * followThrough(t);
   };
   const rolled = (t: number): number => leaning * downswing(t);
   const deviation = (t: number): number => {
     if (t < takeAway) return 0;
     if (t < top) return radialEnd * takingAway(t);
-    if (t < contact)
-      return radialEnd + (deviated - radialEnd) * downswing(t);
+    if (t < contact) return radialEnd + (deviated - radialEnd) * downswing(t);
     return deviated;
   };
   // The arm and the mallet as one about the shoulder where the lean has carried it, the mallet at the angle the deviation leaves to the arm (`HumanPoloHand.preparePlace`).

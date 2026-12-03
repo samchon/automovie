@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
-import {
-  FootSlip
-} from "../../../../../packages/motions/src/executable/cases/FootSlip";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  FootSlip,
+} from "../../../../../packages/motions/src/executable/cases/FootSlip";
 import { nclose } from "../../internal/nclose";
 
 /** A sole's sockets, the ball lowest. */

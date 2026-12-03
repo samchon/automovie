@@ -1,4 +1,12 @@
-import type { IAutoMovieMotionHumanBodyFitTypes, IAutoMovieMotionHumanBodyFitTypesBalance, IAutoMovieMotionHumanFitGoals, IAutoMovieMotionHumanJacobian } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanBodyFitTypesBalance,
+  IAutoMovieMotionHumanFitGoals,
+  IAutoMovieMotionHumanJacobian,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
 
 /*
@@ -9,6 +17,11 @@ export interface IHumanBodyFitMeritProps extends Pick<
   Props
 > {
   balance?: IAutoMovieMotionHumanBodyFitTypesBalance;
+
+  /** The active support points for keyed contacts, in world metres. */
+  balancePoints?: (
+    bones: IAutoMovieResolvedBones,
+  ) => readonly IAutoMovieVector3[];
 
   /*
    * The variables moved.

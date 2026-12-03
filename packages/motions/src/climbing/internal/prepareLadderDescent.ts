@@ -21,26 +21,18 @@ import type {
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import type {
-  HangBracedLimb,
-  IHangBracedHold,
-  IHangBracedStance,
-} from "../../compose/locomotion/hangBraced";
-import { planHangBraced } from "../../compose/locomotion/hangBraced";
-import { prepareStandPosture } from "../../compose/locomotion/stand";
+import type { HangBracedLimb } from "../../compose/locomotion/HangBracedLimb";
+import type { IHangBracedHold } from "../../compose/locomotion/IHangBracedHold";
+import type { IHangBracedStance } from "../../compose/locomotion/IHangBracedStance";
+import { planHangBraced } from "../../compose/locomotion/planHangBraced";
+import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { ladderAccessRails } from "./ladderAccessRails";
 import { planLadderAccessBounds } from "./planLadderAccessBounds";
-
-interface IEnteredHold {
-  level: number;
-  point: IAutoMovieVector3;
-  support: IAutoMovieMotionHumanContactWindow.ISupport;
-}
 
 /** Reverse a fixed ladder course. */
 export function prepareLadderDescent(
@@ -60,7 +52,9 @@ export function prepareLadderDescent(
     held !== undefined
   )
     refuse("ladder", subject, "the entered ladder must stay fixed during descent");
-  const frame: ReturnType<typeof prepareHumanFrame> = prepareHumanFrame(ladder.frame);
+  const frame: ReturnType<typeof prepareHumanFrame> = prepareHumanFrame(
+    ladder.frame,
+  );
   const rails: ladderAccessRails.IPair | undefined = grips === "rails"
     ? ladderAccessRails.prepareRead(prop, frame)(context.offset)
     : undefined;
@@ -88,8 +82,13 @@ export function prepareLadderDescent(
       under: frame.point({ x: 0, y: 0, z: -planLadderAccessBounds.FLOOR_STANCE }),
     },
   })(0).position;
-  const floor: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(floorPoint, ladder.frame.yaw);
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> = prepareResolveHumanPosture(body);
+  const floor: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
+    floorPoint,
+    ladder.frame.yaw,
+  );
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> = prepareResolveHumanPosture(
+    body,
+  );
   const floorPose = resolve(floor).pose;
   const floorEntry: IAutoMovieMotionHumanEntryState = {
     ...entry,
@@ -100,7 +99,13 @@ export function prepareLadderDescent(
   const setup: number = planLadderAccessBounds.RELEASE;
   const beat: number = planLadderAccessBounds.BEAT;
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [{ name: "course", length: setup + ORDER.length * count * beat, fixed: true }],
+    phases: [
+      {
+        name: "course",
+        length: setup + ORDER.length * count * beat,
+        fixed: true,
+      },
+    ],
   });
   const stances: IHangBracedStance[] = [];
   const events: IAutoMovieMotionEvent[] = [];
@@ -148,18 +153,23 @@ export function prepareLadderDescent(
     end,
     base: { kind: ground ? "standing" : "hanging" },
     events: events.sort((a, b): number => a.time - b.time),
-    contacts: source.contacts.map((window): IAutoMovieMotionHumanContactWindow => ({
-      ...window,
-      start: (1 - window.end) * source.end / end,
-      end: Math.min(1, (1 - window.start) * source.end / end),
-    })),
+    contacts: source.contacts.map(
+      (window): IAutoMovieMotionHumanContactWindow => ({
+        ...window,
+        start: (1 - window.end) * source.end / end,
+        end: Math.min(1, (1 - window.start) * source.end / end),
+      }),
+    ),
     posture: (t) => source.posture(source.end - t),
   };
 
   function groundFoot(side: AutoMovieHumanSide): IAutoMovieMotionHumanEntryState.IFoot {
     const leg: IAutoMovieHumanLimbGoal = floor.limbs[`${side}Leg`]!;
     return {
-      ...entry.feet[side], ankle: leg.point, rotation: leg.rotation!, planted: true,
+      ...entry.feet[side],
+      ankle: leg.point,
+      rotation: leg.rotation!,
+      planted: true,
     };
   }
 
@@ -192,8 +202,13 @@ export function prepareLadderDescent(
       : prepareHumanFootPoint(body, side, "ball")()(entry.feet[side]);
     const level: number = rail === undefined
       ? rungs.findIndex((rung): boolean => rung.id === site) + 1
-      : rungs.reduce((best, rung, i): number =>
-          Math.abs(rung.center.y - datum.y) < Math.abs(rungs[best - 1]!.center.y - datum.y) ? i + 1 : best, 1);
+      : rungs.reduce(
+          (best, rung, i): number =>
+            Math.abs(rung.center.y - datum.y) < Math.abs(rungs[best - 1]!.center.y - datum.y)
+              ? i + 1
+              : best,
+          1,
+        );
     if (level === 0 || (rail !== undefined && site !== rail.id))
       return refuse(hand ? "route.grips" : "base", site, "the entered support does not name the requested bar");
     const rung: IAutoMovieMotionHumanLadder.IRung = rungs[level - 1]!;
@@ -201,8 +216,15 @@ export function prepareLadderDescent(
       ? rung.center
       : AutoMovieEngineVector3.add(rung.center, rung.crown));
     const axis: IAutoMovieVector3 = rail?.axis ?? rung.axis;
-    const along: number = AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(datum, origin), axis);
-    const on: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(origin, axis, along);
+    const along: number = AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(datum, origin),
+      axis,
+    );
+    const on: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      origin,
+      axis,
+      along,
+    );
     const radius: number = rail === undefined ? rung.radius :
       (prop.prop.affordances?.find((item): boolean => item.id === rail.id)?.aperture ?? 2 * rung.radius) / 2;
     if (Math.abs(along) > (rail?.half ?? rung.width / 2) ||
@@ -223,37 +245,77 @@ export function prepareLadderDescent(
         floor: true, kind: "bear", step: false, support: { kind: "ground" },
       };
     const rung: IAutoMovieMotionHumanLadder.IRung = rungs[level - 1]!;
-    const rail: ladderAccessRails.IRail | undefined = hand ? rails?.[side] : undefined;
+    const rail: ladderAccessRails.IRail | undefined = hand
+      ? rails?.[side]
+      : undefined;
     const site: string = rail?.id ?? rung.id;
     const material: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(context, {
       target: { type: "site", entity: subject, site },
     })(0);
     const upper: IAutoMovieMotionHumanLadder.IRung = rungs[entered.level - 1]!;
-    const lane: number = AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(entered.point, upper.center), upper.axis);
+    const lane: number = AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(entered.point, upper.center),
+      upper.axis,
+    );
     const next: IAutoMovieVector3 = rail === undefined
-      ? AutoMovieEngineVector3.addScaled(hand ? rung.center : AutoMovieEngineVector3.add(rung.center, rung.crown), rung.axis, lane)
-      : AutoMovieEngineVector3.addScaled(entered.point, rail.axis, (rung.center.y - upper.center.y) / rail.axis.y);
+      ? AutoMovieEngineVector3.addScaled(
+          hand
+            ? rung.center
+            : AutoMovieEngineVector3.add(rung.center, rung.crown),
+          rung.axis,
+          lane,
+        )
+      : AutoMovieEngineVector3.addScaled(
+          entered.point,
+          rail.axis,
+          (rung.center.y - upper.center.y) / rail.axis.y,
+        );
     if (rail === undefined ? Math.abs(lane) > rung.width / 2
       : Math.abs(AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(next, rail.center), rail.axis)) > rail.half)
       return refuse("route.rungs", rung.id, "a lower rung or rail has no material at the entered grip lane");
     return {
       point: down === 0 ? entered.point : next,
-      normal: AutoMovieEngineQuaternion.rotateVector(material.rotation, { x: 0, y: 1, z: 0 }),
-      along: AutoMovieEngineQuaternion.rotateVector(material.rotation, { x: 1, y: 0, z: 0 }),
-      floor: false, kind: hand ? "grip" : "bear", step: false,
-      support: down === 0 ? entered.support : { kind: "prop", subject, point: site, carries: false },
+      normal: AutoMovieEngineQuaternion.rotateVector(material.rotation, {
+        x: 0,
+        y: 1,
+        z: 0,
+      }),
+      along: AutoMovieEngineQuaternion.rotateVector(material.rotation, {
+        x: 1,
+        y: 0,
+        z: 0,
+      }),
+      floor: false,
+      kind: hand ? "grip" : "bear",
+      step: false,
+      support: down === 0
+        ? entered.support
+        : { kind: "prop", subject, point: site, carries: false },
     };
   }
 }
 
+interface IEnteredHold {
+  level: number;
+  point: IAutoMovieVector3;
+  support: IAutoMovieMotionHumanContactWindow.ISupport;
+}
+
 /** Match the four-beat lateral pattern used by ladder ascent. */
-const ORDER: readonly HangBracedLimb[] = ["rightHand", "rightFoot", "leftHand", "leftFoot"];
+const ORDER: readonly HangBracedLimb[] = [
+  "rightHand",
+  "rightFoot",
+  "leftHand",
+  "leftFoot",
+];
 
 /** Describe a missing material course or an incompatible entered stance. */
 function refuse(axis: string, value: unknown, reason: string): never {
   throw new AutoMovieMotionHumanRefusal({
     kind: axis === "base" ? "base" : "affordance",
-    axis, value, reason,
+    axis,
+    value,
+    reason,
     fix: "enter on both grips and both footholds of a fixed ladder with enough material below",
   });
 }

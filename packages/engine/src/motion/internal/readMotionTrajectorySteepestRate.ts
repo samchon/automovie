@@ -1,6 +1,6 @@
 import type { IMotionTrajectoryPathBloss } from "./IMotionTrajectoryPathBloss";
 import type { IMotionTrajectoryPathCurve } from "./IMotionTrajectoryPathCurve";
-import { prepareMotionTrajectoryCurvatureRate } from "./readMotionTrajectoryCurvatureRate";
+import { prepareMotionTrajectoryCurvatureRate } from "./prepareMotionTrajectoryCurvatureRate";
 
 /*
  * A row's greatest curvature rate in magnitude, signed: a clothoid's

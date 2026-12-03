@@ -7,6 +7,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanLegReader } from "./prepareHumanLegReader";
 
 /*
@@ -34,11 +35,7 @@ export function prepareHumanLegPlacement(
     point: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
     planted: boolean,
-  ) => IAutoMovieHumanLimbGoal = prepareHumanLegReader(
-    body,
-    side,
-    rotation,
-  );
+  ) => IAutoMovieHumanLimbGoal = prepareHumanLegReader(body, side, rotation);
   return (
     posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
     placement: IAutoMovieMotionHumanFoot.IPlacement,

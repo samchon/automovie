@@ -8,24 +8,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "./nclose";
 
-/** The actual public launcher with its complete real coarse solids. */
-type Engine = ReturnType<typeof AutoMovieArchetypeSiegeEngine.create>;
-
-/**
- * An independently measured uniform actual solid and its central principal
- * moments per kilogram.
- */
-interface ISolid {
-  /** Actual source volume in cubic metres. */
-  volume: number;
-  /** Actual primitive centre in model metres. */
-  centre: IAutoMovieVector3;
-  /** Actual local principal axes expressed in the model frame. */
-  axes: readonly IAutoMovieVector3[];
-  /** Textbook central principal moments per kilogram, square metres. */
-  diagonal: readonly number[];
-}
-
 /**
  * Independently observe the complete real siege composite under its stated
  * mass.
@@ -156,4 +138,22 @@ export function siegeStructureMass(
       findings.push(String(error));
     }
   }
+}
+
+/** The actual public launcher with its complete real coarse solids. */
+type Engine = ReturnType<typeof AutoMovieArchetypeSiegeEngine.create>;
+
+/**
+ * An independently measured uniform actual solid and its central principal
+ * moments per kilogram.
+ */
+interface ISolid {
+  /** Actual source volume in cubic metres. */
+  volume: number;
+  /** Actual primitive centre in model metres. */
+  centre: IAutoMovieVector3;
+  /** Actual local principal axes expressed in the model frame. */
+  axes: readonly IAutoMovieVector3[];
+  /** Textbook central principal moments per kilogram, square metres. */
+  diagonal: readonly number[];
 }

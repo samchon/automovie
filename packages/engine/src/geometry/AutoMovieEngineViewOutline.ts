@@ -8,12 +8,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 import { AutoMovieEngineConstructionRelativeTolerance } from "./AutoMovieEngineConstructionRelativeTolerance";
 import { AutoMovieEngineLoftContract } from "./AutoMovieEngineLoftContract";
 import { AutoMovieEngineNaturalSpline } from "./AutoMovieEngineNaturalSpline";
 import { AutoMovieEngineViewHermite } from "./AutoMovieEngineViewHermite";
 import { AutoMovieEngineViewParameter } from "./AutoMovieEngineViewParameter";
-import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 
 /**
  * The scalar source shared by lofting, origin placement and inspection: a
@@ -467,7 +467,9 @@ export namespace AutoMovieEngineViewOutline {
           }
       const lower: number = Math.max(0, (start - x0) / h);
       const upper: number = Math.min(1, (end - x0) / h);
-      for (const t of AutoMovieEngineConstruction.rootsViewPolynomial(polynomial)) {
+      for (const t of AutoMovieEngineConstruction.rootsViewPolynomial(
+        polynomial,
+      )) {
         if (t <= lower || t >= upper) continue;
         const s: number = AutoMovieEngineViewParameter.station(p, x0 + h * t);
         if (s > domain[0] && s < domain[1]) result.push(s);

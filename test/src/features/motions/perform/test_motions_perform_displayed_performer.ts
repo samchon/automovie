@@ -1,5 +1,3 @@
-import assert from "node:assert/strict";
-
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEnginePhysicsCache,
@@ -24,15 +22,12 @@ import {
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
+import assert from "node:assert/strict";
 
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
-
-type BakedWindow = NonNullable<
-  ConstructorParameters<typeof AutoMovieMotionHumanPerformance>[1]
->[number];
 
 /**
  * A performer binds once to sparse and complete displayed bone reads.
@@ -471,3 +466,7 @@ export async function test_motions_perform_displayed_performer(): Promise<void> 
     };
   }
 }
+
+type BakedWindow = NonNullable<
+  ConstructorParameters<typeof AutoMovieMotionHumanPerformance>[1]
+>[number];

@@ -60,16 +60,12 @@ export function rideSeesaw(
   function angle(t: number): number {
     // Held level until it is let go, the front end then drops to the ground.
     if (t <= ride.settle) return 0;
-    const drop: number = eased(
-      (t - ride.settle) / ride.swing,
-    );
+    const drop: number = eased((t - ride.settle) / ride.swing);
     if (drop < 1) return limit * drop;
     let from: number = limit;
     for (const at of ride.pushes) {
       if (t <= at) break;
-      const share: number = eased(
-        (t - at) / ride.swing,
-      );
+      const share: number = eased((t - at) / ride.swing);
       const to: number = -from;
       if (share < 1) return from + (to - from) * share;
       from = to;

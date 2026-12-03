@@ -1,6 +1,10 @@
 import type {
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanAerial,
@@ -19,13 +23,14 @@ import { nclose } from "../../internal/nclose";
  * Scenarios:
  *
  * 1. Plan an airborne entrance through opening, a 1.2 s inflation and
- *    touchdown. A later placement and a new seed keep the local cues.
+ *    touchdown. Each seeded placement reads its landing frame at the exit once.
+ *    A later placement and a new seed keep the local cues.
  * 2. Touchdown is decisive and the plan creates no ground contacts.
  * 3. A supported entry and a canopy trigger too close to the ground refuse.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the cue order, airborne endpoint, seed replay and refusals.
  * @evidence contracts/development/testing.md#behavioral-verification The public template prepares an in-memory airborne performer and retains typed refusal axes.
- * @evidence contracts/development/testing.md#independent-expectations The authored inflation duration fixes the cue separation. Airborne recovery and placement explain the empty contacts and local cue clock.
+ * @evidence contracts/development/testing.md#independent-expectations The authored inflation duration fixes the cue separation. The landing frame binds once at the film exit. Airborne recovery and placement explain the empty contacts and local cue clock.
  */
 export async function test_motions_sport_canopy_descent_plan(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -49,18 +54,46 @@ export async function test_motions_sport_canopy_descent_plan(): Promise<void> {
     base: { kind: "airborne" },
     supports: [],
   };
-  const plan: IAutoMovieMotionHumanPrepared =
-    AutoMovieMotionHumanAerial.canopyDescent(
-      motionActionContext(body, params, options),
+  const reads: number[] = [];
+  function descentAt(
+    placement: motionActionContext.IOptions,
+  ): IAutoMovieMotionHumanPrepared {
+    const context: IAutoMovieMotionHumanActionContext<
+      AutoMovieMotionHumanAerial.ICanopyDescent
+    > = motionActionContext(
+      body,
+      {
+        ...params,
+        land: { type: "root", entity: "landing" },
+      },
+      placement,
     );
-  const shifted: IAutoMovieMotionHumanPrepared =
-    AutoMovieMotionHumanAerial.canopyDescent(
-      motionActionContext(body, params, {
-        ...options,
-        offset: 25,
-        seed: "canopy-second-take",
-      }),
-    );
+    const root: IAutoMovieVector3 =
+      context.entry.pose.root?.translation ?? context.entry.posture.root;
+    const frame: IAutoMovieRigidTransform = {
+      position: { x: root.x, y: 0, z: root.z },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+    const landing: IAutoMovieMotionHumanPropReader = {
+      prop: { subject: "landing", frame, points: {} },
+      frame(second: number): IAutoMovieRigidTransform {
+        reads.push(second);
+        return frame;
+      },
+    };
+    return AutoMovieMotionHumanAerial.canopyDescent({
+      ...context,
+      prop: (subject: string): IAutoMovieMotionHumanPropReader =>
+        subject === "landing" ? landing : context.prop(subject),
+    });
+  }
+  const plan: IAutoMovieMotionHumanPrepared = descentAt(options);
+  const shifted: IAutoMovieMotionHumanPrepared = descentAt({
+    ...options,
+    offset: 25,
+    seed: "canopy-second-take",
+  });
+  TestValidator.equals("one landing read at each film exit", reads, [0, 25]);
   TestValidator.equals(
     "descent cues",
     plan.events.map(({ name }): string => name),
@@ -93,7 +126,10 @@ export async function test_motions_sport_canopy_descent_plan(): Promise<void> {
     AutoMovieMotionHumanRefusal,
     () =>
       AutoMovieMotionHumanAerial.canopyDescent(
-        motionActionContext(body, params, { ...options, base: { kind: "standing" } }),
+        motionActionContext(body, params, {
+          ...options,
+          base: { kind: "standing" },
+        }),
       ),
   );
   const tooLow: AutoMovieMotionHumanRefusal | null = captureRefusal(
@@ -107,6 +143,14 @@ export async function test_motions_sport_canopy_descent_plan(): Promise<void> {
         ),
       ),
   );
-  TestValidator.equals("supported entry", [supported?.kind, supported?.axis], ["base", "base"]);
-  TestValidator.equals("late inflation", [tooLow?.kind, tooLow?.axis], ["parameter", "canopy.height"]);
+  TestValidator.equals(
+    "supported entry",
+    [supported?.kind, supported?.axis],
+    ["base", "base"],
+  );
+  TestValidator.equals(
+    "late inflation",
+    [tooLow?.kind, tooLow?.axis],
+    ["parameter", "canopy.height"],
+  );
 }

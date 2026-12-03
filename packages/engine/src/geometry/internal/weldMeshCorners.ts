@@ -29,7 +29,10 @@ export function weldMeshCorners(
   mesh: IAutoMovieMesh,
   label: string,
 ): weldMeshCorners.IResult {
-  const indices: number[] = AutoMovieEngineGeometry.triangleIndicesOf(mesh, label);
+  const indices: number[] = AutoMovieEngineGeometry.triangleIndicesOf(
+    mesh,
+    label,
+  );
   const physical: IAutoMovieResolvedPhysicalVertices | undefined =
     mesh.physicalVertices === undefined
       ? undefined

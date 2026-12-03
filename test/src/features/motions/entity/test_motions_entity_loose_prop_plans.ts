@@ -79,7 +79,10 @@ function checkVegetation(): void {
   const badWind: ReturnType<typeof AutoMovieMotionProp.vegetation> =
     AutoMovieMotionProp.vegetation({
       ...props,
-      wind: { ...props.wind, gusts: { intensity: 0.12, length: 0, seed: "garden" } },
+      wind: {
+        ...props.wind,
+        gusts: { intensity: 0.12, length: 0, seed: "garden" },
+      },
     });
   const badBranch: ReturnType<typeof AutoMovieMotionProp.vegetation> =
     AutoMovieMotionProp.vegetation({
@@ -224,7 +227,11 @@ function checkLooseProps(): void {
     const t: number = (plan.start + plan.end) / 2;
     const root: IAutoMovieRigidTransform = plan.pose(t).root;
     sameFrame("initial hold", plan.pose(start - 1).root, plan.pose(start).root);
-    sameFrame("final hold", plan.pose(plan.end + 1).root, plan.pose(plan.end).root);
+    sameFrame(
+      "final hold",
+      plan.pose(plan.end + 1).root,
+      plan.pose(plan.end).root,
+    );
     sameFrame("shuffled pose replay", plan.pose(t).root, root);
     sameFrame("rate binds the same root", plan.rate(t)!.transform, root);
   }
@@ -237,13 +244,31 @@ function checkLooseProps(): void {
   const sliding: AutoMovieMotionProp.IRootResult<"body"> =
     AutoMovieMotionProp.slide({ entity: ENTITY, motion: { ...slide, end: 5 } });
   const spinning: AutoMovieMotionProp.IRootResult<"body"> =
-    AutoMovieMotionProp.spinDown({ entity: ENTITY, motion: { ...spin, tilt: 90 } });
+    AutoMovieMotionProp.spinDown({
+      entity: ENTITY,
+      motion: { ...spin, tilt: 90 },
+    });
   const falling: AutoMovieMotionProp.IRootResult<"body"> =
-    AutoMovieMotionProp.flutter({ entity: ENTITY, motion: { ...fall, ground: 1.5 } });
-  TestValidator.predicate("roll rejects an unsupported centre", !rolling.success && rolling.type === "apart");
-  TestValidator.predicate("slide rejects an empty window", !sliding.success && sliding.type === "interval");
-  TestValidator.predicate("disc rejects an edge-on release", !spinning.success && spinning.type === "tilt");
-  TestValidator.predicate("sheet rejects a drop through the floor", !falling.success && falling.type === "ground");
+    AutoMovieMotionProp.flutter({
+      entity: ENTITY,
+      motion: { ...fall, ground: 1.5 },
+    });
+  TestValidator.predicate(
+    "roll rejects an unsupported centre",
+    !rolling.success && rolling.type === "apart",
+  );
+  TestValidator.predicate(
+    "slide rejects an empty window",
+    !sliding.success && sliding.type === "interval",
+  );
+  TestValidator.predicate(
+    "disc rejects an edge-on release",
+    !spinning.success && spinning.type === "tilt",
+  );
+  TestValidator.predicate(
+    "sheet rejects a drop through the floor",
+    !falling.success && falling.type === "ground",
+  );
 }
 
 /**
@@ -272,7 +297,11 @@ function checkWindFlutter(): void {
   for (const x of [0, 0.5]) {
     const mean: IAutoMovieVector3 = { x, y: 0, z: 0 };
     const result: ReturnType<typeof AutoMovieMotionProp.flutterInWind<"body">> =
-      AutoMovieMotionProp.flutterInWind({ entity: ENTITY, motion, wind: { mean } });
+      AutoMovieMotionProp.flutterInWind({
+        entity: ENTITY,
+        motion,
+        wind: { mean },
+      });
     const reference: AutoMovieMotionProp.IRootResult<"body"> =
       AutoMovieMotionProp.flutter({
         entity: ENTITY,
@@ -295,7 +324,11 @@ function checkWindFlutter(): void {
         nclose(plan.instants[0]!.time, plan.end),
     );
     plan.pose(plan.start);
-    sameFrame("landing uses the supplied field", landed, reference.value.pose(plan.end).root);
+    sameFrame(
+      "landing uses the supplied field",
+      landed,
+      reference.value.pose(plan.end).root,
+    );
     sameFrame("landing replays", plan.pose(plan.end).root, landed);
   }
 

@@ -1,4 +1,7 @@
-import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
+import {
+  AutoMovieEngineEnvelope,
+  AutoMovieEngineNaturalSpline,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanHeadCompiled,
   IAutoMovieHumanHeadNoseFrame,
@@ -6,7 +9,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanHeadMath } from "./AutoMovieHumanHeadMath";
-import { AutoMovieEngineEnvelope } from "@automovie/engine";
 
 /**
  * The nasal root and dorsum as a relief window in the nose's frame: the

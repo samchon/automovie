@@ -1,4 +1,3 @@
-import { resolvedBones } from "../../internal/resolvedBones";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
@@ -11,21 +10,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanAuditSpin } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditSpin";
 import { nclose } from "../../internal/nclose";
-
-/** Rounding of a few quaternion products, degrees and degrees per second. */
-const ROUNDING: number = 1e-6;
-
-/** The head's steady turn, degrees per second. */
-const RATE: number = 90;
-
-/** The snap, degrees. */
-const SNAP: number = 20;
-
-/**
- * What the steady turn adds over the finest interval, degrees: 90 deg/s over `1
- * / (24 * 2^10)` s, rounded up.
- */
-const FINEST: number = 0.005;
+import { resolvedBones } from "../../internal/resolvedBones";
 
 /**
  * `AutoMovieMotionHumanAuditSpin.measure` reads how bones turn: `spin`, the
@@ -134,3 +119,18 @@ export function test_motions_audit_auto_movie_motion_human_audit_spin_measure():
     twist.turn.value < AutoMovieMotionHumanAuditSpin.SNAP,
   );
 }
+
+/** Rounding of a few quaternion products, degrees and degrees per second. */
+const ROUNDING: number = 1e-6;
+
+/** The head's steady turn, degrees per second. */
+const RATE: number = 90;
+
+/** The snap, degrees. */
+const SNAP: number = 20;
+
+/**
+ * What the steady turn adds over the finest interval, degrees: 90 deg/s over `1
+ * / (24 * 2^10)` s, rounded up.
+ */
+const FINEST: number = 0.005;

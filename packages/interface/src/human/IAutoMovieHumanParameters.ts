@@ -1,9 +1,9 @@
 import type { IAutoMovieHumanAppearance } from "./IAutoMovieHumanAppearance";
-import type { IAutoMovieHumanPigmentation } from "./IAutoMovieHumanPigmentation";
 import type { IAutoMovieHumanBodyParameters } from "./IAutoMovieHumanBodyParameters";
-import type { IAutoMovieHumanExtremityDimensions } from "./IAutoMovieHumanExtremityDimensions";
 import type { IAutoMovieHumanExpression } from "./IAutoMovieHumanExpression";
+import type { IAutoMovieHumanExtremityDimensions } from "./IAutoMovieHumanExtremityDimensions";
 import type { IAutoMovieHumanHeadIdentity } from "./IAutoMovieHumanHeadIdentity";
+import type { IAutoMovieHumanPigmentation } from "./IAutoMovieHumanPigmentation";
 import type { IAutoMovieHumanPose } from "./IAutoMovieHumanPose";
 
 /**

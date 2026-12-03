@@ -27,26 +27,26 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { HUMAN_GRASP_TURNS } from "../../compose/internal/HUMAN_GRASP_TURNS";
+import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
+import type { IHumanGraspFrame } from "../../compose/internal/IHumanGraspFrame";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanHandForm } from "../../compose/internal/humanHandForm";
 import { motionHumanArmStated } from "../../compose/internal/motionHumanArmStated";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
+import { prepareHumanGraspReachAround } from "../../compose/internal/prepareHumanGraspReachAround";
+import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
+import { prepareHumanGripBones } from "../../compose/internal/prepareHumanGripBones";
+import { prepareHumanGripChain } from "../../compose/internal/prepareHumanGripChain";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareHumanCollidersReading } from "../../posture/internal/prepareHumanCollidersReading";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { HUMAN_GRASP_TURNS } from "../../compose/internal/HumanGrasp";
-import type { IHumanGraspFrame } from "../../compose/internal/HumanGrasp";
-import { prepareHumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
-import { prepareHumanGraspReachAround } from "../../compose/internal/humanGraspReachAround";
-import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
-import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
 import { HumanGraspUse } from "./HumanGraspUse";
-import { prepareHumanGripBones } from "../../compose/internal/humanGripBones";
-import { prepareHumanGripChain } from "../../compose/internal/humanGripChain";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
-import { prepareHumanCollidersReading } from "../../posture/internal/HumanColliders";
 
 /*
  * A held tool used as the grasp it was taken up by presents it: the act that

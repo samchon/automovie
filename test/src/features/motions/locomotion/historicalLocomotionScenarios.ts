@@ -30,10 +30,22 @@ async function test_motions_locomotion_historical_gait_rows_plan(): Promise<void
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const entry = motionActionContext(body, { to: { x: 0, y: 0, z: 14 } });
   const walkingRows = [
-    [AutoMovieMotionHumanGait.stroll, { pace: "slow", stride: 0.9, armSwing: 0.8 }],
-    [AutoMovieMotionHumanGait.hurry, { pace: "fast", stride: 1.1, armSwing: 1.3 }],
-    [AutoMovieMotionHumanGait.trudge, { pace: "slow", stride: 0.8, armSwing: 0.4 }],
-    [AutoMovieMotionHumanGait.swagger, { pace: "normal", armSwing: 1.5, elbows: 20 }],
+    [
+      AutoMovieMotionHumanGait.stroll,
+      { pace: "slow", stride: 0.9, armSwing: 0.8 },
+    ],
+    [
+      AutoMovieMotionHumanGait.hurry,
+      { pace: "fast", stride: 1.1, armSwing: 1.3 },
+    ],
+    [
+      AutoMovieMotionHumanGait.trudge,
+      { pace: "slow", stride: 0.8, armSwing: 0.4 },
+    ],
+    [
+      AutoMovieMotionHumanGait.swagger,
+      { pace: "normal", armSwing: 1.5, elbows: 20 },
+    ],
   ] as const satisfies readonly (
     readonly [typeof AutoMovieMotionHumanGait.walk, Partial<IAutoMovieMotionHumanWalkParams>]
   )[];
@@ -46,7 +58,9 @@ async function test_motions_locomotion_historical_gait_rows_plan(): Promise<void
       }),
     );
 
-  const jogging: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanGait.jog(entry);
+  const jogging: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanGait.jog(
+    entry,
+  );
   const sprinting: IAutoMovieMotionHumanPrepared =
     AutoMovieMotionHumanGait.sprint(entry);
   for (const [plan, pace] of [
@@ -93,9 +107,13 @@ function samePlan(
  */
 async function test_motions_locomotion_historical_approach_rows_plan(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const leader: IAutoMovieMotionHumanPosture = motionActionContext(body, {}, {
-    at: { x: 0, y: 0, z: 7 },
-  }).entry.posture;
+  const leader: IAutoMovieMotionHumanPosture = motionActionContext(
+    body,
+    {},
+    {
+      at: { x: 0, y: 0, z: 7 },
+    },
+  ).entry.posture;
   const context = motionActionContext<IAutoMovieMotionHumanApproach.IParams>(
     body,
     { target: { kind: "person", subject: "leader", region: "sternum" } },
@@ -115,8 +133,14 @@ async function test_motions_locomotion_historical_approach_rows_plan(): Promise<
     },
   );
   const rows = [
-    [AutoMovieMotionHumanGait.follow, { from: "behind", at: "social", track: "pace" }],
-    [AutoMovieMotionHumanGait.escort, { from: "left", at: "personal", track: "pace" }],
+    [
+      AutoMovieMotionHumanGait.follow,
+      { from: "behind", at: "social", track: "pace" },
+    ],
+    [
+      AutoMovieMotionHumanGait.escort,
+      { from: "left", at: "personal", track: "pace" },
+    ],
     [AutoMovieMotionHumanGait.confront, { from: "front", at: "faceToFace" }],
   ] as const satisfies readonly (
     readonly [typeof AutoMovieMotionHumanGait.approach, Partial<IAutoMovieMotionHumanApproach.IParams>]

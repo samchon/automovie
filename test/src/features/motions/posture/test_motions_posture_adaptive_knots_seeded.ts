@@ -1,9 +1,9 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanAdaptiveKnots } from "../../../../../packages/motions/src/posture/internal/prepareHumanAdaptiveKnots";
+import type { IPrepareHumanAdaptiveKnotsKnots } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanAdaptiveKnotsKnots";
 import type { IPrepareHumanAdaptiveKnotsPoint } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanAdaptiveKnotsPoint";
 import type { IPrepareHumanAdaptiveKnotsSeededKnots } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanAdaptiveKnotsSeededKnots";
-import type { IPrepareHumanAdaptiveKnotsKnots } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanAdaptiveKnotsKnots";
+import { prepareHumanAdaptiveKnots } from "../../../../../packages/motions/src/posture/internal/prepareHumanAdaptiveKnots";
 import { prepareHumanSeededKnots } from "../../../../../packages/motions/src/posture/internal/prepareHumanSeededKnots";
 
 /** The sine's requirement, in its own units. */
@@ -16,15 +16,6 @@ const TOLERANCE: number = 1e-4;
  * them.
  */
 const ERROR_BOUND: number = 2 * TOLERANCE;
-
-/** The knot cap of the never-accepted case: two full sweeps, 6 + 5 + 10. */
-const CAP: number = 21;
-
-/** A seeded evaluation's record: its time and the time of the knot it continued. */
-interface ICall {
-  time: number;
-  near: number | undefined;
-}
 
 /**
  * `prepareHumanSeededKnots` is AutoKnots (Vitenti et al. 2024,
@@ -180,4 +171,13 @@ export function test_motions_posture_adaptive_knots_seeded(): void {
     plain.times.every((t: number): boolean => refined.times.includes(t)) &&
       refined.times.length >= plain.times.length,
   );
+}
+
+/** The knot cap of the never-accepted case: two full sweeps, 6 + 5 + 10. */
+const CAP: number = 21;
+
+/** A seeded evaluation's record: its time and the time of the knot it continued. */
+interface ICall {
+  time: number;
+  near: number | undefined;
 }

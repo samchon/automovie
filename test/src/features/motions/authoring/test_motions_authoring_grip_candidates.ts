@@ -12,9 +12,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanGripCandidatesOf } from "../../../../../packages/motions/src/compose/internal/humanGripCandidatesOf";
 import type { IHumanGripCandidatesClosed } from "../../../../../packages/motions/src/compose/internal/IHumanGripCandidatesClosed";
 import type { IHumanGripCandidatesFamily } from "../../../../../packages/motions/src/compose/internal/IHumanGripCandidatesFamily";
+import { prepareHumanGripCandidatesOf } from "../../../../../packages/motions/src/compose/internal/prepareHumanGripCandidatesOf";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
 
@@ -92,7 +92,9 @@ function target(
   offset: IAutoMovieVector3,
 ): IAutoMovieMotionHumanGrasp.ITarget {
   const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(wrist, offset);
-  const along: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
+  const along: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+    90,
+  );
   const bar: IAutoMovieCurlChainUntilContact.ICollider = {
     shape: {
       id: "bar",

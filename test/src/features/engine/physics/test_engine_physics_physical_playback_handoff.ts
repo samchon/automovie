@@ -23,30 +23,6 @@ import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
 
 /**
- * How far the fitted authored root may stand from its target, metres: the fit
- * reaches its authored pose to ten micrometres over the interval.
- */
-const AUTHORED_PLACE: number = 1e-5;
-
-/**
- * How far the fitted authored root's rate may stand from the authored 0.4 m/s:
- * ten times the place error over the 1/120 s interval, rounded to 1e-4 m/s.
- */
-const AUTHORED_RATE: number = 1e-4;
-
-/** How far the return's entry velocity may jump, m/s. */
-const LINEAR_JUMP: number = 0.05;
-
-/** How far the return's entry angular velocity may jump, rad/s. */
-const ANGULAR_JUMP: number = 0.1;
-
-/** How far the solver's centre-of-mass velocity may stand from transport, m/s. */
-const COM_RATE: number = 0.005;
-
-/** How far the solver's angular velocity may stand from transport, rad/s. */
-const TURN_RATE: number = 0.01;
-
-/**
  * The handoff between the authored pose and the native solver
  * (`advancePhysicalOwnership`, through `AutoMovieEnginePhysicalSimulation`): a
  * child simulates under a moving authored parent, returns to its authored pose
@@ -281,3 +257,27 @@ export async function test_engine_physics_physical_playback_handoff(): Promise<v
       qclose(end.rotation, body.targets[120]!.segments.child!.rotation),
   );
 }
+
+/**
+ * How far the fitted authored root may stand from its target, metres: the fit
+ * reaches its authored pose to ten micrometres over the interval.
+ */
+const AUTHORED_PLACE: number = 1e-5;
+
+/**
+ * How far the fitted authored root's rate may stand from the authored 0.4 m/s:
+ * ten times the place error over the 1/120 s interval, rounded to 1e-4 m/s.
+ */
+const AUTHORED_RATE: number = 1e-4;
+
+/** How far the return's entry velocity may jump, m/s. */
+const LINEAR_JUMP: number = 0.05;
+
+/** How far the return's entry angular velocity may jump, rad/s. */
+const ANGULAR_JUMP: number = 0.1;
+
+/** How far the solver's centre-of-mass velocity may stand from transport, m/s. */
+const COM_RATE: number = 0.005;
+
+/** How far the solver's angular velocity may stand from transport, rad/s. */
+const TURN_RATE: number = 0.01;

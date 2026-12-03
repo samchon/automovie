@@ -1,13 +1,13 @@
-import { HumanArmPathSimplify } from "./HumanArmPathSimplify";
 import { HUMAN_RANDOM_SEEDS_DEFAULT_SEED } from "./HUMAN_RANDOM_SEEDS_DEFAULT_SEED";
+import { HumanArmPathSimplify } from "./HumanArmPathSimplify";
+import type { IHumanMersenneTwisterDrawn } from "./IHumanMersenneTwisterDrawn";
+import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
 import type { IHumanRandomSeedsState } from "./IHumanRandomSeedsState";
 import { createHumanRandomSeeds } from "./createHumanRandomSeeds";
-import { nextHumanRandomSeed } from "./nextHumanRandomSeed";
-import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
-import { prepareHumanMersenneTwisterUniformReal } from "./humanMersenneTwisterUniformReal";
-import type { IHumanMersenneTwisterDrawn } from "./humanMersenneTwisterNext";
 import { humanMersenneTwisterCreate } from "./humanMersenneTwisterCreate";
 import { humanMersenneTwisterUniform01 } from "./humanMersenneTwisterUniform01";
+import { nextHumanRandomSeed } from "./nextHumanRandomSeed";
+import { prepareHumanMersenneTwisterUniformReal } from "./prepareHumanMersenneTwisterUniformReal";
 
 /*
  * A valid path between two configurations of a time-indexed joint space:
@@ -605,7 +605,6 @@ export namespace HumanArmConnect {
      */
     velocities: number[];
   }
-
 
   /*
    * A uniform sample and the generator advanced past its draws.

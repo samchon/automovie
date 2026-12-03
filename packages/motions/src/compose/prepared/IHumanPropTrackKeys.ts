@@ -13,6 +13,9 @@ export interface IHumanPropTrackKeys extends IHumanTrackKeys {
   /* The live input whose frame the keys are in; the world when absent. */
   input?: string;
 
+  /* Keep the prop's +Y upright in world space. */
+  upright?: true;
+
   /* The place's keys, metres. */
   position: readonly AutoMovieEngineMotionKeyCurve.IVectorKey[];
 

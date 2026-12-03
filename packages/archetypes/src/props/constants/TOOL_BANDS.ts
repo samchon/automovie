@@ -83,12 +83,7 @@ export const TOOL_BANDS: Readonly<
     ),
   },
   spoon: {
-    length: AutoMovieArchetypeBand.metres(
-      0.13,
-      0.17,
-      ToolBandsData.SPOON,
-      true,
-    ),
+    length: AutoMovieArchetypeBand.metres(0.13, 0.17, ToolBandsData.SPOON, true),
     gripDiameter: AutoMovieArchetypeBand.metres(
       0.006,
       0.013,

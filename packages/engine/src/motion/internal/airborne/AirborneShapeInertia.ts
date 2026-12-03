@@ -18,7 +18,9 @@ import type { IAirborneOwnedInstant } from "./IAirborneOwnedInstant";
 export function AirborneShapeInertia(
   matrix: number[][],
   relative: IAutoMovieVector3,
-  factor: physicalInertiaFactor.IPrepared | null = physicalInertiaFactor(matrix),
+  factor: physicalInertiaFactor.IPrepared | null = physicalInertiaFactor(
+    matrix,
+  ),
 ): IAirborneOwnedInstant {
   return {
     factor: factor ?? undefined,

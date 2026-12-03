@@ -16,109 +16,6 @@ export namespace FamilyConicRecordedInputTransport {
   const inside: typeof FileIO.inside = FileIO.inside;
   /** Share the unchanged checked byte reader. */
   const checked: typeof FileIO.checked = FileIO.checked;
-  /** Original and separately identified diagnostic generation provenance. */
-  interface IProvenance {
-    original: {
-      catalog: IReference;
-      round: IReference;
-      sourceHashes: Record<string, string>;
-    };
-    diagnostic: {
-      sourceHashes: Record<string, string>;
-      changed: Transport.IBridge["changed"];
-      observationDiff: IReference;
-      producer: IReference;
-      walker: IReference;
-      bundle: IReference;
-    };
-  }
-  /** Completed aggregate; its cases are an index, never a replacement per-case report. */
-  interface IRound {
-    schema: string;
-    provenance: IProvenance;
-    cases: {
-      id: string;
-      fieldsHash?: string;
-      unchangedObservedOutcomes?: boolean;
-    }[];
-  }
-  /** Actual observation receipt; point arrays are held for one case only. */
-  interface ICase {
-    schema: string;
-    id: string;
-    fields: unknown;
-    fieldsHash: string;
-    originalCase: IReference;
-    provenance: IProvenance;
-    unchangedObservedOutcomes: boolean;
-    actualBands: unknown[];
-    actualSeams: unknown[];
-  }
-  /** Explicit source-only packet preserves the actual old and observation byte links. */
-  interface IPacket {
-    rootRound: IReference;
-    rootCase: IReference;
-    originalCase: IReference;
-    provenance: IProvenance;
-  }
-  /** Validate all retained producer and original links, without rerunning their code. */
-  async function provenance(root: string, value: IProvenance): Promise<void> {
-    Transport.bridge({
-      before: value.original.sourceHashes,
-      current: value.diagnostic.sourceHashes,
-      changed: value.diagnostic.changed,
-    });
-    for (const reference of [
-      value.original.catalog,
-      value.original.round,
-      value.diagnostic.observationDiff,
-      value.diagnostic.producer,
-      value.diagnostic.walker,
-      value.diagnostic.bundle,
-    ])
-      await checked(root, reference);
-  }
-  /** Compare the complete diagnostic fingerprint to actual current repository bytes. */
-  async function current(
-    root: string,
-    hashes: Readonly<Record<string, string>>,
-  ): Promise<void> {
-    for (const file of Selection.sourcePaths(hashes))
-      await checked(root, { file, byteHash: hashes[file]! });
-  }
-  /** Reuse pure admission against the actual per-case receipt, not its aggregate index. */
-  function admit<T extends { id: string; fields: unknown }>(
-    selected: T,
-    old: Transport.IClaim,
-    actual: ICase,
-    value: IProvenance,
-    oldBytes: Buffer,
-  ): void {
-    if (
-      actual.schema !== "f1-native-root-inputs/v1" ||
-      !Transport.same(actual.provenance, value)
-    )
-      throw new Error("RootInputs per-case provenance differs");
-    Transport.admit(
-      selected,
-      old,
-      {
-        id: actual.id,
-        fields: actual.fields,
-        fieldsHash: actual.fieldsHash,
-        sourceHashes: actual.provenance.diagnostic.sourceHashes,
-        originalCaseByteHash: actual.originalCase.byteHash,
-        unchangedObservedOutcomes: actual.unchangedObservedOutcomes,
-      },
-      {
-        before: value.original.sourceHashes,
-        current: value.diagnostic.sourceHashes,
-        changed: value.diagnostic.changed,
-      },
-      Identity.byteHash(oldBytes),
-    );
-  }
-
   /**
    * Load the existing historical packet branch after the facade has enforced source-only scope.
    *
@@ -192,7 +89,6 @@ export namespace FamilyConicRecordedInputTransport {
       },
     };
   }
-
   /**
    * Export exact completed case records against the separately recorded current observation fingerprint.
    * Reads one actual case at a time; it never reapplies a law, creates geometry or publishes a forced alias.
@@ -387,6 +283,110 @@ export namespace FamilyConicRecordedInputTransport {
         preflights: files.length,
         geometryExecuted: false,
       }) + "\n",
+    );
+  }
+  /** Original and separately identified diagnostic generation provenance. */
+  interface IProvenance {
+    original: {
+      catalog: IReference;
+      round: IReference;
+      sourceHashes: Record<string, string>;
+    };
+    diagnostic: {
+      sourceHashes: Record<string, string>;
+      changed: Transport.IBridge["changed"];
+      observationDiff: IReference;
+      producer: IReference;
+      walker: IReference;
+      bundle: IReference;
+    };
+  }
+  /** Completed aggregate; its cases are an index, never a replacement per-case report. */
+  interface IRound {
+    schema: string;
+    provenance: IProvenance;
+    cases: {
+      id: string;
+      fieldsHash?: string;
+      unchangedObservedOutcomes?: boolean;
+    }[];
+  }
+  /** Actual observation receipt; point arrays are held for one case only. */
+  interface ICase {
+    schema: string;
+    id: string;
+    fields: unknown;
+    fieldsHash: string;
+    originalCase: IReference;
+    provenance: IProvenance;
+    unchangedObservedOutcomes: boolean;
+    actualBands: unknown[];
+    actualSeams: unknown[];
+  }
+  /** Explicit source-only packet preserves the actual old and observation byte links. */
+  interface IPacket {
+    rootRound: IReference;
+    rootCase: IReference;
+    originalCase: IReference;
+    provenance: IProvenance;
+  }
+  /** Validate all retained producer and original links, without rerunning their code. */
+  async function provenance(root: string, value: IProvenance): Promise<void> {
+    Transport.bridge({
+      before: value.original.sourceHashes,
+      current: value.diagnostic.sourceHashes,
+      changed: value.diagnostic.changed,
+    });
+    for (const reference of [
+      value.original.catalog,
+      value.original.round,
+      value.diagnostic.observationDiff,
+      value.diagnostic.producer,
+      value.diagnostic.walker,
+      value.diagnostic.bundle,
+    ])
+      await checked(root, reference);
+  }
+
+  /** Compare the complete diagnostic fingerprint to actual current repository bytes. */
+  async function current(
+    root: string,
+    hashes: Readonly<Record<string, string>>,
+  ): Promise<void> {
+    for (const file of Selection.sourcePaths(hashes))
+      await checked(root, { file, byteHash: hashes[file]! });
+  }
+
+  /** Reuse pure admission against the actual per-case receipt, not its aggregate index. */
+  function admit<T extends { id: string; fields: unknown }>(
+    selected: T,
+    old: Transport.IClaim,
+    actual: ICase,
+    value: IProvenance,
+    oldBytes: Buffer,
+  ): void {
+    if (
+      actual.schema !== "f1-native-root-inputs/v1" ||
+      !Transport.same(actual.provenance, value)
+    )
+      throw new Error("RootInputs per-case provenance differs");
+    Transport.admit(
+      selected,
+      old,
+      {
+        id: actual.id,
+        fields: actual.fields,
+        fieldsHash: actual.fieldsHash,
+        sourceHashes: actual.provenance.diagnostic.sourceHashes,
+        originalCaseByteHash: actual.originalCase.byteHash,
+        unchangedObservedOutcomes: actual.unchangedObservedOutcomes,
+      },
+      {
+        before: value.original.sourceHashes,
+        current: value.diagnostic.sourceHashes,
+        changed: value.diagnostic.changed,
+      },
+      Identity.byteHash(oldBytes),
     );
   }
 }

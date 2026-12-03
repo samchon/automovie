@@ -21,7 +21,7 @@ import { HumanSword } from "./HumanSword";
 import { HumanSwordFollow } from "./HumanSwordFollow";
 import { HumanSwordLanding } from "./HumanSwordLanding";
 import { HumanSwordTiming } from "./HumanSwordTiming";
-import { prepareTurnedHandFrame } from "./turnedHandFrame";
+import { prepareTurnedHandFrame } from "./prepareTurnedHandFrame";
 
 /*
  * Cut along one of the eight lines at a given speed of the striking part: the

@@ -1,9 +1,9 @@
 import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
 
+import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
 import { AutoMovieEngineCanonicalJson } from "../../text/AutoMovieEngineCanonicalJson";
 import { AutoMovieEnginePhysicsCache } from "../AutoMovieEnginePhysicsCache";
 import { physicalProfileWithoutHulls } from "./physicalProfileWithoutHulls";
-import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
 
 /*
  * Hash every admitted sampled value without retaining one film-sized JSON

@@ -1,6 +1,6 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import type { AutoMovieRenderInspectionMarks } from "@automovie/render";
-import { type ChangeEvent, type JSX, useState } from "react";
+import { useState, type ChangeEvent, type JSX } from "react";
 
 import { AutoMovieViewerInspector } from "../../AutoMovieViewerInspector";
 import type { AutoMovieViewerInspectorPlayhead } from "../../AutoMovieViewerInspectorPlayhead";

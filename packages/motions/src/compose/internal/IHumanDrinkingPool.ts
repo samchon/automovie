@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { prepareHumanDrinkingArmRead } from "./prepareHumanDrinkingArmRead";
+
 import type { IHumanDrinkingSwivelRanged } from "./IHumanDrinkingSwivelRanged";
+import type { prepareHumanDrinkingArmRead } from "./prepareHumanDrinkingArmRead";
 
 /*
  * One search's shared preparation.

@@ -48,7 +48,10 @@ import { nclose } from "../../internal/nclose";
  */
 export async function test_motions_authoring_custody_place_rest(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const standing: IAutoMovieMotionHumanPosture = motionActionContext(body, {}).entry.posture;
+  const standing: IAutoMovieMotionHumanPosture = motionActionContext(
+    body,
+    {},
+  ).entry.posture;
   const posture: IAutoMovieMotionHumanPosture = {
     ...standing,
     joints: {
@@ -89,26 +92,30 @@ export async function test_motions_authoring_custody_place_rest(): Promise<void>
     subject: "box",
     frame: { position: origin, rotation: heading },
     points: {},
-    affordances: [{
-      id: "bottom",
-      kind: "surface",
-      frame: {
-        translation: bottom,
-        rotation: AutoMovieEngineQuaternion.identity(),
-        scale: { x: 1, y: 1, z: 1 },
+    affordances: [
+      {
+        id: "bottom",
+        kind: "surface",
+        frame: {
+          translation: bottom,
+          rotation: AutoMovieEngineQuaternion.identity(),
+          scale: { x: 1, y: 1, z: 1 },
+        },
+        extent: null,
       },
-      extent: null,
-    }],
-    shapes: [{
-      kind: "box",
-      id: "body",
-      material: "wood",
-      transform: {
-        position: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieEngineQuaternion.identity(),
+    ],
+    shapes: [
+      {
+        kind: "box",
+        id: "body",
+        material: "wood",
+        transform: {
+          position: { x: 0, y: 0, z: 0 },
+          rotation: AutoMovieEngineQuaternion.identity(),
+        },
+        halfExtents: { x: 0.025, y: halfHeight, z: 0.025 },
       },
-      halfExtents: { x: 0.025, y: halfHeight, z: 0.025 },
-    }],
+    ],
   };
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(
     body,
@@ -129,7 +136,10 @@ export async function test_motions_authoring_custody_place_rest(): Promise<void>
     prop: box.subject,
     side: "right",
     via: "bottom",
-    target: { type: "rest", on: { type: "world", transform: { position: support, rotation: heading } } },
+    target: {
+      type: "rest",
+      on: { type: "world", transform: { position: support, rotation: heading } },
+    },
     freedom: { type: "fixed" },
     setback: 0.02,
     start: "start",
@@ -203,7 +213,10 @@ export async function test_motions_authoring_custody_place_rest(): Promise<void>
     badAttitude?.kind === "parameter" && badAttitude.axis === "attitude",
   );
   const earlyRelease = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    AutoMovieMotionHumanCustody.place(context, { ...placement, holdEnd: "start" }),
+    AutoMovieMotionHumanCustody.place(context, {
+      ...placement,
+      holdEnd: "start",
+    }),
   );
   TestValidator.predicate(
     "a release before arrival is refused",

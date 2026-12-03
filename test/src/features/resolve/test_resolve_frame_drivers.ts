@@ -9,24 +9,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../internal/nclose";
 
-function node(id: string, x: number): IAutoMovieNode {
-  return {
-    id,
-    name: null,
-    parent: null,
-    kind: "group",
-    transform: {
-      translation: { x, y: 0, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      scale: { x: 1, y: 1, z: 1 },
-    },
-    mesh: null,
-    camera: null,
-    light: null,
-    skin: null,
-  };
-}
-
 /**
  * Frame resolution applies value drivers before composition, then applies
  * supported world drivers and returns the remaining descriptors.
@@ -76,4 +58,22 @@ export function test_resolve_frame_drivers(): void {
     nclose(out.world.get("a")![12]!, 5),
   );
   TestValidator.equals("ik driver deferred", out.deferredDrivers.length, 1);
+}
+
+function node(id: string, x: number): IAutoMovieNode {
+  return {
+    id,
+    name: null,
+    parent: null,
+    kind: "group",
+    transform: {
+      translation: { x, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    mesh: null,
+    camera: null,
+    light: null,
+    skin: null,
+  };
 }

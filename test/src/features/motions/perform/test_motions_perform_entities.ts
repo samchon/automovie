@@ -195,7 +195,10 @@ export async function test_motions_perform_entities(): Promise<void> {
       return still(trailerModel, trailerX);
     },
   };
-  const led: AutoMovieMotionHumanPerformance = take([trailer, ledCart, horse], []);
+  const led: AutoMovieMotionHumanPerformance = take(
+    [trailer, ledCart, horse],
+    [],
+  );
   TestValidator.equals("placed rider leads the cart and trailer", order, [
     "horse",
     "rider",
@@ -217,11 +220,13 @@ export async function test_motions_perform_entities(): Promise<void> {
     take([ledCart], ["cart"]),
   );
   const shifting = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    take([horse], ["horse"], (context) => [{
-      entity: "horse",
-      name: "trot",
-      time: 0.1 + context.entity!("horse").root(context.offset).position.x,
-    }]),
+    take([horse], ["horse"], (context) => [
+      {
+        entity: "horse",
+        name: "trot",
+        time: 0.1 + context.entity!("horse").root(context.offset).position.x,
+      },
+    ]),
   );
   const stray = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     take([horse], [], () => [{ entity: "dog", name: "sit", time: 0.5 }]),
@@ -236,17 +241,20 @@ export async function test_motions_perform_entities(): Promise<void> {
     take([horse, horse], []),
   );
   const sneaky = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    take([
-      horse,
-      {
-        ...cart,
-        reads: [],
-        plan(input): IAutoMovieMotionEntityPlan {
-          input.entity("horse");
-          return still(cartModel);
+    take(
+      [
+        horse,
+        {
+          ...cart,
+          reads: [],
+          plan(input): IAutoMovieMotionEntityPlan {
+            input.entity("horse");
+            return still(cartModel);
+          },
         },
-      },
-    ], []),
+      ],
+      [],
+    ),
   );
   TestValidator.equals(
     "each refusal on its axis",

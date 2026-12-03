@@ -4,22 +4,22 @@ import type {
   IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanLayerWholeFilm,
   IAutoMovieMotionHumanPerformanceState,
-  IAutoMovieMotionHumanRefusal,
-  IAutoMovieMotionHumanScheduledInstantSource,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionHumanRefusal,
+  IAutoMovieMotionHumanScheduledInstantSource,
   IAutoMovieMotionHumanSegment,
   IAutoMovieScheduleCue,
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPerformanceActionEvents } from "./HumanPerformanceActionEvents";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { prepareHumanRamp } from "./prepareHumanRamp";
+import { HumanPerformanceActionEvents } from "./HumanPerformanceActionEvents";
 import { HumanSegmentClock } from "./HumanSegmentClock";
 import { findHumanAnchor } from "./findHumanAnchor";
 import { findHumanLayer } from "./findHumanLayer";
+import { prepareHumanRamp } from "./prepareHumanRamp";
 import { readHumanLayerAnchors } from "./readHumanLayerAnchors";
 
 /*

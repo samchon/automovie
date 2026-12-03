@@ -1,4 +1,3 @@
-
 import type { IAutoMovieMotionHumanTurnOver } from "./IAutoMovieMotionHumanTurnOver";
 
 /**
@@ -19,7 +18,6 @@ import type { IAutoMovieMotionHumanTurnOver } from "./IAutoMovieMotionHumanTurnO
  * @template Chain The chain every method returns; the chain implements this
  *   interface.
  */
-
 
 /** The parameter types of the Sleep methods. */
 export namespace IAutoMovieMotionHumanSleep {

@@ -1,61 +1,59 @@
-import type {
-  AutoMovieLightProperty,
-  IAutoMovieBoundProfile,
-  IAutoMovieClampOutcome,
-  IAutoMovieLightOverride,
-  IAutoMovieLightPointer,
-  IAutoMovieLowerSkeletonNodes,
-  IAutoMovieProfile,
-  IAutoMovieProfileApplication,
-  IAutoMovieResolveInput,
-  IAutoMovieResolveOutput,
-  IAutoMovieSampledChannel,
-  IAutoMovieSceneToNodes,
-  IAutoMovieShotLightingInput,
-  IAutoMovieValueDriver,
-  IAutoMovieClip,
-  IAutoMovieResolveViolation,
-  IAutoMovieLightChannelProperty,
-  IAutoMovieClampViolation,
-} from "@automovie/interface";
 import {
+  AutoMovieNodeKind,
+  IAutoMovieAimDriver,
   IAutoMovieChannel,
   IAutoMovieChannelLimit,
+  IAutoMovieColor,
+  IAutoMovieCopyDriver,
   IAutoMovieDrivenCurve,
+  IAutoMovieDrivenCurvePoint,
+  IAutoMovieDrivenDriver,
   IAutoMovieDriver,
   IAutoMovieIKDriver,
   IAutoMovieLight,
+  IAutoMovieLightShadow,
+  IAutoMovieModel,
   IAutoMovieNode,
+  IAutoMovieParentDriver,
+  IAutoMoviePropArticulation,
+  IAutoMoviePropSpec,
+  IAutoMovieQuaternion,
+  IAutoMovieScene,
   IAutoMovieTransform,
   IAutoMovieVector3,
-  IAutoMovieQuaternion,
-  IAutoMovieCopyDriver,
-  IAutoMovieDrivenDriver,
-  IAutoMovieAimDriver,
-  IAutoMovieParentDriver,
-  IAutoMovieScene,
-  IAutoMovieModel,
-  IAutoMoviePropSpec,
-  IAutoMoviePropArticulation,
-  AutoMovieNodeKind,
-  IAutoMovieLightShadow,
-  IAutoMovieColor,
-  IAutoMovieDrivenCurvePoint,
+  type AutoMovieLightProperty,
+  type IAutoMovieBoundProfile,
+  type IAutoMovieClampOutcome,
+  type IAutoMovieClampViolation,
+  type IAutoMovieClip,
+  type IAutoMovieLightChannelProperty,
+  type IAutoMovieLightOverride,
+  type IAutoMovieLightPointer,
+  type IAutoMovieLowerSkeletonNodes,
+  type IAutoMovieProfile,
+  type IAutoMovieProfileApplication,
+  type IAutoMovieResolveInput,
+  type IAutoMovieResolveOutput,
+  type IAutoMovieResolveViolation,
+  type IAutoMovieSampledChannel,
+  type IAutoMovieSceneToNodes,
+  type IAutoMovieShotLightingInput,
+  type IAutoMovieValueDriver,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineMotionRootNodeId } from "./AutoMovieEngineMotionRootNodeId";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
-import { prepareSlerpChannelValues } from "./internal/slerpChannelValues";
-import { lerpChannelValues } from "./internal/lerpChannelValues";
-import { AutoMovieEngineSequence } from "./AutoMovieEngineSequence";
-import { AutoMovieEngineLightChannelProperties } from "./AutoMovieEngineLightChannelProperties";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
+import { AutoMovieEngineLightChannelProperties } from "./AutoMovieEngineLightChannelProperties";
+import { AutoMovieEngineMotionRootNodeId } from "./AutoMovieEngineMotionRootNodeId";
+import { AutoMovieEngineSequence } from "./AutoMovieEngineSequence";
 import { admitChannel } from "./internal/admitChannel";
+import { lerpChannelValues } from "./internal/lerpChannelValues";
+import { prepareSlerpChannelValues } from "./internal/prepareSlerpChannelValues";
 
 /** Public operations for Auto Movie Engine Resolve. */
 export namespace AutoMovieEngineResolve {
@@ -128,52 +126,6 @@ export namespace AutoMovieEngineResolve {
   ): Map<string, number[]> {
     const compose = prepareSceneComposition(nodes);
     return compose(nodes.map((node) => localOverrides?.get(node.id)));
-  }
-
-  function prepareSceneComposition(
-    nodes: readonly IAutoMovieNode[],
-  ): (locals: readonly (IAutoMovieTransform | undefined)[]) => Map<string, number[]> {
-    const byId = indexNodes(nodes);
-    const entries = nodes.map((node, index) => ({
-      node,
-      index,
-      parent: node.parent === null ? -1 : byId.get(node.parent)!.index,
-      rest: deferPreparation(() => AutoMovieEngineMatrix4.compose(
-        node.transform.translation,
-        node.transform.rotation,
-        node.transform.scale,
-      )),
-    }));
-    const order: (typeof entries)[number][] = [];
-    const colour = new Uint8Array(entries.length);
-    function visit(index: number): void {
-      if (colour[index] === 2) return;
-      const entry = entries[index]!;
-      if (colour[index] === 1)
-        throw new Error(`node parent cycle includes "${entry.node.id}"`);
-      colour[index] = 1;
-      if (entry.parent !== -1) visit(entry.parent);
-      colour[index] = 2;
-      order.push(entry);
-    }
-    for (const { index } of entries) visit(index);
-
-    return (locals): Map<string, number[]> => {
-      const matrices: number[][] = [];
-      const world = new Map<string, number[]>();
-      for (const { node, index, parent, rest } of order) {
-        const transform = locals[index];
-        const local = transform === undefined
-          ? rest()
-          : AutoMovieEngineMatrix4.compose(transform.translation, transform.rotation, transform.scale);
-        const matrix = parent === -1
-          ? (transform === undefined ? [...local] : local)
-          : AutoMovieEngineMatrix4.multiply(matrices[parent]!, local);
-        matrices[index] = matrix;
-        world.set(node.id, matrix);
-      }
-      return world;
-    };
   }
 
   /**
@@ -260,14 +212,18 @@ export namespace AutoMovieEngineResolve {
   export function prepareResolveFrame(
     input: Omit<IAutoMovieResolveInput, "seconds">,
   ): (t: number) => IAutoMovieResolveOutput {
-    const nodesById = new Map(input.nodes.map((node) => [node.id, node] as const));
+    const nodesById = new Map(
+      input.nodes.map((node) => [node.id, node] as const),
+    );
     const children = childrenIndex(input.nodes);
     const readClip = deferPreparation(() =>
       input.clip === null
         ? null
         : Array.isArray(input.clip)
           ? AutoMovieEngineSequence.prepareSampleClipSequence(input.clip)
-          : AutoMovieEngineSequence.prepareSampleClip(input.clip as IAutoMovieClip),
+          : AutoMovieEngineSequence.prepareSampleClip(
+              input.clip as IAutoMovieClip,
+            ),
     );
 
     // Profiles precede direct inputs. Prepare the policy independently so a
@@ -301,7 +257,9 @@ export namespace AutoMovieEngineResolve {
         driveWorld: prepareResolveWorldDrivers(world, children),
       };
     });
-    const readComposition = deferPreparation(() => prepareSceneComposition(input.nodes));
+    const readComposition = deferPreparation(() =>
+      prepareSceneComposition(input.nodes),
+    );
     const entries = input.nodes.map((node) => ({
       node,
       translation: `node:${node.id}:translation`,
@@ -341,39 +299,34 @@ export namespace AutoMovieEngineResolve {
       }
 
       const weights = new Map<string, number[]>();
-      const local = entries.map(({ node, translation, rotation, scale, weights: key }) => {
-        const t = sampled.get(translation);
-        const r = sampled.get(rotation);
-        const s = sampled.get(scale);
-        const w = sampled.get(key);
-        if (w !== undefined) weights.set(node.id, w.value);
-        return t === undefined && r === undefined && s === undefined
-          ? undefined
-          : {
-              translation: t ? toVec3(t.value) : node.transform.translation,
-              rotation: r ? toQuat(r.value) : node.transform.rotation,
-              scale: s ? toVec3(s.value) : node.transform.scale,
-            };
-      });
+      const local = entries.map(
+        ({ node, translation, rotation, scale, weights: key }) => {
+          const t = sampled.get(translation);
+          const r = sampled.get(rotation);
+          const s = sampled.get(scale);
+          const w = sampled.get(key);
+          if (w !== undefined) weights.set(node.id, w.value);
+          return t === undefined && r === undefined && s === undefined
+            ? undefined
+            : {
+                translation: t ? toVec3(t.value) : node.transform.translation,
+                rotation: r ? toQuat(r.value) : node.transform.rotation,
+                scale: s ? toVec3(s.value) : node.transform.scale,
+              };
+        },
+      );
       const world = readComposition()(local);
       if (policy.world.length === 0)
         return { world, weights, violations, deferredDrivers: [] };
 
       const localById = new Map(
-        entries.map(({ node }, at) => [node.id, local[at] ?? node.transform] as const),
+        entries.map(
+          ({ node }, at) => [node.id, local[at] ?? node.transform] as const,
+        ),
       );
       const deferredDrivers = policy.driveWorld(world, localById);
       return { world, weights, violations, deferredDrivers };
     };
-  }
-
-  function deferPreparation<Value>(prepare: () => Value): () => Value {
-    try {
-      const value = prepare();
-      return () => value;
-    } catch (error) {
-      return (): never => { throw error; };
-    }
   }
 
   /**
@@ -403,7 +356,9 @@ export namespace AutoMovieEngineResolve {
         clip,
       ).sample(input.seconds)) {
         const target: IAutoMovieLightPointer | null =
-          channel.kind === "pointer" ? parseLightPointer(channel.pointer) : null;
+          channel.kind === "pointer"
+            ? parseLightPointer(channel.pointer)
+            : null;
         if (target === null)
           throw new Error(
             `light clip "${clip.id}" track must address /lights/<id>/<property>`,
@@ -431,7 +386,9 @@ export namespace AutoMovieEngineResolve {
       const override: IAutoMovieLightOverride | undefined = overrides.get(
         light.id,
       );
-      return override === undefined ? light : applyLightOverride(light, override);
+      return override === undefined
+        ? light
+        : applyLightOverride(light, override);
     });
   }
 
@@ -451,35 +408,6 @@ export namespace AutoMovieEngineResolve {
     childrenById: Map<string, string[]>,
   ): IAutoMovieDriver[] {
     return prepareResolveWorldDrivers(drivers, childrenById)(world, localById);
-  }
-
-  function prepareResolveWorldDrivers(
-    drivers: readonly IAutoMovieDriver[],
-    childrenById: Map<string, string[]>,
-  ): (
-    world: Map<string, number[]>,
-    localById: Map<string, IAutoMovieTransform>,
-  ) => IAutoMovieDriver[] {
-    type Drive = (
-      world: Map<string, number[]>,
-      localById: Map<string, IAutoMovieTransform>,
-    ) => void;
-    const read: Drive[] = [];
-    const deferred: IAutoMovieDriver[] = [];
-    for (const d of drivers)
-      if (d.type === "aim")
-        read.push((world, local) => applyAim(d, world, local, childrenById));
-      else if (d.type === "parent")
-        read.push((world, local) => applyParent(d, world, local, childrenById));
-      else if (d.type === "ik" && d.solver === "twoBone" && d.chain.length === 3)
-        read.push((world, local) => applyTwoBoneIK(d, world, local, childrenById));
-      else if (d.type === "ik" && (d.solver === "ccd" || d.solver === "fabrik"))
-        read.push((world, local) => applyIterativeIK(d, world, local, childrenById));
-      else deferred.push(d);
-    return (world, local) => {
-      for (const drive of read) drive(world, local);
-      return [...deferred];
-    };
   }
 
   /**
@@ -597,44 +525,6 @@ export namespace AutoMovieEngineResolve {
     limit: IAutoMovieChannelLimit,
   ): IAutoMovieClampOutcome {
     return applyKeyedChannelLimit(value, limit, channelKey(limit.channel));
-  }
-
-  function applyKeyedChannelLimit(
-    value: number[],
-    limit: IAutoMovieChannelLimit,
-    key: string,
-  ): IAutoMovieClampOutcome {
-    validateBoundWidth(limit.min, key, "min", value.length);
-    validateBoundWidth(limit.max, key, "max", value.length);
-    validateOrderedBounds(limit.min, limit.max, key);
-
-    const out: number[] = value.slice();
-    const violations: IAutoMovieClampViolation[] = [];
-    for (let i: number = 0; i < out.length; ++i) {
-      const lo: number | null =
-        limit.min === null ? null : (limit.min[i] ?? null);
-      if (lo !== null && out[i]! < lo) {
-        violations.push({
-          component: i,
-          bound: "min",
-          limit: lo,
-          actual: out[i]!,
-        });
-        out[i] = lo;
-      }
-      const hi: number | null =
-        limit.max === null ? null : (limit.max[i] ?? null);
-      if (hi !== null && out[i]! > hi) {
-        violations.push({
-          component: i,
-          bound: "max",
-          limit: hi,
-          actual: out[i]!,
-        });
-        out[i] = hi;
-      }
-    }
-    return { value: out, violations };
   }
 
   /**
@@ -1060,7 +950,11 @@ export namespace AutoMovieEngineResolve {
     const parentWorld: number[] = readWorld(world, id, "recompose parent");
     for (const child of childrenById.get(id) ?? []) {
       const t: IAutoMovieTransform = readLocal(localById, child);
-      const local: number[] = AutoMovieEngineMatrix4.compose(t.translation, t.rotation, t.scale);
+      const local: number[] = AutoMovieEngineMatrix4.compose(
+        t.translation,
+        t.rotation,
+        t.scale,
+      );
       world.set(child, AutoMovieEngineMatrix4.multiply(parentWorld, local));
       recompose(child, world, localById, childrenById);
     }
@@ -1077,6 +971,138 @@ export namespace AutoMovieEngineResolve {
       throw new Error(
         `world driver ${label} influence must be between 0 and 1, but was ${influence}`,
       );
+  }
+
+  function prepareSceneComposition(
+    nodes: readonly IAutoMovieNode[],
+  ): (locals: readonly (IAutoMovieTransform | undefined)[]) => Map<string, number[]> {
+    const byId = indexNodes(nodes);
+    const entries = nodes.map((node, index) => ({
+      node,
+      index,
+      parent: node.parent === null ? -1 : byId.get(node.parent)!.index,
+      rest: deferPreparation(() =>
+        AutoMovieEngineMatrix4.compose(
+          node.transform.translation,
+          node.transform.rotation,
+          node.transform.scale,
+        ),
+      ),
+    }));
+    const order: (typeof entries)[number][] = [];
+    const colour = new Uint8Array(entries.length);
+    function visit(index: number): void {
+      if (colour[index] === 2) return;
+      const entry = entries[index]!;
+      if (colour[index] === 1)
+        throw new Error(`node parent cycle includes "${entry.node.id}"`);
+      colour[index] = 1;
+      if (entry.parent !== -1) visit(entry.parent);
+      colour[index] = 2;
+      order.push(entry);
+    }
+    for (const { index } of entries) visit(index);
+
+    return (locals): Map<string, number[]> => {
+      const matrices: number[][] = [];
+      const world = new Map<string, number[]>();
+      for (const { node, index, parent, rest } of order) {
+        const transform = locals[index];
+        const local = transform === undefined
+          ? rest()
+          : AutoMovieEngineMatrix4.compose(
+              transform.translation,
+              transform.rotation,
+              transform.scale,
+            );
+        const matrix = parent === -1
+          ? transform === undefined
+            ? [...local]
+            : local
+          : AutoMovieEngineMatrix4.multiply(matrices[parent]!, local);
+        matrices[index] = matrix;
+        world.set(node.id, matrix);
+      }
+      return world;
+    };
+  }
+
+  function deferPreparation<Value>(prepare: () => Value): () => Value {
+    try {
+      const value = prepare();
+      return () => value;
+    } catch (error) {
+      return (): never => {
+        throw error;
+      };
+    }
+  }
+
+  function prepareResolveWorldDrivers(
+    drivers: readonly IAutoMovieDriver[],
+    childrenById: Map<string, string[]>,
+  ): (
+    world: Map<string, number[]>,
+    localById: Map<string, IAutoMovieTransform>,
+  ) => IAutoMovieDriver[] {
+    type Drive = (
+      world: Map<string, number[]>,
+      localById: Map<string, IAutoMovieTransform>,
+    ) => void;
+    const read: Drive[] = [];
+    const deferred: IAutoMovieDriver[] = [];
+    for (const d of drivers)
+      if (d.type === "aim")
+        read.push((world, local) => applyAim(d, world, local, childrenById));
+      else if (d.type === "parent")
+        read.push((world, local) => applyParent(d, world, local, childrenById));
+      else if (d.type === "ik" && d.solver === "twoBone" && d.chain.length === 3)
+        read.push((world, local) => applyTwoBoneIK(d, world, local, childrenById));
+      else if (d.type === "ik" && (d.solver === "ccd" || d.solver === "fabrik"))
+        read.push((world, local) => applyIterativeIK(d, world, local, childrenById));
+      else deferred.push(d);
+    return (world, local) => {
+      for (const drive of read) drive(world, local);
+      return [...deferred];
+    };
+  }
+
+  function applyKeyedChannelLimit(
+    value: number[],
+    limit: IAutoMovieChannelLimit,
+    key: string,
+  ): IAutoMovieClampOutcome {
+    validateBoundWidth(limit.min, key, "min", value.length);
+    validateBoundWidth(limit.max, key, "max", value.length);
+    validateOrderedBounds(limit.min, limit.max, key);
+
+    const out: number[] = value.slice();
+    const violations: IAutoMovieClampViolation[] = [];
+    for (let i: number = 0; i < out.length; ++i) {
+      const lo: number | null =
+        limit.min === null ? null : (limit.min[i] ?? null);
+      if (lo !== null && out[i]! < lo) {
+        violations.push({
+          component: i,
+          bound: "min",
+          limit: lo,
+          actual: out[i]!,
+        });
+        out[i] = lo;
+      }
+      const hi: number | null =
+        limit.max === null ? null : (limit.max[i] ?? null);
+      if (hi !== null && out[i]! > hi) {
+        violations.push({
+          component: i,
+          bound: "max",
+          limit: hi,
+          actual: out[i]!,
+        });
+        out[i] = hi;
+      }
+    }
+    return { value: out, violations };
   }
 
   /*
@@ -1175,7 +1201,10 @@ export namespace AutoMovieEngineResolve {
       (sum: number, l: number): number => sum + l,
       0,
     );
-    const toGoal: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(goal, root);
+    const toGoal: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      goal,
+      root,
+    );
     const goalDistance: number = AutoMovieEngineVector3.length(toGoal);
 
     if (goalDistance >= total) {
@@ -1257,7 +1286,9 @@ export namespace AutoMovieEngineResolve {
     const t: number = d.influence;
     const tip: number = d.chain.length - 1;
     for (let j: number = 0; j <= tip; ++j) {
-      const dec: IWriteChainDec = AutoMovieEngineMatrix4.decompose(matrices[j]!);
+      const dec: IWriteChainDec = AutoMovieEngineMatrix4.decompose(
+        matrices[j]!,
+      );
       const rotation: IAutoMovieQuaternion =
         j < tip
           ? AutoMovieEngineQuaternion.prepareSlerp(
@@ -1372,10 +1403,16 @@ export namespace AutoMovieEngineResolve {
       );
       const channel: IAutoMovieChannel = { kind: "node", node: d.owner, path };
       const blend = path === "rotation"
-        ? (a: number[], b: number[]) => prepareSlerpChannelValues(a, b)(influence)
+        ? (a: number[], b: number[]) =>
+            prepareSlerpChannelValues(a, b)(influence)
         : (a: number[], b: number[]) => lerpChannelValues(a, b, influence);
       return (sampled: Map<string, IAutoMovieSampledChannel>): void =>
-        setChannel(sampled, key, channel, blend(owner(sampled), source(sampled)));
+        setChannel(
+          sampled,
+          key,
+          channel,
+          blend(owner(sampled), source(sampled)),
+        );
     });
     return (sampled): void => {
       admit();
@@ -1407,8 +1444,8 @@ export namespace AutoMovieEngineResolve {
     const nodeDef: IAutoMovieNode | undefined = nodesById.get(node);
     if (nodeDef === undefined)
       return (): never => {
-        throw new Error(`copy driver ${role} node "${node}" was not provided`);
-      };
+      throw new Error(`copy driver ${role} node "${node}" was not provided`);
+    };
     const rest = deferPreparation(() => {
       const t = nodeDef.transform;
       if (path === "translation")
@@ -1463,7 +1500,9 @@ export namespace AutoMovieEngineResolve {
     return (sampled): void => {
       validateDrivenOutputChannel(d.output, output, sampled);
       const src = sampled.get(input);
-      const source = src === undefined ? undefined : readDrivenSourceValue(src.value);
+      const source = src === undefined
+        ? undefined
+        : readDrivenSourceValue(src.value);
       setChannel(sampled, output, d.output, [evaluate(source)]);
     };
   }
@@ -1492,9 +1531,7 @@ export namespace AutoMovieEngineResolve {
         throw new Error(
           `driven driver output must be a scalar channel, but addressed node "${output.node}" ${output.path}; a width-1 write into a TRS channel would NaN-poison the composed world matrices`,
         );
-      const existing: IAutoMovieSampledChannel | undefined = sampled.get(
-        key,
-      );
+      const existing: IAutoMovieSampledChannel | undefined = sampled.get(key);
       if (existing !== undefined && existing.value.length !== 1)
         throw new Error(
           `driven driver output "node:${output.node}:weights" must stay scalar-width, but the sampled weights carry ${existing.value.length} morph targets: a scalar write would silently narrow them`,
@@ -1525,10 +1562,10 @@ export namespace AutoMovieEngineResolve {
     const { inRange, outRange }: IAutoMovieDrivenDriver = d;
     if (inRange === undefined || outRange === undefined)
       return (): never => {
-        throw new Error(
-          "driven driver without a curve requires inRange and outRange",
-        );
-      };
+      throw new Error(
+        "driven driver without a curve requires inRange and outRange",
+      );
+    };
     const start = inRange.from;
     const span = inRange.to - start;
     const constant = inRange.to === start;
@@ -1701,8 +1738,14 @@ export namespace AutoMovieEngineResolve {
       readWorld(world, d.goal, "two-bone IK goal"),
     );
 
-    const upper: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(midP, rootP);
-    const lower: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(tipP, midP);
+    const upper: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      midP,
+      rootP,
+    );
+    const lower: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      tipP,
+      midP,
+    );
     const l1: number = AutoMovieEngineVector3.length(upper);
     const l2: number = AutoMovieEngineVector3.length(lower);
     if (l1 <= 0)
@@ -1782,8 +1825,12 @@ export namespace AutoMovieEngineResolve {
     );
     const rootDec: IApplyTwoBoneIKRootDec =
       AutoMovieEngineMatrix4.decompose(rootM);
-    const midDec: IApplyTwoBoneIKMidDec = AutoMovieEngineMatrix4.decompose(midM);
-    const tipDec: IApplyTwoBoneIKTipDec = AutoMovieEngineMatrix4.decompose(tipM);
+    const midDec: IApplyTwoBoneIKMidDec = AutoMovieEngineMatrix4.decompose(
+      midM,
+    );
+    const tipDec: IApplyTwoBoneIKTipDec = AutoMovieEngineMatrix4.decompose(
+      tipM,
+    );
     const t: number = d.influence;
 
     world.set(

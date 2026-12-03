@@ -1,3 +1,4 @@
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmLaw,
@@ -8,10 +9,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
-import { AutoMovieHumanLimbFrame } from "./AutoMovieHumanLimbFrame";
 import { AutoMovieHumanHandSide } from "./AutoMovieHumanHandSide";
 import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieHumanLimbFrame } from "./AutoMovieHumanLimbFrame";
 /**
  * The arm's chain `arm.<side>` from its law: one layer per parameter of the
  * law, each the ring its plane cuts at the chain's uniform phases, in a frame

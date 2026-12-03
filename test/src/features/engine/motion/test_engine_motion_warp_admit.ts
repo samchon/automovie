@@ -41,10 +41,10 @@ export function test_engine_motion_warp_admit(): void {
   const far:
     | AutoMovieEngineMotionWarp.IAdmitted
     | AutoMovieEngineMotionWarp.IRefused = AutoMovieEngineMotionWarp.admit(
-    { translation: { x: 0.3, y: 0, z: 0.4 }, yaw: -20 },
-    2,
-    limits,
-  );
+      { translation: { x: 0.3, y: 0, z: 0.4 }, yaw: -20 },
+      2,
+      limits,
+    );
   TestValidator.predicate(
     "a stretch beyond the limit is refused with both amounts",
     far.success === false &&

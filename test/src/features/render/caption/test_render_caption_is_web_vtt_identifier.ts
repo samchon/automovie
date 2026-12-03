@@ -15,7 +15,10 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The exact booleans distinguish CR, LF, an empty identifier and the reserved arrow.
  */
 export function test_render_caption_is_web_vtt_identifier(): void {
-  TestValidator.predicate("cue-1", AutoMovieRenderCaption.isWebVttIdentifier("cue-1"));
+  TestValidator.predicate(
+    "cue-1",
+    AutoMovieRenderCaption.isWebVttIdentifier("cue-1"),
+  );
   TestValidator.equals(
     "refused",
     ["", "a\nb", "a\rb", "a-->b"].map(AutoMovieRenderCaption.isWebVttIdentifier),

@@ -14,5 +14,8 @@ export namespace AutoMovieHumanLegSampling {
   export const RING: number = 512;
 
   /** Uniform phases of the radial tables, radians, one per control point. */
-  export const PHASES: number[] = Array.from({ length: ORDER }, (_: unknown, j: number): number => (2 * Math.PI * j) / ORDER);
+  export const PHASES: number[] = Array.from(
+    { length: ORDER },
+    (_: unknown, j: number): number => (2 * Math.PI * j) / ORDER,
+  );
 }

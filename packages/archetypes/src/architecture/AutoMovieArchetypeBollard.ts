@@ -1,7 +1,8 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { StreetFixtureDraw } from "./internal/StreetFixtureDraw";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { StreetFixtureDraw } from "./internal/StreetFixtureDraw";
 
 /** Public operations for Auto Movie Archetype Bollard. */
 export namespace AutoMovieArchetypeBollard {

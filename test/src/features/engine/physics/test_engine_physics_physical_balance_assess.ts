@@ -6,15 +6,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { PhysicalStepChoice as S } from "../../internal/PhysicalStepChoice";
 
-/** How far a step's time may miss the swing's closed form, seconds. */
-const TIME: number = 1e-3;
-
-/** How far a step's target may miss the capture point at landing, metres. */
-const TARGET: number = 1e-3;
-
-/** Rounding of a step's clamped length, metres. */
-const ROUNDING: number = 1e-9;
-
 /**
  * `AutoMovieEnginePhysicalBalance.assess` triggers, places and times a biped's
  * recovery step by the capture-point rules, checked against their closed
@@ -166,3 +157,12 @@ export function test_engine_physics_physical_balance_assess(): void {
       hold.step === undefined,
   );
 }
+
+/** How far a step's time may miss the swing's closed form, seconds. */
+const TIME: number = 1e-3;
+
+/** How far a step's target may miss the capture point at landing, metres. */
+const TARGET: number = 1e-3;
+
+/** Rounding of a step's clamped length, metres. */
+const ROUNDING: number = 1e-9;

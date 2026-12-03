@@ -83,6 +83,7 @@ import { observeRendererFrameImplementation } from "./inspection/internal/observ
 import { observeSweptCollision } from "./inspection/internal/observeSweptCollision";
 import { pickInspection } from "./inspection/internal/pickInspection";
 import { placeInspectionUnderlay } from "./inspection/internal/placeInspectionUnderlay";
+import { readCollisionMesh } from "./inspection/internal/readCollisionMesh";
 import { readCollisionMotion } from "./inspection/internal/readCollisionMotion";
 import { readInspectionIdentities } from "./inspection/internal/readInspectionIdentities";
 import { resolveCollisionHit } from "./inspection/internal/resolveCollisionHit";
@@ -367,9 +368,9 @@ export namespace AutoMovieRenderInspection {
     placements: number;
     /** Halvings of the span allowed for one pair. */
     depth: number;
-    /** Pair and witness comparisons. */
+    /** Broad pair visits and subsequent contact and witness comparisons. */
     comparisons: number;
-    /** Posed surface vertices read for witnesses. */
+    /** Posed vertices for exact skin bounds and witnesses. */
     posedVertices: number;
     /** Triangle visits spent on closed surfaces. */
     surfaceTriangles: number;
@@ -406,7 +407,7 @@ export namespace AutoMovieRenderInspection {
   export interface IPlacedSceneCollisionLimits {
     /** Group, region, part, shape and witness comparisons. */
     comparisons: number;
-    /** Posed surface vertices read for witnesses. */
+    /** Posed vertices for exact skin bounds and witnesses. */
     posedVertices: number;
     /** Triangle visits spent testing points against closed surfaces. */
     surfaceTriangles: number;
@@ -633,7 +634,11 @@ export namespace AutoMovieRenderInspection {
         required: rule.required,
         ...(rule.paths === undefined ? {} : { paths: rule.paths }),
       };
-      const evidence: IAutoMovieInspectionDiagnostics.ICoverage | undefined = receivedCoverage(rule, check, time);
+      const evidence: IAutoMovieInspectionDiagnostics.ICoverage | undefined = receivedCoverage(
+        rule,
+        check,
+        time,
+      );
       if (evidence !== undefined) coverage.push(evidence);
       const observed: IAutoMoviePlacedObligation = measurePlacedObligation(
         scene,
@@ -692,7 +697,9 @@ export namespace AutoMovieRenderInspection {
   ): AutoMovieRenderInspection.IPlacedSceneCollisionResult {
     const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
     const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [];
-    const budget: AutoMovieRenderInspection.IPlacedSceneCollisionLimits = { ...props.limits };
+    const budget: AutoMovieRenderInspection.IPlacedSceneCollisionLimits = {
+      ...props.limits,
+    };
     if (!Object.values(budget).every((n: number): boolean => n >= 0))
       throw new Error("Invalid placed collision clock or work limit");
     const layers: Set<string> = new Set();
@@ -724,9 +731,10 @@ export namespace AutoMovieRenderInspection {
    * largest feature displacement, which covers a rotation of up to half a turn.
    * The interval is bisected at placed instants until a midpoint confirms the
    * pair, every remaining span moves less than that half-thickness or leaves
-   * the swept bounds apart, or the placement or depth limit is reached. No
-   * interval crossing a cut or a declared break is examined. The drawn instant
-   * is placed again before returning, so every host keeps drawing it.
+   * the swept bounds apart, or a work limit is reached. The comparison budget
+   * covers broad pair visits as well as their contact and witness queries.
+   * No interval crossing a cut or a declared break is examined. The drawn
+   * instant is placed again before returning, so every host keeps drawing it.
    *
    * @param props The span, its continuity, the placement and layer readers, the
    *   contact query and the work limits.
@@ -740,9 +748,10 @@ export namespace AutoMovieRenderInspection {
     const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [];
     const to: number = props.time.filmTime;
     const from: number = props.fromSeconds;
+    const endLayers: readonly IPlacedSceneCollisionMotionLayer[] =
+      props.layers(to);
     const required: Map<string, boolean> = new Map();
-    for (const layer of props.layers(to))
-      required.set(layer.id, layer.required ?? false);
+    for (const layer of endLayers) required.set(layer.id, layer.required ?? false);
     function row(
       key: string,
       layer: string,
@@ -789,20 +798,30 @@ export namespace AutoMovieRenderInspection {
       layerRow("excluded", "cut");
       return { findings, coverage };
     }
-    const budget: AutoMovieRenderInspection.IPlacedSceneCollisionMotionLimits = { ...props.limits };
+    const budget: AutoMovieRenderInspection.IPlacedSceneCollisionMotionLimits = {
+      ...props.limits,
+    };
     const instants: Map<number, IInstant> = new Map();
     let placed: IInstant;
-    function readPlaced(seconds: number): IInstant {
-      return readInstant(seconds, props.layers(seconds), budget, props.geometry);
-    }
-    function place(seconds: number): IInstant | "budget" {
+    function place(seconds: number, readMotion: boolean): IInstant | "budget" {
       if (budget.placements === 0) return "budget";
       --budget.placements;
       props.place(seconds);
-      return (placed = readPlaced(seconds));
+      return (placed = readInstant(
+        seconds,
+        props.layers(seconds),
+        budget,
+        props.geometry,
+        readMotion,
+      ));
     }
     function exact(state: ILayerState): ILayerState | "budget" | undefined {
-      if (placed.seconds !== state.seconds && place(state.seconds) === "budget")
+      // A witness replay rebinds displayed parts and surfaces. The original
+      // instant already holds the feature poses read by the swept search.
+      if (
+        placed.seconds !== state.seconds &&
+        place(state.seconds, false) === "budget"
+      )
         return "budget";
       const current: ILayerState | undefined = placed.layers.get(state.layerId);
       return current?.localSeconds === state.localSeconds ? current : undefined;
@@ -810,14 +829,20 @@ export namespace AutoMovieRenderInspection {
     function at(seconds: number): IInstant | "budget" {
       const known: IInstant | undefined = instants.get(seconds);
       if (known !== undefined) return known;
-      const instant: IInstant | "budget" = place(seconds);
+      const instant: IInstant | "budget" = place(seconds, true);
       if (instant === "budget") return instant;
       instants.set(seconds, instant);
       return instant;
     }
-    const limited: Set<string> = new Set();
+    const limited: Map<string, string> = new Map();
     try {
-      const end: IInstant = (placed = readPlaced(to));
+      const end: IInstant = (placed = readInstant(
+        to,
+        endLayers,
+        budget,
+        props.geometry,
+        true,
+      ));
       instants.set(to, end);
       const start: IInstant | "budget" = at(from);
       if (start === "budget") {
@@ -828,10 +853,17 @@ export namespace AutoMovieRenderInspection {
         const first: ILayerState | undefined = start.layers.get(id);
         if (first === undefined) continue;
         if (first.collected.truncated || last.collected.truncated) {
-          limited.add(id);
+          limited.set(id, "motion-subdivision-limit");
           continue;
         }
-        for (const [a, b] of candidates(first, last)) {
+        if (first.collected.boundsDeferred || last.collected.boundsDeferred)
+          limited.set(id, "motion-posed-vertex-limit");
+        for (const candidate of candidates(first, last, budget)) {
+          if (candidate === "budget") {
+            limited.set(id, "motion-comparison-limit");
+            break;
+          }
+          const [a, b] = candidate;
           const paths: readonly string[] = [a, b];
           const key: string = JSON.stringify([id, "motion", ...paths]);
           const begin: IAtOutcome = witnessAt(first, a, b, budget, exact);
@@ -850,7 +882,7 @@ export namespace AutoMovieRenderInspection {
                   );
           if (outcome.kind === "clear") continue;
           if (outcome.kind === "limit") {
-            limited.add(id);
+            if (!limited.has(id)) limited.set(id, outcome.reason);
             row(key, id, "deferred", outcome.reason, paths);
             continue;
           }
@@ -874,21 +906,23 @@ export namespace AutoMovieRenderInspection {
       }
     } finally {
       props.place(to);
+      if (props.spent !== undefined)
+        for (const kind of OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS) {
+          const limit: number | undefined = props.limits[kind];
+          const left: number | undefined = budget[kind];
+          if (limit !== undefined && left !== undefined)
+            props.spent[kind] = limit - left;
+        }
     }
-    for (const id of required.keys())
+    for (const id of required.keys()) {
+      const reason: string | undefined = limited.get(id);
       row(
         JSON.stringify([id, "motion"]),
         id,
-        limited.has(id) ? "deferred" : "checked",
-        "motion-subdivision-limit",
+        reason === undefined ? "checked" : "deferred",
+        reason ?? "",
       );
-    if (props.spent !== undefined)
-      for (const kind of OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS) {
-        const limit: number | undefined = props.limits[kind];
-        const left: number | undefined = budget[kind];
-        if (limit !== undefined && left !== undefined)
-          props.spent[kind] = limit - left;
-      }
+    }
     return { findings, coverage };
   }
   /**
@@ -1100,8 +1134,9 @@ export namespace AutoMovieRenderInspection {
       return identities.objects.get(object)!;
     }
     function identify(path: string): string {
-      return identifyInspectionPath(path, (prefix: string): string | undefined =>
-        identities.aliases.get(prefix),
+      return identifyInspectionPath(
+        path,
+        (prefix: string): string | undefined => identities.aliases.get(prefix),
       );
     }
     function hiddenAt(path: string, identity: string): boolean {
@@ -1133,7 +1168,9 @@ export namespace AutoMovieRenderInspection {
 
     // Measured marks on every drawn, visible mesh the request does not hide, and
     // the floor grid, read before any state changes.
-    const drawn: IAutoMovieRenderInspectionPath[] = AutoMovieRenderInspectionPath.list(scene);
+    const drawn: IAutoMovieRenderInspectionPath[] = AutoMovieRenderInspectionPath.list(
+      scene,
+    );
     const measuredMeshes: AutoMovieRenderInspectionGeometry.IMeasureMeshesResult =
       AutoMovieRenderInspectionGeometry.measureMeshes({
         drawn,
@@ -1291,10 +1328,12 @@ export namespace AutoMovieRenderInspection {
         }
 
       // Shade: the override owns its own failure, so the undo is recorded once it stands.
-      const shade: IApplyInspectionShade = AutoMovieRenderInspection.applyShade({
-        scene,
-        shade: request.shade,
-      });
+      const shade: IApplyInspectionShade = AutoMovieRenderInspection.applyShade(
+        {
+          scene,
+          shade: request.shade,
+        },
+      );
       undo.push(shade.restore);
 
       // Colours: the meshes the request colours take their colour over the shade.
@@ -1811,7 +1850,9 @@ function envelope(
   rule: IAutoMovieRenderSelectPlacedChecksRule,
   seconds: number,
 ): IEnvelope {
-  const observedContact: IAutoMovieRenderObservePlacedSceneCheck["observedContact"] = rule.contact?.(seconds);
+  const observedContact: IAutoMovieRenderObservePlacedSceneCheck["observedContact"] = rule.contact?.(
+    seconds,
+  );
   return {
     key: rule.key,
     required: rule.required,
@@ -2006,8 +2047,7 @@ function receivedCoverage(
 ): IAutoMovieInspectionDiagnostics.ICoverage | undefined {
   const touch: IAutoMovieRenderObservePlacedSceneCheck["observedContact"] =
     rule.observedContact;
-  if (touch === undefined || touch.seconds !== time?.filmTime)
-    return undefined;
+  if (touch === undefined || touch.seconds !== time?.filmTime) return undefined;
   const identity: IIdentity = {
     check: RECEIVED_CHECK,
     key: `${check}:${rule.key}`,
@@ -2031,8 +2071,7 @@ function withReceivedContact(
 ): IAutoMovieInspectionDiagnostics.IWitness {
   const touch: IAutoMovieRenderObservePlacedSceneCheck["observedContact"] =
     rule.observedContact;
-  if (touch === undefined || touch.seconds !== time?.filmTime)
-    return witness;
+  if (touch === undefined || touch.seconds !== time?.filmTime) return witness;
   if (touch.success && touch.type === "absent")
     return {
       ...witness,
@@ -2092,7 +2131,8 @@ function appendViolations(
   }
   for (const violation of unique.values()) {
     const measure: IAutoMovieInspectionDiagnostics.IMeasurement | undefined = witness.measurements?.find(
-      ({ name }: IAutoMovieInspectionDiagnostics.IMeasurement): boolean => violation.path.endsWith(`.${name}`),
+      ({ name }: IAutoMovieInspectionDiagnostics.IMeasurement): boolean =>
+        violation.path.endsWith(`.${name}`),
     );
     findings.push({
       check,
@@ -2156,38 +2196,58 @@ function observeLayer(
   }
   const collected: AutoMovieRenderInspectionGeometry.IResult =
     AutoMovieRenderInspectionGeometry.collectCollisionParts(layer, budget);
-  const byId: Map<string, IAutoMovieSceneCollision.IPart> = new Map(
-    collected.parts.map((part: IAutoMovieSceneCollision.IPart): [string, IAutoMovieSceneCollision.IPart] => [
-      part.id,
-      part,
-    ]),
-  );
+  let readSolid: findCollisionWitness.IProps["solidOf"] | undefined;
+  function solidOf(id: string): findCollisionWitness.ISolidResult {
+    if (readSolid === undefined) {
+      const byId: Map<string, IAutoMovieSceneCollision.IPart> = new Map();
+      for (const part of collected.parts) byId.set(part.id, part);
+      readSolid = findCollisionWitness.createSolidLookup(
+        byId,
+        collected.surfaces,
+      );
+    }
+    return readSolid(id);
+  }
   const result: IAutoMovieSceneCollision.IResult =
-    AutoMovieEngineCollision.measureSceneCollision({
-      parts: collected.parts,
-      geometry: props.geometry,
-      seconds: layer.localSeconds,
-      allowances: layer.allowances,
-      refinement: props.refinement,
-      maxComparisons: budget.comparisons,
-    });
+    AutoMovieEngineCollision.measureSceneCollision(
+      {
+        parts: collected.parts,
+        geometry: props.geometry,
+        seconds: layer.localSeconds,
+        allowances: layer.allowances,
+        refinement: props.refinement,
+        maxComparisons: budget.comparisons,
+      },
+      collected.exclusions.size === 0 ? undefined : collected.exclusions,
+    );
   budget.comparisons -= Object.values(result.compared).reduce(
     (a: number, b: number): number => a + b,
     0,
   );
+  const layerLimit: string | undefined = collected.truncated
+    ? "part-limit"
+    : collected.boundsDeferred
+      ? readCollisionMesh.BOUND_BUDGET_REASON
+      : result.budgetExhausted
+        ? "comparison-limit"
+        : undefined;
   report(
     key("layer"),
-    result.budgetExhausted || collected.truncated ? "deferred" : "checked",
-    collected.truncated ? "part-limit" : "comparison-limit",
+    layerLimit === undefined ? "checked" : "deferred",
+    layerLimit ?? "",
   );
-  for (const id of result.unboundedParts)
+  for (const id of result.unboundedParts) {
+    const reason: string = collected.reasons.get(id) ?? "no-displayed-geometry";
     report(
       key("part", id),
-      "unsupported",
-      collected.reasons.get(id) ?? "no-displayed-geometry",
+      reason === readCollisionMesh.BOUND_BUDGET_REASON
+        ? "deferred"
+        : "unsupported",
+      reason,
       required,
       { paths: [id], basis: "static" },
     );
+  }
   for (const id of result.proxyParts)
     report(
       key("part", id, "proxy"),
@@ -2208,10 +2268,7 @@ function observeLayer(
       required,
       { paths: [pair.first, pair.second], basis: "static" },
     );
-  const solidOf: findCollisionWitness.IProps["solidOf"] =
-    findCollisionWitness.createSolidLookup(byId, collected.surfaces);
   for (const hit of result.findings) {
-    if (collected.exclusions.get(hit.first)?.has(hit.second) === true) continue;
     const paths = [hit.first, hit.second];
     const identity: string = key("frame", ...paths);
     const location = { paths, basis: "static" as const };
@@ -2281,12 +2338,7 @@ function observeLayer(
   observeSweptCollision({
     sweeps: layer.sweeps,
     allowances: layer.allowances ?? [],
-    groups: new Map(
-      collected.parts.flatMap(
-        (part: IAutoMovieSceneCollision.IPart): [string, IAutoMovieSceneCollision.IGroup][] =>
-          part.group === undefined ? [] : [[part.id, part.group]],
-      ),
-    ),
+    parts: collected.parts,
     exclusions: collected.exclusions,
     give: (first: string, second: string): number =>
       collectCollisionParts.give(collected, first, second),
@@ -2348,27 +2400,30 @@ namespace IOutcome {
 }
 
 /*
- * Collect every layer at the placed instant and record its feature poses.
+ * Collect every layer at this placement and record feature poses for a swept
+ * search.
  */
 function readInstant(
   seconds: number,
   layers: readonly AutoMovieRenderInspection.IPlacedSceneCollisionMotionLayer[],
   budget: IReadInstantBudget,
   geometry: Pick<IAutoMoviePreparePhysicalGeometry.IQueries, "contact">,
+  readMotion: boolean,
 ): IInstant {
   const states: Map<string, ILayerState> = new Map();
   for (const layer of layers) {
     const collected: AutoMovieRenderInspectionGeometry.IResult =
       AutoMovieRenderInspectionGeometry.collectCollisionParts(layer, budget);
-    const parts: Map<string, IAutoMovieSceneCollision.IPart> = new Map(
-      collected.parts.map(
-        (part: IAutoMovieSceneCollision.IPart): [string, IAutoMovieSceneCollision.IPart] => [part.id, part],
-      ),
-    );
+    const parts: Map<string, IAutoMovieSceneCollision.IPart> = new Map();
     const motion: Map<string, readCollisionMotion.IPose> = new Map();
     for (const part of collected.parts) {
-      const pose: readCollisionMotion.IPose | null = readCollisionMotion(part);
-      if (pose !== null) motion.set(part.id, pose);
+      parts.set(part.id, part);
+      if (readMotion) {
+        const pose: readCollisionMotion.IPose | null = readCollisionMotion(
+          part,
+        );
+        if (pose !== null) motion.set(part.id, pose);
+      }
     }
     states.set(layer.id, {
       seconds,
@@ -2393,50 +2448,47 @@ function readInstant(
  * moving more than half the thinner part's thickness, with overlapping swept
  * bounds. A pair inside one managed group, or one a jointed body declares
  * never colliding (`collectCollisionParts`' `exclusions`), is not external.
- * Sorted sweep on X keeps the search near-linear.
+ * Visit pairs in sorted X order and charge every attempted comparison before
+ * testing it. Stop at the first unaffordable visit.
  */
-function candidates(
+function* candidates(
   first: ILayerState,
   last: ILayerState,
-): readonly (readonly [string, string])[] {
+  budget: AutoMovieRenderInspection.IPlacedSceneCollisionMotionLimits,
+): Generator<readonly [string, string] | "budget", void> {
   const swept: ICandidatesSweptItem[] = [];
   for (const [id, end] of last.motion) {
     const begin: readCollisionMotion.IPose | undefined = first.motion.get(id);
     if (begin === undefined) continue;
-    const group: IAutoMovieSceneCollision.IGroup | undefined = last.parts.get(id)?.group;
+    const group: IAutoMovieSceneCollision.IGroup | undefined = last.parts.get(
+      id,
+    )?.group;
+    const moved: number = readCollisionMotion.displacement(begin, end);
     swept.push({
       id,
-      box: readCollisionMotion.swept(begin, end),
+      box: readCollisionMotion.swept(begin, end, moved),
+      moved,
+      thickness: end.thickness,
       ...(group === undefined ? {} : { group: `${group.kind}:${group.id}` }),
     });
   }
   swept.sort((x, y): number => x.box.min.x - y.box.min.x);
-  const pairs: [string, string][] = [];
   for (let i: number = 0; i < swept.length; ++i)
     for (let j: number = i + 1; j < swept.length; ++j) {
+      if (budget.comparisons < 1) {
+        yield "budget";
+        return;
+      }
+      --budget.comparisons;
       const a = swept[i]!;
       const b = swept[j]!;
       if (b.box.min.x > a.box.max.x) break;
       if (a.group !== undefined && a.group === b.group) continue;
       if (last.collected.exclusions.get(a.id)?.has(b.id) === true) continue;
       if (!AutoMovieEngineGeometry.subjectBoxesOverlap(a.box, b.box)) continue;
-      const moved: number =
-        readCollisionMotion.displacement(
-          first.motion.get(a.id)!,
-          last.motion.get(a.id)!,
-        ) +
-        readCollisionMotion.displacement(
-          first.motion.get(b.id)!,
-          last.motion.get(b.id)!,
-        );
-      const thinner: number = Math.min(
-        last.motion.get(a.id)!.thickness,
-        last.motion.get(b.id)!.thickness,
-      );
-      if (moved < thinner / 2) continue;
-      pairs.push(a.id < b.id ? [a.id, b.id] : [b.id, a.id]);
+      if (a.moved + b.moved < Math.min(a.thickness, b.thickness) / 2) continue;
+      yield a.id < b.id ? [a.id, b.id] : [b.id, a.id];
     }
-  return pairs;
 }
 
 /*
@@ -2498,17 +2550,15 @@ function needsSplit(
   const b0 = first?.motion.get(pair.b);
   const b1 = last?.motion.get(pair.b);
   if (!a0 || !a1 || !b0 || !b1) return false;
-  if (
-    !AutoMovieEngineGeometry.subjectBoxesOverlap(
-      readCollisionMotion.swept(a0, a1),
-      readCollisionMotion.swept(b0, b1),
+  const aMoved: number = readCollisionMotion.displacement(a0, a1);
+  const bMoved: number = readCollisionMotion.displacement(b0, b1);
+  return (
+    aMoved + bMoved >= Math.min(a1.thickness, b1.thickness) / 2 &&
+    AutoMovieEngineGeometry.subjectBoxesOverlap(
+      readCollisionMotion.swept(a0, a1, aMoved),
+      readCollisionMotion.swept(b0, b1, bMoved),
     )
-  )
-    return false;
-  const moved: number =
-    readCollisionMotion.displacement(a0, a1) +
-    readCollisionMotion.displacement(b0, b1);
-  return moved >= Math.min(a1.thickness, b1.thickness) / 2;
+  );
 }
 
 /* The outcome of resolving one pair at its actual placed instant. */
@@ -2547,6 +2597,11 @@ function witnessAt(
   const second: IAutoMovieSceneCollision.IPart | undefined = state.parts.get(b);
   if (first === undefined || second === undefined || state.collected.truncated)
     return { kind: "limit", reason: "motion-part-unavailable" };
+  if (
+    state.collected.reasons.get(a) === readCollisionMesh.BOUND_BUDGET_REASON ||
+    state.collected.reasons.get(b) === readCollisionMesh.BOUND_BUDGET_REASON
+  )
+    return { kind: "limit", reason: "motion-posed-vertex-limit" };
   const result: IAutoMovieSceneCollision.IResult =
     AutoMovieEngineCollision.measureSceneCollision({
       parts: [first, second],
@@ -2625,6 +2680,8 @@ interface IReadInstantBudget {
 interface ICandidatesSweptItem {
   id: string;
   box: IAutoMovieSubjectBox;
+  moved: number;
+  thickness: number;
   group?: string;
 }
 

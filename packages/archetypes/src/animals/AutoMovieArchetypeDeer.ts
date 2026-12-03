@@ -1,13 +1,14 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedHeadAttachment } from "./AutoMovieArchetypeQuadrupedHeadAttachment";
 import { DeerCohorts } from "./deer/DeerCohorts";
+import { buildDeerBody } from "./deer/buildDeerBody";
 import { DeerRecipe } from "./internal/DeerRecipe";
 import { createCohortQuadruped } from "./quadruped/createCohortQuadruped";
-import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
-import { buildDeerBody } from "./deer/buildDeerBody";
-import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieArchetypeQuadrupedHeadAttachment } from "./AutoMovieArchetypeQuadrupedHeadAttachment";
-import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 
 /** Public operations for Auto Movie Archetype Deer. */
 export namespace AutoMovieArchetypeDeer {

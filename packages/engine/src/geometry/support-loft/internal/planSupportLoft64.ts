@@ -7,9 +7,9 @@ import type {
 
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { AutoMovieEngineBernsteinAlgebra64 } from "../../AutoMovieEngineBernsteinAlgebra64";
-import type { IAutoMovieSupportLoftPlan64 } from "./IAutoMovieSupportLoftPlan64";
 import { AutoMovieEngineCurve } from "../../AutoMovieEngineCurve";
 import { AutoMovieEngineGeometry } from "../../AutoMovieEngineGeometry";
+import type { IAutoMovieSupportLoftPlan64 } from "./IAutoMovieSupportLoftPlan64";
 
 /*
  * Plan continuous plane-pair boundary curves and feasible incidence events.
@@ -144,7 +144,10 @@ export function planSupportLoft64(
       triple: readonly number[],
     ): boolean {
       const curve: IAutoMovieSupportLoftPlan64.ICurve = span.curves.get(pair)!;
-      const x: number = AutoMovieEngineBernsteinAlgebra64.scalar(curve.x, phase),
+      const x: number = AutoMovieEngineBernsteinAlgebra64.scalar(
+        curve.x,
+        phase,
+      ),
         z: number = AutoMovieEngineBernsteinAlgebra64.scalar(curve.z, phase);
       const epsilon: number =
         512 * Number.EPSILON * Math.max(scale, Math.abs(x), Math.abs(z));
@@ -234,7 +237,9 @@ export function planSupportLoft64(
       if (before !== 0) {
         try {
           query(
-            field.offsets.map((q: number[]): number => AutoMovieEngineBernsteinAlgebra64.scalar(q, before)),
+            field.offsets.map((q: number[]): number =>
+              AutoMovieEngineBernsteinAlgebra64.scalar(q, before),
+            ),
           );
         } catch (failure: unknown) {
           if (
@@ -267,7 +272,9 @@ export function planSupportLoft64(
           "unresolved-support-events: interval midpoint is unrepresentable",
         );
       const section: IAutoMovieSupportSectionVertex[] = query(
-        field.offsets.map((q: number[]): number => AutoMovieEngineBernsteinAlgebra64.scalar(q, middle)),
+        field.offsets.map((q: number[]): number =>
+          AutoMovieEngineBernsteinAlgebra64.scalar(q, middle),
+        ),
       );
       const pairs: string[] = section.map(
         (vertex: IAutoMovieSupportSectionVertex): string =>

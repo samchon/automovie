@@ -6,8 +6,6 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { preparedMotion } from "../../internal/prepared/preparedMotion";
-import { preparedCurve } from "../../internal/prepared/preparedCurve";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
@@ -15,6 +13,8 @@ import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/H
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { preparedCurve } from "../../internal/prepared/preparedCurve";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 
 /** A boxer's dropped guard: full for a novice, absent for an elite. */
 const BOXING: IAutoMovieMotionHumanVariation.IDiscipline = {
@@ -82,10 +82,16 @@ export async function test_motions_authoring_variation_fault(): Promise<void> {
     discipline: BOXING,
   });
   const shape = preparedMotion.part({
-    tracks: [{
-      type: "joint", bone: "rightUpperArm", blend: "add", start: 0.2, end: 0.8,
-      angles: preparedCurve.held(10, 0, 0),
-    }],
+    tracks: [
+      {
+        type: "joint",
+        bone: "rightUpperArm",
+        blend: "add",
+        start: 0.2,
+        end: 0.8,
+        angles: preparedCurve.held(10, 0, 0),
+      },
+    ],
   });
   const weigh = (p: number, seed: string): IAutoMovieMotionHumanPreparedPart =>
     AutoMovieMotionHumanVariation.fault(context(p, seed), {
@@ -158,7 +164,11 @@ export async function test_motions_authoring_variation_fault(): Promise<void> {
     ),
   ];
   TestValidator.equals("refusals on key and part", axes("a"), ["key", "part"]);
-  TestValidator.equals("refusals do not depend on the seed", axes("b"), axes("a"));
+  TestValidator.equals(
+    "refusals do not depend on the seed",
+    axes("b"),
+    axes("a"),
+  );
 
   const hold: IAutoMovieMotionHumanVariation.IRange = {
     key: "hold.seconds",
@@ -174,10 +184,13 @@ export async function test_motions_authoring_variation_fault(): Promise<void> {
       { name: "swing", length: { type: "transport", reach: 0.5 }, fixed: true },
     ],
   });
-  const transport: number = AutoMovieMotionHumanVariation.transport(context(0), {
-    distance: 0.5,
-    target: 0,
-  }).duration;
+  const transport: number = AutoMovieMotionHumanVariation.transport(
+    context(0),
+    {
+      distance: 0.5,
+      target: 0,
+    },
+  ).duration;
   TestValidator.predicate(
     "a ranged phase lasts its range at the skill; a free-space phase the performer's time",
     nclose(phases.time("swing") - phases.time("hold"), 0.6) &&

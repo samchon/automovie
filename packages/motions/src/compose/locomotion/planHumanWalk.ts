@@ -1,4 +1,3 @@
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
@@ -18,13 +17,16 @@ import type {
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import type { IHumanWalkPlan } from "./IHumanWalkPlan";
-import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
-import { WalkPath } from "./WalkPath";
-import type { IHumanWalkStep } from "./IHumanWalkStep";
 import type { IHumanWalkPrint } from "./IHumanWalkPrint";
-import { prepareWalkHeadingClosing } from "./walkHeading";
-import { WALK_REACH_TWIST } from "./walkReach";
+import type { IHumanWalkStep } from "./IHumanWalkStep";
+import type { IPlannedWalk } from "./IPlannedWalk";
+import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
+import { WALK_REACH_TWIST } from "./WALK_REACH_TWIST";
+import { WalkPath } from "./WalkPath";
+import { prepareHumanWalkGround } from "./prepareHumanWalkGround";
+import { prepareWalkHeadingClosing } from "./prepareWalkHeadingClosing";
 
 /*
  * A walk's footfalls along a floor path in whole steps, ending with the feet
@@ -78,6 +80,13 @@ export function planHumanWalk(
   const floor: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
     context.entry.posture.root,
   );
+  const ground: ReturnType<typeof prepareHumanWalkGround> | undefined =
+    props.ground === undefined
+      ? undefined
+      : prepareHumanWalkGround(context, props.ground);
+  const terrain: IHumanWalkPlan["ground"] = ground === undefined
+    ? undefined
+    : { entry: ground.height(floor), height: ground.height };
   const path: WalkPath = new WalkPath([floor, ...(props.path ?? [floor])]);
   const count: number =
     path.length === 0
@@ -132,6 +141,7 @@ export function planHumanWalk(
       const heading: number = facing(middle, last ? i : i - 0.5);
       const yaw: number = facing(along, i);
       const leads: boolean = i % 2 === 0;
+      const side: AutoMovieHumanSide = leads ? lead : other;
       const place: IAutoMovieVector3 = path.at(middle);
       // The first closing strike puts one foot on the new datum. Share its
       // correction with the foot that still bears at the preceding print.
@@ -146,17 +156,18 @@ export function planHumanWalk(
               -0.5,
             )
           : place;
+      const ankle: IAutoMovieVector3 = (leads ? leading : following)(
+        center ?? path.at(along),
+        yaw,
+        center !== undefined || (path.length > 0 && closes),
+      );
       return {
-        side: leads ? lead : other,
-        ankle: (leads ? leading : following)(
-          center ?? path.at(along),
-          yaw,
-          center !== undefined || (path.length > 0 && closes),
-        ),
+        side,
+        ...(ground === undefined ? { ankle } : ground[side].place(ankle, yaw)),
         yaw,
         lifts: i * period,
         lands: (i + SWING) * period,
-        middle: support,
+        middle: ground === undefined ? support : { ...support, y: ground.height(support) },
         heading,
       };
     },
@@ -167,25 +178,14 @@ export function planHumanWalk(
       period,
       stride,
       end: (count + SWING) * period,
-      entered: [entered(context, lead), entered(context, other)],
+      entered: [
+        entered(context, lead, ground !== undefined),
+        entered(context, other, ground !== undefined),
+      ],
+      ...(terrain === undefined ? {} : { ground: terrain }),
       steps,
     },
   };
-}
-
-/*
- * A walk planned.
- */
-export interface IPlannedWalk {
-  /*
-   * Planned.
-   */
-  success: true;
-
-  /*
-   * The footfalls.
-   */
-  plan: IHumanWalkPlan;
 }
 
 /*
@@ -322,6 +322,7 @@ function prepareAnkleAt(
 function entered(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
+  ground: boolean,
 ): IHumanWalkPrint {
   const foot: IAutoMovieMotionHumanEntryState.IFoot =
     side === "left" ? context.entry.feet.left : context.entry.feet.right;
@@ -329,6 +330,7 @@ function entered(
     side,
     ankle: foot.ankle,
     yaw: humanPostureHeadingAngles(foot.rotation).yaw,
+    ...(ground ? { rotation: foot.rotation } : {}),
   };
 }
 

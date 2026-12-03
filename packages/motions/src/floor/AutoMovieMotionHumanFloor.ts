@@ -12,12 +12,10 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanPose } from "../authoring/AutoMovieMotionHumanPose";
-import { AutoMovieMotionHumanVariation } from "../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { lieDownRoutes } from "./internal/lieDownRoutes";
 
@@ -52,6 +50,7 @@ export namespace AutoMovieMotionHumanFloor {
    *   `affordance` for raised or moving support, and `parameter` for a
    *   negative phase length or a palm cue at the start or end of the descent.
    * @see https://github.com/mit-biomimetics/Cheetah-Software/blob/c71c5a1/user/MIT_Controller/FSM_States/FSM_State_RecoveryStand.cpp#L104-L121
+   * @mechanics delegated
    */
   export function crawlDown(
     context: IAutoMovieMotionHumanActionContext<ICrawlDown>,
@@ -105,6 +104,7 @@ export namespace AutoMovieMotionHumanFloor {
    * @throws {AutoMovieMotionHumanRefusal} As {@link AutoMovieMotionHumanBase.crawl}
    *   refuses an unsupported entry, invalid count or infeasible stance.
    * @see https://doi.org/10.1152/jn.91125.2008
+   * @mechanics delegated
    */
   export function crawl(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrawl.IParams>,
@@ -130,6 +130,7 @@ export namespace AutoMovieMotionHumanFloor {
    * @param context The entry, count, manner and optional balance.
    * @returns The bear row of {@link crawl}, ending crouched.
    * @throws {AutoMovieMotionHumanRefusal} As {@link crawl}.
+   * @mechanics delegated
    */
   export function bearCrawl(
     context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanCrawl.IParams, "kind">>,
@@ -143,11 +144,15 @@ export namespace AutoMovieMotionHumanFloor {
    * @param context The entry, count, manner and optional balance.
    * @returns The inchworm row of {@link crawl}, with its plank and fold cues.
    * @throws {AutoMovieMotionHumanRefusal} As {@link crawl}.
+   * @mechanics delegated
    */
   export function inchworm(
     context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanCrawl.IParams, "kind">>,
   ): IAutoMovieMotionHumanPrepared {
-    return crawl({ ...context, params: { ...context.params, kind: "inchworm" } });
+    return crawl({
+      ...context,
+      params: { ...context.params, kind: "inchworm" },
+    });
   }
 
   /**
@@ -169,6 +174,7 @@ export namespace AutoMovieMotionHumanFloor {
    * @returns The prepared motion, ending lying or seated.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `hold` below zero,
    *   or `base` on entry other than standing, kneeling or crouched.
+   * @mechanics delegated
    */
   export function lieDown(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLieDown.IParams>,
@@ -183,7 +189,9 @@ export namespace AutoMovieMotionHumanFloor {
     );
     const low: boolean = context.entry.base.kind !== "standing";
     const route: readonly (readonly [IAutoMovieMotionHumanBase.FloorPosture, string])[] =
-      lieDownRoutes[position].filter(([posture]) => !(low && posture === "kneel"));
+      lieDownRoutes[position].filter(
+        ([posture]) => !(low && posture === "kneel"),
+      );
     const phases: IAutoMovieMotionHumanPhases<string> =
       AutoMovieMotionHumanPhases.sequence(context, {
         ...(context.params.manner === undefined
@@ -242,6 +250,7 @@ export namespace AutoMovieMotionHumanFloor {
    * @param context The entry, optional lying position and manner.
    * @returns The three-second hold row of {@link lieDown}.
    * @throws {AutoMovieMotionHumanRefusal} As {@link lieDown}.
+   * @mechanics delegated
    */
   export function lieStill(
     context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanLieDown.IParams, "hold">>,
@@ -255,11 +264,15 @@ export namespace AutoMovieMotionHumanFloor {
    * @param context The entry and manner.
    * @returns The long-sit row of {@link lieDown}.
    * @throws {AutoMovieMotionHumanRefusal} As {@link lieDown}.
+   * @mechanics delegated
    */
   export function sitOnFloor(
     context: IAutoMovieMotionHumanActionContext<Pick<IAutoMovieMotionHumanLieDown.IParams, "manner">>,
   ): IAutoMovieMotionHumanPrepared {
-    return lieStill({ ...context, params: { ...context.params, kind: "sitLong" } });
+    return lieStill({
+      ...context,
+      params: { ...context.params, kind: "sitLong" },
+    });
   }
 
   /**
@@ -268,11 +281,15 @@ export namespace AutoMovieMotionHumanFloor {
    * @param context The entry and manner.
    * @returns The cross-legged row of {@link lieDown}.
    * @throws {AutoMovieMotionHumanRefusal} As {@link lieDown}.
+   * @mechanics delegated
    */
   export function sitCrossLegged(
     context: IAutoMovieMotionHumanActionContext<Pick<IAutoMovieMotionHumanLieDown.IParams, "manner">>,
   ): IAutoMovieMotionHumanPrepared {
-    return lieStill({ ...context, params: { ...context.params, kind: "sitCrossed" } });
+    return lieStill({
+      ...context,
+      params: { ...context.params, kind: "sitCrossed" },
+    });
   }
 
   /**
@@ -281,11 +298,15 @@ export namespace AutoMovieMotionHumanFloor {
    * @param context The entry and manner.
    * @returns The side-sit row of {@link lieDown}.
    * @throws {AutoMovieMotionHumanRefusal} As {@link lieDown}.
+   * @mechanics delegated
    */
   export function sitSideways(
     context: IAutoMovieMotionHumanActionContext<Pick<IAutoMovieMotionHumanLieDown.IParams, "manner">>,
   ): IAutoMovieMotionHumanPrepared {
-    return lieStill({ ...context, params: { ...context.params, kind: "sitSide" } });
+    return lieStill({
+      ...context,
+      params: { ...context.params, kind: "sitSide" },
+    });
   }
 
   /**
@@ -294,6 +315,7 @@ export namespace AutoMovieMotionHumanFloor {
    * @param context The entered performer.
    * @returns The forward row of {@link roll}, with its tuck and rise cues.
    * @throws {AutoMovieMotionHumanRefusal} As {@link roll}.
+   * @mechanics delegated
    */
   export function forwardRoll(
     context: IAutoMovieMotionHumanActionContext,
@@ -307,6 +329,7 @@ export namespace AutoMovieMotionHumanFloor {
    * @param context The entered performer.
    * @returns The backward row of {@link roll}, with its tuck and rise cues.
    * @throws {AutoMovieMotionHumanRefusal} As {@link roll}.
+   * @mechanics delegated
    */
   export function backwardRoll(
     context: IAutoMovieMotionHumanActionContext,
@@ -331,20 +354,20 @@ export namespace AutoMovieMotionHumanFloor {
    * @param context The displayed floor entry, pattern, leading foot and manner.
    * @returns The prepared motion, ending standing.
    * @throws {AutoMovieMotionHumanRefusal} `base` on an unsupported entry.
+   * @mechanics delegated
    */
   export function getUp(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGetUp.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const kind: IAutoMovieMotionHumanBase.Kind = context.entry.base.kind;
-    const supine: boolean =
-      kind === "lying" &&
-      Math.abs(AutoMovieMotionHumanPose.lain(context.entry.posture).turn) < 90;
+    const entry: IAutoMovieMotionHumanBase.RiseEntry =
+      AutoMovieMotionHumanBase.floorRiseEntry(context);
+    const supine: boolean = entry === "supine";
     const pattern: IAutoMovieMotionHumanGetUp.Pattern = supine
       ? (context.params.pattern ?? "symmetric")
       : "rotation";
     const whole: readonly IRiseStage[] = RISE_ROUTES[pattern];
     const route: readonly IRiseStage[] =
-      kind !== "lying" ? whole.slice(3) : supine ? whole : whole.slice(1);
+      entry === "low" ? whole.slice(3) : supine ? whole : whole.slice(1);
     const phases: IAutoMovieMotionHumanPhases<string> =
       AutoMovieMotionHumanPhases.sequence(context, {
         ...(context.params.manner === undefined
@@ -364,7 +387,11 @@ export namespace AutoMovieMotionHumanFloor {
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       interrupts: {
         any: [
-          { window: { start: "standing", end: 1 }, kind: "inertialize", entry: 0 },
+          {
+            window: { start: "standing", end: 1 },
+            kind: "inertialize",
+            entry: 0,
+          },
         ],
       },
       phases,
@@ -398,6 +425,7 @@ export namespace AutoMovieMotionHumanFloor {
    * @param context The occurrence, with the roll's `direction` (`forward` when
    *   absent).
    * @returns The prepared motion.
+   * @mechanics delegated
    */
   export function roll(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRoll.IParams>,
@@ -407,14 +435,21 @@ export namespace AutoMovieMotionHumanFloor {
       novice: AutoMovieMotionHumanBase.ROLL.CROUCH,
       elite: AutoMovieMotionHumanBase.ROLL.CROUCH,
       unit: "s",
-      source: { type: "provisional", missing: "crouch and rise timing in floor rolls" },
+      source: {
+        type: "provisional",
+        missing: "crouch and rise timing in floor rolls",
+      },
       axis: "timing",
       scatter: [0.12, 0.05],
     };
+    const [half] = AutoMovieMotionHumanPhases.partition(
+      AutoMovieMotionHumanBase.ROLL.TURN,
+      [0.5],
+    );
     const turn: IAutoMovieMotionHumanVariation.IRange = {
       key: "roll.turn",
-      novice: AutoMovieMotionHumanBase.ROLL.TURN / 2,
-      elite: AutoMovieMotionHumanBase.ROLL.TURN / 2,
+      novice: half,
+      elite: half,
       unit: "s",
       source: {
         type: "provisional",
@@ -427,10 +462,19 @@ export namespace AutoMovieMotionHumanFloor {
       "start" | "tucked" | "over" | "rolled" | "risen" | "end"
     > = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
-        { name: "crouching", length: { type: "range", range: crouch }, event: false, fixed: true },
+        {
+          name: "crouching",
+          length: { type: "range", range: crouch },
+          event: false,
+          fixed: true,
+        },
         { name: "tucked", length: { type: "range", range: turn }, fixed: true },
         { name: "over", length: { type: "range", range: turn }, fixed: true },
-        { name: "rolled", length: { type: "range", range: crouch }, fixed: true },
+        {
+          name: "rolled",
+          length: { type: "range", range: crouch },
+          fixed: true,
+        },
         { name: "risen", length: 0 },
       ],
     });
@@ -468,52 +512,40 @@ export namespace AutoMovieMotionHumanFloor {
    * @param context The occurrence, with the destination `to` and the walk's
    *   options.
    * @returns The prepared motion.
+   * @mechanics delegated
    */
   export function crabWalk(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrabWalk.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const cycle: IAutoMovieMotionHumanVariation.IQuantified =
-      AutoMovieMotionHumanVariation.quantity(context, {
-        range: {
+    const { phases, base }: IAutoMovieMotionHumanBase.IPreparedCrabWalk =
+      AutoMovieMotionHumanBase.prepareCrabWalk(context, context.params, {
+        settle: {
+          type: "range",
+          range: {
+            key: "crabWalk.settle",
+            novice: AutoMovieMotionHumanBase.CRAB.SETTLE,
+            elite: AutoMovieMotionHumanBase.CRAB.SETTLE,
+            unit: "s",
+            source: {
+              type: "provisional",
+              missing: "timing of the shift onto the four support points",
+            },
+            axis: "timing",
+            scatter: [0.12, 0.05],
+          },
+        },
+        cycle: {
           key: "crabWalk.cycle",
           novice: AutoMovieMotionHumanBase.CRAB.CYCLE,
           elite: AutoMovieMotionHumanBase.CRAB.CYCLE,
           unit: "s",
-          source: { type: "provisional", missing: "stride periods during chest-up crawling" },
+          source: {
+            type: "provisional",
+            missing: "stride periods during chest-up crawling",
+          },
           axis: "timing",
           scatter: [0.12, 0.05],
         },
-      });
-    const phases: IAutoMovieMotionHumanPhases<"start" | "settled" | "arrived"> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          {
-            name: "lowering",
-            length: {
-              type: "range",
-              range: {
-                key: "crabWalk.settle",
-                novice: AutoMovieMotionHumanBase.CRAB.SETTLE,
-                elite: AutoMovieMotionHumanBase.CRAB.SETTLE,
-                unit: "s",
-                source: {
-                  type: "provisional",
-                  missing: "timing of the shift onto the four support points",
-                },
-                axis: "timing",
-                scatter: [0.12, 0.05],
-              },
-            },
-            event: false,
-            fixed: true,
-          },
-          {
-            name: "settled",
-            length: cycle.value * AutoMovieMotionHumanBase.crabCycles(context, context.params.to),
-            fixed: true,
-          },
-          { name: "arrived", length: 0 },
-        ],
       });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       interrupts: {
@@ -527,13 +559,7 @@ export namespace AutoMovieMotionHumanFloor {
         ],
       },
       phases,
-      base: AutoMovieMotionHumanBase.crabWalk(context, {
-        ...context.params,
-        phases,
-        start: "start",
-        settled: "settled",
-        arrived: "arrived",
-      }),
+      base,
       parts: [],
     });
   }
@@ -556,12 +582,18 @@ export namespace AutoMovieMotionHumanFloor {
    * @returns The prepared motion.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `hold`) for a
    *   negative hold; give 0 or more.
+   * @mechanics delegated
    */
   export function lieOnSurface(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLieOnSurface>,
   ): IAutoMovieMotionHumanPrepared {
     const p: IAutoMovieMotionHumanLieOnSurface = context.params;
-    const hold: number = AutoMovieMotionHumanRefusal.Bound.least("hold", p.hold ?? 0, 0, "s");
+    const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
+      "hold",
+      p.hold ?? 0,
+      0,
+      "s",
+    );
     const from: "lowering" | "sitUp" = p.rise === true ? "sitUp" : "lowering";
     const end: "lateral" | "supine" | "seated" =
       p.rise === true ? "seated" : (p.position ?? "supine");
@@ -595,7 +627,13 @@ export namespace AutoMovieMotionHumanFloor {
     );
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       interrupts: {
-        any: [{ window: { start: "settled", end: 1 }, kind: "inertialize", entry: 0 }],
+        any: [
+          {
+            window: { start: "settled", end: 1 },
+            kind: "inertialize",
+            entry: 0,
+          },
+        ],
       },
       phases,
       base: AutoMovieMotionHumanBase.lieOn(context, {

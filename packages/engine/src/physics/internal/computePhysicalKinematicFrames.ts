@@ -5,10 +5,11 @@ import type {
   IAutoMoviePhysicsCache,
   IAutoMoviePreparePhysicalGeometry,
 } from "@automovie/interface";
+
 import { AutoMovieEnginePhysicalGeometry } from "../AutoMovieEnginePhysicalGeometry";
-import { yieldPhysicalSimulation } from "./yieldPhysicalSimulation";
-import type { IAutoMovieEnginePhysicalBinding } from "../IAutoMovieEnginePhysicalBinding";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
+import type { IAutoMovieEnginePhysicalBinding } from "../IAutoMovieEnginePhysicalBinding";
+import { yieldPhysicalSimulation } from "./yieldPhysicalSimulation";
 
 /*
  * Compute authored frames and geometric relationships without a dynamics world.
@@ -52,10 +53,17 @@ export async function computePhysicalKinematicFrames(
   )
     ? await AutoMovieEnginePhysicalGeometry.prepare()
     : undefined;
-  const create = AutoMovieEnginePhysics.prepareCreatePhysicalKinematicFrame(input);
+  const create = AutoMovieEnginePhysics.prepareCreatePhysicalKinematicFrame(
+    input,
+  );
   const bind = geometry === undefined
     ? undefined
-    : AutoMovieEnginePhysics.prepareBindPhysicalKinematicFrame(input, geometry, profiles, coupling);
+    : AutoMovieEnginePhysics.prepareBindPhysicalKinematicFrame(
+        input,
+        geometry,
+        profiles,
+        coupling,
+      );
   let previous: IAutoMoviePhysicalFrame | undefined = cache.frames.at(-1);
   for (let step: number = 0; step <= count; step++) {
     signal?.throwIfAborted();

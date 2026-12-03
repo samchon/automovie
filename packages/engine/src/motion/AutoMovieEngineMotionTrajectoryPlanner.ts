@@ -56,9 +56,8 @@ export namespace AutoMovieEngineMotionTrajectoryPlanner {
   export function plan(
     trajectory: IAutoMovieMotionTrajectory.ITrajectory,
   ): IAutoMovieMotionTrajectory.IResult {
-    return catchTrajectory(
-      (): IAutoMovieMotionTrajectory.IPlan =>
-        motionTrajectoryLegs.plan(trajectory),
+    return catchTrajectory((): IAutoMovieMotionTrajectory.IPlan =>
+      motionTrajectoryLegs.plan(trajectory),
     );
   }
 
@@ -76,9 +75,8 @@ export namespace AutoMovieEngineMotionTrajectoryPlanner {
   export function timed(
     samples: readonly IAutoMovieMotionTrajectory.ISample[],
   ): IAutoMovieMotionTrajectory.IResult {
-    return catchTrajectory(
-      (): IAutoMovieMotionTrajectory.IPlan =>
-        motionTrajectoryTimed.plan(samples),
+    return catchTrajectory((): IAutoMovieMotionTrajectory.IPlan =>
+      motionTrajectoryTimed.plan(samples),
     );
   }
 

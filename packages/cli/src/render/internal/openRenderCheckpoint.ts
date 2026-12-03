@@ -132,7 +132,13 @@ export async function openRenderCheckpoint(
           if (opened === undefined) pendingSpeech = track;
           else await opened.speak(track);
         },
-        async frame(seconds, passes, inspectionDiagnostics, background) {
+        async frame(
+          seconds,
+          passes,
+          inspectionDiagnostics,
+          background,
+          diagnosticPass,
+        ) {
           const index: number = Math.round(seconds * subject.fps);
           if (index < 0 || seconds !== index / subject.fps)
             throw new Error(
@@ -159,6 +165,7 @@ export async function openRenderCheckpoint(
             passes,
             inspectionDiagnostics,
             background,
+            diagnosticPass,
           );
           if (
             pictures.length !== passes.length ||

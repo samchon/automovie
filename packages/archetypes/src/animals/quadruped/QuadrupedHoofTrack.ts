@@ -9,9 +9,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
 import type { QuadrupedRidePose } from "./QuadrupedRidePose";
@@ -116,16 +116,14 @@ export namespace QuadrupedHoofTrack {
         : (timing.hindDuty ?? timing.duty);
       const duty: number = stride.reinBack ? Math.max(0.5, observed) : observed;
       const release: number = timeAt(phase + duty);
-      const released: AutoMovieArchetypeTrajectory.IState = onward(plan, release);
+      const released: AutoMovieArchetypeTrajectory.IState = onward(
+        plan,
+        release,
+      );
       const travel: number = released.progress - route.progress;
       if (body === undefined)
         return { duty, touchdown: t, release, landed: route, travel };
-      const across: ICross | undefined = crossing?.(
-        t,
-        release,
-        travel,
-        fore,
-      );
+      const across: ICross | undefined = crossing?.(t, release, travel, fore);
       return {
         duty,
         touchdown: t,
@@ -262,29 +260,6 @@ export namespace QuadrupedHoofTrack {
     });
   }
 
-  /** The fixed foothold for a straight stance. */
-  interface IStraightAnchor {
-    kind: "straight";
-    local: number;
-    progress: number;
-    travel: number;
-  }
-
-  /** The fixed foothold and attitude on a world-anchored stance. */
-  interface IWorldAnchor {
-    kind: "world";
-    point: IAutoMovieVector3;
-    rotation: IAutoMovieQuaternion;
-    landed: IAutoMovieTransform;
-    released: IAutoMovieTransform;
-    ground: AutoMovieArchetypeQuadrupedFooting.ILanding | undefined;
-  }
-
-  interface IUncoveredAnchor {
-    kind: "uncovered";
-    refusal: AutoMovieArchetypeRefusal;
-  }
-
   export type Anchor = IStraightAnchor | IWorldAnchor | IUncoveredAnchor;
 
   /** Prepare the committed stance's foothold, including any authored surface. */
@@ -329,6 +304,7 @@ export namespace QuadrupedHoofTrack {
   }
 
   export type Aim = Pick<QuadrupedRidePose.IGoal, "x" | "z" | "orientation" | "surface">;
+
   export type Target = (
     state: AutoMovieArchetypeTrajectory.IState,
     amount: number,
@@ -368,11 +344,18 @@ export namespace QuadrupedHoofTrack {
       });
     }
 
-    const next: IWorldAnchor | undefined = to?.kind === "world" ? to : undefined;
+    const next: IWorldAnchor | undefined = to?.kind === "world"
+      ? to
+      : undefined;
     const path: ReturnType<typeof QuadrupedSwingChord.prepareCarried> | undefined =
       next === undefined
         ? undefined
-        : QuadrupedSwingChord.prepareCarried(from.point, from.released, next.point, next.landed);
+        : QuadrupedSwingChord.prepareCarried(
+            from.point,
+            from.released,
+            next.point,
+            next.landed,
+          );
     const turned: ((amount: number) => IAutoMovieQuaternion) | undefined =
       next === undefined
         ? undefined
@@ -394,7 +377,9 @@ export namespace QuadrupedHoofTrack {
       const world: IAutoMovieVector3 = raised
         ? { ...chord, y: beneath!.point.y }
         : chord;
-      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(state.placement.rotation);
+      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+        state.placement.rotation,
+      );
       const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         inverse,
         AutoMovieEngineVector3.subtract(world, state.placement.translation),
@@ -407,7 +392,10 @@ export namespace QuadrupedHoofTrack {
             : normalAt === undefined
               ? fromNormal
               : AutoMovieEngineVector3.normalize(normalAt(amount));
-      const localNormal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(inverse, normal);
+      const localNormal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        normal,
+      );
       return {
         x: local.x,
         z: local.z,
@@ -417,6 +405,28 @@ export namespace QuadrupedHoofTrack {
           : { surface: { point: local, normal: localNormal } }),
       };
     };
+  }
+
+  /** The fixed foothold for a straight stance. */
+  interface IStraightAnchor {
+    kind: "straight";
+    local: number;
+    progress: number;
+    travel: number;
+  }
+  /** The fixed foothold and attitude on a world-anchored stance. */
+  interface IWorldAnchor {
+    kind: "world";
+    point: IAutoMovieVector3;
+    rotation: IAutoMovieQuaternion;
+    landed: IAutoMovieTransform;
+    released: IAutoMovieTransform;
+    ground: AutoMovieArchetypeQuadrupedFooting.ILanding | undefined;
+  }
+
+  interface IUncoveredAnchor {
+    kind: "uncovered";
+    refusal: AutoMovieArchetypeRefusal;
   }
 
   function unavailable(refusal: AutoMovieArchetypeRefusal): Target {

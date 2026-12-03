@@ -14,7 +14,7 @@ import type {
 
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { prepareReadHumanGrips } from "./readHumanGrips";
+import { prepareReadHumanGrips } from "./prepareReadHumanGrips";
 import { refuseHumanSharedCarry } from "./refuseHumanSharedCarry";
 
 /*

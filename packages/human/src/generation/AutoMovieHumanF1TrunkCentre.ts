@@ -1,9 +1,3 @@
-import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
-import {
-  AutoMovieHumanConicRecentre,
-} from "./AutoMovieHumanConicRecentre";
-import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
-import { AutoMovieHumanF1Trunk } from "./f1/AutoMovieHumanF1Trunk";
 import { AutoMovieEngineViewChain } from "@automovie/engine";
 import type {
   IAutoMovieHumanConicLoft,
@@ -12,6 +6,13 @@ import type {
   IAutoMovieViewAxis,
   IAutoMovieViewChain,
 } from "@automovie/interface";
+
+import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
+import {
+  AutoMovieHumanConicRecentre,
+} from "./AutoMovieHumanConicRecentre";
+import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
+import { AutoMovieHumanF1Trunk } from "./f1/AutoMovieHumanF1Trunk";
 
 /**
  * f1's trunk about its own centre line (the Human skill's step 2, Re-base, and Centres Before Curves, steps 2 and 3): the line its
@@ -110,11 +111,16 @@ export namespace AutoMovieHumanF1TrunkCentre {
   export function line(family: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1Trunk, share: number = SCALE_SHARE): IAutoMovieHumanConicRecentre.ILine {
     if (share < 0) throw new Error("trunk centre: the smoothing share must be nonnegative");
     const knots: readonly number[] = family.knots;
-    const read: (s: number) => number[] = AutoMovieHumanConicLoft.reader(family);
+    const read: (s: number) => number[] = AutoMovieHumanConicLoft.reader(
+      family,
+    );
     const centres: [number, number][] = [];
     let reach: number = 0;
     for (const s of knots) {
-      const chain: IAutoMovieHumanConicSection.IChain = AutoMovieHumanConicSection.resolve(read(s), family.layout);
+      const chain: IAutoMovieHumanConicSection.IChain = AutoMovieHumanConicSection.resolve(
+        read(s),
+        family.layout,
+      );
       centres.push(centroid(AutoMovieEngineViewChain.of(chain.input)));
       reach += chain.guides.reduce((sum: number, k: number): number => sum + Math.hypot(chain.input.points[k]![0], chain.input.points[k]![1]), 0) / chain.guides.length;
     }
@@ -122,19 +128,28 @@ export namespace AutoMovieHumanF1TrunkCentre {
     const median: boolean = family.layout.mirror || family.layout.anchors.some((anchor: IAutoMovieHumanConicSection.IAnchor): boolean => anchor.mid === true);
 
     // Each knot stands for half the path to each neighbour, so unevenly spaced knots average as the path they sample.
-    const span: number[] = knots.map((s: number, k: number): number => ((knots[k + 1] ?? s) - (knots[k - 1] ?? s)) / 2);
+    const span: number[] = knots.map(
+      (s: number, k: number): number => ((knots[k + 1] ?? s) - (knots[k - 1] ?? s)) / 2,
+    );
     function smoothed(component: 0 | 1): number[] {
       return knots.map((s: number, k: number): number => {
         let [sum, total]: [number, number] = [0, 0];
         knots.forEach((other: number, j: number): void => {
-          const weight: number = width === 0 ? (j === k ? 1 : 0) : span[j]! * Math.exp(-(((other - s) / width) ** 2) / 2);
+          const weight: number = width === 0
+            ? j === k
+              ? 1
+              : 0
+            : span[j]! * Math.exp(-(((other - s) / width) ** 2) / 2);
           sum += weight * centres[j]![component];
           total += weight;
         });
         return Math.round((100 * sum) / total) / 100;
       });
     }
-    return { u: smoothed(0), v: median ? knots.map((): number => 0) : smoothed(1) };
+    return {
+      u: smoothed(0),
+      v: median ? knots.map((): number => 0) : smoothed(1),
+    };
   }
 
   /**
@@ -151,8 +166,20 @@ export namespace AutoMovieHumanF1TrunkCentre {
    * @evidence contracts/development/implementation.md#reuse-equivalent-work The line is computed once when the caller gives none and serves both the values and the path.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns fresh rows; the path retains the base path and two knot-sized splines.
    */
-  export function recentre(family: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1Trunk, origin: IAutoMovieHumanConicRecentre.ILine = line(family)): IRecentred {
-    return { line: origin, knots: family.knots, layout: family.layout, values: AutoMovieHumanConicRecentre.shift(family, origin), axis: AutoMovieHumanConicRecentre.axis(AutoMovieHumanConicLoft.axis(family), family.knots, origin) };
+  export function recentre(family: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1Trunk, origin: IAutoMovieHumanConicRecentre.ILine = line(
+    family,
+  )): IRecentred {
+    return {
+      line: origin,
+      knots: family.knots,
+      layout: family.layout,
+      values: AutoMovieHumanConicRecentre.shift(family, origin),
+      axis: AutoMovieHumanConicRecentre.axis(
+        AutoMovieHumanConicLoft.axis(family),
+        family.knots,
+        origin,
+      ),
+    };
   }
 
   /*

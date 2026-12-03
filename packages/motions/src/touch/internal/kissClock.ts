@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionMeetingTiming,
 } from "@automovie/interface";
 
-import { touchClock } from "./touchClock";
 import { motionMeetingLocal } from "../../compose/internal/motionMeetingLocal";
+import { touchClock } from "./touchClock";
 
 /*
  * The fixed phrase both roles of a hand kiss share, with the same contact

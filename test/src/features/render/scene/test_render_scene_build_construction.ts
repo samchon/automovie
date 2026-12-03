@@ -1,6 +1,6 @@
 import {
-  AutoMovieRenderThreeKind,
   AutoMovieRenderSceneLayout,
+  AutoMovieRenderThreeKind,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
@@ -40,7 +40,10 @@ export async function test_render_scene_build_construction(): Promise<void> {
     },
   ];
   const result: ReturnType<typeof AutoMovieRenderSceneLayout.buildConstruction> =
-    AutoMovieRenderSceneLayout.buildConstruction({ lines, options: { color: 0xff9900, maxPoints: 5 } });
+    AutoMovieRenderSceneLayout.buildConstruction({
+      lines,
+      options: { color: 0xff9900, maxPoints: 5 },
+    });
   const [section, guide]: (THREE.Object3D | undefined)[] =
     result.object.children;
   if (
@@ -106,7 +109,10 @@ export async function test_render_scene_build_construction(): Promise<void> {
   for (const invalid of variants) {
     let refused: boolean = false;
     try {
-      AutoMovieRenderSceneLayout.buildConstruction({ lines: invalid, options: { color: 0, maxPoints: 5 } });
+      AutoMovieRenderSceneLayout.buildConstruction({
+        lines: invalid,
+        options: { color: 0, maxPoints: 5 },
+      });
     } catch {
       refused = true;
     }
@@ -114,7 +120,10 @@ export async function test_render_scene_build_construction(): Promise<void> {
   }
   let exhausted: boolean = false;
   try {
-    AutoMovieRenderSceneLayout.buildConstruction({ lines, options: { color: 0, maxPoints: 4 } });
+    AutoMovieRenderSceneLayout.buildConstruction({
+      lines,
+      options: { color: 0, maxPoints: 4 },
+    });
   } catch {
     exhausted = true;
   }

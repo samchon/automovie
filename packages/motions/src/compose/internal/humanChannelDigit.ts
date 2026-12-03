@@ -1,4 +1,7 @@
-import type { AutoMovieHumanDigit, AutoMovieHumanoidBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanDigit,
+  AutoMovieHumanoidBone,
+} from "@automovie/interface";
 
 /*
  * The digit that owns a bone's joint, for a finger or thumb bone.

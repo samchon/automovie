@@ -1,20 +1,23 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
+  IAutoMovieMotionContactFreedom,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedLimb,
@@ -22,14 +25,16 @@ import type {
   IAutoMovieMotionHumanPreparedProp,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanTrunk,
   IAutoMoviePose,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
-import { prepareHumanGripOnAt } from "../../compose/internal/humanGripOnAt";
+import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
+import { prepareHumanGripOnAt } from "../../compose/internal/prepareHumanGripOnAt";
 import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
 import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
@@ -37,21 +42,28 @@ import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTr
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { prepareHumanPropTrack } from "../../compose/prepared/prepareHumanPropTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedRotation } from "../../perform/internal/readPreparedRotation";
-import { prepareReadPreparedVector } from "../../perform/internal/readPreparedVector";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";
+import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { AutoMovieMotionHumanAuthoring } from "../AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanContactFreedom } from "../AutoMovieMotionHumanContactFreedom";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanPhases } from "../AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanTrunk } from "../AutoMovieMotionHumanTrunk";
+import type { IHelmetHandApproach } from "./IHelmetHandApproach";
 import { admitHumanDrivenGripKeys } from "./admitHumanDrivenGripKeys";
-import { humanFrameScope } from "./humanFrameScope";
-import { pendingAuthoringMember } from "./pendingAuthoringMember";
+import { isFixedWorldFrameTarget } from "./isFixedWorldFrameTarget";
 import { prepareCustodyFixtureFrame } from "./prepareCustodyFixtureFrame";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
-import {
-  type IHelmetHandApproach,
-  prepareHumanHelmetApproach,
-} from "./prepareHumanReachRemoveHelmet";
+import { prepareHumanFrame } from "./prepareHumanFrame";
+import { prepareHumanHelmetApproach } from "./prepareHumanHelmetApproach";
+import { uprightHumanPropFrame } from "./uprightHumanPropFrame";
 
 /** Put each acting hand on the same independently driven rigid body. */
 export function prepareCustodyShare<Instant extends string>(
@@ -108,35 +120,46 @@ export function prepareCustodyShare<Instant extends string>(
       fix: "start both retained grips and the rigid course at capture",
     });
 
-  const course: IAutoMovieMotionHumanPreparedProp = prepareCourse(
+  const beneath: (t: number) => IAutoMovieMotionHumanPosture =
+    prepareHumanBeneath(context, props.phases.end);
+  const course: IShareCourse = prepareCourse(
     context,
     props,
     path,
     holders,
+    beneath,
   );
-  const position: (t: number) => IAutoMovieVector3 =
-    prepareReadPreparedVector(course.position);
-  const rotation: (t: number) => IAutoMovieQuaternion =
-    prepareReadPreparedRotation(course.rotation);
-  const beneath: (t: number) => IAutoMovieMotionHumanPosture =
-    prepareHumanBeneath(context);
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> | undefined =
-    capture === undefined ? prepareAssembleHumanPosture(context.body) : undefined;
+    capture === undefined
+      ? prepareAssembleHumanPosture(context.body)
+      : undefined;
   const still: IAutoMovieMotionHumanPosture | undefined =
     capture === undefined ? undefined : beneath(0);
-  const keys: Map<number, IShareFitKey> = new Map();
-  function at(time: number): IShareFitKey {
-    const known: IShareFitKey | undefined = keys.get(time);
+  const courseKeys: Map<number, IAutoMovieRigidTransform> = new Map();
+  function frame(time: number): IAutoMovieRigidTransform {
+    const known: IAutoMovieRigidTransform | undefined = courseKeys.get(time);
     if (known !== undefined) return known;
-    const posture: IAutoMovieMotionHumanPosture = still ?? beneath(time);
-    const key: IShareFitKey = {
-      time,
-      frame: { position: position(time), rotation: rotation(time) },
-      pose: assemble?.(posture).pose ?? context.entry.pose,
-      posture,
+    const placed: IAutoMovieRigidTransform = course.at(time);
+    courseKeys.set(time, placed);
+    return placed;
+  }
+  function prepareKeys(
+    postureAt: (t: number) => IAutoMovieMotionHumanPosture,
+  ): (time: number) => IShareFitKey {
+    const keys: Map<number, IShareFitKey> = new Map();
+    return (time: number): IShareFitKey => {
+      const known: IShareFitKey | undefined = keys.get(time);
+      if (known !== undefined) return known;
+      const posture: IAutoMovieMotionHumanPosture = still ?? postureAt(time);
+      const key: IShareFitKey = {
+        time,
+        frame: frame(time),
+        pose: assemble?.(posture).pose ?? context.entry.pose,
+        posture,
+      };
+      keys.set(time, key);
+      return key;
     };
-    keys.set(time, key);
-    return key;
   }
 
   const input: IAutoMovieMotionHumanPreparedInput = {
@@ -154,22 +177,54 @@ export function prepareCustodyShare<Instant extends string>(
       };
   const setup: IShareHands = {
     model,
-    course,
+    course: course.track,
     input,
-    at,
+    at: prepareKeys(beneath),
     local,
     ...(approach === undefined ? {} : { approach }),
   };
+  const bindings: readonly IShareBinding[] = local.map(
+    (holder: IShareHolder): IShareBinding => {
+      const released: boolean = local.some(
+        (earlier: IShareHolder): boolean =>
+          earlier.side === holder.side && earlier.startsHeld && earlier.end < holder.start,
+      );
+      return bindHand(
+        context, setup, holder,
+        released ? undefined : context.entry.holds[holder.side],
+      );
+    },
+  );
+  function hands(at: IShareHands["at"]): IAutoMovieMotionHumanPreparedPart[] {
+    return local.map(
+      (holder: IShareHolder, index: number): IAutoMovieMotionHumanPreparedPart =>
+        prepareHand(context, props, { ...setup, at }, holder, bindings[index]!),
+    );
+  }
+  let parts: readonly IAutoMovieMotionHumanPreparedPart[];
+  try {
+    parts = hands(setup.at);
+  } catch (error: unknown) {
+    if (
+      capture !== undefined || !(error instanceof AutoMovieMotionHumanRefusal) ||
+      error.kind !== "reach"
+    ) throw error;
+    parts = prepareShareRecourse({
+      context, props, setup, bindings, hands, prepareKeys, error,
+    });
+  }
   return joinHumanParts([
     prepareHumanPart({
-      inputs: approach === undefined ? [input] : [input, approach.input],
+      inputs: [
+        input,
+        ...(approach === undefined ? [] : [approach.input]),
+        ...(course.input === undefined || holders[0]!.subject !== context.subject
+          ? [] : [course.input]),
+      ],
       ...(approach === undefined ? {} : { defaults: approach.defaults }),
-      tracks: holders[0]!.subject === context.subject ? [course] : [],
+      tracks: holders[0]!.subject === context.subject ? [course.track] : [],
     }),
-    ...local.map(
-      (holder: IShareHolder): IAutoMovieMotionHumanPreparedPart =>
-        prepareHand(context, props, setup, holder),
-    ),
+    ...parts,
   ]);
 }
 
@@ -198,6 +253,7 @@ interface IShareHolder {
   continues: boolean;
   start: number;
   end: number;
+  freedom?: IAutoMovieMotionContactFreedom;
 }
 
 interface IShareFitKey {
@@ -214,6 +270,165 @@ interface IShareHands {
   at: (time: number) => IShareFitKey;
   local: readonly IShareHolder[];
   approach?: IShareApproach;
+}
+
+interface IShareCourse {
+  track: IAutoMovieMotionHumanPreparedProp;
+  input?: IAutoMovieMotionHumanPreparedInput;
+  at(t: number): IAutoMovieRigidTransform;
+}
+
+interface IShareRecourse {
+  context: IAutoMovieMotionHumanActionContext;
+  props: IAutoMovieMotionHumanCustody.IShare<string>;
+  setup: IShareHands;
+  bindings: readonly IShareBinding[];
+  hands: (at: IShareHands["at"]) => readonly IAutoMovieMotionHumanPreparedPart[];
+  prepareKeys: (
+    at: (t: number) => IAutoMovieMotionHumanPosture,
+  ) => IShareHands["at"];
+  error: AutoMovieMotionHumanRefusal;
+}
+
+interface IShareReachKey {
+  side: AutoMovieHumanSide;
+  time: number;
+  before: number;
+  after: number;
+  goal: IAutoMovieMotionHumanEffectorGoal;
+}
+
+/** Adjust one common base, then admit every grip against the adjusted body. */
+function prepareShareRecourse({
+  context, props, setup, bindings, hands, prepareKeys, error,
+}: IShareRecourse): readonly IAutoMovieMotionHumanPreparedPart[] {
+  const defaults: IAutoMovieMotionHumanDefault.IValued | undefined =
+    props.recourse === undefined
+      ? AutoMovieMotionHumanDefaults.value(context, { key: "reach.recourse" })
+      : undefined;
+  const ladder: readonly IAutoMovieMotionHumanDefault.Recourse[] =
+    props.recourse ?? (Array.isArray(defaults?.value)
+      ? defaults.value as readonly IAutoMovieMotionHumanDefault.Recourse[] : []);
+  if (ladder.length === 0) throw error;
+  const keys: readonly IShareReachKey[] = setup.local.flatMap(
+    (holder: IShareHolder, index: number): IShareReachKey[] => {
+      const times: readonly number[] = handTimes(setup, holder);
+      return times.map((time: number, i: number): IShareReachKey => ({
+        side: holder.side,
+        time,
+        before: times[i - 1] ?? 0,
+        after: times[i + 1] ?? props.phases.end,
+        goal: {
+          effector: { type: "hand", side: holder.side, surface: "wrist" },
+          target: {
+            type: "world",
+            transform: AutoMovieEngineRigidTransform.prepareCompose(setup.at(time).frame)(
+              bindings[index]!.wrist,
+            ),
+          },
+          align: "frame",
+          track: "frozen",
+        },
+      }));
+    },
+  );
+  const requested: number = Number(error.axis.match(/^holders\[(\d+)\]/)?.[1]);
+  const side: AutoMovieHumanSide = setup.local.find(
+    (holder: IShareHolder): boolean => holder.index === requested,
+  )?.side ?? setup.local[0]!.side;
+  const needs: readonly IShareReachKey[] = keys.filter(
+    (key: IShareReachKey): boolean => key.side === side,
+  );
+  for (const rung of ladder) {
+    try {
+      const body: IAutoMovieMotionHumanPreparedPart = rung === "lean"
+        ? prepareShareLean(context, keys)
+        : prepareShareReach(context, props.phases.end, needs, side, rung);
+      if (body.tracks.length === 0) continue;
+      const adjusted: (t: number) => IAutoMovieMotionHumanPosture =
+        prepareHumanBeneath(
+          AutoMovieMotionHumanAuthoring.over(context, [body]),
+          props.phases.end,
+        );
+      return [
+        body,
+        ...hands(prepareKeys(adjusted)),
+        ...(defaults === undefined ? [] : [prepareHumanPart({ defaults: [defaults.use] })]),
+      ];
+    } catch (failure: unknown) {
+      if (!(failure instanceof AutoMovieMotionHumanRefusal) || failure.kind !== "reach")
+        throw failure;
+    }
+  }
+  throw error;
+}
+
+/** Solve the shared lean at the grips' authored keys. */
+function prepareShareLean(
+  context: IAutoMovieMotionHumanActionContext,
+  keys: readonly IShareReachKey[],
+): IAutoMovieMotionHumanPreparedPart {
+  const leans: readonly IAutoMovieMotionHumanTrunk.IWithinLean[] = keys.map(
+    (key: IShareReachKey): IAutoMovieMotionHumanTrunk.IWithinLean => ({
+      start: key.before,
+      time: key.time,
+      readEnd: key.time,
+      holdEnd: key.time,
+      end: key.after,
+      goal: key.goal,
+    }),
+  );
+  return AutoMovieMotionHumanTrunk.within(context, { leans });
+}
+
+/** Ask the reach owner for a non-arm adjustment for the outlying holder. */
+function prepareShareReach(
+  context: IAutoMovieMotionHumanActionContext,
+  end: number,
+  keys: readonly IShareReachKey[],
+  side: AutoMovieHumanSide,
+  rung: Exclude<IAutoMovieMotionHumanDefault.Recourse, "lean">,
+): IAutoMovieMotionHumanPreparedPart {
+  const ordered: readonly IShareReachKey[] = [...keys].sort(
+    (a: IShareReachKey, b: IShareReachKey): number => a.time - b.time,
+  );
+  const phases: IAutoMovieMotionHumanPhases<string> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [0, ...ordered.map(({ time }): number => time)]
+        .filter((time: number, i: number, times: number[]): boolean =>
+          time < end && (i === 0 || time > times[i - 1]!),
+        )
+        .map((time: number, i: number, times: number[]) => ({
+          name: `key${time}`,
+          length: (times[i + 1] ?? end) - time,
+          fixed: true,
+          event: false,
+        })),
+    });
+  const fit: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.arm(
+    context,
+    {
+      phases,
+      side,
+      recourse: [rung],
+      stages: ordered.map(({ time, goal }) => ({
+        type: "goal",
+        start: time === end ? "end" : `key${time}`,
+        goal,
+      })),
+    },
+  );
+  return prepareHumanPart({
+    inputs: fit.inputs,
+    tracks: fit.tracks.filter((track: IAutoMovieMotionHumanPreparedTrack): boolean =>
+      track.type !== "limb" || track.limb !== `${side}Arm`,
+    ),
+    contacts: fit.contacts.filter(({ part }): boolean =>
+      part === "leftFoot" || part === "rightFoot",
+    ),
+    defaults: fit.defaults,
+    variations: fit.variations,
+  });
 }
 
 /** Resolve authored key times before reading frames or fitting arms. */
@@ -302,11 +517,6 @@ function holderWindows<Instant extends string>(
           reason: `prop "${props.prop}" declares no site "${holder.site}"`,
           fix: "name a site the prop declares",
         });
-      if (holder.freedom !== undefined && holder.freedom.type !== "fixed")
-        return pendingAuthoringMember(
-          "AutoMovieMotionHumanCustody.share changing grip freedom",
-          [context, holder],
-        );
       return {
         index,
         subject,
@@ -316,6 +526,7 @@ function holderWindows<Instant extends string>(
         continues: holder.end === undefined,
         start,
         end,
+        ...(holder.freedom === undefined ? {} : { freedom: holder.freedom }),
       };
     },
   );
@@ -355,56 +566,53 @@ function holderWindows<Instant extends string>(
   return holders;
 }
 
-/** Compile each pose as a stop of the common world course. */
+/** Compile each pose as a stop and read it against the independent course frame. */
 function prepareCourse<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IShare<Instant>,
   path: readonly IShareKey[],
   holders: readonly IShareHolder[],
-): IAutoMovieMotionHumanPreparedProp {
+  beneath: (t: number) => IAutoMovieMotionHumanPosture,
+): IShareCourse {
   const end: number = Math.max(
     ...holders.map((holder: IShareHolder): number => holder.end),
   );
-  const frame: IAutoMovieMotionFrameTarget | undefined = fixedWorld(props.frame)
+  const frame: IAutoMovieMotionFrameTarget | undefined = isFixedWorldFrameTarget(
+    props.frame,
+  )
     ? props.frame
     : prepareCustodyFixtureFrame(context, props.frame, end);
-  if (frame === undefined)
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanCustody.share live path frame",
-      [context, props],
-    );
+  const input: IAutoMovieMotionHumanPreparedInput | undefined =
+    frame === undefined
+      ? { name: `custody.share:${props.prop}:course`, target: props.frame }
+      : undefined;
   // Godot 8bcb7986 (core/math/transform_3d.cpp) composes a local transform
   // by its parent before passing the composed origin and basis on.
-  const compose: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
-    AutoMovieEngineRigidTransform.prepareCompose(
-      AutoMovieMotionHumanFrame.prepareAt(context, { target: frame })(0),
-    );
-  const keys: readonly IShareKey[] = path.map(
-    ({ time, pose }: IShareKey): IShareKey => {
-      const world: IAutoMovieRigidTransform = compose(pose);
-      if (props.orientation !== "upright") return { time, pose: world };
-      const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-      return {
-        time,
-        pose: {
-          position: world.position,
-          rotation: AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(
-              AutoMovieEngineMath.rotationBetween(
-                AutoMovieEngineQuaternion.rotateVector(world.rotation, up),
-                up,
-              ),
-              world.rotation,
-            ),
-          ),
-        },
-      };
-    },
-  );
-  return prepareHumanPropTrack({
+  const fixed: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> | undefined =
+    frame === undefined
+      ? undefined
+      : AutoMovieEngineRigidTransform.prepareCompose(
+          AutoMovieMotionHumanFrame.prepareAt(context, { target: frame })(0),
+        );
+  const keys: readonly IShareKey[] = fixed === undefined
+    ? path
+    : path.map(({ time, pose }: IShareKey): IShareKey => {
+        const world: IAutoMovieRigidTransform = fixed(pose);
+        return {
+          time,
+          pose: props.orientation === "upright"
+            ? uprightHumanPropFrame(world)
+            : world,
+        };
+      });
+  const track: IAutoMovieMotionHumanPreparedProp = prepareHumanPropTrack({
     prop: props.prop,
     start: Math.min(...holders.map(({ start }: IShareHolder): number => start)),
     end,
+    ...(input === undefined ? {} : {
+      input: input.name,
+      ...(props.orientation === "upright" ? { upright: true } : {}),
+    }),
     position: keys.map(
       ({ time, pose }: IShareKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
         type: "stop",
@@ -420,26 +628,25 @@ function prepareCourse<Instant extends string>(
       }),
     ),
   });
-}
-
-/** A course frame that can be resolved without entering a displayed entity. */
-function fixedWorld(target: IAutoMovieMotionFrameTarget): boolean {
-  switch (target.type) {
-    case "world":
-      return true;
-    case "offset":
-      return fixedWorld(target.of);
-    case "mirror":
-      return fixedWorld(target.of) && fixedWorld(target.plane);
-    case "turn":
-      return (
-        fixedWorld(target.of) &&
-        fixedWorld(target.from) &&
-        fixedWorld(target.to)
-      );
-    default:
-      return false;
-  }
+  const position: (t: number) => IAutoMovieVector3 =
+    prepareReadPreparedVector(track.position);
+  const rotation: (t: number) => IAutoMovieQuaternion =
+    prepareReadPreparedRotation(track.rotation);
+  const parent: ((t: number) => IAutoMovieRigidTransform) | undefined =
+    input === undefined
+      ? undefined
+      : prepareHumanFrame(context, input.target)(beneath).at;
+  return {
+    track,
+    ...(input === undefined ? {} : { input }),
+    at(t: number): IAutoMovieRigidTransform {
+      const local: IAutoMovieRigidTransform = { position: position(t), rotation: rotation(t) };
+      if (parent === undefined) return local;
+      const world: IAutoMovieRigidTransform =
+        AutoMovieEngineRigidTransform.prepareCompose(parent(t))(local);
+      return track.upright === true ? uprightHumanPropFrame(world) : world;
+    },
+  };
 }
 
 /** Fit the arm's branches at keys and bind its fixed wrist and finger poses. */
@@ -448,32 +655,20 @@ function prepareHand<Instant extends string>(
   props: IAutoMovieMotionHumanCustody.IShare<Instant>,
   setup: IShareHands,
   holder: IShareHolder,
+  bound: IShareBinding,
 ): IAutoMovieMotionHumanPreparedPart {
   const { side, site, start, end, startsHeld, continues, index }: IShareHolder =
     holder;
   const hand: "leftHand" | "rightHand" = `${side}Hand`;
   const arm: "leftArm" | "rightArm" = `${side}Arm`;
-  const released: boolean = setup.local.some(
-    (earlier: IShareHolder): boolean =>
-      earlier.side === side && earlier.startsHeld && earlier.end < start,
-  );
-  const bound: IShareBinding = bindHand(
-    context,
-    setup,
-    holder,
-    released ? undefined : context.entry.holds[side],
-  );
   const approach: IHelmetHandApproach | undefined =
     setup.approach?.hand(side, site, bound.wrist);
-  const courseTimes: readonly number[] = setup.course.position.times;
-  const times: number[] = [
-    start,
-    ...courseTimes.filter((time: number): boolean => start < time && time < end),
-  ];
-  // The wearer holds the lifted course still through the end. That tail uses
-  // the final fitted wrist and elbow, just as it uses the final prop frame.
-  if (approach === undefined || end <= courseTimes.at(-1)!) times.push(end);
+  const times: readonly number[] = handTimes(setup, holder);
   const instants: IShareFitKey[] = times.map(setup.at);
+  const freedom: AutoMovieMotionHumanContactFreedom.Read | undefined =
+    holder.freedom === undefined || holder.freedom.type === "fixed"
+      ? undefined
+      : AutoMovieMotionHumanContactFreedom.prepareAt(context, holder.freedom);
   const keys: IHumanLimbKey[] = instants.map(
     ({ time, frame, pose }: IShareFitKey): IHumanLimbKey => {
       // The pole hangs down in the world, including when the load turns over.
@@ -486,13 +681,18 @@ function prepareHand<Instant extends string>(
         frame,
         pose,
         type: "stop",
+        ...(freedom === undefined ? {} : { retainFittedWrist: true }),
         goal: {
           point: bound.wrist.position,
           rotation: bound.wrist.rotation,
           bend: AutoMovieEngineVector3.add(bound.wrist.position, down),
           contact: bound.contact,
           reach: "exact",
-          freedom: { type: "fixed" },
+          freedom: freedom?.(
+            time,
+            AutoMovieEngineRigidTransform.preparePoint(frame)(site.frame.translation),
+            AutoMovieEngineQuaternion.multiply(frame.rotation, bound.wrist.rotation),
+          ) ?? { type: "fixed" },
         },
       };
     },
@@ -514,6 +714,7 @@ function prepareHand<Instant extends string>(
       track,
       hand,
       keys: instants,
+      ...(freedom === undefined ? {} : { freedoms: keys.map((key) => key.goal.freedom) }),
       point: site.frame.translation,
       contact: bound.contact,
       rotation: bound.wrist.rotation,
@@ -530,19 +731,13 @@ function prepareHand<Instant extends string>(
       error.kind !== "reach"
     )
       throw error;
-    const recourse: IAutoMovieMotionHumanDefault.Value =
-      props.recourse ??
-      AutoMovieMotionHumanDefaults.value(context, { key: "reach.recourse" }).value;
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: `holders[${index}].${error.axis}`,
       value: error.value,
       feasible: error.feasible,
       reason: `${context.subject}'s ${side} grip at "${site.id}": ${error.reason}`,
-      fix:
-        Array.isArray(recourse) && recourse.length > 0
-          ? "adjust the base before sharing the prop, or bring the path closer"
-          : error.fix,
+      fix: error.fix,
     });
   }
   for (const [bone, angles] of Object.entries(bound.fingers)) {
@@ -600,6 +795,19 @@ function prepareHand<Instant extends string>(
         }]
       : [],
   });
+}
+
+/** Keep the grip window boundaries and only the course keys inside it. */
+function handTimes(setup: IShareHands, holder: IShareHolder): readonly number[] {
+  const { start, end }: IShareHolder = holder;
+  const courseTimes: readonly number[] = setup.course.position.times;
+  const times: number[] = [
+    start,
+    ...courseTimes.filter((time: number): boolean => start < time && time < end),
+  ];
+  // The wearer holds the lifted course still through the end.
+  if (setup.approach === undefined || end <= courseTimes.at(-1)!) times.push(end);
+  return times;
 }
 
 interface IShareBinding {
@@ -660,10 +868,15 @@ function bindHand(
 
   const entryFrame: IAutoMovieRigidTransform = model.frame(context.entry.time);
   const opening: IAutoMovieRigidTransform = setup.at(holder.start).frame;
-  const entry: IAutoMovieRigidTransform = humanFrameScope.prepareLink(
-    context.body,
-    `${side}Hand`,
-  )(context.entry.posture);
+  const hand: "leftHand" | "rightHand" = `${side}Hand`;
+  const displayed: IAutoMovieResolvedBone =
+    preparePoseBones(context.body, [hand])(
+      context.entry.pose,
+    )[AutoMovieEngineBoneIndex[hand]]!;
+  const entry: IAutoMovieRigidTransform = {
+    position: displayed.worldPosition,
+    rotation: displayed.worldRotation,
+  };
   const contact: IAutoMovieVector3 = prepareHumanGripOnAt(
     { prop: (): IAutoMovieMotionHumanPropReader => local },
     context.body,

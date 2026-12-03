@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanArmAngles } from "@automovie/interface";
+
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 
 /*

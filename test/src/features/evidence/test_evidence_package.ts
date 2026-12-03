@@ -1,9 +1,9 @@
 import { AutoMovieEvidenceConfig } from "@automovie/evidence";
 import {
   EvidenceChecker,
+  createEvidenceConfigPlan,
   type IEvidenceCheckAnalysis,
   type IEvidenceConfig,
-  createEvidenceConfigPlan,
 } from "@wrtnlabs/evidence";
 import assert from "node:assert/strict";
 import fs from "node:fs";

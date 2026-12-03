@@ -49,7 +49,9 @@ export async function test_motions_carrying_rigid_load(): Promise<void> {
   const to: IAutoMovieVector3 = { x: 0, y: 0, z: 0.24 };
   const arrival: IAutoMovieRigidTransform = {
     position: { ...prop.frame.position, z: prop.frame.position.z + to.z },
-    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(8),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+      8,
+    ),
   };
   const params: AutoMovieMotionHumanCarrying.IParams = {
     type: "box",
@@ -110,7 +112,10 @@ export async function test_motions_carrying_rigid_load(): Promise<void> {
     TestValidator.equals(
       `${type} grips continue`,
       motion.holds.map(({ side, prop, start }) => [side, prop, start]),
-      [["left", prop.subject, 0], ["right", prop.subject, 0]],
+      [
+        ["left", prop.subject, 0],
+        ["right", prop.subject, 0],
+      ],
     );
     TestValidator.equals(
       `${type} cut keeps the grip at arrival`,

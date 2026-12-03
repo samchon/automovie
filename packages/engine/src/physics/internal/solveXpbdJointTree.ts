@@ -66,7 +66,9 @@ export namespace solveXpbdJointTree {
     const prepareStep: () => (rows: readonly IJointRows[]) => IStep | null =
       prepareSolve(top, order);
     return (acceleration): void => {
-      const rowsOf: (() => IJointRows)[] = prepareRows.map((prepare) => prepare());
+      const rowsOf: (() => IJointRows)[] = prepareRows.map((prepare) =>
+        prepare(),
+      );
       const solve: (rows: readonly IJointRows[]) => IStep | null =
         prepareStep();
       for (let iteration: number = 0; iteration < ITERATIONS; ++iteration) {
@@ -380,8 +382,8 @@ function prepareSolve(
   ) => solveXpbdJointTree.IStep | null) => {
     const root: number[][] | undefined =
       base === 1 ? mass(top.body) : undefined;
-    const masses: number[][][] = joints.map(
-      (joint: ITreeJoint): number[][] => mass(joint.body),
+    const masses: number[][][] = joints.map((joint: ITreeJoint): number[][] =>
+      mass(joint.body),
     );
     let trace: number = 0;
     for (const block of [...(root === undefined ? [] : [root]), ...masses])

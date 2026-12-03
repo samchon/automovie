@@ -6,13 +6,13 @@ import type {
   IAutoMovieMotionHumanTouchForm,
 } from "@automovie/interface";
 
-import { humanArmCarryCarried } from "./humanArmCarryCarried";
-import { prepareHumanDrinkingArmCarried } from "./humanDrinkingArmCarried";
-import { humanHandForm } from "./humanHandForm";
-import { humanTouchContactsWindows } from "./humanTouchContactsWindows";
 import { HUMAN_TOUCH_FORM_FORMS } from "./HUMAN_TOUCH_FORM_FORMS";
 import { TOUCH_TIP } from "./TOUCH_TIP";
-import { prepareTouchGoal } from "./touchGoal";
+import { humanArmCarryCarried } from "./humanArmCarryCarried";
+import { humanHandForm } from "./humanHandForm";
+import { humanTouchContactsWindows } from "./humanTouchContactsWindows";
+import { prepareHumanDrinkingArmCarried } from "./prepareHumanDrinkingArmCarried";
+import { prepareTouchGoal } from "./prepareTouchGoal";
 
 /*
  * A touch: the arm and the fingers on one clock. The arm's whole touch is

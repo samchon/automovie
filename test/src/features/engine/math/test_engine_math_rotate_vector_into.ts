@@ -45,7 +45,10 @@ export function test_engine_math_rotate_vector_into(): void {
     },
   ]) {
     const original: IAutoMovieVector3 = { ...v };
-    const fresh: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(q, v);
+    const fresh: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      q,
+      v,
+    );
     const alias: IAutoMovieVector3 = { ...v };
     for (const target of [out, alias]) {
       const inPlace: boolean = target === alias;

@@ -13,17 +13,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 import { ProjectileMovingPartFixture } from "../../internal/ProjectileMovingPartFixture";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
-
-/**
- * How far a moving collider's first contact may stand from its closed form,
- * seconds, metres and unit components: the native query's convergence, which
- * stops at about 1e-7.
- */
-const NATIVE: number = 1e-7;
 
 /**
  * Report a ball's first new contact after a certified moving-shape departure.
@@ -380,6 +374,13 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
     ),
   );
 }
+
+/**
+ * How far a moving collider's first contact may stand from its closed form,
+ * seconds, metres and unit components: the native query's convergence, which
+ * stops at about 1e-7.
+ */
+const NATIVE: number = 1e-7;
 
 /** Two tangent spheres have the same radius, in metres. */
 const RADIUS: number = 0.125;

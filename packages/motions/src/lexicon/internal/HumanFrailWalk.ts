@@ -7,15 +7,15 @@ import type {
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
 
-import { planHumanGait } from "../../compose/locomotion/planHumanGait";
-import { walkWalking } from "../../compose/locomotion/walkWalking";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { walkCuts } from "../../compose/locomotion/walkCuts";
-import { WALK_STEPS_WIDTH } from "../../compose/locomotion/walkSteps";
-import { WALK_FOOT_CLEARANCE } from "../../compose/locomotion/walkFoot";
-import { WALK_STRIDE_RANGE } from "../../compose/locomotion/WALK_STRIDE_RANGE";
+import { WALK_FOOT_CLEARANCE } from "../../compose/locomotion/WALK_FOOT_CLEARANCE";
 import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 import { WALK_LEAN } from "../../compose/locomotion/WALK_LEAN";
+import { WALK_STEPS_WIDTH } from "../../compose/locomotion/WALK_STEPS_WIDTH";
+import { WALK_STRIDE_RANGE } from "../../compose/locomotion/WALK_STRIDE_RANGE";
+import { planHumanGait } from "../../compose/locomotion/planHumanGait";
+import { walkCuts } from "../../compose/locomotion/walkCuts";
+import { walkWalking } from "../../compose/locomotion/walkWalking";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * The walk of a frail older person, graded by `severity` from the ordinary walk

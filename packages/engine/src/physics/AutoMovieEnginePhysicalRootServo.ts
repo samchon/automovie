@@ -14,8 +14,8 @@ import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalS
 import {
   AutoMovieEnginePhysicalTracking,
 } from "./AutoMovieEnginePhysicalTracking";
-import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
+import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 
 /** The servo {@link physicalRootServo} sets. */
 export namespace AutoMovieEnginePhysicalRootServo {
@@ -68,17 +68,17 @@ export namespace AutoMovieEnginePhysicalRootServo {
         prepared.dt,
       );
     return (input: IInput): AutoMovieEnginePhysicalRootServo.IResult => {
-    const { rootIntent } = input;
-    const intended: IAutoMovieQuaternion = input.internal
-      ? AutoMovieEngineQuaternion.multiply(
-          latchedHeading(input.seating, input.planted, input.swinging),
-          rootIntent.pose.rotation,
-        )
-      : rootIntent.pose.rotation;
-    if (!input.rootDynamic || !torque || input.strength <= 0)
+      const { rootIntent } = input;
+      const intended: IAutoMovieQuaternion = input.internal
+        ? AutoMovieEngineQuaternion.multiply(
+            latchedHeading(input.seating, input.planted, input.swinging),
+            rootIntent.pose.rotation,
+          )
+        : rootIntent.pose.rotation;
+      if (!input.rootDynamic || !torque || input.strength <= 0)
       return { intended, orientation: { x: 0, y: 0, z: 0 } };
-    const rotation: IAutoMovieQuaternion = base.rotation();
-    return {
+      const rotation: IAutoMovieQuaternion = base.rotation();
+      return {
       intended,
       orientation: torque(
         rotation,
@@ -169,27 +169,27 @@ function prepareLatchedHeading(
     planted: Readonly<Record<string, IAutoMovieRigidTransform>> | undefined,
     swinging: readonly string[],
   ): IAutoMovieQuaternion => {
-  let sum: number = 0;
-  let count: number = 0;
-  for (const limb of limbs) {
-    const anchor: ILatchedHeadingAnchor | undefined =
+    let sum: number = 0;
+    let count: number = 0;
+    for (const limb of limbs) {
+      const anchor: ILatchedHeadingAnchor | undefined =
       seating?.[limb.bone]?.anchor;
-    const goal: IAutoMovieRigidTransform | undefined = planted?.[limb.bone];
-    if (swinging.includes(limb.bone) || !anchor || !goal) continue;
-    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.multiply(
-        anchor.rotation,
-        AutoMovieEngineQuaternion.inverse(goal.rotation),
-      ),
-      { x: 0, y: 0, z: 1 },
-    );
-    if (Math.hypot(forward.x, forward.z) <= 0) continue;
-    sum += Math.atan2(forward.x, forward.z);
-    count += 1;
-  }
-  return count > 0
-    ? turn(((sum / count) * 180) / Math.PI)
-    : { x: 0, y: 0, z: 0, w: 1 };
+      const goal: IAutoMovieRigidTransform | undefined = planted?.[limb.bone];
+      if (swinging.includes(limb.bone) || !anchor || !goal) continue;
+      const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.multiply(
+          anchor.rotation,
+          AutoMovieEngineQuaternion.inverse(goal.rotation),
+        ),
+        { x: 0, y: 0, z: 1 },
+      );
+      if (Math.hypot(forward.x, forward.z) <= 0) continue;
+      sum += Math.atan2(forward.x, forward.z);
+      count += 1;
+    }
+    return count > 0
+      ? turn(((sum / count) * 180) / Math.PI)
+      : { x: 0, y: 0, z: 0, w: 1 };
   };
 }
 

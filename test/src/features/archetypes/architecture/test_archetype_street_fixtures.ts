@@ -8,8 +8,6 @@ import { TestValidator } from "@nestia/e2e";
 import { archetypeExtent } from "../../internal/archetypeExtent";
 import { archetypeModelSweep } from "../../internal/archetypeModelSweep";
 
-/** A millimetre, the tolerance of #3368 for a placed contact. */
-const MM: number = 1e-3;
 /**
  * Traffic cones, bollards, hydrants and lamp posts stand at their sources'
  * sizes, with their contacts where a hand meets them.
@@ -236,3 +234,5 @@ export function test_archetype_street_fixtures(): void {
   );
   TestValidator.equals("street fixtures stand at their sources", findings, []);
 }
+/** A millimetre, the tolerance of #3368 for a placed contact. */
+const MM: number = 1e-3;

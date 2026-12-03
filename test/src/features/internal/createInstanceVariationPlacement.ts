@@ -1,7 +1,5 @@
 import type { IAutoMovieInstanceSetPlacement } from "@automovie/interface";
 
-const COUNT: number = 2_000;
-
 /**
  * Supply the existing two-thousand-member arrangement for instance variation
  * units.
@@ -41,3 +39,5 @@ export function createInstanceVariationPlacement(
     ...overrides,
   };
 }
+
+const COUNT: number = 2_000;

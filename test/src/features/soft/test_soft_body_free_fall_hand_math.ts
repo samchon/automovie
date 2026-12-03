@@ -9,33 +9,6 @@ import { namedFacts } from "../internal/predicates";
 import { softPanel } from "../internal/softFixtures";
 
 /**
- * A panel with no anchor and no collider translates rigidly under gravity, so
- * every distance constraint stays exactly satisfied and the integrator is
- * observable on its own.
- *
- * Every number below is a dyadic rational, so the expectations are exact
- * equalities rather than tolerances.
- */
-function freeSheet(drag: number): IAutoMovieSoftBodyDomain {
-  return softPanel({
-    columns: 3,
-    rows: 3,
-    overrides: {
-      id: "sheet",
-      solver: {
-        fixedStepDuration: 0.015625,
-        gravity: { x: 0, y: -8, z: 0 },
-        drag,
-        iterations: 3,
-        stiffness: { structural: 1, shear: 1, bend: 1 },
-        referenceSpeed: 4,
-        maxSteps: 512,
-      },
-    },
-  });
-}
-
-/**
  * Verify free cloth translation against hand-derived fixed-clock undamped and
  * damped recurrences.
  *
@@ -134,4 +107,31 @@ export function test_soft_body_free_fall_hand_math(): void {
       slowerThanUndamped: true,
     },
   );
+}
+
+/**
+ * A panel with no anchor and no collider translates rigidly under gravity, so
+ * every distance constraint stays exactly satisfied and the integrator is
+ * observable on its own.
+ *
+ * Every number below is a dyadic rational, so the expectations are exact
+ * equalities rather than tolerances.
+ */
+function freeSheet(drag: number): IAutoMovieSoftBodyDomain {
+  return softPanel({
+    columns: 3,
+    rows: 3,
+    overrides: {
+      id: "sheet",
+      solver: {
+        fixedStepDuration: 0.015625,
+        gravity: { x: 0, y: -8, z: 0 },
+        drag,
+        iterations: 3,
+        stiffness: { structural: 1, shear: 1, bend: 1 },
+        referenceSpeed: 4,
+        maxSteps: 512,
+      },
+    },
+  });
 }

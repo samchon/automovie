@@ -5,9 +5,10 @@ import type {
   IAutoMovieHumanTrunkTape,
   IAutoMovieHumanTrunkViews,
 } from "@automovie/interface";
+
+import { AutoMovieHumanGlutealCut } from "./AutoMovieHumanGlutealCut";
 import { AutoMovieHumanTrunkTape } from "./AutoMovieHumanTrunkTape";
 import { AutoMovieHumanTrunkViewPart } from "./AutoMovieHumanTrunkViewPart";
-import { AutoMovieHumanGlutealCut } from "./AutoMovieHumanGlutealCut";
 
 /** Couple the unmeasured proximal legs to each actual trial/final trunk original before reading their common-plane tape cuts. */
 export namespace AutoMovieHumanTrunkLegs {

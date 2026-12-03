@@ -1,4 +1,3 @@
-
 import type { IAutoMovieMotionHumanKneel } from "./IAutoMovieMotionHumanKneel";
 
 /**
@@ -14,7 +13,6 @@ import type { IAutoMovieMotionHumanKneel } from "./IAutoMovieMotionHumanKneel";
  * @template Chain The chain every method returns; the chain implements this
  *   interface.
  */
-
 
 /** The parameter types of the Seat methods. */
 export namespace IAutoMovieMotionHumanSeat {

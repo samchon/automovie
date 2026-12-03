@@ -18,7 +18,6 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  *   interface.
  */
 
-
 /**
  * Contracts used by `AutoMovieMotionHumanReaction.report`, and the home of the
  * reactions that leave the feet where they are, by the size of the answer.

@@ -1,4 +1,5 @@
 import { IAutoMovieClip, IAutoMovieTrack } from "@automovie/interface";
+
 import type { ISequence } from "./ISequence";
 
 /*

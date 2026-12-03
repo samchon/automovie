@@ -1,14 +1,14 @@
 import {
+  IAutoMovieVector3,
   type IAutoMovieHeightSurface,
   type IAutoMoviePropSupportFace,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineSpace } from "../../space/index";
-import { prepareSurfaceGround } from "../../space/internal/readSurfaceGround";
+import { readSurfaceGround } from "../../space/internal/readSurfaceGround";
 import { modelRestParts } from "./modelRestParts";
 
 /*
@@ -200,7 +200,7 @@ function partFaces(
       };
       return {
         first: hull[0]!,
-        level: prepareSurfaceGround(height)(hull[0]!.x, hull[0]!.z),
+        level: readSurfaceGround.prepareSurfaceGround(height)(hull[0]!.x, hull[0]!.z),
         face: {
           polygon: {
             outer: AutoMovieEngineSpace.footprintRing(hull),

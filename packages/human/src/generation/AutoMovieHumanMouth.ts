@@ -53,7 +53,9 @@ export namespace AutoMovieHumanMouth {
     const display: number =
       AutoMovieHumanMouthPrior.DISPLAY_MASCULINE +
       share * (AutoMovieHumanMouthPrior.DISPLAY_FEMININE - AutoMovieHumanMouthPrior.DISPLAY_MASCULINE);
-    const cant: number = Math.tan((AutoMovieHumanMouthPrior.OCCLUSAL_CANT * Math.PI) / 180);
+    const cant: number = Math.tan(
+      (AutoMovieHumanMouthPrior.OCCLUSAL_CANT * Math.PI) / 180,
+    );
     const labial: number = labrale - AutoMovieHumanMouthPrior.LIP_THICKNESS;
     const edge: [number, number] = [labial, inputs.stomion - display];
 
@@ -200,7 +202,10 @@ export namespace AutoMovieHumanMouth {
         upperIncisor.neck[0] - upperIncisor.crown.depth,
         upperIncisor.neck[1] - AutoMovieHumanMouthPrior.MUCOSA,
       ],
-      palate: [molar.neck[0], molars.y + molars.up - AutoMovieHumanMouthPrior.MUCOSA],
+      palate: [
+        molar.neck[0],
+        molars.y + molars.up - AutoMovieHumanMouthPrior.MUCOSA,
+      ],
       tongue,
     };
     return { mouth, aperture: aperture(mouth, inputs) };

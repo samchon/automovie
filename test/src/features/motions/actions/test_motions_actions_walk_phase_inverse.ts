@@ -1,10 +1,14 @@
 import { TestValidator } from "@nestia/e2e";
 
+import type {
+  IWalkTempoClock,
+} from "../../../../../packages/motions/src/compose/locomotion/IWalkTempoClock";
+import type {
+  IWalkTempoStrike,
+} from "../../../../../packages/motions/src/compose/locomotion/IWalkTempoStrike";
 import {
   walkTempoEntrainment,
-  type IWalkTempoClock,
-  type IWalkTempoStrike,
-} from "../../../../../packages/motions/src/compose/locomotion/walkTempo";
+} from "../../../../../packages/motions/src/compose/locomotion/walkTempoEntrainment";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -56,7 +60,10 @@ export function test_motions_actions_walk_phase_inverse(): void {
   // At this stretch, the centered integral starts with pi² u³ / 3.
   // The linear term and the remainder affect less than a nanosecond.
   const duration: number = 2 - 2 ** -50;
-  const nearLimit: IWalkTempoClock = walkTempoEntrainment(strikes, [1, 1 + duration])!;
+  const nearLimit: IWalkTempoClock = walkTempoEntrainment(strikes, [
+    1,
+    1 + duration,
+  ])!;
   const elapsed: number = 2 ** -45;
   const centered: number = Math.cbrt((3 * elapsed) / (duration * Math.PI ** 2));
   TestValidator.predicate(

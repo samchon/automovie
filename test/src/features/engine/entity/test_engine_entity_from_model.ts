@@ -126,7 +126,9 @@ function frame(
 ): IAutoMovieTransform {
   return {
     translation: { x, y, z },
-    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(turn),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+      turn,
+    ),
     scale: { x: 1, y: 1, z: 1 },
   };
 }

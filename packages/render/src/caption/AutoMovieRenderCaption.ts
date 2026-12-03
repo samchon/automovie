@@ -380,12 +380,17 @@ export namespace AutoMovieRenderCaption {
 
     const timeline: IAutoMoviePlaybackTimeline =
       AutoMovieEngineEditorial.sequenceTimeline(sequence, shots);
-    const times: number[] = AutoMovieRenderScrub.frameTimes(fps, timeline.runtime);
+    const times: number[] = AutoMovieRenderScrub.frameTimes(
+      fps,
+      timeline.runtime,
+    );
     if (times.length === 0)
       throw new Error(
         `planCaptionSidecar requires at least one frame; fps ${fps} and duration ${timeline.runtime} produced zero frames`,
       );
-    const captions: Map<string, IAutoMovieBeatCaption> = AutoMovieRenderCaption.beatCaptions(script);
+    const captions: Map<string, IAutoMovieBeatCaption> = AutoMovieRenderCaption.beatCaptions(
+      script,
+    );
     const entries: IAutoMovieCaptionEntry[] = [];
     times.forEach((time: number, frame: number): void => {
       const beat: string = shotBeat(

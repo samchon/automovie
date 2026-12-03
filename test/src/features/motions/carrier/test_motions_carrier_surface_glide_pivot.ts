@@ -8,14 +8,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareMeasureSurfaceGlide } from "../../../../../packages/motions/src/carrier/internal/measureSurfaceGlide";
-import { preparePivotSurfaceFoot } from "../../../../../packages/motions/src/carrier/internal/pivotSurfaceFoot";
+import { prepareMeasureSurfaceGlide } from "../../../../../packages/motions/src/carrier/internal/prepareMeasureSurfaceGlide";
+import { preparePivotSurfaceFoot } from "../../../../../packages/motions/src/carrier/internal/preparePivotSurfaceFoot";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
-
-/** Rounding of a few rotations, metres. */
-const ROUNDING: number = 1e-12;
 
 /**
  * Check a glide's displacement and an anchored skate-foot turn.
@@ -91,3 +88,6 @@ export function test_motions_carrier_surface_glide_pivot(): void {
       ),
   );
 }
+
+/** Rounding of a few rotations, metres. */
+const ROUNDING: number = 1e-12;

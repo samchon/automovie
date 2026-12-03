@@ -45,7 +45,10 @@ export async function test_motions_perform_human_water_immersed(): Promise<void>
   const volumes: readonly number[] = body.profile.segments.map(
     AutoMovieEngineMotionHydrodynamics.volume,
   );
-  const volume: number = volumes.reduce((sum: number, v: number): number => sum + v, 0);
+  const volume: number = volumes.reduce(
+    (sum: number, v: number): number => sum + v,
+    0,
+  );
   const density: number = (2 * body.profile.mass) / volume;
   const water: IAutoMovieMotionHumanWater = { surface: 0.6, density };
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
@@ -53,9 +56,14 @@ export async function test_motions_perform_human_water_immersed(): Promise<void>
   const speed: number = 1.2;
   const still = prepareRead({ water, duration });
   const origin: IAutoMovieVector3 = still(0, []).root;
-  assert(vclose(still(duration, []).root, origin, 1e-9), "a still float holds its root");
+  assert(
+    vclose(still(duration, []).root, origin, 1e-9),
+    "a still float holds its root",
+  );
 
-  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(display(still(0, [])));
+  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+    display(still(0, [])),
+  );
   let displaced: number = 0;
   let area: number = 0;
   for (const [index, segment] of body.massModel.segments.entries()) {
@@ -65,35 +73,60 @@ export async function test_motions_perform_human_water_immersed(): Promise<void>
     const centre: number = bone.worldPosition.y +
       AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, segment.point).y;
     const radius: number = Math.cbrt((3 * volume) / (4 * Math.PI));
-    const cap: number = Math.min(2 * radius, Math.max(0, water.surface - centre + radius));
+    const cap: number = Math.min(
+      2 * radius,
+      Math.max(0, water.surface - centre + radius),
+    );
     const submerged: number = (Math.PI * cap ** 2 * (3 * radius - cap)) / 3;
     displaced += submerged;
     area += (Math.PI * radius ** 2 * submerged) / volume;
   }
-  assert(nclose(density * displaced, body.profile.mass, 0.02 * body.profile.mass));
+  assert(
+    nclose(density * displaced, body.profile.mass, 0.02 * body.profile.mass),
+  );
   const drag: number = (0.5 * density * 0.47 * area) / body.profile.mass;
   const glide = prepareRead({ water, duration, speed });
   for (const time of [duration, 0, duration / 4, duration / 2, duration / 4]) {
     const travel: number = Math.log1p(drag * speed * time) / drag;
-    assert(vclose(glide(time, []).root, { ...origin, x: origin.x - travel }, 1e-5),
-      `head-first glide at ${time} s`);
+    assert(
+      vclose(glide(time, []).root, { ...origin, x: origin.x - travel }, 1e-5),
+      `head-first glide at ${time} s`,
+    );
   }
 
-  const hips = body.poseResolution.prepareBones(["leftUpperLeg", "rightUpperLeg"]);
+  const hips = body.poseResolution.prepareBones([
+    "leftUpperLeg",
+    "rightUpperLeg",
+  ]);
   const fast = prepareRead({ water, duration, stroke: "breaststroke" });
-  const slow = prepareRead({ water, duration: 2 * duration, stroke: "breaststroke" });
-  const first: IAutoMovieVector3 = hipAt(fast, 0);
-  assert(vclose(hipAt(fast, duration / 120), first, 1e-5), "the stroke starts from rest");
-  const travel: number[] = [0.75, 0.5, 0.25, 0.75].map((phase: number): number => {
-    const observed: IAutoMovieVector3 = hipAt(fast, phase * duration);
-    assert(nclose(observed.y, first.y, 1e-5) && nclose(observed.z, first.z, 1e-5),
-      `stroke phase ${phase} holds trim and heading`);
-    assert(vclose(observed, hipAt(slow, phase * 2 * duration), 1e-5),
-      `stroke phase ${phase} retains its displacement when retimed`);
-    return observed.x - first.x;
+  const slow = prepareRead({
+    water,
+    duration: 2 * duration,
+    stroke: "breaststroke",
   });
-  assert(travel.some((distance: number): boolean => Math.abs(distance) > 1e-3),
-    "the stroke drives a nonzero displacement");
+  const first: IAutoMovieVector3 = hipAt(fast, 0);
+  assert(
+    vclose(hipAt(fast, duration / 120), first, 1e-5),
+    "the stroke starts from rest",
+  );
+  const travel: number[] = [0.75, 0.5, 0.25, 0.75].map(
+    (phase: number): number => {
+      const observed: IAutoMovieVector3 = hipAt(fast, phase * duration);
+      assert(
+        nclose(observed.y, first.y, 1e-5) && nclose(observed.z, first.z, 1e-5),
+        `stroke phase ${phase} holds trim and heading`,
+      );
+      assert(
+        vclose(observed, hipAt(slow, phase * 2 * duration), 1e-5),
+        `stroke phase ${phase} retains its displacement when retimed`,
+      );
+      return observed.x - first.x;
+    },
+  );
+  assert(
+    travel.some((distance: number): boolean => Math.abs(distance) > 1e-3),
+    "the stroke drives a nonzero displacement",
+  );
 
   function prepareRead(
     params: IAutoMovieMotionHumanSwimImmersed,
@@ -106,13 +139,24 @@ export async function test_motions_perform_human_water_immersed(): Promise<void>
       joints: body.relaxed,
       limbs: {},
     };
-    const context = motionActionContext(body, params, { posture, base: { kind: "immersed" }, supports: [] });
-    const phases = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [{ name: "water", length: params.duration, fixed: true, event: false }],
+    const context = motionActionContext(body, params, {
+      posture,
+      base: { kind: "immersed" },
+      supports: [],
     });
-    return AutoMovieMotionHumanEvaluator.prepareRead(body, AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases, base: AutoMovieMotionHumanWater.prepareImmersed(context), parts: [],
-    }));
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "water", length: params.duration, fixed: true, event: false },
+      ],
+    });
+    return AutoMovieMotionHumanEvaluator.prepareRead(
+      body,
+      AutoMovieMotionHumanAuthoring.prepare(context, {
+        phases,
+        base: AutoMovieMotionHumanWater.prepareImmersed(context),
+        parts: [],
+      }),
+    );
   }
 
   function hipAt(read: ReturnType<typeof prepareRead>, t: number): IAutoMovieVector3 {

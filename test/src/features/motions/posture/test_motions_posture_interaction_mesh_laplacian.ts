@@ -1,12 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../internal/nclose";
 import type { HumanInteractionMeshLaplacianRow } from "../../../../../packages/motions/src/posture/internal/HumanInteractionMeshLaplacianRow";
 import { humanInteractionMeshLaplacianRows } from "../../../../../packages/motions/src/posture/internal/humanInteractionMeshLaplacianRows";
-
-/** Rounding of a weight's quotient. */
-const ROUNDING: number = 1e-15;
+import { nclose } from "../../internal/nclose";
 
 /**
  * `humanInteractionMeshLaplacianRows` is an interaction mesh's Laplacian (Ho,
@@ -88,3 +85,6 @@ export function test_motions_posture_interaction_mesh_laplacian(): void {
       Object.is(coincident[0]![3]!.value, -0),
   );
 }
+
+/** Rounding of a weight's quotient. */
+const ROUNDING: number = 1e-15;

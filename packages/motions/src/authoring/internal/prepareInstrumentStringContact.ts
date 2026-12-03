@@ -11,17 +11,6 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-interface IStringContact {
-  stop(fret: number): number;
-  sound(): number;
-}
-
-interface IBar {
-  start: IAutoMovieVector3;
-  end: IAutoMovieVector3;
-  axis: IAutoMovieVector3;
-}
-
 /**
  * Bind signed offsets along a string's own +X, in metres.
  *
@@ -80,7 +69,12 @@ export function prepareInstrumentStringContact(
       refuse(id, "a fretted note needs a sized fret bar", string.id);
     const span: IBar = bar(fret);
     const crossing: IAutoMovieClosestSegmentPoints =
-      AutoMovieEngineMath.closestPointsBetweenSegments(axis.start, axis.end, span.start, span.end);
+      AutoMovieEngineMath.closestPointsBetweenSegments(
+        axis.start,
+        axis.end,
+        span.start,
+        span.end,
+      );
     const offset: number = local(crossing.pointA);
     if (
       crossing.distance > COINCIDENCE || Math.abs(offset) >= length / 2 - COINCIDENCE ||
@@ -91,12 +85,30 @@ export function prepareInstrumentStringContact(
   }
 }
 
+interface IStringContact {
+  stop(fret: number): number;
+  sound(): number;
+}
+
+interface IBar {
+  start: IAutoMovieVector3;
+  end: IAutoMovieVector3;
+  axis: IAutoMovieVector3;
+}
+
 /** Read the ends of a rigid bar along its authored axis. */
 function bar({ frame, length }: IAutoMovieAffordance): IBar {
-  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(frame.rotation, X);
+  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    frame.rotation,
+    X,
+  );
   return {
     axis,
-    start: AutoMovieEngineVector3.addScaled(frame.translation, axis, -length! / 2),
+    start: AutoMovieEngineVector3.addScaled(
+      frame.translation,
+      axis,
+      -length! / 2,
+    ),
     end: AutoMovieEngineVector3.addScaled(frame.translation, axis, length! / 2),
   };
 }

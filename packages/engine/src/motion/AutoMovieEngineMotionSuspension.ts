@@ -7,10 +7,7 @@ import type {
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
-import {
-  type dampedOscillator,
-  prepareDampedOscillator,
-} from "./internal/secondary/dampedOscillator";
+import { dampedOscillator } from "./internal/secondary/dampedOscillator";
 
 /**
  * Read a sprung body's offset in its chassis frame.
@@ -102,9 +99,7 @@ export namespace AutoMovieEngineMotionSuspension {
     );
 
     function driveLine(time: number, duration: number): ILine[] {
-      const early: IAutoMovieVector3 = props.acceleration(
-        time + duration / 4,
-      );
+      const early: IAutoMovieVector3 = props.acceleration(time + duration / 4);
       const late: IAutoMovieVector3 = props.acceleration(
         time + (3 * duration) / 4,
       );
@@ -254,7 +249,7 @@ function prepareAdvance(
     state: dampedOscillator.IState,
     alpha: IAutoMovieVector3,
     beta: IAutoMovieVector3,
-  ) => IAdvance = prepareDampedOscillator(omega, damping);
+  ) => IAdvance = dampedOscillator.prepareDampedOscillator(omega, damping);
   return (state: dampedOscillator.IState, line: ILine): IAdvance =>
     prepareResponse(
       state,

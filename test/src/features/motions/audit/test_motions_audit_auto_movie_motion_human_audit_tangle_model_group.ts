@@ -1,7 +1,8 @@
-import {
-  AutoMovieMotionHumanAuditTangleModel
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  AutoMovieMotionHumanAuditTangleModel,
+} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangleModel";
 
 /**
  * `AutoMovieMotionHumanAuditTangleModel.group` names the part a bone belongs to

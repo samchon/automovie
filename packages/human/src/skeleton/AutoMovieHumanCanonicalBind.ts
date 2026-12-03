@@ -21,13 +21,13 @@ import { AutoMovieHumanFootPrior } from "../generation/AutoMovieHumanFootPrior";
 import { AutoMovieHumanHeadArcs } from "../generation/AutoMovieHumanHeadArcs";
 import { AutoMovieHumanHeadLandmarks } from "../generation/AutoMovieHumanHeadLandmarks";
 import { AutoMovieHumanHeadMedianProfile } from "../generation/AutoMovieHumanHeadMedianProfile";
+import { AutoMovieHumanHeadNeckScalars } from "../generation/AutoMovieHumanHeadNeckScalars";
 import { AutoMovieHumanHeadPrior } from "../generation/AutoMovieHumanHeadPrior";
 import { AutoMovieHumanLimbRest } from "../generation/AutoMovieHumanLimbRest";
 import { AutoMovieHumanNeckSource } from "../generation/AutoMovieHumanNeckSource";
 import { AutoMovieHumanShoulderDatum } from "../generation/AutoMovieHumanShoulderDatum";
 import { AutoMovieHumanSkeletonChain } from "../generation/AutoMovieHumanSkeletonChain";
 import { AutoMovieHumanSkeletonLaw } from "../generation/AutoMovieHumanSkeletonLaw";
-import { AutoMovieHumanHeadNeckScalars } from "../generation/AutoMovieHumanHeadNeckScalars";
 
 /**
  * Place the stock polygon body's bind joints in Human calibration space (+X

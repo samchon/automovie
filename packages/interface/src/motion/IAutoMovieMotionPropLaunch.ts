@@ -1,7 +1,10 @@
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
+import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieProjectile } from "../physics/IAutoMovieProjectile";
+import type { IAutoMovieMotionPropLaunchAimAngle } from "./IAutoMovieMotionPropLaunchAimAngle";
+import type { IAutoMovieMotionPropLaunchAimSpeed } from "./IAutoMovieMotionPropLaunchAimSpeed";
 
 /**
  * A planned prop release at an action-local time in seconds, with world
@@ -21,7 +24,9 @@ export interface IAutoMovieMotionPropLaunch {
   /** World metres at launch: where the prop's own origin is. */
   point: IAutoMovieVector3;
 
-  /** World metres per second at launch, any carrier's velocity included. */
+  /**
+   * World metres per second from the planned release, including carrier velocity.
+   */
   velocity: IAutoMovieVector3;
 
   /**
@@ -43,11 +48,16 @@ export interface IAutoMovieMotionPropLaunch {
   sphere?: IAutoMovieMotionPropLaunch.ISphere;
 
   /**
-   * Aim from the displayed release to this world point over positive flight
-   * seconds, before any impact. A sphere aims its centre. Requires drag-free
-   * flight.
+   * Aim from the displayed release to a world point at a given time, speed,
+   * or elevation. A sphere aims its centre. Requires drag-free flight.
    */
-  aim?: IAutoMovieMotionPropLaunch.IAim;
+  aim?:
+    | IAutoMovieMotionPropLaunch.IAim
+    | IAutoMovieMotionPropLaunchAimAngle
+    | IAutoMovieMotionPropLaunchAimSpeed;
+
+  /** The placed hand registration and clock of a planned rebound. */
+  rebound?: IAutoMovieMotionPropLaunch.IRebound;
 
   /**
    * The launcher's hands that meet an incoming prop at this launch (a
@@ -89,5 +99,23 @@ export namespace IAutoMovieMotionPropLaunch {
 
     /** Positive flight seconds from the displayed release to the point. */
     readonly duration: number;
+  }
+
+  /** A rebound's fixed attachment and level contact surface. */
+  export interface IRebound {
+    /** Action seconds at which the hand takes the prop back. */
+    readonly time: number;
+
+    /** The returning hand. */
+    readonly side: AutoMovieHumanSide;
+
+    /** The prop's stationary registration in that hand's grip frame. */
+    readonly grip: IAutoMovieRigidTransform;
+
+    /** The admitted level contact surface's world height, metres. */
+    readonly floor: number;
+
+    /** The normal speed returned by the contact, as a share. */
+    readonly restitution: number;
   }
 }

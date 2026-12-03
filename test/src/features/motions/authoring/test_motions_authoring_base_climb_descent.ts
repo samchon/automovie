@@ -49,13 +49,20 @@ export async function test_motions_authoring_base_climb_descent(): Promise<void>
   const ladder: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "ladder",
     AutoMovieArchetypeLadder.create({
-      kind: "fixed", rungs: 5, spacing: 0.3, width: 0.41, rungDiameter: 0.03,
+      kind: "fixed",
+      rungs: 5,
+      spacing: 0.3,
+      width: 0.41,
+      rungDiameter: 0.03,
     }),
     { at: { x: 0, y: 0, z: 0.35 }, yaw: 180, fixed: true },
   );
   for (const grips of ["rungs", "rails"] as const) {
     const down: IAutoMovieMotionHumanBaseClimbLadder = {
-      type: "ladder", ladder: ladder.subject, grips, rungs: -1,
+      type: "ladder",
+      ladder: ladder.subject,
+      grips,
+      rungs: -1,
     };
     const take: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
       seed: "ladder-descent",
@@ -73,7 +80,9 @@ export async function test_motions_authoring_base_climb_descent(): Promise<void>
         .play({ name: "ascend", params: { ...down, rungs: 1 }, template: climb })
         .play({ name: "descend", params: down, template: climb }).node,
     });
-    const [up, descent]: readonly IAutoMovieMotionHumanSegment[] = take.segments(subject);
+    const [up, descent]: readonly IAutoMovieMotionHumanSegment[] = take.segments(
+      subject,
+    );
     assert.ok(up && descent);
     const { context, motion }: IAutoMovieMotionHumanSegment = descent;
     const initial: readonly IAutoMovieMotionHumanPreparedContact[] = motion.contacts.filter(
@@ -88,7 +97,12 @@ export async function test_motions_authoring_base_climb_descent(): Promise<void>
     }
 
     const shown: ReturnType<typeof take.bones> = take.bones(subject);
-    for (const part of ["leftFoot", "rightFoot", "leftHand", "rightHand"] as const) {
+    for (const part of [
+      "leftFoot",
+      "rightFoot",
+      "leftHand",
+      "rightHand",
+    ] as const) {
       const index: number = AutoMovieEngineBoneIndex[part];
       assert.ok(AutoMovieEngineVector3.distance(
         shown(up.end - 1e-5)[index]!.worldPosition,
@@ -112,42 +126,70 @@ export async function test_motions_authoring_base_climb_descent(): Promise<void>
       terminal.map(({ part }) => part).sort((a, b) => a.localeCompare(b)),
       ["leftFoot", "rightFoot"],
     );
-    assert.ok(terminal.every(({ support }): boolean => support.kind === "ground"));
+    assert.ok(
+      terminal.every(({ support }): boolean => support.kind === "ground"),
+    );
     assert.ok(cue(motion, "ground") <= cue(motion, "handsOff"));
-    for (const name of ["heelLeft", "ballLeft", "heelRight", "ballRight"] as const) {
+    for (const name of [
+      "heelLeft",
+      "ballLeft",
+      "heelRight",
+      "ballRight",
+    ] as const) {
       const socket = body.surfaces.sockets[name];
       const at: IAutoMovieVector3 = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
         shown(take.end)[AutoMovieEngineBoneIndex[socket.bone]]!,
       );
-      assert.ok(Math.abs(at.y) <= AutoMovieEngineFilmTolerance.SITE, `${name} stands at ${at.y} m`);
+      assert.ok(
+        Math.abs(at.y) <= AutoMovieEngineFilmTolerance.SITE,
+        `${name} stands at ${at.y} m`,
+      );
     }
 
-    const measure = AutoMovieMotionHumanBase.measureClimb(context, { route: down });
+    const measure = AutoMovieMotionHumanBase.measureClimb(context, {
+      route: down,
+    });
     assert.ok(measure.success, measure.success ? undefined : measure.reason);
     const short = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [{ name: "short", length: measure.duration / 2, fixed: true }],
     });
     const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
       AutoMovieMotionHumanRefusal,
-      () => AutoMovieMotionHumanBase.climb(context, { route: down, phases: short, start: "start", end: "end" }),
+      () =>
+        AutoMovieMotionHumanBase.climb(context, {
+          route: down,
+          phases: short,
+          start: "start",
+          end: "end",
+        }),
     );
     assert.equal(refusal?.axis, "end");
     assert.ok(refusal.feasible?.kind === "range" &&
       Math.abs((refusal.feasible.minimum ?? 0) - measure.duration) <= 1e-9);
-    const beyond = AutoMovieMotionHumanBase.measureClimb(context, { route: { ...down, rungs: -2 } });
+    const beyond = AutoMovieMotionHumanBase.measureClimb(context, {
+      route: { ...down, rungs: -2 },
+    });
     assert.ok(!beyond.success && beyond.axis === "route.rungs");
     const from = context.entry.from;
     assert.ok(from);
-    const missing = AutoMovieMotionHumanBase.measureClimb({
-      ...context,
-      entry: {
-        ...context.entry,
-        from: {
-          ...from,
-          motion: { ...from.motion, contacts: from.motion.contacts.filter(({ part }): boolean => part !== "leftHand") },
+    const missing = AutoMovieMotionHumanBase.measureClimb(
+      {
+        ...context,
+        entry: {
+          ...context.entry,
+          from: {
+            ...from,
+            motion: {
+              ...from.motion,
+              contacts: from.motion.contacts.filter(
+                ({ part }): boolean => part !== "leftHand",
+              ),
+            },
+          },
         },
       },
-    }, { route: down });
+      { route: down },
+    );
     assert.ok(!missing.success && missing.axis === "base");
 
   }
@@ -168,14 +210,21 @@ function climb(
   });
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
-    base: AutoMovieMotionHumanBase.climb(context, { route, phases, start: "course", end: "settled" }),
+    base: AutoMovieMotionHumanBase.climb(context, {
+      route,
+      phases,
+      start: "course",
+      end: "settled",
+    }),
     parts: [],
   });
 }
 
 /** Read the exact second of one declared course event. */
 function cue(motion: IAutoMovieMotionHumanPrepared, name: string): number {
-  const event: IAutoMovieMotionEvent | undefined = motion.events.find((one): boolean => one.name === name);
+  const event: IAutoMovieMotionEvent | undefined = motion.events.find(
+    (one): boolean => one.name === name,
+  );
   assert.ok(event, name);
   return event.time;
 }

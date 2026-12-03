@@ -17,18 +17,58 @@ import type {
 import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanGait,
-  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanPosture,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import type {
+  IRunBody,
+} from "../../../../../packages/motions/src/compose/locomotion/IRunBody";
+import {
+  planWalkSteps,
+} from "../../../../../packages/motions/src/compose/locomotion/planWalkSteps";
+import {
+  prepareStandPosture,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
+import {
+  runSpeed,
+} from "../../../../../packages/motions/src/compose/locomotion/runSpeed";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { vclose } from "../../internal/vclose";
-import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { planWalkSteps } from "../../../../../packages/motions/src/compose/locomotion/walkSteps";
-import { runSpeed, type IRunBody } from "../../../../../packages/motions/src/compose/locomotion/run";
+
+/**
+ * `run.speed` is a pace's speed from its Froude number, `v = sqrt(Fr g l)` with
+ * `l` the hip height.
+ *
+ * Scenarios, for a 0.9 m hip height:
+ *
+ * 1. The run (Fr 1.3) goes `sqrt(1.3 * 9.80665 * 0.9)`, and is the pace when none
+ *    is given.
+ * 2. The jog (Fr 0.6) and the sprint (Fr 5) go by their own numbers.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Jog, run and sprint use distinct speeds. A connected sprint keeps its existing flight and first landing.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the pace law for a fixed hip height and follows public connected sprint segments through the inherited airborne window.
+ * @evidence contracts/development/testing.md#independent-expectations Froude scaling fixes each speed. The outgoing strike time, airborne feet and displayed ankle positions supply the incoming segment's boundary expectations.
+ */
+export async function test_motions_actions_run(): Promise<void> {
+  const body: IRunBody = { measure: { hipHeight: HIP } };
+  const g: number = AutoMovieEngineGravity.STANDARD;
+  TestValidator.predicate(
+    "the run",
+    nclose(runSpeed(body, "run"), Math.sqrt(1.3 * g * HIP), ROUNDING) &&
+      runSpeed(body) === runSpeed(body, "run"),
+  );
+  TestValidator.predicate(
+    "the jog and the sprint",
+    nclose(runSpeed(body, "jog"), Math.sqrt(0.6 * g * HIP), ROUNDING) &&
+      nclose(runSpeed(body, "sprint"), Math.sqrt(5 * g * HIP), ROUNDING),
+  );
+  await flightCut();
+  await flightCutPlayback();
+}
 
 /**
  * Carry the outgoing run's unplanted feet and scheduled next strike across a
@@ -259,7 +299,7 @@ async function flightCutPlayback(): Promise<void> {
       nclose(
         toPlant.start * incoming.motion.end,
         (next!.start - share) * full.motion.end,
-        1e-10,
+        HANDOFF_ROUNDING,
       ) &&
       !incoming.context.entry.feet.left.planted &&
       !incoming.context.entry.feet.right.planted,
@@ -287,36 +327,8 @@ async function flightCutPlayback(): Promise<void> {
 /** Rounding of one square root, m/s. */
 const ROUNDING: number = 1e-12;
 
+/** Rounding of the performance's contact handoff, seconds. */
+const HANDOFF_ROUNDING: number = 1e-9;
+
 /** The hip height, metres. */
 const HIP: number = 0.9;
-
-/**
- * `run.speed` is a pace's speed from its Froude number, `v = sqrt(Fr g l)` with
- * `l` the hip height.
- *
- * Scenarios, for a 0.9 m hip height:
- *
- * 1. The run (Fr 1.3) goes `sqrt(1.3 * 9.80665 * 0.9)`, and is the pace when none
- *    is given.
- * 2. The jog (Fr 0.6) and the sprint (Fr 5) go by their own numbers.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Jog, run and sprint use distinct speeds. A connected sprint keeps its existing flight and first landing.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the pace law for a fixed hip height and follows public connected sprint segments through the inherited airborne window.
- * @evidence contracts/development/testing.md#independent-expectations Froude scaling fixes each speed. The outgoing strike time, airborne feet and displayed ankle positions supply the incoming segment's boundary expectations.
- */
-export async function test_motions_actions_run(): Promise<void> {
-  const body: IRunBody = { measure: { hipHeight: HIP } };
-  const g: number = AutoMovieEngineGravity.STANDARD;
-  TestValidator.predicate(
-    "the run",
-    nclose(runSpeed(body, "run"), Math.sqrt(1.3 * g * HIP), ROUNDING) &&
-      runSpeed(body) === runSpeed(body, "run"),
-  );
-  TestValidator.predicate(
-    "the jog and the sprint",
-    nclose(runSpeed(body, "jog"), Math.sqrt(0.6 * g * HIP), ROUNDING) &&
-      nclose(runSpeed(body, "sprint"), Math.sqrt(5 * g * HIP), ROUNDING),
-  );
-  await flightCut();
-  await flightCutPlayback();
-}

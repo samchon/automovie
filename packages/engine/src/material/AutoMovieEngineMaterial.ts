@@ -1,13 +1,13 @@
 import type {
+  IAutoMovieColor,
   IAutoMovieMaterialWear,
   IAutoMovieProceduralSurface,
   IAutoMovieSampleProceduralSurface,
   IAutoMovieVector3,
-  IAutoMovieColor,
 } from "@automovie/interface";
 
-import { fadeGradientNoise } from "../random/internal/fadeGradientNoise";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { fadeGradientNoise } from "../random/internal/fadeGradientNoise";
 
 /** Deterministic material sampling and procedural surface calculations. */
 export namespace AutoMovieEngineMaterial {
@@ -145,11 +145,7 @@ export namespace AutoMovieEngineMaterial {
     k: number,
   ): [number, number, number] {
     const key: [number, number, number] = pcg3d(seed, salt, 0x9e3779b9);
-    return pcg3d(
-      (i ^ key[0]) >>> 0,
-      (j ^ key[1]) >>> 0,
-      (k ^ key[2]) >>> 0,
-    );
+    return pcg3d((i ^ key[0]) >>> 0, (j ^ key[1]) >>> 0, (k ^ key[2]) >>> 0);
   }
 
   /**

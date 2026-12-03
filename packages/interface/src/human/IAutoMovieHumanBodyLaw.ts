@@ -1,15 +1,15 @@
 import type { IAutoMovieLoftChain } from "../construction/IAutoMovieLoftChain";
 import type { IAutoMovieLoftContract } from "../construction/IAutoMovieLoftContract";
-import type { IAutoMovieHumanHermiteCurve } from "./IAutoMovieHumanHermiteCurve";
 import type { IAutoMovieHumanArmConstruction } from "./IAutoMovieHumanArmConstruction";
 import type { IAutoMovieHumanBodyCalibration } from "./IAutoMovieHumanBodyCalibration";
 import type { IAutoMovieHumanBodyLane } from "./IAutoMovieHumanBodyLane";
 import type { IAutoMovieHumanBodyPreparation } from "./IAutoMovieHumanBodyPreparation";
 import type { IAutoMovieHumanCalibrationBone } from "./IAutoMovieHumanCalibrationBone";
 import type { IAutoMovieHumanFootConstruction } from "./IAutoMovieHumanFootConstruction";
-import type { IAutoMovieHumanLegConstruction } from "./IAutoMovieHumanLegConstruction";
 import type { IAutoMovieHumanHandBones } from "./IAutoMovieHumanHandBones";
 import type { IAutoMovieHumanHeadLane } from "./IAutoMovieHumanHeadLane";
+import type { IAutoMovieHumanHermiteCurve } from "./IAutoMovieHumanHermiteCurve";
+import type { IAutoMovieHumanLegConstruction } from "./IAutoMovieHumanLegConstruction";
 
 /**
  * Calibration limb inputs and shared body source assembly before final solid

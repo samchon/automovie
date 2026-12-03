@@ -84,10 +84,11 @@ export async function test_motions_authoring_bend_keys(): Promise<void> {
   for (const time of [NaN, Infinity, -Infinity, 0.25]) {
     const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
       AutoMovieMotionHumanRefusal,
-      () => AutoMovieMotionHumanBend.prepareSolveKeys(fixed, [
-        key(0.25, first),
-        key(time, next),
-      ]),
+      () =>
+        AutoMovieMotionHumanBend.prepareSolveKeys(fixed, [
+          key(0.25, first),
+          key(time, next),
+        ]),
     );
     TestValidator.predicate(
       `reject ${time} as the second key before reading any wrist or posture`,

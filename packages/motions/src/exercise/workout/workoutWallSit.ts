@@ -18,20 +18,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { mapHumanActionPlan } from "../../compose/prepared/mapHumanActionPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { WorkoutWallSitData } from "./internal/WorkoutWallSitData";
-import { prepareReadHumanFoot } from "../../posture/internal/readHumanFoot";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
-import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
-import { prepareHumanMaterialContact } from "../../posture/internal/humanMaterialContactPrepare";
-import { prepareHumanMaterialContactWorld } from "../../posture/internal/humanMaterialContactWorld";
-import { prepareHumanMaterialContactPosture } from "../../posture/internal/humanMaterialContactPreparePosture";
-import { mapHumanActionPlan } from "../../compose/prepared/mapHumanActionPlan";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import {
+  prepareHumanMaterialContact,
+} from "../../posture/internal/prepareHumanMaterialContact";
+import { prepareHumanMaterialContactPosture } from "../../posture/internal/prepareHumanMaterialContactPosture";
+import { prepareHumanMaterialContactWorld } from "../../posture/internal/prepareHumanMaterialContactWorld";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareReadHumanFoot } from "../../posture/internal/prepareReadHumanFoot";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { WorkoutWallSitData } from "./internal/WorkoutWallSitData";
 
 /*
  * Fit the held wall sit to its named fixed face and verify the floor friction
@@ -72,7 +74,11 @@ export function workoutWallSit(
       "the wall must be upright and face the sitter's back",
     );
   const measure: ReturnType<typeof prepareHumanMaterialContactPosture> =
-    prepareHumanMaterialContactPosture(context.body, site, WorkoutWallSitData.TORSO);
+    prepareHumanMaterialContactPosture(
+      context.body,
+      site,
+      WorkoutWallSitData.TORSO,
+    );
   const approach: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
     measure(source, face.frame);
   if (approach === undefined)

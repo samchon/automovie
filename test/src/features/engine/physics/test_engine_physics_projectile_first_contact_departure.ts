@@ -14,15 +14,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 import { nclose } from "../../internal/nclose";
-
-/**
- * How far a quadratic-drag return may stand from its closed form, seconds: the
- * flight is integrated at the engine's fixed step, whose fourth-order error
- * over a second of strong drag stays under a millisecond.
- */
-const DRAG_RETURN: number = 1e-3;
 
 /**
  * Resolved plane contact departs without a clock nudge and may meet again.
@@ -459,3 +453,10 @@ export function test_engine_physics_projectile_first_contact_departure(): void {
     findings.length === 0,
   );
 }
+
+/**
+ * How far a quadratic-drag return may stand from its closed form, seconds: the
+ * flight is integrated at the engine's fixed step, whose fourth-order error
+ * over a second of strong drag stays under a millisecond.
+ */
+const DRAG_RETURN: number = 1e-3;

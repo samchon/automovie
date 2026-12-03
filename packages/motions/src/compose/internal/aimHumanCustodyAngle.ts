@@ -1,0 +1,42 @@
+import { AutoMovieEngineGravity } from "@automovie/engine";
+import type {
+  IAutoMovieMotionPropLaunchAimAngle,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanCustodyAngled } from "./humanCustodyAngled";
+
+/** Resolve an elevation at authoring and again from the displayed release. */
+export function aimHumanCustodyAngle(
+  origin: IAutoMovieVector3,
+  aim: IAutoMovieMotionPropLaunchAimAngle,
+): IAutoMovieVector3 {
+  const { point, elevation, scattered }: IAutoMovieMotionPropLaunchAimAngle = aim;
+  const gravity: number = AutoMovieEngineGravity.STANDARD;
+  const nominal: IAutoMovieVector3 | undefined =
+    humanCustodyAngled(origin, point, elevation, gravity);
+  if (nominal === undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      axis: "aim.elevation",
+      value: elevation,
+      feasible: {
+        kind: "range",
+        minimum:
+          (Math.atan2(
+            point.y - origin.y,
+            Math.hypot(point.x - origin.x, point.z - origin.z),
+          ) * 180) / Math.PI,
+        maximum: 90,
+        unit: "degrees",
+        open: "both",
+      },
+      reason: `no release speed at ${elevation} degrees reaches the target`,
+      fix: "release above the line from the release point to the target",
+    });
+  // Nominal feasibility is independent of the draw.
+  return scattered === undefined
+    ? nominal
+    : (humanCustodyAngled(origin, scattered, elevation, gravity) ?? nominal);
+}

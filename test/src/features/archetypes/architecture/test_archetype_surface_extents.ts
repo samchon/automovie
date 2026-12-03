@@ -1,5 +1,4 @@
 import {
-  type AutoMovieArchetype,
   AutoMovieArchetypeAtm,
   AutoMovieArchetypeBoard,
   AutoMovieArchetypeCamera,
@@ -13,6 +12,7 @@ import {
   AutoMovieArchetypeSignPost,
   AutoMovieArchetypeTablet,
   AutoMovieArchetypeWatch,
+  type AutoMovieArchetype,
 } from "@automovie/archetypes";
 import type {
   IAutoMovieAffordance,

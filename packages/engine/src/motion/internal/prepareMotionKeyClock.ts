@@ -1,43 +1,8 @@
 import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
 
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
-import {
-  MotionKeyFraction as F,
-  type IMotionKeyFraction as Fraction,
-} from "../../math/internal/motionKeyFraction";
+import { MotionKeyFraction as F } from "../../math/internal/MotionKeyFraction";
 import type { IAutoMovieEngineRefusal } from "../IAutoMovieEngineRefusal";
-
-export interface IMotionKeyHold {
-  readonly type: "hold";
-  readonly key: number;
-}
-
-export interface IMotionKeyBoundary {
-  readonly type: "key";
-  readonly key: number;
-}
-
-export interface IMotionKeyInterior {
-  readonly type: "inside";
-  readonly segment: number;
-  readonly share: number;
-}
-
-export type IMotionKeyLocation =
-  | IMotionKeyHold
-  | IMotionKeyBoundary
-  | IMotionKeyInterior;
-
-export interface IMotionKeyClock {
-  readonly times: readonly number[];
-  readonly spans: readonly Fraction[];
-  locate(t: number): IMotionKeyLocation;
-}
-
-export interface IMotionKeyMeasure<Value, Rate> {
-  value(at: IMotionKeyLocation): Value;
-  rate(at: IMotionKeyLocation, incoming: boolean): Rate;
-}
 
 /** Prepare one clock for all channels and snapshot the key seconds. */
 export function prepareMotionKeyClock(
@@ -46,7 +11,7 @@ export function prepareMotionKeyClock(
   lengthAxis: string,
   used: boolean,
 ):
-  | IAutoMovieMotionPreparationSuccess<IMotionKeyClock>
+  | IAutoMovieMotionPreparationSuccess<prepareMotionKeyClock.IMotionKeyClock>
   | IAutoMovieEngineRefusal<"times" | "domain"> {
   if (input.length === 0)
     return {
@@ -80,16 +45,20 @@ export function prepareMotionKeyClock(
       };
   }
   const end: number = times.length - 1;
-  const exact: Fraction[] = used && end > 0 ? times.map(F.from) : [];
-  const spans: Fraction[] = exact
+  const exact: F.IMotionKeyFraction[] = used && end > 0
+    ? times.map(F.from)
+    : [];
+  const spans: F.IMotionKeyFraction[] = exact
     .slice(1)
     .map(
-      (second: Fraction, i: number): Fraction => F.subtract(second, exact[i]!),
+      (second: F.IMotionKeyFraction, i: number): F.IMotionKeyFraction => F.subtract(second, exact[i]!),
     );
   const shares: ((t: number) => number)[] = spans.map(
-    (span: Fraction, index: number): ((t: number) => number) => {
-      const step: number = F.round(span);
+    (span: F.IMotionKeyFraction, index: number): ((t: number) => number) => {
       const start: number = times[index]!;
+      // The binary64 subtraction rounds the same exact difference. The
+      // widened span still comes from the rational where subtraction may overflow.
+      const step: number = times[index + 1]! - start;
       if (step > 2 ** 1022) {
         const scale: number = 1 / 8;
         const reciprocal: number = 1 / F.round(F.scale(span, 1n, 8n));
@@ -114,7 +83,7 @@ export function prepareMotionKeyClock(
         )
       : undefined;
 
-  function locate(t: number): IMotionKeyLocation {
+  function locate(t: number): prepareMotionKeyClock.IMotionKeyLocation {
     if (t < times[0]! || end === 0) return { type: "hold", key: 0 };
     if (t > times[end]!) return { type: "hold", key: end };
     if (t === times[end]!) return { type: "key", key: end };
@@ -133,24 +102,58 @@ export function prepareMotionKeyClock(
   return { success: true, value: { times, spans, locate } };
 }
 
-/** Bind the standalone reader methods to the same clock used for batch reads. */
-export function bindMotionKeyMeasure<Value, Rate>(
-  clock: IMotionKeyClock,
-  measure: IMotionKeyMeasure<Value, Rate>,
-): {
-  at(t: number): Value;
-  rate(t: number): Rate;
-  rateBefore(t: number): Rate;
-  sample(t: number): { readonly value: Value; readonly rate: Rate };
-} {
-  const { locate }: IMotionKeyClock = clock;
-  return {
-    at: (t: number): Value => measure.value(locate(t)),
-    rate: (t: number): Rate => measure.rate(locate(t), false),
-    rateBefore: (t: number): Rate => measure.rate(locate(t), true),
-    sample: (t: number): { readonly value: Value; readonly rate: Rate } => {
-      const at: IMotionKeyLocation = locate(t);
-      return { value: measure.value(at), rate: measure.rate(at, false) };
-    },
-  };
+export namespace prepareMotionKeyClock {
+  export interface IMotionKeyHold {
+    readonly type: "hold";
+    readonly key: number;
+  }
+
+  export interface IMotionKeyBoundary {
+    readonly type: "key";
+    readonly key: number;
+  }
+
+  export interface IMotionKeyInterior {
+    readonly type: "inside";
+    readonly segment: number;
+    readonly share: number;
+  }
+
+  export type IMotionKeyLocation =
+    | prepareMotionKeyClock.IMotionKeyHold
+    | prepareMotionKeyClock.IMotionKeyBoundary
+    | prepareMotionKeyClock.IMotionKeyInterior;
+
+  export interface IMotionKeyClock {
+    readonly times: readonly number[];
+    readonly spans: readonly F.IMotionKeyFraction[];
+    locate(t: number): prepareMotionKeyClock.IMotionKeyLocation;
+  }
+
+  export interface IMotionKeyMeasure<Value, Rate> {
+    value(at: prepareMotionKeyClock.IMotionKeyLocation): Value;
+    rate(at: prepareMotionKeyClock.IMotionKeyLocation, incoming: boolean): Rate;
+  }
+
+  /** Bind the standalone reader methods to the same clock used for batch reads. */
+  export function bindMotionKeyMeasure<Value, Rate>(
+    clock: prepareMotionKeyClock.IMotionKeyClock,
+    measure: prepareMotionKeyClock.IMotionKeyMeasure<Value, Rate>,
+  ): {
+    at(t: number): Value;
+    rate(t: number): Rate;
+    rateBefore(t: number): Rate;
+    sample(t: number): { readonly value: Value; readonly rate: Rate };
+  } {
+    const { locate }: prepareMotionKeyClock.IMotionKeyClock = clock;
+    return {
+      at: (t: number): Value => measure.value(locate(t)),
+      rate: (t: number): Rate => measure.rate(locate(t), false),
+      rateBefore: (t: number): Rate => measure.rate(locate(t), true),
+      sample: (t: number): { readonly value: Value; readonly rate: Rate } => {
+        const at: prepareMotionKeyClock.IMotionKeyLocation = locate(t);
+        return { value: measure.value(at), rate: measure.rate(at, false) };
+      },
+    };
+  }
 }

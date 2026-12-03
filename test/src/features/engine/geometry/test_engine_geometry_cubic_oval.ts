@@ -52,6 +52,8 @@ export function test_engine_geometry_cubic_oval(): void {
   );
   TestValidator.predicate(
     "underflow",
-    throwsError(() => AutoMovieEngineCubicOval64.axesBySimpson(Number.MIN_VALUE)),
+    throwsError(() =>
+      AutoMovieEngineCubicOval64.axesBySimpson(Number.MIN_VALUE),
+    ),
   );
 }

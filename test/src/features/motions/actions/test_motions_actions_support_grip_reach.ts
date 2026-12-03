@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -6,13 +7,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  prepareStandPosture,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
+import {
+  prepareSupportContactPoints,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareSupportContactPoints";
+import {
+  prepareSupportKeySolved,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareSupportKeySolved";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { motionHumanBody } from "../../internal/motionHumanBody";
-import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { prepareSupportContactPoints } from "../../../../../packages/motions/src/compose/locomotion/supportContact";
-import { prepareSupportKeySolved } from "../../../../../packages/motions/src/compose/locomotion/supportKey";
 
 /**
  * A support stance's hand grip that states its turn holds the hand at it.

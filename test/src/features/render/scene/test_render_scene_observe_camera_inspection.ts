@@ -21,15 +21,16 @@ import { nclose } from "../../internal/predicates";
  *    depth 5 m centred at x 3.5, 5 and 6.5 m are `possible`, `crosses-side` and
  *    `outside`. Near- and far-plane exclusions have distinct outcomes, even on
  *    the optical axis.
- * 2. An opaque wall blocks all sampled target rays. Sliding the wall to one side
- *    gives both blocked and clear witnesses. Alpha-tested geometry and an
- *    insufficient triangle budget leave observation unmeasured.
+ * 2. An opaque wall blocks all sampled target rays. Stacked walls select the
+ *    closest blocker on the camera's layers. A coplanar wall gives no strict
+ *    witness. Sliding the wall to one side gives both blocked and clear
+ *    witnesses. Alpha-tested geometry and a low budget leave occlusion unmeasured.
  * 3. An exact 25/100 pixel loss passes an inclusive 25% threshold and fails a
  *    lower threshold. Zero and invalid pixel counts have distinct states.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describes distinct framing, ray and native pixel outcomes and the absent renderer boundary.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public camera observer on a posed scene, applies crop and material changes, and checks the classification of supplied exact counts and native measurement refusal without a renderer.
- * @evidence contracts/development/testing.md#independent-expectations A 90-degree square lens projects x over depth. The unit boxes at x 3.5, 5 and 6.5 m consequently lie inside, across and outside its right side. The near rigid wall blocks every sampled ray before sliding. Losing 25 of 100 pixels meets an inclusive 25% threshold, and the Viewer cannot supply native mask pixels.
+ * @evidence contracts/development/testing.md#independent-expectations A 90-degree square lens projects x over depth. The unit boxes at x 3.5, 5 and 6.5 m consequently lie inside, across and outside its right side. The near wall's front face at −2.95 m blocks the target before the other wall at −3.95 m. A wall at the target face depth gives neither strict occlusion nor clearance. Losing 25 of 100 pixels meets an inclusive 25% threshold, and the Viewer cannot supply native mask pixels.
  */
 export function test_render_scene_observe_camera_inspection(): void {
   const scene: Scene = new Scene();
@@ -137,6 +138,38 @@ export function test_render_scene_observe_camera_inspection(): void {
     observe(23).occlusion.status,
     "unmeasured",
   );
+  const fartherWall: Mesh = new Mesh(geometry, blockerMaterial);
+  fartherWall.position.z = -4;
+  fartherWall.scale.copy(wall.scale);
+  scene.remove(wall);
+  scene.add(fartherWall, wall);
+  const stacked: IAutoMovieCameraInspection.IOcclusion = observe(36).occlusion;
+  TestValidator.predicate(
+    "the closer wall supplies the witness when traversed last",
+    stacked.status === "witnesses" &&
+      stacked.samples.blocked === 9 &&
+      stacked.samples.blocker !== undefined &&
+      nclose(stacked.samples.blocker.z, -2.95),
+  );
+  wall.layers.set(1);
+  const onCameraLayer: IAutoMovieCameraInspection.IOcclusion =
+    observe(36).occlusion;
+  TestValidator.predicate(
+    "the farther wall supplies the witness when the closer wall is hidden by layer",
+    onCameraLayer.status === "witnesses" &&
+      onCameraLayer.samples.blocked === 9 &&
+      onCameraLayer.samples.blocker !== undefined &&
+      nclose(onCameraLayer.samples.blocker.z, -3.95),
+  );
+  wall.layers.set(0);
+  scene.remove(fartherWall);
+  wall.position.z = -4.55;
+  TestValidator.equals(
+    "a coplanar wall gives no strict depth witness",
+    observe(24).occlusion.status,
+    "unmeasured",
+  );
+  wall.position.z = -3;
   wall.position.x = -1.05;
   const partial: IAutoMovieCameraInspection.IOcclusion = observe(24).occlusion;
   TestValidator.predicate(
@@ -157,11 +190,13 @@ export function test_render_scene_observe_camera_inspection(): void {
     visible: number,
     maxOcclusionRatio: number,
   ): IAutoMovieCameraInspection.IOcclusion {
-    return AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection({
-      framing: "possible",
-      maxOcclusionRatio,
-      pixels: { isolated, visible },
-    }).occlusion;
+    return AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection(
+      {
+        framing: "possible",
+        maxOcclusionRatio,
+        pixels: { isolated, visible },
+      },
+    ).occlusion;
   }
   TestValidator.equals(
     "inclusive authored pixel limit",

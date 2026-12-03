@@ -20,9 +20,6 @@ import { siegeStructureControls } from "../../internal/siegeStructureControls";
 import { siegeStructureFloor } from "../../internal/siegeStructureFloor";
 import { siegeStructureMass } from "../../internal/siegeStructureMass";
 
-/** Actual public lever-arm source and posed output. */
-type Engine = ReturnType<typeof AutoMovieArchetypeSiegeEngine.create>;
-
 /**
  * Actual siege fittings remain joined to their declared controls through a
  * throw.
@@ -476,3 +473,6 @@ export function test_archetype_siege_structure(): void {
     }
   }
 }
+
+/** Actual public lever-arm source and posed output. */
+type Engine = ReturnType<typeof AutoMovieArchetypeSiegeEngine.create>;

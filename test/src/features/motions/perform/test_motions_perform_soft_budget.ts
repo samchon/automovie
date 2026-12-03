@@ -1,12 +1,12 @@
 import type { IAutoMovieSoftBodyDomain } from "@automovie/interface";
 import {
-  HumanPerformanceSoftBudget
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceSoftBudget";
-import {
-  AutoMovieMotionHumanRefusal
+  AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  HumanPerformanceSoftBudget,
+} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceSoftBudget";
 import { softPanel } from "../../internal/softPanel";
 
 /**

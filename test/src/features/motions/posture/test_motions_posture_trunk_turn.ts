@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanTrunkPoseTurned } from "../../../../../packages/motions/src/compose/internal/humanTrunkPoseTurned";
+import { prepareHumanTrunkPoseTurned } from "../../../../../packages/motions/src/compose/internal/prepareHumanTrunkPoseTurned";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
@@ -17,11 +17,6 @@ const ROUNDING: number = 1e-9;
 /** The trunk's turning joints, and the head's righting ones. */
 const TRUNK: readonly AutoMovieHumanoidBone[] = ["spine", "chest"];
 const HEAD: readonly AutoMovieHumanoidBone[] = ["neck", "head"];
-
-/** A joint's ranges. */
-type Range = NonNullable<
-  ReturnType<typeof AutoMovieEngineKinematics.getConstraint>
->;
 
 /**
  * `prepareHumanTrunkPoseTurned` turns the trunk toward a side by a share of its
@@ -150,3 +145,8 @@ export async function test_motions_posture_trunk_turn(): Promise<void> {
     agree(read(turnLeft(upright, 0)), read(upright)),
   );
 }
+
+/** A joint's ranges. */
+type Range = NonNullable<
+  ReturnType<typeof AutoMovieEngineKinematics.getConstraint>
+>;

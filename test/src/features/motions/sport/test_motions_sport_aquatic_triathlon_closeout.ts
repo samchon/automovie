@@ -50,8 +50,6 @@ const SUBJECT: string = "athlete";
 const BIKE_START: number = 12;
 const BIKE_LENGTH: number = 8;
 const FIRST_RACK: IAutoMovieVector3 = { x: 2, y: 0, z: 3 };
-const SADDLE_SETBACK: number = 0.135;
-
 /**
  * Verify the bicycle leg and the athletic entry states of a triathlon.
  *
@@ -76,6 +74,8 @@ export function test_motions_sport_aquatic_triathlon_closeout(): void {
   movingSeat(body);
   entryStates(body);
 }
+
+const SADDLE_SETBACK: number = 0.135;
 
 /**
  * Pin the bicycle, mounted support and equipment through the course clock.
@@ -120,12 +120,20 @@ function bicycleLeg(body: IAutoMovieMotionHumanBody): void {
       acceleration: 2,
       deceleration: 2,
     });
-    const result = AutoMovieMotionVehicle.drive({ entity, trajectory, vehicle });
+    const result = AutoMovieMotionVehicle.drive({
+      entity,
+      trajectory,
+      vehicle,
+    });
     if (!result.success) throw new Error(result.reason);
     const bike = result.plan;
     const reader = AutoMovieEngineEntity.prepareReader(bike);
     const prop: IAutoMovieMotionHumanPropReader = {
-      prop: { subject: reader.entity, frame: reader.root(bike.start), points: {} },
+      prop: {
+        subject: reader.entity,
+        frame: reader.root(bike.start),
+        points: {},
+      },
       frame: reader.root,
       prepareSite: reader.site,
     };
@@ -486,7 +494,9 @@ function seatedRider(
     body.poseResolution.prepareBones([socket.bone]);
   const place: ReturnType<
     typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(socket);
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+    socket,
+  );
   const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
     AutoMovieMotionHumanPosture.prepareDisplay(body);
   function seatOf(pose: IAutoMoviePose): IAutoMovieVector3 {

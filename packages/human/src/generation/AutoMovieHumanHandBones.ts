@@ -1,3 +1,7 @@
+import {
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSex,
   AutoMovieVector3Tuple,
@@ -13,8 +17,6 @@ import { AutoMovieHumanDigitJoints } from "./AutoMovieHumanDigitJoints";
 import { AutoMovieHumanHandJoints } from "./AutoMovieHumanHandJoints";
 import { AutoMovieHumanHandPosture } from "./AutoMovieHumanHandPosture";
 import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
 
 /**
  * Pure hand joint definitions, before skin: measured metacarpal and phalanx

@@ -13,11 +13,6 @@ import type { IAutoMovieEngineRefusal } from "../IAutoMovieEngineRefusal";
 import { refuseKernel } from "./refuseKernel";
 import { spatialFrame } from "./spatial/spatialFrame";
 
-/** Admit a sole against the terrain at one plan position. */
-type FitAtPoint = (x: number, z: number) =>
-  | IAutoMovieMotionPreparationSuccess<AutoMovieEngineMotionFoothold.IFoothold>
-  | IAutoMovieEngineRefusal<AutoMovieEngineMotionFoothold.RefusalKind>;
-
 /**
  * Prepare a fixed sole and heading for terrain admission.
  *
@@ -63,7 +58,8 @@ export function prepareFootholdAtPoint(
     const direction: IAutoMovieVector3 | null | undefined =
       support === undefined ? ground.normal?.(x, z) : support.normal;
     if (
-      direction == null ||
+      direction === null ||
+      direction === undefined ||
       !Number.isFinite(direction.x) ||
       !Number.isFinite(direction.y) ||
       !Number.isFinite(direction.z) ||
@@ -75,7 +71,9 @@ export function prepareFootholdAtPoint(
         direction?.y ?? 0,
         "give a terrain point with an upward support normal",
       );
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(direction);
+    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      direction,
+    );
     const demand: number = Math.hypot(normal.x, normal.z) / normal.y;
     const slope: number = Math.atan(demand) * (180 / Math.PI);
     if (slope > steepest)
@@ -139,3 +137,8 @@ export function prepareFootholdAtPoint(
     };
   }
 }
+
+/** Admit a sole against the terrain at one plan position. */
+type FitAtPoint = (x: number, z: number) =>
+  | IAutoMovieMotionPreparationSuccess<AutoMovieEngineMotionFoothold.IFoothold>
+  | IAutoMovieEngineRefusal<AutoMovieEngineMotionFoothold.RefusalKind>;

@@ -8,30 +8,6 @@ import { TestValidator } from "@nestia/e2e";
 import { namedFacts, nclose, throwsError } from "../internal/predicates";
 import { exactValues, softPanel } from "../internal/softFixtures";
 
-/** A panel in free space with no body force and every anchor left where it is. */
-function undisturbed(): IAutoMovieSoftBodyDomain {
-  return softPanel({
-    columns: 4,
-    rows: 3,
-    overrides: {
-      id: "still",
-      solver: {
-        fixedStepDuration: 0.015625,
-        gravity: { x: 0, y: 0, z: 0 },
-        drag: 0,
-        iterations: 4,
-        stiffness: { structural: 1, shear: 1, bend: 1 },
-        referenceSpeed: 4,
-        maxSteps: 512,
-      },
-      anchors: [
-        { id: "left", particle: 0, position: null },
-        { id: "right", particle: 3, position: null },
-      ],
-    },
-  });
-}
-
 /**
  * Verify the anchored rest configuration and an undisturbed cloth replay, with
  * gravity as a control that must change the result.
@@ -213,4 +189,28 @@ export function test_soft_body_rest_exactness(): void {
       undeclaredStateThrows: true,
     },
   );
+}
+
+/** A panel in free space with no body force and every anchor left where it is. */
+function undisturbed(): IAutoMovieSoftBodyDomain {
+  return softPanel({
+    columns: 4,
+    rows: 3,
+    overrides: {
+      id: "still",
+      solver: {
+        fixedStepDuration: 0.015625,
+        gravity: { x: 0, y: 0, z: 0 },
+        drag: 0,
+        iterations: 4,
+        stiffness: { structural: 1, shear: 1, bend: 1 },
+        referenceSpeed: 4,
+        maxSteps: 512,
+      },
+      anchors: [
+        { id: "left", particle: 0, position: null },
+        { id: "right", particle: 3, position: null },
+      ],
+    },
+  });
 }

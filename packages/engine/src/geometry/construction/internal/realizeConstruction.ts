@@ -27,6 +27,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { AutoMovieEngineConstruction } from "../../AutoMovieEngineConstruction";
 import { AutoMovieEngineConstructionAdmission } from "../../AutoMovieEngineConstructionAdmission";
 import { AutoMovieEngineConstructionSeeds } from "../../AutoMovieEngineConstructionSeeds";
 import { AutoMovieEngineConstructionSharedLoop } from "../../AutoMovieEngineConstructionSharedLoop";
@@ -36,13 +37,12 @@ import { AutoMovieEngineConstructionViews } from "../../AutoMovieEngineConstruct
 import { AutoMovieEngineConstructionWidths } from "../../AutoMovieEngineConstructionWidths";
 import { AutoMovieEngineLoftStations } from "../../AutoMovieEngineLoftStations";
 import { AutoMovieEngineSolidBody } from "../../AutoMovieEngineSolidBody";
+import { AutoMovieEngineSolidBodyMerge } from "../../AutoMovieEngineSolidBodyMerge";
 import { AutoMovieEngineSolidChain } from "../../AutoMovieEngineSolidChain";
 import { AutoMovieEngineSolidIntersection } from "../../AutoMovieEngineSolidIntersection";
+import { AutoMovieEngineSolidMeshWrite } from "../../AutoMovieEngineSolidMeshWrite";
 import { AutoMovieEngineSolidTrim } from "../../AutoMovieEngineSolidTrim";
 import { AutoMovieEngineViewLoft } from "../../AutoMovieEngineViewLoft";
-import { AutoMovieEngineConstruction } from "../../AutoMovieEngineConstruction";
-import { AutoMovieEngineSolidBodyMerge } from "../../AutoMovieEngineSolidBodyMerge";
-import { AutoMovieEngineSolidMeshWrite } from "../../AutoMovieEngineSolidMeshWrite";
 import { constructionContactPort } from "./constructionContactPort";
 
 /*
@@ -372,16 +372,25 @@ export function realizeConstruction(
       ) {
         const part: IAutoMovieLoftChain | undefined =
           state.chains.get(node.seed.partFace);
-        const port = part === undefined ? null : constructionContactPort(
-          node,
-          input.curve,
-          atlas.faces[face]!,
-          face,
-          part.layers[0]!.y,
-          node.contactPort * AutoMovieEngineConstructionViews.SCALE,
-        );
+        const port = part === undefined
+          ? null
+          : constructionContactPort(
+              node,
+              input.curve,
+              atlas.faces[face]!,
+              face,
+              part.layers[0]!.y,
+              node.contactPort * AutoMovieEngineConstructionViews.SCALE,
+            );
         if (port !== null) {
-          AutoMovieEngineConstruction.constructionPortRealize(port, body, state, walk, report, snapshot);
+          AutoMovieEngineConstruction.constructionPortRealize(
+            port,
+            body,
+            state,
+            walk,
+            report,
+            snapshot,
+          );
           if (!state.faces.has(node.name)) absorb(node.name, merged.diagnostics);
           return;
         }
@@ -414,7 +423,13 @@ export function realizeConstruction(
    * realized.
    */
   function continuation(node: IAutoMovieConstructionContinuation): void {
-    AutoMovieEngineConstruction.constructionContinuationRealize(node, body, state, walk, report);
+    AutoMovieEngineConstruction.constructionContinuationRealize(
+      node,
+      body,
+      state,
+      walk,
+      report,
+    );
   }
 
   /*
@@ -450,7 +465,10 @@ export function realizeConstruction(
     const t: IAutoMovieSolidTrim.ITrim = result.trim;
     const count: number =
       AutoMovieEngineSolidTrim.DENSITY * node.landmarks.length;
-    const owner: number = AutoMovieEngineSolidMeshWrite.owner(body.mesh, surface);
+    const owner: number = AutoMovieEngineSolidMeshWrite.owner(
+      body.mesh,
+      surface,
+    );
     const chart: [number, number][] = Array.from(
       { length: count },
       (_: unknown, m: number): [number, number] => {
@@ -505,9 +523,21 @@ export function realizeConstruction(
       case "continue":
         return continuation(node);
       case "split":
-        return AutoMovieEngineConstruction.constructionSplitRealize(node, body, state, walk, report);
+        return AutoMovieEngineConstruction.constructionSplitRealize(
+          node,
+          body,
+          state,
+          walk,
+          report,
+        );
       case "port":
-        return AutoMovieEngineConstruction.constructionPortRealize(node, body, state, walk, report);
+        return AutoMovieEngineConstruction.constructionPortRealize(
+          node,
+          body,
+          state,
+          walk,
+          report,
+        );
       case "trim":
         return trim(node);
     }
@@ -521,7 +551,12 @@ export function realizeConstruction(
         report(face, "face triangulation", detail),
     );
     AutoMovieEngineConstructionSkin.close(body, state, open);
-    AutoMovieEngineConstruction.constructionProfileSkin(body, state.profileEnds ?? [], open, report);
+    AutoMovieEngineConstruction.constructionProfileSkin(
+      body,
+      state.profileEnds ?? [],
+      open,
+      report,
+    );
 
     // The fills a split or a merge declares, and the construction's own fills about its datum points (`IAutoMovieConstruction.fills`), once
     // every face is drawn and closed, so each region reads the whole skin round it. A region about a surface (a merge's blend) starts from

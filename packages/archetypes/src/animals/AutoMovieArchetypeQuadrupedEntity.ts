@@ -212,7 +212,12 @@ function haunches(
   );
   const cell: AutoMovieArchetypeConvexCell.ICell | undefined =
     animal.convexCells.get("hindquarters");
-  if (part?.transform == null || cell?.geometry !== part.geometry) return null;
+  if (
+    part?.transform === undefined ||
+    part.transform === null ||
+    cell?.geometry !== part.geometry
+  )
+    return null;
   const frame: NonNullable<IAutoMovieModelPart["transform"]> = part.transform;
   const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     AutoMovieEngineVector3.add(

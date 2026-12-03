@@ -148,7 +148,13 @@ export namespace AutoMovieEngineSolidTraceLaw {
     );
     if (n === null) return null;
     const axis: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
-      AutoMovieEngineSolidVector.sub(parameter.reference, AutoMovieEngineSolidVector.scale(n, AutoMovieEngineSolidVector.dot(parameter.reference, n))),
+      AutoMovieEngineSolidVector.sub(
+        parameter.reference,
+        AutoMovieEngineSolidVector.scale(
+          n,
+          AutoMovieEngineSolidVector.dot(parameter.reference, n),
+        ),
+      ),
     );
     if (axis === null) return null;
     // Bound after the refusal, so the hoisted readers below see a present axis.
@@ -156,10 +162,16 @@ export namespace AutoMovieEngineSolidTraceLaw {
     const e2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(n, e1);
     const c: AutoMovieVector3Tuple = parameter.centre;
     function d(t: number): AutoMovieVector3Tuple {
-      return AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(e1, Math.cos(t)), AutoMovieEngineSolidVector.scale(e2, Math.sin(t)));
+      return AutoMovieEngineSolidVector.add(
+        AutoMovieEngineSolidVector.scale(e1, Math.cos(t)),
+        AutoMovieEngineSolidVector.scale(e2, Math.sin(t)),
+      );
     }
     function m(t: number): AutoMovieVector3Tuple {
-      return AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(e1, -Math.sin(t)), AutoMovieEngineSolidVector.scale(e2, Math.cos(t)));
+      return AutoMovieEngineSolidVector.add(
+        AutoMovieEngineSolidVector.scale(e1, -Math.sin(t)),
+        AutoMovieEngineSolidVector.scale(e2, Math.cos(t)),
+      );
     }
     return {
       g: (p: AutoMovieVector3Tuple, _phi: number, t: number): number =>
@@ -177,4 +189,3 @@ export namespace AutoMovieEngineSolidTraceLaw {
     };
   }
 }
-

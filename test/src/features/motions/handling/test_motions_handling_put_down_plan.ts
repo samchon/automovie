@@ -17,9 +17,6 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
 const MARK: IAutoMovieVector3 = { x: 0.32, y: 0.86, z: 0.37 };
-const CLOCK_ERROR: number = 1e-9;
-const REST_ERROR: number = 0.01;
-
 /**
  * Pin the left-hand carton's placement, release and available cuts.
  *
@@ -133,3 +130,6 @@ export async function test_motions_handling_put_down_plan(): Promise<void> {
         REST_ERROR,
     );
 }
+const CLOCK_ERROR: number = 1e-9;
+
+const REST_ERROR: number = 0.01;

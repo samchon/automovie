@@ -313,7 +313,10 @@ export namespace AutoMovieEngineViewChain {
       a: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet],
       b: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet],
     ): IAutoMovieConicFieldJet.IJet {
-      return AutoMovieEngineConicFieldJet.AD.subtract(AutoMovieEngineConicFieldJet.AD.multiply(a[0], b[1]), AutoMovieEngineConicFieldJet.AD.multiply(a[1], b[0]));
+      return AutoMovieEngineConicFieldJet.AD.subtract(
+        AutoMovieEngineConicFieldJet.AD.multiply(a[0], b[1]),
+        AutoMovieEngineConicFieldJet.AD.multiply(a[1], b[0]),
+      );
     }
     const pieces: IJetsPiece[] = section.arcs.map(
       (
@@ -359,14 +362,29 @@ export namespace AutoMovieEngineViewChain {
 
       // B(s, t) with t the second coordinate.
       const t: IAutoMovieConicFieldJet.IJet = [at.t, 0, 1, 0, 0, 0];
-      const u: IAutoMovieConicFieldJet.IJet = AutoMovieEngineConicFieldJet.AD.subtract(AutoMovieEngineConicFieldJet.AD.constant(1), t);
-      const b0: IAutoMovieConicFieldJet.IJet = AutoMovieEngineConicFieldJet.AD.multiply(u, u);
+      const u: IAutoMovieConicFieldJet.IJet = AutoMovieEngineConicFieldJet.AD.subtract(
+        AutoMovieEngineConicFieldJet.AD.constant(1),
+        t,
+      );
+      const b0: IAutoMovieConicFieldJet.IJet = AutoMovieEngineConicFieldJet.AD.multiply(
+        u,
+        u,
+      );
       const b1: IAutoMovieConicFieldJet.IJet = AutoMovieEngineConicFieldJet.AD.multiply(
         AutoMovieEngineConicFieldJet.AD.constant(2),
-        AutoMovieEngineConicFieldJet.AD.multiply(w, AutoMovieEngineConicFieldJet.AD.multiply(u, t)),
+        AutoMovieEngineConicFieldJet.AD.multiply(
+          w,
+          AutoMovieEngineConicFieldJet.AD.multiply(u, t),
+        ),
       );
-      const b2: IAutoMovieConicFieldJet.IJet = AutoMovieEngineConicFieldJet.AD.multiply(t, t);
-      const den: IAutoMovieConicFieldJet.IJet = AutoMovieEngineConicFieldJet.AD.add(AutoMovieEngineConicFieldJet.AD.add(b0, b1), b2);
+      const b2: IAutoMovieConicFieldJet.IJet = AutoMovieEngineConicFieldJet.AD.multiply(
+        t,
+        t,
+      );
+      const den: IAutoMovieConicFieldJet.IJet = AutoMovieEngineConicFieldJet.AD.add(
+        AutoMovieEngineConicFieldJet.AD.add(b0, b1),
+        b2,
+      );
       const B: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet] = [
         0, 1,
       ].map(
@@ -382,7 +400,10 @@ export namespace AutoMovieEngineViewChain {
 
       // R = |B| and Phi = atan2(B), as (s, t) jets.
       const R: IAutoMovieConicFieldJet.IJet = AutoMovieEngineConicFieldJet.AD.sqrt(
-        AutoMovieEngineConicFieldJet.AD.add(AutoMovieEngineConicFieldJet.AD.multiply(B[0], B[0]), AutoMovieEngineConicFieldJet.AD.multiply(B[1], B[1])),
+        AutoMovieEngineConicFieldJet.AD.add(
+          AutoMovieEngineConicFieldJet.AD.multiply(B[0], B[0]),
+          AutoMovieEngineConicFieldJet.AD.multiply(B[1], B[1]),
+        ),
       );
       const Phi: IAutoMovieConicFieldJet.IJet = phase(B);
 
@@ -432,6 +453,14 @@ export namespace AutoMovieEngineViewChain {
     ];
   }
 
+  /**
+   * A chain's reading at a phase.
+   *
+   * @param phi The phase, radians.
+   * @returns The reading, or null where the chain has none.
+   */
+  export type Reader = (phi: number) => IAutoMovieViewChain.IReading | null;
+
   /*
    * Atan2 of a point jet as a jet: first partials `B x B_i / |B|^2`, second
    * partials by the quotient rule.
@@ -478,12 +507,4 @@ export namespace AutoMovieEngineViewChain {
     P2: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet];
     w: IAutoMovieConicFieldJet.IJet;
   }
-
-  /**
-   * A chain's reading at a phase.
-   *
-   * @param phi The phase, radians.
-   * @returns The reading, or null where the chain has none.
-   */
-  export type Reader = (phi: number) => IAutoMovieViewChain.IReading | null;
 }

@@ -167,9 +167,15 @@ export function auditDeliveryContent(
 }
 
 type Interval = { start: IAutoMovieDeliveryContentAudit.ITimestamp; end: IAutoMovieDeliveryContentAudit.ITimestamp };
-const ZERO: IAutoMovieDeliveryContentAudit.ITimestamp = { ticks: 0, timeBase: [1, 1] };
+const ZERO: IAutoMovieDeliveryContentAudit.ITimestamp = {
+  ticks: 0,
+  timeBase: [1, 1],
+};
 
-const MEDIA: readonly IAutoMovieDeliveryContentAudit.Media[] = ["video", "audio"];
+const MEDIA: readonly IAutoMovieDeliveryContentAudit.Media[] = [
+  "video",
+  "audio",
+];
 
 /*
  * Checks the decoded audio's measured loudness against the targets: integrated
@@ -281,7 +287,10 @@ function classify(
   allowed: readonly Interval[],
   drawn: readonly Interval[] | null,
 ): IClassifyResultItem[] {
-  const cuts: IAutoMovieDeliveryContentAudit.ITimestamp[] = [measured.start, measured.end];
+  const cuts: IAutoMovieDeliveryContentAudit.ITimestamp[] = [
+    measured.start,
+    measured.end,
+  ];
   for (const window of [...allowed, ...(drawn ?? [])])
     for (const edge of [window.start, window.end])
       if (compare(edge, measured.start) > 0 && compare(edge, measured.end) < 0)
@@ -293,7 +302,10 @@ function classify(
     const start = cuts[index]!;
     const end = cuts[index + 1]!;
     if (compare(start, end) >= 0) continue;
-    const outcome: IAutoMovieDeliveryContentAudit.Outcome = contains(allowed, start)
+    const outcome: IAutoMovieDeliveryContentAudit.Outcome = contains(
+      allowed,
+      start,
+    )
       ? "intentional"
       : drawn === null
         ? "unclassified"
@@ -431,7 +443,11 @@ function mergeAllowances(
       );
     indexed[detector].push({ start, end });
   }
-  const detectors: readonly IAutoMovieDeliveryContentAudit.Detector[] = ["black", "frozen", "silence"];
+  const detectors: readonly IAutoMovieDeliveryContentAudit.Detector[] = [
+    "black",
+    "frozen",
+    "silence",
+  ];
   for (const detector of detectors) {
     const merged: Interval[] = [];
     for (const next of indexed[detector].sort((left, right) =>

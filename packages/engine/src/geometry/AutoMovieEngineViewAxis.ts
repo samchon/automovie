@@ -55,7 +55,10 @@ export namespace AutoMovieEngineViewAxis {
     const w: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(v, u);
     function at(station: number): IAutoMovieLoftSectionFrame {
       return {
-        origin: AutoMovieEngineSolidVector.add(origin, AutoMovieEngineSolidVector.scale(w, station)),
+        origin: AutoMovieEngineSolidVector.add(
+          origin,
+          AutoMovieEngineSolidVector.scale(w, station),
+        ),
         u: [...u],
         v: [...v],
       };
@@ -328,7 +331,11 @@ export namespace AutoMovieEngineViewAxis {
       for (let i: number = 0; i < n; i++) r = reflect(s0 + i * h, r, h);
       const t: AutoMovieVector3Tuple = tangent(station);
       const ru: AutoMovieVector3Tuple = projectUnitDirection(r, t);
-      return { origin: point(station), u: ru, v: AutoMovieEngineSolidVector.cross(ru, t) };
+      return {
+        origin: point(station),
+        u: ru,
+        v: AutoMovieEngineSolidVector.cross(ru, t),
+      };
     }
     return { at };
   }

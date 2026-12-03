@@ -256,7 +256,11 @@ export namespace AutoMovieRecoveryReconstruction {
               string,
               readonly Readonly<AutoMovieVector3Tuple>[],
             ][] = [
-              [native, source.authority, AutoMovieRecoveryEventCurve.fullparentControls(source)],
+              [
+                native,
+                source.authority,
+                AutoMovieRecoveryEventCurve.fullparentControls(source),
+              ],
               [
                 endpoints,
                 source.endpointAuthorities[0],
@@ -314,7 +318,9 @@ export namespace AutoMovieRecoveryReconstruction {
           }
       } catch (error: unknown) {
         invalid.add(i);
-        reject([chart], "Invalid named boundary chart", { error: String(error) });
+        reject([chart], "Invalid named boundary chart", {
+          error: String(error),
+        });
       }
     }
     for (const [id, list] of indices)
@@ -352,7 +358,10 @@ export namespace AutoMovieRecoveryReconstruction {
       try {
         const result:
           | IAutoMovieRecoveryChartPatchBudgetFailure
-          | IAutoMovieRecoveryNativeChartCompilation = AutoMovieRecoveryReconstruction.compileNativeNamedChart(chart, policy);
+          | IAutoMovieRecoveryNativeChartCompilation = AutoMovieRecoveryReconstruction.compileNativeNamedChart(
+            chart,
+            policy,
+          );
         if (result.complete) candidates.push({ chart, result });
         else
           reject([chart], result.reason, {
@@ -703,10 +712,22 @@ export namespace AutoMovieRecoveryReconstruction {
       Readonly<AutoMovieVector3Tuple>,
       Readonly<AutoMovieVector3Tuple>,
     ][] = [
-      [AutoMovieRecoveryEventCurve.controls(bottom.pieces[0]!)[0], AutoMovieRecoveryEventCurve.controls(left.pieces[0]!)[0]],
-      [AutoMovieRecoveryEventCurve.controls(bottom.pieces.at(-1)!)[3], AutoMovieRecoveryEventCurve.controls(right.pieces[0]!)[0]],
-      [AutoMovieRecoveryEventCurve.controls(top.pieces[0]!)[0], AutoMovieRecoveryEventCurve.controls(left.pieces.at(-1)!)[3]],
-      [AutoMovieRecoveryEventCurve.controls(top.pieces.at(-1)!)[3], AutoMovieRecoveryEventCurve.controls(right.pieces.at(-1)!)[3]],
+      [
+        AutoMovieRecoveryEventCurve.controls(bottom.pieces[0]!)[0],
+        AutoMovieRecoveryEventCurve.controls(left.pieces[0]!)[0],
+      ],
+      [
+        AutoMovieRecoveryEventCurve.controls(bottom.pieces.at(-1)!)[3],
+        AutoMovieRecoveryEventCurve.controls(right.pieces[0]!)[0],
+      ],
+      [
+        AutoMovieRecoveryEventCurve.controls(top.pieces[0]!)[0],
+        AutoMovieRecoveryEventCurve.controls(left.pieces.at(-1)!)[3],
+      ],
+      [
+        AutoMovieRecoveryEventCurve.controls(top.pieces.at(-1)!)[3],
+        AutoMovieRecoveryEventCurve.controls(right.pieces.at(-1)!)[3],
+      ],
     ];
     for (const [a, b] of corners)
       if (!AutoMovieRecoveryEventCurve.same(a, b))
@@ -742,7 +763,11 @@ export namespace AutoMovieRecoveryReconstruction {
     let maximumConstructedSharedEndpointDifferenceMm: number = 0;
     function add(p: Readonly<AutoMovieVector3Tuple>): number {
       const id: number = recipe.controls.length;
-      recipe.controls.push({ x: p[0] * 0.001, y: p[1] * 0.001, z: p[2] * 0.001 });
+      recipe.controls.push({
+        x: p[0] * 0.001,
+        y: p[1] * 0.001,
+        z: p[2] * 0.001,
+      });
       return id;
     }
     function mix(
@@ -771,7 +796,11 @@ export namespace AutoMovieRecoveryReconstruction {
       const previous: IAutoMovieRecoveryEventCurvePiece | undefined =
         cache.get(key);
       if (previous) return previous;
-      const p: IAutoMovieRecoveryEventCurvePiece = AutoMovieRecoveryEventCurve.piece(arc, a, b);
+      const p: IAutoMovieRecoveryEventCurvePiece = AutoMovieRecoveryEventCurve.piece(
+        arc,
+        a,
+        b,
+      );
       cache.set(key, p);
       return p;
     }
@@ -873,10 +902,18 @@ export namespace AutoMovieRecoveryReconstruction {
     function pointName(i: number, j: number): string {
       return `${input.id}.point.${input.chart.periodic && i === u.length - 1 ? 0 : i}.${j}`;
     }
-    const c00: Readonly<AutoMovieVector3Tuple> = AutoMovieRecoveryEventCurve.controls(bottom.pieces[0]!)[0],
-      c10: Readonly<AutoMovieVector3Tuple> = AutoMovieRecoveryEventCurve.controls(bottom.pieces.at(-1)!)[3],
-      c01: Readonly<AutoMovieVector3Tuple> = AutoMovieRecoveryEventCurve.controls(top.pieces[0]!)[0],
-      c11: Readonly<AutoMovieVector3Tuple> = AutoMovieRecoveryEventCurve.controls(top.pieces.at(-1)!)[3];
+    const c00: Readonly<AutoMovieVector3Tuple> = AutoMovieRecoveryEventCurve.controls(
+      bottom.pieces[0]!,
+    )[0],
+      c10: Readonly<AutoMovieVector3Tuple> = AutoMovieRecoveryEventCurve.controls(
+        bottom.pieces.at(-1)!,
+      )[3],
+      c01: Readonly<AutoMovieVector3Tuple> = AutoMovieRecoveryEventCurve.controls(
+        top.pieces[0]!,
+      )[0],
+      c11: Readonly<AutoMovieVector3Tuple> = AutoMovieRecoveryEventCurve.controls(
+        top.pieces.at(-1)!,
+      )[3];
     const slots: number[][] = [
       [0, 1, 2, 3],
       [3, 7, 11, 15],
@@ -886,16 +923,20 @@ export namespace AutoMovieRecoveryReconstruction {
     for (let j: number = 0; j < v.length - 1; j++)
       for (let i: number = 0; i < u.length - 1; i++) {
         const b: IAutoMovieRecoveryEventCurvePiece = cellPiece(
-            bottom,
+          bottom,
+          u[i]!,
+          u[i + 1]!,
+        ),
+          t: IAutoMovieRecoveryEventCurvePiece = cellPiece(
+            top,
             u[i]!,
             u[i + 1]!,
-          ),
-          t: IAutoMovieRecoveryEventCurvePiece = cellPiece(top, u[i]!, u[i + 1]!);
+          );
         const l: IAutoMovieRecoveryEventCurvePiece = cellPiece(
-            left,
-            v[j]!,
-            v[j + 1]!,
-          ),
+          left,
+          v[j]!,
+          v[j + 1]!,
+        ),
           r: IAutoMovieRecoveryEventCurvePiece = cellPiece(
             right,
             v[j]!,
@@ -917,10 +958,10 @@ export namespace AutoMovieRecoveryReconstruction {
                   ? v[j + 1]!
                   : v[j]! + ((v[j + 1]! - v[j]!) * y) / 3;
             const bu: Readonly<AutoMovieVector3Tuple> = mix(
-                coefficients(b)[x]!,
-                coefficients(t)[x]!,
-                V,
-              ),
+              coefficients(b)[x]!,
+              coefficients(t)[x]!,
+              V,
+            ),
               lr: Readonly<AutoMovieVector3Tuple> = mix(
                 coefficients(l)[y]!,
                 coefficients(r)[y]!,
@@ -950,10 +991,10 @@ export namespace AutoMovieRecoveryReconstruction {
           };
         recipe.patches.push(patch);
         function edge(side: 0 | 1 | 2 | 3): Readonly<AutoMovieVector3Tuple>[] {
-          return slots[side]!.map(
-            (slot: number): Readonly<AutoMovieVector3Tuple> => net[slot]!,
-          );
-        }
+        return slots[side]!.map(
+          (slot: number): Readonly<AutoMovieVector3Tuple> => net[slot]!,
+        );
+      }
         const names: [string, string][] = [
           [pointName(i, j), pointName(i + 1, j)],
           [pointName(i + 1, j), pointName(i + 1, j + 1)],
@@ -1038,10 +1079,13 @@ export namespace AutoMovieRecoveryReconstruction {
     | IAutoMovieRecoveryNativeChartCompilation {
     const result:
       | IAutoMovieRecoveryChartPatchBudgetFailure
-      | IAutoMovieRecoveryEventDomainCompilation = AutoMovieRecoveryReconstruction.compileEventDomain(input, {
-      ...policy,
-      nativeParentBindings: true,
-    });
+      | IAutoMovieRecoveryEventDomainCompilation = AutoMovieRecoveryReconstruction.compileEventDomain(
+        input,
+        {
+          ...policy,
+          nativeParentBindings: true,
+        },
+      );
     if (!result.complete) return result;
     const recipe: IAutoMovieBicubicAtlasGeometry = result.recipe;
     const parent: number[] = recipe.controls.map(
@@ -1072,7 +1116,10 @@ export namespace AutoMovieRecoveryReconstruction {
           throw new Error(
             "One native cubic authority has distinct raw coefficients",
           );
-        parents.set(p.source.authority, AutoMovieRecoveryEventCurve.fullparentControls(p.source));
+        parents.set(
+          p.source.authority,
+          AutoMovieRecoveryEventCurve.fullparentControls(p.source),
+        );
       }
     const owners: Map<string, IAutoMovieRecoveryNativeCurveOwner> = new Map();
     const endpoints: Map<string, IAutoMovieRecoveryNativeEndpoint> = new Map();
@@ -1321,7 +1368,10 @@ export namespace AutoMovieRecoveryReconstruction {
       [0, bottom],
       [1, top],
     ] as const) {
-      const authority: string | null = AutoMovieRecoveryEventCurve.endpointAuthority(arc.pieces[0]!, 0);
+      const authority: string | null = AutoMovieRecoveryEventCurve.endpointAuthority(
+        arc.pieces[0]!,
+        0,
+      );
       if (authority !== null)
         seam.pieces[0]!.source.endpointAuthorities[index] = authority;
     }
@@ -1508,8 +1558,8 @@ export namespace AutoMovieRecoveryReconstruction {
             );
           bound.add(key);
           const saved: readonly (readonly number[])[] | undefined = curves.get(
-              binding.curveName,
-            )?.spans[binding.span],
+            binding.curveName,
+          )?.spans[binding.span],
             owner:
               | NonNullable<typeof domain.geometry.boundaryAuthorities>[number]
               | undefined = authorities.get(binding.authority);
@@ -1955,7 +2005,9 @@ export namespace AutoMovieRecoveryReconstruction {
         const afterSection: (typeof input.loft.sections)[number] | undefined =
           savedSections.get(slab.afterMm);
         const curves: string[] = [];
-        const local: string[] = declared.reason === null ? [] : [declared.reason];
+        const local: string[] = declared.reason === null
+          ? []
+          : [declared.reason];
         for (const side of [0, 1] as const) {
           const ids: readonly number[] =
             side === 0 ? declared.before : declared.after;

@@ -7,16 +7,16 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { ReactionSource } from "./ReactionSource";
 import { staggerBounds } from "./staggerBounds";
 import { staggerLimit } from "./staggerLimit";
 import { staggerPendulumEntry } from "./staggerPendulumEntry";
 import { staggerRecover } from "./staggerRecover";
-import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 
 /*
  * Admit a stagger: read its push and lay the recovery that catches it.

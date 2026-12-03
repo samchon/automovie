@@ -10,15 +10,35 @@ Report files outside the test program as unchecked unless authorized to check th
 
 ## Tests
 
+### Scope
+
+Use a pure unit test for each independently verifiable contract. Call the smallest public operation that owns the behavior. Supply prepared inputs to test a composition's decisions and exercise each part directly.
+
+Keep cases independent and repeatable. Use the fewest cases that distinguish outcomes, boundaries, refusals and regressions. Group equivalent variants in a table. Keep each assertion that catches a distinct defect.
+
+Use a focused integration check for a contract that requires components to interact. Use an end-to-end check when the contract requires the full workflow. Run installation, rendering and end-to-end checks separately from the unit suite. [Testing checklist](../contracts/development/testing.md)
+
 ### Cases
 
 Open each case's doc comment with what it pins, then a numbered `Scenarios:` list.
+
+### Fixtures
+
+Build unit test inputs in memory from typed declarations and deterministic builders. Define expected results in typed source independently of the code under test. Type checking then flags fixtures that no longer match the contract.
+
+Reduce a recorded failure to the smallest input that still reproduces it. For tests of file I/O, create the files from typed values within the test.
 
 ### Assertions
 
 Observe through the product's public entry points or its own output, and never replace globals or foreign methods in a test.
 
 Compare floating-point results within a stated tolerance, never by deep equality.
+
+### Performance
+
+Before changing performance, state the suspected cause, the work the change should save and the expected time savings. Measure before and after with the same inputs and host conditions.
+
+Measure preparation latency separately from playback. Count preparation calls across repeated and out-of-order reads. Verify the contact, tolerance and refusal contracts that the preparation enforces.
 
 ### Running
 

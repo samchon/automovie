@@ -20,7 +20,11 @@ import { recoveryStereoChart as chart } from "./recoveryStereoChart";
  */
 export function test_recovery_internal_create_pose_model(): void {
   const model: ReturnType<typeof AutoMovieRecoveryCameraMap.createPoseModel> =
-    AutoMovieRecoveryCameraMap.createPoseModel(chart.pose, chart.first, chart.second);
+    AutoMovieRecoveryCameraMap.createPoseModel(
+      chart.pose,
+      chart.first,
+      chart.second,
+    );
   /**
    * Exact integer numerators over 128, from K2⁻ᵀ E K1⁻¹ for each basis
    * direction.

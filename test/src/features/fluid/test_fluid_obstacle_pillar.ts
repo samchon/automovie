@@ -15,38 +15,6 @@ const PILLAR_ROW: number = 3;
 const PILLAR: number = PILLAR_ROW * COLUMNS + PILLAR_COLUMN;
 
 /**
- * Build the original 6x6 fed basin with one dry solid interior cell and fresh
- * depth/solid arrays; the owning entry observes all four reflecting pillar
- * faces.
- */
-function withPillar(): IAutoMovieFluidDomain {
-  const solid: boolean[] = new Array<boolean>(COLUMNS * ROWS).fill(false);
-  solid[PILLAR] = true;
-  const depth: number[] = new Array<number>(COLUMNS * ROWS).fill(0.25);
-  depth[PILLAR] = 0;
-  return flatBasin({
-    columns: COLUMNS,
-    rows: ROWS,
-    depth: 0.25,
-    overrides: {
-      id: "pillared-pond",
-      solid,
-      depth,
-      sources: [
-        {
-          id: "inlet",
-          column: 0,
-          row: PILLAR_ROW,
-          flowRate: 0.05,
-          start: 0,
-          end: null,
-        },
-      ],
-    },
-  });
-}
-
-/**
  * A solid cell is a pier standing in the pond: it holds no water, every face
  * touching it reflects, and the flow routes around it instead of through it.
  *
@@ -162,4 +130,36 @@ export function test_fluid_obstacle_pillar(): void {
     "walled pillar basin books zero outflow",
     Object.is(last.outflowVolume, 0) && nclose(last.outflowVolume, 0, 0),
   );
+}
+
+/**
+ * Build the original 6x6 fed basin with one dry solid interior cell and fresh
+ * depth/solid arrays; the owning entry observes all four reflecting pillar
+ * faces.
+ */
+function withPillar(): IAutoMovieFluidDomain {
+  const solid: boolean[] = new Array<boolean>(COLUMNS * ROWS).fill(false);
+  solid[PILLAR] = true;
+  const depth: number[] = new Array<number>(COLUMNS * ROWS).fill(0.25);
+  depth[PILLAR] = 0;
+  return flatBasin({
+    columns: COLUMNS,
+    rows: ROWS,
+    depth: 0.25,
+    overrides: {
+      id: "pillared-pond",
+      solid,
+      depth,
+      sources: [
+        {
+          id: "inlet",
+          column: 0,
+          row: PILLAR_ROW,
+          flowRate: 0.05,
+          start: 0,
+          end: null,
+        },
+      ],
+    },
+  });
 }

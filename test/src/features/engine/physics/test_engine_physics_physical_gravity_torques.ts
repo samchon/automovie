@@ -1,4 +1,7 @@
-import { AutoMovieEngineXpbdWorld, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineXpbdWorld,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalSegment,
@@ -9,12 +12,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { PhysicalFixtures } from "../../internal/PhysicalFixtures";
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
-
-/**
- * How far a gravity torque may stand from its closed form, N m: the solver's
- * micrometre convergence on a lever of order 10 N m per metre.
- */
-const TORQUE: number = 1e-5;
 
 /**
  * Actual posed subtree mass supplies gravitational feed-forward in the motor's
@@ -112,3 +109,9 @@ export async function test_engine_physics_physical_gravity_torques(): Promise<vo
     Math.hypot(distal.x, distal.y, distal.z) < PhysicalTolerance.CONVERGED,
   );
 }
+
+/**
+ * How far a gravity torque may stand from its closed form, N m: the solver's
+ * micrometre convergence on a lever of order 10 N m per metre.
+ */
+const TORQUE: number = 1e-5;

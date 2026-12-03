@@ -19,38 +19,6 @@ const WEST_WALL: IAutoMovieSectionPlane = {
   normal: { x: -1, y: 0, z: 0 },
 };
 
-function scene(): {
-  root: THREE.Scene;
-  single: THREE.MeshStandardMaterial;
-  multi: THREE.MeshStandardMaterial[];
-} {
-  const root: THREE.Scene<THREE.Object3DEventMap> = new THREE.Scene();
-  const single: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
-  const multi: THREE.MeshStandardMaterial[] = [
-    new THREE.MeshStandardMaterial(),
-    new THREE.MeshStandardMaterial(),
-  ];
-  root.add(new THREE.Mesh(new THREE.BoxGeometry(), single));
-  root.add(new THREE.Mesh(new THREE.BoxGeometry(), multi));
-  // A material-less child must be skipped during clipping assignment.
-  root.add(new THREE.Group());
-  return { root, single, multi };
-}
-
-function materialsOf(root: THREE.Object3D): THREE.Material[] {
-  const found: THREE.Material[] = [];
-  root.traverse((object: THREE.Object3D<THREE.Object3DEventMap>): void => {
-    if (
-      !AutoMovieRenderThreeKind.isMesh(object) &&
-      !AutoMovieRenderThreeKind.isLine(object) &&
-      !AutoMovieRenderThreeKind.isPoints(object)
-    )
-      return;
-    for (const material of [object.material].flat()) found.push(material);
-  });
-  return found;
-}
-
 /**
  * Section planes install native clipping state whose signed half-space agrees
  * with the Engine's numerical point predicate.
@@ -210,4 +178,36 @@ export function test_render_scene_apply_section_planes(): void {
         material.clippingPlanes === null,
     ),
   );
+}
+
+function scene(): {
+  root: THREE.Scene;
+  single: THREE.MeshStandardMaterial;
+  multi: THREE.MeshStandardMaterial[];
+} {
+  const root: THREE.Scene<THREE.Object3DEventMap> = new THREE.Scene();
+  const single: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
+  const multi: THREE.MeshStandardMaterial[] = [
+    new THREE.MeshStandardMaterial(),
+    new THREE.MeshStandardMaterial(),
+  ];
+  root.add(new THREE.Mesh(new THREE.BoxGeometry(), single));
+  root.add(new THREE.Mesh(new THREE.BoxGeometry(), multi));
+  // A material-less child must be skipped during clipping assignment.
+  root.add(new THREE.Group());
+  return { root, single, multi };
+}
+
+function materialsOf(root: THREE.Object3D): THREE.Material[] {
+  const found: THREE.Material[] = [];
+  root.traverse((object: THREE.Object3D<THREE.Object3DEventMap>): void => {
+    if (
+      !AutoMovieRenderThreeKind.isMesh(object) &&
+      !AutoMovieRenderThreeKind.isLine(object) &&
+      !AutoMovieRenderThreeKind.isPoints(object)
+    )
+      return;
+    for (const material of [object.material].flat()) found.push(material);
+  });
+  return found;
 }

@@ -47,6 +47,7 @@ export namespace AutoMovieMotionHumanHeldTool {
    *   point beyond the holding arm's fit.
    * @see https://doi.org/10.1016/0167-9457(91)90003-G
    * @see https://github.com/mrdoob/three.js/blob/55ac1a2b1c21705e768cac2d0542f48d7e69bd32/src/extras/core/Curve.js#L153-L250 for the MIT-licensed distance clock underlying the trace command.
+   * @mechanics delegated
    */
   export function write(
     context: IAutoMovieMotionHumanActionContext<IWrite>,
@@ -81,14 +82,24 @@ export namespace AutoMovieMotionHumanHeldTool {
         phases: [
           {
             name: "approach",
-            length: AutoMovieMotionHumanRefusal.Bound.above("approach", approach, 0, "s"),
+            length: AutoMovieMotionHumanRefusal.Bound.above(
+              "approach",
+              approach,
+              0,
+              "s",
+            ),
             fixed: true,
             event: false,
           },
           ...stroke,
           {
             name: "strokeEnd",
-            length: AutoMovieMotionHumanRefusal.Bound.above("lift", lift, 0, "s"),
+            length: AutoMovieMotionHumanRefusal.Bound.above(
+              "lift",
+              lift,
+              0,
+              "s",
+            ),
             fixed: true,
           },
         ],
@@ -161,6 +172,7 @@ export namespace AutoMovieMotionHumanHeldTool {
    *   no joint with declared travel, nonpositive squeeze or return times,
    *   a negative dwell, nonpositive `position.seconds`, or an infeasible
    *   digit or arm goal.
+   * @mechanics delegated
    */
   export function workHeld(
     context: IAutoMovieMotionHumanActionContext<IWorkHeld>,

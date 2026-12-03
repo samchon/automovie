@@ -15,7 +15,7 @@ export function preparePoseDemand(
   const count: number = rig.tables.count;
   const rows: readonly number[] = preparePoseBoneDemand(rig, requested);
   if (requested === undefined || rows.length === count)
-    return { rows, closure: undefined };
+    return { rows, closure: undefined, needed: undefined };
   const needed: boolean[] = new Array<boolean>(count).fill(false);
   for (const row of rows)
     for (
@@ -27,5 +27,5 @@ export function preparePoseDemand(
   const closure: number[] = [];
   for (let row: number = 0; row < count; ++row)
     if (needed[row] === true) closure.push(row);
-  return { rows, closure };
+  return { rows, closure, needed };
 }

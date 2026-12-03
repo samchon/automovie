@@ -519,9 +519,8 @@ export function test_architecture_built_environment_placement(): void {
   );
   TestValidator.predicate(
     "negative tolerance is refused",
-    throwsError(
-      (): IAutoMovieBuiltSupportResult =>
-        bearing("resting", support("element", "slab"), -1),
+    throwsError((): IAutoMovieBuiltSupportResult =>
+      bearing("resting", support("element", "slab"), -1),
     ),
   );
 

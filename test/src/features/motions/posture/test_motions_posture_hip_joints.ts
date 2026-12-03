@@ -18,9 +18,6 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { vclose } from "../../internal/vclose";
 
-/** Rounding of a short forward-kinematics chain, metres. */
-const ROUNDING: number = 1e-12;
-
 /**
  * `prepareHips` reads the hip joints in world metres from the root and pelvis.
  *
@@ -110,3 +107,6 @@ export async function test_motions_posture_hip_joints(): Promise<void> {
     ),
   );
 }
+
+/** Rounding of a short forward-kinematics chain, metres. */
+const ROUNDING: number = 1e-12;

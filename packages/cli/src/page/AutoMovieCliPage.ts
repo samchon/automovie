@@ -34,6 +34,12 @@ export namespace AutoMovieCliPage {
 
     /** The production's `vite`. */
     vite: unknown;
+
+    /**
+     * Start an observed Vite stage and return its successful completion callback.
+     * Both callbacks must return normally.
+     */
+    begin?: (stage: "vite-build" | "vite-preview") => (() => void) | undefined;
   }
 
   /** Handle returned by the served subject draw page. */
@@ -90,6 +96,7 @@ export namespace AutoMovieCliPage {
     try {
       // The production's configuration, with the generated page as the only input.
       const outDir: string = path.join(scratch, "dist");
+      const built: (() => void) | undefined = props.begin?.("vite-build");
       await vite.build({
         ...AutoMovieCliProductionPage.planViteConfig(page),
         base: "./",
@@ -102,7 +109,9 @@ export namespace AutoMovieCliPage {
           rollupOptions: { input: path.join(scratch, "index.html") },
         },
       });
+      built?.();
 
+      const served: (() => void) | undefined = props.begin?.("vite-preview");
       const port: number = await AutoMovieCliPage.findFreePort();
       const server: Awaited<ReturnType<IVite["preview"]>> = await vite.preview({
         root: scratch,
@@ -113,6 +122,7 @@ export namespace AutoMovieCliPage {
         build: { outDir },
         preview: { host: "127.0.0.1", port, strictPort: true, open: false },
       });
+      served?.();
       return {
         url: `http://127.0.0.1:${port}/index.html`,
         close: async (): Promise<void> => {

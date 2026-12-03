@@ -6,26 +6,6 @@ import { createInstanceVariationPlacement as crowd } from "../internal/createIns
 import { namedFacts, nclose } from "../internal/predicates";
 import { sampleInstanceVariationSlots as slots } from "../internal/sampleInstanceVariationSlots";
 
-const COUNT: number = 2_000;
-/** Share of members that selected each prototype id. */
-function shares(
-  members: ReadonlyArray<{ prototype?: string }>,
-): Record<string, number> {
-  const counts: Record<string, number> = {};
-  for (const member of members) {
-    const id: string = member.prototype ?? "(none)";
-    counts[id] = (counts[id] ?? 0) + 1;
-  }
-  return Object.fromEntries(
-    Object.entries(counts).map(
-      ([id, count]: [string, number]): [string, number] => [
-        id,
-        count / members.length,
-      ],
-    ),
-  );
-}
-
 /**
  * A two-thousand-member weighted table accounts for the default once through
  * both direct and compiled instance regeneration. Proportions and model
@@ -146,5 +126,25 @@ export function test_engine_instance_prototype_distribution(): void {
       ],
     ]),
     { table: true, default: true, tall: true, short: true },
+  );
+}
+const COUNT: number = 2_000;
+
+/** Share of members that selected each prototype id. */
+function shares(
+  members: ReadonlyArray<{ prototype?: string }>,
+): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const member of members) {
+    const id: string = member.prototype ?? "(none)";
+    counts[id] = (counts[id] ?? 0) + 1;
+  }
+  return Object.fromEntries(
+    Object.entries(counts).map(
+      ([id, count]: [string, number]): [string, number] => [
+        id,
+        count / members.length,
+      ],
+    ),
   );
 }

@@ -11,25 +11,6 @@ const IDENTITY: IAutoMovieTransform = {
   scale: { x: 1, y: 1, z: 1 },
 };
 
-function node(id: string, parent: string | null, tx: number): IAutoMovieNode {
-  return {
-    id,
-    name: null,
-    parent,
-    kind: "group",
-    transform: { ...IDENTITY, translation: { x: tx, y: 0, z: 0 } },
-    mesh: null,
-    camera: null,
-    light: null,
-    skin: null,
-  };
-}
-
-/** Translation column of a column-major world matrix. */
-function tx(m: number[]): number {
-  return m[12]!;
-}
-
 /**
  * Compose flat nodes into world matrices, resolving and memoizing each parent
  * before its children.
@@ -105,4 +86,23 @@ export function test_resolve_compose_scene(): void {
       'node parent cycle includes "a"',
     ),
   );
+}
+
+function node(id: string, parent: string | null, tx: number): IAutoMovieNode {
+  return {
+    id,
+    name: null,
+    parent,
+    kind: "group",
+    transform: { ...IDENTITY, translation: { x: tx, y: 0, z: 0 } },
+    mesh: null,
+    camera: null,
+    light: null,
+    skin: null,
+  };
+}
+
+/** Translation column of a column-major world matrix. */
+function tx(m: number[]): number {
+  return m[12]!;
 }

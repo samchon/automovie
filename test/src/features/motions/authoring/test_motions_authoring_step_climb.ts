@@ -4,16 +4,16 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanClimbStairs,
-  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanEvaluator,
-  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanStep,
 } from "@automovie/motions";
@@ -155,8 +155,14 @@ export async function test_motions_authoring_step_climb(): Promise<void> {
   const end = demand.map(display(plan.posture((climb + plan.end) / 2)));
   for (const foot of ["leftFoot", "rightFoot"] as const) {
     const i = AutoMovieEngineBoneIndex[foot];
-    TestValidator.predicate(`the ${foot} ends four risers up`,
-      nclose(end[i]!.worldPosition.y - start[i]!.worldPosition.y, 4 * 0.17, LANDING));
+    TestValidator.predicate(
+      `the ${foot} ends four risers up`,
+      nclose(
+        end[i]!.worldPosition.y - start[i]!.worldPosition.y,
+        4 * 0.17,
+        LANDING,
+      ),
+    );
   }
 
   // 5. Determinism.
@@ -169,7 +175,9 @@ export async function test_motions_authoring_step_climb(): Promise<void> {
 
   // 6. Another seed times the steps otherwise, and replays itself.
   const toeOffs = (p: ReturnType<typeof climbed>): number[] =>
-    [1, 2, 3, 4, 5].map((n: number): number => eventTime(p.events, `toeOff${n}`));
+    [1, 2, 3, 4, 5].map((n: number): number =>
+      eventTime(p.events, `toeOff${n}`),
+    );
   const other = climbed(body, params, "other");
   TestValidator.predicate(
     "another seed times the steps otherwise",
@@ -232,7 +240,9 @@ function climbed(
   });
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
   return {
-    events: motion.events, end: motion.end, contacts: motion.contacts,
+    events: motion.events,
+    end: motion.end,
+    contacts: motion.contacts,
     posture: (time: number) => read(time, [], undefined, context.entry.posture),
   };
 }

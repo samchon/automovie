@@ -20,42 +20,6 @@ import { TestValidator } from "@nestia/e2e";
 import { vclose } from "../../internal/predicates";
 
 /**
- * The places a mark draws, as points: an arrow's origin and tip, or an
- * outline's points in order.
- */
-function places(mark: IAutoMovieMark): IAutoMovieVector3[] {
-  const shape: IAutoMovieMark["shape"] = mark.shape;
-  let flat: number[] = [];
-  if (shape.type === "arrows") {
-    const vectors: number[] = shape.vectors;
-    flat = [
-      ...shape.origins,
-      ...shape.origins.map(
-        (value: number, k: number): number => value + vectors[k]!,
-      ),
-    ];
-  } else if (shape.type === "segments" || shape.type === "polyline")
-    flat = shape.points;
-  const points: IAutoMovieVector3[] = [];
-  for (let k: number = 0; k + 2 < flat.length; k += 3)
-    points.push({ x: flat[k]!, y: flat[k + 1]!, z: flat[k + 2]! });
-  return points;
-}
-
-/** Whether two lists of points agree to a nanometre, in order. */
-function same(
-  a: readonly IAutoMovieVector3[],
-  b: readonly IAutoMovieVector3[],
-): boolean {
-  return (
-    a.length === b.length &&
-    a.every((p: IAutoMovieVector3, k: number): boolean =>
-      vclose(p, b[k]!, 1e-9),
-    )
-  );
-}
-
-/**
  * An archetype's affordances are drawn as inspection marks: an arrow out of
  * each contact and the outline of its extent, named and grouped so a request
  * selects them.
@@ -232,4 +196,40 @@ export function test_archetype_contract_marks(): void {
     ],
   );
   TestValidator.equals("marks draw their affordances", findings, []);
+}
+
+/**
+ * The places a mark draws, as points: an arrow's origin and tip, or an
+ * outline's points in order.
+ */
+function places(mark: IAutoMovieMark): IAutoMovieVector3[] {
+  const shape: IAutoMovieMark["shape"] = mark.shape;
+  let flat: number[] = [];
+  if (shape.type === "arrows") {
+    const vectors: number[] = shape.vectors;
+    flat = [
+      ...shape.origins,
+      ...shape.origins.map(
+        (value: number, k: number): number => value + vectors[k]!,
+      ),
+    ];
+  } else if (shape.type === "segments" || shape.type === "polyline")
+    flat = shape.points;
+  const points: IAutoMovieVector3[] = [];
+  for (let k: number = 0; k + 2 < flat.length; k += 3)
+    points.push({ x: flat[k]!, y: flat[k + 1]!, z: flat[k + 2]! });
+  return points;
+}
+
+/** Whether two lists of points agree to a nanometre, in order. */
+function same(
+  a: readonly IAutoMovieVector3[],
+  b: readonly IAutoMovieVector3[],
+): boolean {
+  return (
+    a.length === b.length &&
+    a.every((p: IAutoMovieVector3, k: number): boolean =>
+      vclose(p, b[k]!, 1e-9),
+    )
+  );
 }

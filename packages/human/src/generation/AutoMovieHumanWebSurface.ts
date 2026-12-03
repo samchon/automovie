@@ -1,3 +1,4 @@
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanWeb,
@@ -8,7 +9,6 @@ import type {
 
 import { AutoMovieHumanSeam } from "../lofting/AutoMovieHumanSeam";
 import { AutoMovieHumanWebCurve } from "./AutoMovieHumanWebCurve";
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
 /**
  * The third stage of a web's build: the surface's laws. Near a web a column's
  * level and its distance along the ring from the pinch are the chart `z = x +
@@ -113,7 +113,10 @@ export namespace AutoMovieHumanWebSurface {
       const top: number = levelOf(0, own, col.web);
       const bottom: number = levelOf(rows, own, col.web);
       const topOffset: Vec3 = AutoMovieEngineSolidVector.sub(col.p, at(top));
-      const bottomOffset: Vec3 = AutoMovieEngineSolidVector.sub(col.q, at(bottom));
+      const bottomOffset: Vec3 = AutoMovieEngineSolidVector.sub(
+        col.q,
+        at(bottom),
+      );
       return (r: number): Vec3 => {
         const x: number = levelOf(r, own, col.web);
         const f: number = (x - top) / (bottom - top);

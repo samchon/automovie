@@ -22,10 +22,13 @@ export interface IAutoMovieMotionHumanPreparedCurve {
   /** Each rotation segment's first quaternion, `x, y, z, w`; absent otherwise. */
   origins?: readonly number[];
 
+  /** A root position curve encoded directly between consecutive minimum-jerk stops. */
+  minimumJerk?: true;
+
   /**
-   * Exact endpoint values of a two-key scalar stop curve, in its own unit.
-   * The reader uses these values and the bounded minimum-jerk share to
-   * preserve strict articulation limits. Ordinary curves omit them.
+   * Exact values of a scalar stop curve, one per key time in the scalar's
+   * own unit. The reader uses a bounded minimum-jerk share between adjacent
+   * stops to preserve strict articulation limits. Ordinary curves omit them.
    */
-  stops?: readonly [from: number, to: number];
+  stops?: readonly [first: number, second: number, ...following: number[]];
 }

@@ -1,5 +1,8 @@
-import type { IAutoMovieFootprintRing } from "@automovie/interface";
-import { IAutoMovieVector3 } from "@automovie/interface";
+import {
+  IAutoMovieVector3,
+  type IAutoMovieFootprintRing,
+} from "@automovie/interface";
+
 import { AutoMovieEngineSpace } from "../../space";
 
 /*
@@ -25,12 +28,16 @@ export function ringsTouch(
   hole: IAutoMovieFootprintRing,
   outer: IAutoMovieFootprintRing,
 ): boolean {
-  const outerPlacement = AutoMovieEngineSpace.prepareFootprintRingPlacement(outer);
+  const outerPlacement = AutoMovieEngineSpace.prepareFootprintRingPlacement(
+    outer,
+  );
   if (hole.points.some(
     (point: IAutoMovieVector3): boolean =>
       outerPlacement(point.x, point.z) === "boundary",
   )) return true;
-  const holePlacement = AutoMovieEngineSpace.prepareFootprintRingPlacement(hole);
+  const holePlacement = AutoMovieEngineSpace.prepareFootprintRingPlacement(
+    hole,
+  );
   return outer.points.some(
     (point: IAutoMovieVector3): boolean =>
       holePlacement(point.x, point.z) === "boundary",

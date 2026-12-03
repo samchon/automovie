@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { sitPlace } from "../../everyday/internal/sitPlace";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * The shapes of getting onto and off a high seat (`HumanMountOn`,
@@ -173,7 +173,9 @@ export namespace HumanMount {
     side: AutoMovieHumanSide,
   ): IFoot {
     const limb: IAutoMovieHumanLimbGoal | undefined =
-      side === "left" ? entry.posture.limbs.leftLeg : entry.posture.limbs.rightLeg;
+      side === "left"
+        ? entry.posture.limbs.leftLeg
+        : entry.posture.limbs.rightLeg;
     const ankle: IAutoMovieVector3 = entry.feet[side].ankle;
     return {
       ankle,

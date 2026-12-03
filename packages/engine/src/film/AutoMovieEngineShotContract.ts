@@ -37,13 +37,10 @@ import { blockBeat } from "./internal/blockBeat";
 import { compactFormationPasses } from "./internal/compactFormationPasses";
 import { createShotContractSubjectReader } from "./internal/createShotContractSubjectReader";
 import { errorText } from "./internal/errorText";
-import { prepareEvaluateShotPredicate } from "./internal/evaluateShotPredicate";
 import { fromViolations } from "./internal/fromViolations";
 import { heroesMaterialized } from "./internal/heroesMaterialized";
-import {
-  prepareRealizeShotCameraOutcome,
-  type realizeShotCameraOutcome,
-} from "./internal/realizeShotCameraOutcome";
+import { prepareEvaluateShotPredicate } from "./internal/prepareEvaluateShotPredicate";
+import { realizeShotCameraOutcome } from "./internal/realizeShotCameraOutcome";
 import { resumeOpeningSnapshot } from "./internal/resumeOpeningSnapshot";
 import { resumePoses } from "./internal/resumePoses";
 import { resumeStage } from "./internal/resumeStage";
@@ -460,7 +457,7 @@ export namespace AutoMovieEngineShotContract {
       cameraMotion: props.compiled.shot.cameraMotion,
       frameFormat: props.production?.frameFormat ?? props.frameFormat,
     };
-    const readCamera: (t: number) => ICameraOutcome = prepareRealizeShotCameraOutcome(
+    const readCamera: (t: number) => ICameraOutcome = realizeShotCameraOutcome.prepareRealizeShotCameraOutcome(
       cameraInput,
       () => reader.prepareCameraSubjects(cameraInput.requiredSubjects),
     );

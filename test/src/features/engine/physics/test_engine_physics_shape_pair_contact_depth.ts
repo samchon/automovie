@@ -15,9 +15,6 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
-/** How far a closed-form contact may miss its exact value, metres. */
-const EXACT: number = 1e-12;
-
 /**
  * Prepared queries measure exact round-shape contacts and signed gaps.
  *
@@ -36,7 +33,10 @@ const EXACT: number = 1e-12;
 export function test_engine_physics_shape_pair_contact_depth(): void {
   const first: IAutoMoviePhysicalShape = sphere(0.1);
   const second: IAutoMoviePhysicalShape = sphere(0.05);
-  const contactAt = AutoMovieEnginePhysics.prepareShapePairContact(first, second);
+  const contactAt = AutoMovieEnginePhysics.prepareShapePairContact(
+    first,
+    second,
+  );
   const distanceAt = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
     first,
     second,
@@ -66,9 +66,7 @@ export function test_engine_physics_shape_pair_contact_depth(): void {
 
   // 2.
   const turned: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0.3, y: 0.8, z: 0.52 })(
-      20,
-    );
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0.3, y: 0.8, z: 0.52 })(20);
   const half: IAutoMovieVector3 = { x: 0.1, y: 0.15, z: 0.2 };
   const inside: IAutoMovieVector3 = { x: 0.07, y: 0.01, z: 0.003 };
   const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -143,6 +141,9 @@ export function test_engine_physics_shape_pair_contact_depth(): void {
     );
   }
 }
+
+/** How far a closed-form contact may miss its exact value, metres. */
+const EXACT: number = 1e-12;
 
 /** The unturned rotation. */
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

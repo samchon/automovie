@@ -114,49 +114,6 @@ export namespace HumanPropSweepColliders {
   }
 
   /*
-   * The departure of one contact.
-   */
-  function departed(
-    projectile: IAutoMovieProjectile,
-    options: IAutoMovieProjectileFirstContact.IOptions,
-    contact: IAutoMovieResolveContactEvents.IInitialContact,
-    surface: Surface,
-  ): IAutoMovieResolveContactEvents.IDeparture | undefined {
-    const state: IAutoMovieProjectileState = AutoMovieEngineAir.prepareProjectile(
-      projectile,
-    )(contact.start);
-    const end: IAutoMovieVector3 =
-      options.tail === undefined || state.rotation === undefined
-        ? state.position
-        : AutoMovieEngineVector3.add(
-            state.position,
-            AutoMovieEngineQuaternion.rotateVector(
-              state.rotation,
-              options.tail,
-            ),
-          );
-    const face: ISurface = surface(state.position, end, contact.start);
-    if (
-      AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(state.velocity, face.velocity),
-        face.normal,
-      ) <= 0
-    )
-      return undefined;
-    const t: number =
-      contact.start +
-      AutoMovieEnginePhysicalProjectile.prepareContactStep(
-        projectile,
-        options,
-      )({ start: contact.start, end: contact.end });
-    if (t <= contact.start || t > contact.end) return undefined;
-    const gap: number = contact.at(t);
-    return gap > 0 && gap < Infinity
-      ? { kind: "clearance", time: t }
-      : undefined;
-  }
-
-  /*
    * The velocity of a point a moving frame carries, world metres per second:
    * the point fixed in the frame where it lies at a second, its central
    * difference over a contact's time resolution.
@@ -179,19 +136,6 @@ export namespace HumanPropSweepColliders {
         1 / (2 * h),
       );
     };
-  }
-
-  /*
-   * A frame's local point in the world.
-   */
-  function placed(
-    frame: IAutoMovieRigidTransform,
-    local: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, local),
-    );
   }
 
   /*
@@ -306,6 +250,62 @@ export namespace HumanPropSweepColliders {
     b: IAutoMovieVector3,
     t: number,
   ) => ISurface;
+
+  /*
+   * The departure of one contact.
+   */
+  function departed(
+    projectile: IAutoMovieProjectile,
+    options: IAutoMovieProjectileFirstContact.IOptions,
+    contact: IAutoMovieResolveContactEvents.IInitialContact,
+    surface: Surface,
+  ): IAutoMovieResolveContactEvents.IDeparture | undefined {
+    const state: IAutoMovieProjectileState = AutoMovieEngineAir.prepareProjectile(
+      projectile,
+    )(contact.start);
+    const end: IAutoMovieVector3 =
+      options.tail === undefined || state.rotation === undefined
+        ? state.position
+        : AutoMovieEngineVector3.add(
+            state.position,
+            AutoMovieEngineQuaternion.rotateVector(
+              state.rotation,
+              options.tail,
+            ),
+          );
+    const face: ISurface = surface(state.position, end, contact.start);
+    if (
+      AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(state.velocity, face.velocity),
+        face.normal,
+      ) <= 0
+    )
+      return undefined;
+    const t: number =
+      contact.start +
+      AutoMovieEnginePhysicalProjectile.prepareContactStep(
+        projectile,
+        options,
+      )({ start: contact.start, end: contact.end });
+    if (t <= contact.start || t > contact.end) return undefined;
+    const gap: number = contact.at(t);
+    return gap > 0 && gap < Infinity
+      ? { kind: "clearance", time: t }
+      : undefined;
+  }
+
+  /*
+   * A frame's local point in the world.
+   */
+  function placed(
+    frame: IAutoMovieRigidTransform,
+    local: IAutoMovieVector3,
+  ): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      frame.position,
+      AutoMovieEngineQuaternion.rotateVector(frame.rotation, local),
+    );
+  }
 
   /*
    * The world frame, a shape's parent placed at the origin unturned.

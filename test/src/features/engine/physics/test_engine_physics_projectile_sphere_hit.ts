@@ -7,9 +7,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { throwsError } from "../../internal/predicates";
 
-/** How far a hit point may lie past the sphere's surface, metres. */
-const SURFACE: number = 1e-3;
-
 /**
  * `AutoMovieEnginePhysicalProjectile.sphereHit` samples a flight over `[0, tMax]` in `steps` segments
  * and returns the first sample segment's entry into a sphere: the surface
@@ -47,7 +44,11 @@ export function test_engine_physics_projectile_sphere_hit(): void {
   );
   TestValidator.equals(
     "nothing on the path",
-    AutoMovieEnginePhysicalProjectile.sphereHit(arc, { center: { x: 0, y: 50, z: 0 }, radius: 1 }, 2),
+    AutoMovieEnginePhysicalProjectile.sphereHit(
+      arc,
+      { center: { x: 0, y: 50, z: 0 }, radius: 1 },
+      2,
+    ),
     null,
   );
   const line: IAutoMovieProjectile = {
@@ -59,12 +60,24 @@ export function test_engine_physics_projectile_sphere_hit(): void {
   TestValidator.equals(
     "refusals",
     [
-      throwsError(() => AutoMovieEnginePhysicalProjectile.sphereHit(line, sphere, 0, 10)),
-      throwsError(() => AutoMovieEnginePhysicalProjectile.sphereHit(line, sphere, 1, 0)),
       throwsError(() =>
-        AutoMovieEnginePhysicalProjectile.sphereHit(line, { ...sphere, radius: -1 }, 1, 10),
+        AutoMovieEnginePhysicalProjectile.sphereHit(line, sphere, 0, 10),
+      ),
+      throwsError(() =>
+        AutoMovieEnginePhysicalProjectile.sphereHit(line, sphere, 1, 0),
+      ),
+      throwsError(() =>
+        AutoMovieEnginePhysicalProjectile.sphereHit(
+          line,
+          { ...sphere, radius: -1 },
+          1,
+          10,
+        ),
       ),
     ],
     [true, true, true],
   );
 }
+
+/** How far a hit point may lie past the sphere's surface, metres. */
+const SURFACE: number = 1e-3;

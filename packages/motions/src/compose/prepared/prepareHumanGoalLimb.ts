@@ -10,7 +10,7 @@ import type {
 import type { IPreparedLimbGoal } from "../../perform/internal/IPreparedLimbGoal";
 import type { IHumanGoalKey } from "./IHumanGoalKey";
 import { prepareHumanCurve } from "./prepareHumanCurve";
-import { prepareReadHumanGoalLimb } from "./readHumanGoalLimb";
+import { prepareReadHumanGoalLimb } from "./prepareReadHumanGoalLimb";
 import { unwrapHumanAngle } from "./unwrapHumanAngle";
 
 /*
@@ -100,5 +100,4 @@ export function prepareHumanGoalLimb(
  * The limb's goal at a key.
  */
 interface IGoal
-  extends IPreparedLimbGoal,
-    Pick<IHumanGoalKey, "type" | "time"> {}
+  extends IPreparedLimbGoal, Pick<IHumanGoalKey, "type" | "time"> {}

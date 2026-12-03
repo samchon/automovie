@@ -3,23 +3,20 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
-  IAutoMovieResolvedBones,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanLimbGoalWorld } from "../../../../../packages/motions/src/posture/internal/humanLimbGoalWorld";
+import { prepareHumanLimbGoalWorld } from "../../../../../packages/motions/src/posture/internal/prepareHumanLimbGoalWorld";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
-
-/** Rounding of a rigid transform, metres. */
-const ROUNDING: number = 1e-12;
 
 /**
  * `humanLimbGoalWorld` carries a goal riding a bone into the world: its point
@@ -130,3 +127,6 @@ export async function test_motions_posture_limb_goal_world(): Promise<void> {
       ),
   );
 }
+
+/** Rounding of a rigid transform, metres. */
+const ROUNDING: number = 1e-12;

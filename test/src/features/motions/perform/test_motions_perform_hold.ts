@@ -95,8 +95,16 @@ export function test_motions_perform_hold(): void {
     AutoMovieMotionHumanRefusal,
     () => prepareProps(mounted, fixedRack),
   );
-  TestValidator.equals("initial mount cycle axis", cycle?.axis, "props.cup.mounted");
-  TestValidator.equals("initial mount cycle path", cycle?.value, ["cup", "rack", "cup"]);
+  TestValidator.equals(
+    "initial mount cycle axis",
+    cycle?.axis,
+    "props.cup.mounted",
+  );
+  TestValidator.equals("initial mount cycle path", cycle?.value, [
+    "cup",
+    "rack",
+    "cup",
+  ]);
 }
 
 /** Prepare a prop display without performers or actions. */

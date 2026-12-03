@@ -20,12 +20,12 @@ import type {
 } from "@automovie/interface";
 
 import { personContactSupport } from "../../law/internal/personContactSupport";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 import { AutoMovieMotionHumanAuditTangleMargin } from "./AutoMovieMotionHumanAuditTangleMargin";
 import { AutoMovieMotionHumanAuditTangleModel } from "./AutoMovieMotionHumanAuditTangleModel";
 import type { IAutoMovieMotionHumanAuditExemption } from "./IAutoMovieMotionHumanAuditExemption";
 import { prepareMotionHumanAuditDepths } from "./prepareMotionHumanAuditDepths";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * How deep a displayed body's own parts pass into one another: the tangle a
@@ -365,10 +365,7 @@ export namespace AutoMovieMotionHumanAuditTangle {
           ) >= pair.reach
         )
           continue;
-        const over: Float64Array = pair.over(
-          placed[i]!,
-          depthsOf(theirs, j),
-        );
+        const over: Float64Array = pair.over(placed[i]!, depthsOf(theirs, j));
         for (let k: number = 0; k < over.length; k++) {
           const excess: number = over[k]! - allowance;
           if (excess <= 0) continue;
@@ -381,10 +378,7 @@ export namespace AutoMovieMotionHumanAuditTangle {
         // belly lying in the forearm is the same tangle read from the other
         // side, and `preparePose` takes the deeper of the two, so an arm is
         // clear only when neither direction reads a depth.
-        const under: Float64Array = pair.under(
-          placed[j]!,
-          depthsOf(mine, i),
-        );
+        const under: Float64Array = pair.under(placed[j]!, depthsOf(mine, i));
         for (let k: number = 0; k < under.length; k++) {
           const excess: number = under[k]! - allowance;
           if (excess <= 0) continue;

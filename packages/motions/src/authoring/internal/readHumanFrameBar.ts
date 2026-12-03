@@ -20,9 +20,6 @@ import { squareHumanFrameVector } from "./squareHumanFrameVector";
 
 const LENGTH_AXIS: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 const FACE_AXIS: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-// ropeLine.read and prepareAtHeight use this to classify a level line.
-const LEVEL: number = 1e-6;
-
 /** Intersect a named bar's finite run with a world height. */
 export function readHumanFrameBar(
   context: IAutoMovieMotionHumanActionContext,
@@ -97,6 +94,9 @@ export function readHumanFrameBar(
       : AutoMovieEngineQuaternion.rotateVector(site.rotation, FACE_AXIS);
   return { success: true, frame: frameHumanSurface(position, normal, axis) };
 }
+
+// ropeLine.read and prepareAtHeight use this to classify a level line.
+const LEVEL: number = 1e-6;
 
 /** The target does not declare a finite bar. */
 function missing(props: IAutoMovieMotionHumanFrame.IBarProps): IAutoMovieMotionHumanMeasureFailure {

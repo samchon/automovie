@@ -1,15 +1,16 @@
 import {
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionChain,
-  type AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionChain,
   IAutoMovieMotionEvent,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanConversation,
   IAutoMovieMotionHumanDefault,
@@ -17,6 +18,7 @@ import type {
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanLook,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
@@ -28,36 +30,37 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanHeadShare } from "../compose/internal/humanHeadShare";
+import type { IHumanChainPlaced } from "../compose/internal/IHumanChainPlaced";
+import type { IHumanChainPrepared } from "../compose/internal/IHumanChainPrepared";
+import type { IHumanGazeShares } from "../compose/internal/IHumanGazeShares";
+import type { IHumanGazeTiming } from "../compose/internal/IHumanGazeTiming";
+import { humanChainBetween } from "../compose/internal/humanChainBetween";
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
+import { prepareHumanChain } from "../compose/internal/prepareHumanChain";
+import { prepareHumanChainPlace } from "../compose/internal/prepareHumanChainPlace";
+import { prepareHumanChainWrite } from "../compose/internal/prepareHumanChainWrite";
+import { prepareHumanGazeAim } from "../compose/internal/prepareHumanGazeAim";
+import { prepareHumanGazeDirection } from "../compose/internal/prepareHumanGazeDirection";
+import { prepareHumanGazeSaccade } from "../compose/internal/prepareHumanGazeSaccade";
+import { prepareHumanGazeTurn } from "../compose/internal/prepareHumanGazeTurn";
+import { prepareHumanHeadShare } from "../compose/internal/prepareHumanHeadShare";
+import { prepareSplitHumanGaze } from "../compose/internal/prepareSplitHumanGaze";
 import type { IHumanTrackKeys } from "../compose/prepared/IHumanTrackKeys";
-import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanAimTrack } from "../compose/prepared/prepareHumanAimTrack";
+import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { prepareHumanGazeAim } from "../compose/internal/humanGazeAim";
-import { prepareHumanGazeDirection } from "../compose/internal/humanGazeDirection";
-import { prepareHumanGazeSaccade } from "../compose/internal/humanGazeSaccade";
-import { prepareHumanGazeTurn } from "../compose/internal/humanGazeTurn";
-import { prepareSplitHumanGaze } from "../compose/internal/splitHumanGaze";
-import type { IHumanGazeShares } from "../compose/internal/IHumanGazeShares";
-import type { IHumanGazeTiming } from "../compose/internal/IHumanGazeTiming";
-import { prepareHumanArmSwing } from "../posture/internal/HumanArmSwing";
+import { prepareHumanArmSwing } from "../posture/internal/prepareHumanArmSwing";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import type { IHumanFrameReader } from "./internal/IHumanFrameReader";
 import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
 import { planGlances } from "./internal/planGlances";
 import { planGroupGlances } from "./internal/planGroupGlances";
-import type { IHumanChainPrepared } from "../compose/internal/IHumanChainPrepared";
-import type { IHumanChainPlaced } from "../compose/internal/IHumanChainPlaced";
-import { humanChainBetween } from "../compose/internal/humanChainBetween";
-import { prepareHumanChainPlace } from "../compose/internal/humanChainPlace";
-import { prepareHumanChainWrite } from "../compose/internal/humanChainWrite";
-import { prepareHumanChain } from "../compose/internal/prepareHumanChain";
-import type { IHumanFrameReader } from "./internal/IHumanFrameReader";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 
 /**
@@ -97,6 +100,131 @@ import { prepareHumanFrame } from "./internal/prepareHumanFrame";
  *   });
  */
 export namespace AutoMovieMotionHumanLook {
+  /** The timing and admission inputs of an orienting response. */
+  export interface IOrienting {
+    /** The frame the gaze turns to. */
+    target: IAutoMovieMotionFrameTarget;
+
+    /** The parts the gaze can recruit, automatically when absent. */
+    recruit?: IAutoMovieMotionHumanGaze.Recruit;
+
+    /** The stimulus that starts a reaction, immediately when absent. */
+    cue?: IAutoMovieMotionHumanLook.IParams["cue"];
+
+    /** Optional horizontal half-width of the uncued field, in degrees. */
+    field?: number;
+
+    /** Fixed action seconds, when supplied. */
+    duration?: number;
+
+    /** The performer-specific tracking dwell when duration is absent. */
+    hold: IAutoMovieMotionHumanVariation.IRange;
+  }
+
+  /** The response clock and the variation draws it used. */
+  export interface IOriented {
+    /** Reaction, turn and tracking intervals in film seconds. */
+    phases: IAutoMovieMotionHumanPhases<
+      "start" | "react" | "turn" | "track" | "end"
+    >;
+
+    /** The reaction and dwell variation entries for the plan. */
+    timing: IAutoMovieMotionHumanPreparedPart;
+  }
+
+  /**
+   * Measure an orienting response and lay out reaction, turn and tracking.
+   *
+   * Measure the longest recruited turn at the entry posture. An uncued
+   * response starts at once and respects a supplied field of attention.
+   * A stimulus supplies the matching reaction delay. With an authored total,
+   * the reaction and turn are clipped in order and tracking uses the rest.
+   *
+   * @param context The performer, entry and variation streams.
+   * @param props The target, field, cue, recruitment and timing.
+   * @returns The phases and the variation reads used to time them.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `yaw` outside the
+   *   uncued field, or on `duration` for a nonpositive authored duration.
+   */
+  export function orienting(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IOrienting,
+  ): IOriented {
+    const { cue, duration, field, hold, recruit, target }: IOrienting = props;
+    const shift: IAutoMovieMotionHumanLook.IMeasured = prepareMeasure(context, {
+      target,
+      ...(recruit === undefined ? {} : { recruit }),
+      ...(cue === undefined ? {} : { cue }),
+    })(0);
+    if (cue === undefined && field !== undefined)
+      AutoMovieMotionHumanRefusal.Bound.within(
+        "yaw",
+        shift.yaw,
+        -field,
+        field,
+        "degrees",
+      );
+    const reacted: IAutoMovieMotionHumanVariation.IReacted | undefined =
+      cue === undefined
+        ? undefined
+        : AutoMovieMotionHumanVariation.reaction(context, {
+            sense: cue === "signal" ? "heard" : "seen",
+            stimulus: "look.cue",
+          });
+    const held: IAutoMovieMotionHumanVariation.IQuantified | undefined =
+      duration === undefined
+        ? AutoMovieMotionHumanVariation.quantity(context, { range: hold })
+        : undefined;
+    const delay: number = reacted?.delay ?? 0;
+    const settle: number = Math.max(shift.eyes, shift.head, shift.trunk);
+    const reaction: IAutoMovieMotionHumanPhases.IFittedDuration | undefined =
+      duration === undefined
+        ? undefined
+        : AutoMovieMotionHumanPhases.fit(
+            AutoMovieMotionHumanRefusal.Bound.above(
+              "duration",
+              duration,
+              0,
+              "s",
+            ),
+            delay,
+          );
+    const turn: IAutoMovieMotionHumanPhases.IFittedDuration | undefined =
+      reaction === undefined
+        ? undefined
+        : AutoMovieMotionHumanPhases.fit(reaction.remaining, settle);
+    return {
+      phases: AutoMovieMotionHumanPhases.sequence(context, {
+        phases: [
+          {
+            name: "react",
+            length: reaction?.opening ?? delay,
+            still: true,
+            event: false,
+          },
+          {
+            name: "turn",
+            length: turn?.opening ?? settle,
+            fixed: true,
+            event: false,
+          },
+          {
+            name: "track",
+            length: turn?.remaining ?? held!.value,
+            still: true,
+            event: false,
+          },
+        ],
+      }),
+      timing: prepareHumanPart({
+        variations: [
+          ...(reacted?.uses ?? []),
+          ...(held === undefined ? [] : [held.use]),
+        ],
+      }),
+    };
+  }
+
   /**
    * Prepares measuring a gaze shift: the target's direction from the eyes and
    * how long the eyes, the head and the trunk take to turn onto it.
@@ -468,8 +596,9 @@ export namespace AutoMovieMotionHumanLook {
     // The side bend is about each cervical joint's +Z, negative toward the
     // performer's left (`AutoMovieEngineHumanoidJointAxes`), so a roll to the
     // left is a negative abduction.
+    const degrees: number = typeof roll === "number" ? roll : roll.value;
     const added: IAutoMovieMotionHumanJoints.Angles = prepareHumanHeadShare(1)(
-      -(typeof roll === "number" ? roll : roll.value),
+      props.toward === "right" ? degrees : -degrees,
     );
     const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanPose.add(
       context,
@@ -554,10 +683,7 @@ export namespace AutoMovieMotionHumanLook {
         reason: `${carrier} does not descend from ${props.root}, so no chain from it turns the axis`,
         fix: `name ${carrier} or one of its ancestors as the root`,
       });
-    const chain: IHumanChainPrepared = prepareHumanChain(
-      body,
-      bones,
-    );
+    const chain: IHumanChainPrepared = prepareHumanChain(body, bones);
     const tolerance: IAutoMovieMotionHumanDefault.INumbered =
       AutoMovieMotionHumanDefaults.number(context, { key: "contact.turn" });
     const live: boolean = (props.track ?? "live") === "live";
@@ -566,12 +692,16 @@ export namespace AutoMovieMotionHumanLook {
     // window's opening, on the posture the act was entered in.
     const offset: IAutoMovieRigidTransform | undefined =
       props.effector.type === "held"
-        ? prepareHeldSite(context, chain, props.effector, entry)(influence.start)
+        ? prepareHeldSite(context, chain, props.effector, entry)(
+            influence.start,
+          )
         : undefined;
     const full: number = influence.start + influence.rise;
     const back: number = influence.end - influence.fall;
     const times: number[] = back > full ? [full, back] : [full];
-    const placed: IHumanChainPlaced = prepareHumanChainPlace(body, chain)(entry);
+    const placed: IHumanChainPlaced = prepareHumanChainPlace(body, chain)(
+      entry,
+    );
     const write: ReturnType<typeof prepareHumanChainWrite> =
       prepareHumanChainWrite(body, chain);
     const tip: IAutoMovieRigidTransform = placed.frames.at(-1)!;
@@ -705,15 +835,25 @@ export namespace AutoMovieMotionHumanLook {
    * @param props The participant, the turns, each turn's partner, the stream,
    *   the eye height and whether the last glance releases.
    * @returns The gaze layers, in time order.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `turns.end`) for a
-   *   turn that does not end at a finite second after its start: end each turn
-   *   after it starts. `parameter` (axis `turns.anchor`) for an empty or
-   *   repeated anchor: give each anchored turn a distinct, nonempty anchor.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `turns.start` below
+   *   zero, `turns.end` outside the finite seconds after the turn's start, or
+   *   `turns.anchor` for an empty or repeated anchor.
    */
   export function glances(
     props: IAutoMovieMotionHumanLook.IGlances,
   ): IAutoMovieMotionHumanGaze.ILayer[] {
-    return planGlances(props);
+    return planGlances({
+      ...props,
+      partner: (turn: IAutoMovieMotionHumanConversation.ITurn): string => {
+        AutoMovieMotionHumanRefusal.Bound.least(
+          "turns.start",
+          turn.start,
+          0,
+          "s",
+        );
+        return props.partner(turn);
+      },
+    });
   }
 
   /**
@@ -742,13 +882,31 @@ export namespace AutoMovieMotionHumanLook {
    * Use it to check a conversation's attention, such as how much of a turn a
    * listener spends on the speaker's face; it plans nothing. A layer lasts
    * until its own end or the next layer's start, whichever comes first. It
-   * measures the authored attention, not the blended head motion. Skill and
-   * seed change nothing. No refusal.
+   * measures the authored attention before blending. Skill and seed change
+   * nothing.
    *
    * @param props The layers and the window.
    * @returns The share, in [0, 1].
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on a nonfinite `start`
+   *   or an `end` outside the finite seconds after `start`.
    */
   export function share(props: IAutoMovieMotionHumanLook.IShare): number {
+    AutoMovieMotionHumanRefusal.Bound.within(
+      "start",
+      props.start,
+      -Infinity,
+      Infinity,
+      "s",
+      "both",
+    );
+    AutoMovieMotionHumanRefusal.Bound.within(
+      "end",
+      props.end,
+      props.start,
+      Infinity,
+      "s",
+      "both",
+    );
     const layers: readonly IAutoMovieMotionHumanGaze.ILayer[] = props.layers;
     function start(index: number): number {
       return layers[index]!.start;
@@ -841,7 +999,9 @@ function prepareHeldSite(
   )(posture).frames.at(-1)!;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(effector.prop);
   const siteAt: ((t: number) => IAutoMovieRigidTransform) | undefined =
-    effector.site === undefined ? undefined : reader.prepareSite?.(effector.site);
+    effector.site === undefined
+      ? undefined
+      : reader.prepareSite?.(effector.site);
   const prop: IHumanFrameReader = prepareHumanFrame(context, {
     type: "held",
     prop: effector.prop,
@@ -989,7 +1149,9 @@ function gaze(
     key: IAutoMovieMotionHumanDefault.Key,
     used: boolean,
   ): IAutoMovieMotionHumanDefault.INumbered | undefined {
-    return used ? AutoMovieMotionHumanDefaults.number(context, { key }) : undefined;
+    return used
+      ? AutoMovieMotionHumanDefaults.number(context, { key })
+      : undefined;
   }
   const head: boolean = recruit !== "eyes";
   const trunk: boolean = recruit === "auto" || recruit === "trunk";

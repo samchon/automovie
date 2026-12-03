@@ -1,15 +1,12 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../internal/nclose";
 import type { IHumanQuinticSegmentBoundary } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentBoundary";
 import type { IHumanQuinticSegmentSegment } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentState";
 import { humanQuinticSegmentPrepare } from "../../../../../packages/motions/src/posture/internal/humanQuinticSegmentPrepare";
-import { prepareHumanQuinticSegmentPosition } from "../../../../../packages/motions/src/posture/internal/humanQuinticSegmentPosition";
-import { prepareHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/humanQuinticSegmentState";
-
-/** Rounding of a quintic's Horner evaluation, coordinate units. */
-const ROUNDING: number = 1e-12;
+import { prepareHumanQuinticSegmentPosition } from "../../../../../packages/motions/src/posture/internal/prepareHumanQuinticSegmentPosition";
+import { prepareHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/prepareHumanQuinticSegmentState";
+import { nclose } from "../../internal/nclose";
 
 /**
  * `HumanQuinticSegment` is the minimum-jerk quintic between two boundary states
@@ -87,3 +84,6 @@ export function test_motions_posture_quintic_segment(): void {
       nclose(prepareHumanQuinticSegmentPosition(bent)(9)[0]!, 4, 1e-9),
   );
 }
+
+/** Rounding of a quintic's Horner evaluation, coordinate units. */
+const ROUNDING: number = 1e-12;

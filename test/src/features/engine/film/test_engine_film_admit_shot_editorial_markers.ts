@@ -1,11 +1,12 @@
-import {
-  admitShotEditorialMarkers
-} from "../../../../../packages/engine/src/validation/internal/admitShotEditorialMarkers";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieEditorialMarker,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  admitShotEditorialMarkers,
+} from "../../../../../packages/engine/src/validation/internal/admitShotEditorialMarkers";
 
 /**
  * Editorial marker admission owns the source clock and the copied authoring

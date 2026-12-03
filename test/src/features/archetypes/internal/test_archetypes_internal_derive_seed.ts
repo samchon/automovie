@@ -1,7 +1,8 @@
-import {
-  deriveArchetypeSeed
-} from "../../../../../packages/archetypes/src/core/internal/deriveArchetypeSeed";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  deriveArchetypeSeed,
+} from "../../../../../packages/archetypes/src/core/internal/deriveArchetypeSeed";
 
 /**
  * Part seeds take the high 52 bits of the UTF-8 FNV-1a stream.

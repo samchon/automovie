@@ -11,10 +11,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanCollidersCast } from "../../posture/internal/prepareHumanCollidersCast";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { prepareHumanCollidersCast } from "../../posture/internal/humanCollidersCast";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /*
  * How far a lying body slides toward a partner across the support before it
@@ -65,7 +65,10 @@ export namespace lieTogetherReach {
       distances: yours.flatMap((y) =>
         m.shapes.flatMap((a) =>
           y.shapes.map((b) => {
-            const distance = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(a, b);
+            const distance = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+              a,
+              b,
+            );
             return (pose: IAutoMovieMotionHumanColliders.IPlaced["pose"]): number =>
               distance(pose, y.pose);
           }),
@@ -77,7 +80,11 @@ export namespace lieTogetherReach {
       for (const trial of pairs) {
         const pose: IAutoMovieMotionHumanColliders.IPlaced["pose"] = {
           ...trial.pose,
-          position: AutoMovieEngineVector3.addScaled(trial.pose.position, way, along),
+          position: AutoMovieEngineVector3.addScaled(
+            trial.pose.position,
+            way,
+            along,
+          ),
         };
         for (const distance of trial.distances)
           least = Math.min(least, distance(pose));

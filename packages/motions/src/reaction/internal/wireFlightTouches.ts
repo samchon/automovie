@@ -22,7 +22,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /*
  * A wire flight's touches (`IAutoMovieMotionHumanWireFlight.ITouch`): each hand
@@ -178,7 +178,11 @@ export namespace wireFlightTouches {
         projection?: IAutoMovieMotionHumanPosture.Projection,
         evaluation?: IAutoMovieMotionHumanEvaluation,
       ): IAutoMovieMotionHumanPosture => {
-        let posture: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
+        let posture: IAutoMovieMotionHumanPosture = read(
+          t,
+          projection,
+          evaluation,
+        );
         for (const { part, time, point, bend, coming, going } of touches) {
           // Full on its surface for the plateau the contact spans, ramping in
           // and out over `window` on either side of it.

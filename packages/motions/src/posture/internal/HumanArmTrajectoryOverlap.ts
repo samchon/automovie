@@ -1,8 +1,8 @@
 import {
   AutoMovieEnginePhysics,
-  type AutoMovieEnginePhysicsGjkTypes,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
+  type AutoMovieEnginePhysicsGjkTypes,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
@@ -11,36 +11,34 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmShapeBoxDistance } from "./HumanArmShapeBox";
-import { HumanArmShapes } from "./HumanArmShapes";
-import {
-  emptyHumanArmTrajectoryBox,
-  humanArmTrajectoryBoxGap,
-  humanArmTrajectoryProbeBox,
-  humanArmTrajectoryShapeBox,
-  includeHumanArmTrajectoryBall,
-  type HumanArmTrajectoryBox,
-} from "./HumanArmTrajectoryBoxes";
-import { prepareHumanArmTrajectoryClusters } from "./HumanArmTrajectoryClusters";
 import { HUMAN_ARM_EXCESS_CROSSING } from "./HUMAN_ARM_EXCESS_CROSSING";
-import type { IHumanArmExcess } from "./IHumanArmExcess";
-import { noteHumanArmExcess } from "./noteHumanArmExcess";
-import { noteHumanArmExcessExact } from "./noteHumanArmExcessExact";
-import { readHumanArmExcessBucket } from "./readHumanArmExcessBucket";
-import { prepareHumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
-import type { IHumanArmPartContact } from "./prepareHumanArmPartContacts";
-import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryShapeOwners } from "./HumanArmTrajectoryShapeOwners";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "./HUMAN_ARM_TRAJECTORY_DEPTH";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
-import { prepareHumanShapeFramingSphere } from "./humanShapeFramingSphere";
-import type { HumanArmTrajectoryShapeOwnersOwner } from "./HumanArmTrajectoryShapeOwnersOwner";
-import { prepareReachesHumanArmCluster } from "./HumanArmTrajectoryClusters";
-import type { IHumanArmTrajectoryClustersCluster } from "./IHumanArmTrajectoryClustersCluster";
-import { prepareHumanLinkCertificateCertify } from "./humanLinkCertificateCertify";
 import type { HumanArmPart } from "./HumanArmPart";
 import type { HumanArmSegment } from "./HumanArmSegment";
+import { HumanArmShapes } from "./HumanArmShapes";
+import type { HumanArmTrajectoryBox } from "./HumanArmTrajectoryBox";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryShapeOwners } from "./HumanArmTrajectoryShapeOwners";
+import type { HumanArmTrajectoryShapeOwnersOwner } from "./HumanArmTrajectoryShapeOwnersOwner";
+import type { IHumanArmExcess } from "./IHumanArmExcess";
+import type { IHumanArmPartContact } from "./IHumanArmPartContact";
+import type { IHumanArmTrajectoryClustersCluster } from "./IHumanArmTrajectoryClustersCluster";
 import type { IHumanArmTrajectoryLinksLink } from "./IHumanArmTrajectoryLinksLink";
+import { emptyHumanArmTrajectoryBox } from "./emptyHumanArmTrajectoryBox";
+import { humanArmTrajectoryBoxGap } from "./humanArmTrajectoryBoxGap";
+import { humanArmTrajectoryProbeBox } from "./humanArmTrajectoryProbeBox";
+import { humanArmTrajectoryShapeBox } from "./humanArmTrajectoryShapeBox";
+import { includeHumanArmTrajectoryBall } from "./includeHumanArmTrajectoryBall";
+import { noteHumanArmExcess } from "./noteHumanArmExcess";
+import { noteHumanArmExcessExact } from "./noteHumanArmExcessExact";
+import { prepareHumanArmShapeBoxDistance } from "./prepareHumanArmShapeBoxDistance";
+import { prepareHumanArmTrajectoryClusters } from "./prepareHumanArmTrajectoryClusters";
+import { prepareHumanArmTrajectoryLinks } from "./prepareHumanArmTrajectoryLinks";
+import { prepareHumanLinkCertificateCertify } from "./prepareHumanLinkCertificateCertify";
+import { prepareHumanShapeFramingSphere } from "./prepareHumanShapeFramingSphere";
+import { prepareReachesHumanArmCluster } from "./prepareReachesHumanArmCluster";
+import { readHumanArmExcessBucket } from "./readHumanArmExcessBucket";
 
 /*
  * What a waypoint fixes of one arm's crossing of the other.
@@ -596,25 +594,25 @@ export namespace HumanArmTrajectoryOverlap {
         );
         // Each segment's sphere screens the corners before its shapes.
         const centres: readonly IAutoMovieVector3[] = centresAt(placed);
-    function visit(
+        function visit(
       corner: IAutoMovieMotionHumanArmGeometry.IFrame["body"][number],
       i: number,
       part: IClusterPart,
-      certified: readonly (number | undefined)[],
+      certificate: (index: number) => number,
     ): void {
-      const gap: readonly number[] = centres.map(
+          const gap: readonly number[] = centres.map(
         (centre: IAutoMovieVector3, o: number): number =>
           AutoMovieEngineVector3.length(
             AutoMovieEngineVector3.subtract(corner.point, centre),
           ) - bounds[o]!.radius,
       );
-      const close: readonly boolean[] = gap.map(
-        (apart: number): boolean => apart < HUMAN_ARM_TRAJECTORY_REACH,
-      );
+          const close: readonly boolean[] = gap.map(
+            (apart: number): boolean => apart < HUMAN_ARM_TRAJECTORY_REACH,
+          );
       // A segment's sphere screens its probes, not its shapes: a shape
       // stands off the corner by the sphere's gap less how far the segment's
       // shapes reach past its sphere.
-      if (excess !== undefined)
+          if (excess !== undefined)
         for (let o: number = 0; o < OWNERS.length; ++o)
           if (!close[o])
             note(
@@ -622,9 +620,9 @@ export namespace HumanArmTrajectoryOverlap {
               buckets[o]!,
               -1000 * (gap[o]! - fixed.overhang[o]!),
             );
-      if (!close[0] && !close[1] && !close[2]) return;
-      const row: number[] = places[part.part]!;
-      mine.forEach(
+          if (!close[0] && !close[1] && !close[2]) return;
+          const row: number[] = places[part.part]!;
+          mine.forEach(
         (shape: IAutoMovieMotionHumanArmGeometry.IShape, j: number): void => {
           if (!close[segments[j]!]) return;
           const apart: number =
@@ -638,8 +636,8 @@ export namespace HumanArmTrajectoryOverlap {
           if (part.related[j]) return;
           const rested: boolean = c.lying(a, k, own[j]!, corner.bone);
 
-          const least: number | undefined = rested ? undefined : certified[j];
-          if (least !== undefined && least > floor) {
+          const least: number = rested ? -Infinity : certificate(j);
+          if (least > floor) {
             if (row[j]! < 0)
               keep(out, row, j, {
                 corner: i,
@@ -700,7 +698,7 @@ export namespace HumanArmTrajectoryOverlap {
           }
         },
       );
-    }
+        }
 
     // Each external solid the arm does not rest on, read exactly against each
     // of the arm's shapes by the two solids' convex distance
@@ -710,7 +708,7 @@ export namespace HumanArmTrajectoryOverlap {
     // take a skin's depth, none where the segment is declared to lie on it;
     // a part the segment declares pressed on it (a pinch's pads on the
     // support under a small item) may sink to its declared depth either way.
-    frame.shapes.forEach(
+        frame.shapes.forEach(
       (s: IAutoMovieMotionHumanArmGeometry.IShape, index: number): void => {
         if (!exact(index)) return;
         const row: number[] = places[s.part]!;
@@ -816,33 +814,31 @@ export namespace HumanArmTrajectoryOverlap {
               return;
             }
             const part: IClusterPart = parts[index]!;
-            const reached: readonly boolean[] = mine.map(
-              (
-                shape: IAutoMovieMotionHumanArmGeometry.IShape,
-                j: number,
-              ): boolean =>
-                part.shapes.length !== 0 &&
-                !part.related[j] &&
-                reaches(shape.centre, shape.radius),
-            );
+            // A solid certificate is shared by the cluster's corners, but
+            // only corners admitted by the screens and outside a declared
+            // rest can consume it.
             let body: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined;
-            const certificates: (number | undefined)[] = reached.map(
-              (met: boolean, j: number): number | undefined => {
-                if (!met) return undefined;
-                const gap: number = humanArmTrajectoryBoxGap(
-                  part.bounds,
-                  shapeBounds(j),
-                );
-                if (gap > Math.max(0, floor)) return gap;
-                body ??= part.shapes.map((solid) => solid());
-                const arm: AutoMovieEnginePhysicsGjkTypes.ISolid = colliding.solid(j);
-                return Math.min(
-                  ...body.map((solid) => part.certify([arm], solid, floor)),
-                );
-              },
-            );
+            const certificates: number[] = [];
+            function certificate(j: number): number {
+              if (part.shapes.length === 0) return -Infinity;
+              const cached: number | undefined = certificates[j];
+              if (cached !== undefined) return cached;
+              const shape: IAutoMovieMotionHumanArmGeometry.IShape = mine[j]!;
+              if (!reaches(shape.centre, shape.radius))
+                return (certificates[j] = -Infinity);
+              const gap: number = humanArmTrajectoryBoxGap(
+                part.bounds,
+                shapeBounds(j),
+              );
+              if (gap > Math.max(0, floor)) return (certificates[j] = gap);
+              body ??= part.shapes.map((solid) => solid());
+              const arm: AutoMovieEnginePhysicsGjkTypes.ISolid = colliding.solid(j);
+              return (certificates[j] = Math.min(
+                ...body.map((solid) => part.certify([arm], solid, floor)),
+              ));
+            }
             for (let i: number = cluster.start; i < cluster.end; ++i)
-              visit(frame.body[i]!, i, part, certificates);
+              visit(frame.body[i]!, i, part, certificate);
           },
         );
         return out;
@@ -935,7 +931,9 @@ function prepareBodyContacts(
         const shape: Shape = mine[index]!;
         let placed: IMovingBodyPart | undefined = boxes[index];
         if (placed === undefined) {
-          const shapeBoxes: readonly HumanArmTrajectoryBox[] = moving.map(shapeBounds);
+          const shapeBoxes: readonly HumanArmTrajectoryBox[] = moving.map(
+            shapeBounds,
+          );
           const box: HumanArmTrajectoryBox = emptyHumanArmTrajectoryBox();
           for (const bound of shapeBoxes) includeBodyBox(box, bound);
           placed = { box, shapeBoxes };

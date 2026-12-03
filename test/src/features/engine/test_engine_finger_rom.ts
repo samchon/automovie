@@ -89,13 +89,13 @@ export function test_engine_finger_rom(): void {
           a: { min: number; max: number } | null | undefined,
           b: { min: number; max: number } | null,
         ): boolean {
-          return b === null
+      return b === null
             ? a === null || a === undefined
             : a !== null &&
                 a !== undefined &&
                 a.min === b.min &&
                 a.max === b.max;
-        }
+    }
         const twist = have?.swingTwist ? have.swingTwist.twist : have?.twist;
         if (
           !same(have?.flexion, want.flexion) ||

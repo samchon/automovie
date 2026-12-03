@@ -1,20 +1,10 @@
 import type { IAutoMovieMotionHumanPreparedContact } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareReadHumanSupports } from "../../../../../packages/motions/src/perform/internal/readHumanSupports";
+import { prepareReadHumanSupports } from "../../../../../packages/motions/src/perform/internal/prepareReadHumanSupports";
 import { nclose } from "../../internal/nclose";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { vclose } from "../../internal/vclose";
-
-/** A contact window over shares of the plan. */
-function window(
-  part: IAutoMovieMotionHumanPreparedContact["part"],
-  kind: IAutoMovieMotionHumanPreparedContact["kind"],
-  start: number,
-  end: number,
-): IAutoMovieMotionHumanPreparedContact {
-  return { part, kind, start, end, support: { kind: "ground" } };
-}
 
 /**
  * The prepared support reader returns the contacts open as an action is left
@@ -112,4 +102,14 @@ export function test_motions_perform_segment_entry_supports(): void {
       right.socket.type === undefined &&
       vclose(right.socket, { x: 0, y: -1 / 16, z: 1 / 8 }, 0),
   );
+}
+
+/** A contact window over shares of the plan. */
+function window(
+  part: IAutoMovieMotionHumanPreparedContact["part"],
+  kind: IAutoMovieMotionHumanPreparedContact["kind"],
+  start: number,
+  end: number,
+): IAutoMovieMotionHumanPreparedContact {
+  return { part, kind, start, end, support: { kind: "ground" } };
 }

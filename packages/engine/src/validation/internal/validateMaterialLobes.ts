@@ -1,8 +1,10 @@
-import type {
-  IAutoMovieValidateMaterialLobes,
-  IAutoMovieViolationAppendRangeItemsSink,
+import {
+  IAutoMovieMaterial,
+  IAutoMovieModelPart,
+  type IAutoMovieValidateMaterialLobes,
+  type IAutoMovieViolationAppendRangeItemsSink,
 } from "@automovie/interface";
-import { IAutoMovieMaterial, IAutoMovieModelPart } from "@automovie/interface";
+
 import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
 
 /**
@@ -57,7 +59,11 @@ export function validateMaterialLobes(
   }
   const sheen: IAutoMovieMaterial["sheen"] = material.sheen;
   if (sheen !== undefined) {
-    AutoMovieEngineValidation.validateColor(sheen.color, `${path}.sheen.color`, collector);
+    AutoMovieEngineValidation.validateColor(
+      sheen.color,
+      `${path}.sheen.color`,
+      collector,
+    );
     collector.range(
       `${path}.sheen.roughness`,
       sheen.roughness,

@@ -269,16 +269,22 @@ function equineDraft(
             );
           return { point: landing.point, normal: landing.normal };
         };
-  const towed = AutoMovieArchetypeRide.towed(leader, "hitch", cart, "coupling", {
-    type: "terrain",
-    support: ArchetypeTowing.requireSingleAxle(
-      cart,
-      "coupling",
-      AutoMovieArchetypeCart.towing(cart),
-    ),
-    lines: traces,
-    ground,
-  });
+  const towed = AutoMovieArchetypeRide.towed(
+    leader,
+    "hitch",
+    cart,
+    "coupling",
+    {
+      type: "terrain",
+      support: ArchetypeTowing.requireSingleAxle(
+        cart,
+        "coupling",
+        AutoMovieArchetypeCart.towing(cart),
+      ),
+      lines: traces,
+      ground,
+    },
+  );
 
   return { duration: ride.duration, events, ride, at };
 

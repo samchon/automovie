@@ -161,12 +161,12 @@ export function test_motions_entity_fixture_swing_elevator(): void {
   const early:
     | IAutoMovieMotionFixture.ISuccess
     | IAutoMovieMotionFixture.IFailure = AutoMovieMotionFixture.elevator({
-    ...props,
-    trips: [
-      { to: 3, start: 1 },
-      { to: 1, start: at("open1") - 0.5 },
-    ],
-  });
+      ...props,
+      trips: [
+        { to: 3, start: 1 },
+        { to: 1, start: at("open1") - 0.5 },
+      ],
+    });
   TestValidator.predicate(
     "a trip before the doors open is refused",
     !early.success &&

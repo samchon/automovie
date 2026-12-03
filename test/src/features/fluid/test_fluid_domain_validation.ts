@@ -16,77 +16,6 @@ import { hasViolation, namedFacts } from "../internal/predicates";
 import { runFluidDomainPopulationCases } from "../internal/runFluidDomainPopulationCases";
 
 /**
- * Construct the original 4x4 quarter-metre-deep basin and apply only each
- * admission case's authored overrides.
- */
-function basin(
-  overrides: Partial<IAutoMovieFluidDomain> = {},
-): IAutoMovieFluidDomain {
-  return flatBasin({ columns: 4, rows: 4, depth: 0.25, overrides });
-}
-
-/**
- * Original valid jet whose individual fields are replaced by located
- * source-refusal cases; construction performs no admission.
- */
-function source(
-  overrides: Partial<IAutoMovieFluidSource> = {},
-): IAutoMovieFluidSource {
-  return {
-    id: "jet",
-    column: 1,
-    row: 1,
-    flowRate: 0.05,
-    start: 0,
-    end: null,
-    ...overrides,
-  };
-}
-
-/**
- * Original valid return whose fields are replaced by drain window, rate and
- * sill admission cases.
- */
-function drain(
-  overrides: Partial<IAutoMovieFluidDrain> = {},
-): IAutoMovieFluidDrain {
-  return {
-    id: "return",
-    column: 2,
-    row: 2,
-    flowRate: 0.05,
-    sillLevel: 0,
-    start: 0,
-    end: null,
-    ...overrides,
-  };
-}
-
-/**
- * Original valid mist whose overridden fields independently exercise the spray
- * population and scalar admission rules.
- */
-function spray(
-  overrides: Partial<IAutoMovieFluidSpray> = {},
-): IAutoMovieFluidSpray {
-  return {
-    id: "mist",
-    column: 1,
-    row: 1,
-    rate: 8,
-    lifetime: 1,
-    speed: 2,
-    direction: { x: 0, y: 1, z: 0 },
-    spread: 0.25,
-    size: 0.05,
-    seed: 7,
-    maxParticles: 64,
-    lodDistance: 12,
-    ...overrides,
-  };
-}
-
-/**
  * Observe the original domain-admission scenario groups and their located
  * refusals, retaining the well-formed basin and selected adjacent valid twins.
  *
@@ -454,4 +383,75 @@ export function test_fluid_domain_validation(): void {
   );
 
   runFluidDomainPopulationCases({ basin, source, drain, spray });
+}
+
+/**
+ * Construct the original 4x4 quarter-metre-deep basin and apply only each
+ * admission case's authored overrides.
+ */
+function basin(
+  overrides: Partial<IAutoMovieFluidDomain> = {},
+): IAutoMovieFluidDomain {
+  return flatBasin({ columns: 4, rows: 4, depth: 0.25, overrides });
+}
+
+/**
+ * Original valid jet whose individual fields are replaced by located
+ * source-refusal cases; construction performs no admission.
+ */
+function source(
+  overrides: Partial<IAutoMovieFluidSource> = {},
+): IAutoMovieFluidSource {
+  return {
+    id: "jet",
+    column: 1,
+    row: 1,
+    flowRate: 0.05,
+    start: 0,
+    end: null,
+    ...overrides,
+  };
+}
+
+/**
+ * Original valid return whose fields are replaced by drain window, rate and
+ * sill admission cases.
+ */
+function drain(
+  overrides: Partial<IAutoMovieFluidDrain> = {},
+): IAutoMovieFluidDrain {
+  return {
+    id: "return",
+    column: 2,
+    row: 2,
+    flowRate: 0.05,
+    sillLevel: 0,
+    start: 0,
+    end: null,
+    ...overrides,
+  };
+}
+
+/**
+ * Original valid mist whose overridden fields independently exercise the spray
+ * population and scalar admission rules.
+ */
+function spray(
+  overrides: Partial<IAutoMovieFluidSpray> = {},
+): IAutoMovieFluidSpray {
+  return {
+    id: "mist",
+    column: 1,
+    row: 1,
+    rate: 8,
+    lifetime: 1,
+    speed: 2,
+    direction: { x: 0, y: 1, z: 0 },
+    spread: 0.25,
+    size: 0.05,
+    seed: 7,
+    maxParticles: 64,
+    lodDistance: 12,
+    ...overrides,
+  };
 }

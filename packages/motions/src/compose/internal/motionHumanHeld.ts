@@ -71,8 +71,7 @@ export function motionHumanHeld(
       fix: "perform the action with a hand the body has, or with a body whose skeleton has that hand",
     });
   }
-  if (readHumanBone(context.body, hand) === undefined)
-    throw handless();
+  if (readHumanBone(context.body, hand) === undefined) throw handless();
   const read: IAutoMovieMotionHumanPropReader = context.prop(prop);
   const world: IAutoMovieRigidTransform = read.frame(context.entry.time);
   const bones: IAutoMovieResolvedBones = preparePoseBones(

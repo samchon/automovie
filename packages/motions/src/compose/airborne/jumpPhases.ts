@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineGravity,
   AutoMovieEngineMotionSampling,
+  AutoMovieEngineRomTolerance,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -17,30 +18,41 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
+import type {
+  HumanArmSwingAngles,
+} from "../../posture/internal/HumanArmSwingAngles";
+import {
+  prepareHumanSampledTrajectory,
+} from "../../posture/internal/prepareHumanSampledTrajectory";
+import {
+  prepareLowerHumanPosture,
+} from "../../posture/internal/prepareLowerHumanPosture";
+import {
+  HUMAN_ARM_TRAJECTORY_STEP,
+} from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { motionManner } from "../internal/motionManner";
-import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
-import { prepareFitJumpAbsorption } from "./fitJumpAbsorption";
-import { prepareJumpGroundPosture } from "./jumpGroundPosture";
-import { prepareJumpPush } from "./jumpPush";
-import { prepareJumpPushPosture } from "./jumpPushPosture";
-import { prepareJumpTouchdownRotation } from "./jumpTouchdownRotation";
+import {
+  prepareRangeSteppingFootPitch,
+} from "../locomotion/prepareRangeSteppingFootPitch";
+import { type IFitJumpAbsorptionPath } from "./IFitJumpAbsorptionPath";
+import type { IJumpAirborneShape } from "./IJumpAirborneShape";
+import type { IJumpEndpointsEnds } from "./IJumpEndpointsEnds";
+import type { IJumpFlightFlight } from "./IJumpFlightFlight";
+import {
+  type IPrepareJumpPostureConstruction,
+} from "./IPrepareJumpPostureConstruction";
+import { jumpJoints } from "./jumpJoints";
+import type { jumpLanding } from "./jumpLanding";
+import { jumpPath } from "./jumpPath";
+import { jumpPush } from "./jumpPush";
+import { prepareFitJumpAbsorption } from "./prepareFitJumpAbsorption";
+import { prepareJumpGroundPosture } from "./prepareJumpGroundPosture";
+import {
+  prepareJumpGroundPostureTrajectory,
+} from "./prepareJumpGroundPostureTrajectory";
 import { prepareJumpPosture } from "./prepareJumpPosture";
-import { prepareJumpPath } from "./jumpPath";
-import { prepareJumpJoints } from "./jumpJoints";
-import { prepareRangeSteppingFootPitch } from "../locomotion/rangeSteppingFoot";
-import { prepareJumpGroundPostureTrajectory } from "./jumpGroundPosture";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
-import type { IJumpPushProps } from "./jumpPush";
-import type { IJumpAirborneShape } from "./jumpAirborne";
-import { JUMP_JOINTS_LANDING } from "./jumpJoints";
-import type { IFitJumpAbsorptionPath } from "./fitJumpAbsorption";
-import type { IPrepareJumpPostureConstruction } from "./prepareJumpPosture";
-import type { IJumpLandingLanding } from "./jumpLanding";
-import type { IJumpEndpointsEnds } from "./jumpEndpoints";
-import type { IJumpFlightFlight } from "./jumpFlight";
-import type { HumanArmSwingAngles } from "../../posture/internal/HumanArmSwingAngles";
+import { prepareJumpPushPosture } from "./prepareJumpPushPosture";
+import { prepareJumpTouchdownRotation } from "./prepareJumpTouchdownRotation";
 
 /*
  * A jump's timed phases and its plan (`jump.plan`): the push, the flight, the
@@ -140,7 +152,7 @@ export function jumpPhases(
     },
   ];
 
-  const pushRoot: (t: number) => IAutoMovieVector3 = prepareJumpPath(
+  const pushRoot: (t: number) => IAutoMovieVector3 = jumpPath.prepareJumpPath(
     root0,
     v0,
     rootT,
@@ -150,7 +162,7 @@ export function jumpPhases(
   );
   // The push-off: the pelvis, the heading, the take-off foot's rocker and
   // the reaching leg, each from the entry's own value and rate.
-  const pushProps: IJumpPushProps = {
+  const pushProps: jumpPush.IJumpPushProps = {
     body,
     entry,
     takeoff,
@@ -168,8 +180,8 @@ export function jumpPhases(
     knee,
   };
   const push: (t: number) => IAutoMovieMotionHumanPosture =
-    prepareJumpPushPosture(pushProps, prepareJumpPush(pushProps));
-  const joints: ReturnType<typeof prepareJumpJoints> = prepareJumpJoints(
+    prepareJumpPushPosture(pushProps, jumpPush.prepareJumpPush(pushProps));
+  const joints: ReturnType<typeof jumpJoints.prepareJumpJoints> = jumpJoints.prepareJumpJoints(
     body,
     upright.joints,
   );
@@ -216,7 +228,7 @@ export function jumpPhases(
     t: number,
   ): (root: IAutoMovieVector3) => IAutoMovieMotionHumanPosture {
     const arms: number =
-      JUMP_JOINTS_LANDING *
+      jumpJoints.JUMP_JOINTS_LANDING *
       (1 - minimumJerk.share((t - touchdown) / (absorb + rising)));
     const table: IAutoMovieMotionHumanPosture["joints"] = joints(arms, arms);
     return (root: IAutoMovieVector3): IAutoMovieMotionHumanPosture =>
@@ -254,7 +266,7 @@ export function jumpPhases(
           landingAt(touchdown + local),
         )
       : { root: caught.absorbed, acceleration: 0 };
-  const absorbRoot: (t: number) => IAutoMovieVector3 = prepareJumpPath(
+  const absorbRoot: (t: number) => IAutoMovieVector3 = jumpPath.prepareJumpPath(
     caught.touched,
     land,
     absorption.root,
@@ -262,7 +274,7 @@ export function jumpPhases(
     absorb,
     { x: 0, y: absorption.acceleration, z: 0 },
   );
-  const riseRoot: (t: number) => IAutoMovieVector3 = prepareJumpPath(
+  const riseRoot: (t: number) => IAutoMovieVector3 = jumpPath.prepareJumpPath(
     absorption.root,
     { x: 0, y: 0, z: 0 },
     rootS,
@@ -348,7 +360,7 @@ export function jumpPhases(
 /*
  * What a jump plan builds its phases from.
  */
-export interface IJumpPhasesScope {
+interface IJumpPhasesScope {
   /*
    * The action's context.
    */
@@ -447,7 +459,7 @@ export interface IJumpPhasesScope {
   /*
    * The knee planes at take-off.
    */
-  knee: IJumpPushProps["knee"];
+  knee: jumpPush.IJumpPushProps["knee"];
 
   /*
    * The take-off root.
@@ -462,7 +474,7 @@ export interface IJumpPhasesScope {
   /*
    * The knee planes at landing.
    */
-  landingKnee: IJumpPushProps["knee"];
+  landingKnee: jumpPush.IJumpPushProps["knee"];
 
   /*
    * Each landing footprint's heading, degrees.
@@ -502,7 +514,7 @@ export interface IJumpPhasesScope {
   /*
    * The caught landing.
    */
-  caught: IJumpLandingLanding;
+  caught: jumpLanding.IJumpLandingLanding;
 
   /*
    * The endpoints to the caught landing.

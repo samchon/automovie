@@ -4,8 +4,6 @@ import { createInstanceVariationPlacement as crowd } from "../internal/createIns
 import { namedFacts, nclose } from "../internal/predicates";
 import { sampleInstanceVariationSlots as slots } from "../internal/sampleInstanceVariationSlots";
 
-const COUNT: number = 2_000;
-
 /**
  * Visibility admission and omission retain their exact laws over the original
  * two-thousand-member population; probability zero and one are deterministic
@@ -57,3 +55,5 @@ export function test_engine_instance_visibility_probability(): void {
     { never: true, always: true, some: true, absent: true },
   );
 }
+
+const COUNT: number = 2_000;

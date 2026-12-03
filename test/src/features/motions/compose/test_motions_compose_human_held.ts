@@ -26,8 +26,6 @@ import { motionActionContext } from "../../internal/motionActionContext";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
 
-const ROUNDING: number = 1e-9;
-
 /**
  * Reads a held prop's grip offset and contact window through custody commands.
  *
@@ -43,13 +41,19 @@ const ROUNDING: number = 1e-9;
  */
 export async function test_motions_compose_human_held(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const entered = motionActionContext(body, {}, {
-    at: { x: 1, y: 0, z: -2 },
-    yaw: 40,
-  }).entry;
+  const entered = motionActionContext(
+    body,
+    {},
+    {
+      at: { x: 1, y: 0, z: -2 },
+      yaw: 40,
+    },
+  ).entry;
   const offset: IAutoMovieRigidTransform = {
     position: { x: 0, y: 0, z: 0.05 },
-    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+      30,
+    ),
   };
   const bones = body.poseResolution.prepareBones(["rightHand"]);
   const wrist: IAutoMovieQuaternion =
@@ -150,3 +154,5 @@ export async function test_motions_compose_human_held(): Promise<void> {
   }
   TestValidator.predicate("a missing site is refused", false);
 }
+
+const ROUNDING: number = 1e-9;

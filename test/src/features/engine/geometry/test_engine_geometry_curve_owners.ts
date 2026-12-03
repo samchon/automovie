@@ -382,9 +382,8 @@ export function test_engine_geometry_curve_owners(): void {
   );
   TestValidator.predicate(
     "copied publication rejected",
-    throwsError(
-      (): IAutoMovieCurveBoundary64 =>
-        context.bind("consumer", "child", { ...publication }),
+    throwsError((): IAutoMovieCurveBoundary64 =>
+      context.bind("consumer", "child", { ...publication }),
     ),
   );
 

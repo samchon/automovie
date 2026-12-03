@@ -79,10 +79,9 @@ export async function test_motions_authoring_defaults_override(): Promise<void> 
   ): void {
     let found: IAutoMovieMotionHumanRefusal | null = null;
     try {
-      AutoMovieMotionHumanDefaults.override(
-        motionActionContext(body, {}),
-        { overrides },
-      );
+      AutoMovieMotionHumanDefaults.override(motionActionContext(body, {}), {
+        overrides,
+      });
     } catch (error: unknown) {
       if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
       found = error;

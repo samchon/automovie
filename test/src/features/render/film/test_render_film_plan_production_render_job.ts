@@ -119,24 +119,6 @@ const CUE: IAutoMovieFilmTimeline["tracks"]["audio"][number] = {
   bus: "music",
 };
 
-type IPlanProps = Parameters<typeof AutoMovieRenderFilm.planProductionJob>[0];
-
-function plan(
-  overrides: Partial<IPlanProps> = {},
-): IAutoMovieProductionRenderJobPlan {
-  const film: IAutoMovieFilmTimeline = overrides.timeline ?? timeline();
-  return AutoMovieRenderFilm.planProductionJob({
-    timeline: film,
-    effects: materializedFilmEffects(film),
-    production: production(),
-    runtimeIdentity: runtimeIdentity(),
-    sourceFingerprints: { shot: SHOT_DIGEST },
-    audioAssets: [],
-    chunkFrames: 20,
-    ...overrides,
-  });
-}
-
 /**
  * The production render planner partitions one edit into content-addressed
  * chunks and refuses inputs that are not current for that edit.
@@ -429,6 +411,24 @@ export function test_render_film_plan_production_render_job(): void {
       ),
     ),
   );
+}
+
+type IPlanProps = Parameters<typeof AutoMovieRenderFilm.planProductionJob>[0];
+
+function plan(
+  overrides: Partial<IPlanProps> = {},
+): IAutoMovieProductionRenderJobPlan {
+  const film: IAutoMovieFilmTimeline = overrides.timeline ?? timeline();
+  return AutoMovieRenderFilm.planProductionJob({
+    timeline: film,
+    effects: materializedFilmEffects(film),
+    production: production(),
+    runtimeIdentity: runtimeIdentity(),
+    sourceFingerprints: { shot: SHOT_DIGEST },
+    audioAssets: [],
+    chunkFrames: 20,
+    ...overrides,
+  });
 }
 
 interface IWaveFixture {

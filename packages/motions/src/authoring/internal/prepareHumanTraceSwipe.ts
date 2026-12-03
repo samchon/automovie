@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
@@ -28,21 +29,27 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_GRIP_CANDIDATES_STEP } from "../../compose/internal/HUMAN_GRIP_CANDIDATES_STEP";
-import {
-  type IHumanTraceLimits,
-  humanTraceLimits,
-} from "../../compose/internal/humanTraceLimits";
+import type { IHumanTraceLimits } from "../../compose/internal/IHumanTraceLimits";
+import { humanTraceLimits } from "../../compose/internal/humanTraceLimits";
+import { HUMAN_PATH_FINEST } from "../../compose/prepared/HUMAN_PATH_FINEST";
 import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareLayPreparedLimb } from "../../perform/internal/layPreparedLimb";
+import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
+import {
+  prepareWritePreparedJoint,
+} from "../../perform/internal/prepareWritePreparedJoint";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
-import { prepareHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
+import {
+  prepareHumanHandAlignment,
+} from "../../posture/internal/prepareHumanHandAlignment";
+import { prepareHumanHandSurface } from "../../posture/internal/prepareHumanHandSurface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { AutoMovieMotionHumanTrace } from "../AutoMovieMotionHumanTrace";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
@@ -88,6 +95,20 @@ export function prepareHumanTraceSwipe(
       reason: "the swipe needs a window within the action that meets both trace rate limits",
       fix: "lengthen the contact window or shorten the swipe",
     });
+  if (
+    props.travel !== undefined &&
+    !(0 <= props.travel[0] &&
+      props.travel[0] < start &&
+      end < props.travel[1] &&
+      props.travel[1] <= duration)
+  )
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "travel",
+      value: props.travel,
+      reason: "the approach and withdrawal must strictly surround contact within the action",
+      fix: "give one instant before contact and one after it",
+    });
 
   const digits: IAutoMovieJointPose[] = Object.entries(
     HumanHandShape(side, "flat"),
@@ -98,10 +119,11 @@ export function prepareHumanTraceSwipe(
   const pad: ReturnType<typeof HumanHand.prepareFrameRead> =
     HumanHand.prepareFrameRead(body, side, "indexPad", "flat");
   // Measure the visible pad using the same projected angles written below.
-  const posed: IAutoMovieResolvedBones = preparePoseBones(
+  const readPad: ReturnType<typeof preparePoseBones> = preparePoseBones(
     body,
     pad.requiredBones(),
-  )({
+  );
+  const posed: IAutoMovieResolvedBones = readPad({
     skeleton: body.skeleton.id,
     root: null,
     joints: digits,
@@ -119,36 +141,15 @@ export function prepareHumanTraceSwipe(
     inverse,
     surface.normal,
   );
-  const arm: IAutoMovieMotionHumanPreparedLimb = prepareSwipeArm(
-    context,
-    props,
-    screen,
-    { pad, digits, offset, normal },
-  );
+  const { arm, fingers } = prepareSwipeTracks(context, props, screen, {
+    pad,
+    digits,
+    offset,
+    normal,
+    readPad,
+  });
   return prepareHumanPart({
-    tracks: [
-      arm,
-      ...digits.map(
-        (joint: IAutoMovieJointPose): IAutoMovieMotionHumanPreparedJoint =>
-          prepareHumanJointTrack({
-            bone: joint.bone,
-            start,
-            end,
-            blend: "replace",
-            angles: [
-              {
-                type: "stop",
-                time: start,
-                value: {
-                  x: joint.flexion ?? 0,
-                  y: joint.abduction ?? 0,
-                  z: joint.twist ?? 0,
-                },
-              },
-            ],
-          }),
-      ),
-    ],
+    tracks: [arm, ...fingers],
     contacts: [
       {
         kind: "bear",
@@ -169,31 +170,31 @@ export function prepareHumanTraceSwipe(
  * swivel after projecting an unattainable wrist turn, so read the same
  * clamped arm and distal pad that playback uses before publishing contact.
  */
-function prepareSwipeArm(
+function prepareSwipeTracks(
   context: IAutoMovieMotionHumanActionContext,
   props: ISwipe,
   screen: IScreen,
-  { pad, digits, offset, normal }: IPad,
-): IAutoMovieMotionHumanPreparedLimb {
+  { pad, digits, offset, normal, readPad }: IPad,
+): ISwipeTracks {
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
   const { side, start, end }: ISwipe = props;
   const limb: AutoMovieHumanLimb = `${side}Arm`;
   const forearm: AutoMovieHumanoidBone = `${side}LowerArm`;
   const elbow: number = AutoMovieEngineBoneIndex[forearm];
-  const readElbow: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
-    forearm,
-  ]);
-  const readPad: ReturnType<typeof preparePoseBones> = preparePoseBones(
+  const readElbow: ReturnType<typeof preparePoseBones> = preparePoseBones(
     body,
-    pad.requiredBones(),
+    [forearm],
   );
   const beneath: ReturnType<typeof prepareHumanBeneath> =
-    prepareHumanBeneath(context);
+    prepareHumanBeneath(
+      context,
+      props.travel === undefined ? undefined : props.duration,
+    );
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
     prepareAssembleHumanPosture(body);
-  const fingers: IAutoMovieMotionHumanPosture["joints"] = {};
+  const flat: IAutoMovieMotionHumanPosture["joints"] = {};
   for (const joint of digits)
-    fingers[joint.bone] = [
+    flat[joint.bone] = [
       joint.flexion ?? 0,
       joint.abduction ?? 0,
       joint.twist ?? 0,
@@ -216,7 +217,9 @@ function prepareSwipeArm(
       ? assemble(reads[0]!.posture).pose
       : entry.pose;
   const settledElbow: IAutoMovieVector3 | undefined =
-    settled === undefined ? undefined : readElbow(settled)[elbow]!.worldPosition;
+    settled === undefined
+      ? undefined
+      : readElbow(settled)[elbow]!.worldPosition;
   const endpoints: readonly ISwipeKey[] = reads.slice(0, 2).map(
     (read: ISwipeRead): ISwipeKey => {
       const pose: IAutoMoviePose = settled ?? assemble(read.posture).pose;
@@ -227,6 +230,65 @@ function prepareSwipeArm(
       };
     },
   );
+  const wrist: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+  const rests: readonly ISwipeRest[] = (props.travel ?? []).map((time): ISwipeRest => {
+    const posture: IAutoMovieMotionHumanPosture = beneath(time);
+    const pose: IAutoMoviePose = settled ?? assemble(posture).pose;
+    const bones: IAutoMovieResolvedBones = readPad(pose);
+    const hand: IAutoMovieResolvedBone = bones[wrist]!;
+    const depth: number = glassDepth(bones);
+    if (depth > AutoMovieEngineFilmTolerance.RIGID)
+      throw glassSide({ time, depth });
+    return {
+      posture,
+      key: {
+        type: "stop",
+        time,
+        pose,
+        goal: {
+          point: hand.worldPosition,
+          rotation: hand.worldRotation,
+          bend: settledElbow ?? readElbow(pose)[elbow]!.worldPosition,
+        },
+      },
+    };
+  });
+  const approach: ISwipeRest | undefined = rests[0];
+  const withdrawn: ISwipeRest | undefined = rests[1];
+  const from: number = approach?.key.time ?? start;
+  const to: number = withdrawn?.key.time ?? end;
+  const fingers: readonly IAutoMovieMotionHumanPreparedJoint[] = digits.map(
+    ({ bone }): IAutoMovieMotionHumanPreparedJoint => {
+      const [x, y, z] = flat[bone]!;
+      const value: IAutoMovieVector3 = { x, y, z };
+      const angles: Parameters<typeof prepareHumanJointTrack>[0]["angles"] =
+        approach === undefined || withdrawn === undefined
+          ? [{ type: "stop", time: start, value }]
+          : [
+              restAngles(approach),
+              { type: "stop", time: start, value },
+              { type: "stop", time: end, value },
+              restAngles(withdrawn),
+            ];
+      return prepareHumanJointTrack({
+        bone,
+        start: from,
+        end: to,
+        blend: "replace",
+        angles,
+      });
+
+      function restAngles({ key, posture }: ISwipeRest): (typeof angles)[number] {
+        const [x, y, z] = posture.joints[bone] ?? [0, 0, 0];
+        return { type: "stop", time: key.time, value: { x, y, z } };
+      }
+    },
+  );
+  const writeFingers: readonly ReturnType<typeof prepareWritePreparedJoint>[] =
+    approach === undefined
+      ? []
+      : fingers.map((track) => prepareWritePreparedJoint(body, track));
+  let freePostures: Map<number, IAutoMovieMotionHumanPosture> | undefined;
   const preferred: IAutoMovieQuaternion = prepareHumanHandAlignment({
     normal,
     forward: offset,
@@ -234,6 +296,7 @@ function prepareSwipeArm(
   const roll: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
     AutoMovieEngineQuaternion.prepareAxisAngle(normal);
   let rejected: AutoMovieMotionHumanRefusal | undefined;
+  let travelled: ISwipeCrossing | undefined;
   let fitted: boolean = false;
   for (const turn of SWIPE_TURNS) {
     const rotation: IAutoMovieQuaternion =
@@ -260,9 +323,12 @@ function prepareSwipeArm(
       arm = prepareHumanLimbTrack({
         body,
         limb,
-        start,
-        end,
-        keys,
+        start: from,
+        end: to,
+        keys:
+          approach === undefined || withdrawn === undefined
+            ? keys
+            : [approach.key, ...keys, withdrawn.key],
         command: "AutoMovieMotionHumanTrace.swipe",
         ...(context.work === undefined ? {} : { work: context.work }),
       });
@@ -283,7 +349,7 @@ function prepareSwipeArm(
         const laid: IAutoMovieMotionHumanPosture = lay(time, [], posture);
         const shown: IAutoMoviePose = assemble({
           ...laid,
-          joints: { ...laid.joints, ...fingers },
+          joints: { ...laid.joints, ...flat },
         }).pose;
         const actual: IAutoMovieMotionHumanHand.IFrame = pad.read(readPad(shown));
         const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -300,8 +366,63 @@ function prepareSwipeArm(
         );
       },
     );
-    if (seated) return arm;
+    if (!seated) continue;
+    if (approach !== undefined && withdrawn !== undefined) {
+      const entering: ISwipeCrossing | undefined = crossedGlass(
+        lay,
+        from,
+        start,
+      );
+      const leaving: ISwipeCrossing | undefined = crossedGlass(lay, end, to);
+      if (entering === undefined && leaving === undefined) return { arm, fingers };
+      if (
+        (entering !== undefined && entering.lift === undefined) ||
+        (leaving !== undefined && leaving.lift === undefined)
+      ) {
+        recordCrossing(entering ?? leaving);
+        continue;
+      }
+      // Move the wrist chord away from the rotating pad's measured intrusion.
+      // Its turn, swivel and zero stop velocities stay as fitted at the keys.
+      const position: IAutoMovieMotionHumanPreparedCurve = arm.position;
+      const coefficients: number[] = [...position.coefficients];
+      liftTravel(from, entering?.lift);
+      liftTravel(end, leaving?.lift);
+      arm = { ...arm, position: { ...position, coefficients } };
+      const clear: ReturnType<typeof prepareLayPreparedLimb> =
+        prepareLayPreparedLimb(body, arm);
+      const remaining: ISwipeCrossing | undefined =
+        crossedGlass(clear, from, start) ?? crossedGlass(clear, end, to);
+      if (remaining !== undefined) {
+        recordCrossing(remaining);
+        continue;
+      }
+
+      function liftTravel(begin: number, lift: number | undefined): void {
+        if (lift === undefined) return;
+        const segment: number = position.times.indexOf(begin);
+        const span: number = position.times[segment + 1]! - position.times[segment]!;
+        const width: number = position.degree + 1;
+        const inverse: number = 1 / span;
+        // Equal offsets on the two central quintic Bezier control points
+        // give 16 u^2 (1 - u)^2 after normalizing the midpoint to one.
+        const terms: readonly number[] = [
+          16 * inverse ** 2,
+          -32 * inverse ** 3,
+          16 * inverse ** 4,
+        ];
+        const { x, y, z }: IAutoMovieVector3 = screen.inward;
+        [x, y, z].forEach((axis: number, component: number): void => {
+          const first: number = (segment * 3 + component) * width + 2;
+          terms.forEach((term: number, power: number): void => {
+            coefficients[first + power]! -= axis * lift * term;
+          });
+        });
+      }
+    }
+    return { arm, fingers };
   }
+  if (travelled !== undefined) throw glassSide(travelled);
   throw new AutoMovieMotionHumanRefusal({
     kind: "reach",
     axis: "screen",
@@ -311,6 +432,71 @@ function prepareSwipeArm(
       : (rejected?.reason ?? "the arm cannot reach both swipe endpoints"),
     fix: "reposition the performer or the glass so one hand turn fits the stroke",
   });
+
+  function recordCrossing(crossing: ISwipeCrossing | undefined): void {
+    if (crossing !== undefined && crossing.depth < (travelled?.depth ?? Infinity))
+      travelled = crossing;
+  }
+
+  function crossedGlass(
+    lay: ReturnType<typeof prepareLayPreparedLimb>,
+    begin: number,
+    finish: number,
+  ): ISwipeCrossing | undefined {
+    // Use the existing 2 ms path resolution for a moving base. A held base
+    // follows the same stop curve in normalized time at any phase duration.
+    const moving = context.beneath?.length;
+    const steps: number = moving
+      ? Math.max(32, Math.ceil((finish - begin) / HUMAN_PATH_FINEST))
+      : 32;
+    const postures = moving ? (freePostures ??= new Map()) : undefined;
+    let crossing: ISwipeCrossing | undefined;
+    for (let i = 0; i <= steps; ++i) {
+      const u: number = i / steps;
+      const time: number =
+        i === steps ? finish : begin + (finish - begin) * u;
+      let posture: IAutoMovieMotionHumanPosture | undefined = postures?.get(
+        time,
+      );
+      if (posture === undefined) {
+        posture = beneath(time);
+        postures?.set(time, posture);
+      }
+      const placed: IAutoMovieMotionHumanPosture = lay(time, [], posture);
+      for (const write of writeFingers) write(time, placed.joints);
+      const depth: number = glassDepth(readPad(assemble(placed).pose));
+      if (depth <= AutoMovieEngineFilmTolerance.RIGID) continue;
+      if (i === 0 || i === steps) return { time, depth };
+      const lift: number =
+        (depth + AutoMovieEngineFilmTolerance.SITE) / (16 * (u * (1 - u)) ** 2);
+      if (lift > (crossing?.lift ?? 0)) crossing = { time, depth, lift };
+    }
+    return crossing;
+  }
+
+  function glassDepth(bones: IAutoMovieResolvedBones): number {
+    return Math.max(
+      depth(bones[wrist]!.worldPosition),
+      depth(pad.read(bones).point),
+    );
+
+    function depth(point: IAutoMovieVector3): number {
+      return AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(point, screen.first),
+        screen.inward,
+      );
+    }
+  }
+
+  function glassSide({ time, depth }: ISwipeCrossing): AutoMovieMotionHumanRefusal {
+    return new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      axis: "travel",
+      value: time,
+      reason: `the displayed hand crosses ${(1000 * depth).toFixed(1)} mm behind the glass at ${time.toFixed(3)} s`,
+      fix: "start and finish with the hand farther from the outward face of the glass",
+    });
+  }
 }
 
 /**
@@ -324,10 +510,16 @@ function prepareScreen(
   props: ISwipe,
 ): IScreen {
   const from: number = AutoMovieMotionHumanRefusal.Bound.within(
-    "from", props.from, -0.5, 0.5,
+    "from",
+    props.from,
+    -0.5,
+    0.5,
   );
   const to: number = AutoMovieMotionHumanRefusal.Bound.within(
-    "to", props.to, -0.5, 0.5,
+    "to",
+    props.to,
+    -0.5,
+    0.5,
   );
   const { entity, site }: ISwipe["screen"] = props.screen;
   const read: IAutoMovieMotionHumanPropReader = context.prop(entity);
@@ -375,10 +567,14 @@ function prepareScreen(
     last: at({ x: last, y: 0, z: 0 }),
     distance,
     inward: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
-      x: 0, y: -1, z: 0,
+      x: 0,
+      y: -1,
+      z: 0,
     }),
     forward: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
-      x: 0, y: 0, z: 1,
+      x: 0,
+      y: 0,
+      z: 1,
     }),
   };
 }
@@ -390,6 +586,7 @@ interface ISwipe extends Pick<
   start: number;
   end: number;
   duration: number;
+  travel?: readonly [approach: number, withdrawn: number];
 }
 
 interface IScreen {
@@ -402,6 +599,7 @@ interface IScreen {
 
 interface IPad {
   pad: ReturnType<typeof HumanHand.prepareFrameRead>;
+  readPad: ReturnType<typeof preparePoseBones>;
   digits: readonly IAutoMovieJointPose[];
   offset: IAutoMovieVector3;
   normal: IAutoMovieVector3;
@@ -416,6 +614,22 @@ interface ISwipeRead {
 interface ISwipeKey extends ISwipeRead {
   pose: IAutoMoviePose;
   bend: IAutoMovieVector3;
+}
+
+interface ISwipeRest {
+  posture: IAutoMovieMotionHumanPosture;
+  key: IHumanLimbKey;
+}
+
+interface ISwipeCrossing {
+  time: number;
+  depth: number;
+  lift?: number;
+}
+
+interface ISwipeTracks {
+  arm: IAutoMovieMotionHumanPreparedLimb;
+  fingers: readonly IAutoMovieMotionHumanPreparedJoint[];
 }
 
 const SWIPE_FACING: number = Math.cos(

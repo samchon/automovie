@@ -149,34 +149,6 @@ const PRODUCTION: Pick<IAutoMovieProductionDesign, "frameFormat"> = {
   frameFormat: { width: 200, height: 100, fps: 24, colorSpace: "srgb" },
 };
 
-function measure(
-  request: Partial<Extract<IAutoMovieGeometryQuery, { query: "effect" }>>,
-  shot: IAutoMovieCompiledShotSource = storm(),
-  production: typeof PRODUCTION | null = PRODUCTION,
-): Record<string, number | string | boolean> {
-  const result: ReturnType<typeof AutoMovieEngineGeometryObservation.measure> =
-    AutoMovieEngineGeometryObservation.measure({
-      request: {
-        query: "effect",
-        zone: "haze",
-        shot: "storm",
-        time: 2,
-        ...request,
-      },
-      design: {
-        production,
-        world: null,
-        formations: new Map(),
-        shots: new Map(),
-      },
-      compiled: new Map([["storm", shot]]),
-      timeline: null,
-    });
-  if (result.kind !== "measurement")
-    throw new Error("a measurement was expected");
-  return result.values;
-}
-
 /**
  * An effect query samples its zone's compiled stream at the asked time and
  * reports density, subject-root inclusion and camera-ray intersection proxies.
@@ -457,4 +429,32 @@ export function test_engine_geometry_query_effect(): void {
       repeatedSubjects: true,
     },
   );
+}
+
+function measure(
+  request: Partial<Extract<IAutoMovieGeometryQuery, { query: "effect" }>>,
+  shot: IAutoMovieCompiledShotSource = storm(),
+  production: typeof PRODUCTION | null = PRODUCTION,
+): Record<string, number | string | boolean> {
+  const result: ReturnType<typeof AutoMovieEngineGeometryObservation.measure> =
+    AutoMovieEngineGeometryObservation.measure({
+      request: {
+        query: "effect",
+        zone: "haze",
+        shot: "storm",
+        time: 2,
+        ...request,
+      },
+      design: {
+        production,
+        world: null,
+        formations: new Map(),
+        shots: new Map(),
+      },
+      compiled: new Map([["storm", shot]]),
+      timeline: null,
+    });
+  if (result.kind !== "measurement")
+    throw new Error("a measurement was expected");
+  return result.values;
 }

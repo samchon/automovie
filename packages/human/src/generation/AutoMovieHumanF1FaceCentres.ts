@@ -1,9 +1,10 @@
-import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
-import { AutoMovieHumanF1FacePriors } from "./AutoMovieHumanF1FacePriors";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
+
+import { AutoMovieHumanF1FacePriors } from "./AutoMovieHumanF1FacePriors";
+import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 
 /**
  * The face's centres, frames and dividing surfaces as functions of landmarks: definitions only, with no coordinate of any person.
@@ -53,7 +54,11 @@ export namespace AutoMovieHumanF1FaceCentres {
    */
   export function muzzle(stomion: AutoMovieVector3Tuple, cheilion: AutoMovieVector3Tuple, forward: AutoMovieVector3Tuple, lateral: AutoMovieVector3Tuple): IMuzzle {
     const X: AutoMovieVector3Tuple = unit(forward);
-    const frame: IAutoMovieHumanSegmentFrame = fromZX(along(stomion, X, -AutoMovieHumanF1FacePriors.LIP_MARGIN_TISSUE_MM), along(lateral, X, -dot(lateral, X)), X);
+    const frame: IAutoMovieHumanSegmentFrame = fromZX(
+      along(stomion, X, -AutoMovieHumanF1FacePriors.LIP_MARGIN_TISSUE_MM),
+      along(lateral, X, -dot(lateral, X)),
+      X,
+    );
     return { frame, half: dot(sub(cheilion, stomion), frame.axes[2]) };
   }
   /**
@@ -76,8 +81,14 @@ export namespace AutoMovieHumanF1FaceCentres {
     const a: number = breadth / 2;
     const b: number = height / 2;
     return (p: AutoMovieVector3Tuple): number => {
-      const q: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.toLocal(frame, p);
-      return Math.max((Math.hypot(q[2] / a, q[1] / b) - 1) * Math.sqrt(a * b), -q[0]);
+      const q: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.toLocal(
+        frame,
+        p,
+      );
+      return Math.max(
+        (Math.hypot(q[2] / a, q[1] / b) - 1) * Math.sqrt(a * b),
+        -q[0],
+      );
     };
   }
   /**
@@ -87,14 +98,21 @@ export namespace AutoMovieHumanF1FaceCentres {
    */
   export function wedge(mouth: IMuzzle, sublabiale: AutoMovieVector3Tuple, subnasale: AutoMovieVector3Tuple): (p: AutoMovieVector3Tuple) => number {
     function phase(p: AutoMovieVector3Tuple): [number, number, number] {
-      const q: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.toLocal(mouth.frame, p);
+      const q: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.toLocal(
+        mouth.frame,
+        p,
+      );
       return [Math.atan2(q[1], q[0]), Math.hypot(q[0], q[1]), q[2]];
     }
     const low: number = phase(sublabiale)[0];
     const high: number = phase(subnasale)[0];
     return (p: AutoMovieVector3Tuple): number => {
       const [phi, r, z]: [number, number, number] = phase(p);
-      return Math.max(r * (phi - high), r * (low - phi), Math.abs(z) - mouth.half);
+      return Math.max(
+        r * (phi - high),
+        r * (low - phi),
+        Math.abs(z) - mouth.half,
+      );
     };
   }
 
@@ -111,7 +129,9 @@ export namespace AutoMovieHumanF1FaceCentres {
     const raw: AutoMovieVector3Tuple = unit(cross(axis, [0, 0, 1]));
 
     // The plane's normal faces subnasale, which stands ahead of the alar bases.
-    const front: AutoMovieVector3Tuple = dot(sub(subnasale, alarBase), raw) > 0 ? raw : [-raw[0], -raw[1], -raw[2]];
+    const front: AutoMovieVector3Tuple = dot(sub(subnasale, alarBase), raw) > 0
+      ? raw
+      : [-raw[0], -raw[1], -raw[2]];
     return (p: AutoMovieVector3Tuple): number => {
       const t: number = dot(sub(p, subnasale), axis);
       return Math.max(-dot(sub(p, alarBase), front), t - length, -t);
@@ -127,7 +147,11 @@ export namespace AutoMovieHumanF1FaceCentres {
   }
 
   function cross(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    return [
+      a[1] * b[2] - a[2] * b[1],
+      a[2] * b[0] - a[0] * b[2],
+      a[0] * b[1] - a[1] * b[0],
+    ];
   }
 
   function along(o: AutoMovieVector3Tuple, d: AutoMovieVector3Tuple, t: number): AutoMovieVector3Tuple {

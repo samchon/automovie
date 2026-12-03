@@ -1,6 +1,6 @@
 import type {
-  IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegment,
 } from "@automovie/interface";
 
 import { physicalShapeBoundsImplementation } from "../../physics/internal/physicalShapeBoundsImplementation";

@@ -45,5 +45,11 @@ export function prepareChinLiftTrack(
       angles.push({ type: "stop", time: retract, value: raised });
     angles.push({ type: "stop", time: end, value: rest });
   }
-  return prepareHumanJointTrack({ start, end, bone: "head", blend: "add", angles });
+  return prepareHumanJointTrack({
+    start,
+    end,
+    bone: "head",
+    blend: "add",
+    angles,
+  });
 }

@@ -8,8 +8,8 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import type { IHumanPlanOver } from "../../compose/prepared/IHumanPlanOver";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { motionHumanToolCycles } from "../../compose/tool/motionHumanToolCycles";
 
@@ -17,7 +17,9 @@ import { motionHumanToolCycles } from "../../compose/tool/motionHumanToolCycles"
 export function useTool(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanUseTool.IParams>,
 ): IAutoMovieMotionHumanPrepared {
-  const plan: IAutoMovieMotionHumanUseTool.IPlan = motionHumanToolCycles(context);
+  const plan: IAutoMovieMotionHumanUseTool.IPlan = motionHumanToolCycles(
+    context,
+  );
   const motion = planHumanAction(plan, context);
   const side: AutoMovieHumanSide = plan.wields!.side;
   const over: IHumanPlanOver | undefined =

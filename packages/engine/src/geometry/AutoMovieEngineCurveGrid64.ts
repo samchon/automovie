@@ -1,20 +1,20 @@
 import type {
-  IAutoMovieCurveGrid64,
   AutoMovieBernsteinGrid64,
-  IAutoMovieCubicBezierCurve64,
   AutoMovieBernsteinPolynomial64,
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,
+  IAutoMovieCubicBezierCurve64,
+  IAutoMovieCurveGrid64,
   IAutoMovieMesh,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
 import { AutoMovieEngineBernsteinAlgebra64 } from "./AutoMovieEngineBernsteinAlgebra64";
-import { AutoMovieEngineBernsteinSubdivision64 } from "./AutoMovieEngineBernsteinSubdivision64";
-import { AutoMovieEnginePchipField64 } from "./AutoMovieEnginePchipField64";
 import { AutoMovieEngineBernsteinGrid64 } from "./AutoMovieEngineBernsteinGrid64";
+import { AutoMovieEngineBernsteinSubdivision64 } from "./AutoMovieEngineBernsteinSubdivision64";
 import { AutoMovieEngineCurve } from "./AutoMovieEngineCurve";
+import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
+import { AutoMovieEnginePchipField64 } from "./AutoMovieEnginePchipField64";
 
 /** Deterministic interpolation and tessellation of corresponding curve paths. */
 export namespace AutoMovieEngineCurveGrid64 {
@@ -306,14 +306,20 @@ export namespace AutoMovieEngineCurveGrid64 {
       const guide:
         | IAutoMovieCurveGrid64.IResult["construction"]["lines"][number]
         | undefined = guides.has(u)
-        ? { id: `${input.name}.guide.${u}`, closed: periodic, points: [] }
-        : undefined;
+          ? { id: `${input.name}.guide.${u}`, closed: periodic, points: [] }
+          : undefined;
       for (let j: number = 0; j < count; j++)
         lines[j]!.points.push(AutoMovieEngineCurveMath64.scale(sourceAt(j, u), 0.001));
       for (let r: number = 0; r < rows.length; r++) {
         const row: Row = rows[r]!;
         const p: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.scale(
-          AutoMovieEngineBernsteinAlgebra64.value(AutoMovieEngineBernsteinGrid64.gridValue(family.grids[row.interval]!, row.t), t),
+          AutoMovieEngineBernsteinAlgebra64.value(
+            AutoMovieEngineBernsteinGrid64.gridValue(
+              family.grids[row.interval]!,
+              row.t,
+            ),
+            t,
+          ),
           0.001,
         );
         const offset: number = (r * us.length + i) * 3;
@@ -331,7 +337,13 @@ export namespace AutoMovieEngineCurveGrid64 {
             row.t,
           );
           const du: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.scale(
-            AutoMovieEngineBernsteinAlgebra64.value(AutoMovieEngineBernsteinAlgebra64.tangent(poly, 1 / (common[span + 1]! - common[span]!)), t),
+            AutoMovieEngineBernsteinAlgebra64.value(
+              AutoMovieEngineBernsteinAlgebra64.tangent(
+                poly,
+                1 / (common[span + 1]! - common[span]!),
+              ),
+              t,
+            ),
             0.001,
           );
           const dv: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.scale(
@@ -375,7 +387,10 @@ export namespace AutoMovieEngineCurveGrid64 {
       const pc: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.clone(
         positions.slice(c * 3, c * 3 + 3),
       );
-      const n: AutoMovieVector3Tuple | null = cross(AutoMovieEngineCurveMath64.sub(pb, pa), AutoMovieEngineCurveMath64.sub(pc, pa));
+      const n: AutoMovieVector3Tuple | null = cross(
+        AutoMovieEngineCurveMath64.sub(pb, pa),
+        AutoMovieEngineCurveMath64.sub(pc, pa),
+      );
       const magnitude: number = n === null ? Infinity : norm(n);
       // The upper test detects overflow of this code's own cross product, not
       // an invalid input.

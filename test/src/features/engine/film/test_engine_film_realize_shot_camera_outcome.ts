@@ -1,15 +1,13 @@
 import type {
   IAutoMovieCamera,
   IAutoMovieClip,
+  IAutoMovieDeliveryCrop,
   IAutoMovieShotContractSubjectReader,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import {
-  prepareRealizeShotCameraOutcome,
-  type realizeShotCameraOutcome,
-} from "../../../../../packages/engine/src/film/internal/realizeShotCameraOutcome";
+import { realizeShotCameraOutcome } from "../../../../../packages/engine/src/film/internal/realizeShotCameraOutcome";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
@@ -58,10 +56,14 @@ const CAMERA: IAutoMovieCamera = {
  *    though some of the box remains within the frustum in either case.
  * 7. A boxing failure between two readable subjects leaves their combined depth
  *    range intact and counts its resolved placement.
+ * 8. The left delivery crop excludes a box on the right without discarding
+ *    its depth range. The grade reads the crop once for each box it measures.
+ * 9. An inverted crop leaves the resolved box unreadable and the depth range
+ *    unmeasured.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify live versus locked camera geometry, required-subject placement, frustum and depth outcomes and the remaining combined range after a box failure.
- * @evidence contracts/development/testing.md#behavioral-verification The test evaluates the shot camera outcome at prepared instants, then compares measured placement, counts and addressed failed conditions across models, depth windows and absent inputs.
- * @evidence contracts/development/testing.md#independent-expectations The crate's two-metre depth radius spans eight through twelve metres from the staged camera and thirteen through seventeen when the camera reaches z = 15. The canopy's authored height is outside the level view and the ghost has no placement. The supplied clip and bit limits independently refuse inadequate depth.
+ * @evidence contracts/development/testing.md#behavioral-verification The test evaluates the shot camera outcome at prepared instants, compares placement, counts and refusals, and observes delivery crop reads with and without measured boxes.
+ * @evidence contracts/development/testing.md#independent-expectations The crate spans eight through twelve metres from the staged camera and thirteen through seventeen when the camera reaches z = 15. The side box is wholly to the camera's right, outside a left-half crop, and extends the measured range to seven through fourteen metres. The supplied clip and bit limits independently refuse inadequate depth.
  */
 export function test_engine_film_realize_shot_camera_outcome(): void {
   function box(lift: number): IAutoMovieSubjectBox {
@@ -82,6 +84,11 @@ export function test_engine_film_realize_shot_camera_outcome(): void {
       return {
         min: { ...bounds.min, z: -3 },
         max: { ...bounds.max, z: -2 },
+      };
+    if (subject === "side")
+      return {
+        min: { ...bounds.min, x: 3.5, z: -4 },
+        max: { ...bounds.max, x: 4.5, z: 3 },
       };
     return bounds;
   }
@@ -117,7 +124,7 @@ export function test_engine_film_realize_shot_camera_outcome(): void {
     input: Partial<realizeShotCameraOutcome.IInput> = {},
     time: number = 1,
   ): realizeShotCameraOutcome.IOutcome {
-    return prepareRealizeShotCameraOutcome(
+    return realizeShotCameraOutcome.prepareRealizeShotCameraOutcome(
       {
         requiredSubjects: subjects,
         cameras: [CAMERA],
@@ -234,5 +241,54 @@ export function test_engine_film_realize_shot_camera_outcome(): void {
       mixture.passed === false &&
       nclose(mixture.depthPrecision.requiredNear ?? Number.NaN, 6, 0) &&
       nclose(mixture.depthPrecision.requiredFar ?? Number.NaN, 13, 0),
+  );
+
+  let cropReads: number = 0;
+  const frameFormat: NonNullable<realizeShotCameraOutcome.IInput["frameFormat"]> = {
+    width: 1920,
+    height: 1080,
+    get crop(): IAutoMovieDeliveryCrop {
+      ++cropReads;
+      return { left: 0, right: 0.5, top: 0, bottom: 1 };
+    },
+  };
+  grade(["ghost", "unboxed"], { frameFormat });
+  TestValidator.equals(
+    "a subject without a box does not need the crop",
+    cropReads,
+    0,
+  );
+  const cropped: realizeShotCameraOutcome.IOutcome = grade(["crate", "side"], {
+    frameFormat,
+  });
+  TestValidator.predicate(
+    "the crop excludes the side box but the depth report still measures it",
+    cropped.resolvedSubjects === 2 &&
+      cropped.readableSubjects === 1 &&
+      cropped.passed === false &&
+      nclose(cropped.depthPrecision.requiredNear ?? Number.NaN, 7, 0) &&
+      nclose(cropped.depthPrecision.requiredFar ?? Number.NaN, 14, 0),
+  );
+  TestValidator.equals(
+    "the delivery crop is read once per boxed subject",
+    cropReads,
+    2,
+  );
+
+  const invalidCrop: realizeShotCameraOutcome.IOutcome = grade(["crate"], {
+    frameFormat: {
+      width: 1920,
+      height: 1080,
+      crop: { left: 0.8, right: 0.2, top: 0, bottom: 1 },
+    },
+  });
+  TestValidator.predicate(
+    "an inverted crop leaves placement resolved and its depth unmeasured",
+    invalidCrop.resolvedSubjects === 1 &&
+      invalidCrop.readableSubjects === 0 &&
+      invalidCrop.depthPrecision.status === "invalid" &&
+      invalidCrop.depthPrecision.requiredNear === Number.POSITIVE_INFINITY &&
+      invalidCrop.depthPrecision.requiredFar === Number.NEGATIVE_INFINITY &&
+      invalidCrop.passed === false,
   );
 }

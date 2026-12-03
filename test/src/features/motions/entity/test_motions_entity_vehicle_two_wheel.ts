@@ -3,9 +3,9 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicle,
   IAutoMovieMotionVehicleDrive,
   IAutoMovieRigidTransform,
@@ -32,7 +32,8 @@ import { vehicleEntities } from "../../internal/vehicleEntities";
  *    wheel `hypot(1, L κ)` times it through the steady arc.
  * 4. The crank is `360 s / (2π r · 34 / 17)` degrees; each top dead centre instant
  *    falls where the crank reaches a multiple of 180 degrees, the left arm's at
- *    whole turns, and the crank cycle has turned that many halves.
+ *    whole turns, and the crank cycle has turned that many halves. The crank
+ *    shares the root read and partial quadrature with the wheels.
  * 5. Through a coast the crank holds its value at the coast's start, resumes from
  *    that value, and reads no fixed coast boundaries while sampling.
  * 6. A reversed leg under a chain is refused at the leg's `reverse`.
@@ -41,8 +42,8 @@ import { vehicleEntities } from "../../internal/vehicleEntities";
  * 8. With five gears, the rider pedals at a cadence within the half-step band of
  *    the preferred 80 rpm whenever the wheel is fast enough for the top gear's
  *    band and slow enough for the bottom one's, shifts at `shift<k>`, and the
- *    crank never jumps across a shift. A shared grid knot is read once per
- *    shift level, and a shift landing at the knot uses its exact second.
+ *    crank never jumps across a shift. The shift levels share one read per
+ *    grid knot, and a shift landing at the knot uses its exact second.
  * 9. Leaned past a 20 degree strike angle in a left bend, the rider stops
  *    pedalling: the crank stands still from `cornerStart` to `cornerEnd` with
  *    the right (outside) pedal down, a whole number of turns, and it never
@@ -77,7 +78,34 @@ export function test_motions_entity_vehicle_two_wheel(): void {
     acceleration: 2,
     deceleration: 2,
   });
-  const ride: IAutoMovieMotionEntityPlan = drive({ entity, vehicle, trajectory });
+  let reads: number = 0;
+  const ride: IAutoMovieMotionEntityPlan = drive({
+    entity,
+    vehicle,
+    trajectory: {
+      ...trajectory,
+      at(t: number): IAutoMovieMotionTrajectory.IState {
+        ++reads;
+        return trajectory.at(t);
+      },
+    },
+  });
+  const start: number = trajectory.knots[0]!;
+  const partial: number = start + (trajectory.knots[1]! - start) / 8;
+  for (const [t, expected] of [
+    [partial, 6],
+    [ride.end + 1, 1],
+    [start - 1, 1],
+    [partial, 6],
+  ] as const) {
+    reads = 0;
+    ride.pose(t);
+    TestValidator.equals(
+      "shared wheel and crank reads at " + t,
+      reads,
+      expected,
+    );
+  }
   const cruising: number[] = [0.35, 0.5, 0.65].map(
     (share: number): number => trajectory.knots[0]! + (trajectory.end - trajectory.knots[0]!) * share,
   );
@@ -296,9 +324,9 @@ export function test_motions_entity_vehicle_two_wheel(): void {
     cadence: 80,
   });
   TestValidator.equals(
-    "each shift level reads a shared grid knot once",
+    "all shift levels share one read of a grid knot",
     sharedKnotReads,
-    gears.length - 1,
+    1,
   );
   const developments: number[] = gears
     .map(

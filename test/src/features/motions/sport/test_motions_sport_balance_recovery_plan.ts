@@ -50,7 +50,10 @@ export async function test_motions_sport_balance_recovery_plan(): Promise<void> 
     AutoMovieMotionHumanRefusal,
     () =>
       AutoMovieMotionHumanReaction.balanceRecovery(
-        motionActionContext(body, { ...params, impulse: { x: 0, y: 0, z: 1500 } }),
+        motionActionContext(body, {
+          ...params,
+          impulse: { x: 0, y: 0, z: 1500 },
+        }),
       ),
   );
   if (beyond?.kind !== "base" || beyond.axis !== "impulse" || beyond.feasible?.kind !== "range")
@@ -60,13 +63,18 @@ export async function test_motions_sport_balance_recovery_plan(): Promise<void> 
     impulse: { x: 0, y: 0, z: 0.7 * beyond.feasible.maximum! },
   };
   const recovered: IAutoMovieMotionHumanPrepared =
-    AutoMovieMotionHumanReaction.balanceRecovery(motionActionContext(body, stepping));
+    AutoMovieMotionHumanReaction.balanceRecovery(
+      motionActionContext(body, stepping),
+    );
   const period: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "step.period",
   }).value;
   TestValidator.predicate(
     "the first capture is on the disturbance clock",
-    nclose(recovered.events.find(({ name }): boolean => name === "capture1")!.time, 0.2 + period),
+    nclose(
+      recovered.events.find(({ name }): boolean => name === "capture1")!.time,
+      0.2 + period,
+    ),
   );
   const tooShort: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
@@ -75,5 +83,9 @@ export async function test_motions_sport_balance_recovery_plan(): Promise<void> 
         motionActionContext(body, { ...stepping, recover: period - 1e-6 }),
       ),
   );
-  TestValidator.equals("short recovery", [tooShort?.kind, tooShort?.axis], ["parameter", "time"]);
+  TestValidator.equals(
+    "short recovery",
+    [tooShort?.kind, tooShort?.axis],
+    ["parameter", "time"],
+  );
 }

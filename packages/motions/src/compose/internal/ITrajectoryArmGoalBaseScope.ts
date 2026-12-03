@@ -1,8 +1,8 @@
 import type {
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
 import type { ITrajectoryArmGoalProps } from "./ITrajectoryArmGoalProps";
 
@@ -47,11 +47,4 @@ export interface ITrajectoryArmGoalBaseScope {
    * Returns: The composed plan.
    */
   composed: () => IAutoMovieMotionHumanActionPlan;
-}
-
-/*
- * A traced plan's ending angles, lendable for one posture evaluation.
- */
-export interface ITrajectoryArmGoalEndings extends IAutoMovieMotionHumanEvaluation.ILoan {
-  read: (arm: number) => IAutoMovieMotionHumanPosture["joints"];
 }

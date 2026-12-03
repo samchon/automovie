@@ -12,9 +12,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 
-/** Maximum allowed error in a baked position key, metres. */
-const KEY: number = 1e-6;
-
 /**
  * A known-duration drag bake integrates each of its chunks once.
  *
@@ -76,3 +73,6 @@ export function test_engine_physics_projectile_drag_bake(): void {
       nclose(translate.values[last + 2]!, 0, KEY),
   );
 }
+
+/** Maximum allowed error in a baked position key, metres. */
+const KEY: number = 1e-6;

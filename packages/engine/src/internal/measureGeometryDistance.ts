@@ -1,9 +1,9 @@
 import {
+  IAutoMovieGeometryResult,
+  IAutoMovieVector3,
   type IAutoMovieGeometryActorReader,
   type IAutoMovieGeometryMeasurementInput,
   type IAutoMovieGeometryQueryDistance,
-  IAutoMovieGeometryResult,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";

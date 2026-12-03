@@ -14,13 +14,13 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanTrunkRows } from "./AutoMovieHumanTrunkRows";
+import { AutoMovieHumanSiteControls } from "./AutoMovieHumanSiteControls";
+import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
 import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
 import { AutoMovieHumanTrunkAxis } from "./AutoMovieHumanTrunkAxis";
 import { AutoMovieHumanTrunkConnection } from "./AutoMovieHumanTrunkConnection";
+import { AutoMovieHumanTrunkRows } from "./AutoMovieHumanTrunkRows";
 import { AutoMovieHumanTrunkSectionFamily } from "./AutoMovieHumanTrunkSectionFamily";
-import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
-import { AutoMovieHumanSiteControls } from "./AutoMovieHumanSiteControls";
 
 /**
  * The trunk base as a part lofted from its own views (campaign #3044,

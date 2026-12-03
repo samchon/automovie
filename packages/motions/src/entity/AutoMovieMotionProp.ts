@@ -1,9 +1,14 @@
 import {
+  AutoMovieEngineConvexFracture,
+  AutoMovieEngineGravity,
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineKinematics,
+  AutoMovieEngineMotionBallistic,
   AutoMovieEngineMotionCycle,
   AutoMovieEngineMotionProfile,
+  AutoMovieEnginePhysicalProjectile,
   AutoMovieEnginePhysicalProp,
+  AutoMovieEngineQuaternion,
   AutoMovieEngineWind,
   type IAutoMovieEngineRefusal,
 } from "@automovie/engine";
@@ -19,18 +24,21 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSheath,
   IAutoMovieMotionHumanWaterPolo,
+  IAutoMovieMotionInterval,
   IAutoMovieMotionPose,
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionProfile,
   IAutoMovieMotionProp,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
   IAutoMovieWind,
 } from "@automovie/interface";
 
 import { bakeDeck } from "./internal/bakeDeck";
 import { bindEntityRootMotion } from "./internal/bindEntityRootMotion";
 import { hangProp } from "./internal/hangProp";
-import { prepareMonotoneInverse } from "./internal/monotoneInverse";
+import { prepareMonotoneInverse } from "./internal/prepareMonotoneInverse";
+import { prepareVegetationPose } from "./internal/prepareVegetationPose";
 import { readGoals } from "./internal/readGoals";
 import { readPocketed } from "./internal/readPocketed";
 import { readToppled } from "./internal/readToppled";
@@ -61,6 +69,521 @@ export namespace AutoMovieMotionProp {
   export type IRootResult<Link extends string> =
     | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionEntityPlan<Link>>
     | IAutoMovieEngineRefusal<AutoMovieEnginePhysicalProp.RefusalKind>;
+
+  /**
+   * A convex prop hull and the sites that partition it in model metres.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Both inputs use the source entity's model origin and metre scale.
+   * @evidence contracts/development/design.md#principled-representation The Engine admits positive-volume hulls and distinct sites in their closed interior.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface The two arrays are the existing convex fracture kernel's geometry inputs.
+   */
+  export interface IFractureGeometry {
+    /** Points defining the closed convex source hull. */
+    corners: readonly IAutoMovieVector3[];
+
+    /** At least two distinct sites inside or on the hull, in piece order. */
+    sites: readonly IAutoMovieVector3[];
+  }
+
+  /**
+   * A rigid source, the authored film cue and its model-space partition.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The prepared source supplies the model placement at the authored film cue.
+   * @evidence contracts/development/design.md#principled-representation Preparation checks one fixed root and an in-range cue before partitioning.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface The public entity plan supplies the pose and its clock without a separate carrier callback.
+   */
+  export interface IFracture<Link extends string> {
+    /** The placed prop's existing entity plan, with one fixed root link. */
+    source: IAutoMovieMotionEntityPlan<Link>;
+
+    /** The fracture cue in film seconds, within the source plan. */
+    time: number;
+
+    /** The source geometry in its model frame. */
+    geometry: IFractureGeometry;
+  }
+
+  /**
+   * Rigid shard meshes under one frozen world placement.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Local piece meshes share the source's cue-time world frame.
+   * @evidence contracts/development/design.md#principled-representation Engine shards retain the corresponding site ordinal and stay in the convex hull frame.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface One placement suffices because all shards use the same model frame.
+   */
+  export interface IFracturePlacement {
+    /** The world placement captured from the source at the fracture cue. */
+    readonly frame: IAutoMovieRigidTransform;
+
+    /** The closed piece meshes in the shared model frame, in site order. */
+    readonly shards: readonly AutoMovieEngineConvexFracture.IShard[];
+  }
+
+  /**
+   * An authored replacement read on the film clock.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The authored cue belongs to the pieces, which hold their placement thereafter.
+   * @evidence contracts/development/design.md#principled-representation The nullable sample lets the caller retain the intact source until the cue.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface The cue uses the existing entity instant and the sample adds only the replacement geometry and its placement.
+   */
+  export interface IFracturePlan {
+    /** The `fracture` cue in film seconds. */
+    readonly instant: Readonly<IAutoMovieMotionEntityPlan.IInstant>;
+
+    /** Read the held replacement at or after `instant`, or null before. */
+    at(t: number): IFracturePlacement | null;
+  }
+
+  /**
+   * A prepared fracture released from rest above a level floor.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Uses a film-second end and world-metre floor height.
+   * @evidence contracts/development/design.md#principled-representation Preparation requires a placed source and a forward finite span. Each command admits only the floor contacts it can display.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface The prepared fracture supplies the cue and geometry. Gravity and orientation need no separate input.
+   */
+  export interface IFractureFall {
+    /** The captured pieces and their pose at the fracture cue. */
+    source: IFracturePlan;
+
+    /** The closing film second of the requested span, after the cue. */
+    end: number;
+
+    /** Height of the level floor in world metres. */
+    floor: number;
+  }
+
+  /**
+   * The unchanged local shards at their falling world pose and velocity.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The one world-space rate accompanies the common rigid placement.
+   * @evidence contracts/development/design.md#principled-representation Fixed attitude and common translation preserve the captured local shard frame.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface The placement reuses the existing frame and mesh record and adds one rate.
+   */
+  export interface IFractureFallPlacement extends IFracturePlacement {
+    /** Shared translation rate in world metres per second. */
+    readonly velocity: IAutoMovieVector3;
+  }
+
+  /**
+   * The film-readable fall of an already partitioned prop.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The endpoints and read use film seconds. Before release there is no replacement.
+   * @evidence contracts/development/design.md#principled-representation The closing instant retains its incoming rate. Later reads hold the closing pose at rest.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface One interval and one sample place all the existing shards.
+   */
+  export interface IFractureFallPlan {
+    /** The fracture and release cue on the film clock. */
+    readonly instant: Readonly<IAutoMovieMotionEntityPlan.IInstant>;
+
+    /** The last flight sample, including its incoming velocity. */
+    readonly end: number;
+
+    /** Null before the cue. After `end`, hold the last pose at rest. */
+    at(t: number): IFractureFallPlacement | null;
+  }
+
+  /** A prepared fracture and the authored horizontal rate of each piece. */
+  export interface IFractureSeparation extends IFractureFall {
+    /** World X and Z rates in metres per second, in fracture site order. */
+    readonly velocities: readonly Readonly<
+      Pick<IAutoMovieVector3, "x" | "z">
+    >[];
+  }
+
+  /** An unchanged local shard at its own world pose and velocity. */
+  export interface IFracturePiecePlacement extends Pick<
+    IFractureFallPlacement,
+    "frame" | "velocity"
+  > {
+    /** The local mesh and its original site ordinal. */
+    readonly shard: AutoMovieEngineConvexFracture.IShard;
+  }
+
+  /** A film reader for the separate trajectories of the staged pieces. */
+  export interface IFractureSeparationPlan extends Pick<
+    IFractureFallPlan,
+    "instant" | "end"
+  > {
+    /** Read the pieces in site order, or null before the cue. */
+    at(t: number): readonly IFracturePiecePlacement[] | null;
+  }
+
+  /** Film timing and piece poses for an inelastic drop onto a level floor. */
+  export interface IFractureSettlePlan extends Pick<
+    IFractureSeparationPlan,
+    "instant" | "at"
+  > {
+    /** The closing film second of the requested span. */
+    readonly end: number;
+
+    /** Each piece's first floor-contact cue, in fracture site order. */
+    readonly contacts: readonly Readonly<IAutoMovieMotionEntityPlan.IInstant>[];
+  }
+
+  /**
+   * Replace a convex set prop with its prepared pieces at a film cue.
+   *
+   * Supply the hull in the entity's model frame. The pieces appear at the
+   * source's displayed placement at `time` and keep that world placement.
+   * Keep the intact prop visible while the replacement reader returns null.
+   *
+   * @param props The rigid entity plan, the cue and the ordered local sites.
+   * @returns The placed replacement or a typed cue, entity or geometry refusal.
+   * @see AutoMovieEngineConvexFracture.partition
+   * @evidence contracts/development/common.md#meaningful-documentation The signature and cue document the source frame, time and intact boundary.
+   * @evidence contracts/development/implementation.md#principled-implementation The Engine partitions the convex hull in model metres; its site order and pieces are unchanged by one rigid world transform.
+   * @evidence contracts/development/implementation.md#efficient-algorithms Preparation partitions once and samples the source once. The time reader only selects the captured replacement.
+   */
+  export function fracture<Link extends string>(
+    props: IFracture<Link>,
+  ):
+    | IAutoMovieMotionPreparationSuccess<IFracturePlan>
+    | IAutoMovieEngineRefusal<"time" | "entity" | "geometry"> {
+    const { source, time, geometry }: IFracture<Link> = props;
+    if (!Number.isFinite(time) || time < source.start || time > source.end)
+      return {
+        success: false,
+        type: "time",
+        axis: "time",
+        value: time,
+        feasible: {
+          type: "range",
+          minimum: source.start,
+          maximum: source.end === Infinity ? null : source.end,
+          unit: "s",
+        },
+        fix: "Give a finite film second within the source plan.",
+      };
+    const bones: IAutoMovieEntity<Link>["rig"]["bones"] =
+      source.entity.rig.bones;
+    if (
+      bones.length !== 1 ||
+      bones[0]!.parent !== null ||
+      bones[0]!.joint.type !== "fixed"
+    )
+      return {
+        success: false,
+        type: "entity",
+        axis: "source.entity.rig",
+        value: bones.length,
+        feasible: null,
+        fix: "Use an entity with one fixed root link.",
+      };
+    if (geometry.sites.length < 2)
+      return {
+        success: false,
+        type: "geometry",
+        axis: "geometry.sites",
+        value: geometry.sites.length,
+        feasible: { type: "range", minimum: 2, maximum: null, unit: "" },
+        fix: "Give at least two distinct sites on or inside the hull.",
+      };
+    let shards: readonly AutoMovieEngineConvexFracture.IShard[];
+    try {
+      shards = AutoMovieEngineConvexFracture.partition(
+        geometry.corners,
+        geometry.sites,
+      );
+    } catch (error) {
+      if (!(error instanceof Error)) throw error;
+      return {
+        success: false,
+        type: "geometry",
+        axis: "geometry",
+        value: geometry.corners.length,
+        feasible: null,
+        fix: error.message,
+      };
+    }
+    const { position, rotation }: IAutoMovieRigidTransform =
+      source.pose(time).root;
+    const placed: IFracturePlacement = {
+      frame: { position: { ...position }, rotation: { ...rotation } },
+      shards,
+    };
+    return {
+      success: true,
+      value: {
+        instant: { name: "fracture", time },
+        at: (t: number): IFracturePlacement | null => (t < time ? null : placed),
+      },
+    };
+  }
+
+  /**
+   * Drop the staged pieces vertically from the fracture cue.
+   *
+   * All pieces start at the displayed fracture pose, from rest, with their
+   * rotations fixed. They share the same displacement under standard gravity,
+   * so their local arrangement stays fixed. The lowest rotated vertex must
+   * clear the level floor from release until `end`. It may touch the floor
+   * at `end`; any further descent or response needs its own action.
+   *
+   * @param props The prepared fracture, the film-second end and the floor height.
+   * @returns The fall reader or a typed source, span, floor or Engine refusal.
+   * @see AutoMovieEngineMotionBallistic.prepareFlight
+   * @see AutoMovieEnginePhysicalProjectile.firstPlaneContact
+   * @evidence contracts/development/common.md#meaningful-documentation Names the film clock, from-rest release, fixed orientation, floor and endpoint behavior.
+   * @evidence contracts/development/implementation.md#principled-implementation Common vertical translation preserves geometry and its lowest rotated offset. The Engine's half-open plane query certifies the interval.
+   * @evidence contracts/development/implementation.md#efficient-algorithms Preparation reads one capture, reduces its vertices once and prepares one leg; sampling only reads that leg and returns shared meshes.
+   */
+  export function fractureFall(
+    props: IFractureFall,
+  ):
+    | IAutoMovieMotionPreparationSuccess<IFractureFallPlan>
+    | IAutoMovieEngineRefusal<
+        | "source"
+        | "floor"
+        | AutoMovieEngineMotionBallistic.FlightLegRefusal
+        | AutoMovieEnginePhysicalProjectile.PlaneContactRefusal
+      > {
+    const prepared: ReturnType<typeof prepareFractureSupport> =
+      prepareFractureSupport(props);
+    if (!prepared.success) return prepared;
+    const { instant, scope, shards, floor }: IFractureSupport = prepared.value;
+    const { start, end }: typeof scope = scope;
+    const flight: ReturnType<typeof prepareFractureLeg> = prepareFractureLeg(
+      prepared.value,
+      { x: 0, y: 0, z: 0 },
+    );
+    if (!flight.success) return flight;
+    const clear: ReturnType<typeof checkFractureFloor> = checkFractureFloor(
+      flight.value,
+      floor,
+    );
+    if (!clear.success) return clear;
+    return {
+      success: true,
+      value: {
+        instant,
+        end,
+        at: (t: number): IFractureFallPlacement | null => {
+          if (t < start) return null;
+          const {
+            position,
+            rotation,
+            velocity,
+          }: AutoMovieEngineMotionBallistic.IFlightLegState = flight.value.at(
+            t > end ? Infinity : t - start,
+          );
+          return { frame: { position, rotation: rotation! }, shards, velocity };
+        },
+      },
+    };
+  }
+
+  /**
+   * Send the staged pieces along separately authored horizontal paths.
+   *
+   * Each piece starts at the captured fracture pose with its own horizontal
+   * rate and zero vertical rate. Standard gravity acts with fixed attitudes
+   * through `end`. The level floor must stay clear until then. Read the
+   * incoming rates at `end` and the held poses afterward. Choose outgoing
+   * rates that separate the pieces. The floor is the sole collider checked.
+   *
+   * @param props The prepared fracture, the film span, floor and world rates.
+   * @returns The piece trajectories or a typed source, span, floor, rate count or Engine refusal.
+   * @see AutoMovieEngineMotionBallistic.prepareFlight
+   * @see AutoMovieEnginePhysicalProjectile.firstPlaneContact
+   */
+  export function fractureSeparate(
+    props: IFractureSeparation,
+  ):
+    | IAutoMovieMotionPreparationSuccess<IFractureSeparationPlan>
+    | IAutoMovieEngineRefusal<
+        | "source"
+        | "floor"
+        | "velocity-count"
+        | AutoMovieEngineMotionBallistic.FlightLegRefusal
+        | AutoMovieEnginePhysicalProjectile.PlaneContactRefusal
+      > {
+    const prepared: ReturnType<typeof prepareFractureSupport> =
+      prepareFractureSupport(props);
+    if (!prepared.success) return prepared;
+    const { instant, scope, shards, floor }: IFractureSupport = prepared.value;
+    const { start, end }: typeof scope = scope;
+    const { velocities }: IFractureSeparation = props;
+    if (velocities.length !== shards.length)
+      return {
+        success: false,
+        type: "velocity-count",
+        axis: "velocities.length",
+        value: velocities.length,
+        feasible: {
+          type: "range",
+          minimum: shards.length,
+          maximum: shards.length,
+          unit: "",
+        },
+        fix: "Give one horizontal world rate per fracture site, in site order.",
+      };
+
+    const flights: AutoMovieEngineMotionBallistic.IFlightLeg[] = [];
+    for (const { x, z } of velocities) {
+      const flight: ReturnType<typeof prepareFractureLeg> = prepareFractureLeg(
+        prepared.value,
+        { x, y: 0, z },
+      );
+      if (!flight.success) return flight;
+      flights.push(flight.value);
+    }
+    const clear: ReturnType<typeof checkFractureFloor> = checkFractureFloor(
+      flights[0]!,
+      floor,
+    );
+    if (!clear.success) return clear;
+    return {
+      success: true,
+      value: {
+        instant,
+        end,
+        at: (t: number): readonly IFracturePiecePlacement[] | null => {
+          if (t < start) return null;
+          const elapsed: number = t > end ? Infinity : t - start;
+          return flights.map(
+            (
+              flight: AutoMovieEngineMotionBallistic.IFlightLeg,
+              index: number,
+            ): IFracturePiecePlacement => {
+              const {
+                position,
+                rotation,
+                velocity,
+              }: AutoMovieEngineMotionBallistic.IFlightLegState =
+                flight.at(elapsed);
+              return {
+                frame: { position, rotation: rotation! },
+                shard: shards[index]!,
+                velocity,
+              };
+            },
+          );
+        },
+      },
+    };
+  }
+
+  /**
+   * Drop the staged pieces from rest and hold each one at its floor contact.
+   *
+   * The pieces fall vertically under standard gravity with fixed attitudes.
+   * Each comes to rest at the first contact of its lowest vertex with the
+   * level floor, including a touch at release or at the closing second.
+   * Preparation refuses a piece that begins through the floor or has not
+   * reached it by `end`. The floor is the sole collider.
+   *
+   * @param props The prepared fracture, closing film second and floor height.
+   * @returns The piece trajectories and their contact cues, or a typed refusal.
+   * @see AutoMovieEngineMotionBallistic.prepareFlight
+   * @see AutoMovieEnginePhysicalProjectile.firstPlaneContact
+   */
+  export function fractureSettle(
+    props: IFractureFall,
+  ):
+    | IAutoMovieMotionPreparationSuccess<IFractureSettlePlan>
+    | IAutoMovieEngineRefusal<
+        | "source"
+        | "floor"
+        | AutoMovieEngineMotionBallistic.FlightLegRefusal
+        | AutoMovieEnginePhysicalProjectile.PlaneContactRefusal
+      > {
+    const prepared: ReturnType<typeof prepareFractureCapture> =
+      prepareFractureCapture(props);
+    if (!prepared.success) return prepared;
+    const { instant, scope, shards, frame }: IFractureCapture = prepared.value;
+    const { start, end }: IAutoMovieMotionInterval = scope;
+    const flight: ReturnType<typeof prepareFractureLeg> = prepareFractureLeg(
+      prepared.value,
+      { x: 0, y: 0, z: 0 },
+    );
+    if (!flight.success) return flight;
+    const leg: AutoMovieEngineMotionBallistic.IFlightLeg = flight.value;
+    const rotation: IAutoMovieRigidTransform["rotation"] = {
+      ...frame.rotation,
+    };
+    const landings: IFractureLanding[] = [];
+    const contacts: Readonly<IAutoMovieMotionEntityPlan.IInstant>[] = [];
+    let last: number = start;
+    for (const shard of shards) {
+      const height: number = props.floor - fractureBottom(shard, rotation);
+      const floor: ReturnType<typeof prepareFractureFloor> = prepareFractureFloor(
+        height,
+        props.floor,
+      );
+      if (!floor.success) return floor;
+      const contact: ReturnType<
+        typeof AutoMovieEnginePhysicalProjectile.firstPlaneContact
+      > = AutoMovieEnginePhysicalProjectile.firstPlaneContact(
+        leg,
+        [floor.value],
+        {
+          window: leg.interval,
+          includeEnd: true,
+        },
+      );
+      if (!contact.success) return contact;
+      if (contact.value === null)
+        return {
+          success: false,
+          type: "floor",
+          axis: "end",
+          value: end,
+          feasible: null,
+          fix: `End the drop at or after piece ${shard.site} reaches the floor.`,
+        };
+      if (contact.value.type === "overlap")
+        return {
+          success: false,
+          type: "floor",
+          axis: "floor",
+          value: start,
+          feasible: null,
+          fix: `Place piece ${shard.site} on or above the floor at the fracture cue.`,
+        };
+      const elapsed: number = contact.value.time;
+      const time: number = elapsed === leg.interval.end ? end : start + elapsed;
+      if ((elapsed > 0 && time <= start) || time > end)
+        return {
+          success: false,
+          type: "resolution",
+          axis: "source.instant",
+          value: time,
+          feasible: null,
+          fix: "Use a film clock that can represent the contact within the drop.",
+        };
+      landings.push({ shard, time, height });
+      contacts.push(Object.freeze({ name: "floor-contact", time }));
+      last = Math.max(last, time);
+    }
+    const { x, z }: Readonly<IAutoMovieVector3> = leg.origin;
+    return {
+      success: true,
+      value: {
+        instant,
+        end,
+        contacts: Object.freeze(contacts),
+        at: (t: number): readonly IFracturePiecePlacement[] | null => {
+          if (t < start) return null;
+          const falling: AutoMovieEngineMotionBallistic.IFlightLegState | null =
+            t < last ? leg.at(t - start) : null;
+          return landings.map(
+            ({ shard, time, height }): IFracturePiecePlacement => {
+              const moving: AutoMovieEngineMotionBallistic.IFlightLegState | null =
+                t < time ? falling : null;
+              // Rounding near the cue cannot move a sample past its support.
+              const y: number =
+                moving === null ? height : Math.max(height, moving.position.y);
+              return {
+                shard,
+                frame: { position: { x, y, z }, rotation: { ...rotation } },
+                velocity:
+                  moving === null ? { x: 0, y: 0, z: 0 } : { ...moving.velocity },
+              };
+            },
+          );
+        },
+      },
+    };
+  }
 
   /**
    * Stage a rolling ball, barrel or wheel over its declared support.
@@ -96,7 +619,9 @@ export namespace AutoMovieMotionProp {
   ): IRootResult<Link> {
     const slide: ReturnType<typeof AutoMovieEnginePhysicalProp.slide> =
       AutoMovieEnginePhysicalProp.slide(props.motion);
-    return slide.success ? bindEntityRootMotion(props.entity, slide.value) : slide;
+    return slide.success
+      ? bindEntityRootMotion(props.entity, slide.value)
+      : slide;
   }
 
   /**
@@ -192,7 +717,128 @@ export namespace AutoMovieMotionProp {
   ): ReturnType<typeof AutoMovieEngineWind.sway> {
     const wind: ReturnType<typeof AutoMovieEngineWind.prepare> =
       AutoMovieEngineWind.prepare(props.wind);
-    return wind.success ? AutoMovieEngineWind.sway(props.branch, wind.value) : wind;
+    return wind.success
+      ? AutoMovieEngineWind.sway(props.branch, wind.value)
+      : wind;
+  }
+
+  /**
+   * The beam properties and rig link of a rigid branch growing along link +Y.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names the local direction and the link's ownership of the beam's rest frame.
+   * @evidence contracts/development/design.md#principled-representation A rig link identifies the hinge and its world rest frame. The Engine admits the remaining beam properties.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface Reuses the Engine beam properties without separately authoring the rig's origin or direction.
+   */
+  export interface IVegetationHinge<Link extends string> {
+    /** The uncoupled branch hinge, with no interlock. */
+    link: Link;
+
+    /** Beam properties. Rest placement and direction come from the link. */
+    branch: Omit<AutoMovieEngineWind.IBranch, "base" | "direction">;
+  }
+
+  /**
+   * A placed entity with one hinge carrying a branch along the link's +Y.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names the fixed placement, branch material and the film window in seconds.
+   * @evidence contracts/development/design.md#principled-representation The posed hinge supplies the beam's rest origin and direction.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface Derives world placement from the rig without a separate branch transform.
+   */
+  export interface IVegetationPose<
+    Link extends string,
+  > extends IVegetationHinge<Link> {
+    /** The entity, with all other joints fixed. */
+    entity: IAutoMovieEntity<Link>;
+
+    /** The entity's fixed world placement. */
+    placement: IAutoMovieRigidTransform;
+
+    /** The shot's wind, sampled at the branch's rest midpoint. */
+    wind: IAutoMovieWind;
+
+    /** Start of the bend on the film clock. */
+    start: number;
+
+    /** End of the bend on the film clock. */
+    end: number;
+  }
+
+  /**
+   * Pose a rigid branch link using the prepared bend's tip direction.
+   *
+   * The hinge has to align with either direction of the world bend axis
+   * within the film angular resolution. The root holds its supplied frame.
+   * The plan holds the first and last joint values outside the film window.
+   * The link shows the tip tangent as a rotation about the branch's fixed
+   * base. Use {@link vegetation} for the beam's curved tip displacement.
+   *
+   * @param props The fixed entity placement, one hinge, material, wind and window.
+   * @returns The articulated plan or a refusal for its clock, hinge, branch or wind.
+   * @throws {RangeError} If the entity rig or its rigid placement is malformed.
+   * @see AutoMovieEngineWind.sway
+   * @mechanics delegated
+   * @evidence contracts/development/common.md#meaningful-documentation Names the angular fit, fixed root, boundary ownership and the rigid link's tip-tangent representation.
+   * @evidence contracts/development/implementation.md#principled-implementation Maps the Engine's signed tip turn to the admitted hinge axis in the displayed rig.
+   * @evidence contracts/development/implementation.md#efficient-algorithms Binds the rest frame, axis sign, wind response and held ends once.
+   */
+  export function vegetationPose<Link extends string>(
+    props: IVegetationPose<Link>,
+  ):
+    | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionEntityPlan<Link>>
+    | IAutoMovieEngineRefusal<
+        AutoMovieEngineWind.RefusalKind | "hinge" | "clock"
+      > {
+    return prepareVegetationPose<Link>(props, [props]);
+  }
+
+  /**
+   * A fixed entity with two or more independent branches on one film window.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names the shared wind, world placement and film window, and the required common parent.
+   * @evidence contracts/development/design.md#principled-representation The tuple requires two or more requests. Preparation verifies distinct hinges with one parent and fixed remaining joints.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface Reuses the single-branch geometry, wind, placement and clock contracts.
+   */
+  export interface IVegetationSiblingPose<
+    Link extends string,
+  > extends Omit<IVegetationPose<Link>, "link" | "branch"> {
+    /** Distinct hinges of the same fixed parent. All other joints are fixed. */
+    branches: readonly [
+      IVegetationHinge<Link>,
+      IVegetationHinge<Link>,
+      ...IVegetationHinge<Link>[],
+    ];
+  }
+
+  /**
+   * Pose sibling branch hinges in one fixed entity and one shot wind field.
+   *
+   * Each hinge follows the beam's tip tangent at its own world rest placement.
+   * All joint travels share the film clock and hold their boundary values
+   * outside it. The link-addressed channels follow Godot 7c97c297,
+   * `scene/resources/animation.cpp`, `Animation::track_set_path`.
+   *
+   * @param props The fixed placement, sibling hinges, wind and film window.
+   * @returns The articulated plan or a refusal for its clock, wind, beam,
+   *   duplicate link, different parent or inadmissible hinge.
+   * @throws {RangeError} If the entity rig or its rigid placement is malformed.
+   * @see vegetationPose
+   * @mechanics delegated
+   * @evidence contracts/development/common.md#meaningful-documentation Specifies independent link travels, their shared clock and held endpoints.
+   * @evidence contracts/development/implementation.md#principled-implementation Requires sibling hinges on a fixed parent and applies each branch's signed world-wind response through its own joint.
+   * @evidence contracts/development/implementation.md#efficient-algorithms Reads the required rest frames together and binds every branch to the same prepared wind field.
+   */
+  export function vegetationSiblingPose<Link extends string>(
+    props: IVegetationSiblingPose<Link>,
+  ):
+    | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionEntityPlan<Link>>
+    | IAutoMovieEngineRefusal<
+        | AutoMovieEngineWind.RefusalKind
+        | "hinge"
+        | "clock"
+        | "duplicate"
+        | "non-sibling"
+      > {
+    return prepareVegetationPose<Link>(props, props.branches);
   }
 
   /**
@@ -332,17 +978,16 @@ export namespace AutoMovieMotionProp {
     // is whole.
     const onTrack: ReturnType<
       typeof AutoMovieEngineKeyframeSearch.prepareFirstAfter
-    >[] = moved.map(
-      ({ list }: IMoved<Link>): ((t: number) => number) =>
-        AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-          list.length,
-          (index: number): number => list[index]!.start,
-        ),
+    >[] = moved.map(({ list }: IMoved<Link>): ((t: number) => number) =>
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        list.length,
+        (index: number): number => list[index]!.start,
+      ),
     );
     // Each moved link's value at a second, in the order of `moved`.
     function valuesAt(t: number): number[] {
       return moved.map(({ list }: IMoved<Link>, k: number): number => {
-        const chosen: IPlanned = list[onTrack[k]!(t) - 1] ?? list[0]!;
+        const chosen: IPlanned = (list[onTrack[k]!(t) - 1] ?? list[0])!;
         return chosen.plan.at(t).value;
       });
     }
@@ -368,8 +1013,8 @@ export namespace AutoMovieMotionProp {
     );
     const whole: IAutoMovieArticulatedRigReader.IDemand = rig.demand();
     // The places of the moved links' values, in the rig's order.
-    const order: number[] = slots.flatMap((slot: number, at: number): number[] =>
-      slot < 0 ? [] : [at],
+    const order: number[] = slots.flatMap(
+      (slot: number, at: number): number[] => slot < 0 ? [] : [at],
     );
     // The track ends once each, in time order.
     const ends: number[] = moved
@@ -384,9 +1029,10 @@ export namespace AutoMovieMotionProp {
       (value: number, at: number): boolean => at === 0 || value !== ends[at - 1],
     );
     for (let k: number = 0; k < breaks.length; ++k) {
+      const start: number = breaks[k]!;
       const span: { start: number; end: number } = {
-        start: breaks[k]!,
-        end: breaks[k + 1] ?? breaks[k]!,
+        start,
+        end: breaks[k + 1] ?? start,
       };
       const pieces: number = span.end > span.start ? GRID : 1;
       for (let step: number = 0; step < pieces; ++step) {
@@ -582,6 +1228,169 @@ export namespace AutoMovieMotionProp {
   ): IAutoMovieRigidTransform {
     return hangProp(body, hang);
   }
+}
+
+/** The captured shard frame and its scope on the film clock. */
+interface IFractureCapture extends AutoMovieMotionProp.IFracturePlacement {
+  readonly instant: Readonly<IAutoMovieMotionEntityPlan.IInstant>;
+  readonly scope: IAutoMovieMotionInterval;
+}
+
+/** The effective floor for pieces with a shared vertical path. */
+interface IFractureSupport extends IFractureCapture {
+  readonly floor: ReturnType<
+    typeof AutoMovieEnginePhysicalProjectile.planeCollider
+  >;
+}
+
+/** One piece's first contact second and held reference height. */
+interface IFractureLanding {
+  readonly shard: AutoMovieEngineConvexFracture.IShard;
+  readonly time: number;
+  readonly height: number;
+}
+
+/** Bind the captured geometry and the floor on the film clock. */
+function prepareFractureSupport(
+  props: AutoMovieMotionProp.IFractureFall,
+):
+  | IAutoMovieMotionPreparationSuccess<IFractureSupport>
+  | IAutoMovieEngineRefusal<"span" | "source" | "floor"> {
+  const capture: ReturnType<typeof prepareFractureCapture> =
+    prepareFractureCapture(props);
+  if (!capture.success) return capture;
+  const { frame, shards }: IFractureCapture = capture.value;
+  let bottom: number = Infinity;
+  for (const shard of shards)
+    bottom = Math.min(bottom, fractureBottom(shard, frame.rotation));
+  const floor: ReturnType<typeof prepareFractureFloor> = prepareFractureFloor(
+    props.floor - bottom,
+    props.floor,
+  );
+  if (!floor.success) return floor;
+  return { success: true, value: { ...capture.value, floor: floor.value } };
+}
+
+/** Read the staged pieces at their replacement and release cue. */
+function prepareFractureCapture(
+  { source, end }: Pick<AutoMovieMotionProp.IFractureFall, "source" | "end">,
+):
+  | IAutoMovieMotionPreparationSuccess<IFractureCapture>
+  | IAutoMovieEngineRefusal<"span" | "source"> {
+  const instant: Readonly<IAutoMovieMotionEntityPlan.IInstant> = source.instant;
+  const { time }: Readonly<IAutoMovieMotionEntityPlan.IInstant> = instant;
+  if (!(time < end))
+    return {
+      success: false,
+      type: "span",
+      axis: "end",
+      value: end,
+      feasible: null,
+      fix: "End the fall after the fracture cue.",
+    };
+  const placed: AutoMovieMotionProp.IFracturePlacement | null = source.at(time);
+  if (placed === null || placed.shards.length === 0)
+    return {
+      success: false,
+      type: "source",
+      axis: "source.instant",
+      value: time,
+      feasible: null,
+      fix: "Provide a fracture with pieces placed at its cue.",
+    };
+  return {
+    success: true,
+    value: { ...placed, instant: { ...instant }, scope: { start: time, end } },
+  };
+}
+
+/** Find the lowest vertex relative to the origin at the captured attitude. */
+function fractureBottom(
+  { mesh }: AutoMovieEngineConvexFracture.IShard,
+  rotation: IAutoMovieRigidTransform["rotation"],
+): number {
+  const { positions }: AutoMovieEngineConvexFracture.IShard["mesh"] = mesh;
+  let bottom: number = Infinity;
+  for (let i: number = 0; i < positions.length; i += 3)
+    bottom = Math.min(
+      bottom,
+      AutoMovieEngineQuaternion.rotateVectorY(rotation, {
+        x: positions[i]!,
+        y: positions[i + 1]!,
+        z: positions[i + 2]!,
+      }),
+    );
+  return bottom;
+}
+
+/** Lift the level plane to the height at which the reference point stops. */
+function prepareFractureFloor(
+  support: number,
+  floor: number,
+):
+  | IAutoMovieMotionPreparationSuccess<IFractureSupport["floor"]>
+  | IAutoMovieEngineRefusal<"floor"> {
+  if (!(Math.abs(support) < Infinity))
+    return {
+      success: false,
+      type: "floor",
+      axis: "floor",
+      value: floor,
+      feasible: null,
+      fix: "Use a representable floor height relative to the placed pieces.",
+    };
+  return {
+    success: true,
+    value: AutoMovieEnginePhysicalProjectile.planeCollider(
+      "floor",
+      { x: 0, y: support, z: 0 },
+      { x: 0, y: 1, z: 0 },
+    ),
+  };
+}
+
+/** Prepare the rigid reference point at its authored release rate. */
+function prepareFractureLeg(
+  { frame, scope }: IFractureCapture,
+  velocity: IAutoMovieVector3,
+): ReturnType<typeof AutoMovieEngineMotionBallistic.prepareFlight> {
+  return AutoMovieEngineMotionBallistic.prepareFlight({
+    projectile: {
+      origin: frame.position,
+      velocity,
+      gravity: AutoMovieEngineGravity.DOWN,
+      attitude: { kind: "fixed", rotation: frame.rotation },
+    },
+    radius: 0,
+    scope,
+  });
+}
+
+/** Refuse a first contact before the end of the common vertical path. */
+function checkFractureFloor(
+  flight: AutoMovieEngineMotionBallistic.IFlightLeg,
+  floor: IFractureSupport["floor"],
+):
+  | { success: true }
+  | IAutoMovieEngineRefusal<
+      "floor" | AutoMovieEnginePhysicalProjectile.PlaneContactRefusal
+    > {
+  const contact: ReturnType<
+    typeof AutoMovieEnginePhysicalProjectile.firstPlaneContact
+  > = AutoMovieEnginePhysicalProjectile.firstPlaneContact(flight, [floor], {
+    window: flight.interval,
+  });
+  if (!contact.success) return contact;
+  if (contact.value !== null)
+    return {
+      success: false,
+      type: "floor",
+      axis: "floor",
+      value: flight.placement.offset + contact.value.time,
+      feasible: null,
+      fix: "Start clear of the floor and end the fall by its first contact.",
+    };
+  return { success: true };
 }
 
 /* One planned track and the profile it plans. */

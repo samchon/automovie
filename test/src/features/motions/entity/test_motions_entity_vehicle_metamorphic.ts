@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicleDrive,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -50,7 +50,9 @@ export function test_motions_entity_vehicle_metamorphic(): void {
     deceleration: 2,
     transition: 3,
   };
-  const trajectory: IAutoMovieMotionTrajectory.IPlan = vehicleEntities.plan(base);
+  const trajectory: IAutoMovieMotionTrajectory.IPlan = vehicleEntities.plan(
+    base,
+  );
   const ride: IAutoMovieMotionEntityPlan = drive(trajectory);
   const seconds: number[] = Array.from(
     { length: 17 },

@@ -126,7 +126,9 @@ export function plantPerformShotStanceFeet(
     }
 
     let support: IAutoMovieTimedGround | undefined;
-    let sampleMotion: ReturnType<typeof AutoMovieEngineMotionSampling.prepareSampleMotion> | undefined;
+    let sampleRoot:
+      | ReturnType<typeof AutoMovieEngineMotionSampling.prepareSampleRoot>
+      | undefined;
     const path: string = `$compiled[${JSON.stringify(actor)}].support`;
     const groundEvidence: IScopedGaitGround[] = [];
     if (scope !== undefined && admission !== undefined) {
@@ -208,12 +210,14 @@ export function plantPerformShotStanceFeet(
 
       // The compiled clip may end before the shot. A later support boundary
       // still applies to the actor's held terminal position.
-      sampleMotion = motion === undefined
-        ? undefined
-        : AutoMovieEngineMotionSampling.prepareSampleMotion(motion);
+      sampleRoot =
+        motion === undefined
+          ? undefined
+          : AutoMovieEngineMotionSampling.prepareSampleRoot(motion);
       const terminalRoot: IAutoMovieVector3 =
-        (motion === undefined ? undefined : sampleMotion!(motion.duration).pose.root?.translation) ??
-        { x: 0, y: 0, z: 0 };
+        (motion === undefined
+          ? undefined
+          : sampleRoot!(motion.duration)?.translation) ?? { x: 0, y: 0, z: 0 };
       for (const time of scope.boundaries) {
         if (time > admission.duration) break;
         if (motion !== undefined && time <= motion.duration) continue;
@@ -234,7 +238,7 @@ export function plantPerformShotStanceFeet(
         ))
           support.at(
             time,
-            sampleMotion!(time).pose.root?.translation ?? {
+            sampleRoot!(time)?.translation ?? {
               x: 0,
               y: 0,
               z: 0,

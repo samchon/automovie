@@ -7,20 +7,15 @@ import type {
   IAutoMoviePlantingPlacement,
   IAutoMoviePlantingState,
 } from "@automovie/interface";
-import { AutoMovieRenderThreeKind, AutoMovieRenderSceneLayout } from "@automovie/render";
+import {
+  AutoMovieRenderSceneLayout,
+  AutoMovieRenderThreeKind,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import {
-  namedFacts,
-  nclose,
-  qclose,
-  vclose,
-} from "../../internal/predicates";
-import {
-  plantingCluster,
-  plantingRecipe,
-} from "../../internal/softFixtures";
+import { namedFacts, nclose, qclose, vclose } from "../../internal/predicates";
+import { plantingCluster, plantingRecipe } from "../../internal/softFixtures";
 
 const FOLIAGE: {
   density: number;
@@ -80,13 +75,17 @@ const FOLIAGE: {
  */
 export function test_render_scene_build_planting_object(): void {
   const domain: IAutoMoviePlantingDomain = plantingRecipe({ foliage: FOLIAGE });
-  const plant: IAutoMoviePlantingState = AutoMovieEnginePlanting.growPlanting(domain);
+  const plant: IAutoMoviePlantingState = AutoMovieEnginePlanting.growPlanting(
+    domain,
+  );
   const arrangement: IAutoMoviePlantingArrangement =
     AutoMovieEnginePlanting.arrangePlantingCluster(plantingCluster());
-  const object: ReturnType<typeof AutoMovieRenderSceneLayout.buildPlantingObject> = AutoMovieRenderSceneLayout.buildPlantingObject({
-    plant,
-    arrangement,
-  });
+  const object: ReturnType<typeof AutoMovieRenderSceneLayout.buildPlantingObject> = AutoMovieRenderSceneLayout.buildPlantingObject(
+    {
+      plant,
+      arrangement,
+    },
+  );
 
   TestValidator.equals(
     "the cluster stores one branch batch and one leaf batch with the declared instance counts",
@@ -311,11 +310,13 @@ export function test_render_scene_build_planting_object(): void {
   borrowed.addEventListener("dispose", (): void => {
     ++borrowedDisposals;
   });
-  const bare: ReturnType<typeof AutoMovieRenderSceneLayout.buildPlantingObject> = AutoMovieRenderSceneLayout.buildPlantingObject({
-    plant: AutoMovieEnginePlanting.growPlanting(plantingRecipe()),
-    arrangement,
-    branchMaterial: borrowed,
-  });
+  const bare: ReturnType<typeof AutoMovieRenderSceneLayout.buildPlantingObject> = AutoMovieRenderSceneLayout.buildPlantingObject(
+    {
+      plant: AutoMovieEnginePlanting.growPlanting(plantingRecipe()),
+      arrangement,
+      branchMaterial: borrowed,
+    },
+  );
   const cut: IAutoMoviePlantingState = AutoMovieEnginePlanting.growPlanting(
     plantingRecipe({
       structure: { ...plantingRecipe().structure, length: 2 },
@@ -326,10 +327,12 @@ export function test_render_scene_build_planting_object(): void {
       },
     }),
   );
-  const pruned: ReturnType<typeof AutoMovieRenderSceneLayout.buildPlantingObject> = AutoMovieRenderSceneLayout.buildPlantingObject({
-    plant: cut,
-    arrangement,
-  });
+  const pruned: ReturnType<typeof AutoMovieRenderSceneLayout.buildPlantingObject> = AutoMovieRenderSceneLayout.buildPlantingObject(
+    {
+      plant: cut,
+      arrangement,
+    },
+  );
   const stub: THREE.Matrix4 = new THREE.Matrix4();
   pruned.branches.getMatrixAt(cut.branches.length - 1, stub);
   TestValidator.equals(
@@ -374,12 +377,14 @@ export function test_render_scene_build_planting_object(): void {
     ]),
     { noLeaves: true, oneChild: true, borrowed: true },
   );
-  const dormant: ReturnType<typeof AutoMovieRenderSceneLayout.buildPlantingObject> = AutoMovieRenderSceneLayout.buildPlantingObject({
-    plant: AutoMovieEnginePlanting.growPlanting(
-      plantingRecipe({ growth: { stage: 0, onset: 0.25 }, foliage: FOLIAGE }),
-    ),
-    arrangement,
-  });
+  const dormant: ReturnType<typeof AutoMovieRenderSceneLayout.buildPlantingObject> = AutoMovieRenderSceneLayout.buildPlantingObject(
+    {
+      plant: AutoMovieEnginePlanting.growPlanting(
+        plantingRecipe({ growth: { stage: 0, onset: 0.25 }, foliage: FOLIAGE }),
+      ),
+      arrangement,
+    },
+  );
   TestValidator.equals(
     "a structure that never emerged is hidden and bounded at a point",
     namedFacts([

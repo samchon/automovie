@@ -48,7 +48,11 @@ export function test_engine_film_rest_height(): void {
   }
   TestValidator.predicate(
     "fixture",
-    nclose(AutoMovieEngineFraming.computeRestHeight(createSkeleton()), 1.2, 1e-12),
+    nclose(
+      AutoMovieEngineFraming.computeRestHeight(createSkeleton()),
+      1.2,
+      1e-12,
+    ),
   );
   TestValidator.equals(
     "boneless",
@@ -70,7 +74,8 @@ export function test_engine_film_rest_height(): void {
   TestValidator.predicate(
     "missing parent",
     throwsError(
-      () => AutoMovieEngineFraming.computeRestHeight(rig([bone("spine", "hips")])),
+      () =>
+        AutoMovieEngineFraming.computeRestHeight(rig([bone("spine", "hips")])),
       ['skeleton "bad-skeleton" bone "hips" was not provided'],
     ),
   );

@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
@@ -6,10 +7,10 @@ import type {
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
+
+import { getUpPoses } from "../../compose/floor/getUpPoses";
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { grappleFront } from "./grappleFront";
-import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
-import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The sumo bouts of the grapple law: both wrestlers crouch at the shikiri lines
@@ -65,21 +66,6 @@ export namespace grappleSumo {
      * When the hands are back at the sides.
      */
     rest: number;
-  }
-
-  /*
-   * A support key with the scene's ratio at which it ends.
-   */
-  interface ITimed {
-    /*
-     * The scene's ratio at which the key ends.
-     */
-    ratio: number;
-
-    /*
-     * The support key.
-     */
-    key: IAutoMovieMotionHumanSupport.IStance;
   }
 
   /*
@@ -286,7 +272,7 @@ export namespace grappleSumo {
             ? {
                 event: "matTransfer",
                 contacts: [{ part: "seat", kind: "bear" }],
-                prefer: LIE_DOWN_POSES_POSES.sit,
+                prefer: lieDownPoses.POSES.sit,
                 turn: 60,
               }
             : {
@@ -302,7 +288,7 @@ export namespace grappleSumo {
             ? {
                 event: "thrown",
                 contacts: [{ part: "back", kind: "bear" }],
-                prefer: LIE_DOWN_POSES_POSES.supine,
+                prefer: lieDownPoses.POSES.supine,
                 turn: 90,
               }
             : {
@@ -348,7 +334,7 @@ export namespace grappleSumo {
         ? {
             event: "recoveredOnMat",
             contacts: [{ part: "back", kind: "bear" }],
-            prefer: LIE_DOWN_POSES_POSES.supine,
+            prefer: lieDownPoses.POSES.supine,
             turn: 90,
           }
         : {
@@ -357,7 +343,7 @@ export namespace grappleSumo {
               { part: "leftFoot", kind: "bear" },
               { part: "rightFoot", kind: "bear" },
             ],
-            prefer: GET_UP_POSES_POSES.stood,
+            prefer: getUpPoses.POSES.stood,
           },
     });
     const stances: IAutoMovieMotionHumanSupport.IStance[] = [];
@@ -367,6 +353,21 @@ export namespace grappleSumo {
       before = ratio;
     }
     return stances;
+  }
+
+  /*
+   * A support key with the scene's ratio at which it ends.
+   */
+  interface ITimed {
+    /*
+     * The scene's ratio at which the key ends.
+     */
+    ratio: number;
+
+    /*
+     * The support key.
+     */
+    key: IAutoMovieMotionHumanSupport.IStance;
   }
 
   /*

@@ -6,24 +6,22 @@ import type {
   IAutoMovieMotionHumanArmTrajectory,
 } from "@automovie/interface";
 
-import { prepareEncodeHumanArm } from "./encodeHumanArm";
-import { preparePlaceHumanArm } from "./placeHumanArm";
+import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import { HumanArmTrajectoryClear } from "./HumanArmTrajectoryClear";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
-import {
-  type IHumanArmTrajectoryLayTransport,
-  prepareHumanArmTrajectoryLay,
-} from "./HumanArmTrajectoryLay";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import type { IHumanArmTrajectoryLayTransport } from "./IHumanArmTrajectoryLayTransport";
 import { isHumanArmMirrorLeftFirst } from "./isHumanArmMirrorLeftFirst";
 import { mirrorHumanArmTrajectory } from "./mirrorHumanArmTrajectory";
-import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { prepareHumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
-import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareReadHumanArmTravelStep } from "./readHumanArmTravelStep";
-import { prepareHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
-import { prepareHumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
+import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
+import { prepareHumanArmTrajectoryContext } from "./prepareHumanArmTrajectoryContext";
+import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
+import { prepareHumanArmTrajectoryLay } from "./prepareHumanArmTrajectoryLay";
+import { prepareHumanArmTrajectoryPlayback } from "./prepareHumanArmTrajectoryPlayback";
+import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
+import { prepareReadHumanArmTravelStep } from "./prepareReadHumanArmTravelStep";
 
 /*
  * An arms' trajectory laid without optimisation and read by the trajectory model
@@ -38,7 +36,8 @@ export namespace HumanArmTrajectoryLaid {
    */
   export interface IAdmitted {
     /*
-     * Each arm's trajectory through the trajectory, in the problem's order.
+     * Each arm's reader, materialized when preparation admits it for playback
+     * or uses its decoded path to start another solve.
      */
     trajectories: IAutoMovieMotionHumanArmTrajectory.Trajectory[];
 
@@ -425,26 +424,41 @@ export namespace HumanArmTrajectoryLaid {
       reading = evaluate(x, { reading, laid });
     }
     const worst: HumanArmTrajectoryModel.IEvaluation["worst"] = reading.worst;
-    const rates: HumanArmTrajectoryKnots.IRates =
-      HumanArmTrajectoryKnots.prepareBounded(context)(x);
     const played: number[][][] = x;
+    let rates: HumanArmTrajectoryKnots.IRates | undefined;
+    let trajectories: IAdmitted["trajectories"] | undefined;
+    function prepareRates(): HumanArmTrajectoryKnots.IRates {
+      return (rates ??= HumanArmTrajectoryKnots.prepareBounded(context)(played));
+    }
     return {
-      trajectories: read.arms.map(
-        (
-          _: HumanArmTrajectory.IArm,
-          a: number,
-        ): IAutoMovieMotionHumanArmTrajectory.Trajectory =>
-          prepareHumanArmTrajectoryPlayback(
-            context.setups,
-            context.times,
-            played,
-            a,
-            rates,
-          ),
-      ),
+      get trajectories(): IAdmitted["trajectories"] {
+        return (trajectories ??= read.arms.map(
+          (
+            _: HumanArmTrajectory.IArm,
+            a: number,
+          ): IAutoMovieMotionHumanArmTrajectory.Trajectory =>
+            prepareHumanArmTrajectoryPlayback(
+              context.setups,
+              context.times,
+              played,
+              a,
+              prepareRates(),
+            ),
+        ));
+      },
       admitted: worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE,
       refused: worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE ? "" : worst.term,
-      read: { problem: read, of, context, evaluate, x, rates, evaluation: reading },
+      read: {
+        problem: read,
+        of,
+        context,
+        evaluate,
+        x,
+        get rates(): HumanArmTrajectoryKnots.IRates {
+          return prepareRates();
+        },
+        evaluation: reading,
+      },
     };
   }
 }

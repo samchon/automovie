@@ -1,15 +1,15 @@
-import type { IAutoMovieMotionHumanJuggle } from "./IAutoMovieMotionHumanJuggle";
-import type { IAutoMovieMotionHumanLineWalk } from "./IAutoMovieMotionHumanLineWalk";
-import type { IAutoMovieMotionHumanStiltWalk } from "./IAutoMovieMotionHumanStiltWalk";
-import type { IAutoMovieMotionHumanTrampoline } from "./IAutoMovieMotionHumanTrampoline";
 import type { IAutoMovieMotionHumanFieldThrow } from "./IAutoMovieMotionHumanFieldThrow";
 import type { IAutoMovieMotionHumanHandspring } from "./IAutoMovieMotionHumanHandspring";
 import type { IAutoMovieMotionHumanHighJump } from "./IAutoMovieMotionHumanHighJump";
 import type { IAutoMovieMotionHumanHorizontalJump } from "./IAutoMovieMotionHumanHorizontalJump";
 import type { IAutoMovieMotionHumanHurdleClear } from "./IAutoMovieMotionHumanHurdleClear";
+import type { IAutoMovieMotionHumanJuggle } from "./IAutoMovieMotionHumanJuggle";
+import type { IAutoMovieMotionHumanLineWalk } from "./IAutoMovieMotionHumanLineWalk";
 import type { IAutoMovieMotionHumanPoleVault } from "./IAutoMovieMotionHumanPoleVault";
 import type { IAutoMovieMotionHumanRoundOff } from "./IAutoMovieMotionHumanRoundOff";
 import type { IAutoMovieMotionHumanSquatVault } from "./IAutoMovieMotionHumanSquatVault";
+import type { IAutoMovieMotionHumanStiltWalk } from "./IAutoMovieMotionHumanStiltWalk";
+import type { IAutoMovieMotionHumanTrampoline } from "./IAutoMovieMotionHumanTrampoline";
 import type { IAutoMovieMotionHumanVault } from "./IAutoMovieMotionHumanVault";
 
 /**

@@ -10,19 +10,19 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanReach } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanReach } from "@automovie/motions";
-import { humanArmCarryCarried } from "../../../../../packages/motions/src/compose/internal/humanArmCarryCarried";
 import { composeMotionHumanAction } from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
+import { humanArmCarryCarried } from "../../../../../packages/motions/src/compose/internal/humanArmCarryCarried";
+import { HumanHandShape } from "../../../../../packages/motions/src/posture/internal/HumanHandShape";
 import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { linearMotionClock } from "../../internal/synthetic/linearMotionClock";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
-import { HumanHandShape } from "../../../../../packages/motions/src/posture/internal/HumanHandShape";
 
 /**
  * A planned arm leaves its rest with the hand the action is entered with: at
@@ -61,7 +61,9 @@ export async function test_motions_compose_arm_entry_fingers(): Promise<void> {
     readAngles(entry);
   const own: IAutoMovieMotionHumanArmAngles.IAngles =
     readAngles(prepareResolveHumanPosture(body)(standing).pose);
-  const hang: IAutoMovieVector3 = preparePoseBones(body)(entry)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+  const hang: IAutoMovieVector3 = preparePoseBones(body)(
+    entry,
+  )[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
   const goal: IAutoMovieHumanLimbGoal = {
     point: { x: hang.x, y: hang.y + 0.25, z: hang.z + 0.25 },
     bend: AutoMovieMotionHumanBend.prepareHang(body, "right")(standing),

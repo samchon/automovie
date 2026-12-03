@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineViewOutline as O,
   AutoMovieEngineViewOutlineRead,
+  AutoMovieEngineViewOutline as O,
 } from "@automovie/engine";
 import type { IAutoMovieViewOutline } from "@automovie/interface";
 

@@ -27,7 +27,10 @@ export function test_engine_film_compile_flame_flicker(): void {
   const start: number = 1 / 480;
   const end: number = 3 / 480;
   const switched: ReturnType<typeof AutoMovieEngineFlame.compileAutoMovieFlameFlicker> =
-    AutoMovieEngineFlame.compileAutoMovieFlameFlicker({ ...cue, on: { start, end } }, duration);
+    AutoMovieEngineFlame.compileAutoMovieFlameFlicker(
+      { ...cue, on: { start, end } },
+      duration,
+    );
   TestValidator.equals(
     "clock includes the exact arbitrary boundaries",
     switched.times,

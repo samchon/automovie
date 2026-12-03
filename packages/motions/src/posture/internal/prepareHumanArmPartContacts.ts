@@ -4,7 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanArmSegment } from "./HumanArmSegment";
-import { prepareHumanPartContacts } from "./prepareHumanPartContact";
+import type { IHumanArmPartContact } from "./IHumanArmPartContact";
+import type { IHumanArmPartOwner as IArmPart } from "./IHumanArmPartOwner";
+import { prepareHumanPartContacts } from "./prepareHumanPartContacts";
 
 /** Bind the arm's own-body solid constraints to the body's fixed geometry. */
 export function prepareHumanArmPartContacts(
@@ -44,15 +46,4 @@ export function prepareHumanArmPartContacts(
         : [],
     );
   });
-}
-
-interface IArmPart {
-  part: number;
-  owner: HumanArmSegment;
-}
-
-export interface IHumanArmPartContact extends IArmPart {
-  fixedFirst: boolean;
-  reference: number;
-  read: ReturnType<ReturnType<typeof prepareHumanPartContacts>>["read"];
 }

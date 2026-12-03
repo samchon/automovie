@@ -1,10 +1,12 @@
-import { HUMAN_SUPPORT_SCRAMBLE } from "../../../../../packages/motions/src/lexicon/presets/HUMAN_SUPPORT_SCRAMBLE";
 import { TestValidator } from "@nestia/e2e";
 
+import type {
+  IPrepareSupportLiftTrajectoryTrajectory,
+} from "../../../../../packages/motions/src/compose/locomotion/IPrepareSupportLiftTrajectoryTrajectory";
 import {
   prepareSupportLiftTrajectory,
-  type IPrepareSupportLiftTrajectoryTrajectory,
 } from "../../../../../packages/motions/src/compose/locomotion/prepareSupportLiftTrajectory";
+import { HUMAN_SUPPORT_SCRAMBLE } from "../../../../../packages/motions/src/lexicon/presets/HUMAN_SUPPORT_SCRAMBLE";
 import { nclose } from "../../internal/nclose";
 
 namespace part_prepare_support_lift_trajectory {

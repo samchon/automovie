@@ -1,8 +1,8 @@
 import {
-  type AutoMovieArchetype,
   AutoMovieArchetypeAssembly,
   AutoMovieArchetypeBin,
   AutoMovieArchetypeSeat,
+  type AutoMovieArchetype,
 } from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 

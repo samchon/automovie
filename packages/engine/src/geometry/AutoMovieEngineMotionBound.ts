@@ -4,19 +4,15 @@ import type {
   IAutoMovieMotionPreparationSuccess,
   IAutoMoviePhysicalShape,
   IAutoMovieResolveContactEvents,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  MotionKeyFraction,
-  type IMotionKeyFraction,
-} from "../math/internal/motionKeyFraction";
+import { MotionKeyFraction } from "../math/internal/MotionKeyFraction";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 import { prepareMotionTravel } from "./internal/prepareMotionTravel";
-import { prepareSphereImpact } from "./internal/prepareSphereImpact";
+import { prepareRoundImpact } from "./internal/prepareRoundImpact";
 
 /**
- * Travel bounds for motion curves and continuous sphere contact queries.
+ * Travel bounds for motion curves and continuous sphere and capsule contact.
  *
  * Conservative advancement uses a lower separation bound and an upper
  * material travel bound. The point-time query and occurrence proof determine
@@ -175,7 +171,9 @@ export namespace AutoMovieEngineMotionBound {
   ): number | undefined {
     if (root < 0 || root === Infinity || rates.length !== levers.length)
       return undefined;
-    let speed: IMotionKeyFraction = MotionKeyFraction.from(root);
+    let speed: MotionKeyFraction.IMotionKeyFraction = MotionKeyFraction.from(
+      root,
+    );
     for (const [i, rate] of rates.entries()) {
       const lever: number = levers[i]!;
       if (rate < 0 || lever < 0 || rate === Infinity || lever === Infinity)
@@ -221,10 +219,11 @@ export namespace AutoMovieEngineMotionBound {
   }
 
   /**
-   * Binds a pair of sphere colliders for continuous world contact queries.
+   * Binds a pair of sphere or capsule colliders for continuous contact queries.
    *
-   * Affine paths prove occurrence, earliest time and classification by their
-   * relative sphere cast. Covered rigid paths use conservative advancement.
+   * Affine and fixed-orientation Hermite sphere paths admit analytic contact
+   * times. Capsule pairs and covered rigid paths use conservative advancement
+   * on the exact surface gap, with an optional bounded contact enclosure.
    */
   export function timeOfImpact(
     a: IAutoMoviePhysicalShape,
@@ -242,23 +241,12 @@ export namespace AutoMovieEngineMotionBound {
         axis,
         value,
         feasible: null,
-        fix: "Supply two finite positive-radius spheres with finite local centers.",
+        fix: "Supply two sphere or capsule colliders.",
       };
     }
-    function finite(p: IAutoMovieVector3): boolean {
-      return (
-        Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z)
-      );
-    }
-    if (a.kind !== "sphere") return refuse("a.kind", 0);
-    if (b.kind !== "sphere") return refuse("b.kind", 1);
-    if (a.radius <= 0 || a.radius === Infinity)
-      return refuse("a.radius", a.radius);
-    if (b.radius <= 0 || b.radius === Infinity)
-      return refuse("b.radius", b.radius);
-    if (!finite(a.transform.position)) return refuse("a.transform.position", 0);
-    if (!finite(b.transform.position)) return refuse("b.transform.position", 1);
-    return { success: true, value: prepareSphereImpact(a, b) };
+    if (a.kind !== "sphere" && a.kind !== "capsule") return refuse("a.kind", 0);
+    if (b.kind !== "sphere" && b.kind !== "capsule") return refuse("b.kind", 1);
+    return prepareRoundImpact(a, b);
   }
 }
 

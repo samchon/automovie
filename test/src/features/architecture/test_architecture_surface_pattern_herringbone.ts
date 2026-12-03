@@ -36,74 +36,6 @@ const FLOOR: {
 };
 
 /**
- * A herringbone: two boards per staircase step, four steps to the cell.
- *
- * Step `n` lays one board flat with its lower-left corner at `(n, n)` board
- * widths and one board on end at `(n, n + 1)`, and four steps carry the
- * staircase exactly one cell along both axes, so the cell repeats on a square
- * lattice four board widths wide. Nothing here is engine knowledge: this is one
- * production's own bond written as the generator the engine calls.
- */
-const herringbone: AutoMovieSurfacePatternGenerator = ({
-  column,
-  row,
-  origin,
-}: {
-  column: number;
-  row: number;
-  origin: IAutoMoviePatternPoint;
-  period: { u: number; v: number };
-}): IAutoMoviePatternCandidate[] => {
-  const boards: IAutoMoviePatternCandidate[] = [];
-  for (let step: number = 0; step < 4; ++step) {
-    boards.push({
-      id: `h${step}@${column},${row}`,
-      center: {
-        u: origin.u + (step + 1) * WIDTH,
-        v: origin.v + (step + 0.5) * WIDTH,
-      },
-      size: { u: 2 * WIDTH, v: WIDTH },
-      rotationDeg: 0,
-      grainDeg: 0,
-      mirror: false,
-    });
-    boards.push({
-      id: `v${step}@${column},${row}`,
-      center: {
-        u: origin.u + (step + 0.5) * WIDTH,
-        v: origin.v + (step + 2) * WIDTH,
-      },
-      size: { u: 2 * WIDTH, v: WIDTH },
-      rotationDeg: 90,
-      grainDeg: 90,
-      mirror: false,
-    });
-  }
-  return boards;
-};
-
-function floor(
-  overrides: Partial<IAutoMovieSurfacePattern> = {},
-): IAutoMovieSurfacePattern {
-  return pattern({
-    id: "herringbone",
-    zones: [
-      zone({
-        id: "wood",
-        region: rectangle(0, 0, 4 * WIDTH, 4 * WIDTH),
-        origin: { u: 0, v: 0 },
-        period: { u: 4 * WIDTH, v: 4 * WIDTH },
-        reach: { u: 5.5 * WIDTH, v: 6.5 * WIDTH },
-        material: "oak",
-        generate: herringbone,
-      }),
-    ],
-    minimumPiece: 0.5,
-    ...overrides,
-  });
-}
-
-/**
  * Herringbone boards, laid, measured, and instanced.
  *
  * The authored boards are 0.3 x 0.15 m pieces, with horizontal and
@@ -438,4 +370,72 @@ export function test_architecture_surface_pattern_herringbone(): void {
       laid,
     ),
   );
+}
+
+/**
+ * A herringbone: two boards per staircase step, four steps to the cell.
+ *
+ * Step `n` lays one board flat with its lower-left corner at `(n, n)` board
+ * widths and one board on end at `(n, n + 1)`, and four steps carry the
+ * staircase exactly one cell along both axes, so the cell repeats on a square
+ * lattice four board widths wide. Nothing here is engine knowledge: this is one
+ * production's own bond written as the generator the engine calls.
+ */
+const herringbone: AutoMovieSurfacePatternGenerator = ({
+  column,
+  row,
+  origin,
+}: {
+  column: number;
+  row: number;
+  origin: IAutoMoviePatternPoint;
+  period: { u: number; v: number };
+}): IAutoMoviePatternCandidate[] => {
+  const boards: IAutoMoviePatternCandidate[] = [];
+  for (let step: number = 0; step < 4; ++step) {
+    boards.push({
+      id: `h${step}@${column},${row}`,
+      center: {
+        u: origin.u + (step + 1) * WIDTH,
+        v: origin.v + (step + 0.5) * WIDTH,
+      },
+      size: { u: 2 * WIDTH, v: WIDTH },
+      rotationDeg: 0,
+      grainDeg: 0,
+      mirror: false,
+    });
+    boards.push({
+      id: `v${step}@${column},${row}`,
+      center: {
+        u: origin.u + (step + 0.5) * WIDTH,
+        v: origin.v + (step + 2) * WIDTH,
+      },
+      size: { u: 2 * WIDTH, v: WIDTH },
+      rotationDeg: 90,
+      grainDeg: 90,
+      mirror: false,
+    });
+  }
+  return boards;
+};
+
+function floor(
+  overrides: Partial<IAutoMovieSurfacePattern> = {},
+): IAutoMovieSurfacePattern {
+  return pattern({
+    id: "herringbone",
+    zones: [
+      zone({
+        id: "wood",
+        region: rectangle(0, 0, 4 * WIDTH, 4 * WIDTH),
+        origin: { u: 0, v: 0 },
+        period: { u: 4 * WIDTH, v: 4 * WIDTH },
+        reach: { u: 5.5 * WIDTH, v: 6.5 * WIDTH },
+        material: "oak",
+        generate: herringbone,
+      }),
+    ],
+    minimumPiece: 0.5,
+    ...overrides,
+  });
 }

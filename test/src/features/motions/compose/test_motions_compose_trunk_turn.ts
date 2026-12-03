@@ -2,11 +2,11 @@ import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
-import { prepareHumanTrunkPoseTwist } from "../../../../../packages/motions/src/compose/internal/humanTrunkPoseTwist";
-import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { TestValidator } from "@nestia/e2e";
 
+import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
+import { prepareHumanTrunkPoseTwist } from "../../../../../packages/motions/src/compose/internal/prepareHumanTrunkPoseTwist";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -36,7 +36,11 @@ export async function test_motions_compose_trunk_turn(): Promise<void> {
     limbs: {},
   };
   const body = await humanFixtureBody("m-average");
-  const twist = prepareHumanTrunkPoseTwist(body, { lumbar: 0.4, thoracic: 0.6, cervical: 0 }, false);
+  const twist = prepareHumanTrunkPoseTwist(
+    body,
+    { lumbar: 0.4, thoracic: 0.6, cervical: 0 },
+    false,
+  );
   const weight = clock.envelope(["start", "apex"], ["release", "end"]);
   for (const [seconds, excursion] of [
     [0, 0],
@@ -45,7 +49,10 @@ export async function test_motions_compose_trunk_turn(): Promise<void> {
     [0.75, -20],
     [1, 0],
   ] as const) {
-    const pose: IAutoMovieMotionHumanPosture = twist(entry, -20 * weight(seconds));
+    const pose: IAutoMovieMotionHumanPosture = twist(
+      entry,
+      -20 * weight(seconds),
+    );
     TestValidator.equals("supporting root", pose.root, entry.root);
     for (const axis of [0, 1, 2] as const) {
       for (const joint of ["chest", "spine"] as const) {

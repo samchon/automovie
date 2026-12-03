@@ -19,7 +19,9 @@ import { TestValidator } from "@nestia/e2e";
  */
 export function test_engine_kinematics_hinged_arm_swivel_rules(): void {
   // 1.
-  const nearest = AutoMovieEngineHingedArmSwivel.prepareNearestAdmissible([{ from: 0, to: 90 }]);
+  const nearest = AutoMovieEngineHingedArmSwivel.prepareNearestAdmissible([
+    { from: 0, to: 90 },
+  ]);
   TestValidator.predicate(
     "the nearest admissible swivel",
     nearest(30) === 30 &&

@@ -1,14 +1,14 @@
-import { FamilyConicLandmarkKnots as Knots } from "./FamilyConicLandmarkKnots";
-import type { FamilyConicSection as C } from "./FamilyConicSection";
-import { FamilyConicSource as R } from "./FamilyConicSource";
-import { AutoMovieEngineLoftViewFullSource, AutoMovieEngineViewChain } from "@automovie/engine";
 import {
-  AutoMovieHumanConicLoft as H,
+  AutoMovieEngineLoftViewFullSource,
+  AutoMovieEngineViewChain,
+} from "@automovie/engine";
+import {
   AutoMovieHumanConicRelief,
-  AutoMovieHumanConicSection as S,
   AutoMovieHumanF1,
   AutoMovieHumanF1Joints,
   AutoMovieHumanF1NativeSites,
+  AutoMovieHumanConicLoft as H,
+  AutoMovieHumanConicSection as S,
 } from "@automovie/human";
 import type {
   IAutoMovieHumanConicLoft,
@@ -18,9 +18,18 @@ import type {
   IAutoMovieViewAxis,
   IAutoMovieViewChain,
 } from "@automovie/interface";
-import { type Canvas, createCanvas, ImageData, type SKRSContext2D } from "@napi-rs/canvas";
+import {
+  ImageData,
+  createCanvas,
+  type Canvas,
+  type SKRSContext2D,
+} from "@napi-rs/canvas";
 import fs from "node:fs/promises";
 import nodePath from "node:path";
+
+import { FamilyConicLandmarkKnots as Knots } from "./FamilyConicLandmarkKnots";
+import type { FamilyConicSection as C } from "./FamilyConicSection";
+import { FamilyConicSource as R } from "./FamilyConicSource";
 
 /**
  * Every part of the body below the head laid out side by side: what each family is stored as, and, at stations along each family's own
@@ -143,7 +152,12 @@ namespace FamilyConicBodyParts {
   function measure(polygon: readonly P[]): IMeasure {
     const us: number[] = polygon.map((p: P): number => p[0]);
     const vs: number[] = polygon.map((p: P): number => p[1]);
-    const box: [number, number, number, number] = [Math.max(...us), Math.max(...vs), Math.min(...us), Math.min(...vs)];
+    const box: [number, number, number, number] = [
+      Math.max(...us),
+      Math.max(...vs),
+      Math.min(...us),
+      Math.min(...vs),
+    ];
     const signed: number = R.area(polygon);
     const centre: P = [0, 0];
     for (let i: number = 0; i < polygon.length; ++i) {
@@ -154,7 +168,14 @@ namespace FamilyConicBodyParts {
       centre[1] += (a[1] + b[1]) * w;
     }
     const area: number = Math.abs(signed);
-    return { girth: girth(polygon), tape: girth(R.hull(polygon)), area, box, fill: area / ((box[0] - box[2]) * (box[1] - box[3])), centre: [centre[0] / (6 * signed), centre[1] / (6 * signed)] };
+    return {
+      girth: girth(polygon),
+      tape: girth(R.hull(polygon)),
+      area,
+      box,
+      fill: area / ((box[0] - box[2]) * (box[1] - box[3])),
+      centre: [centre[0] / (6 * signed), centre[1] / (6 * signed)],
+    };
   }
 
   /** One station of a family: its frame, its wall where the fields own the section, its skin and the reference's cut. */
@@ -195,19 +216,37 @@ namespace FamilyConicBodyParts {
 
   /** Prepare one family's readers. */
   function reading(part: IPart, source: R.ISource): IReading {
-    return { family: part.family, axis: H.axis(part.family), read: H.reader(part.family), skin: AutoMovieEngineLoftViewFullSource.create(H.source(part.family)), mesh: source[part.mesh] };
+    return {
+      family: part.family,
+      axis: H.axis(part.family),
+      read: H.reader(part.family),
+      skin: AutoMovieEngineLoftViewFullSource.create(H.source(part.family)),
+      mesh: source[part.mesh],
+    };
   }
 
   /** Read one station of a family. */
   function stationAt(of: IReading, s: number): IStation {
     const family: IAutoMovieHumanConicLoft.IFamily = of.family;
     const frame: IAutoMovieLoftSectionFrame = of.axis.at(s);
-    const normal: V = [frame.v[1]! * frame.u[2]! - frame.v[2]! * frame.u[1]!, frame.v[2]! * frame.u[0]! - frame.v[0]! * frame.u[2]!, frame.v[0]! * frame.u[1]! - frame.v[1]! * frame.u[0]!];
-    const wallTo: number = Math.min(family.tips?.[1]?.from ?? Infinity, family.knots.at(-1)!);
+    const normal: V = [
+      frame.v[1]! * frame.u[2]! - frame.v[2]! * frame.u[1]!,
+      frame.v[2]! * frame.u[0]! - frame.v[0]! * frame.u[2]!,
+      frame.v[0]! * frame.u[1]! - frame.v[1]! * frame.u[0]!,
+    ];
+    const wallTo: number = Math.min(
+      family.tips?.[1]?.from ?? Infinity,
+      family.knots.at(-1)!,
+    );
 
     // The wall: the conic chain of the stored fields, where the fields own the section.
-    const section: IAutoMovieViewChain.ISection | null = s <= wallTo && s >= family.knots[0]! ? S.chain(of.read(s), family.layout) : null;
-    const wall: ((theta: number) => number) | null = section === null || section.fault !== null ? null : (theta: number): number => AutoMovieEngineViewChain.radius(section, theta);
+    const section: IAutoMovieViewChain.ISection | null = s <= wallTo && s >= family.knots[0]!
+      ? S.chain(of.read(s), family.layout)
+      : null;
+    const wall: ((theta: number) => number) | null = section === null || section.fault !== null
+      ? null
+      : (theta: number): number =>
+          AutoMovieEngineViewChain.radius(section, theta);
     const wallPolygon: P[] | null =
       wall === null
         ? null
@@ -220,15 +259,28 @@ namespace FamilyConicBodyParts {
     // The skin: the wall with its nets, read as points and projected on the station's plane.
     let off: number = 0;
     const at = of.skin.pointAt(s);
-    const skinPolygon: P[] = Array.from({ length: RAYS }, (_: unknown, k: number): P => {
-      const p: V = at((2 * Math.PI * k) / RAYS);
-      const local: V = [p[0] - frame.origin[0]!, p[1] - frame.origin[1]!, p[2] - frame.origin[2]!];
-      off = Math.max(off, Math.abs(dot(local, normal)));
-      return [dot(local, frame.u), dot(local, frame.v)];
-    });
+    const skinPolygon: P[] = Array.from(
+      { length: RAYS },
+      (_: unknown, k: number): P => {
+        const p: V = at((2 * Math.PI * k) / RAYS);
+        const local: V = [
+          p[0] - frame.origin[0]!,
+          p[1] - frame.origin[1]!,
+          p[2] - frame.origin[2]!,
+        ];
+        off = Math.max(off, Math.abs(dot(local, normal)));
+        return [dot(local, frame.u), dot(local, frame.v)];
+      },
+    );
 
     // The reference: the same plane's cut.
-    return { wall, wallPolygon, skinPolygon, reference: R.cut(of.mesh, frame).loop, off };
+    return {
+      wall,
+      wallPolygon,
+      skinPolygon,
+      reference: R.cut(of.mesh, frame).loop,
+      off,
+    };
   }
 
   /**
@@ -241,13 +293,24 @@ namespace FamilyConicBodyParts {
    */
   function dome(readings: readonly [number, number][]): { length: number; reach: number; rms: number } | null {
     let best: { length: number; reach: number; rms: number } | null = null;
-    const farthest: number = Math.max(0, ...readings.map(([d]: [number, number]): number => d));
+    const farthest: number = Math.max(
+      0,
+      ...readings.map(([d]: [number, number]): number => d),
+    );
     for (let length: number = 2; length <= farthest; length += 0.25) {
       // The base's reach is read at the section nearest the trial length.
-      const base: [number, number] = readings.reduce((a: [number, number], b: [number, number]): [number, number] => (Math.abs(b[0] - length) < Math.abs(a[0] - length) ? b : a));
-      const on: [number, number][] = readings.filter(([d]: [number, number]): boolean => d > 0 && d <= length);
+      const base: [number, number] = readings.reduce(
+        (a: [number, number], b: [number, number]): [number, number] => (Math.abs(b[0] - length) < Math.abs(a[0] - length)
+          ? b
+          : a),
+      );
+      const on: [number, number][] = readings.filter(
+        ([d]: [number, number]): boolean => d > 0 && d <= length,
+      );
       if (on.length < 3) continue;
-      const rms: number = Math.sqrt(on.reduce((sum: number, [d, r]: [number, number]): number => sum + (r - base[1] * Math.sqrt(Math.max(0, 1 - (1 - d / length) ** 2))) ** 2, 0) / on.length);
+      const rms: number = Math.sqrt(
+        on.reduce((sum: number, [d, r]: [number, number]): number => sum + (r - base[1] * Math.sqrt(Math.max(0, 1 - (1 - d / length) ** 2))) ** 2, 0) / on.length,
+      );
       if (best === null || rms < best.rms) best = { length, reach: base[1], rms };
     }
     return best;
@@ -282,10 +345,17 @@ namespace FamilyConicBodyParts {
     const key: keyof typeof AutoMovieHumanF1Joints | undefined = PADS[of.family.name];
     if (key === undefined) return "";
     const datum: V = AutoMovieHumanF1Joints[key] as V;
-    let best: { station: number; distance: number } = { station: NaN, distance: Infinity };
+    let best: { station: number; distance: number } = {
+      station: NaN,
+      distance: Infinity,
+    };
     for (let s: number = of.family.knots.at(-1)! - 20; s <= pole + 6; s += NEAREST_MM) {
       const origin: readonly number[] = of.axis.at(s).origin;
-      const distance: number = Math.hypot(datum[0] - origin[0]!, datum[1] - origin[1]!, datum[2] - origin[2]!);
+      const distance: number = Math.hypot(
+        datum[0] - origin[0]!,
+        datum[1] - origin[1]!,
+        datum[2] - origin[2]!,
+      );
       if (distance < best.distance) best = { station: s, distance };
     }
     return (
@@ -334,7 +404,9 @@ namespace FamilyConicBodyParts {
     for (const net of family.reliefs ?? []) {
       const heights: readonly number[] = net.heights;
       const live: number[] = heights.filter((h: number): boolean => h !== 0);
-      const rms: number = Math.sqrt(live.reduce((sum: number, h: number): number => sum + h * h, 0) / Math.max(1, live.length));
+      const rms: number = Math.sqrt(
+        live.reduce((sum: number, h: number): number => sum + h * h, 0) / Math.max(1, live.length),
+      );
       rows.push(
         [
           family.name,
@@ -365,27 +437,74 @@ namespace FamilyConicBodyParts {
     for (let s: number = Math.ceil(from / part.step) * part.step; s <= to; s += part.step) stations.push(s);
     const header: string[] = [
       "station",
-      "wall +u", "wall +v", "wall -u", "wall -v", "wall girth", "wall fill",
-      "skin +u", "skin +v", "skin -u", "skin -v", "skin girth", "skin tape", "skin area", "skin fill", "skin centre u", "skin centre v", "skin off plane",
-      "net least", "net least at", "net greatest", "net greatest at",
-      "ref +u", "ref +v", "ref -u", "ref -v", "ref girth", "ref tape", "ref area", "ref fill", "ref centre u", "ref centre v", "ref folded rays",
-      "miss mean", "miss greatest", "miss greatest at",
+      "wall +u",
+      "wall +v",
+      "wall -u",
+      "wall -v",
+      "wall girth",
+      "wall fill",
+      "skin +u",
+      "skin +v",
+      "skin -u",
+      "skin -v",
+      "skin girth",
+      "skin tape",
+      "skin area",
+      "skin fill",
+      "skin centre u",
+      "skin centre v",
+      "skin off plane",
+      "net least",
+      "net least at",
+      "net greatest",
+      "net greatest at",
+      "ref +u",
+      "ref +v",
+      "ref -u",
+      "ref -v",
+      "ref girth",
+      "ref tape",
+      "ref area",
+      "ref fill",
+      "ref centre u",
+      "ref centre v",
+      "ref folded rays",
+      "miss mean",
+      "miss greatest",
+      "miss greatest at",
     ];
-    const digest: { off: number[]; fill: number[]; net: [number, number]; folded: number } = { off: [], fill: [], net: [0, 0], folded: 0 };
+    const digest: { off: number[]; fill: number[]; net: [number, number]; folded: number } = {
+      off: [],
+      fill: [],
+      net: [0, 0],
+      folded: 0,
+    };
 
     // A family whose last end is visible skin closing in a pole (a digit, the breast) has its end read as a dome.
     const end: IAutoMovieHumanConicLoft.ITip | null | undefined = family.tips?.[1];
-    const pole: number | undefined = end === null || end === undefined || end.covered === true ? undefined : end.tip;
-    const ends: { skin: [number, number][]; reference: [number, number][] } = { skin: [], reference: [] };
+    const pole: number | undefined = end === null || end === undefined || end.covered === true
+      ? undefined
+      : end.tip;
+    const ends: { skin: [number, number][]; reference: [number, number][] } = {
+      skin: [],
+      reference: [],
+    };
     const gathers: [number, P][] = [];
     const lines: string[] = [header.join("\t")];
     const nets: number[][] = [];
     const misses: number[][] = [];
-    let worst: { miss: number; station: number; phase: number } = { miss: 0, station: NaN, phase: NaN };
+    let worst: { miss: number; station: number; phase: number } = {
+      miss: 0,
+      station: NaN,
+      phase: NaN,
+    };
     let total: number = 0;
     let count: number = 0;
     for (const s of stations) {
-      const { wall, wallPolygon, skinPolygon, reference, off }: IStation = stationAt(of, s);
+      const { wall, wallPolygon, skinPolygon, reference, off }: IStation = stationAt(
+        of,
+        s,
+      );
 
       const netRow: number[] = [];
       const missRow: number[] = [];
@@ -399,16 +518,22 @@ namespace FamilyConicBodyParts {
         const theta: number = -Math.PI + (2 * Math.PI * k) / RAYS;
         const own: boolean = k < RAYS;
         const skinHits: number[] = crossings(skinPolygon, theta);
-        const rSkin: number = skinHits.length === 0 ? NaN : Math.max(...skinHits);
+        const rSkin: number = skinHits.length === 0
+          ? NaN
+          : Math.max(...skinHits);
         const net: number = wall === null ? NaN : rSkin - wall(theta);
         netRow.push(net);
         if (own && Number.isFinite(net)) {
           if (net < netLeast[0]) netLeast = [net, theta];
           if (net > netGreatest[0]) netGreatest = [net, theta];
         }
-        const hits: number[] = reference === null ? [] : crossings(reference, theta);
+        const hits: number[] = reference === null
+          ? []
+          : crossings(reference, theta);
         if (own && hits.length > 1) ++folded;
-        const miss: number = hits.length === 0 ? NaN : Math.max(...hits) - rSkin;
+        const miss: number = hits.length === 0
+          ? NaN
+          : Math.max(...hits) - rSkin;
         missRow.push(miss);
         if (own && Number.isFinite(miss)) {
           missSum += Math.abs(miss);
@@ -423,18 +548,28 @@ namespace FamilyConicBodyParts {
       if (Math.abs(missGreatest[0]) > Math.abs(worst.miss)) worst = { miss: missGreatest[0], station: s, phase: missGreatest[1] };
 
       function reach(polygon: readonly P[] | null): string[] {
-        return [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2].map((theta: number): string => {
-          const hits: number[] = polygon === null ? [] : crossings(polygon, theta);
-          return hits.length === 0 ? "-" : fixed(Math.max(...hits));
-        });
+        return [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2].map(
+          (theta: number): string => {
+            const hits: number[] = polygon === null
+              ? []
+              : crossings(polygon, theta);
+            return hits.length === 0 ? "-" : fixed(Math.max(...hits));
+          },
+        );
       }
-      const wallMeasure: IMeasure | null = wallPolygon === null ? null : measure(wallPolygon);
+      const wallMeasure: IMeasure | null = wallPolygon === null
+        ? null
+        : measure(wallPolygon);
       const skinMeasure: IMeasure = measure(skinPolygon);
-      const referenceMeasure: IMeasure | null = reference === null ? null : measure(reference);
+      const referenceMeasure: IMeasure | null = reference === null
+        ? null
+        : measure(reference);
 
       // A section at a pole has no area, so no centroid and no fill: it is left out of the digest.
       if (skinMeasure.area > 0) {
-        digest.off.push(Math.hypot(skinMeasure.centre[0], skinMeasure.centre[1]));
+        digest.off.push(
+          Math.hypot(skinMeasure.centre[0], skinMeasure.centre[1]),
+        );
         digest.fill.push(skinMeasure.fill);
       }
       digest.net = [Math.min(digest.net[0], netLeast[0]), Math.max(digest.net[1], netGreatest[0])];
@@ -442,7 +577,10 @@ namespace FamilyConicBodyParts {
       if (pole !== undefined) {
         ends.skin.push([pole - s, skinMeasure.girth / (2 * Math.PI)]);
         if (referenceMeasure !== null) {
-          ends.reference.push([pole - s, referenceMeasure.girth / (2 * Math.PI)]);
+          ends.reference.push([
+            pole - s,
+            referenceMeasure.girth / (2 * Math.PI),
+          ]);
           gathers.push([s, referenceMeasure.centre]);
         }
       }
@@ -478,7 +616,10 @@ namespace FamilyConicBodyParts {
         ].join("\t"),
       );
     }
-    await fs.writeFile(nodePath.join(out, family.name + ".stations.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(
+      nodePath.join(out, family.name + ".stations.txt"),
+      lines.join("\n") + "\n",
+    );
 
     // The map: the last station on top, the two panels side by side with a gap.
     const gap: number = 40;
@@ -491,7 +632,9 @@ namespace FamilyConicBodyParts {
     const context: SKRSContext2D = canvas.getContext("2d");
     context.fillStyle = "#ffffff";
     context.fillRect(0, 0, width, height);
-    const pixels: Uint8ClampedArray = new Uint8ClampedArray(panel * stations.length * CELL[1] * 4);
+    const pixels: Uint8ClampedArray = new Uint8ClampedArray(
+      panel * stations.length * CELL[1] * 4,
+    );
     function paint(rows: number[][], limit: number, x: number): void {
       for (let i: number = 0; i < stations.length; ++i) {
         const row: number[] = rows[stations.length - 1 - i]!;
@@ -501,18 +644,35 @@ namespace FamilyConicBodyParts {
             for (let dx: number = 0; dx < CELL[0]; ++dx) pixels.set([r, g, b, 255], ((i * CELL[1] + dy) * panel + k * CELL[0] + dx) * 4);
         }
       }
-      context.putImageData(new ImageData(pixels, panel, stations.length * CELL[1]), x, top);
+      context.putImageData(
+        new ImageData(pixels, panel, stations.length * CELL[1]),
+        x,
+        top,
+      );
     }
     paint(nets, NET_MM, left);
     paint(misses, MISS_MM, left + panel + gap);
     context.fillStyle = "#000000";
     context.font = "12px sans-serif";
-    context.fillText(family.name + " | skin less wall, saturated at " + NET_MM + " mm (blue inward, red outward)", left, 14);
-    context.fillText("reference less skin, saturated at " + MISS_MM + " mm; grey: no reading", left + panel + gap, 14);
+    context.fillText(
+      family.name + " | skin less wall, saturated at " + NET_MM + " mm (blue inward, red outward)",
+      left,
+      14,
+    );
+    context.fillText(
+      "reference less skin, saturated at " + MISS_MM + " mm; grey: no reading",
+      left + panel + gap,
+      14,
+    );
     for (const x of [left, left + panel + gap])
       for (const [label, degrees] of [["-u", 0], ["-v", 90], ["+u", 180], ["+v", 270], ["-u", 360]] as [string, number][]) {
         context.fillText(label, x + degrees * CELL[0] - 6, 30);
-        context.fillRect(x + degrees * CELL[0], top, 1, stations.length * CELL[1]);
+        context.fillRect(
+          x + degrees * CELL[0],
+          top,
+          1,
+          stations.length * CELL[1],
+        );
       }
     const every: number = Math.max(1, Math.round(50 / part.step));
     for (let i: number = 0; i < stations.length; ++i)
@@ -521,7 +681,10 @@ namespace FamilyConicBodyParts {
         context.fillText(fixed(stations[i]!, 0), 4, y + 4);
         context.fillRect(left - 6, y, 6, 1);
       }
-    await fs.writeFile(nodePath.join(out, family.name + ".map.png"), canvas.toBuffer("image/png"));
+    await fs.writeFile(
+      nodePath.join(out, family.name + ".map.png"),
+      canvas.toBuffer("image/png"),
+    );
     return [family.name, "stations " + stations.length + " (" + fixed(stations[0] ?? NaN, 1) + ".." + fixed(stations.at(-1) ?? NaN, 1) + ")", "reference less skin: mean " + fixed(count === 0 ? NaN : total / count) + " mm", "greatest " + fixed(worst.miss) + " mm at station " + fixed(worst.station, 1) + " phase " + fixed(worst.phase, 2),
       "skin centre off the path: mean " + fixed(digest.off.reduce((a: number, b: number): number => a + b, 0) / Math.max(1, digest.off.length), 1) + " greatest " + fixed(Math.max(0, ...digest.off), 1) + " mm",
       "skin fill " + fixed(Math.min(...digest.fill), 3) + ".." + fixed(Math.max(...digest.fill), 3),
@@ -547,10 +710,21 @@ namespace FamilyConicBodyParts {
    */
   function sites(chosen: readonly IPart[], source: R.ISource): string[] {
     const all: AutoMovieHumanF1NativeSites.ISites = AutoMovieHumanF1NativeSites.REFERENCE;
-    const rows: string[] = [["site", "family", "station", "skin depth", "skin breadth", "skin girth", "skin tape", "ref depth", "ref breadth", "ref girth", "ref tape", "definition"].join("\t")];
+    const rows: string[] = [
+      ["site", "family", "station", "skin depth", "skin breadth", "skin girth", "skin tape", "ref depth", "ref breadth", "ref girth", "ref tape", "definition"].join(
+        "\t",
+      ),
+    ];
     const readers: Map<string, IReading> = new Map();
-    for (const [name, site] of [...Object.entries(all.wall), ...Object.entries(all.arm), ...Object.entries(all.leg), ...Object.entries(all.extremities)] as [string, AutoMovieHumanF1NativeSites.ISite][]) {
-      const part: IPart | undefined = chosen.find((p: IPart): boolean => p.family.name === site.family);
+    for (const [name, site] of [
+      ...Object.entries(all.wall),
+      ...Object.entries(all.arm),
+      ...Object.entries(all.leg),
+      ...Object.entries(all.extremities),
+    ] as [string, AutoMovieHumanF1NativeSites.ISite][]) {
+      const part: IPart | undefined = chosen.find(
+        (p: IPart): boolean => p.family.name === site.family,
+      );
       if (part === undefined) continue;
       let of: IReading | undefined = readers.get(site.family);
       if (of === undefined) {
@@ -558,14 +732,29 @@ namespace FamilyConicBodyParts {
         readers.set(site.family, of);
       }
       if (site.station < of.skin.domain[0] || site.station > of.skin.domain[1]) {
-        rows.push([name, site.family, fixed(site.station), "outside the family's stored domain " + fixed(of.skin.domain[0]) + ".." + fixed(of.skin.domain[1]), "", "", "", "", "", "", "", site.definition].join("\t"));
+        rows.push(
+          [name, site.family, fixed(site.station), "outside the family's stored domain " + fixed(of.skin.domain[0]) + ".." + fixed(of.skin.domain[1]), "", "", "", "", "", "", "", site.definition].join(
+            "\t",
+          ),
+        );
         continue;
       }
       const at: IStation = stationAt(of, site.station);
       function size(m: IMeasure | null): string[] {
-        return (m === null ? ["-", "-", "-", "-"] : [fixed(m.box[0] - m.box[2], 1), fixed(m.box[1] - m.box[3], 1), fixed(m.girth, 1), fixed(m.tape, 1)]);
+        return (m === null
+          ? ["-", "-", "-", "-"]
+          : [
+              fixed(m.box[0] - m.box[2], 1),
+              fixed(m.box[1] - m.box[3], 1),
+              fixed(m.girth, 1),
+              fixed(m.tape, 1),
+            ]);
       }
-      rows.push([name, site.family, fixed(site.station), ...size(measure(at.skinPolygon)), ...size(at.reference === null ? null : measure(at.reference)), site.definition].join("\t"));
+      rows.push(
+        [name, site.family, fixed(site.station), ...size(measure(at.skinPolygon)), ...size(at.reference === null ? null : measure(at.reference)), site.definition].join(
+          "\t",
+        ),
+      );
     }
     return rows;
   }
@@ -585,7 +774,12 @@ namespace FamilyConicBodyParts {
       ...[...Object.values(all.wall), ...Object.values(all.arm), ...Object.values(all.leg), ...Object.values(all.extremities)].filter((site: AutoMovieHumanF1NativeSites.ISite): boolean => site.family === family.name).map((site: AutoMovieHumanF1NativeSites.ISite): number => site.station),
       ...Object.values(all.digits).filter((site: AutoMovieHumanF1NativeSites.IDigitSite): boolean => site.family === family.name).map((site: AutoMovieHumanF1NativeSites.IDigitSite): number => site.station),
     ];
-    const knots: Knots.IKnot[] = Knots.knots(family, { sites, step: part.step, ...(family.name === "trunk" ? { joints: all.runs.trunk } : {}), ...(part.to === undefined ? {} : { to: part.to }) });
+    const knots: Knots.IKnot[] = Knots.knots(family, {
+      sites,
+      step: part.step,
+      ...(family.name === "trunk" ? { joints: all.runs.trunk } : {}),
+      ...(part.to === undefined ? {} : { to: part.to }),
+    });
     const last: number = knots.at(-1)!.station;
     return [
       family.name,
@@ -601,30 +795,52 @@ namespace FamilyConicBodyParts {
     const root: string = nodePath.resolve(process.cwd(), "..");
     const args: string[] = process.argv.slice(2);
     function option(name: string): string | undefined {
-      return args.find((a: string): boolean => a.startsWith("--" + name + "="))?.slice(name.length + 3);
+      return args.find((a: string): boolean => a.startsWith("--" + name + "="))?.slice(
+        name.length + 3,
+      );
     }
     const only: string[] | undefined = option("only")?.split(",");
     const out: string = option("out") ?? nodePath.join(root, "packages/human/.shots/body-one-shot", new Date().toISOString().replaceAll(":", "-"));
     await fs.mkdir(out, { recursive: true });
     const source: R.ISource = await R.load(root);
-    const chosen: IPart[] = parts().filter((part: IPart): boolean => only === undefined || only.includes(part.family.name));
-    const audit: string[] = chosen.flatMap((part: IPart): string[] => stored(part.family));
-    await fs.writeFile(nodePath.join(out, "parts.txt"), audit.join("\n") + "\n");
-    await fs.writeFile(nodePath.join(out, "sites.txt"), sites(chosen, source).join("\n") + "\n");
-    await fs.writeFile(nodePath.join(out, "knots.txt"), chosen.map(knotsOf).join("\n") + "\n");
+    const chosen: IPart[] = parts().filter(
+      (part: IPart): boolean => only === undefined || only.includes(part.family.name),
+    );
+    const audit: string[] = chosen.flatMap((part: IPart): string[] =>
+      stored(part.family),
+    );
+    await fs.writeFile(
+      nodePath.join(out, "parts.txt"),
+      audit.join("\n") + "\n",
+    );
+    await fs.writeFile(
+      nodePath.join(out, "sites.txt"),
+      sites(chosen, source).join("\n") + "\n",
+    );
+    await fs.writeFile(
+      nodePath.join(out, "knots.txt"),
+      chosen.map(knotsOf).join("\n") + "\n",
+    );
     if (args.includes("--knots")) return;
     const summary: string[] = [];
     for (const part of chosen) {
       const started: number = performance.now();
       const row: string = await layOut(part, source, out);
-      summary.push(row + "\t" + fixed((performance.now() - started) / 1000, 1) + " s");
+      summary.push(
+        row + "\t" + fixed((performance.now() - started) / 1000, 1) + " s",
+      );
       process.stdout.write(summary.at(-1)! + "\n");
     }
-    await fs.writeFile(nodePath.join(out, "summary.txt"), summary.join("\n") + "\n");
+    await fs.writeFile(
+      nodePath.join(out, "summary.txt"),
+      summary.join("\n") + "\n",
+    );
     process.stdout.write(JSON.stringify({ out }) + "\n");
   }
 }
 void FamilyConicBodyParts.main().catch((error: unknown): void => {
-  process.stderr.write((error instanceof Error ? (error.stack ?? error.message) : String(error)) + "\n");
+  process.stderr.write(
+    (error instanceof Error ? (error.stack ?? error.message) : String(error)) + "\n",
+  );
   process.exitCode = 1;
 });

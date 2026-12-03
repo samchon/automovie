@@ -1,18 +1,19 @@
 import type {
   IAutoMovieMesh,
+  IAutoMovieMeshTarget,
+  IAutoMoviePlanarPoint,
   IAutoMoviePlanarRegion,
   IAutoMoviePlanarRegionExtrusion,
-  IAutoMovieRegionTriangulation,
-  IAutoMoviePlanarPoint,
-  IAutoMovieMeshTarget,
   IAutoMovieProfilePoint,
+  IAutoMovieRegionTriangulation,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { triangulateRegion } from "./planar-region/internal/triangulateRegion";
-import { AutoMovieEnginePlanarEpsilon } from "./AutoMovieEnginePlanarEpsilon";
-import { positive } from "./internal/positive";
+
 import { AutoMovieEngineGeometry } from "./AutoMovieEngineGeometry";
 import { AutoMovieEnginePlanarArea } from "./AutoMovieEnginePlanarArea";
+import { AutoMovieEnginePlanarEpsilon } from "./AutoMovieEnginePlanarEpsilon";
+import { positive } from "./internal/positive";
+import { triangulateRegion } from "./planar-region/internal/triangulateRegion";
 
 /*
  * The top and bottom caps: outward normal sign and the Z side it sits on.

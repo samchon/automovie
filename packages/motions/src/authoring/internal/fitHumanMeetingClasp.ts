@@ -16,32 +16,23 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanGraspReachStanding } from "../../compose/internal/humanGraspReachStanding";
-import { prepareHumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
-import { HumanClasp } from "../../handling/internal/HumanClasp";
-import { HumanClaspClearance } from "../../handling/internal/HumanClaspClearance";
+import { prepareHumanGraspReachStanding } from "../../compose/internal/prepareHumanGraspReachStanding";
+import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanColliderPlacementPlace } from "../../posture/internal/humanColliderPlacementPlace";
 import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
-import { preparePlaceHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
+import {
+  prepareHumanHandAlignment,
+} from "../../posture/internal/prepareHumanHandAlignment";
+import {
+  preparePlaceHumanHandSurface,
+} from "../../posture/internal/preparePlaceHumanHandSurface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanBend } from "../AutoMovieMotionHumanBend";
-
-/** One role's palm at the shared placement. */
-interface IPalm {
-  role: IAutoMovieMotionMeetingRole;
-  side: AutoMovieHumanSide;
-  surface: IAutoMovieMotionMeetingKind.ISurface;
-}
-
-/** One reached turn and its displayed material colliders. */
-interface ICandidate {
-  reach: IAutoMovieMotionHumanGrasp.IReach;
-  palm: IAutoMovieVector3;
-  segments: readonly IHumanColliderPlacementPlaced[];
-}
+import { HumanClasp } from "./HumanClasp";
+import { HumanClaspClearance } from "./HumanClaspClearance";
+import { humanMeetingClaspForward } from "./humanMeetingClaspForward";
 
 /**
  * Pick both palm turns at one fixed contact, keeping the pump reachable.
@@ -91,13 +82,18 @@ export function fitHumanMeetingClasp(
   });
 }
 
-/** Each hand starts level, with its fingers pointing across to the other role. */
-export function humanMeetingClaspForward(
-  normal: IAutoMovieVector3,
-  side: AutoMovieHumanSide,
-): IAutoMovieVector3 {
-  const sign: number = side === "right" ? 1 : -1;
-  return { x: -sign * normal.z, y: 0, z: sign * normal.x };
+/** One role's palm at the shared placement. */
+interface IPalm {
+  role: IAutoMovieMotionMeetingRole;
+  side: AutoMovieHumanSide;
+  surface: IAutoMovieMotionMeetingKind.ISurface;
+}
+
+/** One reached turn and its displayed material colliders. */
+interface ICandidate {
+  reach: IAutoMovieMotionHumanGrasp.IReach;
+  palm: IAutoMovieVector3;
+  segments: readonly IHumanColliderPlacementPlaced[];
 }
 
 interface ICandidates {
@@ -141,7 +137,10 @@ function candidates(
     preparePlaceHumanHandSurface(palm.point);
   const bones: ReturnType<typeof HumanClaspClearance.bones> =
     HumanClaspClearance.bones(side);
-  const read: ReturnType<typeof preparePoseBones> = preparePoseBones(body, bones);
+  const read: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    bones,
+  );
   const segments: readonly IAutoMovieMotionHumanColliders.ISegment[] =
     body.colliders.segments.filter((segment) =>
       bones.some((bone) => bone === segment.bone),
@@ -153,14 +152,22 @@ function candidates(
   for (const turn of HumanClasp.TURNS) {
     const reach: IAutoMovieMotionHumanGrasp.IReach = search(
       (angle: number): IAutoMovieMotionHumanHand.IWrist =>
-        wristAt(surface.point, AutoMovieEngineQuaternion.multiply(about(angle), facing)),
+        wristAt(
+          surface.point,
+          AutoMovieEngineQuaternion.multiply(about(angle), facing),
+        ),
       [0],
       (wrist: IAutoMovieMotionHumanHand.IWrist): IAutoMovieMotionHumanGrasp.IKey[] =>
-        stroke.map((lift: number): IAutoMovieMotionHumanGrasp.IKey => ({
-          posture,
-          wrist: { ...wrist, point: { ...wrist.point, y: wrist.point.y + lift } },
-          bend,
-        })),
+        stroke.map(
+          (lift: number): IAutoMovieMotionHumanGrasp.IKey => ({
+            posture,
+            wrist: {
+              ...wrist,
+              point: { ...wrist.point, y: wrist.point.y + lift },
+            },
+            bend,
+          }),
+        ),
       [turn],
     );
     if (reach.miss > HumanClasp.REACHED) continue;

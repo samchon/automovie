@@ -11,10 +11,69 @@ import { assertArchitectureDesignReferencePart1 } from "../internal/assertArchit
 import { assertArchitectureDesignReferencePart2 } from "../internal/assertArchitectureDesignReferencePart2";
 import { assertArchitectureDesignReferencePart3 } from "../internal/assertArchitectureDesignReferencePart3";
 
+/**
+ * Validate recorded drawing observations, generated acquisition provenance and
+ * design-evidence citations at their authored paths.
+ *
+ * Scenarios:
+ *
+ * 1. A two-frame pavilion sheet with a settled plan scale, an unsettled section
+ *    scale, competing wall centrelines, an occluded door and two barren
+ *    analyses validates as a coherent observation.
+ * 2. The unsettled section, which keeps both scale readings and chooses neither,
+ *    is part of that valid sheet, and naming a scale candidate that was never
+ *    recorded is refused: an unknown scale is a fact about the drawing, not a
+ *    gap to fill in.
+ * 3. Observed analyses with empty or unknown candidates and non-observed analyses
+ *    with blank reasons are refused, as is an unknown outcome status.
+ * 4. One candidate cannot be produced by two analyses, nor named twice by one, so
+ *    a reading has exactly one origin story; and an analysis cannot file a
+ *    candidate built from marks on a sheet it never says it read.
+ * 5. Generated-acquisition metadata records provider, model, request, prompt
+ *    digest, inputs and output digest; the authored record is accepted with no
+ *    source URL and no seed.
+ * 6. Metadata claiming reproducibility without a seed is refused, while a
+ *    non-reproducible record carrying seed 4211 receives one warning and still
+ *    succeeds; neither case executes generation.
+ * 7. Infinite and 2^53 seeds are refused for either reproducibility flag; seed -1
+ *    is admitted by this metadata gate without proving a provider accepts it.
+ * 8. Recorded output digest is compared with the supplied current-digest string;
+ *    supplying null skips that comparison without executing processing or
+ *    reading bytes.
+ * 9. Citations resolve to real documents and real candidates, may deliberately
+ *    cite two competing readings at once, and are refused when they dangle,
+ *    repeat, or carry no reason.
+ * 10. Each existing malformed-table row, including a repeated rival/issue subject
+ *     and a primitive kind spelled like an inherited object property, requires
+ *     its authored violation path.
+ * 11. The untouched fixture produces no violation path at all.
+ *
+ * @evidence contracts/development/testing.md#behavioral-verification The three ordered parts call validateDesignReference, validateGeneratedAcquisition and validateDesignEvidence, observing clean controls, authored paths, selected warning/violation counts, seed admission, supplied-digest comparison and candidate citation pooling. Lost analysis/frame ownership, inherited-property primitive lookup or blanket rejection changes these observations; the parent provides fresh authored records and the exact mutation table.
+ * @evidence contracts/development/testing.md#independent-expectations The local two-frame pavilion fixes settled/unsettled scales, competing candidates, issue references and analysis ownership; repeated-digit SHA-256-shaped strings are metadata fixtures, with same/different/null supplied digest arguments determining the comparison. Literal paths and warning count one distinguish selected defects, and blank document id alone yields one violation. Citation mutations compare exact path equality, while the malformed-reference table requires path membership; neither reads image bytes or executes a provider.
+ * @evidence contracts/development/common.md#meaningful-documentation An observed pavilion and unsettled readings are admissible. Analysis provenance, generated metadata, safe-integer seeds, current digest checks and source citations exercise valid and invalid boundaries.
+ */
+export function test_architecture_design_reference(): void {
+  assertArchitectureDesignReferencePart1(
+    PLAN_DIGEST,
+    STUDY_DIGEST,
+    observation,
+    generated,
+    evidence,
+  );
+  const {
+    malformed,
+  }: {
+    malformed: ReadonlyArray<
+      readonly [string, (value: IAutoMovieDesignReference) => void, string]
+    >;
+  } = assertArchitectureDesignReferencePart2();
+  assertArchitectureDesignReferencePart3(observation, refusalPaths, malformed);
+}
 const PLAN_DIGEST: string =
   "sha256:1111111111111111111111111111111111111111111111111111111111111111" as string;
 const PROMPT_DIGEST: string =
   "sha256:2222222222222222222222222222222222222222222222222222222222222222" as string;
+
 const STUDY_DIGEST: string =
   "sha256:3333333333333333333333333333333333333333333333333333333333333333" as string;
 
@@ -299,63 +358,4 @@ function refusalPaths(
     : validation.violations.map(
         (violation: IAutoMovieConstraintViolation): string => violation.path,
       );
-}
-
-/**
- * Validate recorded drawing observations, generated acquisition provenance and
- * design-evidence citations at their authored paths.
- *
- * Scenarios:
- *
- * 1. A two-frame pavilion sheet with a settled plan scale, an unsettled section
- *    scale, competing wall centrelines, an occluded door and two barren
- *    analyses validates as a coherent observation.
- * 2. The unsettled section, which keeps both scale readings and chooses neither,
- *    is part of that valid sheet, and naming a scale candidate that was never
- *    recorded is refused: an unknown scale is a fact about the drawing, not a
- *    gap to fill in.
- * 3. Observed analyses with empty or unknown candidates and non-observed analyses
- *    with blank reasons are refused, as is an unknown outcome status.
- * 4. One candidate cannot be produced by two analyses, nor named twice by one, so
- *    a reading has exactly one origin story; and an analysis cannot file a
- *    candidate built from marks on a sheet it never says it read.
- * 5. Generated-acquisition metadata records provider, model, request, prompt
- *    digest, inputs and output digest; the authored record is accepted with no
- *    source URL and no seed.
- * 6. Metadata claiming reproducibility without a seed is refused, while a
- *    non-reproducible record carrying seed 4211 receives one warning and still
- *    succeeds; neither case executes generation.
- * 7. Infinite and 2^53 seeds are refused for either reproducibility flag; seed -1
- *    is admitted by this metadata gate without proving a provider accepts it.
- * 8. Recorded output digest is compared with the supplied current-digest string;
- *    supplying null skips that comparison without executing processing or
- *    reading bytes.
- * 9. Citations resolve to real documents and real candidates, may deliberately
- *    cite two competing readings at once, and are refused when they dangle,
- *    repeat, or carry no reason.
- * 10. Each existing malformed-table row, including a repeated rival/issue subject
- *     and a primitive kind spelled like an inherited object property, requires
- *     its authored violation path.
- * 11. The untouched fixture produces no violation path at all.
- *
- * @evidence contracts/development/testing.md#behavioral-verification The three ordered parts call validateDesignReference, validateGeneratedAcquisition and validateDesignEvidence, observing clean controls, authored paths, selected warning/violation counts, seed admission, supplied-digest comparison and candidate citation pooling. Lost analysis/frame ownership, inherited-property primitive lookup or blanket rejection changes these observations; the parent provides fresh authored records and the exact mutation table.
- * @evidence contracts/development/testing.md#independent-expectations The local two-frame pavilion fixes settled/unsettled scales, competing candidates, issue references and analysis ownership; repeated-digit SHA-256-shaped strings are metadata fixtures, with same/different/null supplied digest arguments determining the comparison. Literal paths and warning count one distinguish selected defects, and blank document id alone yields one violation. Citation mutations compare exact path equality, while the malformed-reference table requires path membership; neither reads image bytes or executes a provider.
- * @evidence contracts/development/common.md#meaningful-documentation An observed pavilion and unsettled readings are admissible. Analysis provenance, generated metadata, safe-integer seeds, current digest checks and source citations exercise valid and invalid boundaries.
- */
-export function test_architecture_design_reference(): void {
-  assertArchitectureDesignReferencePart1(
-    PLAN_DIGEST,
-    STUDY_DIGEST,
-    observation,
-    generated,
-    evidence,
-  );
-  const {
-    malformed,
-  }: {
-    malformed: ReadonlyArray<
-      readonly [string, (value: IAutoMovieDesignReference) => void, string]
-    >;
-  } = assertArchitectureDesignReferencePart2();
-  assertArchitectureDesignReferencePart3(observation, refusalPaths, malformed);
 }

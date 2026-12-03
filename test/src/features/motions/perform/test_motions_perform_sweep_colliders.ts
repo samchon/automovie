@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
 import { HumanPropSweepColliders } from "../../../../../packages/motions/src/perform/internal/HumanPropSweepColliders";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 
@@ -29,11 +30,6 @@ const ORIGIN: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
-
-/** A shape at a place. */
-function at(position: IAutoMovieVector3): IAutoMovieRigidTransform {
-  return { ...ORIGIN, position };
-}
 
 /**
  * `HumanPropSweepColliders` reads what a flight sweep needs of colliders: how
@@ -258,7 +254,9 @@ export async function test_motions_perform_sweep_colliders(): Promise<void> {
     surface: HumanPropSweepColliders.ISurface,
   ): IAutoMovieResolveContactEvents.IDeparture | undefined {
     return HumanPropSweepColliders.prepareSeparating(() => surface)(
-      trajectory, options, contact,
+      trajectory,
+      options,
+      contact,
     );
   }
   TestValidator.equals(
@@ -274,6 +272,11 @@ export async function test_motions_perform_sweep_colliders(): Promise<void> {
       depart({ ...initial, at: (): number => 0 }, out) === undefined &&
       depart({ ...initial, at: (): number => Infinity }, out) === undefined,
   );
+}
+
+/** A shape at a place. */
+function at(position: IAutoMovieVector3): IAutoMovieRigidTransform {
+  return { ...ORIGIN, position };
 }
 
 /** Whether a length is the expected one. */

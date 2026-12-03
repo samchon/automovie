@@ -2,8 +2,8 @@ import { TestValidator } from "@nestia/e2e";
 
 import { HUMAN_ARM_CHART_SCALE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_CHART_SCALE";
 import { HumanArmTrajectoryKnots } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryKnots";
-import { prepareHumanArmTrajectoryRangeExcess } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryRangeExcess";
-import { prepareHumanArmTrajectoryRateProjection } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryRateProjection";
+import { prepareHumanArmTrajectoryRangeExcess } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryRangeExcess";
+import { prepareHumanArmTrajectoryRateProjection } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryRateProjection";
 import { nclose } from "../../internal/nclose";
 
 /**

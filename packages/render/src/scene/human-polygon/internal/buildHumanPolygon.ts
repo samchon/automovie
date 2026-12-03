@@ -309,10 +309,10 @@ export function buildHumanPolygon(
   };
   if (samplePresentation !== undefined)
     drawing.drawAt = (seconds: number): void => {
-      if (samplePresentation === undefined)
+    if (samplePresentation === undefined)
         throw new Error("Polygon drawing is disposed");
-      drawing.setPose(samplePresentation(seconds));
-    };
+    drawing.setPose(samplePresentation(seconds));
+  };
   return drawing;
 }
 

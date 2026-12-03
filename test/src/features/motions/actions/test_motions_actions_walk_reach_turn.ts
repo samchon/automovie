@@ -1,16 +1,20 @@
 import type { IAutoMovieMotionHumanWalkFoot } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { nclose } from "../../internal/nclose";
-import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
+
 import {
   WALK_REACH_TWIST,
+} from "../../../../../packages/motions/src/compose/locomotion/WALK_REACH_TWIST";
+import {
   walkReachFootPivot,
+} from "../../../../../packages/motions/src/compose/locomotion/walkReachFootPivot";
+import {
   walkReachTurn,
+} from "../../../../../packages/motions/src/compose/locomotion/walkReachTurn";
+import {
   walkReachWeight,
-} from "../../../../../packages/motions/src/compose/locomotion/walkReach";
-
-/** Rounding of a few angle sums, degrees. */
-const ROUNDING: number = 1e-9;
+} from "../../../../../packages/motions/src/compose/locomotion/walkReachWeight";
+import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
+import { nclose } from "../../internal/nclose";
 
 /**
  * `walkReach`'s pelvis heading: a foot's claim (`weight`) is 1 in stance and
@@ -90,3 +94,6 @@ export function test_motions_actions_walk_reach_turn(): void {
       ),
   );
 }
+
+/** Rounding of a few angle sums, degrees. */
+const ROUNDING: number = 1e-9;

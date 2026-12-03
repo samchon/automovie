@@ -9,16 +9,6 @@ import { toolCaseHeld } from "../../../../../packages/motions/src/executable/cas
 import { toolCasePot } from "../../../../../packages/motions/src/executable/cases/internal/toolCasePot";
 import { vclose } from "../../internal/vclose";
 
-/** An affordance of a prop by its id. */
-function contact(
-  prop: IAutoMovieMotionHumanProp,
-  id: string,
-): IAutoMovieAffordance {
-  return prop.affordances!.find(
-    (a: IAutoMovieAffordance): boolean => a.id === id,
-  )!;
-}
-
 /**
  * The tool-use capture family's props, shaped as `createTool` and
  * `createVessel` shape them.
@@ -81,4 +71,14 @@ export function test_motions_executable_tool_cases(): void {
         1e-12,
       ),
   );
+}
+
+/** An affordance of a prop by its id. */
+function contact(
+  prop: IAutoMovieMotionHumanProp,
+  id: string,
+): IAutoMovieAffordance {
+  return prop.affordances!.find(
+    (a: IAutoMovieAffordance): boolean => a.id === id,
+  )!;
 }

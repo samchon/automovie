@@ -3,25 +3,6 @@ import type { IAutoMovieIntegrateAirborneRotation } from "@automovie/interface";
 import type { physicalInertiaFactor } from "../../../physics/internal/physicalInertiaFactor";
 import type { IAirborneNativeHistory } from "./IAirborneNativeHistory";
 
-/* Attach the fixed tensor and its covered seconds to their exact reader. */
-export function declareConstantAirborneFactor(
-  history: IAirborneNativeHistory,
-  factor: physicalInertiaFactor.IPrepared | null,
-  span: IAirborneNativeHistory["span"],
-): IAirborneNativeHistory {
-  const constant: IConstantFactor | undefined =
-    factor === null
-      ? undefined
-      : Object.freeze(Object.assign(factor, { producer: history }));
-  return Object.defineProperties(history, {
-    native: { value: true },
-    constant: { value: constant },
-    span: {
-      value: span === undefined ? undefined : Object.freeze({ ...span }),
-    },
-  });
-}
-
 /*
  * Borrow a fixed-shape history's physical operator only over its
  * completely covered seconds; ordinary sampled histories return undefined.
@@ -41,6 +22,27 @@ export function constantAirborneFactor(
   )
     return undefined;
   return constant;
+}
+
+export namespace constantAirborneFactor {
+  /* Attach the fixed tensor and its covered seconds to their exact reader. */
+  export function declareConstantAirborneFactor(
+    history: IAirborneNativeHistory,
+    factor: physicalInertiaFactor.IPrepared | null,
+    span: IAirborneNativeHistory["span"],
+  ): IAirborneNativeHistory {
+    const constant: IConstantFactor | undefined =
+      factor === null
+        ? undefined
+        : Object.freeze(Object.assign(factor, { producer: history }));
+    return Object.defineProperties(history, {
+      native: { value: true },
+      constant: { value: constant },
+      span: {
+        value: span === undefined ? undefined : Object.freeze({ ...span }),
+      },
+    });
+  }
 }
 
 interface IConstantFactor extends physicalInertiaFactor.IPrepared {

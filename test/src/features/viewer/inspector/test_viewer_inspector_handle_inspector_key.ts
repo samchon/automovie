@@ -4,9 +4,6 @@ import {
 } from "@automovie/viewer";
 import { TestValidator } from "@nestia/e2e";
 
-/** The element a key goes to, as the handler reads it. */
-type Target = { closest(selectors: string): unknown } | null;
-
 /**
  * The inspector's playback keys move the playhead as a video player's do, hand
  * back the second a seek leaves it on, and leave a shortcut or a key a control
@@ -210,3 +207,6 @@ export function test_viewer_inspector_handle_inspector_key(): void {
   playhead.seek(1.06);
   near("period from displayed frame 13", press(".", 12).seconds, 14 / 12);
 }
+
+/** The element a key goes to, as the handler reads it. */
+type Target = { closest(selectors: string): unknown } | null;

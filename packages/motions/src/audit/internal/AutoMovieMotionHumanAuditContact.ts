@@ -15,11 +15,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditGround } from "./AutoMovieMotionHumanAuditGround";
-import { AutoMovieMotionHumanAuditMotion, type HumanAuditFloor } from "./AutoMovieMotionHumanAuditMotion";
 import { prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { AutoMovieMotionHumanAuditGround } from "./AutoMovieMotionHumanAuditGround";
+import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
+import type { HumanAuditFloor } from "./HumanAuditFloor";
 
 /*
  * Whether the feet's contact with the floor, inferred from the displayed motion
@@ -298,8 +299,12 @@ function prepareLocal(
 ): Local {
   if (support.kind === "ground" && support.frame !== undefined) {
     const fromWorld: (point: IAutoMovieVector3) => IAutoMovieVector3 =
-      AutoMovieEngineRigidTransform.prepareLocalPoint(prepareHumanGroundFrame(support));
-    return (_: number, point: IAutoMovieVector3): IAutoMovieVector3 => fromWorld(point);
+      AutoMovieEngineRigidTransform.prepareLocalPoint(
+        prepareHumanGroundFrame(support),
+      );
+    return (_: number, point: IAutoMovieVector3): IAutoMovieVector3 => fromWorld(
+      point,
+    );
   }
   if (support.kind === "ground" || motion.support === undefined)
     return (_: number, point: IAutoMovieVector3): IAutoMovieVector3 => point;

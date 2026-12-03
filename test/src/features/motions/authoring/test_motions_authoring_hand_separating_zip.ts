@@ -86,12 +86,16 @@ export async function test_motions_authoring_hand_separating_zip(): Promise<void
   const mouth: IAutoMovieVector3 = shifted(pinAt.center, X, -0.009);
   const pinTravel: number = 0.012;
   const inward: IAutoMovieVector3 = { x: -1, y: 0, z: 0 };
-  const pinBox: IAutoMoviePhysicalShapeBox = box(
-    "pinBody", pinAt.center, { x: 0.006, y: 0.004, z: 0.004 },
-  );
-  const trackBox: IAutoMoviePhysicalShapeBox = box(
-    "pullBody", pullAt.center, { x: 0.004, y: 0.004, z: 0.004 },
-  );
+  const pinBox: IAutoMoviePhysicalShapeBox = box("pinBody", pinAt.center, {
+    x: 0.006,
+    y: 0.004,
+    z: 0.004,
+  });
+  const trackBox: IAutoMoviePhysicalShapeBox = box("pullBody", pullAt.center, {
+    x: 0.004,
+    y: 0.004,
+    z: 0.004,
+  });
   const faces: readonly IAutoMovieAffordance[] = [
     ...pinchSites(pinAt, "pin"),
     ...pinchSites(pullAt, "pull"),
@@ -116,7 +120,10 @@ export async function test_motions_authoring_hand_separating_zip(): Promise<void
     const shapes: readonly IAutoMoviePhysicalShapeBox[] = [pinBox, trackBox];
     const prop: IAutoMovieMotionHumanProp = {
       subject: FIXTURE,
-      frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieEngineQuaternion.identity() },
+      frame: {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: AutoMovieEngineQuaternion.identity(),
+      },
       points: {},
       fixed: true,
       affordances,
@@ -124,7 +131,9 @@ export async function test_motions_authoring_hand_separating_zip(): Promise<void
       articulate: (drives): IAutoMovieMotionHumanProp.IPosed => ({
         affordances: affordances.map((affordance): IAutoMovieAffordance => {
           if (affordance.rides === undefined) return affordance;
-          const axis: IAutoMovieVector3 = affordance.rides === "pin" ? inward : X;
+          const axis: IAutoMovieVector3 = affordance.rides === "pin"
+            ? inward
+            : X;
           const travel: number = drives[affordance.rides] ?? 0;
           return {
             ...affordance,
@@ -140,7 +149,11 @@ export async function test_motions_authoring_hand_separating_zip(): Promise<void
             ...shape,
             transform: {
               ...shape.transform,
-              position: shifted(shape.transform.position, pin ? inward : X, drives[pin ? "pin" : "pull"] ?? 0),
+              position: shifted(
+                shape.transform.position,
+                pin ? inward : X,
+                drives[pin ? "pin" : "pull"] ?? 0,
+              ),
             },
           };
         }),
@@ -151,10 +164,21 @@ export async function test_motions_authoring_hand_separating_zip(): Promise<void
       params: {
         direction,
         side: "right",
-        pin: { pull: [target("pinThumb"), target("pinIndex")], articulation: "pin" },
-        pull: { pull: [target("pullThumb"), target("pullIndex")], articulation: "pull" },
-        mouth: "mouth", seat: "seat", dock: "dock",
-        approach: 1, firstStroke: 1, secondStroke: 1, settle: 1,
+        pin: {
+          pull: [target("pinThumb"), target("pinIndex")],
+          articulation: "pin",
+        },
+        pull: {
+          pull: [target("pullThumb"), target("pullIndex")],
+          articulation: "pull",
+        },
+        mouth: "mouth",
+        seat: "seat",
+        dock: "dock",
+        approach: 1,
+        firstStroke: 1,
+        secondStroke: 1,
+        settle: 1,
       },
       prop: () => ({ prop, frame: () => prop.frame, state: () => state }),
     };
@@ -163,23 +187,51 @@ export async function test_motions_authoring_hand_separating_zip(): Promise<void
   const radius: number = Math.hypot(0.004, 0.004);
   for (const direction of ["close", "open"] as const) {
     const close: boolean = direction === "close";
-    const placed = context(direction, radius, close ? {} : { pin: pinTravel, pull: STROKE });
-    const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanDressing.separatingZip(placed);
+    const placed = context(
+      direction,
+      radius,
+      close ? {} : { pin: pinTravel, pull: STROKE },
+    );
+    const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanDressing.separatingZip(
+      placed,
+    );
     const expected: readonly string[] = close
       ? ["pinHeld", "pinSeated", "zipClosed"]
       : ["pullHeld", "pullReturned", "pinRemoved"];
     for (const [i, name] of expected.entries())
       assert.ok(nclose(motion.events.find((event) => event.name === name)!.time, i + 1, 1e-10));
-    assert.equal(motion.contacts.filter(({ kind }) => kind === "grip").length, 4);
+    assert.equal(
+      motion.contacts.filter(({ kind }) => kind === "grip").length,
+      4,
+    );
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
-    const display = AutoMovieMotionHumanPosture.prepareDisplay(body, placed.entry.pose);
+    const display = AutoMovieMotionHumanPosture.prepareDisplay(
+      body,
+      placed.entry.pose,
+    );
     const thumb = {
-      left: AutoMovieMotionHumanHandFrame.prepareOfPose(body, "left", "thumbPad"),
-      right: AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "thumbPad"),
+      left: AutoMovieMotionHumanHandFrame.prepareOfPose(
+        body,
+        "left",
+        "thumbPad",
+      ),
+      right: AutoMovieMotionHumanHandFrame.prepareOfPose(
+        body,
+        "right",
+        "thumbPad",
+      ),
     };
     const index = {
-      left: AutoMovieMotionHumanHandFrame.prepareOfPose(body, "left", "indexPad"),
-      right: AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "indexPad"),
+      left: AutoMovieMotionHumanHandFrame.prepareOfPose(
+        body,
+        "left",
+        "indexPad",
+      ),
+      right: AutoMovieMotionHumanHandFrame.prepareOfPose(
+        body,
+        "right",
+        "indexPad",
+      ),
     };
     const times: readonly number[] = [2.5, 1.5, 3.5, 2, 2.5];
     for (const time of times) {
@@ -190,25 +242,51 @@ export async function test_motions_authoring_hand_separating_zip(): Promise<void
       for (const [id, travel] of [["pin", pin], ["pull", pull]] as const)
         assert.ok(nclose(driveAt(motion.drives.find(({ articulation }) => articulation === id)!.travel, time), travel, 1e-10));
       const material = placed.prop(FIXTURE).prop.articulate!({ pin, pull });
-      const pose: IAutoMoviePose = display(read(time, [], undefined, placed.entry.posture));
-      for (const [side, id] of [["left", "pin"], ["right", "pull"]] as const) {
+      const pose: IAutoMoviePose = display(
+        read(time, [], undefined, placed.entry.posture),
+      );
+      for (const [side, id] of [
+        ["left", "pin"],
+        ["right", "pull"],
+      ] as const) {
         if (time < 2 && (close ? id === "pull" : id === "pin")) continue;
-        for (const [pad, name] of [[thumb, "Thumb"], [index, "Index"]] as const) {
-          const surface: IAutoMovieAffordance = material.affordances.find(({ id: site }) => site === id + name)!;
-          const distance: number = AutoMovieEngineVector3.distance(pad[side](pose).point, surface.frame.translation);
-          assert.ok(distance <= AutoMovieEngineFilmTolerance.SITE, `${direction} ${id}${name} at ${time} s: ${distance} m`);
+        for (const [pad, name] of [
+          [thumb, "Thumb"],
+          [index, "Index"],
+        ] as const) {
+          const surface: IAutoMovieAffordance = material.affordances.find(
+            ({ id: site }) => site === id + name,
+          )!;
+          const distance: number = AutoMovieEngineVector3.distance(
+            pad[side](pose).point,
+            surface.frame.translation,
+          );
+          assert.ok(
+            distance <= AutoMovieEngineFilmTolerance.SITE,
+            `${direction} ${id}${name} at ${time} s: ${distance} m`,
+          );
         }
       }
     }
   }
   assert.deepEqual(
-    refusal(() => AutoMovieMotionHumanDressing.separatingZip(context(
-      "close", radius - AutoMovieEngineFilmTolerance.RIGID - 0.0001, {},
-    ))),
+    refusal(() =>
+      AutoMovieMotionHumanDressing.separatingZip(
+        context(
+          "close",
+          radius - AutoMovieEngineFilmTolerance.RIGID - 0.0001,
+          {},
+        ),
+      ),
+    ),
     ["affordance", "pin"],
   );
   assert.deepEqual(
-    refusal(() => AutoMovieMotionHumanDressing.separatingZip(context("close", radius, { pull: 0.001 }))),
+    refusal(() =>
+      AutoMovieMotionHumanDressing.separatingZip(
+        context("close", radius, { pull: 0.001 }),
+      ),
+    ),
     ["affordance", "fastener.state"],
   );
 }
@@ -220,8 +298,12 @@ interface IPinch {
 
 function pinch(context: IAutoMovieMotionHumanActionContext, side: AutoMovieHumanSide): IPinch {
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
-  const thumb: IAutoMovieMotionHumanHand.IFrame = AutoMovieMotionHumanHandFrame.prepareOfPose(body, side, "thumbPad")(entry.pose);
-  const index: IAutoMovieMotionHumanHand.IFrame = AutoMovieMotionHumanHandFrame.prepareOfPose(body, side, "indexPad")(entry.pose);
+  const thumb: IAutoMovieMotionHumanHand.IFrame = AutoMovieMotionHumanHandFrame.prepareOfPose(body, side, "thumbPad")(
+    entry.pose,
+  );
+  const index: IAutoMovieMotionHumanHand.IFrame = AutoMovieMotionHumanHandFrame.prepareOfPose(body, side, "indexPad")(
+    entry.pose,
+  );
   return {
     center: AutoMovieEngineVector3.prepareLerp(thumb.point, index.point)(0.5),
     axis: AutoMovieEngineVector3.normalize(index.normal),
@@ -230,16 +312,36 @@ function pinch(context: IAutoMovieMotionHumanActionContext, side: AutoMovieHuman
 
 function pinchSites({ center, axis }: IPinch, slider: string): readonly IAutoMovieAffordance[] {
   return [
-    site(`${slider}Thumb`, "surface", shifted(center, axis, WIDTH / 2), axis, slider),
-    site(`${slider}Index`, "surface", shifted(center, axis, -WIDTH / 2), AutoMovieEngineVector3.scale(axis, -1), slider),
+    site(
+      `${slider}Thumb`,
+      "surface",
+      shifted(center, axis, WIDTH / 2),
+      axis,
+      slider,
+    ),
+    site(
+      `${slider}Index`,
+      "surface",
+      shifted(center, axis, -WIDTH / 2),
+      AutoMovieEngineVector3.scale(axis, -1),
+      slider,
+    ),
   ];
 }
 
 function slide(id: string, axis: IAutoMovieVector3, travel: number, part: string): IAutoMovieAffordance {
-  const base: IAutoMovieAffordance = site(id, "slider", { x: 0, y: 0, z: 0 }, UP);
+  const base: IAutoMovieAffordance = site(
+    id,
+    "slider",
+    { x: 0, y: 0, z: 0 },
+    UP,
+  );
   return {
     ...base,
-    frame: { ...base.frame, rotation: AutoMovieEngineMath.rotationBetween(X, axis) },
+    frame: {
+      ...base.frame,
+      rotation: AutoMovieEngineMath.rotationBetween(X, axis),
+    },
     travel,
     parts: [part],
   };
@@ -289,6 +391,9 @@ function driveAt(curve: IAutoMovieMotionHumanPreparedCurve, time: number): numbe
 }
 
 function refusal(run: () => unknown): readonly [string, string] | null {
-  const error: AutoMovieMotionHumanRefusal | null = captureRefusal(AutoMovieMotionHumanRefusal, run);
+  const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    run,
+  );
   return error === null ? null : [error.kind, error.axis];
 }

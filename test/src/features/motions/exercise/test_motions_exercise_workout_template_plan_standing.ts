@@ -52,7 +52,9 @@ export async function test_motions_exercise_workout_template_plan_standing(): Pr
     );
     TestValidator.equals(
       `${kind} planted feet`,
-      plan.contacts.filter(({ kind }) => kind === "plant").map(({ part }) => part),
+      plan.contacts.filter(({ kind }) => kind === "plant").map(
+        ({ part }) => part,
+      ),
       kind === "arabesque" || kind === "legSwings" || kind === "thighTrap"
         ? ["leftFoot"]
         : ["leftFoot", "rightFoot"],
@@ -70,7 +72,9 @@ export async function test_motions_exercise_workout_template_plan_standing(): Pr
   );
   TestValidator.equals(
     "the heel lift keeps the two ball contacts",
-    calf.contacts.filter(({ kind }) => kind === "plant").map(({ socket }) => socket),
+    calf.contacts.filter(({ kind }) => kind === "plant").map(
+      ({ socket }) => socket,
+    ),
     ["ball", "ball"],
   );
   const clean: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWorkout.workout(
@@ -85,8 +89,15 @@ export async function test_motions_exercise_workout_template_plan_standing(): Pr
   const mountain: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWorkout.mountainPose(
     motionActionContext(body, { sway: 0 }, { tempo: 2, offset: 5 }),
   );
-  TestValidator.predicate("mountain keeps its ten-second stand", nclose(mountain.end, 10));
-  TestValidator.equals("mountain keeps the stand's cue", mountain.events.map(({ name }) => name), ["settled"]);
+  TestValidator.predicate(
+    "mountain keeps its ten-second stand",
+    nclose(mountain.end, 10),
+  );
+  TestValidator.equals(
+    "mountain keeps the stand's cue",
+    mountain.events.map(({ name }) => name),
+    ["settled"],
+  );
 
   const dumbbell: IAutoMovieMotionHumanProp = {
     subject: "dumbbell",
@@ -109,7 +120,19 @@ export async function test_motions_exercise_workout_template_plan_standing(): Pr
   TestValidator.equals(
     "the second curl repeats the authored cue order",
     curl.events.map(({ name }) => name),
-    ["enter", "curl1", "top1", "lower1", "down1", "curl2", "top2", "lower2", "down2", "release", "relax"],
+    [
+      "enter",
+      "curl1",
+      "top1",
+      "lower1",
+      "down1",
+      "curl2",
+      "top2",
+      "lower2",
+      "down2",
+      "release",
+      "relax",
+    ],
   );
   TestValidator.predicate(
     "the named load remains with the right hand",
@@ -132,11 +155,15 @@ export async function test_motions_exercise_workout_template_plan_standing(): Pr
   );
   const stretch: IAutoMovieMotionHumanPrepared =
     AutoMovieMotionHumanWorkout.workout(
-      motionActionContext(body, { kind: "chestStretch", hold: 2, stay: true }, {
-        offset: 10,
-        tempo: 2,
-        seed: "other",
-      }),
+      motionActionContext(
+        body,
+        { kind: "chestStretch", hold: 2, stay: true },
+        {
+          offset: 10,
+          tempo: 2,
+          seed: "other",
+        },
+      ),
     );
   TestValidator.predicate(
     "tempo doubles entry time and leaves the hold at two seconds",
@@ -153,9 +180,14 @@ export async function test_motions_exercise_workout_template_plan_standing(): Pr
   ] as const) {
     const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
       AutoMovieMotionHumanRefusal,
-      () => AutoMovieMotionHumanWorkout.workout(motionActionContext(body, params)),
+      () =>
+        AutoMovieMotionHumanWorkout.workout(motionActionContext(body, params)),
     );
-    TestValidator.equals(`${axis} refusal`, [refusal?.kind, refusal?.axis], [kind, axis]);
+    TestValidator.equals(
+      `${axis} refusal`,
+      [refusal?.kind, refusal?.axis],
+      [kind, axis],
+    );
   }
 }
 

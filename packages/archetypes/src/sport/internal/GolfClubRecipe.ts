@@ -1,9 +1,9 @@
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeGolfClub } from "../AutoMovieArchetypeGolfClub";
 import { AutoMovieArchetypeGolfClubData } from "./AutoMovieArchetypeGolfClubData";
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 
 /*
  * The recipe values AutoMovieArchetypeGolfClub publishes. Its builders read them here, so

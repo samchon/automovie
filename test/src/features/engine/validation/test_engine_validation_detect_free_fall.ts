@@ -17,9 +17,6 @@ import {
   validationHasWarningCount,
 } from "../../internal/predicates";
 
-type Input = Parameters<typeof AutoMovieEngineSupportValidation.detectFreeFall>[0];
-type Result = ReturnType<typeof AutoMovieEngineSupportValidation.detectFreeFall>;
-
 /**
  * `detectFreeFall` warns about an unsupported, unattached declared body, emits
  * a fall event and proposes the free-fall arc y = y0 - g t^2 / 2.
@@ -152,3 +149,6 @@ export function test_engine_validation_detect_free_fall(): void {
     );
   }
 }
+type Input = Parameters<typeof AutoMovieEngineSupportValidation.detectFreeFall>[0];
+
+type Result = ReturnType<typeof AutoMovieEngineSupportValidation.detectFreeFall>;

@@ -5,8 +5,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -25,41 +25,42 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
+import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
+import { motionManner } from "../../compose/internal/motionManner";
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
-import { motionManner } from "../../compose/internal/motionManner";
+import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
+import { WALK_LIFT } from "../../compose/locomotion/WALK_LIFT";
+import { prepareStandRoot } from "../../compose/locomotion/prepareStandRoot";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import { prepareSeatedPalms } from "../../everyday/internal/prepareSeatedPalms";
 import { seated } from "../../everyday/internal/seated";
 import { seatedHands } from "../../everyday/internal/seatedHands";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import {
-  HUMAN_ARM_SWING_PHASES,
-  prepareCarryHumanArmSwing,
-  prepareHumanArmCarriage,
-} from "../../posture/internal/HumanArmSwing";
-import { prepareHipJoints } from "../../posture/internal/hipJoints";
-import { prepareOmitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
-import { prepareHumanHangingGoals } from "../../posture/internal/humanHangingGoals";
+import { HUMAN_ARM_SWING_PHASES } from "../../posture/internal/HUMAN_ARM_SWING_PHASES";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
+import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
+import {
+  prepareCarryHumanArmSwing,
+} from "../../posture/internal/prepareCarryHumanArmSwing";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import { prepareHumanArmCarriage } from "../../posture/internal/prepareHumanArmCarriage";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanHangingGoals } from "../../posture/internal/prepareHumanHangingGoals";
+import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
 import { HumanMount } from "./HumanMount";
 import { HumanMountOffSupports } from "./HumanMountOffSupports";
 import { HumanMountPush } from "./HumanMountPush";
 import { HumanSwungLeg } from "./HumanSwungLeg";
 import { prepareMountHang } from "./prepareMountHang";
 import { prepareMountOffFloor } from "./prepareMountOffFloor";
-import { prepareBlendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
-import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
-import { prepareStandRoot } from "../../compose/locomotion/standRoot";
-import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
-import { prepareHumanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
-import { WALK_LIFT } from "../../compose/locomotion/WALK_LIFT";
 
 /*
  * Getting off a high seat onto the floor: what `rise` plans where a foot is off
@@ -459,7 +460,9 @@ export namespace HumanMountOff {
     });
 
     const contacts: IAutoMovieMotionHumanContactWindow[] =
-      seat === undefined ? [] : [{ ...seat, start: 0, end: seatOff / duration }];
+      seat === undefined
+        ? []
+        : [{ ...seat, start: 0, end: seatOff / duration }];
     for (const side of ["left", "right"] as const) {
       const part: PlanPart = `${side}Foot`;
       if (entry.feet[side].planted) {
@@ -658,13 +661,7 @@ export namespace HumanMountOff {
     const plants: Readonly<
       Record<AutoMovieHumanSide, prepareMountOffFloor.Read>
     > = {
-      left: prepareMountOffFloor(
-        body,
-        "left",
-        flight.left[1],
-        duration,
-        lower,
-      ),
+      left: prepareMountOffFloor(body, "left", flight.left[1], duration, lower),
       right: prepareMountOffFloor(
         body,
         "right",
@@ -793,7 +790,8 @@ export namespace HumanMountOff {
     const released: IAutoMovieMotionHumanActionPlan = {
       ...swung,
       posture: prepareReleased(swung.posture),
-      preparePosture: (channels) => prepareReleased(swung.preparePosture?.(channels) ?? swung.posture),
+      preparePosture: (channels) =>
+        prepareReleased(swung.preparePosture?.(channels) ?? swung.posture),
     };
     // Both hands leave the arms the entry shows (the grips a ride ends on)
     // for the hanging carriage as one planned trajectory over the release

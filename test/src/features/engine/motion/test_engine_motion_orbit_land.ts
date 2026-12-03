@@ -149,7 +149,11 @@ export function test_engine_motion_orbit_land(): void {
       from: { ...props.from, position: { ...props.from.position, x: 1e308 } },
     });
   const thrustOverflow: ReturnType<typeof AutoMovieEngineMotionOrbit.land> =
-    AutoMovieEngineMotionOrbit.land({ ...props, maximum: 1e200, gravity: 1e200 });
+    AutoMovieEngineMotionOrbit.land({
+      ...props,
+      maximum: 1e200,
+      gravity: 1e200,
+    });
   TestValidator.equals(
     "continuous ground and arithmetic refusal kinds",
     ["ground", "precision", "precision"],

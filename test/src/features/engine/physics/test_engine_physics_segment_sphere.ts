@@ -4,14 +4,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { throwsError } from "../../internal/predicates";
 
-/** Rounding of one square root, as a parameter of the segment. */
-const ROUNDING: number = 1e-12;
-
-/** A point. */
-function v(x: number, y: number, z: number): IAutoMovieVector3 {
-  return { x, y, z };
-}
-
 /**
  * `AutoMovieEnginePhysicalProjectile.segmentSphere` gives the parameter in [0, 1] where a segment first meets a
  * sphere, 0 when it starts inside, and null when it never does within the
@@ -45,11 +37,36 @@ export function test_engine_physics_segment_sphere(): void {
   TestValidator.equals(
     "misses and starts",
     [
-      AutoMovieEnginePhysicalProjectile.segmentSphere(v(0, 0, 0), v(10, 0, 0), v(5, 5, 0), 1),
-      AutoMovieEnginePhysicalProjectile.segmentSphere(v(0, 0, 0), v(1, 0, 0), center, 1),
-      AutoMovieEnginePhysicalProjectile.segmentSphere(v(5, 0, 0), v(10, 0, 0), center, 1),
-      AutoMovieEnginePhysicalProjectile.segmentSphere(v(0, 0, 0), v(0, 0, 0), v(0, 0, 0), 1),
-      AutoMovieEnginePhysicalProjectile.segmentSphere(v(5, 0, 0), v(5, 0, 0), v(0, 0, 0), 1),
+      AutoMovieEnginePhysicalProjectile.segmentSphere(
+        v(0, 0, 0),
+        v(10, 0, 0),
+        v(5, 5, 0),
+        1,
+      ),
+      AutoMovieEnginePhysicalProjectile.segmentSphere(
+        v(0, 0, 0),
+        v(1, 0, 0),
+        center,
+        1,
+      ),
+      AutoMovieEnginePhysicalProjectile.segmentSphere(
+        v(5, 0, 0),
+        v(10, 0, 0),
+        center,
+        1,
+      ),
+      AutoMovieEnginePhysicalProjectile.segmentSphere(
+        v(0, 0, 0),
+        v(0, 0, 0),
+        v(0, 0, 0),
+        1,
+      ),
+      AutoMovieEnginePhysicalProjectile.segmentSphere(
+        v(5, 0, 0),
+        v(5, 0, 0),
+        v(0, 0, 0),
+        1,
+      ),
     ],
     [null, null, 0, 0, null],
   );
@@ -58,4 +75,12 @@ export function test_engine_physics_segment_sphere(): void {
       `radius ${radius}`,
       throwsError(() => AutoMovieEnginePhysicalProjectile.segmentSphere(v(0, 0, 0), v(10, 0, 0), center, radius)),
     );
+}
+
+/** Rounding of one square root, as a parameter of the segment. */
+const ROUNDING: number = 1e-12;
+
+/** A point. */
+function v(x: number, y: number, z: number): IAutoMovieVector3 {
+  return { x, y, z };
 }

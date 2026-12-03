@@ -17,8 +17,8 @@ import type {
 } from "@automovie/interface";
 
 import { humanRig } from "../../posture/internal/humanRig";
-import { prepareContinueHumanFrame } from "./prepareHumanInertialization";
-import { preparePosedHumanFrame } from "./readHumanFrame";
+import { prepareContinueHumanFrame } from "./prepareContinueHumanFrame";
+import { preparePosedHumanFrame } from "./preparePosedHumanFrame";
 
 /*
  * The transition into an action: the difference at the cut between what its

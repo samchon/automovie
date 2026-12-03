@@ -18,19 +18,24 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { LongToolStroke } from "../../tasks/internal/LongToolStroke";
-import { prepareHumanArmAnglesAngles } from "../internal/AutoMovieMotionHumanArmAngles";
-import { prepareToolWorkPhase } from "./toolWorkPhase";
-import { prepareHumanHeldPoint } from "../internal/humanHeldPoint";
-import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
-import { prepareHumanLegGoal } from "../internal/humanLegGoal";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import type { HumanHandAxis } from "../../posture/internal/HumanHandAxis";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import {
+  prepareHumanHandAlignment,
+} from "../../posture/internal/prepareHumanHandAlignment";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareHumanArmAnglesAngles } from "../internal/prepareHumanArmAnglesAngles";
+import { prepareHumanHeldPoint } from "../internal/prepareHumanHeldPoint";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../internal/prepareLiveHumanLegGoal";
+import { LongToolStroke } from "./LongToolStroke";
+import { prepareToolWorkPhase } from "./prepareToolWorkPhase";
 
 /* Prepare both arms as one held tool trajectory over planted feet. */
 export function motionHumanLongTool(
@@ -145,9 +150,7 @@ export function motionHumanLongTool(
   function ratio(t: number): number {
     return t / duration;
   }
-  const events: IAutoMovieMotionEvent[] = [
-    { name: "ready", time: REACH },
-  ];
+  const events: IAutoMovieMotionEvent[] = [{ name: "ready", time: REACH }];
   for (let k: number = 1; k <= cycles; k++)
     for (const mark of stroke.marks)
       events.push({

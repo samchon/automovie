@@ -109,9 +109,11 @@ export class AutoMovieRenderResourceRetirementScope {
       }
     }
     AutoMovieRenderSceneResource.reportRetirement(
-      failures.map((error: unknown): (() => never) => (): never => {
-        throw error;
-      }),
+      failures.map(
+        (error: unknown): (() => never) => (): never => {
+          throw error;
+        },
+      ),
     );
   }
 

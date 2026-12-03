@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /*
  * The input of `solveHumanHoldSeat`: one span of a prop's grips and the read
@@ -24,6 +27,9 @@ export interface IHumanHoldSeat {
    * The span solved.
    */
   grip: IAutoMovieMotionHumanPerformanceState.IGrip;
+
+  /* The just-completed flight's shared displayed endpoint, when already read. */
+  flightEndpoint?: IAutoMovieRigidTransform;
 
   /*
    * The film second of the read the span is solved for, the visit a mounted

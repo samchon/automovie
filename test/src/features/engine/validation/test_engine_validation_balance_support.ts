@@ -22,83 +22,6 @@ import {
   violationCount,
 } from "../../internal/predicates";
 
-function restAt(x: number, y: number, z: number): IAutoMovieTransform {
-  return {
-    translation: { x, y, z },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  };
-}
-
-function skeleton(centerX: number, centerZ: number): IAutoMovieSkeleton {
-  return {
-    id: `balance-${centerX}-${centerZ}`,
-    bones: [
-      { bone: "hips", parent: null, rest: restAt(0, 1, 0), constraint: null },
-      {
-        bone: "spine",
-        parent: "hips",
-        rest: restAt(centerX, 0.5, centerZ),
-        constraint: null,
-      },
-      {
-        bone: "leftFoot",
-        parent: "hips",
-        rest: restAt(-0.2, -1, 0),
-        constraint: null,
-      },
-      {
-        bone: "rightFoot",
-        parent: "hips",
-        rest: restAt(0.2, -1, 0),
-        constraint: null,
-      },
-      {
-        bone: "leftToes",
-        parent: "leftFoot",
-        rest: restAt(0, 0, 0.4),
-        constraint: null,
-      },
-      {
-        bone: "rightToes",
-        parent: "rightFoot",
-        rest: restAt(0, 0, 0.4),
-        constraint: null,
-      },
-    ],
-  };
-}
-
-function root(): IAutoMovieTransform {
-  return {
-    translation: { x: 0, y: 0, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  };
-}
-
-function pose(target: IAutoMovieSkeleton): IAutoMoviePose {
-  return {
-    skeleton: target.id,
-    root: root(),
-    joints: [],
-  };
-}
-
-function key(target: IAutoMovieSkeleton, time: number): IAutoMovieKeyframe {
-  return {
-    time,
-    pose: pose(target),
-    expression: null,
-    easing: "linear",
-    bezier: null,
-  };
-}
-
-function motion(target: IAutoMovieSkeleton): IAutoMovieMotion {
-  return makeMotion([key(target, 0), key(target, 1)], 1);
-}
-
 /**
  * `validateBalanceSupport` pins the balance heuristic: callers declare a
  * support window, the validator projects the center of mass and support
@@ -431,4 +354,81 @@ export function test_engine_validation_balance_support(): void {
           hasViolation(invalidWindows, "temporal", `$clock.supports[${index}]`),
       ),
   );
+}
+
+function restAt(x: number, y: number, z: number): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
+
+function skeleton(centerX: number, centerZ: number): IAutoMovieSkeleton {
+  return {
+    id: `balance-${centerX}-${centerZ}`,
+    bones: [
+      { bone: "hips", parent: null, rest: restAt(0, 1, 0), constraint: null },
+      {
+        bone: "spine",
+        parent: "hips",
+        rest: restAt(centerX, 0.5, centerZ),
+        constraint: null,
+      },
+      {
+        bone: "leftFoot",
+        parent: "hips",
+        rest: restAt(-0.2, -1, 0),
+        constraint: null,
+      },
+      {
+        bone: "rightFoot",
+        parent: "hips",
+        rest: restAt(0.2, -1, 0),
+        constraint: null,
+      },
+      {
+        bone: "leftToes",
+        parent: "leftFoot",
+        rest: restAt(0, 0, 0.4),
+        constraint: null,
+      },
+      {
+        bone: "rightToes",
+        parent: "rightFoot",
+        rest: restAt(0, 0, 0.4),
+        constraint: null,
+      },
+    ],
+  };
+}
+
+function root(): IAutoMovieTransform {
+  return {
+    translation: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
+
+function pose(target: IAutoMovieSkeleton): IAutoMoviePose {
+  return {
+    skeleton: target.id,
+    root: root(),
+    joints: [],
+  };
+}
+
+function key(target: IAutoMovieSkeleton, time: number): IAutoMovieKeyframe {
+  return {
+    time,
+    pose: pose(target),
+    expression: null,
+    easing: "linear",
+    bezier: null,
+  };
+}
+
+function motion(target: IAutoMovieSkeleton): IAutoMovieMotion {
+  return makeMotion([key(target, 0), key(target, 1)], 1);
 }

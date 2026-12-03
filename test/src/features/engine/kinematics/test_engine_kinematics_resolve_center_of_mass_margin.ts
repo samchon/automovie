@@ -1,13 +1,9 @@
-
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
-
-/** Rounding of one hull edge distance, metres. */
-const ROUNDING: number = 1e-12;
 
 /**
  * `AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin` is Hof's margin of stability: the
@@ -40,7 +36,9 @@ export function test_engine_kinematics_resolve_center_of_mass_margin(): void {
     { x: 1, y: 0, z: 0 },
     { x: 0, y: 0.1, z: 1 },
   ];
-  const margin = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(square);
+  const margin = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(
+    square,
+  );
 
   TestValidator.predicate(
     "the centre at any height",
@@ -59,7 +57,9 @@ export function test_engine_kinematics_resolve_center_of_mass_margin(): void {
     { x: 0, y: 0, z: 0 },
     { x: 1, y: 0, z: 0 },
   ];
-  const segmentMargin = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(segment);
+  const segmentMargin = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(
+    segment,
+  );
   TestValidator.predicate(
     "a segment has no inside",
     nclose(segmentMargin({ x: 0.5, y: 0, z: 0 }), 0, ROUNDING) &&
@@ -67,6 +67,11 @@ export function test_engine_kinematics_resolve_center_of_mass_margin(): void {
   );
   TestValidator.predicate(
     "no support is refused",
-    throwsError(() => AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin([])),
+    throwsError(() =>
+      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin([]),
+    ),
   );
 }
+
+/** Rounding of one hull edge distance, metres. */
+const ROUNDING: number = 1e-12;

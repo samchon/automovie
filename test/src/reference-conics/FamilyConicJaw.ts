@@ -30,8 +30,6 @@ import { FamilyConicStar as S } from "./FamilyConicStar";
  * Usage, from `test`: `node <bundle>`; it writes `jaw.txt` under `test/.shots/family-conic-jaw/<stamp>/`.
  */
 namespace FamilyConicJaw {
-  type V3 = [number, number, number];
-
   /** How far inside the edge the path runs, mm. */
   export const INSET_MM: number = 8;
 
@@ -68,141 +66,6 @@ namespace FamilyConicJaw {
   /** How far from the path point a section's skin is the region's, mm. */
   export const RADIUS_MM: number = 25;
 
-  /**
-   * Every chain of a plane's cut of the skin, open or closed, as world points with each point's outline turn, degrees, read over 2 mm of
-   * arclength either side, and whether the corner there is convex: the chord across it passes nearer `inside`, a point well inside the
-   * body, than the corner does. Open chains are read too, since the lips' skin is open into the mouth and many planes close no loop.
-   */
-  function cut(
-    mesh: R.ISource["all"],
-    centres: [V3, V3],
-    up: V3,
-    inside: V3,
-  ): {
-    world: V3;
-    turn: number;
-    convex: boolean;
-    down: number;
-    lateral: number;
-  }[] {
-    const frame = AutoMovieHumanConicLoft.axis({ centres, halves: [], up }).at(
-      Math.hypot(
-        centres[1][0] - centres[0][0],
-        centres[1][1] - centres[0][1],
-        centres[1][2] - centres[0][2],
-      ) / 2,
-    );
-    const n: V3 = [
-      frame.v[1]! * frame.u[2]! - frame.v[2]! * frame.u[1]!,
-      frame.v[2]! * frame.u[0]! - frame.v[0]! * frame.u[2]!,
-      frame.v[0]! * frame.u[1]! - frame.v[1]! * frame.u[0]!,
-    ];
-    const section: IAutoMovieMeshSectionCut = M.outline(
-      mesh,
-      {
-        origin: [...frame.origin] as V3,
-        axes: [n, [...frame.u] as V3, [...frame.v] as V3],
-      },
-      [0],
-      0,
-      0.5,
-      0,
-    )[0]!;
-    function world(p: C.P): V3 {
-      return [0, 1, 2].map(
-        (c: number): number =>
-          frame.origin[c]! + p[0] * frame.u[c]! + p[1] * frame.v[c]!,
-      ) as V3;
-    }
-    function distance(a: V3, b: V3): number {
-      return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-    }
-    const out: {
-      world: V3;
-      turn: number;
-      convex: boolean;
-      down: number;
-      lateral: number;
-    }[] = [];
-    for (const piece of section.loops) {
-      const points: V3[] = piece.points.map(world);
-      const m: number = points.length;
-      function reach(i: number, step: number): number | null {
-        let j: number = i;
-        let arc: number = 0;
-        while (arc < 2) {
-          const k: number = piece.closed ? (j + step + m) % m : j + step;
-          if (k < 0 || k >= m || Math.abs(j + step - i) > m / 4) return null;
-          arc += distance(points[k]!, points[j]!);
-          j = k;
-        }
-        return j;
-      }
-      points.forEach((p: V3, i: number): void => {
-        const a: number | null = reach(i, -1);
-        const b: number | null = reach(i, 1);
-        if (a === null || b === null) return;
-        const u: V3 = [
-          p[0] - points[a]![0],
-          p[1] - points[a]![1],
-          p[2] - points[a]![2],
-        ];
-        const w: V3 = [
-          points[b]![0] - p[0],
-          points[b]![1] - p[1],
-          points[b]![2] - p[2],
-        ];
-        const turn: number =
-          (Math.acos(
-            Math.max(
-              -1,
-              Math.min(
-                1,
-                (u[0] * w[0] + u[1] * w[1] + u[2] * w[2]) /
-                  (Math.hypot(...u) * Math.hypot(...w)),
-              ),
-            ),
-          ) *
-            180) /
-          Math.PI;
-        const chord: V3 = [
-          (points[a]![0] + points[b]![0]) / 2,
-          (points[a]![1] + points[b]![1]) / 2,
-          (points[a]![2] + points[b]![2]) / 2,
-        ];
-        // The outward normal in the plane, square to the chord across the point and away from `inside`; `down` is its angle below the
-        // horizontal, degrees (90 facing straight down), `lateral` its sideways share.
-        const tangent: V3 = [
-          points[b]![0] - points[a]![0],
-          points[b]![1] - points[a]![1],
-          points[b]![2] - points[a]![2],
-        ];
-        let normal: V3 = [
-          n[1] * tangent[2] - n[2] * tangent[1],
-          n[2] * tangent[0] - n[0] * tangent[2],
-          n[0] * tangent[1] - n[1] * tangent[0],
-        ];
-        if (
-          normal[0] * (p[0] - inside[0]) +
-            normal[1] * (p[1] - inside[1]) +
-            normal[2] * (p[2] - inside[2]) <
-          0
-        )
-          normal = [-normal[0], -normal[1], -normal[2]];
-        const length: number = Math.hypot(...normal);
-        out.push({
-          world: p,
-          turn,
-          convex: distance(chord, inside) < distance(p, inside),
-          down:
-            (Math.asin(Math.max(-1, Math.min(1, -normal[1] / length))) * 180) /
-            Math.PI,
-          lateral: Math.abs(normal[2]) / length,
-        });
-      });
-    }
-    return out;
-  }
   /** Read the border, the landmarks and the path, and star-check the path. */
   export async function main(): Promise<void> {
     const root: string = nodePath.resolve(process.cwd(), "..");
@@ -644,6 +507,143 @@ namespace FamilyConicJaw {
         lines.filter((l: string): boolean => !l.startsWith("  ")).join("\n") +
         "\n",
     );
+  }
+
+  type V3 = [number, number, number];
+  /**
+   * Every chain of a plane's cut of the skin, open or closed, as world points with each point's outline turn, degrees, read over 2 mm of
+   * arclength either side, and whether the corner there is convex: the chord across it passes nearer `inside`, a point well inside the
+   * body, than the corner does. Open chains are read too, since the lips' skin is open into the mouth and many planes close no loop.
+   */
+  function cut(
+    mesh: R.ISource["all"],
+    centres: [V3, V3],
+    up: V3,
+    inside: V3,
+  ): {
+    world: V3;
+    turn: number;
+    convex: boolean;
+    down: number;
+    lateral: number;
+  }[] {
+    const frame = AutoMovieHumanConicLoft.axis({ centres, halves: [], up }).at(
+      Math.hypot(
+        centres[1][0] - centres[0][0],
+        centres[1][1] - centres[0][1],
+        centres[1][2] - centres[0][2],
+      ) / 2,
+    );
+    const n: V3 = [
+      frame.v[1]! * frame.u[2]! - frame.v[2]! * frame.u[1]!,
+      frame.v[2]! * frame.u[0]! - frame.v[0]! * frame.u[2]!,
+      frame.v[0]! * frame.u[1]! - frame.v[1]! * frame.u[0]!,
+    ];
+    const section: IAutoMovieMeshSectionCut = M.outline(
+      mesh,
+      {
+        origin: [...frame.origin] as V3,
+        axes: [n, [...frame.u] as V3, [...frame.v] as V3],
+      },
+      [0],
+      0,
+      0.5,
+      0,
+    )[0]!;
+    function world(p: C.P): V3 {
+      return [0, 1, 2].map(
+        (c: number): number =>
+          frame.origin[c]! + p[0] * frame.u[c]! + p[1] * frame.v[c]!,
+      ) as V3;
+    }
+    function distance(a: V3, b: V3): number {
+      return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    }
+    const out: {
+      world: V3;
+      turn: number;
+      convex: boolean;
+      down: number;
+      lateral: number;
+    }[] = [];
+    for (const piece of section.loops) {
+      const points: V3[] = piece.points.map(world);
+      const m: number = points.length;
+      function reach(i: number, step: number): number | null {
+        let j: number = i;
+        let arc: number = 0;
+        while (arc < 2) {
+          const k: number = piece.closed ? (j + step + m) % m : j + step;
+          if (k < 0 || k >= m || Math.abs(j + step - i) > m / 4) return null;
+          arc += distance(points[k]!, points[j]!);
+          j = k;
+        }
+        return j;
+      }
+      points.forEach((p: V3, i: number): void => {
+        const a: number | null = reach(i, -1);
+        const b: number | null = reach(i, 1);
+        if (a === null || b === null) return;
+        const u: V3 = [
+          p[0] - points[a]![0],
+          p[1] - points[a]![1],
+          p[2] - points[a]![2],
+        ];
+        const w: V3 = [
+          points[b]![0] - p[0],
+          points[b]![1] - p[1],
+          points[b]![2] - p[2],
+        ];
+        const turn: number =
+          (Math.acos(
+            Math.max(
+              -1,
+              Math.min(
+                1,
+                (u[0] * w[0] + u[1] * w[1] + u[2] * w[2]) /
+                  (Math.hypot(...u) * Math.hypot(...w)),
+              ),
+            ),
+          ) *
+            180) /
+          Math.PI;
+        const chord: V3 = [
+          (points[a]![0] + points[b]![0]) / 2,
+          (points[a]![1] + points[b]![1]) / 2,
+          (points[a]![2] + points[b]![2]) / 2,
+        ];
+        // The outward normal in the plane, square to the chord across the point and away from `inside`; `down` is its angle below the
+        // horizontal, degrees (90 facing straight down), `lateral` its sideways share.
+        const tangent: V3 = [
+          points[b]![0] - points[a]![0],
+          points[b]![1] - points[a]![1],
+          points[b]![2] - points[a]![2],
+        ];
+        let normal: V3 = [
+          n[1] * tangent[2] - n[2] * tangent[1],
+          n[2] * tangent[0] - n[0] * tangent[2],
+          n[0] * tangent[1] - n[1] * tangent[0],
+        ];
+        if (
+          normal[0] * (p[0] - inside[0]) +
+            normal[1] * (p[1] - inside[1]) +
+            normal[2] * (p[2] - inside[2]) <
+          0
+        )
+          normal = [-normal[0], -normal[1], -normal[2]];
+        const length: number = Math.hypot(...normal);
+        out.push({
+          world: p,
+          turn,
+          convex: distance(chord, inside) < distance(p, inside),
+          down:
+            (Math.asin(Math.max(-1, Math.min(1, -normal[1] / length))) * 180) /
+            Math.PI,
+          lateral: Math.abs(normal[2]) / length,
+        });
+      });
+    }
+    return out;
   }
 }
 

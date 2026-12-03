@@ -32,18 +32,22 @@ export function test_engine_validation_scene_environment(): void {
   };
   TestValidator.equals(
     "valid lower boundaries are admitted",
-    AutoMovieEngineProductionValidation.validateSceneEnvironment({ environment: base }),
+    AutoMovieEngineProductionValidation.validateSceneEnvironment({
+      environment: base,
+    }),
     { success: true },
   );
-  const failed: IAutoMovieValidation = AutoMovieEngineProductionValidation.validateSceneEnvironment({
-    environment: {
-      ...base,
-      image: "studio.hdr",
-      background: { r: 0, g: 0, b: 0, a: null, hex: "#ffffff" },
-      intensity: -1,
-      exposure: 0,
+  const failed: IAutoMovieValidation = AutoMovieEngineProductionValidation.validateSceneEnvironment(
+    {
+      environment: {
+        ...base,
+        image: "studio.hdr",
+        background: { r: 0, g: 0, b: 0, a: null, hex: "#ffffff" },
+        intensity: -1,
+        exposure: 0,
+      },
     },
-  });
+  );
   if (failed.success)
     throw new Error("The contradictory environment must be refused");
   TestValidator.equals(

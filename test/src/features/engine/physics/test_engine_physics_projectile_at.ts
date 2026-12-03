@@ -13,9 +13,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { vclose } from "../../internal/vclose";
 
-/** Rounding of a few closed-form products, metres and radians. */
-const ROUNDING: number = 1e-9;
-
 /**
  * A prepared flight reads position and velocity at a launch-relative second.
  * Constant acceleration follows the closed form. Quadratic drag slows the
@@ -167,10 +164,7 @@ export function test_engine_physics_projectile_at(): void {
         Math.min(
           1,
           AutoMovieEngineVector3.dot(
-            AutoMovieEngineQuaternion.rotateVector(
-              spunAt(t).rotation!,
-              up,
-            ),
+            AutoMovieEngineQuaternion.rotateVector(spunAt(t).rotation!, up),
             up,
           ),
         ),
@@ -203,3 +197,6 @@ export function test_engine_physics_projectile_at(): void {
         1 - ROUNDING,
   );
 }
+
+/** Rounding of a few closed-form products, metres and radians. */
+const ROUNDING: number = 1e-9;

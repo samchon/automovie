@@ -60,11 +60,7 @@ export namespace Throwers {
         0.155,
         ThrowersData.FINNEY,
       ),
-      pouchWidth: AutoMovieArchetypeBand.metres(
-        0.04,
-        0.04,
-        ThrowersData.FINNEY,
-      ),
+      pouchWidth: AutoMovieArchetypeBand.metres(0.04, 0.04, ThrowersData.FINNEY),
       launchSpeed: AutoMovieArchetypeBand.of(
         "m/s",
         32.1,

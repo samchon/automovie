@@ -33,7 +33,11 @@ export function test_engine_fluid_courant_number(): void {
   // 1. The worked number.
   TestValidator.predicate(
     "the worked Courant number",
-    nclose(AutoMovieEngineFluid.fluidCourantNumber(domain), Math.SQRT2 / 2, 1e-15),
+    nclose(
+      AutoMovieEngineFluid.fluidCourantNumber(domain),
+      Math.SQRT2 / 2,
+      1e-15,
+    ),
   );
 
   // 2. Linear in the step.
@@ -75,13 +79,34 @@ export function test_engine_fluid_courant_number(): void {
   for (const [title, dt, g, h, dx, dz, expected] of [
     ["narrow mixed grid", 2, 1e-200, 1e-200, 1e-200, 1, 2],
     ["wide square grid", 0.5, 1e200, 1e200, 1e200, 1e200, Math.SQRT2 / 2],
-    ["subnormal operands", 0.5, smallest, smallest, smallest, smallest, Math.SQRT2 / 2],
+    [
+      "subnormal operands",
+      0.5,
+      smallest,
+      smallest,
+      smallest,
+      smallest,
+      Math.SQRT2 / 2,
+    ],
     ["clock and wave product", largest, 4, 4, largest, largest, 4 * Math.SQRT2],
-    ["gravity and depth product", 1 / 64, 1e200, 1e200, 1, 1, (1e200 * Math.SQRT2) / 64],
+    [
+      "gravity and depth product",
+      1 / 64,
+      1e200,
+      1e200,
+      1,
+      1,
+      (1e200 * Math.SQRT2) / 64,
+    ],
   ] as const) {
     const scaled: IAutoMovieFluidDomain = fluidDomain({
       grid: { ...domain.grid, cellX: dx, cellZ: dz },
-      solver: { ...solver, fixedStepDuration: dt, gravity: g, referenceDepth: h },
+      solver: {
+        ...solver,
+        fixedStepDuration: dt,
+        gravity: g,
+        referenceDepth: h,
+      },
     });
     const tolerance: number = expected * 1e-15;
     TestValidator.predicate(

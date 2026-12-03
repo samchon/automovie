@@ -6,9 +6,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanLegPlacement } from "../../../../../packages/motions/src/compose/internal/prepareHumanLegPlacement";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareHumanLegPlacement } from "../../../../../packages/motions/src/compose/internal/prepareHumanLegPlacement";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
 

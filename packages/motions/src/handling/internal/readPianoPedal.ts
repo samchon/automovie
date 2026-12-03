@@ -1,4 +1,8 @@
-import { AutoMovieEngineAffordanceArticulation, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineAffordanceArticulation,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -28,7 +32,9 @@ export function readPianoPedal(
       (site: IAutoMovieAffordance): boolean => site.id === name,
     );
   const pedal: IAutoMovieAffordance | undefined = affordance("damperPedal");
-  const hinge: IAutoMovieAffordance | undefined = affordance("damperPedalHinge");
+  const hinge: IAutoMovieAffordance | undefined = affordance(
+    "damperPedalHinge",
+  );
   if (
     prop.fixed !== true ||
     prop.motion !== undefined ||
@@ -63,23 +69,32 @@ export function readPianoPedal(
     frame.rotation,
     pedal.frame.rotation,
   );
-  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-    x: 0,
-    y: 1,
-    z: 0,
-  });
+  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    {
+      x: 0,
+      y: 1,
+      z: 0,
+    },
+  );
   const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.multiply(frame.rotation, hinge.frame.rotation),
     { x: 0, y: 1, z: 0 },
   );
-  const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-    x: 1,
-    y: 0,
-    z: 0,
-  });
+  const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    {
+      x: 1,
+      y: 0,
+      z: 0,
+    },
+  );
   const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     frame.rotation,
-    AutoMovieEngineVector3.subtract(pedal.frame.translation, hinge.frame.translation),
+    AutoMovieEngineVector3.subtract(
+      pedal.frame.translation,
+      hinge.frame.translation,
+    ),
   );
   if (
     up.y < 1 - 1e-9 ||
@@ -89,7 +104,10 @@ export function readPianoPedal(
     refuse(id, "stage the upright piano on a level floor");
   const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     frame.position,
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, hinge.frame.translation),
+    AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
+      hinge.frame.translation,
+    ),
   );
   return {
     point: AutoMovieEngineVector3.add(pivot, offset),

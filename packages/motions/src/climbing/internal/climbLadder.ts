@@ -13,10 +13,10 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
-import { HumanLadder } from "./HumanLadder";
-import { prepareLadderCourse } from "./prepareLadderCourse";
-import { planLadderAccess } from "./planLadderAccess";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanLadder } from "./HumanLadder";
+import { planLadderAccess } from "./planLadderAccess";
+import { prepareLadderCourse } from "./prepareLadderCourse";
 
 /*
  * Climbing a vertical fixed ladder from the floor before it in the four-beat
@@ -104,7 +104,12 @@ export namespace climbLadder {
       };
     }
     const { phases, stances, defaults } = prepareLadderCourse(
-      context, context.params.ladder, ladder, count, "rungs", context.params.manner,
+      context,
+      context.params.ladder,
+      ladder,
+      count,
+      "rungs",
+      context.params.manner,
     );
 
     return {

@@ -186,7 +186,10 @@ export namespace KickboxingRing {
       prepareWorld(ring);
     return (point: IAutoMovieVector3): IAutoMovieVector3 => {
       const [x, z] = toLocal(point);
-      return toWorld(Math.max(-h, Math.min(h, x)), Math.max(-h, Math.min(h, z)));
+      return toWorld(
+        Math.max(-h, Math.min(h, x)),
+        Math.max(-h, Math.min(h, z)),
+      );
     };
   }
 

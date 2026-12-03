@@ -59,8 +59,7 @@ export function orderedMinimum<T>(props: IOrderedMinimumProps<T>): T {
         e = d;
         d = p / q;
         const u: number = x + d;
-        if (u - a < 2 * near || b - u < 2 * near)
-          d = x < middle ? near : -near;
+        if (u - a < 2 * near || b - u < 2 * near) d = x < middle ? near : -near;
         parabolic = true;
       }
     }

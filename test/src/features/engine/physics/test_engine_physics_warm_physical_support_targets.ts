@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieFootfallPattern,
   IAutoMoviePhysicalJoint,
@@ -13,19 +17,6 @@ import { PhysicalModelFixtures } from "../../internal/PhysicalModelFixtures";
 import { PhysicalSupportFixtures } from "../../internal/PhysicalSupportFixtures";
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 import { vclose } from "../../internal/vclose";
-
-/**
- * The warm start's task tolerance, metres: a correction under a millimetre
- * returns to authored, and a kept endpoint stays within it.
- */
-const WARM: number = 1e-3;
-
-/**
- * How far a null-space zig-zag may move the endpoint, metres: it is fixed to
- * first order, and its second-order drift over the fixture's small turns stays
- * under a tenth of a millimetre.
- */
-const FIRST_ORDER: number = 1e-4;
 
 /**
  * A warm support seed keeps the previous fit's task-space choice while its
@@ -111,7 +102,10 @@ export function test_engine_physics_warm_physical_support_targets(): void {
     const parent: IAutoMovieRigidTransform = authored[joint.parent]!;
     return AutoMovieEngineVector3.add(
       parent.position,
-      AutoMovieEngineQuaternion.rotateVector(parent.rotation, joint.parentFrame.position),
+      AutoMovieEngineQuaternion.rotateVector(
+        parent.rotation,
+        joint.parentFrame.position,
+      ),
     );
   });
   const rowY: number[] = pivots.map((p) => -(tip.z - p.z));
@@ -264,7 +258,10 @@ export function test_engine_physics_warm_physical_support_targets(): void {
           joint.parentFrame.rotation,
         ),
       ),
-      AutoMovieEngineQuaternion.multiply(poses[bone]!.rotation, joint.childFrame.rotation),
+      AutoMovieEngineQuaternion.multiply(
+        poses[bone]!.rotation,
+        joint.childFrame.rotation,
+      ),
     );
     return (
       2 * Math.atan2(relative.x * Math.sign(relative.w), Math.abs(relative.w))
@@ -285,3 +282,16 @@ export function test_engine_physics_warm_physical_support_targets(): void {
     ];
   }
 }
+
+/**
+ * The warm start's task tolerance, metres: a correction under a millimetre
+ * returns to authored, and a kept endpoint stays within it.
+ */
+const WARM: number = 1e-3;
+
+/**
+ * How far a null-space zig-zag may move the endpoint, metres: it is fixed to
+ * first order, and its second-order drift over the fixture's small turns stays
+ * under a tenth of a millimetre.
+ */
+const FIRST_ORDER: number = 1e-4;

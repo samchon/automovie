@@ -1,7 +1,8 @@
-import {
-  screenplaySceneSlug
-} from "../../../../../packages/render/src/screenplay/internal/screenplaySceneSlug";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  screenplaySceneSlug,
+} from "../../../../../packages/render/src/screenplay/internal/screenplaySceneSlug";
 
 /**
  * `screenplaySceneSlug` writes `INT. LOCATION - TIME`.

@@ -1,14 +1,14 @@
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 
+import type { IAutoMovieDeliveryProfileFinding } from "../../delivery/internal/IAutoMovieDeliveryProfileFinding";
 import type { IMp4Box } from "../../delivery/internal/IMp4Box";
 import type { IMp4File } from "../../delivery/internal/IMp4File";
 import { readMp4Children } from "../../delivery/internal/readMp4Children";
 import { readMp4Field } from "../../delivery/internal/readMp4Field";
-import { readMp4TrackHandler } from "../../delivery/internal/readMp4TrackHandler";
-import { readMp4OnlyChild } from "../../delivery/internal/readMp4OnlyChild";
 import { readMp4File } from "../../delivery/internal/readMp4File";
-import type { IAutoMovieDeliveryProfileFinding } from "../../delivery/internal/IAutoMovieDeliveryProfileFinding";
+import { readMp4OnlyChild } from "../../delivery/internal/readMp4OnlyChild";
+import { readMp4TrackHandler } from "../../delivery/internal/readMp4TrackHandler";
 
 /*
  * Check that a transparent render's `.mov` holds the drawn frame files

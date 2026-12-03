@@ -3,16 +3,15 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanTouchSite,
   IAutoMovieMotionHumanTouchSiteSite,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { drawHumanVariationDisc } from "../../compose/internal/humanVariationDrawUniforms";
+import { readHumanAffordanceSpan } from "../../authoring/internal/readHumanAffordanceSpan";
+import { drawHumanVariationDisc } from "../../compose/internal/drawHumanVariationDisc";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -169,23 +168,18 @@ export namespace touchSite {
     id: string,
     share: number,
   ): (t: number) => IAutoMovieVector3 {
-    const { read, found, distance }: ISpan = span(context, subject, id, share);
+    const { read, found, distance }: ReturnType<typeof readHumanAffordanceSpan> = readHumanAffordanceSpan(
+      context,
+      subject,
+      id,
+      share,
+    );
     const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       found.frame.rotation,
       { x: distance, y: 0, z: 0 },
     );
     return (t: number): IAutoMovieVector3 =>
       AutoMovieEngineQuaternion.rotateVector(read.frame(t).rotation, local);
-  }
-
-  /** Resolve an authored share into metres along the contact frame's +X. */
-  export function along(
-    context: Pick<IAutoMovieMotionHumanActionContext, "prop">,
-    target: IAutoMovieMotionTarget,
-    share: number,
-  ): number {
-    const placed = propTarget(target);
-    return span(context, placed.subject, placed.point, share).distance;
   }
 
   /* An along site requires a prop contact, before the share is read. */
@@ -201,42 +195,5 @@ export namespace touchSite {
       reason: "a site along a contact is stated on a prop's contact",
       fix: "aim the touch at a prop's contact, or state the site as an offset",
     });
-  }
-
-  function span(
-    context: Pick<IAutoMovieMotionHumanActionContext, "prop">,
-    subject: string,
-    id: string,
-    share: number,
-  ): ISpan {
-    AutoMovieMotionHumanRefusal.Bound.within("site.along", share, -0.5, 0.5);
-    const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
-    const found: IAutoMovieAffordance | undefined = (
-      read.prop.affordances ?? []
-    ).find((affordance: IAutoMovieAffordance): boolean => affordance.id === id);
-    if (found === undefined || found.length === undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "site",
-        value: `${subject}.${id}`,
-        feasible: {
-          kind: "alternatives",
-          values: (read.prop.affordances ?? [])
-            .filter(
-              (affordance: IAutoMovieAffordance): boolean =>
-                affordance.length !== undefined,
-            )
-            .map((affordance: IAutoMovieAffordance): string => affordance.id),
-        },
-        reason: `${subject} declares no contact named ${id} with a length to lie along`,
-        fix: "name a contact of the prop that has a length, or state the site as an offset",
-      });
-    return { read, found, distance: share * found.length };
-  }
-
-  interface ISpan {
-    read: IAutoMovieMotionHumanPropReader;
-    found: IAutoMovieAffordance;
-    distance: number;
   }
 }

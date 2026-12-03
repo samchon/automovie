@@ -1,4 +1,10 @@
-import { type AutoMovieArchetype, AutoMovieArchetypePassage, AutoMovieArchetypeRefusal, AutoMovieArchetypeStartingGate, AutoMovieArchetypeHorse } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeHorse,
+  AutoMovieArchetypePassage,
+  AutoMovieArchetypeRefusal,
+  AutoMovieArchetypeStartingGate,
+  type AutoMovieArchetype,
+} from "@automovie/archetypes";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
@@ -58,7 +64,10 @@ export function test_archetype_starting_gate(): void {
   }
 
   // 2. The shared front release.
-  const gate: AutoMovieArchetype = AutoMovieArchetypeStartingGate.create({}, 1012);
+  const gate: AutoMovieArchetype = AutoMovieArchetypeStartingGate.create(
+    {},
+    1012,
+  );
   const clear: number = gate.affordance("stall0").width!;
   const open: AutoMovieArchetype = gate.articulate({
     door0: AutoMovieArchetypeStartingGate.SWING,

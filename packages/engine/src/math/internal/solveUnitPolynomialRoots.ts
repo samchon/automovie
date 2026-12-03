@@ -1,14 +1,6 @@
-import {
-  MotionKeyFraction as F,
-  type IMotionKeyFraction as Fraction,
-} from "./motionKeyFraction";
+import { MotionKeyFraction as F } from "./MotionKeyFraction";
 
-export interface IUnitPolynomialRootInterval {
-  readonly low: Fraction;
-  readonly high: Fraction;
-}
-
-interface ICountedInterval extends IUnitPolynomialRootInterval {
+interface ICountedInterval extends solveUnitPolynomialRoots.IUnitPolynomialRootInterval {
   readonly count: number;
 }
 
@@ -37,14 +29,14 @@ interface IGridRoots {
  * sequence (FLINT, Counting and isolating real roots over Z).
  */
 export function solveUnitPolynomialRoots<T>(
-  coefficients: readonly Fraction[],
-  accept: (roots: readonly IUnitPolynomialRootInterval[]) => T | undefined,
+  coefficients: readonly F.IMotionKeyFraction[],
+  accept: (roots: readonly solveUnitPolynomialRoots.IUnitPolynomialRootInterval[]) => T | undefined,
 ): T | undefined {
   const polynomial: bigint[] = trim(F.integers(coefficients));
   if (polynomial.length <= 1) return accept([]);
   const { squareFree, at } = prepareSturm(polynomial);
 
-  function count(low: Fraction, high: Fraction): number {
+  function count(low: F.IMotionKeyFraction, high: F.IMotionKeyFraction): number {
     return openRootCount(at(low), at(high));
   }
 
@@ -56,8 +48,8 @@ export function solveUnitPolynomialRoots<T>(
     .filter((x: number): boolean => x > 0 && x < 1)
     .sort((a: number, b: number): number => a - b);
   for (const guess of guesses) {
-    const low: Fraction = F.from(Math.max(0, guess - radius));
-    const high: Fraction = F.from(Math.min(1, guess + radius));
+    const low: F.IMotionKeyFraction = F.from(Math.max(0, guess - radius));
+    const high: F.IMotionKeyFraction = F.from(Math.min(1, guess + radius));
     const previous: ICountedInterval | undefined = intervals.at(-1);
     if (previous !== undefined && F.compare(previous.high, low) >= 0) continue;
     const inside: number = count(low, high);
@@ -78,9 +70,12 @@ export function solveUnitPolynomialRoots<T>(
     }
     if (splits === 256) break;
     let selected: number = 0;
-    let width: Fraction = F.zero;
+    let width: F.IMotionKeyFraction = F.zero;
     for (const [index, interval] of intervals.entries()) {
-      const size: Fraction = F.subtract(interval.high, interval.low);
+      const size: F.IMotionKeyFraction = F.subtract(
+        interval.high,
+        interval.low,
+      );
       if (F.compare(size, width) > 0) {
         selected = index;
         width = size;
@@ -88,7 +83,7 @@ export function solveUnitPolynomialRoots<T>(
     }
     if (width.numerator === 0n) return accept(intervals);
     const { low, high, count: found }: ICountedInterval = intervals[selected]!;
-    const middle: Fraction = F.scale(F.add(low, high), 1n, 2n);
+    const middle: F.IMotionKeyFraction = F.scale(F.add(low, high), 1n, 2n);
     const left: number = count(low, middle);
     const exact: number = evaluate(squareFree, middle) === 0n ? 1 : 0;
     const right: number = found - left - exact;
@@ -101,76 +96,100 @@ export function solveUnitPolynomialRoots<T>(
   return undefined;
 }
 
-/**
- * Encloses every distinct open-unit root on the covered seconds grid.
- *
- * Open gaps contain their stated count, excluding both endpoints. Point
- * enclosures prove represented equality. The sign is from the original
- * polynomial, so square-free counting preserves evidence of tangency.
- */
-export function encloseUnitPolynomialRoots(
-  coefficients: readonly Fraction[],
-  start: number,
-  end: number,
-  epoch: Fraction,
-  duration: Fraction,
-): IGridRoots {
-  const polynomial: bigint[] = trim(F.integers(coefficients));
-  const atStart: number = signAt(polynomial, F.zero);
-  const afterStart: number =
-    atStart === 0 ? signAt(polynomial, F.zero, 1) : atStart;
-  const atEnd: number = signAt(polynomial, F.one);
-  const interior: IGridRoot[] = [];
-  if (polynomial.length > 1) {
-    const { at } = prepareSturm(polynomial, true);
-    const low: ISturmPoint = at(F.zero);
-    const high: ISturmPoint = at(F.one);
-    if (openRootCount(low, high) > 0) {
-      const grid = binary64TimeGrid();
-      function fraction(t: number): Fraction {
-        return F.divide(F.subtract(F.from(t), epoch), duration);
-      }
-
-      function isolate(
-        a: bigint,
-        b: bigint,
-        lo: ISturmPoint,
-        hi: ISturmPoint,
-      ): void {
-        const count: number = openRootCount(lo, hi);
-        if (count === 0) return;
-        if (b - a === 1n) {
-          const end: number = grid.time(b);
-          interior.push({
-            start: grid.time(a),
-            end,
-            count,
-            // Use the left side when the upper second is itself a root.
-            after: signAt(polynomial, fraction(end), -1),
-          });
-          return;
-        }
-        const m: bigint = (a + b) >> 1n;
-        const t: number = grid.time(m);
-        const u: Fraction = fraction(t);
-        const mid: ISturmPoint = at(u);
-        isolate(a, m, lo, mid);
-        if (mid.root)
-          interior.push({
-            start: t,
-            end: t,
-            count: 1,
-            after: signAt(polynomial, u, 1),
-          });
-        isolate(m, b, mid, hi);
-      }
-
-      // Only intervals containing roots split. A degree-six polynomial thus
-      // takes at most 6 * 64 splits, including across zero and subnormal times.
-      isolate(grid.index(start), grid.index(end), low, high);
-    }
+export namespace solveUnitPolynomialRoots {
+  export interface IUnitPolynomialRootInterval {
+    readonly low: F.IMotionKeyFraction;
+    readonly high: F.IMotionKeyFraction;
   }
-  return { atStart, afterStart, atEnd, interior };
+
+  /**
+   * Encloses every distinct open-unit root on the covered seconds grid.
+   *
+   * Open gaps contain their stated count, excluding both endpoints. Point
+   * enclosures prove represented equality. The sign is from the original
+   * polynomial, so square-free counting preserves evidence of tangency.
+   */
+  export function encloseUnitPolynomialRoots(
+    coefficients: readonly F.IMotionKeyFraction[],
+    start: number,
+    end: number,
+    epoch: F.IMotionKeyFraction,
+    duration: F.IMotionKeyFraction,
+  ): IGridRoots {
+    const polynomial: bigint[] = trim(F.integers(coefficients));
+    const atStart: number = signAt(polynomial, F.zero);
+    const afterStart: number =
+      atStart === 0 ? signAt(polynomial, F.zero, 1) : atStart;
+    const atEnd: number = signAt(polynomial, F.one);
+    const interior: IGridRoot[] = [];
+    if (polynomial.length > 1) {
+      const { at } = prepareSturm(polynomial, true);
+      const low: ISturmPoint = at(F.zero);
+      const high: ISturmPoint = at(F.one);
+      if (openRootCount(low, high) > 0) {
+        const grid = solveUnitPolynomialRoots.binary64TimeGrid();
+        function fraction(t: number): F.IMotionKeyFraction {
+          return F.divide(F.subtract(F.from(t), epoch), duration);
+        }
+
+        function isolate(
+          a: bigint,
+          b: bigint,
+          lo: ISturmPoint,
+          hi: ISturmPoint,
+        ): void {
+          const count: number = openRootCount(lo, hi);
+          if (count === 0) return;
+          if (b - a === 1n) {
+            const end: number = grid.time(b);
+            interior.push({
+              start: grid.time(a),
+              end,
+              count,
+              // Use the left side when the upper second is itself a root.
+              after: signAt(polynomial, fraction(end), -1),
+            });
+            return;
+          }
+          const m: bigint = (a + b) >> 1n;
+          const t: number = grid.time(m);
+          const u: F.IMotionKeyFraction = fraction(t);
+          const mid: ISturmPoint = at(u);
+          isolate(a, m, lo, mid);
+          if (mid.root)
+            interior.push({
+              start: t,
+              end: t,
+              count: 1,
+              after: signAt(polynomial, u, 1),
+            });
+          isolate(m, b, mid, hi);
+        }
+
+        // Only intervals containing roots split. A degree-six polynomial thus
+        // takes at most 6 * 64 splits, including across zero and subnormal times.
+        isolate(grid.index(start), grid.index(end), low, high);
+      }
+    }
+    return { atStart, afterStart, atEnd, interior };
+  }
+
+  /** Orders finite seconds by their bits for bisection, with a single zero. */
+  export function binary64TimeGrid(): IBinary64TimeGrid {
+    const view: DataView = new DataView(new ArrayBuffer(8));
+    const sign: bigint = 1n << 63n;
+    return {
+      index(t: number): bigint {
+        view.setFloat64(0, t);
+        const bits: bigint = view.getBigUint64(0);
+        return bits < sign ? sign + bits : 2n * sign - bits;
+      },
+      time(index: bigint): number {
+        view.setBigUint64(0, index >= sign ? index - sign : 2n * sign - index);
+        return view.getFloat64(0);
+      },
+    };
+  }
 }
 
 interface IBinary64TimeGrid {
@@ -178,26 +197,9 @@ interface IBinary64TimeGrid {
   time(index: bigint): number;
 }
 
-/** Orders finite seconds by their bits for bisection, with a single zero. */
-export function binary64TimeGrid(): IBinary64TimeGrid {
-  const view: DataView = new DataView(new ArrayBuffer(8));
-  const sign: bigint = 1n << 63n;
-  return {
-    index(t: number): bigint {
-      view.setFloat64(0, t);
-      const bits: bigint = view.getBigUint64(0);
-      return bits < sign ? sign + bits : 2n * sign - bits;
-    },
-    time(index: bigint): number {
-      view.setBigUint64(0, index >= sign ? index - sign : 2n * sign - index);
-      return view.getFloat64(0);
-    },
-  };
-}
-
 interface ISturm {
   readonly squareFree: readonly bigint[];
-  at(x: Fraction): ISturmPoint;
+  at(x: F.IMotionKeyFraction): ISturmPoint;
 }
 
 function prepareSturm(
@@ -211,7 +213,7 @@ function prepareSturm(
   if (squareFree !== polynomial) sequence = sturm(squareFree, reduceContent);
   return {
     squareFree,
-    at(x: Fraction): ISturmPoint {
+    at(x: F.IMotionKeyFraction): ISturmPoint {
       let previous: number = 0;
       let variations: number = 0;
       let root: boolean = false;
@@ -232,7 +234,7 @@ function openRootCount(low: ISturmPoint, high: ISturmPoint): number {
   return low.variations - high.variations - Number(high.root);
 }
 
-function signAt(p: readonly bigint[], x: Fraction, side?: -1 | 1): number {
+function signAt(p: readonly bigint[], x: F.IMotionKeyFraction, side?: -1 | 1): number {
   let row: readonly bigint[] = p;
   let sign: number = 1;
   while (row.length !== 0) {
@@ -258,7 +260,7 @@ function derivative(p: readonly bigint[]): bigint[] {
     );
 }
 
-function evaluate(p: readonly bigint[], x: Fraction): bigint {
+function evaluate(p: readonly bigint[], x: F.IMotionKeyFraction): bigint {
   let value: bigint = p.at(-1)!;
   let denominator: bigint = 1n;
   for (let i: number = p.length - 2; i >= 0; --i) {

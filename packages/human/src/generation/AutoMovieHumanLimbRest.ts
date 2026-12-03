@@ -10,11 +10,11 @@ import type {
   IAutoMovieHumanLimbRest,
 } from "@automovie/interface";
 
+import { AutoMovieHumanArmBones } from "./AutoMovieHumanArmBones";
 import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
 import { AutoMovieHumanBodyFrame } from "./AutoMovieHumanBodyFrame";
-import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
-import { AutoMovieHumanArmBones } from "./AutoMovieHumanArmBones";
 import { AutoMovieHumanFootBones } from "./AutoMovieHumanFootBones";
+import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
 import { AutoMovieHumanHandBones } from "./AutoMovieHumanHandBones";
 import { AutoMovieHumanLegBones } from "./AutoMovieHumanLegBones";
 

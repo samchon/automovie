@@ -28,7 +28,7 @@ A value passes from the call that computes it only as an argument, a return valu
 
 A channel's live inputs form no cycle. A performer reads another performer only through evaluation steps that precede its own. A goal never reads its target through the effector that holds it.
 
-A take plays in real time. Preparation plus sampling every frame costs at most the take's duration on one core, and one sample leaves most of its frame's time for rendering.
+Measure preparation on one core against the caller's latency target. Use the take's duration as an additional bound on total work. Measure samples separately and leave most of each frame's time for rendering.
 
 ## Entry state
 

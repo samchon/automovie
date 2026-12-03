@@ -1,4 +1,3 @@
-import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
 import {
   AutoMovieEngineNaturalSpline,
   AutoMovieEngineViewAxisJet,
@@ -13,6 +12,8 @@ import type {
   IAutoMovieViewAxisJet,
   IAutoMovieViewChain,
 } from "@automovie/interface";
+
+import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
 
 /**
  * A conic family re-expressed about another origin line in its own section planes: the same skin, read from a path point moved within
@@ -85,9 +86,8 @@ export namespace AutoMovieHumanConicRecentre {
     );
 
     // The two families must read the same chain: admit both at every knot and halfway between neighbours.
-    const stations: number[] = knots.flatMap(
-      (s: number, m: number): number[] =>
-        m === 0 ? [s] : [(knots[m - 1]! + s) / 2, s],
+    const stations: number[] = knots.flatMap((s: number, m: number): number[] =>
+      m === 0 ? [s] : [(knots[m - 1]! + s) / 2, s],
     );
     function read(
       rows: readonly (readonly number[])[],

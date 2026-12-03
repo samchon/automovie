@@ -56,12 +56,22 @@ export function test_engine_soft_planting_pruning_distance(): void {
   );
   TestValidator.equals(
     "a segment ending inside",
-    AutoMovieEnginePlanting.plantingPruningDistance(box, { x: 0.5, y: 0.2, z: 0.5 }, up, 0.5),
+    AutoMovieEnginePlanting.plantingPruningDistance(
+      box,
+      { x: 0.5, y: 0.2, z: 0.5 },
+      up,
+      0.5,
+    ),
     null,
   );
   TestValidator.equals(
     "no envelope",
-    AutoMovieEnginePlanting.plantingPruningDistance({ kind: "none" }, { x: 0, y: 0, z: 0 }, up, 2),
+    AutoMovieEnginePlanting.plantingPruningDistance(
+      { kind: "none" },
+      { x: 0, y: 0, z: 0 },
+      up,
+      2,
+    ),
     null,
   );
 }

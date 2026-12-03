@@ -28,7 +28,10 @@ export function test_archetypes_core_oval_lapped(): void {
     36.5,
   );
   const straight: number = (400 - 2 * Math.PI * 36.5) / 2;
-  TestValidator.predicate("the straight", nclose(oval.straight, straight, 1e-9));
+  TestValidator.predicate(
+    "the straight",
+    nclose(oval.straight, straight, 1e-9),
+  );
   TestValidator.predicate(
     "the length",
     nclose(AutoMovieArchetypeOval.length(oval), 400, 1e-9),
@@ -43,11 +46,7 @@ export function test_archetypes_core_oval_lapped(): void {
     "the first turn",
     nclose(turn.x, -36.5, 1e-9) && nclose(turn.z, straight / 2, 1e-9),
   );
-  const back = AutoMovieArchetypeOval.point(
-    oval,
-    straight + Math.PI * 36.5,
-    0,
-  );
+  const back = AutoMovieArchetypeOval.point(oval, straight + Math.PI * 36.5, 0);
   TestValidator.predicate(
     "the far straight",
     nclose(back.x, 36.5, 1e-9) && nclose(back.z, straight / 2, 1e-9),

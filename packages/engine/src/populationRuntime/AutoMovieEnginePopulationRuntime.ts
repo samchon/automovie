@@ -1,55 +1,53 @@
 import {
   IAutoMovieCompiledFormation,
   IAutoMovieCompiledInstancePrototype,
+  IAutoMovieExplicitInstanceTransform,
+  IAutoMovieFormationBounds,
+  IAutoMovieFormationDesign,
   IAutoMovieFormationSlot,
   IAutoMovieInstanceSlot,
   IAutoMovieModel,
   IAutoMovieVector3,
-  IAutoMovieFormationBounds,
-  IAutoMovieExplicitInstanceTransform,
-  IAutoMovieFormationDesign,
-} from "@automovie/interface";
-import type {
-  IAutoMovieCompiledInstanceSet,
-  IAutoMovieCompiledPopulationRepresentation,
-  IAutoMovieCreateCompiledSlotSummary,
-  IAutoMovieCreateSourceOracle,
-  IAutoMovieInstancePrototypeChoices,
-  IAutoMovieInstanceSetPlacement,
-  IAutoMovieMaterializeCompiledFormation,
-  IAutoMovieMaterializeCompiledFormationInventory,
-  IAutoMovieMaterializeCompiledInstanceSet,
-  IAutoMovieMaterializeCompiledInstanceSetInventory,
-  IAutoMoviePlacementSummary,
-  IAutoMovieSelectInstancePrototype,
-  IAutoMovieSourceOracle,
-  IAutoMovieSummarizeCompiledSlotChunks,
-  IAutoMovieCompiledFormationHero,
-  IAutoMovieQuaternion,
-  IAutoMovieInstanceSetLayout,
-  IAutoMovieWorldRoute,
-  IAutoMovieInstanceSetDesign,
-  IAutoMovieCompiledFormationLod,
-  IAutoMovieModelLod,
-  IAutoMovieInstanceVariation,
-  IAutoMovieWorldSurface,
-  IAutoMovieFormationGrounding,
-  IAutoMovieFormationLayout,
-  AutoMovieFormationCapability,
+  type AutoMovieFormationCapability,
+  type IAutoMovieCompiledFormationHero,
+  type IAutoMovieCompiledFormationLod,
+  type IAutoMovieCompiledInstanceSet,
+  type IAutoMovieCompiledPopulationRepresentation,
+  type IAutoMovieCreateCompiledSlotSummary,
+  type IAutoMovieCreateSourceOracle,
+  type IAutoMovieFormationGrounding,
+  type IAutoMovieFormationLayout,
+  type IAutoMovieInstancePrototypeChoices,
+  type IAutoMovieInstanceSetDesign,
+  type IAutoMovieInstanceSetLayout,
+  type IAutoMovieInstanceSetPlacement,
+  type IAutoMovieInstanceVariation,
+  type IAutoMovieMaterializeCompiledFormation,
+  type IAutoMovieMaterializeCompiledFormationInventory,
+  type IAutoMovieMaterializeCompiledInstanceSet,
+  type IAutoMovieMaterializeCompiledInstanceSetInventory,
+  type IAutoMovieModelLod,
+  type IAutoMoviePlacementSummary,
+  type IAutoMovieQuaternion,
+  type IAutoMovieSelectInstancePrototype,
+  type IAutoMovieSourceOracle,
+  type IAutoMovieSummarizeCompiledSlotChunks,
+  type IAutoMovieWorldRoute,
+  type IAutoMovieWorldSurface,
 } from "@automovie/interface";
 
-import { AutoMovieEnginePopulationFormation } from "./AutoMovieEnginePopulationFormation";
-import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
-import { AutoMovieEngineCanonicalJson } from "../text/AutoMovieEngineCanonicalJson";
-import { prepareSurfaceGround } from "../space/internal/readSurfaceGround";
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { AutoMovieEngineInstanceChunkSize } from "./AutoMovieEngineInstanceChunkSize";
-import { prepareReadGroundHeight } from "../space/world/internal/readGroundHeight";
-import { productionRuntimeModelId } from "../model/internal/productionRuntimeModelId";
-import { AutoMovieEngineFormationChunkSize } from "./AutoMovieEngineFormationChunkSize";
-import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
+import { productionRuntimeModelId } from "../model/internal/productionRuntimeModelId";
+import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
+import { readSurfaceGround } from "../space/internal/readSurfaceGround";
+import { prepareReadGroundHeight } from "../space/world/internal/prepareReadGroundHeight";
+import { AutoMovieEngineCanonicalJson } from "../text/AutoMovieEngineCanonicalJson";
+import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
+import { AutoMovieEngineFormationChunkSize } from "./AutoMovieEngineFormationChunkSize";
+import { AutoMovieEngineInstanceChunkSize } from "./AutoMovieEngineInstanceChunkSize";
+import { AutoMovieEnginePopulationFormation } from "./AutoMovieEnginePopulationFormation";
 
 /** Public operations for Auto Movie Engine Population Runtime. */
 export namespace AutoMovieEnginePopulationRuntime {
@@ -88,7 +86,9 @@ export namespace AutoMovieEnginePopulationRuntime {
   export function prepareCompiledFormationSlot(
     formation: IAutoMovieCompiledFormation,
     position: (slot: number) => IAutoMovieVector3 =
-      AutoMovieEnginePopulationFormation.prepareFormationSlotPosition(formation),
+      AutoMovieEnginePopulationFormation.prepareFormationSlotPosition(
+        formation,
+      ),
   ): (slot: number) => IAutoMovieFormationSlot {
     const heroes = new Map<number, string>();
     for (const hero of formation.heroes)
@@ -209,169 +209,24 @@ export namespace AutoMovieEnginePopulationRuntime {
     );
     const ground =
       instanceSet.layout.kind === "scatter" && instanceSet.layout.ground !== undefined
-        ? prepareSurfaceGround({ height: instanceSet.layout.ground })
+        ? readSurfaceGround.prepareSurfaceGround({
+            height: instanceSet.layout.ground,
+          })
         : undefined;
     const prototype = prepareSelectInstancePrototype(instanceSet);
     const point = prepareLocalInstancePoint(instanceSet);
     return (slot: number): IAutoMovieInstanceSlot =>
-      readInstanceSlot(instanceSet, seeded, cosine, sine, facing, ground, prototype, point, slot);
-  }
-
-  /*
-   * One member of the set, its seeded rotation read through the set's prepared
-   * reader.
-   */
-  function readInstanceSlot(
-    instanceSet: IAutoMovieInstanceSetPlacement,
-    seeded: (slot: number) => IAutoMovieQuaternion,
-    cosine: number,
-    sine: number,
-    facing: IAutoMovieQuaternion,
-    ground: ((x: number, z: number) => number) | undefined,
-    prototype: ReturnType<typeof prepareSelectInstancePrototype>,
-    pointAt: ReturnType<typeof prepareLocalInstancePoint>,
-    slot: number,
-  ): IAutoMovieInstanceSlot {
-    if (slot < 0 || slot >= instanceSet.count)
-      throw new RangeError(
-        `Instance set "${instanceSet.id}" slot ${slot} is outside 0..${instanceSet.count - 1}.`,
-      );
-    const point: IInstanceSlotPoint = pointAt(slot);
-    const scaleSample: number = AutoMovieEngineMath.seededValue(
-      instanceSet.seed,
-      slot,
-      0x7363616c,
-    );
-    const scale: number = stableInterpolate(
-      instanceSet.variation.scale.min,
-      instanceSet.variation.scale.max,
-      scaleSample,
-    );
-    const paletteIndex: number = Math.min(
-      instanceSet.variation.palette.length - 1,
-      Math.floor(
-        AutoMovieEngineMath.seededValue(instanceSet.seed, slot, 0x70616c65) *
-          instanceSet.variation.palette.length,
-      ),
-    );
-    const position: IInstanceSlotPosition =
-      instanceSet.layout.kind === "along-route"
-        ? {
-            x: point.x,
-            y: instanceSet.anchor.y,
-            z: point.z,
-          }
-        : {
-            x: instanceSet.anchor.x + point.x * cosine + point.z * sine,
-            y: instanceSet.anchor.y + point.y,
-            z: instanceSet.anchor.z - point.x * sine + point.z * cosine,
-          };
-    if (ground !== undefined) position.y += ground(position.x, position.z);
-    const traits: IInstanceSlotTraits = Object.fromEntries(
-      instanceSet.variation.traits.map(
-        (
-          trait: { name: string; min: number; max: number },
-          index: number,
-        ): [string, number] => [
-          trait.name,
-          stableInterpolate(
-            trait.min,
-            trait.max,
-            AutoMovieEngineMath.seededValue(
-              instanceSet.seed,
-              slot,
-              index,
-              0x74726169,
-            ),
-          ),
-        ],
-      ),
-    );
-    const explicit: IAutoMovieExplicitInstanceTransform | undefined =
-      instanceSet.layout.kind === "explicit"
-        ? instanceSet.layout.transforms[slot]
-        : undefined;
-    const palette: string | undefined =
-      explicit?.palette ?? instanceSet.variation.palette[paletteIndex];
-    if (palette === undefined)
-      throw new RangeError(
-        `Instance set "${instanceSet.id}" slot ${slot} has an empty palette.`,
-      );
-    const legacy: boolean =
-      instanceSet.prototypes === undefined &&
-      instanceSet.layout.kind !== "lattice" &&
-      instanceSet.layout.kind !== "explicit" &&
-      instanceSet.variation.scale3 === undefined &&
-      instanceSet.variation.rotationDeg === undefined &&
-      instanceSet.variation.visibleProbability === undefined;
-    const selected: Pick<
-      IAutoMovieCompiledInstancePrototype,
-      "id" | "model" | "weight"
-    > = prototype(slot, explicit?.prototype);
-    const base: IInstanceSlotBase = {
-      slot,
-      node:
-        explicit === undefined
-          ? `instance:${instanceSet.id}:slot:${String(slot).padStart(6, "0")}`
-          : `instance:${instanceSet.id}:${explicit.id}`,
-      model: selected.model,
-      position,
-      facingDeg: instanceSet.facingDeg,
-      scale,
-      palette,
-      traits: { ...traits, ...explicit?.traits },
-    };
-    if (legacy) return base;
-    const scale3: IAutoMovieVector3 =
-      explicit?.scale ??
-      (instanceSet.variation.scale3 === undefined
-        ? { x: scale, y: scale, z: scale }
-        : {
-            x: stableInterpolate(
-              instanceSet.variation.scale3.min.x,
-              instanceSet.variation.scale3.max.x,
-              AutoMovieEngineMath.seededValue(
-                instanceSet.seed,
-                slot,
-                0x73637878,
-              ),
-            ),
-            y: stableInterpolate(
-              instanceSet.variation.scale3.min.y,
-              instanceSet.variation.scale3.max.y,
-              AutoMovieEngineMath.seededValue(
-                instanceSet.seed,
-                slot,
-                0x73637979,
-              ),
-            ),
-            z: stableInterpolate(
-              instanceSet.variation.scale3.min.z,
-              instanceSet.variation.scale3.max.z,
-              AutoMovieEngineMath.seededValue(
-                instanceSet.seed,
-                slot,
-                0x73637a7a,
-              ),
-            ),
-          });
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
+      readInstanceSlot(
+        instanceSet,
+        seeded,
+        cosine,
+        sine,
         facing,
-        explicit?.rotation ?? seeded(slot),
-      ),
-    );
-    return {
-      ...base,
-      prototype: selected.id,
-      rotation,
-      scale3,
-      visible:
-        explicit?.visible ??
-        (instanceSet.variation.visibleProbability === undefined ||
-          AutoMovieEngineMath.seededValue(instanceSet.seed, slot, 0x76697369) <
-            instanceSet.variation.visibleProbability),
-    };
+        ground,
+        prototype,
+        point,
+        slot,
+      );
   }
 
   /**
@@ -540,7 +395,9 @@ export namespace AutoMovieEnginePopulationRuntime {
     };
     return {
       ...core,
-      digest: AutoMovieEngineRenderTarget.autoMovieRenderDigest(AutoMovieEngineCanonicalJson.canonicalize(core)),
+      digest: AutoMovieEngineRenderTarget.autoMovieRenderDigest(
+        AutoMovieEngineCanonicalJson.canonicalize(core),
+      ),
     };
   }
 
@@ -1049,7 +906,166 @@ export namespace AutoMovieEnginePopulationRuntime {
     };
     return {
       ...core,
-      digest: AutoMovieEngineRenderTarget.autoMovieRenderDigest(AutoMovieEngineCanonicalJson.canonicalize(core)),
+      digest: AutoMovieEngineRenderTarget.autoMovieRenderDigest(
+        AutoMovieEngineCanonicalJson.canonicalize(core),
+      ),
+    };
+  }
+
+  /*
+   * One member of the set, its seeded rotation read through the set's prepared
+   * reader.
+   */
+  function readInstanceSlot(
+    instanceSet: IAutoMovieInstanceSetPlacement,
+    seeded: (slot: number) => IAutoMovieQuaternion,
+    cosine: number,
+    sine: number,
+    facing: IAutoMovieQuaternion,
+    ground: ((x: number, z: number) => number) | undefined,
+    prototype: ReturnType<typeof prepareSelectInstancePrototype>,
+    pointAt: ReturnType<typeof prepareLocalInstancePoint>,
+    slot: number,
+  ): IAutoMovieInstanceSlot {
+    if (slot < 0 || slot >= instanceSet.count)
+      throw new RangeError(
+        `Instance set "${instanceSet.id}" slot ${slot} is outside 0..${instanceSet.count - 1}.`,
+      );
+    const point: IInstanceSlotPoint = pointAt(slot);
+    const scaleSample: number = AutoMovieEngineMath.seededValue(
+      instanceSet.seed,
+      slot,
+      0x7363616c,
+    );
+    const scale: number = stableInterpolate(
+      instanceSet.variation.scale.min,
+      instanceSet.variation.scale.max,
+      scaleSample,
+    );
+    const paletteIndex: number = Math.min(
+      instanceSet.variation.palette.length - 1,
+      Math.floor(
+        AutoMovieEngineMath.seededValue(instanceSet.seed, slot, 0x70616c65) *
+          instanceSet.variation.palette.length,
+      ),
+    );
+    const position: IInstanceSlotPosition =
+      instanceSet.layout.kind === "along-route"
+        ? {
+            x: point.x,
+            y: instanceSet.anchor.y,
+            z: point.z,
+          }
+        : {
+            x: instanceSet.anchor.x + point.x * cosine + point.z * sine,
+            y: instanceSet.anchor.y + point.y,
+            z: instanceSet.anchor.z - point.x * sine + point.z * cosine,
+          };
+    if (ground !== undefined) position.y += ground(position.x, position.z);
+    const traits: IInstanceSlotTraits = Object.fromEntries(
+      instanceSet.variation.traits.map(
+        (
+          trait: { name: string; min: number; max: number },
+          index: number,
+        ): [string, number] => [
+          trait.name,
+          stableInterpolate(
+            trait.min,
+            trait.max,
+            AutoMovieEngineMath.seededValue(
+              instanceSet.seed,
+              slot,
+              index,
+              0x74726169,
+            ),
+          ),
+        ],
+      ),
+    );
+    const explicit: IAutoMovieExplicitInstanceTransform | undefined =
+      instanceSet.layout.kind === "explicit"
+        ? instanceSet.layout.transforms[slot]
+        : undefined;
+    const palette: string | undefined =
+      explicit?.palette ?? instanceSet.variation.palette[paletteIndex];
+    if (palette === undefined)
+      throw new RangeError(
+        `Instance set "${instanceSet.id}" slot ${slot} has an empty palette.`,
+      );
+    const legacy: boolean =
+      instanceSet.prototypes === undefined &&
+      instanceSet.layout.kind !== "lattice" &&
+      instanceSet.layout.kind !== "explicit" &&
+      instanceSet.variation.scale3 === undefined &&
+      instanceSet.variation.rotationDeg === undefined &&
+      instanceSet.variation.visibleProbability === undefined;
+    const selected: Pick<
+      IAutoMovieCompiledInstancePrototype,
+      "id" | "model" | "weight"
+    > = prototype(slot, explicit?.prototype);
+    const base: IInstanceSlotBase = {
+      slot,
+      node:
+        explicit === undefined
+          ? `instance:${instanceSet.id}:slot:${String(slot).padStart(6, "0")}`
+          : `instance:${instanceSet.id}:${explicit.id}`,
+      model: selected.model,
+      position,
+      facingDeg: instanceSet.facingDeg,
+      scale,
+      palette,
+      traits: { ...traits, ...explicit?.traits },
+    };
+    if (legacy) return base;
+    const scale3: IAutoMovieVector3 =
+      explicit?.scale ??
+      (instanceSet.variation.scale3 === undefined
+        ? { x: scale, y: scale, z: scale }
+        : {
+            x: stableInterpolate(
+              instanceSet.variation.scale3.min.x,
+              instanceSet.variation.scale3.max.x,
+              AutoMovieEngineMath.seededValue(
+                instanceSet.seed,
+                slot,
+                0x73637878,
+              ),
+            ),
+            y: stableInterpolate(
+              instanceSet.variation.scale3.min.y,
+              instanceSet.variation.scale3.max.y,
+              AutoMovieEngineMath.seededValue(
+                instanceSet.seed,
+                slot,
+                0x73637979,
+              ),
+            ),
+            z: stableInterpolate(
+              instanceSet.variation.scale3.min.z,
+              instanceSet.variation.scale3.max.z,
+              AutoMovieEngineMath.seededValue(
+                instanceSet.seed,
+                slot,
+                0x73637a7a,
+              ),
+            ),
+          });
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(
+        facing,
+        explicit?.rotation ?? seeded(slot),
+      ),
+    );
+    return {
+      ...base,
+      prototype: selected.id,
+      rotation,
+      scale3,
+      visible:
+        explicit?.visible ??
+        (instanceSet.variation.visibleProbability === undefined ||
+          AutoMovieEngineMath.seededValue(instanceSet.seed, slot, 0x76697369) <
+            instanceSet.variation.visibleProbability),
     };
   }
 
@@ -1478,7 +1494,8 @@ export namespace AutoMovieEnginePopulationRuntime {
     ground: IAutoMovieWorldSurface[];
     /*
      * The finished summary, or null when terrain still has to relieve it.
-     */ footprint: IAutoMoviePlacementSummary | null;
+     */
+    footprint: IAutoMoviePlacementSummary | null;
   }
 
   interface IGroundFormationFlatHeroOverride {

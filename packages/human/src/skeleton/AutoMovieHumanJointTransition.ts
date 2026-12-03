@@ -49,7 +49,10 @@ export namespace AutoMovieHumanJointTransition {
     const n: AutoMovieVector3Tuple = input.normal;
     const a: AutoMovieVector3Tuple = Math.abs(n[0]) < 0.9 ? FORWARD : LEFT;
     const u: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.unit(
-      AutoMovieHumanSkeletonMath.sub(a, AutoMovieHumanSkeletonMath.times(n, dot(a, n))),
+      AutoMovieHumanSkeletonMath.sub(
+        a,
+        AutoMovieHumanSkeletonMath.times(n, dot(a, n)),
+      ),
     );
     const v: AutoMovieVector3Tuple = cross(n, u);
     const most: number = Math.max(input.least, input.most);

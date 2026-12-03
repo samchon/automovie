@@ -2,8 +2,10 @@ import type { IAutoMovieHumanForceSite } from "./IAutoMovieHumanForceSite";
 import type { IAutoMovieMotionHumanSustainedForce } from "./IAutoMovieMotionHumanSustainedForce";
 
 /** A sustained force as authored, its site and value in any accepted form. */
-export interface IAutoMovieMotionHumanForceSustainedInput
-  extends Omit<IAutoMovieMotionHumanSustainedForce, "at" | "force"> {
+export interface IAutoMovieMotionHumanForceSustainedInput extends Omit<
+  IAutoMovieMotionHumanSustainedForce,
+  "at" | "force"
+> {
   /** Where the force acts; an untagged site is tagged in preparation. */
   at: IAutoMovieHumanForceSite.Input;
 

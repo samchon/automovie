@@ -7,8 +7,6 @@ import { namedFacts, nclose } from "../internal/predicates";
 import { sampleInstanceVariationSlots as slots } from "../internal/sampleInstanceVariationSlots";
 import { test12ValuesClose } from "../internal/test12ValuesClose";
 
-const COUNT: number = 2_000;
-
 /**
  * Two thousand seeded member draws preserve scale, trait and palette ranges; changing the seed changes the same slots, while zero-width ranges retain their exact authored values.
  *
@@ -104,3 +102,5 @@ export function test_engine_instance_slot_range_seed(): void {
     },
   );
 }
+
+const COUNT: number = 2_000;

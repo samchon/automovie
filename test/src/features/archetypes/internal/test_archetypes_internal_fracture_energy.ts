@@ -1,7 +1,8 @@
-import {
-  ArchetypeFractureEnergy
-} from "../../../../../packages/archetypes/src/core/internal/ArchetypeFractureEnergy";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  ArchetypeFractureEnergy,
+} from "../../../../../packages/archetypes/src/core/internal/ArchetypeFractureEnergy";
 
 /**
  * `ArchetypeFractureEnergy` decides exactly whether an energy suffices for a
@@ -26,11 +27,10 @@ export function test_archetypes_internal_fracture_energy(): void {
     ArchetypeFractureEnergy(6.25, 2, momentum),
     { sufficient: true },
   );
-  TestValidator.equals(
-    "too little",
-    ArchetypeFractureEnergy(6, 2, momentum),
-    { sufficient: false, minimum: 6.25 },
-  );
+  TestValidator.equals("too little", ArchetypeFractureEnergy(6, 2, momentum), {
+    sufficient: false,
+    minimum: 6.25,
+  });
   TestValidator.equals(
     "no momentum",
     ArchetypeFractureEnergy(0, 2, { x: 0, y: 0, z: 0 }),

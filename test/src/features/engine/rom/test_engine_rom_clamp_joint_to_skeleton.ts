@@ -156,7 +156,10 @@ export function test_engine_rom_clamp_joint_to_skeleton(): void {
     bones: [bone("leftLowerArm", hinge(range))],
   };
   function read(): (number | null)[] {
-    const clamp = AutoMovieEngineKinematics.prepareClampJointToSkeletonOf("leftLowerArm", plain);
+    const clamp = AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
+      "leftLowerArm",
+      plain,
+    );
     return [35, -40].map(
       (flexion: number): number | null =>
         clamp(joint("leftLowerArm", flexion, null, null)).flexion,

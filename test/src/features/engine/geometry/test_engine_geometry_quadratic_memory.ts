@@ -44,5 +44,8 @@ export function test_engine_geometry_quadratic_memory(): void {
   first.heap.floats[0] = 999;
   other.heap.floats[0] = 2.5;
   const next = AutoMovieEngineMath.createQuadraticMemory(8).heap;
-  TestValidator.predicate("fresh again", next.floats[0] === 0 && other.heap.floats[0] === 2.5);
+  TestValidator.predicate(
+    "fresh again",
+    next.floats[0] === 0 && other.heap.floats[0] === 2.5,
+  );
 }

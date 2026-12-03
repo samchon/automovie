@@ -1,6 +1,7 @@
 import type { IAutoMovieTextureImageFacts } from "@automovie/interface";
-import { beUint16 } from "./beUint16";
+
 import { SOF_MARKERS } from "./SOF_MARKERS";
+import { beUint16 } from "./beUint16";
 
 /*
  * Walk JPEG marker segments to the first admitted SOF marker and extract

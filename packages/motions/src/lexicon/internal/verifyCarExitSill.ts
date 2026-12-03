@@ -14,12 +14,14 @@ import type {
 
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { crossingClearance } from "../../terrain/internal/crossingClearance";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
-import { prepareHumanMaterialContact } from "../../posture/internal/humanMaterialContactPrepare";
-import { prepareHumanMaterialContactWorld } from "../../posture/internal/humanMaterialContactWorld";
-import { prepareHumanMaterialContactPosture } from "../../posture/internal/humanMaterialContactPreparePosture";
+import {
+  prepareHumanMaterialContact,
+} from "../../posture/internal/prepareHumanMaterialContact";
+import { prepareHumanMaterialContactPosture } from "../../posture/internal/prepareHumanMaterialContactPosture";
+import { prepareHumanMaterialContactWorld } from "../../posture/internal/prepareHumanMaterialContactWorld";
+import { crossingClearance } from "../../terrain/internal/crossingClearance";
 
 /*
  * Admit the resolved toes, feet and shanks crossing the sill. Evaluate the
@@ -68,10 +70,7 @@ export function verifyCarExitSill(
       prepareHumanMaterialContactWorld(initial);
     const positions: IAutoMovieVector3[] = initial.outline.map(
       (point: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.subtract(
-          world(point),
-          through.at,
-        ),
+        AutoMovieEngineVector3.subtract(world(point), through.at),
     );
     const depth: number[] = positions.map((p: IAutoMovieVector3): number =>
       AutoMovieEngineVector3.dot(p, normal),

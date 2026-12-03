@@ -6,10 +6,10 @@ import type {
   IAutoMovieStationHermite,
 } from "@automovie/interface";
 
+import { AutoMovieEngineLoftChain } from "./AutoMovieEngineLoftChain";
 import { AutoMovieEngineStationHermite } from "./AutoMovieEngineStationHermite";
 import { AutoMovieEngineViewParameter } from "./AutoMovieEngineViewParameter";
 import { loftSeamSpline } from "./internal/loftSeamSpline";
-import { AutoMovieEngineLoftChain } from "./AutoMovieEngineLoftChain";
 
 /**
  * New principal-coefficient interpolation in the part's selected common
@@ -163,7 +163,9 @@ export namespace AutoMovieEngineLoftCoefficientSource {
     validate(b);
     const low: boolean = station < rows[0]!.y;
     const high: boolean = station > rows[rows.length - 1]!.y;
-    const anchor: IAutoMovieLoftChain.ILayer = low ? rows[0]! : rows[rows.length - 1]!;
+    const anchor: IAutoMovieLoftChain.ILayer = low
+      ? rows[0]!
+      : rows[rows.length - 1]!;
     const source: IAutoMovieLoftCoefficientSource.ISource | undefined =
       low || high ? anchor.coefficientSource : a.coefficientSource;
     if (source === undefined) return null;

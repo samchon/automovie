@@ -48,7 +48,10 @@ export function test_engine_kinematics_normalize_joint_axes(): void {
     "a zero axis",
     throwsError(
       () =>
-        AutoMovieEngineKinematics.normalizeJointAxes({ ...BASIS, twist: { x: 0, y: 0, z: 0 } }, "joint"),
+        AutoMovieEngineKinematics.normalizeJointAxes(
+          { ...BASIS, twist: { x: 0, y: 0, z: 0 } },
+          "joint",
+        ),
       "joint.twist",
     ),
   );
@@ -78,7 +81,10 @@ export function test_engine_kinematics_normalize_joint_axes(): void {
   record.twist = { x: 0, y: 0, z: 0 };
   TestValidator.predicate(
     "the broken record is refused under its new caller's path",
-    throwsError(() => AutoMovieEngineKinematics.normalizeJointAxes(record, "again"), "again.twist"),
+    throwsError(
+      () => AutoMovieEngineKinematics.normalizeJointAxes(record, "again"),
+      "again.twist",
+    ),
   );
 }
 

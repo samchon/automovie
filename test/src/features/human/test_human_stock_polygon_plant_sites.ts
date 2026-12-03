@@ -212,13 +212,21 @@ function checkToeFlexion(
     root: null,
     joints: [{ bone: "leftToes", flexion, abduction: null, twist: null }],
   });
-  const toeBone: IAutoMovieResolvedBone = resolved.find((bone): boolean => bone.bone === "leftToes")!;
-  const footBone: IAutoMovieResolvedBone = resolved.find((bone): boolean => bone.bone === "leftFoot")!;
+  const toeBone: IAutoMovieResolvedBone = resolved.find(
+    (bone): boolean => bone.bone === "leftToes",
+  )!;
+  const footBone: IAutoMovieResolvedBone = resolved.find(
+    (bone): boolean => bone.bone === "leftFoot",
+  )!;
   const toe: IAutoMovieVector3 = sockets.toeLeft.point;
   const cosine: number = Math.cos((flexion * Math.PI) / 180);
   const sine: number = Math.sin((flexion * Math.PI) / 180);
-  const moved: IAutoMovieVector3 = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(sockets.toeLeft)(toeBone);
-  const sole: IAutoMovieVector3 = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(sockets.soleLeft)(footBone);
+  const moved: IAutoMovieVector3 = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(sockets.toeLeft)(
+    toeBone,
+  );
+  const sole: IAutoMovieVector3 = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(sockets.soleLeft)(
+    footBone,
+  );
   TestValidator.predicate(
     "toe flexion raises the toe site about its joint and preserves the sole",
     vclose(moved, AutoMovieEngineVector3.add(toeBone.worldPosition, {

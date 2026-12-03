@@ -22,20 +22,22 @@ import type {
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanBasePlants } from "../../compose/internal/humanBasePlants";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
-import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
+import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../../compose/internal/prepareLiveHumanLegGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { danceAsynchrony } from "./danceAsynchrony";
 import { danceGrooveEnvelope } from "./danceGrooveEnvelope";
 import { prepareDanceBeats } from "./prepareDanceBeats";
 import { prepareDanceSteps } from "./prepareDanceSteps";
 import { prepareWaltzBox } from "./prepareWaltzBox";
-import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
 
 /*
  * A solo dance step locked to a declared beat: the bounce, the side-to-side
@@ -231,7 +233,11 @@ export namespace dance {
       case "sway": {
         const floor: IAutoMovieMotionHumanFrame.IFloor =
           AutoMovieMotionHumanFrame.floor(entry.root, entry.yaw);
-        const leftward: IAutoMovieVector3 = floor.direction({ x: 1, y: 0, z: 0 });
+        const leftward: IAutoMovieVector3 = floor.direction({
+          x: 1,
+          y: 0,
+          z: 0,
+        });
         const half: number =
           (AutoMovieEngineVector3.length(
             AutoMovieEngineVector3.subtract(
@@ -284,7 +290,11 @@ export namespace dance {
       case "boxStep": {
         const floor: IAutoMovieMotionHumanFrame.IFloor =
           AutoMovieMotionHumanFrame.floor(entry.root, entry.yaw);
-        const leftward: IAutoMovieVector3 = floor.direction({ x: 1, y: 0, z: 0 });
+        const leftward: IAutoMovieVector3 = floor.direction({
+          x: 1,
+          y: 0,
+          z: 0,
+        });
         const forward: IAutoMovieVector3 = floor.forward;
         const { paths, trajectories }: ReturnType<typeof prepareDanceSteps> =
           prepareDanceSteps({

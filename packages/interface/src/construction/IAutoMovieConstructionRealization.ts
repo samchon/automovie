@@ -167,8 +167,10 @@ export namespace IAutoMovieConstructionRealization {
    * A realization that skipped the final skin, with the same units and records
    * as {@link IRealization}.
    */
-  export interface IWithoutSkin
-    extends Omit<IAutoMovieConstructionRealization.IRealization, "mesh"> {
+  export interface IWithoutSkin extends Omit<
+    IAutoMovieConstructionRealization.IRealization,
+    "mesh"
+  > {
     /** Skin not requested; this is not an empty tessellated mesh. */
     mesh: null;
   }

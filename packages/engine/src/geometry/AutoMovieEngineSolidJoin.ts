@@ -50,7 +50,8 @@ export namespace AutoMovieEngineSolidJoin {
    * @param projectLeanAtRail Carry the lean into the solved part rail's chart.
    * @returns The contact or null with observed diagnostics; callback exceptions
    *   propagate.
-   */ export function create(
+   */
+  export function create(
     input: IAutoMovieSolidJoin.IInput,
     keep: IAutoMovieSolidRail.Keep,
     projectLeanAtRail: boolean = false,
@@ -312,12 +313,10 @@ export namespace AutoMovieEngineSolidJoin {
       input.clamp !== true
         ? null
         : solidJoinCrossing(
-            columns.map(
-              (c: IAutoMovieSolidJoin.IColumn): [number, number] => [
-                c.rail.s,
-                c.rail.phi,
-              ],
-            ),
+            columns.map((c: IAutoMovieSolidJoin.IColumn): [number, number] => [
+              c.rail.s,
+              c.rail.phi,
+            ]),
             false,
           );
     if (parts !== null)
@@ -389,12 +388,15 @@ export namespace AutoMovieEngineSolidJoin {
    * Build host-first and part-last ribbons from the rail's preimages and the
    * two source jets, scaled to their chord. Returns the original rail and
    * host-oriented outward vector; nonzero cross-speeds remain a premise.
-   */ function ribbons(
+   */
+  function ribbons(
     part: IAutoMovieSolidSurface,
     host: IAutoMovieSolidSurface,
     rail: IAutoMovieSolidRail.IRail,
   ): IAutoMovieSolidJoin.IColumn {
-    const chord: number = AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(rail.partPoint, rail.hostPoint));
+    const chord: number = AutoMovieEngineSolidVector.norm(
+      AutoMovieEngineSolidVector.sub(rail.partPoint, rail.hostPoint),
+    );
     const b: IAutoMovieSolidSurface.IJet = host.jet(rail.host[0], rail.host[1]);
     const hostSpeed: number = AutoMovieEngineSolidVector.norm(
       AutoMovieEngineSolidVector.combine([

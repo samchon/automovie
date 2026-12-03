@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanJacobian, IAutoMovieMotionHumanBodyFitTypes, IAutoMovieMotionHumanFitGoals } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanFitGoals,
+  IAutoMovieMotionHumanJacobian,
+} from "@automovie/interface";
+
 import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
 
 /*

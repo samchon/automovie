@@ -1,16 +1,16 @@
+import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { IAutoMovieMotionContactFreedom } from "./IAutoMovieMotionContactFreedom";
+import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type {
   IAutoMovieMotionHumanFootPivotOffset,
 } from "./IAutoMovieMotionHumanFootPivotOffset";
 import type {
   IAutoMovieMotionHumanFootPivotSocket,
 } from "./IAutoMovieMotionHumanFootPivotSocket";
-import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
-import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
-import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieMotionContactFreedom } from "./IAutoMovieMotionContactFreedom";
-import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 
 /**
  * A foot on the floor as a rigid rocker: where its ankle and its sole points are
@@ -36,12 +36,38 @@ import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases"
  * positive lifting them; `heading` is the foot's yaw about +Y in degrees (0 faces +Z).
  */
 export namespace IAutoMovieMotionHumanFoot {
+  /** One step in an entry-relative floor pattern. */
+  export type IPatternStep = readonly [lead: boolean, lateral: number, forward: number];
+
+  /** A footprint pattern repeated through supplied footfall windows. */
+  export interface IPattern<Instant extends string> {
+    /** The lead side. Across is positive toward that side. */
+    lead: AutoMovieHumanSide;
+
+    /** The nonempty pattern in shoulder widths, relative to each entry foot. */
+    pattern: readonly [IPatternStep, ...IPatternStep[]];
+
+    /** The successive departure and arrival cues. */
+    windows: readonly IPatternWindow<Instant>[];
+
+    /** The swing lift as a share of stature. */
+    clearance: number;
+  }
+
+  /** One footprint's departure and arrival cues on the action clock. */
+  export interface IPatternWindow<Instant extends string> {
+    leave: Instant;
+    time: Instant;
+  }
+
   /**
    * A foot planted on a surface frame over a window, bearing on a point.
    *
    * @template Instant The instants the phases name.
    */
-  export interface IPlant<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IPlant<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The foot. */
@@ -64,7 +90,9 @@ export namespace IAutoMovieMotionHumanFoot {
   }
 
   /** Preserve an existing floor plant from the action's start until release. */
-  export interface IKeep<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IKeep<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The action's phases, including its `start` instant. */
     phases: IAutoMovieMotionHumanPhases<Instant | "start">;
     /** The foot whose displayed ankle and rotation stay fixed in world space. */
@@ -79,7 +107,9 @@ export namespace IAutoMovieMotionHumanFoot {
    *
    * @template Instant The instants the phases name.
    */
-  export interface IRock<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IRock<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The foot. */
@@ -110,7 +140,9 @@ export namespace IAutoMovieMotionHumanFoot {
    *
    * @template Instant The instants the phases name.
    */
-  export interface IPivot<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IPivot<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The foot. */
@@ -199,6 +231,17 @@ export namespace IAutoMovieMotionHumanFoot {
 
     /** Metres the heel rises, positive. */
     lift: number;
+  }
+
+  /** Heel bounces counted over the entire window at an authored rocker angle. */
+  export interface IBounceByCount<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends Pick<IBounce<Instant>, "phases" | "start" | "end" | "side"> {
+    /** The positive whole number of beats. */
+    count: number;
+
+    /** Peak heel rocker in positive degrees about the ball of the foot. */
+    angle: number;
   }
 
   /** `slide`'s inputs. */

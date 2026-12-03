@@ -291,7 +291,7 @@ function prepareSolveProjection(
         })
       : undefined;
   const project: IAutoMovieEngineMotionJointProjectionReader =
-    preparedProject ?? props.projectEffector!;
+    (preparedProject ?? props.projectEffector)!;
   const projectWithQuaternion: PairReader | undefined =
     props.projectEffectorWithQuaternion ?? preparedProject?.withQuaternion;
   const composeEffector: AutoMovieEngineKinematicsJointRotation.IComposer =

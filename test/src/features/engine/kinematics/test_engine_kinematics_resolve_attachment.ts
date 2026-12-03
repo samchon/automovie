@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKinematics,
   AutoMovieEngineHumanoidJointAxes,
   AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineSkeletonPose,
 } from "@automovie/engine";
@@ -9,9 +9,9 @@ import {
   IAutoMovieAttachment,
   IAutoMoviePose,
   IAutoMovieQuaternion,
-  type IAutoMovieResolvedBone,
   IAutoMovieSkeleton,
   IAutoMovieTransform,
+  type IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 

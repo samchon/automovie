@@ -21,7 +21,7 @@ import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../../compose/prepared/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareExternalHumanFrame } from "./prepareHumanFrame";
+import { prepareExternalHumanFrame } from "./prepareExternalHumanFrame";
 
 /**
  * Translate the displayed entry across its support and attach at contact.
@@ -55,7 +55,13 @@ export function prepareBaseNestle<Instant extends string>(
       reason: "the receiving region must belong to another performer",
       fix: "name the partner carrying the receiving region",
     });
-  const gap: number = AutoMovieMotionHumanRefusal.Bound.within("gap", props.gap ?? 0, 0, Infinity, "m");
+  const gap: number = AutoMovieMotionHumanRefusal.Bound.within(
+    "gap",
+    props.gap ?? 0,
+    0,
+    Infinity,
+    "m",
+  );
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
   const surface = body.surfaces.regions[region];
   const bone: AutoMovieHumanoidBone = surface.bone;
@@ -70,10 +76,21 @@ export function prepareBaseNestle<Instant extends string>(
     { type: "link", entity: partner, link: partnerBone };
   const site: IAutoMovieMotionFrameTargetSite =
     { type: "site", entity: partner, site: partnerRegion };
-  const receiving: IAutoMovieRigidTransform = prepareExternalHumanFrame(context, site).at(end);
-  const carrier: IAutoMovieRigidTransform = prepareExternalHumanFrame(context, target).at(end);
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(receiving.rotation, UP);
-  const wanted: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(receiving.position, normal, gap);
+  const receiving: IAutoMovieRigidTransform = prepareExternalHumanFrame(context, site).at(
+    end,
+  );
+  const carrier: IAutoMovieRigidTransform = prepareExternalHumanFrame(context, target).at(
+    end,
+  );
+  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    receiving.rotation,
+    UP,
+  );
+  const wanted: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    receiving.position,
+    normal,
+    gap,
+  );
   const slide: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(wanted, own);
   if (Math.abs(slide.y) > AutoMovieEngineFilmTolerance.SITE)
     throw new AutoMovieMotionHumanRefusal({
@@ -85,11 +102,16 @@ export function prepareBaseNestle<Instant extends string>(
     });
   const opening: IAutoMovieVector3 = entry.pose.root?.translation ?? entry.posture.root;
   const rotation = entry.pose.root?.rotation ?? humanPostureHeading(entry.posture);
-  const closed: IAutoMovieVector3 = AutoMovieEngineVector3.add(opening, { ...slide, y: 0 });
-  const settled: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(carrier)({
-    position: closed,
-    rotation,
+  const closed: IAutoMovieVector3 = AutoMovieEngineVector3.add(opening, {
+    ...slide,
+    y: 0,
   });
+  const settled: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(carrier)(
+    {
+      position: closed,
+      rotation,
+    },
+  );
   return prepareHumanPart({
     ...entered,
     inputs: [...entered.inputs, { name: INPUT, target }],
@@ -120,7 +142,12 @@ export function prepareBaseNestle<Instant extends string>(
         region,
         start: end / phases.end,
         end: 1,
-        support: { kind: "person", type: "region", subject: partner, region: partnerRegion },
+        support: {
+          kind: "person",
+          type: "region",
+          subject: partner,
+          region: partnerRegion,
+        },
         load: 0,
       },
     ],

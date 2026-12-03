@@ -1,6 +1,6 @@
 import {
-  AutoMovieHumanLandmarkSurface,
   AutoMovieHumanF1Divide,
+  AutoMovieHumanLandmarkSurface,
 } from "@automovie/human";
 
 import { FamilyConicLoop } from "./FamilyConicLoop";
@@ -19,26 +19,39 @@ import { FamilyConicThumbRoot } from "./FamilyConicThumbRoot";
  * (`packages/human/docs/techniques/joints-one-shot.md`, The hypotheses).
  */
 export namespace FamilyConicDivide {
-  type V = R.V;
-
   /** One dividing surface (`AutoMovieHumanF1Divide.ISurface`). */
   export type ISurface = AutoMovieHumanF1Divide.ISurface;
 
   /** A parent's section plane where its children part from it (`AutoMovieHumanF1Divide.IEnd`). */
   export type IEnd = AutoMovieHumanF1Divide.IEnd;
 
+  type V = R.V;
+
   /** How near the shoulder joint the armscye's surface divides, mm. */
   export const ARMSCYE_MM: number = AutoMovieHumanF1Divide.ARMSCYE_MM;
 
   /** The fingers in their row's order, from the little one, by their joints' names in the reference. */
-  export const FINGERS: readonly string[] = ["pinky", "ring", "middle", "index"];
+  export const FINGERS: readonly string[] = [
+    "pinky",
+    "ring",
+    "middle",
+    "index",
+  ];
 
   /** The toes in their row's order, from the little one, by their joints' names in the reference. */
-  export const TOES: readonly string[] = ["littletoe", "ringtoe", "middletoe", "indextoe", "bigtoe"];
+  export const TOES: readonly string[] = [
+    "littletoe",
+    "ringtoe",
+    "middletoe",
+    "indextoe",
+    "bigtoe",
+  ];
 
   /** A digit's part name in `FamilyConicBody.ts`. */
   export function part(digit: string): string {
-    return FINGERS.includes(digit) || digit === "thumb" ? "finger." + digit : "toe." + ({ littletoe: "little", ringtoe: "ring", middletoe: "middle", indextoe: "index", bigtoe: "big" } as Record<string, string>)[digit]!;
+    return FINGERS.includes(digit) || digit === "thumb"
+      ? "finger." + digit
+      : "toe." + ({ littletoe: "little", ringtoe: "ring", middletoe: "middle", indextoe: "index", bigtoe: "big" } as Record<string, string>)[digit]!;
   }
 
   /**
@@ -63,7 +76,11 @@ export namespace FamilyConicDivide {
       if (p === undefined) throw new Error("divide: the reference has no joint " + name);
       return p;
     }
-    const digit = (name: string): AutoMovieHumanF1Divide.IDigit => ({ part: part(name), first: joint(name + "_01_r"), second: joint(name + "_02_r") });
+    const digit = (name: string): AutoMovieHumanF1Divide.IDigit => ({
+      part: part(name),
+      first: joint(name + "_01_r"),
+      second: joint(name + "_02_r"),
+    });
     // The thumb's root: the landmark surface through its four landmarks on the reference's skin about its metacarpophalangeal centre,
     // its far side toward the thumb's next joint. It divides skin inside the ball about that centre that holds its landmarks and,
     // past it, inside the tube about the thumb's path that the landmarks' ring spans.
@@ -72,26 +89,64 @@ export namespace FamilyConicDivide {
       if (p === null) throw new Error("divide: the thumb root's landmark " + name + " met no skin");
       return p;
     });
-    const thumbRoot: AutoMovieHumanLandmarkSurface.ISurface = AutoMovieHumanLandmarkSurface.create(root.centre, landmarks, root.toward);
+    const thumbRoot: AutoMovieHumanLandmarkSurface.ISurface = AutoMovieHumanLandmarkSurface.create(
+      root.centre,
+      landmarks,
+      root.toward,
+    );
     // A landmark's distance from the line a part's path starts along: the root ring's radius about the path, which bounds the
     // part's own skin about it.
     function off(p: readonly number[], a: V, b: V): number {
       const e: V = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
       const t: number = ((p[0]! - a[0]) * e[0] + (p[1]! - a[1]) * e[1] + (p[2]! - a[2]) * e[2]) / (e[0] * e[0] + e[1] * e[1] + e[2] * e[2]);
-      return Math.hypot(p[0]! - a[0] - t * e[0], p[1]! - a[1] - t * e[1], p[2]! - a[2] - t * e[2]);
+      return Math.hypot(
+        p[0]! - a[0] - t * e[0],
+        p[1]! - a[1] - t * e[1],
+        p[2]! - a[2] - t * e[2],
+      );
     }
-    const armPath: V[] = [joint("upperarm_r"), joint("lowerarm_r"), joint("hand_r")];
+    const armPath: V[] = [
+      joint("upperarm_r"),
+      joint("lowerarm_r"),
+      joint("hand_r"),
+    ];
     return AutoMovieHumanF1Divide.create({
-      armscye: { side: armscye.side, centre: armPath[0]!, reach: ARMSCYE_MM, path: armPath, tube: Math.max(...armscye.landmarks.map((p: number[]): number => off(p, armPath[0]!, armPath[1]!))), part: "arm" },
+      armscye: {
+        side: armscye.side,
+        centre: armPath[0]!,
+        reach: ARMSCYE_MM,
+        path: armPath,
+        tube: Math.max(
+          ...armscye.landmarks.map((p: number[]): number => off(p, armPath[0]!, armPath[1]!)),
+        ),
+        part: "arm",
+      },
       wrist: joint("hand_r"),
-      thumb: { side: thumbRoot.side, centre: root.centre, reach: Math.max(...landmarks.map((p: V): number => Math.hypot(p[0] - root.centre[0], p[1] - root.centre[1], p[2] - root.centre[2]))), path: [root.centre, root.toward], tube: Math.max(...landmarks.map((p: V): number => off(p, root.centre, root.toward))), part: part("thumb") },
+      thumb: {
+        side: thumbRoot.side,
+        centre: root.centre,
+        reach: Math.max(
+          ...landmarks.map((p: V): number => Math.hypot(p[0] - root.centre[0], p[1] - root.centre[1], p[2] - root.centre[2])),
+        ),
+        path: [root.centre, root.toward],
+        tube: Math.max(
+          ...landmarks.map((p: V): number => off(p, root.centre, root.toward)),
+        ),
+        part: part("thumb"),
+      },
       fingers: FINGERS.map(digit),
       toes: TOES.map(digit),
       sole: [0, 1, 0],
       hip: joint("thigh_r"),
       foot,
       ends,
-      parts: { trunk: "trunk", arm: "arm", hand: "hand", leg: "leg", twin: "leg.mirror" },
+      parts: {
+        trunk: "trunk",
+        arm: "arm",
+        hand: "hand",
+        leg: "leg",
+        twin: "leg.mirror",
+      },
     });
   }
 

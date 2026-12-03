@@ -1,29 +1,8 @@
 import { AutoMovieEngineProjection } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
+import { perspectiveSphereLens } from "../../internal/perspectiveSphereLens";
 import { namedFacts } from "../../internal/predicates";
-
-const camera: Parameters<
-  typeof AutoMovieEngineProjection.intersectsPerspectiveFrustumSphere
->[0]["camera"] = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};
-
-function visible(
-  center: { x: number; y: number; z: number },
-  radius: number,
-): boolean {
-  return AutoMovieEngineProjection.intersectsPerspectiveFrustumSphere({
-    camera,
-    center,
-    radius,
-    near: 1,
-    far: 10,
-    halfY: 0.5,
-    aspect: 2,
-  });
-}
 
 /**
  * Perspective sphere visibility uses normalized frustum-plane distances.
@@ -117,4 +96,15 @@ export function test_engine_film_camera_projection_sphere(): void {
     ]),
     { negativeRadiusRejected: true },
   );
+}
+
+function visible(
+  center: { x: number; y: number; z: number },
+  radius: number,
+): boolean {
+  return AutoMovieEngineProjection.intersectsPerspectiveFrustumSphere({
+    ...perspectiveSphereLens,
+    center,
+    radius,
+  });
 }

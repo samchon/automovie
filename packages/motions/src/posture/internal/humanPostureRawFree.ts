@@ -6,6 +6,7 @@ import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
  */
 export function humanPostureRawFree(goal: IAutoMovieHumanLimbGoal): boolean {
   return (
+    goal.bendPlaced === undefined &&
     goal.elbow === undefined &&
     goal.planted === undefined &&
     goal.contact === undefined &&

@@ -4,6 +4,7 @@ import type {
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshIncidence,
 } from "@automovie/interface";
+
 import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 
 /**

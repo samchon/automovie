@@ -41,7 +41,10 @@ export namespace AutoMovieHumanBodySurfacePoles {
     ring: number[],
     domes: DomeNormals,
   ): void {
-    const tip: number | null = AutoMovieHumanBodySurfacePolesData.capHeight(target, end);
+    const tip: number | null = AutoMovieHumanBodySurfacePolesData.capHeight(
+      target,
+      end,
+    );
     const y: number = tip ?? AutoMovieHumanBodySurfacePolesData.endHeight(target, end);
     const calibrated: IAutoMovieHumanSurfacePole | undefined =
       context.poles.get(target.name + ":" + end);

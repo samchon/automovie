@@ -4,9 +4,6 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
-/** Rounding of one quadratic. */
-const ROUNDING: number = 1e-12;
-
 /**
  * `smoothMinimum` is the quadratic smooth minimum `min(a, b) - h^2 w / 4` with
  * `h = max(w - |a - b|, 0) / w`.
@@ -24,14 +21,8 @@ const ROUNDING: number = 1e-12;
  */
 export function test_engine_motion_smooth_minimum(): void {
   const blend = AutoMovieEngineMotionSampling.prepareSmoothMinimum(1);
-  TestValidator.predicate(
-    "equal inputs",
-    nclose(blend(0, 0), -0.25, ROUNDING),
-  );
-  TestValidator.predicate(
-    "a blend",
-    nclose(blend(1, 0.5), 0.4375, ROUNDING),
-  );
+  TestValidator.predicate("equal inputs", nclose(blend(0, 0), -0.25, ROUNDING));
+  TestValidator.predicate("a blend", nclose(blend(1, 0.5), 0.4375, ROUNDING));
   TestValidator.equals(
     "far apart",
     AutoMovieEngineMotionSampling.prepareSmoothMinimum(2)(5, 1),
@@ -45,3 +36,6 @@ export function test_engine_motion_smooth_minimum(): void {
     ),
   );
 }
+
+/** Rounding of one quadratic. */
+const ROUNDING: number = 1e-12;

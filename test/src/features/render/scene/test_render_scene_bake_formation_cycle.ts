@@ -7,9 +7,6 @@ import { TestValidator } from "@nestia/e2e";
 import { instancedModelParts } from "../../../../../packages/render/src/scene/internal/instancedModelParts";
 import { createSkinnedTubeModel } from "../../internal/createSkinnedTubeModel";
 
-/** Tolerance of the baked rest matrices. */
-const MATRIX_TOLERANCE: number = 1e-5;
-
 /**
  * `bakeFormationCycle` bakes a model's pose takes into part-matrix tables.
  *
@@ -83,3 +80,6 @@ export function test_render_scene_bake_formation_cycle(): void {
     null,
   );
 }
+
+/** Tolerance of the baked rest matrices. */
+const MATRIX_TOLERANCE: number = 1e-5;

@@ -14,15 +14,15 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeQuadrupedSkeleton } from "../AutoMovieArchetypeQuadrupedSkeleton";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
+import { AutoMovieArchetypeQuadrupedSkeleton } from "../AutoMovieArchetypeQuadrupedSkeleton";
 import { PrepareQuadrupedPose } from "./PrepareQuadrupedPose";
 import { QuadrupedCarriage } from "./QuadrupedCarriage";
 import type { QuadrupedJoints } from "./QuadrupedJoints";
 import type { QuadrupedLimb } from "./QuadrupedLimb";
 import { QuadrupedPelvis } from "./QuadrupedPelvis";
 import type { QuadrupedPosePlan } from "./QuadrupedPosePlan";
-import { prepareQuadrupedRestFloor } from "./QuadrupedRestFloor";
+import { QuadrupedRestFloor } from "./QuadrupedRestFloor";
 import type { QuadrupedRidePoseGoals } from "./QuadrupedRidePoseGoals";
 import { QuadrupedRidePoseTypes } from "./QuadrupedRidePoseTypes";
 import { QuadrupedRideTerminal } from "./QuadrupedRideTerminal";
@@ -65,7 +65,11 @@ export namespace QuadrupedRidePose {
     const pose: PrepareQuadrupedPose.IPrepared<Id, Dimension> =
       PrepareQuadrupedPose.ride(animal, bindings.parts, bindings.contacts);
     const neutral: QuadrupedPosePlan.IState = pose.read();
-    const pitch = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+    const pitch = AutoMovieEngineQuaternion.prepareAxisAngle({
+      x: 1,
+      y: 0,
+      z: 0,
+    });
     function end(
       limb: AutoMovieArchetypeQuadrupedBody.Limb,
     ): QuadrupedRideTerminal.Binding {
@@ -109,9 +113,9 @@ export namespace QuadrupedRidePose {
         ],
       );
     // The limb bars' places among the parts, which every emitted model keeps in order.
-    const limbFloors = animal.parts.flatMap(
-      (part, place) => limbBones.includes(part.id)
-        ? [{ place, lowest: prepareQuadrupedRestFloor(part) }]
+    const limbFloors = animal.parts.flatMap((part, place) =>
+      limbBones.includes(part.id)
+        ? [{ place, lowest: QuadrupedRestFloor.prepare(part) }]
         : [],
     );
 

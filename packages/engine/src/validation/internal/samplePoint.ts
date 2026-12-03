@@ -1,7 +1,8 @@
 import { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { IBoundedPoint } from "./IBoundedPoint";
 import { blend } from "./blend";
 import { blendBounds } from "./blendBounds";
-import type { IBoundedPoint } from "./IBoundedPoint";
 
 /*
  * Read approximate and bounded values for a world point.

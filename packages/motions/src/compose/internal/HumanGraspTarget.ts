@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IHumanGraspFrame } from "./HumanGrasp";
+import type { IHumanGraspFrame } from "./IHumanGraspFrame";
 
 /*
  * Prepare one prop's handle as a grasp target at changing world frames of the

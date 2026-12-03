@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanRepeatTrace,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { humanTracePathLayout } from "./humanTracePathLayout";
 
 /*

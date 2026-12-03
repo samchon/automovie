@@ -2,25 +2,6 @@ import { AutoMovieEngineResolve } from "@automovie/engine";
 import type { IAutoMovieNode } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-/** A node of the given id and parent with every other field at rest. */
-function node(id: string, parent: string | null): IAutoMovieNode {
-  return {
-    id,
-    name: null,
-    parent,
-    kind: "group",
-    transform: {
-      translation: { x: 0, y: 0, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      scale: { x: 1, y: 1, z: 1 },
-    },
-    mesh: null,
-    camera: null,
-    light: null,
-    skin: null,
-  };
-}
-
 /**
  * `childrenIndex` maps each parent id to its children's ids in input order.
  *
@@ -50,4 +31,23 @@ export function test_engine_resolve_children_index(): void {
     "a root and a leaf have no entry",
     !index.has("a") && !index.has("c") && index.size === 2,
   );
+}
+
+/** A node of the given id and parent with every other field at rest. */
+function node(id: string, parent: string | null): IAutoMovieNode {
+  return {
+    id,
+    name: null,
+    parent,
+    kind: "group",
+    transform: {
+      translation: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    mesh: null,
+    camera: null,
+    light: null,
+    skin: null,
+  };
 }

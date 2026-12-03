@@ -66,9 +66,7 @@ export namespace motionSmoothness {
     for (let t: number = from + step; t <= to - step; t += step) {
       const a: IAutoMovieVector3 = path(t + step);
       const b: IAutoMovieVector3 = path(t - step);
-      speeds.push(
-        Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) / (2 * step),
-      );
+      speeds.push(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) / (2 * step));
     }
     const top: number = Math.max(0, ...speeds);
     let count: number = 0;

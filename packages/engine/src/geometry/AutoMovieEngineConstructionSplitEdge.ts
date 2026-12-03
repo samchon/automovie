@@ -127,11 +127,6 @@ export namespace AutoMovieEngineConstructionSplitEdge {
     return { success: true, value };
   }
 
-  interface ICarriedEdgeResult {
-    p: AutoMovieVector3Tuple;
-    d1: AutoMovieVector3Tuple;
-    d2: AutoMovieVector3Tuple;
-  }
   /**
    * Carry the ends of a strip onto their actual curves with a quintic cross
    * weight whose first two derivatives vanish at both ends.
@@ -210,6 +205,11 @@ export namespace AutoMovieEngineConstructionSplitEdge {
         };
       },
     };
+  }
+  interface ICarriedEdgeResult {
+    p: AutoMovieVector3Tuple;
+    d1: AutoMovieVector3Tuple;
+    d2: AutoMovieVector3Tuple;
   }
 }
 

@@ -1,10 +1,10 @@
 import type { IAutoMovieMotionHumanVariation } from "@automovie/interface";
 
+import { HUMAN_VARIATION_ACROSS } from "./HUMAN_VARIATION_ACROSS";
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "./HUMAN_VARIATION_DRAW_TRUNCATE";
+import { HUMAN_VARIATION_SPREADS } from "./HUMAN_VARIATION_SPREADS";
 import { humanVariationDrawDisc } from "./humanVariationDrawDisc";
 import { humanVariationDrawQuantity } from "./humanVariationDrawQuantity";
-import { HUMAN_VARIATION_ACROSS } from "./HUMAN_VARIATION_ACROSS";
-import { HUMAN_VARIATION_SPREADS } from "./HUMAN_VARIATION_SPREADS";
 
 /*
  * The tangent offset of no variation: the region's own point.

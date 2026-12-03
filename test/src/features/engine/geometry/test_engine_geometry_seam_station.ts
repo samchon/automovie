@@ -87,9 +87,8 @@ export function test_engine_geometry_seam_station(): void {
     order: 1,
     rule: "polar",
     samples: 1,
-    layers: t.map(
-      (y: number, k: number): IAutoMovieLoftChain.ILayer =>
-        layer(y, values[k]!),
+    layers: t.map((y: number, k: number): IAutoMovieLoftChain.ILayer =>
+      layer(y, values[k]!),
     ),
   };
   const solved: IAutoMovieLoftChain =

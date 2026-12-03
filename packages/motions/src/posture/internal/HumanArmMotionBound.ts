@@ -1,16 +1,19 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
-import { prepareResolveHumanArmChain } from "./resolveHumanArmChain";
 import { HUMAN_ARM_EXCESS_CROSSING } from "./HUMAN_ARM_EXCESS_CROSSING";
-import type { IHumanArmExcess } from "./IHumanArmExcess";
-import { createHumanArmExcess } from "./createHumanArmExcess";
-import type { IHumanArmViolation } from "./IHumanArmViolation";
-import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareHumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
-import { prepareHumanArmCoordinateExcess } from "./HumanArmTrajectoryInvalid";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import type { IHumanArmExcess } from "./IHumanArmExcess";
+import type { IHumanArmViolation } from "./IHumanArmViolation";
+import { createHumanArmExcess } from "./createHumanArmExcess";
+import { prepareHumanArmCoordinateExcess } from "./prepareHumanArmCoordinateExcess";
+import { prepareHumanArmTrajectoryInvalid } from "./prepareHumanArmTrajectoryInvalid";
+import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
 
 /*
  * How far the points an arm's validity reads can move between two of its
@@ -214,7 +217,7 @@ export namespace HumanArmMotionBound {
     read: (state: IState) => IRead | null;
     compared: (state: IState) => ICompared;
   } {
-    const chains: ReturnType<typeof prepareChains> = prepareChains(c);
+    const resolveChains: ReturnType<typeof prepareChains> = prepareChains(c);
     const coordinates: readonly ReturnType<
       typeof prepareHumanArmCoordinateExcess
     >[] = c.setups.map(
@@ -228,18 +231,17 @@ export namespace HumanArmMotionBound {
       read: (state: IState): IRead | null => {
         const excess: IHumanArmExcess = createHumanArmExcess();
         const { approach, hold }: IWaypoint = waypoints[state.k]!;
-        if (
-          !(
-            (state.tasks ? hold : approach)(state.q, excess).value <=
-            HUMAN_ARM_TRAJECTORY_TOLERANCE
-          )
-        )
-          return null;
-        return { k: state.k, chains: chains(state), margins: margins(excess) };
+        const { chains } = (state.tasks ? hold : approach)(
+          state.q,
+          excess,
+          true,
+        );
+        if (chains === undefined) return null;
+        return { k: state.k, chains, margins: margins(excess) };
       },
       compared: (state: IState): ICompared => ({
         ...state,
-        chains: chains(state),
+        chains: resolveChains(state),
         ranged: state.q.every((v: readonly number[], a: number): boolean =>
           coordinates[a]!(v).every(
             (term: IHumanArmViolation): boolean =>
@@ -386,9 +388,8 @@ export namespace HumanArmMotionBound {
       c.frames[a]!.map(prepareResolveHumanArmChain(setup)),
     );
     return (state: IState): IChain[] =>
-      state.q.map(
-        (v: readonly number[], a: number): IChain =>
-          resolves[a]![state.k]!(v),
+      state.q.map((v: readonly number[], a: number): IChain =>
+        resolves[a]![state.k]!(v),
       );
   }
 }

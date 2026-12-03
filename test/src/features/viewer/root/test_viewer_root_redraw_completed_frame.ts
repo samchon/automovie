@@ -29,11 +29,11 @@ export function test_viewer_root_redraw_completed_frame(): void {
   let current:
     | Omit<AutoMovieViewerDisplay.ICompletedFrame, "control">
     | undefined = {
-    scene,
-    camera,
-    pass: "beauty",
-    elapsedSeconds: 3.4,
-  };
+      scene,
+      camera,
+      pass: "beauty",
+      elapsedSeconds: 3.4,
+    };
   function publish(
     _frame: Omit<AutoMovieViewerDisplay.ICompletedFrame, "control">,
     seconds: number,

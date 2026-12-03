@@ -1,4 +1,7 @@
-import { AutoMovieEngineGeometry, AutoMovieEngineSweep } from "@automovie/engine";
+import {
+  AutoMovieEngineGeometry,
+  AutoMovieEngineSweep,
+} from "@automovie/engine";
 import type {
   AutoMovieSurfaceTier,
   IAutoMovieSubdivisionSurface,
@@ -21,14 +24,18 @@ import { sweepTransitionTube } from "./sweepTransitionTube";
 export function sweepTransitionDeviation(
   tier: AutoMovieSurfaceTier,
 ): [number, number] {
-  const cage: IAutoMovieSurfaceCage = AutoMovieEngineSweep.sampleSurfaceNetwork({
-    network: sweepTransitionTube({ bow: 0 }),
-    tier,
-  });
-  const surface: IAutoMovieSubdivisionSurface = AutoMovieEngineGeometry.subdivideSurface({
-    cage: { positions: cage.cage.positions, faces: cage.cage.faces },
-    levels: 2,
-  });
+  const cage: IAutoMovieSurfaceCage = AutoMovieEngineSweep.sampleSurfaceNetwork(
+    {
+      network: sweepTransitionTube({ bow: 0 }),
+      tier,
+    },
+  );
+  const surface: IAutoMovieSubdivisionSurface = AutoMovieEngineGeometry.subdivideSurface(
+    {
+      cage: { positions: cage.cage.positions, faces: cage.cage.faces },
+      levels: 2,
+    },
+  );
   const p: ArrayLike<number> = surface.limitPositions;
   function inside(y: number): boolean {
     return y >= 0.01 && y <= 0.59;

@@ -7,6 +7,7 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
 import { nclose } from "../../internal/predicates";
 
 type Event = IAutoMovieConstructionSplitBandTrace.IEvent;
@@ -20,12 +21,6 @@ const COUNT: number = 192;
 
 /** Log cap of the curved column. */
 const ETA: number = 1 / 128;
-
-/**
- * Bisection (40 steps of a half-unit interval, under 5e-13) plus trigonometric
- * correspondence and spline rounding; five orders under the old log excess.
- */
-const TOLERANCE: number = 2e-11;
 
 /**
  * `AutoMovieEngineConstructionSplitBand.strip` publishes a regular analytic
@@ -406,9 +401,7 @@ export function test_engine_geometry_split_band_local_scale(): void {
   close(
     "zero factors",
     hole.prepared.factors,
-    hole.prepared.forwardIndices.map((k: number): number =>
-      k === 0 ? cap : 1,
-    ),
+    hole.prepared.forwardIndices.map((k: number): number => k === 0 ? cap : 1),
   );
   exhausted("zero", hole.passes, antipode);
   TestValidator.equals("zero certificates", hole.certificates.length, 1);
@@ -451,3 +444,9 @@ export function test_engine_geometry_split_band_local_scale(): void {
     ],
   );
 }
+
+/**
+ * Bisection (40 steps of a half-unit interval, under 5e-13) plus trigonometric
+ * correspondence and spline rounding; five orders under the old log excess.
+ */
+const TOLERANCE: number = 2e-11;

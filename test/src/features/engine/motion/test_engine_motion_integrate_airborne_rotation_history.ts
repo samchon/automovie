@@ -1,9 +1,9 @@
 import {
   AutoMovieEngineBoneIndex,
-  type AutoMovieEngineKinematicsTypes,
   AutoMovieEngineMotionAirborneRotation,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
+  type AutoMovieEngineKinematicsTypes,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -50,32 +50,10 @@ const MODEL: IAutoMovieResolveCenterOfMass.IModel = {
   segments: [segment("hips"), segment("head")],
 };
 
-const placePair: ReturnType<typeof airbornePlaced> = airbornePlaced(["hips", "head"]);
-
-/** The posed bones at a time, the head's z a cube of it. */
-function bones(
-  t: number,
-): IAutoMovieResolvedBones {
-  return placePair([ORIGIN, { x: 0, y: 1, z: t * t * t }]);
-}
-
-/** The ten numbers of an instant: moments, frame and relative momentum. */
-function values(
-  value: IAutoMovieIntegrateAirborneRotation.IInstant,
-): readonly number[] {
-  return [
-    value.inertia.moments.x,
-    value.inertia.moments.y,
-    value.inertia.moments.z,
-    value.inertia.rotation.x,
-    value.inertia.rotation.y,
-    value.inertia.rotation.z,
-    value.inertia.rotation.w,
-    value.relative.x,
-    value.relative.y,
-    value.relative.z,
-  ];
-}
+const placePair: ReturnType<typeof airbornePlaced> = airbornePlaced([
+  "hips",
+  "head",
+]);
 
 /**
  * `AutoMovieEngineMotionAirborneRotation.prepareHistory` reads a shape history from
@@ -129,7 +107,12 @@ export function test_engine_motion_integrate_airborne_rotation_history(): void {
     3 * ((4 * gamma2) / delta + 2 * epsilon) + (4 + 2 + 16) * epsilon;
   const eta: number = delta ** 3;
   let atEnds: boolean = true;
-  for (const t of [SPAN.start, SPAN.start + delta, SPAN.end - delta, SPAN.end]) {
+  for (const t of [
+    SPAN.start,
+    SPAN.start + delta,
+    SPAN.end - delta,
+    SPAN.end,
+  ]) {
     const value: IAutoMovieVector3 = history(t).relative;
     atEnds &&=
       Math.abs(value.x - 1.5 * t * t) <= delta * delta + rounding &&
@@ -159,6 +142,31 @@ export function test_engine_motion_integrate_airborne_rotation_history(): void {
       nclose(value, before[index]!, rounding),
     ),
   );
+}
+
+/** The posed bones at a time, the head's z a cube of it. */
+function bones(
+  t: number,
+): IAutoMovieResolvedBones {
+  return placePair([ORIGIN, { x: 0, y: 1, z: t * t * t }]);
+}
+
+/** The ten numbers of an instant: moments, frame and relative momentum. */
+function values(
+  value: IAutoMovieIntegrateAirborneRotation.IInstant,
+): readonly number[] {
+  return [
+    value.inertia.moments.x,
+    value.inertia.moments.y,
+    value.inertia.moments.z,
+    value.inertia.rotation.x,
+    value.inertia.rotation.y,
+    value.inertia.rotation.z,
+    value.inertia.rotation.w,
+    value.relative.x,
+    value.relative.y,
+    value.relative.z,
+  ];
 }
 
 /** The ring pair of scenario 3. */
@@ -211,7 +219,11 @@ function rings(): void {
 
 /** Scenario 5: the flight's span bounds the differencing of the shape. */
 function span(): boolean {
-  const place: ReturnType<typeof airbornePlaced> = airbornePlaced(["hips", "head", "leftFoot"]);
+  const place: ReturnType<typeof airbornePlaced> = airbornePlaced([
+    "hips",
+    "head",
+    "leftFoot",
+  ]);
   const foot: IAutoMovieVector3 = { x: 0, y: -0.6, z: 0 };
   const nodding: (
     z: (t: number) => number,
@@ -311,7 +323,12 @@ function fixed(): void {
   };
   const source: IAutoMovieResolvedBones = airbornePlaced(["hips"])([ORIGIN]);
   const history: IAutoMovieIntegrateAirborneRotation.IHistory | undefined =
-    AutoMovieEngineMotionAirborneRotation.prepareFixed(model, skeleton, source, interval);
+    AutoMovieEngineMotionAirborneRotation.prepareFixed(
+      model,
+      skeleton,
+      source,
+      interval,
+    );
   if (history === undefined) throw new Error("The fixed hip was refused");
   const flight: IAutoMovieIntegrateAirborneRotation.IFlight =
     AutoMovieEngineMotionAirborneRotation.prepareIntegrate({

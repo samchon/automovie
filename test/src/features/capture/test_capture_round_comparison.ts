@@ -117,9 +117,8 @@ export async function test_capture_round_comparison(): Promise<void> {
 
   // 1. A cell missing in the second round.
   const before: Extract<IAutoMovieCaptureRecord, { state: "complete" }> =
-    await capture(
-      "at=1,2&round=before",
-      (): IAutoMovieCaptureDrawing => flat(false),
+    await capture("at=1,2&round=before", (): IAutoMovieCaptureDrawing =>
+      flat(false),
     );
   const after: Extract<IAutoMovieCaptureRecord, { state: "complete" }> =
     await capture(

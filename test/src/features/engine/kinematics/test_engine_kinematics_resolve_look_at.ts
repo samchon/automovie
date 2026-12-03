@@ -11,13 +11,14 @@ import {
   IAutoMovieBone,
   IAutoMovieExpression,
   IAutoMovieJointPose,
+  IAutoMovieSkeleton,
+  IAutoMovieVector3,
   type IAutoMovieLookAtBone,
   type IAutoMovieMotionSample,
   type IAutoMovieResolvedBone,
-  IAutoMovieSkeleton,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
 import { joint, makePose } from "../../internal/fixtures";
 import { nclose } from "../../internal/nclose";
 

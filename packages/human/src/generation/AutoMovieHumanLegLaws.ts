@@ -8,13 +8,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanSex } from "../typings/AutoMovieHumanSex";
+import { AutoMovieHumanLegBones } from "./AutoMovieHumanLegBones";
+import { AutoMovieHumanLegGirth } from "./AutoMovieHumanLegGirth";
+import { AutoMovieHumanLegMassPrior } from "./AutoMovieHumanLegMassPrior";
 import { AutoMovieHumanLegSectionProportion } from "./AutoMovieHumanLegSectionProportion";
 import { AutoMovieHumanLegSites } from "./AutoMovieHumanLegSites";
 import { AutoMovieHumanReferenceOutlines } from "./AutoMovieHumanReferenceOutlines";
 import { AutoMovieHumanSuprapatella } from "./AutoMovieHumanSuprapatella";
-import { AutoMovieHumanLegBones } from "./AutoMovieHumanLegBones";
-import { AutoMovieHumanLegGirth } from "./AutoMovieHumanLegGirth";
-import { AutoMovieHumanLegMassPrior } from "./AutoMovieHumanLegMassPrior";
 
 /**
  * A leg's site laws bound for a person (#3048), in calibration millimetres,

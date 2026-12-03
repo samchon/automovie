@@ -9,8 +9,6 @@ import { TestValidator } from "@nestia/e2e";
 import { surfaceTriangleOf } from "../../internal/surfaceTriangleOf";
 import { throwsError } from "../../internal/throwsError";
 
-type Edge = IAutoMovieMeasureFeatureEdges.IEdge;
-
 /**
  * `measureFeatureEdges` finds a welded mesh's sharp bends (30 degrees or more),
  * independent of how finely flat faces are tessellated; the convex distance
@@ -213,3 +211,5 @@ export function test_engine_geometry_feature_edges(): void {
     touching === 1 && close(convex(grid, pieces, point), 0.005, 1e-9),
   );
 }
+
+type Edge = IAutoMovieMeasureFeatureEdges.IEdge;

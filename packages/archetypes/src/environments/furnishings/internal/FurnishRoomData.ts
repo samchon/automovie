@@ -1,4 +1,7 @@
-import type { AutoMovieFurnishingWall, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieFurnishingWall,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export namespace FurnishRoomData {
   /*

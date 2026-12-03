@@ -1,4 +1,5 @@
 import { IAutoMovieGaitCycle, IAutoMovieMotion } from "@automovie/interface";
+
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
 /**

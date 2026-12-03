@@ -35,15 +35,27 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_floor_crawl_down_plan(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const params: AutoMovieMotionHumanFloor.ICrawlDown = { toPalms: 0.5, settle: 0.75, hold: 0.25 };
-  const context = motionActionContext(body, params, { seed: "floor-crawl-down", tempo: 1.25 });
-  const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFloor.crawlDown(context);
+  const params: AutoMovieMotionHumanFloor.ICrawlDown = {
+    toPalms: 0.5,
+    settle: 0.75,
+    hold: 0.25,
+  };
+  const context = motionActionContext(body, params, {
+    seed: "floor-crawl-down",
+    tempo: 1.25,
+  });
+  const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFloor.crawlDown(
+    context,
+  );
   assert.equal(motion.ends?.kind, "crouched");
   assert.equal(motion.decisive, "down");
   assert.ok(nclose(motion.end, 1.5));
   for (const [name, time] of [["palms", 0.5], ["down", 1.25]] as const)
     assert.ok(nclose(motion.events.find((event) => event.name === name)?.time ?? -1, time));
-  assert.deepEqual(motion.interrupts.crawl?.[0]?.window, { start: "down", end: 1 });
+  assert.deepEqual(motion.interrupts.crawl?.[0]?.window, {
+    start: "down",
+    end: 1,
+  });
   for (const side of ["left", "right"] as const) {
     const palm: IAutoMovieMotionHumanPreparedContact | undefined =
       motion.contacts.find(({ part }) => part === `${side}Hand`);
@@ -69,12 +81,17 @@ export async function test_motions_floor_crawl_down_plan(): Promise<void> {
   assert.ok(vclose(hips(0), atEntry));
   assert.ok(vclose(hips(1.25), down));
 
-  const noHold: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFloor.crawlDown({
-    ...context,
-    params: { ...params, hold: 0 },
-  });
+  const noHold: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFloor.crawlDown(
+    {
+      ...context,
+      params: { ...params, hold: 0 },
+    },
+  );
   assert.ok(nclose(noHold.end, 1.25));
-  for (const request of [{ ...params, toPalms: 0 }, { ...params, settle: 0 }]) {
+  for (const request of [
+    { ...params, toPalms: 0 },
+    { ...params, settle: 0 },
+  ]) {
     const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
       AutoMovieMotionHumanRefusal,
       () => AutoMovieMotionHumanFloor.crawlDown({ ...context, params: request }),
@@ -84,10 +101,11 @@ export async function test_motions_floor_crawl_down_plan(): Promise<void> {
   }
   const low: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
-    () => AutoMovieMotionHumanFloor.crawlDown({
-      ...context,
-      entry: { ...context.entry, base: { kind: "crouched" } },
-    }),
+    () =>
+      AutoMovieMotionHumanFloor.crawlDown({
+        ...context,
+        entry: { ...context.entry, base: { kind: "crouched" } },
+      }),
   );
   assert.equal(low?.kind, "base");
   assert.equal(low.axis, "base");

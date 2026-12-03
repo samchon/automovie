@@ -1,5 +1,8 @@
 import type { IAutoMovieSceneEnvironment } from "@automovie/interface";
-import { AutoMovieRenderThreeKind, AutoMovieRenderSceneEnvironment } from "@automovie/render";
+import {
+  AutoMovieRenderSceneEnvironment,
+  AutoMovieRenderThreeKind,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import {
   EquirectangularReflectionMapping,
@@ -12,9 +15,6 @@ import { nclose } from "../../internal/nclose";
 
 /** One product and division near pi/2 bound the angle error to two ulps. */
 const ROTATION_TOLERANCE: number = 2 * Number.EPSILON;
-
-/** The linear colour and intensity are exact binary fractions. */
-const COLOR_TOLERANCE: number = 0;
 
 /**
  * Scene environment publication selects the decoded texture or its fallback and
@@ -68,7 +68,11 @@ export function test_render_scene_apply_scene_environment(): void {
   texture.addEventListener("dispose", (): void => {
     retired.push(texture);
   });
-  AutoMovieRenderSceneEnvironment.applySceneEnvironment(scene, environment, texture);
+  AutoMovieRenderSceneEnvironment.applySceneEnvironment(
+    scene,
+    environment,
+    texture,
+  );
   TestValidator.predicate(
     "image is prepared and shared by both bindings",
     () =>
@@ -78,7 +82,11 @@ export function test_render_scene_apply_scene_environment(): void {
       texture.colorSpace === SRGBColorSpace,
   );
   const uploadVersion: number = texture.version;
-  AutoMovieRenderSceneEnvironment.applySceneEnvironment(scene, environment, texture);
+  AutoMovieRenderSceneEnvironment.applySceneEnvironment(
+    scene,
+    environment,
+    texture,
+  );
   TestValidator.equals(
     "one reconfiguration and one upload version",
     [retired.length, uploadVersion, texture.version],
@@ -92,3 +100,6 @@ export function test_render_scene_apply_scene_environment(): void {
     [null, null],
   );
 }
+
+/** The linear colour and intensity are exact binary fractions. */
+const COLOR_TOLERANCE: number = 0;

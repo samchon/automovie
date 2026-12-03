@@ -49,11 +49,12 @@ export namespace AutoMovieEnginePhysicalSupportSpanContacts {
    */
   export function hull(contacts: readonly IContact[]): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] {
     return AutoMovieEnginePhysicalPlanarPolygon.hull(
-      contacts.flatMap((contact: IContact): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =>
-        contact.points.map(
-          (p: { x: number; z: number }): AutoMovieEnginePhysicalPlanarPolygon.IPoint =>
-            toLocal(p),
-        ),
+      contacts.flatMap(
+        (contact: IContact): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =>
+          contact.points.map(
+            (p: { x: number; z: number }): AutoMovieEnginePhysicalPlanarPolygon.IPoint =>
+              toLocal(p),
+          ),
       ),
     );
   }

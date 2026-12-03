@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineNaturalSpline,
   AutoMovieEngineEnvelope,
+  AutoMovieEngineNaturalSpline,
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
@@ -14,9 +14,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanPolarSection } from "../lofting/AutoMovieHumanPolarSection";
-import { AutoMovieHumanLegPrior } from "./AutoMovieHumanLegPrior";
 import { AutoMovieHumanLegAnkleSeam } from "./AutoMovieHumanLegAnkleSeam";
 import { AutoMovieHumanLegCrotchRoot } from "./AutoMovieHumanLegCrotchRoot";
+import { AutoMovieHumanLegPrior } from "./AutoMovieHumanLegPrior";
 import { AutoMovieHumanLegSampling } from "./AutoMovieHumanLegSampling";
 import { AutoMovieHumanLegVector } from "./AutoMovieHumanLegVector";
 

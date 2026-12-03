@@ -17,19 +17,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanLungeChange } from "./HumanLungeChange";
 import { HumanLungeHands } from "./HumanLungeHands";
 import { HumanLungePivot } from "./HumanLungePivot";
-import {
-  HumanLungeStance,
-  prepareHumanLungeStance,
-} from "./HumanLungeStance";
+import { HumanLungeStance } from "./HumanLungeStance";
 import { HumanMountRider } from "./HumanMountRider";
 import { HumanRideHands } from "./HumanRideHands";
 import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
+import { prepareHumanLungeStance } from "./prepareHumanLungeStance";
 
 /*
  * Lunge a horse from the circle's centre (`IAutoMovieMotionHumanLunge`): the
@@ -240,8 +238,6 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
     on,
     whip,
   );
-  const onShare: number = transition / duration;
-  const offShare: number = 1 - onShare;
   const events: IAutoMovieMotionEvent[] = [
     { name: "lineOn", time: transition },
     { name: "lineOff", time: duration - transition },

@@ -15,19 +15,35 @@ export namespace AutoMovieHumanF1NailsData {
 
   export function finger(digit: string, segment: string, width: number, radius: number, thickness: number): IAutoMovieHumanF1Nails.IRow {
     return ({
-    digit,
-    segment,
-    hand: true,
-    proportions: { width, aspect: 0.91, radius, thickness, fold: PLATE, lunula: 1, wrap: 0.4 },
-  });
+      digit,
+      segment,
+      hand: true,
+      proportions: {
+        width,
+        aspect: 0.91,
+        radius,
+        thickness,
+        fold: PLATE,
+        lunula: 1,
+        wrap: 0.4,
+      },
+    });
   }
 
   export function toe(digit: string, segment: string, width: number, aspect: number, radius: number | null, thickness: number, wrap: number): IAutoMovieHumanF1Nails.IRow {
     return ({
-    digit,
-    segment,
-    hand: false,
-    proportions: { width, aspect, radius, thickness, fold: PLATE, lunula: 1, wrap },
-  });
+      digit,
+      segment,
+      hand: false,
+      proportions: {
+        width,
+        aspect,
+        radius,
+        thickness,
+        fold: PLATE,
+        lunula: 1,
+        wrap,
+      },
+    });
   }
 }

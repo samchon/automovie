@@ -14,6 +14,7 @@ import type {
 import type {
   AutoMovieRenderCaptureFolder,
   AutoMovieRenderDrawSession,
+  IAutoMovieRenderDrawActivity,
 } from "@automovie/render";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
@@ -27,6 +28,7 @@ import type { AutoMovieCliCaptureBackend } from "./AutoMovieCliCaptureBackend";
 import type { IAutoMovieCliCaptureHostInput } from "./IAutoMovieCliCaptureHostInput";
 import type { IAutoMovieCliCaptureSessionInput } from "./IAutoMovieCliCaptureSessionInput";
 import type { IAutoMovieCliChromium } from "./IAutoMovieCliChromium";
+import { beginCaptureStage } from "./internal/beginCaptureStage";
 
 /**
  * The Node host that draws a production's subjects in headless Chromium: one
@@ -94,6 +96,9 @@ export class AutoMovieCliCaptureHost {
    */
   private readonly page: IServedDrawPage;
 
+  /* The optional capture activity sink. */
+  private readonly observe: AutoMovieCliCaptureHost.Observer | undefined;
+
   /*
    * Hold opened resources; `open` acquires them.
    */
@@ -104,6 +109,7 @@ export class AutoMovieCliCaptureHost {
     this.timeout = props.timeout;
     this.browser = props.browser;
     this.page = props.page;
+    this.observe = props.observe;
   }
 
   /**
@@ -118,6 +124,7 @@ export class AutoMovieCliCaptureHost {
   public static async open(
     props: AutoMovieCliCaptureHost.OpenProps,
   ): Promise<AutoMovieCliCaptureHost> {
+    const { observe } = props;
     const timeout: number = readPageTimeout(props.timeout);
 
     const render: AutoMovieCliCaptureHost.IRender =
@@ -135,14 +142,22 @@ export class AutoMovieCliCaptureHost {
       root: props.root,
       module: props.module,
       vite: AutoMovieCliProduction.loadModule(props.root, "vite"),
+      ...(observe === undefined
+        ? {}
+        : { begin: beginCaptureStage.bind(undefined, observe) }),
     });
     try {
+      const launchedChromium: (() => void) | undefined = beginCaptureStage(
+        observe,
+        "chromium-launch",
+      );
       const launched: Awaited<ReturnType<typeof AutoMovieCliCapture.launchChromium>> =
         await AutoMovieCliCapture.launchChromium({
           chromium,
           backend: props.backend,
           env: props.env,
         });
+      launchedChromium?.();
       return new AutoMovieCliCaptureHost({
         render,
         backend: launched.backend,
@@ -150,6 +165,7 @@ export class AutoMovieCliCaptureHost {
         timeout,
         browser: launched.browser,
         page,
+        observe,
       });
     } catch (error) {
       await page.close();
@@ -170,8 +186,14 @@ export class AutoMovieCliCaptureHost {
   public async session(
     props: IAutoMovieCliCaptureSessionInput,
   ): Promise<AutoMovieRenderDrawSession> {
+    const openedPage: (() => void) | undefined = beginCaptureStage(
+      this.observe,
+      "browser-new-page",
+    );
     const page: Awaited<ReturnType<IAutoMovieCliChromium.IBrowser["newPage"]>> =
       await this.browser.newPage();
+    const observe: IAutoMovieCliCaptureSessionInput["observe"] =
+      props.observe ?? this.observe;
 
     // A module can fail before installing the draw port, leaving only a timeout.
     // Forward its original browser error while the failed page is still alive.
@@ -194,6 +216,7 @@ export class AutoMovieCliCaptureHost {
       },
     );
     try {
+      openedPage?.();
       return await Promise.race([
         this.render.AutoMovieRenderDrawSession.open({
           page,
@@ -201,7 +224,7 @@ export class AutoMovieCliCaptureHost {
           props: { subject: props.subject, props: props.props },
           backend: this.backend,
           timeout: this.timeout,
-          ...(props.observe === undefined ? {} : { observe: props.observe }),
+          ...(observe === undefined ? {} : { observe }),
         }),
         failed,
       ]);
@@ -281,17 +304,24 @@ export class AutoMovieCliCaptureHost {
           compare: props.request.compare,
           ...(props.resume?.reuse === true ? { resume: true } : {}),
         });
-      return await render.AutoMovieRenderCapture.run({
-        plan,
-        draw: (
-          cell: IAutoMovieCaptureCell,
-        ): Promise<IAutoMovieCaptureDrawing> => session.drawing(cell, plan),
-        folder,
-        revision: AutoMovieCliProduction.readRevision(this.root),
-        match: "cell",
-        ...(props.section === undefined ? {} : { section: props.section }),
-        ...(props.resume === undefined ? {} : { resume: props.resume }),
-      });
+      const completed: (() => void) | undefined = beginCaptureStage(
+        this.observe,
+        "capture-run",
+      );
+      const record: IAutoMovieCaptureCompleteRecord =
+        await render.AutoMovieRenderCapture.run({
+          plan,
+          draw: (
+            cell: IAutoMovieCaptureCell,
+          ): Promise<IAutoMovieCaptureDrawing> => session.drawing(cell, plan),
+          folder,
+          revision: AutoMovieCliProduction.readRevision(this.root),
+          match: "cell",
+          ...(props.section === undefined ? {} : { section: props.section }),
+          ...(props.resume === undefined ? {} : { resume: props.resume }),
+        });
+      completed?.();
+      return record;
     } finally {
       await session.close();
     }
@@ -309,6 +339,38 @@ export class AutoMovieCliCaptureHost {
 
 /** Options accepted by `AutoMovieCliCaptureHost.open`. */
 export namespace AutoMovieCliCaptureHost {
+  /** Receive host and draw activity synchronously as the capture proceeds. */
+  export type Observer = (activity: Activity) => void;
+
+  /** A requested operation or its successful completion. */
+  export type Activity =
+    | IAutoMovieRenderDrawActivity
+    | IRequested
+    | IAcknowledged;
+
+  /** Host operations outside the draw-session protocol. */
+  export type Stage =
+    | "capture-command"
+    | "vite-build"
+    | "vite-preview"
+    | "chromium-launch"
+    | "source-digest"
+    | "browser-new-page"
+    | "capture-run";
+
+  /** The host is about to start a capture operation. */
+  export interface IRequested {
+    type: "requested";
+    stage: Stage;
+  }
+
+  /** A capture operation completed successfully. */
+  export interface IAcknowledged {
+    type: "acknowledged";
+    stage: Stage;
+    elapsedMilliseconds: number;
+  }
+
   /** Input for loading the draw page and launching the capture browser. */
   export interface OpenProps {
     /** The production's root folder. */
@@ -329,6 +391,9 @@ export namespace AutoMovieCliCaptureHost {
      * fail before resources are acquired.
      */
     timeout?: number;
+
+    /** Receive capture activity. The observer must return normally. */
+    observe?: Observer;
   }
 
   /** The render package's operations a capture reads from its host. */
@@ -459,6 +524,7 @@ interface IOpenedCaptureHost {
   timeout: number;
   browser: IAutoMovieCliChromium.IBrowser;
   page: IServedDrawPage;
+  observe: AutoMovieCliCaptureHost.Observer | undefined;
 }
 
 interface IServedDrawPage {

@@ -188,7 +188,10 @@ export namespace balletStep {
           fix: `split at most ${reach.toFixed(0)} degrees`,
         });
     }
-    const count: number = AutoMovieMotionHumanRefusal.Bound.whole("count", p.count ?? 4);
+    const count: number = AutoMovieMotionHumanRefusal.Bound.whole(
+      "count",
+      p.count ?? 4,
+    );
     const beats: IAutoMovieMotionHumanDanceBeats = prepareDanceBeats(
       context,
       p.bpm ?? dance.BPM,

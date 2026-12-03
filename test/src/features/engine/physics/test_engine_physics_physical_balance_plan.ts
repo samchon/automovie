@@ -7,15 +7,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 
-/** Gravity's magnitude, metres per second squared. */
-const GRAVITY: number = 9.81;
-
-/** The authored mass center's height over the floor, metres. */
-const HEIGHT: number = 0.9;
-
-/** Half a sole's length along world z, metres. */
-const HALF: number = 0.125;
-
 /**
  * The plan phase keeps a body supported while its capture point stands over its
  * planted soles (`AutoMovieEnginePhysicalBalance.plan`).
@@ -144,3 +135,12 @@ export function test_engine_physics_physical_balance_plan(): void {
     failures.push(`failed landing: ${failed.state.last}`);
   TestValidator.equals("balance plan assessment", failures, []);
 }
+
+/** Gravity's magnitude, metres per second squared. */
+const GRAVITY: number = 9.81;
+
+/** The authored mass center's height over the floor, metres. */
+const HEIGHT: number = 0.9;
+
+/** Half a sole's length along world z, metres. */
+const HALF: number = 0.125;

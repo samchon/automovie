@@ -2,6 +2,7 @@ import type {
   IAutoMovieSceneCollision,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
+
 import { AutoMovieEngineFraming } from "../../film/AutoMovieEngineFraming";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import type { ICollisionGroup } from "./ICollisionGroup";

@@ -87,7 +87,9 @@ export namespace AutoMovieHumanJointTurn {
         if (own === undefined) continue;
         const axes: IAutoMovieHumanSkeletonMath.IAxes = AutoMovieHumanSkeletonMath.boneAxes(
           bone,
-          AutoMovieHumanSkeletonMath.unit(AutoMovieHumanSkeletonMath.sub(own.toward, own.position)),
+          AutoMovieHumanSkeletonMath.unit(
+            AutoMovieHumanSkeletonMath.sub(own.toward, own.position),
+          ),
           standing,
         );
         const forearm: boolean = bone.endsWith("LowerArm") && axis === "twist";
@@ -104,7 +106,10 @@ export namespace AutoMovieHumanJointTurn {
             bone,
             relative(
               bone,
-              AutoMovieHumanSkeletonMath.fromAxisAngle(axes[axis], sign * turned * share),
+              AutoMovieHumanSkeletonMath.fromAxisAngle(
+                axes[axis],
+                sign * turned * share,
+              ),
             ),
           );
           if (forearm)

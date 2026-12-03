@@ -127,7 +127,7 @@ export const SCENES_ASSISTANCE: readonly IScene[] = [
         {
           from: { prop: "chair", point: "seat" },
           to: { prop: "bed", point: "rightSide", along: -0.66 },
-          clasp: { x: -0.2, y: 0.88, z: -0.43 },
+          clasp: { x: 0.01, y: 0.88, z: -0.68 },
           duration: 0.55,
         },
       ),

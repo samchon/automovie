@@ -1,4 +1,7 @@
-import { AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame } from "@automovie/engine";
+import {
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePoseRig,

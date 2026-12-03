@@ -1,5 +1,8 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
-import type { IAutoMovieMesh, IAutoMovieMeshTopology } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieMeshTopology,
+} from "@automovie/interface";
 
 /**
  * Observe the one realized construction mesh without copying its buffers.
@@ -43,8 +46,12 @@ export function FamilyConicMeshTopology(
     uvs: null,
     skin: null,
   };
-  const topology: IAutoMovieMeshTopology = AutoMovieEngineGeometry.inspectMeshTopology(source);
-  const usedIndexComponents: number = AutoMovieEngineGeometry.countMeshComponents(source);
+  const topology: IAutoMovieMeshTopology = AutoMovieEngineGeometry.inspectMeshTopology(
+    source,
+  );
+  const usedIndexComponents: number = AutoMovieEngineGeometry.countMeshComponents(
+    source,
+  );
   return {
     topology,
     usedIndexComponents,

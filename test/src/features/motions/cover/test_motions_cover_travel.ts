@@ -1,5 +1,3 @@
-import assert from "node:assert/strict";
-
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
@@ -17,10 +15,11 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+import assert from "node:assert/strict";
 
+import { HumanCover } from "../../../../../packages/motions/src/lexicon/internal/HumanCover";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
-import { HumanCover } from "../../../../../packages/motions/src/lexicon/internal/HumanCover";
 
 /**
  * A fixed wall's own axes determine the sidle and window lanes.

@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanGoalKey } from "./IHumanGoalKey";
-import { prepareDisplayHumanGoalKey } from "./displayHumanGoalKey";
+import { prepareDisplayHumanGoalKey } from "./prepareDisplayHumanGoalKey";
 import { prepareHumanGoalJoint } from "./prepareHumanGoalJoint";
 import { prepareHumanGoalLimb } from "./prepareHumanGoalLimb";
 

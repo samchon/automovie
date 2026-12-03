@@ -186,8 +186,16 @@ export function test_engine_geometry_construction_join_arc(): void {
     );
   TestValidator.equals("contact port diagnostics", contactPort.diagnostics, []);
   TestValidator.equals("admitted merge retained", contactPort.joins.length, 1);
-  TestValidator.equals("same index", contactPort.mesh.indices, real.mesh.indices);
-  TestValidator.equals("same positions", contactPort.mesh.positions, real.mesh.positions);
+  TestValidator.equals(
+    "same index",
+    contactPort.mesh.indices,
+    real.mesh.indices,
+  );
+  TestValidator.equals(
+    "same positions",
+    contactPort.mesh.positions,
+    real.mesh.positions,
+  );
   const joined: IAutoMovieConstructionRealization.IJoin | undefined =
     real.joins.find(
       (j: IAutoMovieConstructionRealization.IJoin): boolean =>

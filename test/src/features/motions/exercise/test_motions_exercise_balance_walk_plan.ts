@@ -48,7 +48,10 @@ export async function test_motions_exercise_balance_walk_plan(): Promise<void> {
 
 async function checkFootwork(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  for (const [support, dip] of [["beam", 0], ["line", 0.01]] as const) {
+  for (const [support, dip] of [
+    ["beam", 0],
+    ["line", 0.01],
+  ] as const) {
     const on: IAutoMovieMotionHumanProp = fixture(support);
     const entry = motionActionContext(body, {}, { at: on.frame.position });
     const params: AutoMovieMotionHumanBalanceWalk.IFootwork = steps(
@@ -63,7 +66,11 @@ async function checkFootwork(): Promise<void> {
     });
     const plan: IAutoMovieMotionHumanPrepared =
       AutoMovieMotionHumanBalanceWalk.lineWalk(context);
-    TestValidator.equals(`${support} decisive event`, plan.decisive, "footfall1");
+    TestValidator.equals(
+      `${support} decisive event`,
+      plan.decisive,
+      "footfall1",
+    );
     TestValidator.predicate(
       `${support} phase clock`,
       nclose(plan.end, 2) &&
@@ -72,7 +79,11 @@ async function checkFootwork(): Promise<void> {
     );
     TestValidator.equals(
       `${support} support ownership and transfer order`,
-      plan.contacts.map(({ part, kind, support: owner }) => ({ part, kind, owner })),
+      plan.contacts.map(({ part, kind, support: owner }) => ({
+        part,
+        kind,
+        owner,
+      })),
       (["leftFoot", "leftFoot", "rightFoot", "rightFoot"] as const).map(
         (part) => ({
           part,
@@ -119,7 +130,10 @@ async function checkFootwork(): Promise<void> {
       }).node,
     });
     const pose: (t: number) => IAutoMoviePose = take.pose("walker");
-    for (const [i, time] of [[1, 1.5], [0, 0.75]] as const) {
+    for (const [i, time] of [
+      [1, 1.5],
+      [0, 0.75],
+    ] as const) {
       const step: AutoMovieMotionHumanBalanceWalk.IFootfall = params.steps[i]!;
       const mark: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         on.frame.position,
@@ -199,7 +213,10 @@ async function checkSupport(): Promise<void> {
         ...braced,
         params: {
           ...keyed,
-          contacts: keyed.contacts.map((contact) => ({ ...contact, end: "firstLand" })),
+          contacts: keyed.contacts.map((contact) => ({
+            ...contact,
+            end: "firstLand",
+          })),
         },
       }),
     ),
@@ -236,7 +253,10 @@ async function checkSupport(): Promise<void> {
       cut: held.interrupts.balanceWalk,
     },
     {
-      hands: [["pole", "left", 0], ["pole", "right", 0]],
+      hands: [
+        ["pole", "left", 0],
+        ["pole", "right", 0],
+      ],
       cut: [
         {
           window: { start: 1, end: 1 },
@@ -311,9 +331,13 @@ function ball(
   pose: IAutoMoviePose,
   side: AutoMovieHumanSide,
 ): IAutoMovieVector3 {
-  const socket = body.surfaces.sockets[side === "left" ? "ballLeft" : "ballRight"];
+  const socket = body.surfaces.sockets[side === "left"
+    ? "ballLeft"
+    : "ballRight"];
   const bone: IAutoMovieResolvedBone =
-    body.poseResolution.resolveMap(pose)[AutoMovieEngineBoneIndex[socket.bone]]!;
+    body.poseResolution.resolveMap(
+      pose,
+    )[AutoMovieEngineBoneIndex[socket.bone]]!;
   return AutoMovieEngineVector3.add(
     bone.worldPosition,
     AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, socket.point),

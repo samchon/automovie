@@ -12,12 +12,12 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../internal/nclose";
 import type { IHumanFitTargetsReading } from "../../../../../packages/motions/src/posture/internal/IHumanFitTargetsReading";
-import { prepareHumanFitTargetsTilt } from "../../../../../packages/motions/src/posture/internal/humanFitTargetsTilt";
-import { prepareHumanFitTargetsRows } from "../../../../../packages/motions/src/posture/internal/humanFitTargetsRows";
-import { prepareHumanFitTargetsMisses } from "../../../../../packages/motions/src/posture/internal/humanFitTargetsMisses";
-import { prepareHumanFitTargetsResidual } from "../../../../../packages/motions/src/posture/internal/humanFitTargetsResidual";
+import { prepareHumanFitTargetsMisses } from "../../../../../packages/motions/src/posture/internal/prepareHumanFitTargetsMisses";
+import { prepareHumanFitTargetsResidual } from "../../../../../packages/motions/src/posture/internal/prepareHumanFitTargetsResidual";
+import { prepareHumanFitTargetsRows } from "../../../../../packages/motions/src/posture/internal/prepareHumanFitTargetsRows";
+import { prepareHumanFitTargetsTilt } from "../../../../../packages/motions/src/posture/internal/prepareHumanFitTargetsTilt";
+import { nclose } from "../../internal/nclose";
 
 /** Rounding of a few products and one quaternion's angle, metres or radians. */
 const ROUNDING: number = 1e-12;
@@ -39,58 +39,6 @@ const MOTIONS: IAutoMovieMotionHumanJacobian.IMotion[] = [
   { angular: { x: 0, y: 0, z: 0 }, linear: { x: 1, y: 0, z: 0 }, moves: null },
   { angular: { x: 0, y: 1, z: 0 }, linear: { x: 0, y: 0, z: 0 }, moves: null },
 ];
-
-/** A reading with the effector at a point, unturned, and the hips placed. */
-function reading(
-  point: IAutoMovieVector3,
-  bones: IHumanFitTargetsReading["bones"] = [],
-): IHumanFitTargetsReading {
-  return { points: [point], turns: [IDENTITY], bones };
-}
-
-/** One row the builder was handed. */
-interface IRow {
-  key: string;
-  f: (r: IHumanFitTargetsReading) => number;
-  goal: number;
-  coef: number[];
-}
-
-/** The rows a target gives at a reading. */
-function rows(
-  target: IAutoMovieMotionHumanBodyFitTypes.ITarget,
-  at: IHumanFitTargetsReading,
-): {
-  equal: IRow[];
-  bounded: ReturnType<ReturnType<typeof prepareHumanFitTargetsRows>>;
-} {
-  const equal: IRow[] = [];
-  const bounded: ReturnType<ReturnType<typeof prepareHumanFitTargetsRows>> =
-    prepareHumanFitTargetsRows(
-      { units: [1, 1], index: [0, 1], targets: [target] },
-      MOTIONS.map((motion) => motion.moves),
-      MM,
-    )(
-      { at, motions: MOTIONS, price: 1 },
-      (
-        key: string,
-        f: (r: IHumanFitTargetsReading) => number,
-        goal: number,
-        coef: number[],
-      ): void => {
-        equal.push({ key, f, goal, coef });
-      },
-    );
-  return { equal, bounded };
-}
-
-/** Whether two lists agree to the rounding. */
-function agree(a: readonly number[], b: readonly number[]): boolean {
-  return (
-    a.length === b.length &&
-    a.every((v: number, i: number): boolean => nclose(v, b[i]!, ROUNDING))
-  );
-}
 
 /**
  * `HumanFitTargets` writes the body fit's contact and plant constraints: an
@@ -301,5 +249,57 @@ export function test_motions_posture_fit_targets(): void {
       agree(prepareHumanFitTargetsMisses(lateral, 0)(at), [0.015]) &&
       agree(prepareHumanFitTargetsMisses(lateral, 0)(below), [0.005]) &&
       agree(prepareHumanFitTargetsMisses(lateral, 0)(attained), [0]),
+  );
+}
+
+/** A reading with the effector at a point, unturned, and the hips placed. */
+function reading(
+  point: IAutoMovieVector3,
+  bones: IHumanFitTargetsReading["bones"] = [],
+): IHumanFitTargetsReading {
+  return { points: [point], turns: [IDENTITY], bones };
+}
+
+/** One row the builder was handed. */
+interface IRow {
+  key: string;
+  f: (r: IHumanFitTargetsReading) => number;
+  goal: number;
+  coef: number[];
+}
+
+/** The rows a target gives at a reading. */
+function rows(
+  target: IAutoMovieMotionHumanBodyFitTypes.ITarget,
+  at: IHumanFitTargetsReading,
+): {
+  equal: IRow[];
+  bounded: ReturnType<ReturnType<typeof prepareHumanFitTargetsRows>>;
+} {
+  const equal: IRow[] = [];
+  const bounded: ReturnType<ReturnType<typeof prepareHumanFitTargetsRows>> =
+    prepareHumanFitTargetsRows(
+      { units: [1, 1], index: [0, 1], targets: [target] },
+      MOTIONS.map((motion) => motion.moves),
+      MM,
+    )(
+      { at, motions: MOTIONS, price: 1 },
+      (
+        key: string,
+        f: (r: IHumanFitTargetsReading) => number,
+        goal: number,
+        coef: number[],
+      ): void => {
+        equal.push({ key, f, goal, coef });
+      },
+    );
+  return { equal, bounded };
+}
+
+/** Whether two lists agree to the rounding. */
+function agree(a: readonly number[], b: readonly number[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((v: number, i: number): boolean => nclose(v, b[i]!, ROUNDING))
   );
 }

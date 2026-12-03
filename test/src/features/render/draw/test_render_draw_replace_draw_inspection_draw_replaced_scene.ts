@@ -5,9 +5,9 @@ import type {
   IAutoMovieMark,
 } from "@automovie/interface";
 import {
+  AutoMovieRenderDrawPlacement,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderInspectionHandle,
-  AutoMovieRenderDrawPlacement,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";

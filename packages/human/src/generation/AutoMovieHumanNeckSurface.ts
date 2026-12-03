@@ -101,7 +101,10 @@ export namespace AutoMovieHumanNeckSurface {
       (_: unknown, i: number): number => (2 * Math.PI * i) / 8,
     );
     const lowerStation: number = upper.layers[upper.layers.length - 1]!.y;
-    const lowerHeight: number = AutoMovieEngineLoftChain.axis(upper, lowerStation)[1];
+    const lowerHeight: number = AutoMovieEngineLoftChain.axis(
+      upper,
+      lowerStation,
+    )[1];
     const lower: IAutoMovieHumanNeckSurface.ISection =
       AutoMovieHumanNeckSurfaceSampling.section(
         upper,

@@ -4,7 +4,10 @@ import {
   AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -43,14 +46,24 @@ export async function test_motions_authoring_base_nestle(): Promise<void> {
   };
   const sternum = body.surfaces.regions.sternum;
   const posed = body.poseResolution.prepareBones([sternum.bone]);
-  const readRegion = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(sternum);
+  const readRegion = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+    sternum,
+  );
   const region = (posture: IAutoMovieMotionHumanPosture) =>
-    readRegion(posed.map(display(posture))[AutoMovieEngineBoneIndex[sternum.bone]]!);
+    readRegion(
+      posed.map(display(posture))[AutoMovieEngineBoneIndex[sternum.bone]]!,
+    );
   const options = (height: number): motionActionContext.IOptions => ({
     posture: entry,
     base: { kind: "lying" },
     supports: [{ part: "back", kind: "lie", support: { kind: "ground" } }],
-    partners: [{ subject: "partner", body, plan: { end: 3, events: [], contacts: [], posture: partner(height) } }],
+    partners: [
+      {
+        subject: "partner",
+        body,
+        plan: { end: 3, events: [], contacts: [], posture: partner(height) },
+      },
+    ],
   });
   const context = motionActionContext(body, {}, options(0));
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
@@ -59,25 +72,55 @@ export async function test_motions_authoring_base_nestle(): Promise<void> {
       { name: "hold", length: 1, fixed: true, event: false },
     ],
   });
-  const props = { phases, partner: "partner", region: "sternum", partnerRegion: "sternum", gap: 0.04, start: "approach", end: "hold" } as const;
+  const props = {
+    phases,
+    partner: "partner",
+    region: "sternum",
+    partnerRegion: "sternum",
+    gap: 0.04,
+    start: "approach",
+    end: "hold",
+  } as const;
   const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases, base: AutoMovieMotionHumanBase.nestle(context, props), parts: [],
+    phases,
+    base: AutoMovieMotionHumanBase.nestle(context, props),
+    parts: [],
   });
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
-  const live = motion.inputs.map((input) => AutoMovieMotionHumanFrame.prepareSample(context, input));
+  const live = motion.inputs.map((input) =>
+    AutoMovieMotionHumanFrame.prepareSample(context, input),
+  );
   const readPartner = partner(0);
   const midway = read(0.5, [], undefined, entry);
   assert.ok(nclose(midway.root.y, entry.root.y, 1e-9));
   assert.ok(!nclose(midway.root.z, entry.root.z, 1e-3));
   for (const t of [1.75, 1, 1.25, 1.75]) {
     const theirs = region(readPartner(t));
-    const target: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(theirs.point, theirs.normal, props.gap);
-    const posture = read(t, live.map((frame) => frame(t)), undefined, entry);
-    assert.ok(vclose(region(posture).point, target, AutoMovieEngineFilmTolerance.SITE), `gap at ${t} s`);
+    const target: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      theirs.point,
+      theirs.normal,
+      props.gap,
+    );
+    const posture = read(
+      t,
+      live.map((frame) => frame(t)),
+      undefined,
+      entry,
+    );
+    assert.ok(
+      vclose(region(posture).point, target, AutoMovieEngineFilmTolerance.SITE),
+      `gap at ${t} s`,
+    );
   }
-  assert.equal(motion.contacts.find(({ support }) => support.kind === "person")?.start, 0.5);
+  assert.equal(
+    motion.contacts.find(({ support }) => support.kind === "person")?.start,
+    0.5,
+  );
   const refused = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    AutoMovieMotionHumanBase.nestle(motionActionContext(body, {}, options(0.25)), props),
+    AutoMovieMotionHumanBase.nestle(
+      motionActionContext(body, {}, options(0.25)),
+      props,
+    ),
   );
   assert.equal(refused?.kind, "reach");
   assert.equal(refused?.axis, "region");

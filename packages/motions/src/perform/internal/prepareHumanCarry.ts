@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 
 import { HumanSegmentClock } from "./HumanSegmentClock";
-import { humanMotionDrives } from "./humanMotionChannels";
+import { humanMotionDrives } from "./humanMotionDrives";
 
 /*
  * The holds that ride an action at a film second: those an earlier action left

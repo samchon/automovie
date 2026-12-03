@@ -17,9 +17,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { archetypeExtent } from "../../internal/archetypeExtent";
 
-/** A millimetre, the tolerance of #3368 for a part following its articulation. */
-const MM: number = 1e-3;
-
 /**
  * The fixtures' and appliances' doors and lids move the way the thing does: a
  * toilet lid lowers onto its seat and side-hung doors swing out toward the side
@@ -233,3 +230,6 @@ export function test_archetype_fixture_articulation(): void {
     [],
   );
 }
+
+/** A millimetre, the tolerance of #3368 for a part following its articulation. */
+const MM: number = 1e-3;

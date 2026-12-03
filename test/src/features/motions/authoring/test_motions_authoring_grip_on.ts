@@ -2,10 +2,10 @@ import { AutoMovieArchetypeBox } from "@automovie/archetypes";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionSlot,
 } from "@automovie/interface";
@@ -166,11 +166,7 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
       ],
     ],
   );
-  TestValidator.equals(
-    "a released grip holds nothing",
-    released.holds,
-    [],
-  );
+  TestValidator.equals("a released grip holds nothing", released.holds, []);
   TestValidator.predicate(
     "the preshape and closure defaults are reported",
     ["grip.preshapePeak", "grip.closure", "grip.open"].every(
@@ -272,12 +268,16 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
 
   // 4. One's own forearm.
   const entry = context.entry.posture;
-  const self: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    posture: {
-      ...entry,
-      joints: { ...entry.joints, leftLowerArm: [90, 0, 0] },
+  const self: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      posture: {
+        ...entry,
+        joints: { ...entry.joints, leftLowerArm: [90, 0, 0] },
+      },
     },
-  });
+  );
   const selfPhases: IAutoMovieMotionHumanPhases = phasesOf(self);
   const forearm = { type: "site", site: "forearmLeft" } as const;
   const own: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanGrip.on(
@@ -494,7 +494,9 @@ function data(part: IAutoMovieMotionHumanPreparedPart): string {
     part.events,
     part.claims,
     part.contacts,
-    part.holds, part.wears, part.mounts,
+    part.holds,
+    part.wears,
+    part.mounts,
     part.defaults,
     part.tracks,
   ]);

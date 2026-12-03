@@ -10,8 +10,6 @@ import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-const EPSILON: number = 1e-10;
-
 /**
  * Pins the rotorcraft preview's body trajectory, cues and signed blade travel.
  *
@@ -158,7 +156,11 @@ export function test_engine_motion_rotorcraft_autorotate_preview(): void {
   });
   const badArc = Rotorcraft.autorotate({
     ...props,
-    keys: [flare, { ...cushion, velocity: { ...cushion.velocity, y: -7 } }, touchdown],
+    keys: [
+      flare,
+      { ...cushion, velocity: { ...cushion.velocity, y: -7 } },
+      touchdown,
+    ],
   });
   const badSink = Rotorcraft.autorotate({
     ...props,
@@ -181,3 +183,5 @@ export function test_engine_motion_rotorcraft_autorotate_preview(): void {
       badSink.feasible?.minimum === -1,
   );
 }
+
+const EPSILON: number = 1e-10;

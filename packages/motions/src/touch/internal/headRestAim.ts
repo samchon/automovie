@@ -9,10 +9,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanHeadShare } from "../../compose/internal/humanHeadShare";
-import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanHeadShare } from "../../compose/internal/prepareHumanHeadShare";
+import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { kiss } from "./kiss";
-import { prepareKissPose } from "./kissPose";
+import { prepareKissPose } from "./prepareKissPose";
 
 /*
  * How a resting head is aimed at a point: the kiss's lean from the hips and
@@ -53,8 +53,10 @@ export namespace headRestAim {
   /*
    * One aim: the kiss's lean and neck flexion, and the head's side bend.
    */
-  export interface IAngles
-    extends Omit<IAutoMovieMotionHumanKiss.ISolved, "miss"> {
+  export interface IAngles extends Omit<
+    IAutoMovieMotionHumanKiss.ISolved,
+    "miss"
+  > {
     /*
      * The side bend shared over the neck and the head, degrees.
      */

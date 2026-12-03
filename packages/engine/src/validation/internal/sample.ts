@@ -1,4 +1,5 @@
 import type { IAutoMovieSweptCapsuleCollision } from "@automovie/interface";
+
 import type { ISweepSample } from "./ISweepSample";
 import { samplePoint } from "./samplePoint";
 

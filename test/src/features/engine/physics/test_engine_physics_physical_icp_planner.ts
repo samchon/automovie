@@ -33,49 +33,6 @@ const RECTANGLE = [
   { x: -0.11, y: 0.05 },
 ];
 
-/** A sole frame at a floor point facing world +x. */
-function frame(
-  x: number,
-  z: number,
-): AutoMovieEnginePhysicalIcpPlanner.ISoles["left"] {
-  return { origin: { x, z }, forward: { x: 1, z: 0 } };
-}
-
-/** A foot facing world +x with its sole at a floor point. */
-function foot(
-  side: "left" | "right",
-  x: number,
-  z: number,
-): AutoMovieEnginePhysicalIcpPlannerCmps.IFoot {
-  return { side, frame: frame(x, z), polygon: RECTANGLE };
-}
-
-/** Assert two floor points or rates agree within a bound. */
-function near(
-  title: string,
-  a: IFloor,
-  b: IFloor,
-  tolerance: number = ROUNDING,
-): void {
-  TestValidator.predicate(
-    `${title}: ${JSON.stringify(a)} vs ${JSON.stringify(b)}`,
-    Math.abs(a.x - b.x) <= tolerance && Math.abs(a.z - b.z) <= tolerance,
-  );
-}
-
-/** The capture point diverging `t` seconds from a point over a fixed pivot. */
-function diverge(t: number, from: IFloor, pivot: IFloor): IFloor {
-  return {
-    x: pivot.x + Math.exp(OMEGA * t) * (from.x - pivot.x),
-    z: pivot.z + Math.exp(OMEGA * t) * (from.z - pivot.z),
-  };
-}
-
-/** How far a point moved. */
-function shift(a: IFloor, b: IFloor): IFloor {
-  return { x: b.x - a.x, z: b.z - a.z };
-}
-
 /**
  * `AutoMovieEnginePhysicalIcpPlanner` reads the 201903 capture-point plans of a
  * recovery step (`ContinuousCMPBasedICPPlanner`, `TransferToStandingState`,
@@ -157,10 +114,7 @@ export function test_engine_physics_physical_icp_planner(): void {
   );
   TestValidator.equals(
     "done from the swing's end",
-    [
-      swingAt(0.599, planted).done,
-      swingAt(0.6, planted).done,
-    ],
+    [swingAt(0.599, planted).done, swingAt(0.6, planted).done],
     [false, true],
   );
   const late = swingAt(0.85, planted);
@@ -266,18 +220,12 @@ export function test_engine_physics_physical_icp_planner(): void {
   const onSole = prepareHold({ x: 0, z: 0.01 }, { x: 0.1, z: 0 });
   near(
     "sole start moves 1 cm",
-    shift(
-      onSole(0, soles).position,
-      onSole(0, outward).position,
-    ),
+    shift(onSole(0, soles).position, onSole(0, outward).position),
     { x: 0, z: -0.01 },
   );
   near(
     "mid-feet end moves 0.5 cm",
-    shift(
-      onSole(0.25, soles).position,
-      onSole(0.25, outward).position,
-    ),
+    shift(onSole(0.25, soles).position, onSole(0.25, outward).position),
     { x: 0, z: -0.005 },
   );
 
@@ -287,22 +235,14 @@ export function test_engine_physics_physical_icp_planner(): void {
   const standing = AutoMovieEnginePhysicalIcpPlanner.prepareCompute(
     AutoMovieEnginePhysicalIcpPlanner.standing({ soles, from, to: rest }),
   );
-  near(
-    "standing start",
-    standing(0, soles).position,
-    {
-      x: 0.03,
-      z: 0.03,
-    },
-  );
-  near(
-    "standing midpoint",
-    standing(0.125, soles).position,
-    {
-      x: 0.015,
-      z: 0.065,
-    },
-  );
+  near("standing start", standing(0, soles).position, {
+    x: 0.03,
+    z: 0.03,
+  });
+  near("standing midpoint", standing(0.125, soles).position, {
+    x: 0.015,
+    z: 0.065,
+  });
   for (const t of [0.25, 0.5]) {
     const o = standing(t, soles);
     near(`standing end at ${t}`, o.position, rest.position);
@@ -310,10 +250,7 @@ export function test_engine_physics_physical_icp_planner(): void {
   }
   TestValidator.equals(
     "standing done",
-    [
-      standing(0.24, soles).done,
-      standing(0.25, soles).done,
-    ],
+    [standing(0.24, soles).done, standing(0.25, soles).done],
     [false, true],
   );
   const moving = { position: { x: 0.03, z: 0.03 }, velocity: { x: 0.2, z: 0 } };
@@ -322,40 +259,67 @@ export function test_engine_physics_physical_icp_planner(): void {
     velocity: { x: 0.05, z: -0.1 },
   };
   const move = AutoMovieEnginePhysicalIcpPlanner.prepareCompute(
-    AutoMovieEnginePhysicalIcpPlanner.standing({ soles, from: moving, to: target }),
+    AutoMovieEnginePhysicalIcpPlanner.standing({
+      soles,
+      from: moving,
+      to: target,
+    }),
   );
-  near(
-    "leaves with its rate",
-    move(0, soles).velocity,
-    {
-      x: 0.2,
-      z: 0,
-    },
+  near("leaves with its rate", move(0, soles).velocity, {
+    x: 0.2,
+    z: 0,
+  });
+  near("arrives", move(0.25, soles).position, target.position);
+  near("with its rate", move(0.25, soles).velocity, target.velocity);
+  near("moving midpoint", move(0.125, soles).position, {
+    x: (0.03 + 0.02) / 2 + (0.25 * (0.2 - 0.05)) / 8,
+    z: (0.03 + 0.12) / 2 + (0.25 * (0 + 0.1)) / 8,
+  });
+  near("rests after", move(0.3, soles).velocity, {
+    x: 0,
+    z: 0,
+  });
+}
+
+/** A sole frame at a floor point facing world +x. */
+function frame(
+  x: number,
+  z: number,
+): AutoMovieEnginePhysicalIcpPlanner.ISoles["left"] {
+  return { origin: { x, z }, forward: { x: 1, z: 0 } };
+}
+
+/** A foot facing world +x with its sole at a floor point. */
+function foot(
+  side: "left" | "right",
+  x: number,
+  z: number,
+): AutoMovieEnginePhysicalIcpPlannerCmps.IFoot {
+  return { side, frame: frame(x, z), polygon: RECTANGLE };
+}
+
+/** Assert two floor points or rates agree within a bound. */
+function near(
+  title: string,
+  a: IFloor,
+  b: IFloor,
+  tolerance: number = ROUNDING,
+): void {
+  TestValidator.predicate(
+    `${title}: ${JSON.stringify(a)} vs ${JSON.stringify(b)}`,
+    Math.abs(a.x - b.x) <= tolerance && Math.abs(a.z - b.z) <= tolerance,
   );
-  near(
-    "arrives",
-    move(0.25, soles).position,
-    target.position,
-  );
-  near(
-    "with its rate",
-    move(0.25, soles).velocity,
-    target.velocity,
-  );
-  near(
-    "moving midpoint",
-    move(0.125, soles).position,
-    {
-      x: (0.03 + 0.02) / 2 + (0.25 * (0.2 - 0.05)) / 8,
-      z: (0.03 + 0.12) / 2 + (0.25 * (0 + 0.1)) / 8,
-    },
-  );
-  near(
-    "rests after",
-    move(0.3, soles).velocity,
-    {
-      x: 0,
-      z: 0,
-    },
-  );
+}
+
+/** The capture point diverging `t` seconds from a point over a fixed pivot. */
+function diverge(t: number, from: IFloor, pivot: IFloor): IFloor {
+  return {
+    x: pivot.x + Math.exp(OMEGA * t) * (from.x - pivot.x),
+    z: pivot.z + Math.exp(OMEGA * t) * (from.z - pivot.z),
+  };
+}
+
+/** How far a point moved. */
+function shift(a: IFloor, b: IFloor): IFloor {
+  return { x: b.x - a.x, z: b.z - a.z };
 }

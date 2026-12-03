@@ -19,8 +19,6 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 
-const SECONDS_ERROR: number = 1e-9;
-
 /**
  * Pin the events and custody of both roles when the giver keeps the prop.
  *
@@ -35,8 +33,13 @@ const SECONDS_ERROR: number = 1e-9;
  */
 export async function test_motions_handling_receive_kept_offer(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const entry: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
-  const shoulder: IAutoMovieVector3 = body.poseResolution.resolveMap(entry.entry.pose)[
+  const entry: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
+  const shoulder: IAutoMovieVector3 = body.poseResolution.resolveMap(
+    entry.entry.pose,
+  )[
     AutoMovieEngineBoneIndex.rightUpperArm
   ]!.worldPosition;
   const contact: IAutoMovieVector3 = {
@@ -47,7 +50,10 @@ export async function test_motions_handling_receive_kept_offer(): Promise<void> 
   const met: IAutoMovieMotionMeeting = {
     kind: "handover",
     frame: { origin: { x: 0, y: 0, z: 0 }, yaw: 0 },
-    roles: [{ name: "giver", subject: "a" }, { name: "receiver", subject: "b" }],
+    roles: [
+      { name: "giver", subject: "a" },
+      { name: "receiver", subject: "b" },
+    ],
     contacts: { giver: contact, receiver: contact },
     normals: { giver: { x: 0, y: -1, z: 0 }, receiver: { x: 0, y: 1, z: 0 } },
     instants: { ready: 3, stroke: 3, relax: 3.5 },
@@ -66,22 +72,34 @@ export async function test_motions_handling_receive_kept_offer(): Promise<void> 
   ];
   for (const outcome of outcomes) {
     const from: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExchange.IHandOverParams> =
-      motionActionContext(body, { ...site, to: "b", outcome }, {
-        offset: 2,
-        subject: "a",
-        holds: { right: "mug" },
-        props: [mug],
-        meeting: () => met,
-      });
+      motionActionContext(
+        body,
+        { ...site, to: "b", outcome },
+        {
+          offset: 2,
+          subject: "a",
+          holds: { right: "mug" },
+          props: [mug],
+          meeting: () => met,
+        },
+      );
     const to: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExchange.IReceiveParams> =
-      motionActionContext(body, { ...site, partner: "a", outcome }, {
-        offset: 2,
-        subject: "b",
-        props: [mug],
-        meeting: () => met,
-      });
-    const giver: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExchange.handOver(from);
-    const receiver: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExchange.receive(to);
+      motionActionContext(
+        body,
+        { ...site, partner: "a", outcome },
+        {
+          offset: 2,
+          subject: "b",
+          props: [mug],
+          meeting: () => met,
+        },
+      );
+    const giver: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExchange.handOver(
+      from,
+    );
+    const receiver: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExchange.receive(
+      to,
+    );
     const withdrawing: boolean = outcome === "withdraw";
     TestValidator.equals(
       `${outcome} giver events`,
@@ -128,10 +146,11 @@ export async function test_motions_handling_receive_kept_offer(): Promise<void> 
       );
     const missing: AutoMovieMotionHumanRefusal | null = captureRefusal(
       AutoMovieMotionHumanRefusal,
-      () => AutoMovieMotionHumanExchange.handOver({
-        ...from,
-        params: { ...from.params, handle: "missing" },
-      }),
+      () =>
+        AutoMovieMotionHumanExchange.handOver({
+          ...from,
+          params: { ...from.params, handle: "missing" },
+        }),
     );
     TestValidator.predicate(
       "a missing grip is refused on handle",
@@ -139,3 +158,5 @@ export async function test_motions_handling_receive_kept_offer(): Promise<void> 
     );
   }
 }
+
+const SECONDS_ERROR: number = 1e-9;

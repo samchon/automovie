@@ -112,7 +112,14 @@ export namespace AutoMovieEngineConstructionSkinCut {
           gradient[2] += weights[i]! * plane.normal[2];
         },
       );
-      return { u, jet, weights, gradient, F, Fu: AutoMovieEngineSolidVector.dot(gradient, jet.u) };
+      return {
+        u,
+        jet,
+        weights,
+        gradient,
+        F,
+        Fu: AutoMovieEngineSolidVector.dot(gradient, jet.u),
+      };
     }
 
     /* The region's Hessian along two tangent directions. */

@@ -5,57 +5,13 @@ import {
 import {
   AutoMovieGestureKind,
   IAutoMovieActionCall,
-  type IAutoMovieActionSynthesizer,
   IAutoMovieMotion,
+  type IAutoMovieActionSynthesizer,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { keyframe, makeMotion, makePose } from "../internal/fixtures";
 import { nclose } from "../internal/predicates";
-
-/** Real engine gesture content; a simple face clip for emote; null otherwise. */
-const synth: IAutoMovieActionSynthesizer = (
-  action: IAutoMovieActionCall,
-): IAutoMovieMotion | null => {
-  if (action.verb === "gesture")
-    return AutoMovieEngineMotionClip.gestureMotion(
-      `hero:${action.kind}`,
-      "skeleton-1",
-      action.kind,
-      1,
-    );
-  if (action.verb === "emote")
-    return makeMotion(
-      [
-        keyframe(0, makePose([]), "linear", {
-          preset: "happy",
-          intensity: 1,
-          blendshapes: null,
-        }),
-        keyframe(1, makePose([]), "linear", {
-          preset: "happy",
-          intensity: 1,
-          blendshapes: null,
-        }),
-      ],
-      1,
-    );
-  return null;
-};
-
-function gesture(
-  kind: AutoMovieGestureKind,
-  region?: IAutoMovieActionCall["region"],
-): IAutoMovieActionCall {
-  return {
-    verb: "gesture",
-    kind,
-    actor: "hero",
-    start: 0,
-    duration: 1,
-    ...(region === undefined ? {} : { region }),
-  };
-}
 
 /**
  * The composite projects only the requested bones and keeps authored root
@@ -111,4 +67,48 @@ export function test_motion_gesture_region_projection(): void {
     "jump root survives face overlay",
     nclose(at([gesture("jump"), emote], 0.58).root!.translation.y, 0.34),
   );
+}
+
+/** Real engine gesture content; a simple face clip for emote; null otherwise. */
+const synth: IAutoMovieActionSynthesizer = (
+  action: IAutoMovieActionCall,
+): IAutoMovieMotion | null => {
+  if (action.verb === "gesture")
+    return AutoMovieEngineMotionClip.gestureMotion(
+      `hero:${action.kind}`,
+      "skeleton-1",
+      action.kind,
+      1,
+    );
+  if (action.verb === "emote")
+    return makeMotion(
+      [
+        keyframe(0, makePose([]), "linear", {
+          preset: "happy",
+          intensity: 1,
+          blendshapes: null,
+        }),
+        keyframe(1, makePose([]), "linear", {
+          preset: "happy",
+          intensity: 1,
+          blendshapes: null,
+        }),
+      ],
+      1,
+    );
+  return null;
+};
+
+function gesture(
+  kind: AutoMovieGestureKind,
+  region?: IAutoMovieActionCall["region"],
+): IAutoMovieActionCall {
+  return {
+    verb: "gesture",
+    kind,
+    actor: "hero",
+    start: 0,
+    duration: 1,
+    ...(region === undefined ? {} : { region }),
+  };
 }

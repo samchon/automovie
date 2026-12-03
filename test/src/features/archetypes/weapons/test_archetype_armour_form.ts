@@ -169,7 +169,7 @@ export function test_archetype_armour_form(): void {
        * hull.
        */
       function clear(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
-        return Math.min(
+      return Math.min(
           ...shapes.map(
             (shape: IAutoMoviePhysicalShape): number =>
               AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape)(
@@ -180,7 +180,7 @@ export function test_archetype_armour_form(): void {
                 .distance,
           ),
         );
-      }
+    }
     }
   const first: ReturnType<typeof AutoMovieArchetypeArmour.create> =
     AutoMovieArchetypeArmour.create({

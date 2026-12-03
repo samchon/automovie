@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEnginePhysicalStanceJointTarget, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalStanceJointTarget,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalJoint,
   IAutoMovieQuaternion,
@@ -7,12 +11,6 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
-
-/**
- * The least error that counts as kept, radians: a milliradian, far above any
- * rounding, so a cancelled axis cannot pass as a kept one.
- */
-const SIGNIFICANT: number = 1e-3;
 
 /**
  * A stance joint's motor reference follows its role, not the pose the body
@@ -60,7 +58,9 @@ export function test_engine_physics_physical_stance_joint_target(): void {
 
   // 1. The knee keeps the goal posture.
   const expected: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.inverse(AutoMovieEngineQuaternion.multiply(goalThigh, frame)),
+    AutoMovieEngineQuaternion.inverse(
+      AutoMovieEngineQuaternion.multiply(goalThigh, frame),
+    ),
     AutoMovieEngineQuaternion.multiply(goalShank, frame),
   );
   for (const knee of [10, 70]) {
@@ -174,7 +174,10 @@ export function test_engine_physics_physical_stance_joint_target(): void {
       latched,
     }).target;
     const foot: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.multiply(shank, frame), ankle),
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.multiply(shank, frame),
+        ankle,
+      ),
       AutoMovieEngineQuaternion.inverse(frame),
     );
     if (!near(foot, latched))
@@ -239,6 +242,12 @@ export function test_engine_physics_physical_stance_joint_target(): void {
 
   TestValidator.equals("stance joint targets", findings, []);
 }
+
+/**
+ * The least error that counts as kept, radians: a milliradian, far above any
+ * rounding, so a cancelled axis cannot pass as a kept one.
+ */
+const SIGNIFICANT: number = 1e-3;
 
 /** Whether two rotations agree within the accumulated rounding, either sign. */
 function near(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): boolean {

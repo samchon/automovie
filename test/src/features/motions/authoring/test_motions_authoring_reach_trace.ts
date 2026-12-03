@@ -84,7 +84,10 @@ export async function test_motions_authoring_reach_trace(): Promise<void> {
   };
   const frame: IAutoMovieMotionFrameTarget = {
     type: "world",
-    transform: { position: origin, rotation: AutoMovieEngineQuaternion.identity() },
+    transform: {
+      position: origin,
+      rotation: AutoMovieEngineQuaternion.identity(),
+    },
   };
   const path: IAutoMovieMotionHumanTrace.IPath = {
     type: "polyline",

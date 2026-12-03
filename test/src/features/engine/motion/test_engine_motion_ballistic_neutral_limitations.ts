@@ -60,42 +60,48 @@ export function test_engine_motion_ballistic_neutral_limitations(): void {
     nearest: unread,
   };
   assert.throws(
-    () => AutoMovieEngineMotionBallistic.touch({
-      ...projectile,
-      radius: 0.1,
-      shape: {
-        kind: "sphere",
-        id: collider.id,
-        material: "rubber",
-        transform: pose,
+    () =>
+      AutoMovieEngineMotionBallistic.touch({
+        ...projectile,
         radius: 0.1,
-      },
-      pose,
-      span: 1,
-    }),
+        shape: {
+          kind: "sphere",
+          id: collider.id,
+          material: "rubber",
+          transform: pose,
+          radius: 0.1,
+        },
+        pose,
+        span: 1,
+      }),
     { name: "TypeError", message: /scene-bound prop collider/ },
   );
   assert.throws(
-    () => AutoMovieEngineMotionBallistic.contact(
-      projectile,
-      [collider],
-      { start: 0, end: 1 },
-      { radius: 0.1, thickness: 0.1 },
-    ),
+    () =>
+      AutoMovieEngineMotionBallistic.contact(
+        projectile,
+        [collider],
+        { start: 0, end: 1 },
+        { radius: 0.1, thickness: 0.1 },
+      ),
     { name: "TypeError", message: /scene-bound prop flight/ },
   );
   assert.throws(
-    () => AutoMovieEngineMotionBallistic.rebound(
-      projectile,
-      { time: 0, point: zero, normal: up, collider: collider.id },
-      { kind: "bounce", restitution: 0.8, friction: 0 },
-    ),
+    () =>
+      AutoMovieEngineMotionBallistic.rebound(
+        projectile,
+        { time: 0, point: zero, normal: up, collider: collider.id },
+        { kind: "bounce", restitution: 0.8, friction: 0 },
+      ),
     { name: "TypeError", message: /scene-bound contact witness/ },
   );
   assert.throws(
-    () => AutoMovieEngineMotionBallistic.prepareReboundAt({
-      kind: "rest", start: 0, position: zero,
-    }),
+    () =>
+      AutoMovieEngineMotionBallistic.prepareReboundAt({
+        kind: "rest",
+        start: 0,
+        position: zero,
+      }),
     { name: "TypeError", message: /scene-bound continuation/ },
   );
 
@@ -116,31 +122,35 @@ export function test_engine_motion_ballistic_neutral_limitations(): void {
     { name: "RangeError", message: /positive radius/ },
   );
   assert.throws(
-    () => AutoMovieEngineMotionBallistic.prepare({
-      ...flight,
-      impacts: [{ point: zero, normal: up, restitution: 0.8 }],
-    }),
+    () =>
+      AutoMovieEngineMotionBallistic.prepare({
+        ...flight,
+        impacts: [{ point: zero, normal: up, restitution: 0.8 }],
+      }),
     { name: "RangeError", message: /prepared plane impacts/ },
   );
   assert.throws(
-    () => AutoMovieEngineMotionBallistic.prepare({
-      ...flight,
-      drag: { ...drag, wind: unread },
-    }),
+    () =>
+      AutoMovieEngineMotionBallistic.prepare({
+        ...flight,
+        drag: { ...drag, wind: unread },
+      }),
     { name: "RangeError", message: /still air/ },
   );
   assert.throws(
-    () => AutoMovieEngineMotionBallistic.prepare({
-      ...flight,
-      spin: { angular: up, gyration: 2 / 5, mass: 1 },
-    }),
+    () =>
+      AutoMovieEngineMotionBallistic.prepare({
+        ...flight,
+        spin: { angular: up, gyration: 2 / 5, mass: 1 },
+      }),
     { name: "RangeError", message: /Magnus lift/ },
   );
   assert.throws(
-    () => AutoMovieEngineMotionBallistic.prepare({
-      ...flight,
-      attitude: { kind: "spin", axis: up, rate: 10 },
-    }),
+    () =>
+      AutoMovieEngineMotionBallistic.prepare({
+        ...flight,
+        attitude: { kind: "spin", axis: up, rate: 10 },
+      }),
     { name: "RangeError", message: /fixed visual attitude/ },
   );
   assert.throws(

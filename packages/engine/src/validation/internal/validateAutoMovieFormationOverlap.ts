@@ -1,27 +1,25 @@
-import type {
-  IAutoMovieFormationGrounding,
-  IAutoMovieFormationSlotPlacement,
-  IAutoMovieModelColumn,
-  IAutoMovieShotContract,
-  IAutoMovieValidateFormationOverlap,
-} from "@automovie/interface";
 import {
   IAutoMovieDiagnostic,
   IAutoMovieFormationDesign,
   IAutoMovieFormationMotion,
   IAutoMovieFormationSlotMotion,
   IAutoMovieModel,
+  type IAutoMovieFormationGrounding,
+  type IAutoMovieFormationSlotPlacement,
+  type IAutoMovieModelColumn,
+  type IAutoMovieShotContract,
+  type IAutoMovieValidateFormationOverlap,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
+import type { IFormationOverlap } from "./IFormationOverlap";
+import type { IFormationOverlapPlacement } from "./IFormationOverlapPlacement";
+import type { IFormationOverlapUnit } from "./IFormationOverlapUnit";
 import { engineDiagnostic } from "./engineDiagnostic";
 import { formationOverlapClearance } from "./formationOverlapClearance";
 import { formationOverlapMembers } from "./formationOverlapMembers";
 import { formationOverlapSampleTimes } from "./formationOverlapSampleTimes";
-import type { IFormationOverlapPlacement } from "./IFormationOverlapPlacement";
-import type { IFormationOverlapUnit } from "./IFormationOverlapUnit";
-import type { IFormationOverlap } from "./IFormationOverlap";
 import { modelColumns } from "./modelColumns";
 
 /**

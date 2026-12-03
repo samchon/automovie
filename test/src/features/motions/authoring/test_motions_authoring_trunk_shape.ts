@@ -4,20 +4,24 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPosture,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPosture } from "@automovie/motions";
-import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { vclose } from "../../internal/vclose";
 
 /**
@@ -74,14 +78,26 @@ export async function test_motions_authoring_trunk_shape(): Promise<void> {
   const contact: number = phases.time("contact");
   const window = { phases, start: "start", end: "end" } as const;
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
-  const demand = body.poseResolution.prepareBones(["hips", "leftUpperLeg", "leftFoot", "rightFoot"]);
+  const demand = body.poseResolution.prepareBones([
+    "hips",
+    "leftUpperLeg",
+    "leftFoot",
+    "rightFoot",
+  ]);
   function position(posture: IAutoMovieMotionHumanPosture, bone: AutoMovieHumanoidBone) {
-    return demand.map(display(posture))[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+    return demand.map(
+      display(posture),
+    )[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
   }
-  const hips = (posture: IAutoMovieMotionHumanPosture) => position(posture, "hips");
+  const hips = (posture: IAutoMovieMotionHumanPosture) => position(
+    posture,
+    "hips",
+  );
   function reader(part: IAutoMovieMotionHumanPreparedPart, beneath = entry) {
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases, base: preparedMotion.part(), parts: [part],
+      phases,
+      base: preparedMotion.part(),
+      parts: [part],
     });
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     return (time: number) => read(time, [], undefined, beneath);
@@ -149,10 +165,11 @@ export async function test_motions_authoring_trunk_shape(): Promise<void> {
   // puts the ankles, read by forward kinematics.
   const loose: IAutoMovieMotionHumanPosture = { ...entry, limbs: {} };
   const looseContext = motionActionContext(body, {}, { posture: loose });
-  const looseKnee = AutoMovieMotionHumanTrunk.crouch(
-    looseContext,
-    { ...window, depth: { type: "knee", degrees: kneeAngle }, pitch: 0 },
-  );
+  const looseKnee = AutoMovieMotionHumanTrunk.crouch(looseContext, {
+    ...window,
+    depth: { type: "knee", degrees: kneeAngle },
+    pitch: 0,
+  });
   const looseLow = reader(looseKnee, loose)(contact);
   const looseAnkle = position(loose, "leftFoot");
   TestValidator.predicate(

@@ -1,7 +1,7 @@
 import {
   AutoMovieEngineBoneIndex,
-  type AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
@@ -28,8 +28,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
+import type { IHumanStrokeClock } from "../compose/internal/IHumanStrokeClock";
+import { humanReachPathKeys } from "../compose/internal/humanReachPathKeys";
+import { humanStrokeArm } from "../compose/internal/humanStrokeArm";
+import { humanStrokeClock } from "../compose/internal/humanStrokeClock";
+import { humanStrokeDecisive } from "../compose/internal/humanStrokeDecisive";
+import { humanStrokeFramed } from "../compose/internal/humanStrokeFramed";
+import { humanStrokeMeetingFrame } from "../compose/internal/humanStrokeMeetingFrame";
+import { humanStrokeSide } from "../compose/internal/humanStrokeSide";
+import { humanStrokeStops } from "../compose/internal/humanStrokeStops";
+import { humanStrokeTraceCycle } from "../compose/internal/humanStrokeTraceCycle";
+import { prepareHumanRangeLimit } from "../compose/internal/prepareHumanRangeLimit";
+import { prepareHumanReachPath } from "../compose/internal/prepareHumanReachPath";
+import { prepareHumanReachTrajectoryArm } from "../compose/internal/prepareHumanReachTrajectoryArm";
 import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
+import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -39,22 +52,6 @@ import { AutoMovieMotionHumanTrace } from "./AutoMovieMotionHumanTrace";
 import { humanFrameScope } from "./internal/humanFrameScope";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
-import {
-  humanReachPathKeys,
-  prepareHumanReachPath,
-} from "../compose/internal/humanReachTrajectory";
-import { prepareHumanReachTrajectoryArm } from "../compose/internal/humanReachTrajectoryArm";
-import type { IHumanStrokeClock } from "../compose/internal/IHumanStrokeClock";
-import {
-  humanStrokeArm,
-  humanStrokeStops,
-} from "../compose/internal/humanStrokeArm";
-import { humanStrokeClock } from "../compose/internal/humanStrokeClock";
-import { humanStrokeDecisive } from "../compose/internal/humanStrokeDecisive";
-import { humanStrokeMeetingFrame } from "../compose/internal/humanStrokeMeetingFrame";
-import { humanStrokeSide } from "../compose/internal/humanStrokeSide";
-import { humanStrokeFramed } from "../compose/internal/humanStrokeFramed";
-import { humanStrokeTraceCycle } from "../compose/internal/humanStrokeTraceCycle";
 
 /**
  * Repeats a stroke a whole number of times over a window: a wave, a hammer, a
@@ -78,6 +75,54 @@ import { humanStrokeTraceCycle } from "../compose/internal/humanStrokeTraceCycle
  * draw the stroke from one generator, so they never differ in it.
  */
 export namespace AutoMovieMotionHumanRepeat {
+  /** The bones and signed shares of their clinical excursion. */
+  export interface IJointOrbit {
+    /** Bones that contribute their flexion and abduction ranges. */
+    bones: readonly AutoMovieHumanoidBone[];
+
+    /** The flexion range share at midcycle, in [-1, 1]. */
+    flexion: number;
+
+    /** The abduction range share at three quarters, in [-1, 1]. */
+    abduction: number;
+  }
+
+  /**
+   * Prepare a repeated joint orbit from fractions of the clinical ranges.
+   *
+   * Each named bone supplies its range once. An axis absent from the range
+   * table contributes zero. The resulting offsets are ready for {@link of}.
+   *
+   * @param props The bones and each axis's signed fraction.
+   * @returns The midcycle and quarter-cycle offset tables, in degrees.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` for a share outside [-1, 1].
+   */
+  export function jointOrbit(props: IJointOrbit): IAutoMovieMotionHumanRepeatJoint {
+    const flexion: number = AutoMovieMotionHumanRefusal.Bound.within(
+      "flexion",
+      props.flexion,
+      -1,
+      1,
+      "share",
+    );
+    const abduction: number = AutoMovieMotionHumanRefusal.Bound.within(
+      "abduction",
+      props.abduction,
+      -1,
+      1,
+      "share",
+    );
+    const angles: IAutoMovieMotionHumanJoints.Angles = {};
+    const orbit: IAutoMovieMotionHumanJoints.Angles = {};
+    for (const bone of props.bones) {
+      const limit: ReturnType<typeof prepareHumanRangeLimit> =
+        prepareHumanRangeLimit(bone);
+      angles[bone] = [flexion * (limit("flexion") ?? 0), 0, 0];
+      orbit[bone] = [0, abduction * (limit("abduction") ?? 0), 0];
+    }
+    return { type: "joint", angles, orbit };
+  }
+
   /**
    * A stroke repeated `count` times from `start` to `end`, each cycle's decisive
    * point named `<events><n>` (n from 1) when a prefix is given: the landing at
@@ -144,7 +189,8 @@ export namespace AutoMovieMotionHumanRepeat {
   }
 
   /**
-   * How long a stroke repeated `count` times lasts at a pace, seconds: each
+   * How long a stroke repeated `count` times lasts in seconds. An authored
+   * `cycleSeconds` supplies an exact duration per cycle. With a pace, each
    * cycle travels the stroke's excursion out and back, at the pace (the
    * defaults key `repeat.speed` when absent, Starke and Baber 2017's sawing).
    * The excursion is the distance between a between stroke's two targets, a
@@ -158,7 +204,7 @@ export namespace AutoMovieMotionHumanRepeat {
    * `of`'s varied cycles never exceed.
    *
    * @param context The occurrence's context.
-   * @param props The stroke, its point (for a pivot), the count and the pace.
+   * @param props The stroke, its point (for a pivot), the count and its pace or cycle seconds.
    * @returns Seconds.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `count`) for a
    *   count that is not a positive whole number (fix: give a positive whole
@@ -180,6 +226,8 @@ export namespace AutoMovieMotionHumanRepeat {
           "a repeated stroke makes a whole number of cycles, at least one",
         fix: "give a positive whole count",
       });
+    if (props.cycleSeconds !== undefined)
+      return props.count * props.cycleSeconds;
     const speed: number =
       props.speed ??
       (AutoMovieMotionHumanDefaults.value(context, { key: "repeat.speed" })
@@ -325,7 +373,7 @@ function arm<Instant extends string>(
             time,
             goal: {
               ...goal,
-              rotation: goal.rotation ?? held(beneath).rotation!,
+              rotation: (goal.rotation ?? held(beneath).rotation)!,
             },
             pose: resolve(beneath),
           };

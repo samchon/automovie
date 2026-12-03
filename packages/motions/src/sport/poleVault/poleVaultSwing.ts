@@ -26,7 +26,10 @@ export namespace poleVaultSwing {
   export type ISample = AutoMovieEngineMotionPlantedSpring.ISample;
   export type ISwing = AutoMovieEngineMotionPlantedSpring.ISwing;
 
-  export interface IProps extends Omit<AutoMovieEngineMotionPlantedSpring.IProps, "stiffness"> {
+  export interface IProps extends Omit<
+    AutoMovieEngineMotionPlantedSpring.IProps,
+    "stiffness"
+  > {
     /** The approach speed, metres per second, for a refusal. */
     run: number;
   }
@@ -45,5 +48,8 @@ interface IGripTrial {
 
 /** The vaulter's body stiffness is 250 N/m in Linthorne's Eq. 3 model. */
 function prepare(props: poleVaultSwing.IProps): AutoMovieEngineMotionPlantedSpring.Outcome {
-  return AutoMovieEngineMotionPlantedSpring.prepare({ ...props, stiffness: 250 });
+  return AutoMovieEngineMotionPlantedSpring.prepare({
+    ...props,
+    stiffness: 250,
+  });
 }

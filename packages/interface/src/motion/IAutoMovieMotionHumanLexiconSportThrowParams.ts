@@ -1,10 +1,10 @@
-import type { IAutoMovieMotionHumanRun } from "./IAutoMovieMotionHumanRun";
-import type { IAutoMovieMotionHumanKickBall } from "./IAutoMovieMotionHumanKickBall";
-import type { IAutoMovieMotionHumanJump } from "./IAutoMovieMotionHumanJump";
 import type { IAutoMovieMotionHumanBowlingSlide } from "./IAutoMovieMotionHumanBowlingSlide";
 import type { IAutoMovieMotionHumanCartwheel } from "./IAutoMovieMotionHumanCartwheel";
-import type { IAutoMovieMotionHumanSalto } from "./IAutoMovieMotionHumanSalto";
 import type { IAutoMovieMotionHumanCatchObject } from "./IAutoMovieMotionHumanCatchObject";
+import type { IAutoMovieMotionHumanJump } from "./IAutoMovieMotionHumanJump";
+import type { IAutoMovieMotionHumanKickBall } from "./IAutoMovieMotionHumanKickBall";
+import type { IAutoMovieMotionHumanRun } from "./IAutoMovieMotionHumanRun";
+import type { IAutoMovieMotionHumanSalto } from "./IAutoMovieMotionHumanSalto";
 import type { IAutoMovieMotionHumanThrowObjectParams } from "./IAutoMovieMotionHumanThrowObjectParams";
 
 /**

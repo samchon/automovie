@@ -1,16 +1,14 @@
-import { AutoMovieEngineConstruction, AutoMovieEngineLoftPoint } from "@automovie/engine";
-import { FamilyConicLoop } from "./FamilyConicLoop";
-import { FamilyConicSource as R } from "./FamilyConicSource";
-import { FamilyConicThumbRoot } from "./FamilyConicThumbRoot";
-import { FamilyConicValley } from "./FamilyConicValley";
-
 import {
-  AutoMovieHumanConicLoft as H,
+  AutoMovieEngineConstruction,
+  AutoMovieEngineLoftPoint,
+} from "@automovie/engine";
+import {
   AutoMovieHumanF1,
   AutoMovieHumanF1Centres,
   AutoMovieHumanF1Placement,
   AutoMovieHumanF1Placing,
   AutoMovieHumanF1SegmentLengths,
+  AutoMovieHumanConicLoft as H,
 } from "@automovie/human";
 import type {
   IAutoMovieConstructionNode,
@@ -24,6 +22,10 @@ import fs from "node:fs/promises";
 import nodePath from "node:path";
 
 import { AutoMovieHumanChainTopology } from "../../../packages/human/src/generation/internal/AutoMovieHumanChainTopology";
+import { FamilyConicLoop } from "./FamilyConicLoop";
+import { FamilyConicSource as R } from "./FamilyConicSource";
+import { FamilyConicThumbRoot } from "./FamilyConicThumbRoot";
+import { FamilyConicValley } from "./FamilyConicValley";
 
 /**
  * Readings of every joint of the f1 figure at once, for `packages/human/docs/techniques/joints-one-shot.md`: instruments only, nothing
@@ -78,11 +80,19 @@ namespace FamilyConicJoints {
   }
 
   function starts(): void {
-    const out: string[] = ["family | centres | halves | first knot | last knot | path at first centre | at first knot | at last knot | tips"];
-    const families: IAutoMovieHumanConicLoft.IFamily[] = [...AutoMovieHumanF1.FAMILIES.map((m: IAutoMovieHumanF1.IMember): IAutoMovieHumanConicLoft.IFamily => m.family), ...AutoMovieHumanF1.CUTTERS.map((c: { family: IAutoMovieHumanConicLoft.IFamily }): IAutoMovieHumanConicLoft.IFamily => c.family)];
+    const out: string[] = [
+      "family | centres | halves | first knot | last knot | path at first centre | at first knot | at last knot | tips",
+    ];
+    const families: IAutoMovieHumanConicLoft.IFamily[] = [
+      ...AutoMovieHumanF1.FAMILIES.map((m: IAutoMovieHumanF1.IMember): IAutoMovieHumanConicLoft.IFamily => m.family),
+      ...AutoMovieHumanF1.CUTTERS.map((c: { family: IAutoMovieHumanConicLoft.IFamily }): IAutoMovieHumanConicLoft.IFamily => c.family),
+    ];
     for (const family of families) {
       const axis = H.axis(family);
-      const [first, last]: [number, number] = [family.knots[0]!, family.knots.at(-1)!];
+      const [first, last]: [number, number] = [
+        family.knots[0]!,
+        family.knots.at(-1)!,
+      ];
       out.push(
         [
           family.name,
@@ -102,7 +112,9 @@ namespace FamilyConicJoints {
   }
 
   function option(name: string): string | undefined {
-    return process.argv.find((a: string): boolean => a.startsWith("--" + name + "="))?.slice(name.length + 3);
+    return process.argv.find((a: string): boolean => a.startsWith("--" + name + "="))?.slice(
+      name.length + 3,
+    );
   }
 
   /** The point `distance` mm along a closed polyline from vertex `from`, forward (`way` 1) or backward (-1). */
@@ -120,19 +132,35 @@ namespace FamilyConicJoints {
 
   async function wedge(): Promise<void> {
     const plane: string = option("plane") ?? "";
-    const at: number[] = (option("at") ?? "").split(",").filter((x: string): boolean => x !== "").map(Number);
+    const at: number[] = (option("at") ?? "").split(",").filter((x: string): boolean => x !== "").map(
+      Number,
+    );
     const box: number[] = (option("box") ?? "").split(",").map(Number);
     if (!["x", "y", "z"].includes(plane) || at.length === 0 || box.length !== 4 || box.some(Number.isNaN)) throw new Error("--wedge needs --plane=<x|y|z> --at=<mm,...> --box=<u0,u1,v0,v1>");
-    const source: R.ISource = await R.load(nodePath.resolve(process.cwd(), ".."));
+    const source: R.ISource = await R.load(
+      nodePath.resolve(process.cwd(), ".."),
+    );
     function frame(c: number): { origin: [number, number, number]; u: [number, number, number]; v: [number, number, number] } {
-      return plane === "x" ? { origin: [c, 0, 0], u: [0, 0, 1], v: [0, 1, 0] } : plane === "y" ? { origin: [0, c, 0], u: [1, 0, 0], v: [0, 0, 1] } : { origin: [0, 0, c], u: [1, 0, 0], v: [0, 1, 0] };
+      return plane === "x"
+        ? { origin: [c, 0, 0], u: [0, 0, 1], v: [0, 1, 0] }
+        : plane === "y"
+          ? { origin: [0, c, 0], u: [1, 0, 0], v: [0, 0, 1] }
+          : { origin: [0, 0, c], u: [1, 0, 0], v: [0, 1, 0] };
     }
-    const out: string[] = [`== folds on the reference in planes ${plane} = const, charted ${plane === "x" ? "(z, y)" : plane === "y" ? "(x, z)" : "(x, y)"}, box ${box.join(", ")} ==`, "plane mm | turn's way | sharpest turn at u, v | wedge deg at 3, 6, 12 mm | skin turn deg at 3, 6, 12 mm"];
+    const out: string[] = [
+      `== folds on the reference in planes ${plane} = const, charted ${plane === "x" ? "(z, y)" : plane === "y" ? "(x, z)" : "(x, y)"}, box ${box.join(", ")} ==`,
+      "plane mm | turn's way | sharpest turn at u, v | wedge deg at 3, 6, 12 mm | skin turn deg at 3, 6, 12 mm",
+    ];
     for (const c of at) {
       let any: boolean = false;
       // Every chain of the cut, closed or open: the reference's body is not closed everywhere, and a fold is read on the chain it lies on.
-      const chains: { points: [number, number][]; closed: boolean }[] = R.chains(source.all, frame(c) as Parameters<typeof R.chains>[1]) as { points: [number, number][]; closed: boolean }[];
-      const cuts: [number, number][][] = chains.map((chain: { points: [number, number][] }): [number, number][] => chain.points);
+      const chains: { points: [number, number][]; closed: boolean }[] = R.chains(
+        source.all,
+        frame(c) as Parameters<typeof R.chains>[1],
+      ) as { points: [number, number][]; closed: boolean }[];
+      const cuts: [number, number][][] = chains.map(
+        (chain: { points: [number, number][] }): [number, number][] => chain.points,
+      );
       for (const loop of cuts) {
         if (loop.length < 8) continue;
         // An open chain has no area of its own sense; its inward side is then the side its end-to-end polygon gives.
@@ -140,7 +168,10 @@ namespace FamilyConicJoints {
         // The sharpest inward turn of the loop inside the box, read at 6 mm: the fold's floor in this plane.
         function turnAt(i: number, d: number): { wedge: number; inward: boolean } {
           const floor: [number, number] = loop[i]!;
-          const [p, q]: [number, number][] = [along(loop, i, 1, d), along(loop, i, -1, d)];
+          const [p, q]: [number, number][] = [
+            along(loop, i, 1, d),
+            along(loop, i, -1, d),
+          ];
           const [x, y]: [number, number][] = [
             [p![0] - floor[0], p![1] - floor[1]],
             [q![0] - floor[0], q![1] - floor[1]],
@@ -162,14 +193,22 @@ namespace FamilyConicJoints {
           }
           if (best < 0) continue;
           const floor: [number, number] = loop[best]!;
-          const wedges: number[] = [3, 6, 12].map((d: number): number => turnAt(best, d).wedge);
+          const wedges: number[] = [3, 6, 12].map(
+            (d: number): number => turnAt(best, d).wedge,
+          );
           any = true;
-          out.push(`${c} | ${side ? "a" : "b"} | ${floor[0].toFixed(1)}, ${floor[1].toFixed(1)} | ${wedges.map((w: number): string => w.toFixed(0)).join(", ")} | ${wedges.map((w: number): string => (180 - w).toFixed(0)).join(", ")}`);
+          out.push(
+            `${c} | ${side ? "a" : "b"} | ${floor[0].toFixed(1)}, ${floor[1].toFixed(1)} | ${wedges.map((w: number): string => w.toFixed(0)).join(", ")} | ${wedges.map((w: number): string => (180 - w).toFixed(0)).join(", ")}`,
+          );
         }
       }
       if (!any) {
-        const extents: string = cuts.map((loop: [number, number][]): string => `${loop.length} points, u ${Math.min(...loop.map((p: [number, number]): number => p[0])).toFixed(0)}..${Math.max(...loop.map((p: [number, number]): number => p[0])).toFixed(0)}, v ${Math.min(...loop.map((p: [number, number]): number => p[1])).toFixed(0)}..${Math.max(...loop.map((p: [number, number]): number => p[1])).toFixed(0)}`).join("; ");
-        out.push(`${c} | no inward turn in the box (loops: ${extents || "none"})`);
+        const extents: string = cuts.map((loop: [number, number][]): string => `${loop.length} points, u ${Math.min(...loop.map((p: [number, number]): number => p[0])).toFixed(0)}..${Math.max(...loop.map((p: [number, number]): number => p[0])).toFixed(0)}, v ${Math.min(...loop.map((p: [number, number]): number => p[1])).toFixed(0)}..${Math.max(...loop.map((p: [number, number]): number => p[1])).toFixed(0)}`).join(
+          "; ",
+        );
+        out.push(
+          `${c} | no inward turn in the box (loops: ${extents || "none"})`,
+        );
       }
     }
     process.stdout.write(out.join("\n") + "\n");
@@ -196,22 +235,53 @@ namespace FamilyConicJoints {
     if (node === null || node.type !== "split") throw new Error("--compose: the tree has no split named " + name);
     const carried: number = Number(option("carried") ?? 0);
     const plane: number = Number(option("plane") ?? 0);
-    const rail: number | undefined = option("rail") === undefined ? undefined : Number(option("rail")) / 1000;
+    const rail: number | undefined = option("rail") === undefined
+      ? undefined
+      : Number(option("rail")) / 1000;
     const sources: Map<string, IAutoMovieViewPart> = new Map(declared.sources);
-    const families: Map<string, IAutoMovieHumanConicLoft.IFamily> = new Map(AutoMovieHumanF1.assemble().families.map((family: IAutoMovieHumanConicLoft.IFamily): [string, IAutoMovieHumanConicLoft.IFamily] => [family.name, family]));
+    const families: Map<string, IAutoMovieHumanConicLoft.IFamily> = new Map(
+      AutoMovieHumanF1.assemble().families.map(
+        (family: IAutoMovieHumanConicLoft.IFamily): [string, IAutoMovieHumanConicLoft.IFamily] => [
+          family.name,
+          family,
+        ],
+      ),
+    );
 
     // Each child as its own leaf alone: a child that is itself a subtree (a leg with its toes) is read as its facing face's source.
-    const children: IAutoMovieConstructionSplit.IChild[] = node.children.map((child: IAutoMovieConstructionSplit.IChild): IAutoMovieConstructionSplit.IChild => {
-      const face: string = child.partFace;
-      if (carried > 0) {
-        const family: IAutoMovieHumanConicLoft.IFamily | undefined = families.get(face.replace(/\.mirror$/, ""));
-        if (family === undefined) throw new Error("--compose: no family named " + face);
-        const own: IAutoMovieHumanConicLoft.IFamily = face.endsWith(".mirror") ? H.mirror(family, face) : family;
-        const [first, last]: [number, number] = [own.knots[0]! - carried, own.knots.at(-1)!];
-        sources.set(face, H.part({ ...own, tips: [null, own.tips?.[1] ?? null] }, Array.from({ length: Math.ceil(last - first) + 1 }, (_: unknown, i: number): number => Math.min(last, first + i))));
-      }
-      return { ...child, part: { type: "source", name: face, source: face }, ...(rail === undefined ? {} : { rail }) };
-    });
+    const children: IAutoMovieConstructionSplit.IChild[] = node.children.map(
+      (child: IAutoMovieConstructionSplit.IChild): IAutoMovieConstructionSplit.IChild => {
+        const face: string = child.partFace;
+        if (carried > 0) {
+          const family: IAutoMovieHumanConicLoft.IFamily | undefined = families.get(
+            face.replace(/\.mirror$/, ""),
+          );
+          if (family === undefined) throw new Error("--compose: no family named " + face);
+          const own: IAutoMovieHumanConicLoft.IFamily = face.endsWith(".mirror")
+            ? H.mirror(family, face)
+            : family;
+          const [first, last]: [number, number] = [
+            own.knots[0]! - carried,
+            own.knots.at(-1)!,
+          ];
+          sources.set(
+            face,
+            H.part(
+              { ...own, tips: [null, own.tips?.[1] ?? null] },
+              Array.from(
+                { length: Math.ceil(last - first) + 1 },
+                (_: unknown, i: number): number => Math.min(last, first + i),
+              ),
+            ),
+          );
+        }
+        return {
+          ...child,
+          part: { type: "source", name: face, source: face },
+          ...(rail === undefined ? {} : { rail }),
+        };
+      },
+    );
     function bare(profile: IAutoMovieConstructionSplit.IProfile | undefined): IAutoMovieConstructionSplit.IProfile | undefined {
       if (profile === undefined) return undefined;
       const { heading: _heading, ...rest }: IAutoMovieConstructionSplit.IProfile = profile;
@@ -223,38 +293,67 @@ namespace FamilyConicJoints {
       ...(node.profile === undefined ? {} : { profile: bare(node.profile)! }),
       ...(node.outer === undefined ? {} : { outer: node.outer.map((seam: IAutoMovieConstructionSplit.ISeam): IAutoMovieConstructionSplit.ISeam => ({ seam: seam.seam, ...(seam.profile === undefined ? {} : { profile: bare(seam.profile)! }) })) }),
       children: children as IAutoMovieConstructionSplit["children"],
-      compose: { frame: "host", plane: { point: [0, 0, plane / 1000], normal: [0, 0, 1] } },
+      compose: {
+        frame: "host",
+        plane: { point: [0, 0, plane / 1000], normal: [0, 0, 1] },
+      },
     };
     const started: number = performance.now();
-    const real: IAutoMovieConstructionRealization.IRealization = AutoMovieEngineConstruction.realize({ name: "joint." + name, root }, { chord: 0.0005, sources });
-    process.stdout.write(`== ${name} alone as a composed end: plane ${plane} mm out of the host's end, children carried ${carried} mm, rail ${rail === undefined ? "the figure's" : rail * 1000 + " mm"} ==\n`);
-    process.stdout.write(`children: ${children.map((child: IAutoMovieConstructionSplit.IChild): string => `${child.partFace} (rail ${(child.rail * 1000).toFixed(1)} mm)`).join(", ")}\n`);
-    process.stdout.write(`realized in ${Math.round(performance.now() - started)} ms, ${real.mesh.indices.length / 3} triangles, ${real.diagnostics.length} diagnostics\n`);
+    const real: IAutoMovieConstructionRealization.IRealization = AutoMovieEngineConstruction.realize(
+      { name: "joint." + name, root },
+      { chord: 0.0005, sources },
+    );
+    process.stdout.write(
+      `== ${name} alone as a composed end: plane ${plane} mm out of the host's end, children carried ${carried} mm, rail ${rail === undefined ? "the figure's" : rail * 1000 + " mm"} ==\n`,
+    );
+    process.stdout.write(
+      `children: ${children.map((child: IAutoMovieConstructionSplit.IChild): string => `${child.partFace} (rail ${(child.rail * 1000).toFixed(1)} mm)`).join(", ")}\n`,
+    );
+    process.stdout.write(
+      `realized in ${Math.round(performance.now() - started)} ms, ${real.mesh.indices.length / 3} triangles, ${real.diagnostics.length} diagnostics\n`,
+    );
     for (const diagnostic of real.diagnostics) process.stdout.write(`- ${diagnostic.node} | ${diagnostic.contract} | ${diagnostic.detail.slice(0, 900)}\n`);
   }
 
   async function end(name: string): Promise<void> {
     const planes: number[] = (option("planes") ?? "0").split(",").map(Number);
     const within: number = Number(option("within") ?? 80);
-    const families: Map<string, IAutoMovieHumanConicLoft.IFamily> = new Map(AutoMovieHumanF1.assemble().families.map((family: IAutoMovieHumanConicLoft.IFamily): [string, IAutoMovieHumanConicLoft.IFamily] => [family.name, family]));
+    const families: Map<string, IAutoMovieHumanConicLoft.IFamily> = new Map(
+      AutoMovieHumanF1.assemble().families.map(
+        (family: IAutoMovieHumanConicLoft.IFamily): [string, IAutoMovieHumanConicLoft.IFamily] => [
+          family.name,
+          family,
+        ],
+      ),
+    );
     let base: { origin: readonly number[]; u: readonly number[]; v: readonly number[] };
     let normal: [number, number, number];
     let names: string[];
     let title: string;
-    const framed: number[] | undefined = option("frame")?.split(",").map(Number);
+    const framed: number[] | undefined = option("frame")?.split(",").map(
+      Number,
+    );
     if (framed !== undefined) {
       // `--end=plane --frame=<px>,<py>,<pz>,<nx>,<ny>,<nz> --children=<family>,<family>...`: a plane given by a point and a normal, for a
       // branch node the tree does not declare as a split (the thumb's base): the families named are the children whose paths pierce it.
       if (framed.length !== 6 || framed.some(Number.isNaN)) throw new Error("--frame needs a point and a normal, six numbers");
       const l: number = Math.hypot(framed[3]!, framed[4]!, framed[5]!);
       normal = [framed[3]! / l, framed[4]! / l, framed[5]! / l];
-      const seed: [number, number, number] = Math.abs(normal[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+      const seed: [number, number, number] = Math.abs(normal[1]) < 0.9
+        ? [0, 1, 0]
+        : [1, 0, 0];
       const along: number = seed[0] * normal[0] + seed[1] * normal[1] + seed[2] * normal[2];
-      const raw: number[] = [0, 1, 2].map((k: number): number => seed[k]! - along * normal[k]!);
+      const raw: number[] = [0, 1, 2].map(
+        (k: number): number => seed[k]! - along * normal[k]!,
+      );
       const lu: number = Math.hypot(raw[0]!, raw[1]!, raw[2]!);
       const u: number[] = raw.map((x: number): number => x / lu);
       // `v x u` is the normal, as a path frame's is its direction.
-      const v: number[] = [u[1]! * normal[2] - u[2]! * normal[1], u[2]! * normal[0] - u[0]! * normal[2], u[0]! * normal[1] - u[1]! * normal[0]];
+      const v: number[] = [
+        u[1]! * normal[2] - u[2]! * normal[1],
+        u[2]! * normal[0] - u[0]! * normal[2],
+        u[0]! * normal[1] - u[1]! * normal[0],
+      ];
       base = { origin: framed.slice(0, 3), u, v };
       names = (option("children") ?? "").split(",").filter((x: string): boolean => x !== "");
       title = `the plane through [${framed.slice(0, 3).join(", ")}]`;
@@ -262,21 +361,40 @@ namespace FamilyConicJoints {
       const declared: IAutoMovieHumanF1.IConstruction = AutoMovieHumanF1.construction();
       const node: IAutoMovieConstructionNode | null = find(declared.root, name);
       if (node === null || node.type !== "split") throw new Error("--end: the tree has no split named " + name);
-      const host: IAutoMovieHumanConicLoft.IFamily = families.get(node.hostFace)!;
-      const frame = H.axis(host).at(node.hostEnd === "top" ? host.knots.at(-1)! : host.knots[0]!);
-      const out0: [number, number, number] = [frame.v[1] * frame.u[2] - frame.v[2] * frame.u[1], frame.v[2] * frame.u[0] - frame.v[0] * frame.u[2], frame.v[0] * frame.u[1] - frame.v[1] * frame.u[0]];
+      const host: IAutoMovieHumanConicLoft.IFamily = families.get(
+        node.hostFace,
+      )!;
+      const frame = H.axis(host).at(
+        node.hostEnd === "top" ? host.knots.at(-1)! : host.knots[0]!,
+      );
+      const out0: [number, number, number] = [
+        frame.v[1] * frame.u[2] - frame.v[2] * frame.u[1],
+        frame.v[2] * frame.u[0] - frame.v[0] * frame.u[2],
+        frame.v[0] * frame.u[1] - frame.v[1] * frame.u[0],
+      ];
       // The path's direction is `v x u`; out of the host it is that at a top end and its reverse at a bottom end.
       normal = node.hostEnd === "top" ? out0 : [-out0[0], -out0[1], -out0[2]];
       base = frame;
       names = node.children.map((child: IAutoMovieConstructionSplit.IChild): string => child.partFace);
       title = `the end plane of ${name} (host ${node.hostFace}, ${node.hostEnd} end)`;
     }
-    const source: R.ISource = await R.load(nodePath.resolve(process.cwd(), ".."));
-    const out: string[] = [`== the reference in ${title}, chains within ${within} mm ==`];
+    const source: R.ISource = await R.load(
+      nodePath.resolve(process.cwd(), ".."),
+    );
+    const out: string[] = [
+      `== the reference in ${title}, chains within ${within} mm ==`,
+    ];
     for (const d of planes) {
-      const origin: [number, number, number] = [0, 1, 2].map((k: number): number => base.origin[k]! + d * normal[k]!) as [number, number, number];
+      const origin: [number, number, number] = [0, 1, 2].map(
+        (k: number): number => base.origin[k]! + d * normal[k]!,
+      ) as [number, number, number];
       function chart(p: readonly number[]): [number, number] {
-        return [0, 1].map((a: number): number => [0, 1, 2].reduce((sum: number, k: number): number => sum + (p[k]! - origin[k]!) * (a === 0 ? base.u : base.v)[k]!, 0)) as [number, number];
+        return [0, 1].map((a: number): number =>
+          [0, 1, 2].reduce(
+            (sum: number, k: number): number => sum + (p[k]! - origin[k]!) * (a === 0 ? base.u : base.v)[k]!,
+            0,
+          ),
+        ) as [number, number];
       }
       // Where each child's path pierces the plane: the root of its signed distance along the path, carried back before its start.
       const pierced: { name: string; at: [number, number] | null }[] = names.map((face: string): { name: string; at: [number, number] | null } => {
@@ -299,23 +417,40 @@ namespace FamilyConicJoints {
         }
         return { name: child.partFace, at: chart(path.at((lo + hi) / 2).origin) };
       });
-      out.push("", `-- plane ${d} mm out of the host's end; origin [${origin.map((x: number): string => x.toFixed(1)).join(", ")}], normal [${normal.map((x: number): string => x.toFixed(3)).join(", ")}]`);
-      out.push("children pierce at: " + pierced.map((p: { name: string; at: [number, number] | null }): string => `${p.name} ${p.at === null ? "never" : `(${p.at[0].toFixed(1)}, ${p.at[1].toFixed(1)})`}`).join("; "));
-      const chains: { points: [number, number][]; closed: boolean }[] = (R.chains(source.all, { ...base, origin } as Parameters<typeof R.chains>[1]) as { points: [number, number][]; closed: boolean }[]).filter((chain: { points: [number, number][] }): boolean => chain.points.some((p: [number, number]): boolean => Math.hypot(p[0], p[1]) < within));
+      out.push(
+        "",
+        `-- plane ${d} mm out of the host's end; origin [${origin.map((x: number): string => x.toFixed(1)).join(", ")}], normal [${normal.map((x: number): string => x.toFixed(3)).join(", ")}]`,
+      );
+      out.push(
+        "children pierce at: " + pierced.map((p: { name: string; at: [number, number] | null }): string => `${p.name} ${p.at === null ? "never" : `(${p.at[0].toFixed(1)}, ${p.at[1].toFixed(1)})`}`).join("; "),
+      );
+      const chains: { points: [number, number][]; closed: boolean }[] = (R.chains(source.all, { ...base, origin } as Parameters<typeof R.chains>[1]) as { points: [number, number][]; closed: boolean }[]).filter(
+        (chain: { points: [number, number][] }): boolean =>
+          chain.points.some(
+            (p: [number, number]): boolean => Math.hypot(p[0], p[1]) < within,
+          ),
+      );
       // The children a closed chain holds, by the winding of the chain about each piercing point.
       function holds(points: [number, number][], q: [number, number]): boolean {
         let turn: number = 0;
         for (let i: number = 0; i < points.length; ++i) {
-          const [a, b]: [number, number][] = [points[i]!, points[(i + 1) % points.length]!];
+          const [a, b]: [number, number][] = [
+            points[i]!,
+            points[(i + 1) % points.length]!,
+          ];
           turn += Math.atan2((a![0] - q[0]) * (b![1] - q[1]) - (a![1] - q[1]) * (b![0] - q[0]), (a![0] - q[0]) * (b![0] - q[0]) + (a![1] - q[1]) * (b![1] - q[1]));
         }
         return Math.abs(turn) > Math.PI;
       }
-      const owner: (number | null)[] = pierced.map((p: { at: [number, number] | null }): number | null => {
-        if (p.at === null) return null;
-        const k: number = chains.findIndex((chain: { points: [number, number][]; closed: boolean }): boolean => chain.closed && holds(chain.points, p.at!));
-        return k < 0 ? null : k;
-      });
+      const owner: (number | null)[] = pierced.map(
+        (p: { at: [number, number] | null }): number | null => {
+          if (p.at === null) return null;
+          const k: number = chains.findIndex(
+            (chain: { points: [number, number][]; closed: boolean }): boolean => chain.closed && holds(chain.points, p.at!),
+          );
+          return k < 0 ? null : k;
+        },
+      );
       chains.forEach((chain: { points: [number, number][]; closed: boolean }, k: number): void => {
         const us: number[] = chain.points.map((p: [number, number]): number => p[0]);
         const vs: number[] = chain.points.map((p: [number, number]): number => p[1]);
@@ -355,27 +490,61 @@ namespace FamilyConicJoints {
 
   function roll(spec: string): void {
     const [name, field, ratio]: string[] = spec.split(":");
-    const stored: IAutoMovieHumanConicLoft.IFamily | undefined = AutoMovieHumanF1.FAMILIES.find((m: IAutoMovieHumanF1.IMember): boolean => m.family.name === name)?.family;
+    const stored: IAutoMovieHumanConicLoft.IFamily | undefined = AutoMovieHumanF1.FAMILIES.find(
+      (m: IAutoMovieHumanF1.IMember): boolean => m.family.name === name,
+    )?.family;
     if (stored === undefined || field === undefined || !(Number(ratio) > 0)) throw new Error("--roll needs <family>:<length field>:<ratio>");
     const f1 = AutoMovieHumanF1SegmentLengths.F1 as unknown as Record<string, unknown>;
     if (typeof f1[field] !== "number") throw new Error("--roll: no numeric length field named " + field + "; fields: " + Object.keys(f1).join(", "));
-    const lengths = { ...f1, [field]: (f1[field] as number) * Number(ratio) } as unknown as typeof AutoMovieHumanF1SegmentLengths.F1;
+    const lengths = {
+      ...f1,
+      [field]: (f1[field] as number) * Number(ratio),
+    } as unknown as typeof AutoMovieHumanF1SegmentLengths.F1;
     const chain = AutoMovieHumanF1SegmentLengths.chain(lengths);
-    const frames = AutoMovieHumanF1Placement.frames(undefined, AutoMovieHumanChainTopology.admit(AutoMovieHumanF1Placing.CHAIN, chain));
-    const person: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1Placement.repose(stored, frames, (datum: string) => AutoMovieHumanF1Centres.local(datum, lengths, chain)).family;
-    const out: string[] = [`== ${name} for a person with ${field} x ${ratio} ==`];
+    const frames = AutoMovieHumanF1Placement.frames(
+      undefined,
+      AutoMovieHumanChainTopology.admit(AutoMovieHumanF1Placing.CHAIN, chain),
+    );
+    const person: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1Placement.repose(
+      stored,
+      frames,
+      (datum: string) => AutoMovieHumanF1Centres.local(datum, lengths, chain),
+    ).family;
+    const out: string[] = [
+      `== ${name} for a person with ${field} x ${ratio} ==`,
+    ];
     out.push("centres f1:     " + stored.centres.map(fixed).join(" "));
     out.push("centres person: " + person.centres.map(fixed).join(" "));
-    out.push("roll f1: " + (stored.roll === undefined ? "none" : JSON.stringify(stored.roll)));
-    out.push("roll person: " + (person.roll === undefined ? "none" : `knots ${person.roll.knots.map((x: number): string => x.toFixed(1)).join(", ")}; values rad ${person.roll.values.map((x: number): string => x.toExponential(3)).join(", ")}`));
+    out.push(
+      "roll f1: " + (stored.roll === undefined ? "none" : JSON.stringify(stored.roll)),
+    );
+    out.push(
+      "roll person: " + (person.roll === undefined ? "none" : `knots ${person.roll.knots.map((x: number): string => x.toFixed(1)).join(", ")}; values rad ${person.roll.values.map((x: number): string => x.toExponential(3)).join(", ")}`),
+    );
     const [a, b] = [H.axis(stored), H.axis(person)];
-    out.push("station | angle between the two u axes, rad | largest component difference of u, in machine epsilons");
+    out.push(
+      "station | angle between the two u axes, rad | largest component difference of u, in machine epsilons",
+    );
     const first: number = stored.knots[0]!;
-    for (const s of [first, first + 6, first + 20, first + 50, first + 100, first + 200]) {
+    for (const s of [
+      first,
+      first + 6,
+      first + 20,
+      first + 50,
+      first + 100,
+      first + 200,
+    ]) {
       const [p, q] = [a.at(s), b.at(s)];
-      const d: number = Math.max(...[0, 1, 2].map((k: number): number => Math.abs(p.u[k]! - q.u[k]!)));
-      const cosine: number = Math.max(-1, Math.min(1, p.u[0]! * q.u[0]! + p.u[1]! * q.u[1]! + p.u[2]! * q.u[2]!));
-      out.push(`${s} | ${Math.acos(cosine).toExponential(3)} | ${(d / Number.EPSILON).toExponential(3)}`);
+      const d: number = Math.max(
+        ...[0, 1, 2].map((k: number): number => Math.abs(p.u[k]! - q.u[k]!)),
+      );
+      const cosine: number = Math.max(
+        -1,
+        Math.min(1, p.u[0]! * q.u[0]! + p.u[1]! * q.u[1]! + p.u[2]! * q.u[2]!),
+      );
+      out.push(
+        `${s} | ${Math.acos(cosine).toExponential(3)} | ${(d / Number.EPSILON).toExponential(3)}`,
+      );
     }
     process.stdout.write(out.join("\n") + "\n");
   }
@@ -384,20 +553,36 @@ namespace FamilyConicJoints {
     const frame = AutoMovieHumanF1Placement.REFERENCE.get("ear");
     if (frame === undefined) throw new Error("f1 has no ear frame");
     const [X, Y, Z] = frame.axes;
-    const source: R.ISource = await R.load(nodePath.resolve(process.cwd(), ".."));
-    const out: string[] = [`== the reference auricle along its plane normal; ear frame origin ${fixed(frame.origin)}, long axis ${fixed(Y.map((x: number): number => x * 10))}/10, normal ${fixed(Z.map((x: number): number => x * 10))}/10 ==`];
-    out.push("height along the long axis mm | crossings per line, front (+34 mm) to back (-34 mm), one digit a millimetre | overhangs: line mm: lateral sheet thickness / air behind it, mm");
+    const source: R.ISource = await R.load(
+      nodePath.resolve(process.cwd(), ".."),
+    );
+    const out: string[] = [
+      `== the reference auricle along its plane normal; ear frame origin ${fixed(frame.origin)}, long axis ${fixed(Y.map((x: number): number => x * 10))}/10, normal ${fixed(Z.map((x: number): number => x * 10))}/10 ==`,
+    ];
+    out.push(
+      "height along the long axis mm | crossings per line, front (+34 mm) to back (-34 mm), one digit a millimetre | overhangs: line mm: lateral sheet thickness / air behind it, mm",
+    );
     for (let y: number = -32; y <= 40; y += 4) {
-      const origin: [number, number, number] = [0, 1, 2].map((k: number): number => frame.origin[k]! + y * Y[k]!) as [number, number, number];
-      const chains = R.chains(source.head, { origin, u: X, v: Z } as Parameters<typeof R.chains>[1]) as { points: [number, number][]; closed: boolean }[];
+      const origin: [number, number, number] = [0, 1, 2].map(
+        (k: number): number => frame.origin[k]! + y * Y[k]!,
+      ) as [number, number, number];
+      const chains = R.chains(
+        source.head,
+        { origin, u: X, v: Z } as Parameters<typeof R.chains>[1],
+      ) as { points: [number, number][]; closed: boolean }[];
       const digits: string[] = [];
       const hung: string[] = [];
       for (let x: number = 34; x >= -34; --x) {
         const hits: number[] = [];
         for (const chain of chains) {
-          const last: number = chain.closed ? chain.points.length : chain.points.length - 1;
+          const last: number = chain.closed
+            ? chain.points.length
+            : chain.points.length - 1;
           for (let i: number = 0; i < last; ++i) {
-            const [a, b]: [number, number][] = [chain.points[i]!, chain.points[(i + 1) % chain.points.length]!];
+            const [a, b]: [number, number][] = [
+              chain.points[i]!,
+              chain.points[(i + 1) % chain.points.length]!,
+            ];
             if (a![0] - (x + 1e-7) > 0 === b![0] - (x + 1e-7) > 0) continue;
             const z: number = a![1] + ((b![1] - a![1]) * (x + 1e-7 - a![0])) / (b![0] - a![0]);
             if (z > -40 && z < 60) hits.push(z);
@@ -419,7 +604,10 @@ namespace FamilyConicJoints {
   function plateMesh(): { positions: number[]; indices: number[] } {
     const plate: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1.BODY.ear;
     const [from, to]: number[] = [plate.knots[0]!, plate.knots.at(-1)!];
-    const stations: number[] = Array.from({ length: Math.round((to - from) / 0.5) + 1 }, (_: unknown, i: number): number => from + i * 0.5);
+    const stations: number[] = Array.from(
+      { length: Math.round((to - from) / 0.5) + 1 },
+      (_: unknown, i: number): number => from + i * 0.5,
+    );
     const loft = H.create(plate, stations);
     if (loft.chain === null) throw new Error("the plate does not loft");
     const chain = loft.chain;
@@ -431,7 +619,12 @@ namespace FamilyConicJoints {
       for (let j: number = 0; j < phases; ++j) positions.push(...at((2 * Math.PI * j) / phases));
       if (i === 0) return;
       for (let j: number = 0; j < phases; ++j) {
-        const [a, b, c, d]: number[] = [(i - 1) * phases + j, (i - 1) * phases + ((j + 1) % phases), i * phases + j, i * phases + ((j + 1) % phases)];
+        const [a, b, c, d]: number[] = [
+          (i - 1) * phases + j,
+          (i - 1) * phases + ((j + 1) % phases),
+          i * phases + j,
+          i * phases + ((j + 1) % phases),
+        ];
         indices.push(a!, b!, c!, b!, d!, c!);
       }
     });
@@ -450,14 +643,24 @@ namespace FamilyConicJoints {
     const frame = AutoMovieHumanF1Placement.REFERENCE.get("ear");
     if (frame === undefined) throw new Error("f1 has no ear frame");
     const [X, Y, Z] = frame.axes;
-    const source: R.ISource = await R.load(nodePath.resolve(process.cwd(), ".."));
+    const source: R.ISource = await R.load(
+      nodePath.resolve(process.cwd(), ".."),
+    );
     const plate = plateMesh();
     function outermost(mesh: Parameters<typeof R.chains>[0], origin: number[], x: number): number | null {
       let best: number | null = null;
-      for (const cut of R.chains(mesh, { origin, u: X, v: Z } as Parameters<typeof R.chains>[1]) as { points: [number, number][]; closed: boolean }[]) {
-        const last: number = cut.closed ? cut.points.length : cut.points.length - 1;
+      for (const cut of R.chains(
+        mesh,
+        { origin, u: X, v: Z } as Parameters<typeof R.chains>[1],
+      ) as { points: [number, number][]; closed: boolean }[]) {
+        const last: number = cut.closed
+          ? cut.points.length
+          : cut.points.length - 1;
         for (let i: number = 0; i < last; ++i) {
-          const [a, b]: [number, number][] = [cut.points[i]!, cut.points[(i + 1) % cut.points.length]!];
+          const [a, b]: [number, number][] = [
+            cut.points[i]!,
+            cut.points[(i + 1) % cut.points.length]!,
+          ];
           if (a![0] - (x + 1e-7) > 0 === b![0] - (x + 1e-7) > 0) continue;
           const z: number = a![1] + ((b![1] - a![1]) * (x + 1e-7 - a![0])) / (b![0] - a![0]);
           if (z > -40 && z < 60 && (best === null || z > best)) best = z;
@@ -474,13 +677,25 @@ namespace FamilyConicJoints {
     // and its half widths at half height to the front and the back (null where the relief runs off the plate first).
     const crests: { y: number; x: number; face: number; height: number; front: number | null; back: number | null }[][] = [];
     for (let y: number = -32; y <= 44; y += 1) {
-      const origin: number[] = [0, 1, 2].map((k: number): number => frame.origin[k]! + y * Y[k]!);
-      const xs: number[] = Array.from({ length: 137 }, (_: unknown, i: number): number => 34 - i * 0.5);
+      const origin: number[] = [0, 1, 2].map(
+        (k: number): number => frame.origin[k]! + y * Y[k]!,
+      );
+      const xs: number[] = Array.from(
+        { length: 137 },
+        (_: unknown, i: number): number => 34 - i * 0.5,
+      );
       const faces: (number | null)[] = [];
       const relief: (number | null)[] = xs.map((x: number): number | null => {
-        const [skin, face] = [outermost(source.head, origin, x), outermost(plate, origin, x)];
+        const [skin, face] = [
+          outermost(source.head, origin, x),
+          outermost(plate, origin, x),
+        ];
         faces.push(face);
-        grid.push([y, x, skin?.toFixed(2) ?? "-", face?.toFixed(2) ?? "-", skin === null || face === null ? "-" : (skin - face).toFixed(2)].join(" "));
+        grid.push(
+          [y, x, skin?.toFixed(2) ?? "-", face?.toFixed(2) ?? "-", skin === null || face === null ? "-" : (skin - face).toFixed(2)].join(
+            " ",
+          ),
+        );
         return skin === null || face === null ? null : skin - face;
       });
       const planeCrests: (typeof crests)[number] = [];
@@ -498,9 +713,20 @@ namespace FamilyConicJoints {
           }
           return "open";
         };
-        ridges.push(`${xs[i]!.toFixed(1)}, ${h.toFixed(2)}, ${half(-1)} / ${half(1)}`);
-        const [front, back] = [half(-1), half(1)].map((w: string): number | null => (w === "open" ? null : Number(w)));
-        planeCrests.push({ y, x: xs[i]!, face: faces[i]!, height: h, front: front!, back: back! });
+        ridges.push(
+          `${xs[i]!.toFixed(1)}, ${h.toFixed(2)}, ${half(-1)} / ${half(1)}`,
+        );
+        const [front, back] = [half(-1), half(1)].map(
+          (w: string): number | null => (w === "open" ? null : Number(w)),
+        );
+        planeCrests.push({
+          y,
+          x: xs[i]!,
+          face: faces[i]!,
+          height: h,
+          front: front!,
+          back: back!,
+        });
       }
       out.push(`${y} | ${ridges.join("; ") || "none"}`);
     }
@@ -510,11 +736,16 @@ namespace FamilyConicJoints {
     const tracks: (typeof crests)[number][] = [];
     for (const plane of crests)
       for (const crest of plane) {
-        const track = tracks.find((t) => t.at(-1)!.y === crest.y - 1 && Math.abs(t.at(-1)!.x - crest.x) <= 2 && Math.sign(t.at(-1)!.height) === Math.sign(crest.height));
+        const track = tracks.find(
+          (t) => t.at(-1)!.y === crest.y - 1 && Math.abs(t.at(-1)!.x - crest.x) <= 2 && Math.sign(t.at(-1)!.height) === Math.sign(crest.height),
+        );
         if (track !== undefined) track.push(crest);
         else tracks.push([crest]);
       }
-    out.push("", "tracks (ear frame, mm), ridges (positive) and hollows (negative): x, y, z of the plate's face; height; bump half widths front / back");
+    out.push(
+      "",
+      "tracks (ear frame, mm), ridges (positive) and hollows (negative): x, y, z of the plate's face; height; bump half widths front / back",
+    );
     tracks
       .filter((t) => t.length >= 4)
       .forEach((t, k: number): void => {
@@ -540,31 +771,53 @@ namespace FamilyConicJoints {
     const frame = AutoMovieHumanF1Placement.REFERENCE.get("ear");
     if (frame === undefined) throw new Error("f1 has no ear frame");
     const [X, Y, Z] = frame.axes;
-    const marks: [number, number][] = spec.split(";").map((pair: string): [number, number] => pair.split(",").map(Number) as [number, number]);
-    const source: R.ISource = await R.load(nodePath.resolve(process.cwd(), ".."));
+    const marks: [number, number][] = spec.split(";").map(
+      (pair: string): [number, number] => pair.split(",").map(Number) as [number, number],
+    );
+    const source: R.ISource = await R.load(
+      nodePath.resolve(process.cwd(), ".."),
+    );
     const plate = plateMesh();
-    const world = (x: number, y: number): number[] => [0, 1, 2].map((k: number): number => frame.origin[k]! + x * X[k]! + y * Y[k]!);
-    const out: string[] = [`== the relief square to the line ${spec} in the ear frame ==`, "along mm | point x, y | deepest: offset mm, depth mm, plate z mm | half width at half depth left / right mm"];
+    const world = (x: number, y: number): number[] => [0, 1, 2].map(
+      (k: number): number => frame.origin[k]! + x * X[k]! + y * Y[k]!,
+    );
+    const out: string[] = [
+      `== the relief square to the line ${spec} in the ear frame ==`,
+      "along mm | point x, y | deepest: offset mm, depth mm, plate z mm | half width at half depth left / right mm",
+    ];
     let along: number = 0;
     for (let k: number = 0; k + 1 < marks.length; ++k) {
       const [a, b] = [marks[k]!, marks[k + 1]!];
       const length: number = Math.hypot(b[0] - a[0], b[1] - a[1]);
       const [tx, ty] = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
       // Across: square to the tangent in the ear's plane, toward the line's left (`z x t`).
-      const across: number[] = [0, 1, 2].map((c: number): number => -ty * X[c]! + tx * Y[c]!);
+      const across: number[] = [0, 1, 2].map(
+        (c: number): number => -ty * X[c]! + tx * Y[c]!,
+      );
       for (let d: number = k === 0 ? 0 : 1; d <= length; d += 1) {
         const [px, py] = [a[0] + tx * d, a[1] + ty * d];
         const origin: number[] = world(px, py);
-        const offsets: number[] = Array.from({ length: 49 }, (_: unknown, i: number): number => -12 + i * 0.5);
+        const offsets: number[] = Array.from(
+          { length: 49 },
+          (_: unknown, i: number): number => -12 + i * 0.5,
+        );
         const reliefs: (number | null)[] = [];
         const faces: (number | null)[] = [];
         for (const o of offsets) {
           const at = (mesh: Parameters<typeof R.chains>[0]): number | null => {
             let best: number | null = null;
-            for (const cut of R.chains(mesh, { origin, u: across, v: Z } as Parameters<typeof R.chains>[1]) as { points: [number, number][]; closed: boolean }[]) {
-              const last: number = cut.closed ? cut.points.length : cut.points.length - 1;
+            for (const cut of R.chains(
+              mesh,
+              { origin, u: across, v: Z } as Parameters<typeof R.chains>[1],
+            ) as { points: [number, number][]; closed: boolean }[]) {
+              const last: number = cut.closed
+                ? cut.points.length
+                : cut.points.length - 1;
               for (let i: number = 0; i < last; ++i) {
-                const [p, q]: [number, number][] = [cut.points[i]!, cut.points[(i + 1) % cut.points.length]!];
+                const [p, q]: [number, number][] = [
+                  cut.points[i]!,
+                  cut.points[(i + 1) % cut.points.length]!,
+                ];
                 if (p![0] - (o + 1e-7) > 0 === q![0] - (o + 1e-7) > 0) continue;
                 const z: number = p![1] + ((q![1] - p![1]) * (o + 1e-7 - p![0])) / (q![0] - p![0]);
                 if (z > -40 && z < 60 && (best === null || z > best)) best = z;
@@ -581,7 +834,9 @@ namespace FamilyConicJoints {
           if (r !== null && (deepest < 0 || r < reliefs[deepest]!)) deepest = i;
         });
         if (deepest < 0) {
-          out.push(`${(along + d).toFixed(0)} | ${px.toFixed(1)}, ${py.toFixed(1)} | no plate`);
+          out.push(
+            `${(along + d).toFixed(0)} | ${px.toFixed(1)}, ${py.toFixed(1)} | no plate`,
+          );
           continue;
         }
         const depth: number = reliefs[deepest]!;
@@ -593,7 +848,9 @@ namespace FamilyConicJoints {
           }
           return "open";
         };
-        out.push(`${(along + d).toFixed(0)} | ${px.toFixed(1)}, ${py.toFixed(1)} | ${offsets[deepest]!.toFixed(1)}, ${depth.toFixed(2)}, ${faces[deepest]!.toFixed(2)} | ${half(1)} / ${half(-1)}`);
+        out.push(
+          `${(along + d).toFixed(0)} | ${px.toFixed(1)}, ${py.toFixed(1)} | ${offsets[deepest]!.toFixed(1)}, ${depth.toFixed(2)}, ${faces[deepest]!.toFixed(2)} | ${half(1)} / ${half(-1)}`,
+        );
       }
       along += length;
     }
@@ -607,25 +864,43 @@ namespace FamilyConicJoints {
    */
   function ring(spec: string): void {
     const [name, at, from, to] = spec.split(":");
-    const family: IAutoMovieHumanConicLoft.IFamily | undefined = AutoMovieHumanF1.FAMILIES.find((m: IAutoMovieHumanF1.IMember): boolean => m.family.name === name)?.family;
+    const family: IAutoMovieHumanConicLoft.IFamily | undefined = AutoMovieHumanF1.FAMILIES.find(
+      (m: IAutoMovieHumanF1.IMember): boolean => m.family.name === name,
+    )?.family;
     if (family === undefined || !Number.isFinite(Number(at))) throw new Error("--ring needs <family>:<station>");
     const s: number = Number(at);
-    const loft = H.create(family, [...new Set([...family.knots, s])].sort((a: number, b: number): number => a - b));
+    const loft = H.create(
+      family,
+      [...new Set([...family.knots, s])].sort(
+        (a: number, b: number): number => a - b,
+      ),
+    );
     if (loft.chain === null) throw new Error(name + " does not loft");
     const read = AutoMovieEngineLoftPoint.sampler(loft.chain, s);
-    const [a, b] = [from === undefined ? 0 : Number(from), to === undefined ? 2 * Math.PI : Number(to)];
+    const [a, b] = [
+      from === undefined ? 0 : Number(from),
+      to === undefined ? 2 * Math.PI : Number(to),
+    ];
     const count: number = Math.ceil((b - a) / 0.002);
-    const points: number[][] = Array.from({ length: count + 1 }, (_: unknown, i: number): number[] => read(a + ((b - a) * i) / count));
+    const points: number[][] = Array.from(
+      { length: count + 1 },
+      (_: unknown, i: number): number[] => read(a + ((b - a) * i) / count),
+    );
     const turns: { phase: number; degrees: number }[] = [];
     for (let i: number = 1; i + 1 < points.length; ++i) {
       const [p, q, r] = [points[i - 1]!, points[i]!, points[i + 1]!];
       const u: number[] = [0, 1, 2].map((k: number): number => q[k]! - p[k]!);
       const v: number[] = [0, 1, 2].map((k: number): number => r[k]! - q[k]!);
       const cosine: number = (u[0]! * v[0]! + u[1]! * v[1]! + u[2]! * v[2]!) / (Math.hypot(u[0]!, u[1]!, u[2]!) * Math.hypot(v[0]!, v[1]!, v[2]!));
-      turns.push({ phase: a + ((b - a) * i) / count, degrees: (Math.acos(Math.max(-1, Math.min(1, cosine))) * 180) / Math.PI });
+      turns.push({
+        phase: a + ((b - a) * i) / count,
+        degrees: (Math.acos(Math.max(-1, Math.min(1, cosine))) * 180) / Math.PI,
+      });
     }
     turns.sort((x, y) => y.degrees - x.degrees);
-    process.stdout.write([`== ${name} at station ${s}: turn between samples 0.002 rad apart, sharpest first ==`, ...turns.slice(0, 15).map((t): string => `phase ${t.phase.toFixed(4)}: ${t.degrees.toFixed(3)} deg`)].join("\n") + "\n");
+    process.stdout.write(
+      [`== ${name} at station ${s}: turn between samples 0.002 rad apart, sharpest first ==`, ...turns.slice(0, 15).map((t): string => `phase ${t.phase.toFixed(4)}: ${t.degrees.toFixed(3)} deg`)].join("\n") + "\n",
+    );
   }
 
   /**
@@ -638,35 +913,76 @@ namespace FamilyConicJoints {
     const frame = AutoMovieHumanF1Placement.REFERENCE.get("ear");
     if (frame === undefined) throw new Error("f1 has no ear frame");
     const [X, Y, Z] = frame.axes;
-    const toWorld = (p: number[]): number[] => [0, 1, 2].map((k: number): number => frame.origin[k]! + p[0]! * X[k]! + p[1]! * Y[k]! + p[2]! * Z[k]!);
-    const toEar = (p: number[]): number[] => [X, Y, Z].map((axis): number => [0, 1, 2].reduce((sum: number, k: number): number => sum + (p[k]! - frame.origin[k]!) * axis[k]!, 0));
-    const marks: number[][] = spec.split(";").map((triple: string): number[] => toWorld(triple.split(",").map(Number)));
-    const source: R.ISource = await R.load(nodePath.resolve(process.cwd(), ".."));
-    const out: string[] = [`== the limb's middle along ${spec} (ear frame) ==`, "along mm | centroid in the ear frame | in the world | points | extent u / v mm"];
+    const toWorld = (p: number[]): number[] => [0, 1, 2].map(
+      (k: number): number => frame.origin[k]! + p[0]! * X[k]! + p[1]! * Y[k]! + p[2]! * Z[k]!,
+    );
+    const toEar = (p: number[]): number[] => [X, Y, Z].map((axis): number =>
+      [0, 1, 2].reduce(
+        (sum: number, k: number): number => sum + (p[k]! - frame.origin[k]!) * axis[k]!,
+        0,
+      ),
+    );
+    const marks: number[][] = spec.split(";").map((triple: string): number[] =>
+      toWorld(triple.split(",").map(Number)),
+    );
+    const source: R.ISource = await R.load(
+      nodePath.resolve(process.cwd(), ".."),
+    );
+    const out: string[] = [
+      `== the limb's middle along ${spec} (ear frame) ==`,
+      "along mm | centroid in the ear frame | in the world | points | extent u / v mm",
+    ];
     let along: number = 0;
     for (let k: number = 0; k + 1 < marks.length; ++k) {
       const [a, b] = [marks[k]!, marks[k + 1]!];
-      const length: number = Math.hypot(b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!);
-      const t: number[] = [0, 1, 2].map((c: number): number => (b[c]! - a[c]!) / length);
+      const length: number = Math.hypot(
+        b[0]! - a[0]!,
+        b[1]! - a[1]!,
+        b[2]! - a[2]!,
+      );
+      const t: number[] = [0, 1, 2].map(
+        (c: number): number => (b[c]! - a[c]!) / length,
+      );
       // The plane's axes: the ear's normal made square to the tangent, and their cross product.
-      const dot: number = Z.reduce((sum: number, z: number, c: number): number => sum + z * t[c]!, 0);
-      const v0: number[] = Z.map((z: number, c: number): number => z - dot * t[c]!);
+      const dot: number = Z.reduce(
+        (sum: number, z: number, c: number): number => sum + z * t[c]!,
+        0,
+      );
+      const v0: number[] = Z.map(
+        (z: number, c: number): number => z - dot * t[c]!,
+      );
       const vl: number = Math.hypot(v0[0]!, v0[1]!, v0[2]!);
       const v: number[] = v0.map((x: number): number => x / vl);
-      const u: number[] = [v[1]! * t[2]! - v[2]! * t[1]!, v[2]! * t[0]! - v[0]! * t[2]!, v[0]! * t[1]! - v[1]! * t[0]!];
+      const u: number[] = [
+        v[1]! * t[2]! - v[2]! * t[1]!,
+        v[2]! * t[0]! - v[0]! * t[2]!,
+        v[0]! * t[1]! - v[1]! * t[0]!,
+      ];
       for (let d: number = k === 0 ? 0 : 1; d <= length; d += 1) {
-        const origin: number[] = [0, 1, 2].map((c: number): number => a[c]! + t[c]! * d);
+        const origin: number[] = [0, 1, 2].map(
+          (c: number): number => a[c]! + t[c]! * d,
+        );
         const near: [number, number][] = [];
         for (const cut of R.chains(source.head, { origin, u, v } as Parameters<typeof R.chains>[1]) as { points: [number, number][]; closed: boolean }[])
           for (const p of cut.points) if (Math.hypot(p[0], p[1]) <= LIMB_REACH_MM) near.push(p);
         if (near.length === 0) {
-          out.push(`${(along + d).toFixed(0)} | no skin within ${LIMB_REACH_MM} mm`);
+          out.push(
+            `${(along + d).toFixed(0)} | no skin within ${LIMB_REACH_MM} mm`,
+          );
           continue;
         }
-        const [cu, cv] = [0, 1].map((i: number): number => near.reduce((sum: number, p: [number, number]): number => sum + p[i]!, 0) / near.length) as [number, number];
-        const world: number[] = [0, 1, 2].map((c: number): number => origin[c]! + cu * u[c]! + cv * v[c]!);
-        const extent = (i: number): string => (Math.max(...near.map((p) => p[i]!)) - Math.min(...near.map((p) => p[i]!))).toFixed(1);
-        out.push(`${(along + d).toFixed(0)} | ${fixed(toEar(world))} | ${fixed(world)} | ${near.length} | ${extent(0)} / ${extent(1)}`);
+        const [cu, cv] = [0, 1].map(
+          (i: number): number => near.reduce((sum: number, p: [number, number]): number => sum + p[i]!, 0) / near.length,
+        ) as [number, number];
+        const world: number[] = [0, 1, 2].map(
+          (c: number): number => origin[c]! + cu * u[c]! + cv * v[c]!,
+        );
+        const extent = (i: number): string => (Math.max(...near.map((p) => p[i]!)) - Math.min(...near.map((p) => p[i]!))).toFixed(
+          1,
+        );
+        out.push(
+          `${(along + d).toFixed(0)} | ${fixed(toEar(world))} | ${fixed(world)} | ${near.length} | ${extent(0)} / ${extent(1)}`,
+        );
       }
       along += length;
     }
@@ -678,12 +994,23 @@ namespace FamilyConicJoints {
 
   /** `--armscye-landmarks`: the armscye's four traced landmarks moved onto the reference's skin, in the world and in the thorax's frame, mm. */
   async function armscyeLandmarks(): Promise<void> {
-    const loop: FamilyConicLoop.ILoop = FamilyConicLoop.build(await R.load(nodePath.resolve(process.cwd(), "..")));
+    const loop: FamilyConicLoop.ILoop = FamilyConicLoop.build(
+      await R.load(nodePath.resolve(process.cwd(), "..")),
+    );
     const thorax = AutoMovieHumanF1Placement.REFERENCE.get("thorax")!;
-    const out: string[] = ["landmark | traced | on the skin | in the thorax's frame"];
+    const out: string[] = [
+      "landmark | traced | on the skin | in the thorax's frame",
+    ];
     loop.landmarks.forEach((p: number[], k: number): void => {
-      const q: number[] = [0, 1, 2].map((a: number): number => [0, 1, 2].reduce((sum: number, c: number): number => sum + (p[c]! - thorax.origin[c]!) * thorax.axes[a]![c]!, 0));
-      out.push(`${["acromion", "anterior axillary", "posterior axillary", "axilla"][k]} | [${FamilyConicLoop.LANDMARKS[k]!.join(", ")}] | [${p.map((x: number): string => x.toFixed(2)).join(", ")}] | [${q.map((x: number): string => x.toFixed(2)).join(", ")}]`);
+      const q: number[] = [0, 1, 2].map((a: number): number =>
+        [0, 1, 2].reduce(
+          (sum: number, c: number): number => sum + (p[c]! - thorax.origin[c]!) * thorax.axes[a]![c]!,
+          0,
+        ),
+      );
+      out.push(
+        `${["acromion", "anterior axillary", "posterior axillary", "axilla"][k]} | [${FamilyConicLoop.LANDMARKS[k]!.join(", ")}] | [${p.map((x: number): string => x.toFixed(2)).join(", ")}] | [${q.map((x: number): string => x.toFixed(2)).join(", ")}]`,
+      );
     });
     process.stdout.write(out.join("\n") + "\n");
   }
@@ -693,18 +1020,32 @@ namespace FamilyConicJoints {
    * rules), in the world and in the thumb metacarpal's frame, mm.
    */
   async function thumbLandmarks(): Promise<void> {
-    const root: FamilyConicThumbRoot.IRoot = FamilyConicThumbRoot.read(await R.load(nodePath.resolve(process.cwd(), "..")));
+    const root: FamilyConicThumbRoot.IRoot = FamilyConicThumbRoot.read(
+      await R.load(nodePath.resolve(process.cwd(), "..")),
+    );
     const frame = AutoMovieHumanF1Placement.REFERENCE.get("thumb.metacarpal");
     if (frame === undefined) throw new Error("the placement has no frame thumb.metacarpal");
-    const out: string[] = [`centre ${fixed(root.centre)}, toward ${fixed(root.toward)}, knuckles' midpoint ${fixed(root.middle)}`, "landmark | on the skin | from its ray's origin mm | in the thumb metacarpal's frame"];
+    const out: string[] = [
+      `centre ${fixed(root.centre)}, toward ${fixed(root.toward)}, knuckles' midpoint ${fixed(root.middle)}`,
+      "landmark | on the skin | from its ray's origin mm | in the thumb metacarpal's frame",
+    ];
     for (const [name, p] of root.landmarks) {
       if (p === null) {
         out.push(`${name} | no skin on the ray | - | -`);
         continue;
       }
-      const from: readonly number[] = name === "web floor" ? root.middle : root.centre;
-      const local: number[] = [0, 1, 2].map((a: number): number => [0, 1, 2].reduce((sum: number, c: number): number => sum + (p[c]! - frame.origin[c]!) * frame.axes[a]![c]!, 0));
-      out.push(`${name} | [${p.map((x: number): string => x.toFixed(2)).join(", ")}] | ${Math.hypot(p[0] - from[0]!, p[1] - from[1]!, p[2] - from[2]!).toFixed(2)} | [${local.map((x: number): string => x.toFixed(2)).join(", ")}]`);
+      const from: readonly number[] = name === "web floor"
+        ? root.middle
+        : root.centre;
+      const local: number[] = [0, 1, 2].map((a: number): number =>
+        [0, 1, 2].reduce(
+          (sum: number, c: number): number => sum + (p[c]! - frame.origin[c]!) * frame.axes[a]![c]!,
+          0,
+        ),
+      );
+      out.push(
+        `${name} | [${p.map((x: number): string => x.toFixed(2)).join(", ")}] | ${Math.hypot(p[0] - from[0]!, p[1] - from[1]!, p[2] - from[2]!).toFixed(2)} | [${local.map((x: number): string => x.toFixed(2)).join(", ")}]`,
+      );
     }
     process.stdout.write(out.join("\n") + "\n");
   }
@@ -732,6 +1073,8 @@ namespace FamilyConicJoints {
 }
 
 void FamilyConicJoints.main().catch((error: unknown): void => {
-  process.stderr.write((error instanceof Error ? (error.stack ?? error.message) : String(error)) + "\n");
+  process.stderr.write(
+    (error instanceof Error ? (error.stack ?? error.message) : String(error)) + "\n",
+  );
   process.exitCode = 1;
 });

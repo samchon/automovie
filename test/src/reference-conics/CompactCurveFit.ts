@@ -327,8 +327,8 @@ export namespace CompactCurveFit {
         ];
         for (const u of nodes) {
           const p: Readonly<AutoMovieVector2Tuple> = source.evaluate(
-              a + (b - a) * u,
-            ),
+            a + (b - a) * u,
+          ),
             q: Readonly<AutoMovieVector2Tuple> = C.evaluate(piece, u);
           maximum = Math.max(maximum, Math.hypot(p[0] - q[0], p[1] - q[1]));
         }

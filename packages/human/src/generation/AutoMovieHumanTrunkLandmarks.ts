@@ -1,10 +1,10 @@
-﻿import type {
+import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanTrunkLandmarks,
 } from "@automovie/interface";
 
-import { AutoMovieHumanShoulderJoint } from "./AutoMovieHumanShoulderJoint";
 import { AutoMovieHumanArmBones } from "./AutoMovieHumanArmBones";
+import { AutoMovieHumanShoulderJoint } from "./AutoMovieHumanShoulderJoint";
 
 /**
  * The trunk's landmark heights and the rules that place them from the inputs.

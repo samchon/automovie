@@ -38,8 +38,13 @@ export function measureCustodyJuggle(
   const first: number = notation.findIndex((toss) => toss > 0);
   if (first < 0)
     return invalid("pattern", pattern, "give a pattern with at least one prop");
-  const digits: readonly number[] = [...notation.slice(first), ...notation.slice(0, first)];
-  const cycle: readonly number[] = digits.length % 2 === 0 ? digits : [...digits, ...digits];
+  const digits: readonly number[] = [
+    ...notation.slice(first),
+    ...notation.slice(0, first),
+  ];
+  const cycle: readonly number[] = digits.length % 2 === 0
+    ? digits
+    : [...digits, ...digits];
   const size: number = cycle.length;
   const incoming: (number | undefined)[] = Array.from({ length: size });
   let count: number = 0;
@@ -54,7 +59,9 @@ export function measureCustodyJuggle(
     longest = Math.max(longest, toss);
   }
 
-  const flight: number = Math.sqrt(8 * height / AutoMovieEngineGravity.STANDARD);
+  const flight: number = Math.sqrt(
+    8 * height / AutoMovieEngineGravity.STANDARD,
+  );
   const beat: number = flight / air(longest, dwell);
   const previous: [number, number] = [-Infinity, -Infinity];
   let vacancy: number = Infinity;
@@ -74,7 +81,12 @@ export function measureCustodyJuggle(
     const leastHeight: number = AutoMovieEngineGravity.STANDARD * leastFlight ** 2 / 8;
     return {
       ...invalid("height", height, "raise the highest throw to give each hand time to reach its next catch"),
-      feasible: { kind: "range", minimum: leastHeight, maximum: Infinity, unit: "m" },
+      feasible: {
+        kind: "range",
+        minimum: leastHeight,
+        maximum: Infinity,
+        unit: "m",
+      },
     };
   }
 

@@ -11,11 +11,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanLastAtOrBelow } from "./humanLastAtOrBelow";
 import type { IHumanKnot } from "./IHumanKnot";
-import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";
 import type { IPrepareHumanPostureTrajectoryKnot } from "./IPrepareHumanPostureTrajectoryKnot";
+import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
+import { prepareHumanLastAtOrBelow } from "./prepareHumanLastAtOrBelow";
 
 /*
  * Prepare a posture trajectory through key postures solved in preparation and
@@ -148,9 +148,7 @@ export function prepareHumanPostureTrajectory(
     (knot: IPrepareHumanPostureTrajectoryKnot): number => knot.time,
   );
   const trajectory: IPrepareHumanKnotTrajectoryTrajectory = prepareHumanKnotTrajectory(
-    positions.map(
-      (position: number[]): IHumanKnot => ({ position, dwell: 0 }),
-    ),
+    positions.map((position: number[]): IHumanKnot => ({ position, dwell: 0 })),
     { kind: "fixed", times },
   );
 

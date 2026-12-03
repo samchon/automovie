@@ -95,6 +95,7 @@ export function renderCameraOcclusionMasks(
       };
     const bytes: Uint8Array = new Uint8Array(region.width * region.height * 4);
     function read(
+      pack: boolean,
       isolated?: Uint8Array,
     ): ReturnType<typeof countCameraOcclusionPixels> {
       bytes.fill(127);
@@ -112,6 +113,7 @@ export function renderCameraOcclusionMasks(
         sampleWidth: region.width,
         sampleHeight: region.height,
         factor,
+        pack,
         isolated,
       });
     }
@@ -120,7 +122,9 @@ export function renderCameraOcclusionMasks(
       drawable.mesh.material = drawable.required ? white : black;
       if (!drawable.required) drawable.mesh.layers.mask = 0;
     }
-    const isolated: ReturnType<typeof countCameraOcclusionPixels> = read();
+    const isolated: ReturnType<typeof countCameraOcclusionPixels> = read(
+      passes === 2,
+    );
     if (isolated === undefined)
       return {
         success: false,
@@ -135,6 +139,7 @@ export function renderCameraOcclusionMasks(
     for (const drawable of drawables)
       drawable.mesh.layers.mask = drawable.layers;
     const composite: ReturnType<typeof countCameraOcclusionPixels> = read(
+      false,
       isolated.occupancy,
     );
     if (composite === undefined)

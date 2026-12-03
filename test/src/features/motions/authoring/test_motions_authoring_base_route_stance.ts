@@ -34,10 +34,14 @@ import { nclose } from "../../internal/nclose";
  */
 export async function test_motions_authoring_base_route_stance(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const stance: IAutoMovieMotionHumanPosture = motionActionContext(body, {}, {
-    at: { x: 1.2, y: 0, z: 0 },
-    yaw: 90,
-  }).entry.posture;
+  const stance: IAutoMovieMotionHumanPosture = motionActionContext(
+    body,
+    {},
+    {
+      at: { x: 1.2, y: 0, z: 0 },
+      yaw: 90,
+    },
+  ).entry.posture;
   const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const target: IAutoMovieMotionFrameTarget = {
     type: "world",

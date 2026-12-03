@@ -139,18 +139,48 @@ export namespace AutoMovieEngineMotionGroundFit {
    * linear time. A read applies the live scale to the centroid in constant
    * time and takes linear time to sample the ground, fit and report residuals.
    *
-   * @param props The support points and the ground.
-   * @returns The reader of the level placement: the placement, plane and
-   *   residuals, or a refusal for no support point.
+   * @param props The support points and the default ground.
+   * @returns The reader of the level placement and optional live ground. It
+   *   returns the placement, plane and residuals, or refuses no support point.
    */
   export function prepareFit(
     props: Omit<IAutoMovieMotionGroundFit.IProps, "placement">,
-  ): (
-    placement: IAutoMovieMotionGroundFit.IProps["placement"],
-  ) =>
-    | IAutoMovieMotionGroundFit.ISuccess<IAutoMovieMotionGroundFit.IFit>
-    | IAutoMovieMotionGroundFit.IFailure {
-    const ground: IAutoMovieMotionGround = props.ground ?? LEVEL;
+  ): FitReader<IAutoMovieMotionGroundFit.IFit> {
+    return prepare(props, withResiduals);
+  }
+
+  /**
+   * Prepare a body placement from one ground height per support point.
+   *
+   * Uses the same plane and centroid as {@link prepareFit}. Preparation and
+   * each read take linear time in the support count.
+   *
+   * @param props The support points and default ground, level at `y = 0` when absent.
+   * @returns The reader of the level placement and optional live ground. It
+   *   returns the fitted placement or refuses empty support.
+   */
+  export function preparePlacement(
+    props: Omit<IAutoMovieMotionGroundFit.IProps, "placement">,
+  ): FitReader<Pick<IAutoMovieMotionGroundFit.IFit, "placement">> {
+    return prepare(
+      props,
+      (
+        placement: IAutoMovieTransform,
+      ): Pick<IAutoMovieMotionGroundFit.IFit, "placement"> => ({ placement }),
+    );
+  }
+
+  /** Fit the level contacts and finish the requested result. */
+  function prepare<Value>(
+    props: Omit<IAutoMovieMotionGroundFit.IProps, "placement">,
+    finish: (
+      placement: IAutoMovieTransform,
+      plane: IAutoMovieMotionGroundFit.IPlane,
+      ground: IAutoMovieMotionGround,
+      contacts: readonly IAutoMovieVector3[],
+    ) => Value,
+  ): FitReader<Value> {
+    const defaultGround: IAutoMovieMotionGround = props.ground ?? LEVEL;
     const contacts: IAutoMovieVector3[] = props.contacts.map(
       (contact: IAutoMovieVector3): IAutoMovieVector3 => ({ ...contact }),
     );
@@ -161,17 +191,30 @@ export namespace AutoMovieEngineMotionGroundFit {
         reason: "no support point carries the plane",
       });
     const headroom: number = 2 ** Math.ceil(Math.log2(count + 1));
-    const centroidX: ICentroidAxis = prepareCentroidAxis(contacts, "x", headroom);
-    const centroidY: ICentroidAxis = prepareCentroidAxis(contacts, "y", headroom);
-    const centroidZ: ICentroidAxis = prepareCentroidAxis(contacts, "z", headroom);
+    const centroidX: ICentroidAxis = prepareCentroidAxis(
+      contacts,
+      "x",
+      headroom,
+    );
+    const centroidY: ICentroidAxis = prepareCentroidAxis(
+      contacts,
+      "y",
+      headroom,
+    );
+    const centroidZ: ICentroidAxis = prepareCentroidAxis(
+      contacts,
+      "z",
+      headroom,
+    );
     const deferDivision: boolean =
       centroidX.divisor !== 1 ||
       centroidY.divisor !== 1 ||
       centroidZ.divisor !== 1;
     return (
       given: IAutoMovieMotionGroundFit.IProps["placement"],
+      ground: IAutoMovieMotionGround = defaultGround,
     ):
-      | IAutoMovieMotionGroundFit.ISuccess<IAutoMovieMotionGroundFit.IFit>
+      | IAutoMovieMotionGroundFit.ISuccess<Value>
       | IAutoMovieMotionGroundFit.IFailure => {
       const heading: number = spatialFrame.heading(given.rotation);
       const level: IAutoMovieTransform = {
@@ -184,7 +227,8 @@ export namespace AutoMovieEngineMotionGroundFit {
       const under: IAutoMovieVector3[] = contacts.map(
         (contact: IAutoMovieVector3): IAutoMovieVector3 => {
           const p: IAutoMovieVector3 = levelPoint(contact);
-          return { x: p.x, y: ground.height(p.x, p.z), z: p.z };
+          p.y = ground.height(p.x, p.z);
+          return p;
         },
       );
       const fitted:
@@ -219,22 +263,40 @@ export namespace AutoMovieEngineMotionGroundFit {
         rotation,
         scale: { ...given.scale },
       };
-      const settled: (local: IAutoMovieVector3) => IAutoMovieVector3 =
-        spatialFrame.preparePoint(placement);
       return {
         success: true,
-        value: {
-          placement,
-          plane: surface,
-          residuals: contacts.map((contact: IAutoMovieVector3): number => {
-            const placed: IAutoMovieVector3 = settled(contact);
-            return ground.height(placed.x, placed.z) - placed.y;
-          }),
-        },
+        value: finish(placement, surface, ground, contacts),
       };
     };
   }
+
+  /** Report the heights under the placed contacts in their original order. */
+  function withResiduals(
+    placement: IAutoMovieTransform,
+    plane: IAutoMovieMotionGroundFit.IPlane,
+    ground: IAutoMovieMotionGround,
+    contacts: readonly IAutoMovieVector3[],
+  ): IAutoMovieMotionGroundFit.IFit {
+    const settled: (local: IAutoMovieVector3) => IAutoMovieVector3 =
+      spatialFrame.preparePoint(placement, { x: 0, y: 0, z: 0 });
+    return {
+      placement,
+      plane,
+      residuals: contacts.map((contact: IAutoMovieVector3): number => {
+        const placed: IAutoMovieVector3 = settled(contact);
+        return ground.height(placed.x, placed.z) - placed.y;
+      }),
+    };
+  }
 }
+
+/** The reader of one ground fit at a level placement. */
+type FitReader<Value> = (
+  placement: IAutoMovieMotionGroundFit.IProps["placement"],
+  ground?: IAutoMovieMotionGround,
+) =>
+  | IAutoMovieMotionGroundFit.ISuccess<Value>
+  | IAutoMovieMotionGroundFit.IFailure;
 
 /** A local centroid coordinate whose divisor is applied after live scale. */
 interface ICentroidAxis {

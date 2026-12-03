@@ -227,10 +227,14 @@ export async function test_motions_authoring_variation_mechanisms(): Promise<voi
       }),
     ),
   ];
-  TestValidator.equals("refusals on their axes, alike for every seed", axes("a"), [
-    "distance",
-    "duration",
-    "segments",
-  ]);
-  TestValidator.equals("refusals do not depend on the seed", axes("b"), axes("a"));
+  TestValidator.equals(
+    "refusals on their axes, alike for every seed",
+    axes("a"),
+    ["distance", "duration", "segments"],
+  );
+  TestValidator.equals(
+    "refusals do not depend on the seed",
+    axes("b"),
+    axes("a"),
+  );
 }

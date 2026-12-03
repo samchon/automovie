@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -8,21 +9,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareStandFeet } from "../../compose/locomotion/standFeet";
+import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
+import {
+  WALK_ROOT_REFERENCE_HIP,
+} from "../../compose/locomotion/WALK_ROOT_REFERENCE_HIP";
+import { prepareStandFeet } from "../../compose/locomotion/prepareStandFeet";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
+import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import type { HumanObstacle } from "./HumanObstacle";
 import { stepOver } from "./stepOver";
 import { stepOverLanding } from "./stepOverLanding";
 import { stepOverPathSwing } from "./stepOverPathSwing";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
-import { WALK_ROOT_REFERENCE_HIP } from "../../compose/locomotion/walkRoot";
-import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
-import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
-import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The footprints, timing and swings of a step over.
@@ -317,7 +319,9 @@ export function stepOverPath(
       (trailing.start + trailing.end) / 2,
       trailing.end,
     );
-    return (height: number, t: number): number => rise(height - raised * release(t));
+    return (height: number, t: number): number => rise(
+      height - raised * release(t),
+    );
   }
 }
 

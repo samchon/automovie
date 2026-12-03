@@ -1,19 +1,10 @@
 import { TestValidator } from "@nestia/e2e";
 
+import { HUMAN_SAMPLED_GAP } from "../../../../../packages/motions/src/posture/internal/HUMAN_SAMPLED_GAP";
+import { humanSampledKnotLimit } from "../../../../../packages/motions/src/posture/internal/humanSampledKnotLimit";
+import { joinHumanSampledKnots } from "../../../../../packages/motions/src/posture/internal/joinHumanSampledKnots";
 import { prepareHumanSampledTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanSampledTrajectory";
 import { nclose } from "../../internal/nclose";
-import { HUMAN_SAMPLED_GAP } from "../../../../../packages/motions/src/posture/internal/HUMAN_SAMPLED_GAP";
-import { joinHumanSampledKnots } from "../../../../../packages/motions/src/posture/internal/joinHumanSampledKnots";
-import { humanSampledKnotLimit } from "../../../../../packages/motions/src/posture/internal/humanSampledKnotLimit";
-
-/** Rounding of a quintic's evaluation, units of the value. */
-const ROUNDING: number = 1e-9;
-
-/** A short step of time to read a rate by a forward difference, seconds. */
-const DT: number = 1e-6;
-
-/** The tolerance the smooth value is knotted to, units of the value. */
-const TOLERANCE: number = 1e-4;
 
 /**
  * `prepareHumanSampledTrajectory` knots a value over an interval by AutoKnots
@@ -186,3 +177,12 @@ export function test_motions_posture_prepare_human_sampled_trajectory(): void {
       one(5)[0] === 7,
   );
 }
+
+/** Rounding of a quintic's evaluation, units of the value. */
+const ROUNDING: number = 1e-9;
+
+/** A short step of time to read a rate by a forward difference, seconds. */
+const DT: number = 1e-6;
+
+/** The tolerance the smooth value is knotted to, units of the value. */
+const TOLERANCE: number = 1e-4;

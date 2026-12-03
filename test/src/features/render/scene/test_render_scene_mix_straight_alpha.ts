@@ -48,6 +48,10 @@ export function test_render_scene_mix_straight_alpha(): void {
     [40, 80, 120, 50],
   );
   TestValidator.error("a weight past one", (): unknown =>
-    AutoMovieRenderTransitionDisplays.mixStraightAlpha([0, 0, 0, 255], null, 1.5),
+    AutoMovieRenderTransitionDisplays.mixStraightAlpha(
+      [0, 0, 0, 255],
+      null,
+      1.5,
+    ),
   );
 }

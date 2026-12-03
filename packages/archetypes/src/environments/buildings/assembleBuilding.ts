@@ -226,11 +226,7 @@ function addWall(
   const center: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
     local,
     frame(
-      AutoMovieEngineVector3.create(
-        trim.from + solid / 2,
-        level.height / 2,
-        0,
-      ),
+      AutoMovieEngineVector3.create(trim.from + solid / 2, level.height / 2, 0),
     ),
   );
   addElement(

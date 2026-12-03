@@ -13,17 +13,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { rest } from "../../everyday/internal/rest";
-import { HUMAN_GAPS } from "../../authoring/internal/humanGap";
+import { HUMAN_GAPS } from "../../authoring/internal/HUMAN_GAPS";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { rest } from "../../everyday/internal/rest";
 import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
-import { everydayBraceCase } from "./everydayBraceCases";
+import { everydayBraceCase } from "./everydayBraceCase";
 import { everydayGestureCases } from "./everydayGestureCases";
 import { everydayPostureCases } from "./everydayPostureCases";
 import { everydayTypeCases } from "./everydayTypeCases";

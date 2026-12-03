@@ -1,11 +1,10 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import {
-  HumanPerception
+  HumanPerception,
 } from "../../../../packages/motions/src/law/internal/HumanPerception";
-
-import { motionHumanLawSweep } from "./motionHumanLawSweep";
 import { touch } from "../../../../packages/motions/src/touch/internal/touch";
+import { motionHumanLawSweep } from "./motionHumanLawSweep";
 
 const S: typeof motionHumanLawSweep = motionHumanLawSweep;
 

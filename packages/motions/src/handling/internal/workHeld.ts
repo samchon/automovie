@@ -30,29 +30,29 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
-import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { HUMAN_GRASP_TURNS } from "../../compose/internal/HUMAN_GRASP_TURNS";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
+import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
+import { humanHeldHold } from "../../compose/internal/humanHeldHold";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { HUMAN_GRASP_TURNS } from "../../compose/internal/HumanGrasp";
-import { prepareHumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
 import { WorkHeldData } from "./WorkHeldData";
 import { admitHeldWork } from "./admitHeldWork";
 import { heldDigits } from "./heldDigits";
 import { pickUpPosture } from "./pickUpPosture";
 import { workHeldPush } from "./workHeldPush";
 import { writeWith } from "./writeWith";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
-import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
-import { humanHeldHold } from "../../compose/internal/humanHeldHold";
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
  * Work a prop the hand already holds without letting go: the fingers drive its
@@ -373,7 +373,8 @@ function taking(
 
 /*
  * The holding arm carried to the place and kept there.
- */ function arm(
+ */
+function arm(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHeldWork.IParams>,
   side: AutoMovieHumanSide,
   clock: IAutoMovieMotionClock,

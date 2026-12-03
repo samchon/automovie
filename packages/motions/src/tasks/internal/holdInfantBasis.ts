@@ -4,7 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import {
+  prepareAlignHumanHandSurface,
+} from "../../posture/internal/prepareAlignHumanHandSurface";
 
 /*
  * The rotation that takes a held infant's `+Y` to its body's line and its `+Z`

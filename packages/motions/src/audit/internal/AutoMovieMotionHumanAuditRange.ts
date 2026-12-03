@@ -8,9 +8,9 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointConstraint,
-  IAutoMoviePose,
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanAuditRange,
+  IAutoMoviePose,
   IAutoMovieScanJointRom,
 } from "@automovie/interface";
 

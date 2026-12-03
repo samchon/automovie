@@ -21,26 +21,26 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
 import { humanBasePlants } from "../../compose/internal/humanBasePlants";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
+import { humanHeldHold } from "../../compose/internal/humanHeldHold";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
-import { prepareHumanPlacedGrid } from "../../compose/internal/humanPlacedGrid";
-import { prepareHumanPlacedShoulders } from "../../compose/internal/humanPlacedShoulders";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouch";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionManner } from "../../compose/internal/motionManner";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanPlacedGrid } from "../../compose/internal/prepareHumanPlacedGrid";
+import { prepareHumanPlacedShoulders } from "../../compose/internal/prepareHumanPlacedShoulders";
+import { prepareMotionClockWave } from "../../compose/internal/prepareMotionClockWave";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { courtStroke } from "./courtStroke";
 import { racketClock } from "./racketClock";
 import { racketStance } from "./racketStance";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouch";
-import { prepareMotionClockWave } from "../../compose/internal/prepareMotionClockWave";
-import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
-import { humanHeldHold } from "../../compose/internal/humanHeldHold";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Racket stroke dispatch and the original solo racket or golf positions. The
@@ -163,7 +163,11 @@ export namespace AutoMovieMotionHumanRacket {
       ) => IAutoMovieVector3,
       bend: PlanGripBend,
     ): IAutoMovieMotionHumanPrimitive[] {
-      const facing: IAutoMovieVector3 = { x: hand === "left" ? 1 : -1, y: 0, z: 0 };
+      const facing: IAutoMovieVector3 = {
+        x: hand === "left" ? 1 : -1,
+        y: 0,
+        z: 0,
+      };
       return humanPlacedArm({
         body,
         side: hand,

@@ -41,13 +41,20 @@ export function test_engine_validation_affordance_leading_travel(): void {
   TestValidator.equals(
     "the inverse of -2 times the leader holds only on the legal image",
     [-1, -2, -5, -8, -9].map((follower: number): number | null =>
-      AutoMovieEngineAffordanceValidation.affordanceLeadingTravel(gear, follower, domain),
+      AutoMovieEngineAffordanceValidation.affordanceLeadingTravel(
+        gear,
+        follower,
+        domain,
+      ),
     ),
     [null, 1, 2.5, 4, null],
   );
   TestValidator.equals(
     "a constant ratio has no unique inverse",
-    AutoMovieEngineAffordanceValidation.affordanceLeadingTravel({ ...gear, ratio: 0 }, 0),
+    AutoMovieEngineAffordanceValidation.affordanceLeadingTravel(
+      { ...gear, ratio: 0 },
+      0,
+    ),
     null,
   );
 
@@ -72,7 +79,10 @@ export function test_engine_validation_affordance_leading_travel(): void {
   TestValidator.equals(
     "the rising cam inverts both unequal slopes and admits the table endpoints",
     [-1, 0, 1, 2, 5, 8, 9].map((follower: number): number | null =>
-      AutoMovieEngineAffordanceValidation.affordanceLeadingTravel(rising, follower),
+      AutoMovieEngineAffordanceValidation.affordanceLeadingTravel(
+        rising,
+        follower,
+      ),
     ),
     [null, 0, 1, 2, 4, 6, null],
   );
@@ -101,7 +111,10 @@ export function test_engine_validation_affordance_leading_travel(): void {
     "a finite output span returns its exact endpoints and interior quarters",
     [-maximum, -maximum / 2, 0, maximum / 2, maximum].map(
       (follower: number): number | null =>
-        AutoMovieEngineAffordanceValidation.affordanceLeadingTravel(wideOutput, follower),
+        AutoMovieEngineAffordanceValidation.affordanceLeadingTravel(
+          wideOutput,
+          follower,
+        ),
     ),
     [0, 0.25, 0.5, 0.75, 1],
   );
@@ -116,7 +129,10 @@ export function test_engine_validation_affordance_leading_travel(): void {
   TestValidator.equals(
     "a decreasing map returns the exact endpoints of a wide input span",
     [1, 0, -1].map((follower: number): number | null =>
-      AutoMovieEngineAffordanceValidation.affordanceLeadingTravel(wideInput, follower),
+      AutoMovieEngineAffordanceValidation.affordanceLeadingTravel(
+        wideInput,
+        follower,
+      ),
     ),
     [-maximum, 0, maximum],
   );

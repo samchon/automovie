@@ -1,18 +1,19 @@
 import {
+  type IAutoMovieAssemblyBreak,
+  type IAutoMovieAssemblyContinuity,
   type IAutoMovieAssemblyJunction,
   type IAutoMovieAssemblyOpeningReveal,
   type IAutoMovieAssemblyReveal,
-  type IAutoMovieMatchAssemblyJunction,
-  type IAutoMovieResolvedAssembly,
-  type IAutoMovieValidateMaterialAssembly,
-  type IAutoMovieResolvedLayer,
-  type IAutoMovieAssemblyContinuity,
-  type IAutoMovieAssemblyBreak,
-  type IAutoMovieValidation,
   type IAutoMovieConstraintViolation,
+  type IAutoMovieMatchAssemblyJunction,
   type IAutoMovieMaterialAssembly,
   type IAutoMovieMaterialLayer,
+  type IAutoMovieResolvedAssembly,
+  type IAutoMovieResolvedLayer,
+  type IAutoMovieValidateMaterialAssembly,
+  type IAutoMovieValidation,
 } from "@automovie/interface";
+
 import { positive } from "../geometry/internal/positive";
 import { AutoMovieEngineArchitecture } from "./AutoMovieEngineArchitecture";
 

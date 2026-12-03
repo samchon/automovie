@@ -4,15 +4,6 @@ import {
 } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
-/*
- * Whether a blend kept inside the cone lies within the joint resolution of
- * the cap, `AutoMovieEngineRomTolerance` degrees of swing, over a segment of
- * `travel` degrees: no further below `t` than that share of the segment.
- */
-function within(blend: number, t: number, travel: number): boolean {
-  return blend <= t + 1e-15 && t - blend <= AutoMovieEngineRomTolerance / travel;
-}
-
 /**
  * `swingConeBlend` is the largest fraction `t` of the segment from an anchor to
  * an end at which the swing cone angle stays within the limit, read to the
@@ -36,12 +27,15 @@ export function test_engine_rom_swing_cone_blend(): void {
   const fromRest = AutoMovieEngineKinematics.prepareSwingConeBlend(0, 0, 45);
   const fromAnchor = AutoMovieEngineKinematics.prepareSwingConeBlend(20, 0, 50);
   TestValidator.equals("inside the limit", fromRest(30, 0), 1);
-  TestValidator.predicate(
-    "half the segment",
-    within(fromRest(90, 0), 0.5, 90),
-  );
-  TestValidator.predicate(
-    "from an anchor",
-    within(fromAnchor(80, 0), 0.5, 60),
-  );
+  TestValidator.predicate("half the segment", within(fromRest(90, 0), 0.5, 90));
+  TestValidator.predicate("from an anchor", within(fromAnchor(80, 0), 0.5, 60));
+}
+
+/*
+ * Whether a blend kept inside the cone lies within the joint resolution of
+ * the cap, `AutoMovieEngineRomTolerance` degrees of swing, over a segment of
+ * `travel` degrees: no further below `t` than that share of the segment.
+ */
+function within(blend: number, t: number, travel: number): boolean {
+  return blend <= t + 1e-15 && t - blend <= AutoMovieEngineRomTolerance / travel;
 }

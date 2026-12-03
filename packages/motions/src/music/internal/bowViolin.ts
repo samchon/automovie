@@ -29,29 +29,31 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { prepareHumanArmMoveMove } from "../../compose/internal/AutoMovieMotionHumanArmMove";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { prepareHumanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
-import { prepareHumanArmTargetPoint } from "../../compose/internal/humanArmTargetPoint";
-import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { prepareHumanArmMoveMove } from "../../compose/internal/prepareHumanArmMoveMove";
+import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
+import { prepareHumanArmTargetPoint } from "../../compose/internal/prepareHumanArmTargetPoint";
+import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
 import { prepareHumanElbowPath } from "../../compose/internal/prepareHumanElbowPath";
+import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
+import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import {
+  prepareAlignHumanHandSurface,
+} from "../../posture/internal/prepareAlignHumanHandSurface";
+import { prepareHumanHandSurface } from "../../posture/internal/prepareHumanHandSurface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { BowViolinData } from "./BowViolinData";
 import { bowViolinGrip } from "./bowViolinGrip";
 import { bowViolinHairAxis } from "./bowViolinHairAxis";
 import { bowViolinStroke } from "./bowViolinStroke";
-import { prepareHumanHeldPoint } from "../../compose/internal/humanHeldPoint";
-import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
-import { prepareHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 // Konczak, Vander Velden and Jaeger (2009, DOI 10.3200/JMBR.41.3.243-252)
 // measured less proximal excursion with practice. The elbow height used here
@@ -82,8 +84,6 @@ const LIFT: IAutoMovieMotionHumanVariation.IRange = {
       "the time to lift the bow clear after a stroke by violin proficiency",
   },
 };
-
-type Instant = "start" | "approach" | "ready" | "contact" | "lift" | "end";
 
 /*
  * Prepare one scored open-string stroke and the lift after it.
@@ -411,3 +411,5 @@ export function bowViolin(
     ],
   });
 }
+
+type Instant = "start" | "approach" | "ready" | "contact" | "lift" | "end";

@@ -130,6 +130,83 @@ const REFERENCE: number[] = [...BAKE, 0.3].sort(
   (left: number, right: number): number => left - right,
 );
 
+/**
+ * `motionToClip` with a tolerance keeps per track only the bake samples its
+ * playback needs to stay within the bound of the clinical source at every grid
+ * sample, always with the ends and the motion's keyframe times; without one it
+ * bakes every sample as before.
+ *
+ * Scenarios:
+ *
+ * 1. Without a tolerance every track keeps the uniform 24 Hz grid and no keyframe
+ *    time is added.
+ * 2. A held pose under a tolerance keeps only the two end keys.
+ * 3. The curved motion under a 1 degree and 1 mm bound keeps the ends and the 0.3
+ *    s branch keyframe, fewer keys than the grid, and plays within the bound at
+ *    every grid sample.
+ * 4. Each interior 24 Hz sample is within that bound of its neighbours' slerp, so
+ *    a neighbour test would keep only the branch knots, yet the global
+ *    selection keeps more spine keys because the chord between branch knots
+ *    leaves the bound.
+ * 5. A tighter 0.05 degree and 0.1 mm bound keeps at least as many keys on every
+ *    track and holds as well.
+ */
+export function test_motion_engine_motion_clip_key_reduction(): void {
+  const reference = prepareReference();
+  const uniform: IAutoMovieClip = bake(CURVE);
+  TestValidator.equals(
+    "without a tolerance every track keeps the uniform grid",
+    uniform.tracks.map((entry: IAutoMovieTrack): number[] => entry.times),
+    uniform.tracks.map((): number[] => BAKE),
+  );
+
+  const tight: IAutoMovieMotionKeyTolerance = {
+    rotation: 1,
+    translation: 1e-3,
+  };
+  const held: IAutoMovieClip = bake(HOLD, tight);
+  TestValidator.equals(
+    "a held pose keeps only its ends",
+    held.tracks.map((entry: IAutoMovieTrack): number[] => entry.times),
+    held.tracks.map((): number[] => [0, 1]),
+  );
+
+  const reduced: IAutoMovieClip = bake(CURVE, tight);
+  TestValidator.predicate(
+    "a curved motion keeps its ends and branch keyframe",
+    branched(reduced),
+  );
+  TestValidator.predicate(
+    "a curved motion keeps fewer keys than its grid",
+    reduced.tracks.every(
+      (entry: IAutoMovieTrack): boolean =>
+        entry.times.length < REFERENCE.length,
+    ),
+  );
+  TestValidator.predicate(
+    "a curved motion plays within its bound at every grid sample",
+    within(reduced, tight, reference),
+  );
+  TestValidator.predicate(
+    "the global bound keeps keys a neighbour test would remove",
+    neighbourDeviation(reference) <= tight.rotation &&
+      track(reduced, "spine", "rotation").times.length > 3,
+  );
+
+  const tighter: IAutoMovieMotionKeyTolerance = {
+    rotation: 0.05,
+    translation: 1e-4,
+  };
+  const finer: IAutoMovieClip = bake(CURVE, tighter);
+  TestValidator.predicate(
+    "a tighter bound keeps at least as many keys and holds",
+    finer.tracks.every(
+      (entry: IAutoMovieTrack, index: number): boolean =>
+        entry.times.length >= reduced.tracks[index]!.times.length,
+    ) && within(finer, tighter, reference),
+  );
+}
+
 /** Bake a motion with an optional bound. */
 function bake(
   source: IAutoMovieMotion,
@@ -258,81 +335,4 @@ function neighbourDeviation(reference: (time: number) => IReference): number {
     );
   }
   return largest;
-}
-
-/**
- * `motionToClip` with a tolerance keeps per track only the bake samples its
- * playback needs to stay within the bound of the clinical source at every grid
- * sample, always with the ends and the motion's keyframe times; without one it
- * bakes every sample as before.
- *
- * Scenarios:
- *
- * 1. Without a tolerance every track keeps the uniform 24 Hz grid and no keyframe
- *    time is added.
- * 2. A held pose under a tolerance keeps only the two end keys.
- * 3. The curved motion under a 1 degree and 1 mm bound keeps the ends and the 0.3
- *    s branch keyframe, fewer keys than the grid, and plays within the bound at
- *    every grid sample.
- * 4. Each interior 24 Hz sample is within that bound of its neighbours' slerp, so
- *    a neighbour test would keep only the branch knots, yet the global
- *    selection keeps more spine keys because the chord between branch knots
- *    leaves the bound.
- * 5. A tighter 0.05 degree and 0.1 mm bound keeps at least as many keys on every
- *    track and holds as well.
- */
-export function test_motion_engine_motion_clip_key_reduction(): void {
-  const reference = prepareReference();
-  const uniform: IAutoMovieClip = bake(CURVE);
-  TestValidator.equals(
-    "without a tolerance every track keeps the uniform grid",
-    uniform.tracks.map((entry: IAutoMovieTrack): number[] => entry.times),
-    uniform.tracks.map((): number[] => BAKE),
-  );
-
-  const tight: IAutoMovieMotionKeyTolerance = {
-    rotation: 1,
-    translation: 1e-3,
-  };
-  const held: IAutoMovieClip = bake(HOLD, tight);
-  TestValidator.equals(
-    "a held pose keeps only its ends",
-    held.tracks.map((entry: IAutoMovieTrack): number[] => entry.times),
-    held.tracks.map((): number[] => [0, 1]),
-  );
-
-  const reduced: IAutoMovieClip = bake(CURVE, tight);
-  TestValidator.predicate(
-    "a curved motion keeps its ends and branch keyframe",
-    branched(reduced),
-  );
-  TestValidator.predicate(
-    "a curved motion keeps fewer keys than its grid",
-    reduced.tracks.every(
-      (entry: IAutoMovieTrack): boolean =>
-        entry.times.length < REFERENCE.length,
-    ),
-  );
-  TestValidator.predicate(
-    "a curved motion plays within its bound at every grid sample",
-    within(reduced, tight, reference),
-  );
-  TestValidator.predicate(
-    "the global bound keeps keys a neighbour test would remove",
-    neighbourDeviation(reference) <= tight.rotation &&
-      track(reduced, "spine", "rotation").times.length > 3,
-  );
-
-  const tighter: IAutoMovieMotionKeyTolerance = {
-    rotation: 0.05,
-    translation: 1e-4,
-  };
-  const finer: IAutoMovieClip = bake(CURVE, tighter);
-  TestValidator.predicate(
-    "a tighter bound keeps at least as many keys and holds",
-    finer.tracks.every(
-      (entry: IAutoMovieTrack, index: number): boolean =>
-        entry.times.length >= reduced.tracks[index]!.times.length,
-    ) && within(finer, tighter, reference),
-  );
 }

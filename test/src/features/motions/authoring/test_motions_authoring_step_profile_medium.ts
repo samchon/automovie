@@ -5,7 +5,12 @@ import type {
   IAutoMovieMotionHumanStep,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPhases, AutoMovieMotionHumanStep } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanStep,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -25,11 +30,18 @@ import { nclose } from "../../internal/nclose";
  */
 export async function test_motions_authoring_step_profile_medium(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const path: readonly IAutoMovieVector3[] = [{ x: 0, y: 0, z: 6 }];
-  const route: IAutoMovieMotionHumanStep.IMeasureLocomote = { mode: "walk", path };
+  const route: IAutoMovieMotionHumanStep.IMeasureLocomote = {
+    mode: "walk",
+    path,
+  };
   const profiled: IAutoMovieMotionHumanStep.IMeasureLocomote = {
-    ...route, profile: { kind: "elderly", age: 75 },
+    ...route,
+    profile: { kind: "elderly", age: 75 },
   };
   const prepared = AutoMovieMotionHumanStep.prepareLocomote(context, profiled);
   const measured = AutoMovieMotionHumanStep.measureLocomote(context, profiled);
@@ -48,37 +60,56 @@ export async function test_motions_authoring_step_profile_medium(): Promise<void
   ) && first.variations.some(({ key, value }) =>
     key === "variation.profile.cadence" && nclose(value, 104.47, 1e-9),
   ), true);
-  TestValidator.equals("measure uses the same duration as preparation", measured.success && nclose(measured.duration, prepared.end, 1e-9), true);
+  TestValidator.equals(
+    "measure uses the same duration as preparation",
+    measured.success && nclose(measured.duration, prepared.end, 1e-9),
+    true,
+  );
   TestValidator.equals("repeated placement keeps the landing seconds", first.events.every((event, index) => {
     const repeated = replay.events[index];
     return repeated !== undefined && repeated.name === event.name && nclose(repeated.time, event.time, 1e-9);
   }), true);
 
   const outside = AutoMovieMotionHumanStep.measureLocomote(context, {
-    ...route, profile: { kind: "elderly", age: 90 },
+    ...route,
+    profile: { kind: "elderly", age: 90 },
   });
-  TestValidator.equals("the cohort's upper age is exclusive", outside.success ? null : outside.axis, "age");
+  TestValidator.equals(
+    "the cohort's upper age is exclusive",
+    outside.success ? null : outside.axis,
+    "age",
+  );
 
   const shallow = AutoMovieMotionHumanStep.measureLocomote(context, {
-    ...route, medium: [{ type: "water", depth: 0.15 }],
+    ...route,
+    medium: [{ type: "water", depth: 0.15 }],
   });
   const deep = AutoMovieMotionHumanStep.measureLocomote(context, {
-    ...route, medium: [{ type: "water", depth: 1.2 }],
+    ...route,
+    medium: [{ type: "water", depth: 1.2 }],
   });
   TestValidator.equals("deeper wading shortens the step and lengthens the schedule", shallow.success && deep.success &&
     deep.footfalls.length > shallow.footfalls.length && deep.duration > shallow.duration, true);
   const tooDeep = AutoMovieMotionHumanStep.measureLocomote(context, {
-    ...route, medium: [{ type: "water", depth: body.measure.shoulderHeight + 0.001 }],
+    ...route,
+    medium: [{ type: "water", depth: body.measure.shoulderHeight + 0.001 }],
   });
-  TestValidator.equals("depth above the shoulder is refused", tooDeep.success ? null : tooDeep.axis, "medium.depth");
+  TestValidator.equals(
+    "depth above the shoulder is refused",
+    tooDeep.success ? null : tooDeep.axis,
+    "medium.depth",
+  );
 
   const airSpeed: number = 6;
   const straight: IAutoMovieMotionHumanStep.IMeasureLocomote = {
-    ...route, facing: { type: "yaw", yaw: 0 }, turn: "step",
+    ...route,
+    facing: { type: "yaw", yaw: 0 },
+    turn: "step",
   };
   const calm = AutoMovieMotionHumanStep.prepareLocomote(context, straight);
   const windy = AutoMovieMotionHumanStep.prepareLocomote(context, {
-    ...straight, medium: [{ type: "wind", velocity: { x: 0, y: 0, z: -airSpeed } }],
+    ...straight,
+    medium: [{ type: "wind", velocity: { x: 0, y: 0, z: -airSpeed } }],
   });
   const clock = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
@@ -88,13 +119,26 @@ export async function test_motions_authoring_step_profile_medium(): Promise<void
   });
   function pitch(gait: IAutoMovieMotionHumanStep.IPreparedLocomotion): number {
     const base = gait.place({ phases: clock, start: "walk", end: "hold" });
-    const motion = AutoMovieMotionHumanAuthoring.prepare(context, { phases: clock, base, parts: [] });
-    return AutoMovieMotionHumanEvaluator.prepareRead(body, motion)(calm.end / 2, [], undefined, context.entry.posture).pitch;
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases: clock,
+      base,
+      parts: [],
+    });
+    return AutoMovieMotionHumanEvaluator.prepareRead(body, motion)(
+      calm.end / 2,
+      [],
+      undefined,
+      context.entry.posture,
+    ).pitch;
   }
   const g: number = AutoMovieEngineGravity.STANDARD;
   const speed: number = Math.sqrt(g * body.measure.hipHeight / 4);
   const area: number = (body.measure.shoulderHeight - body.measure.hipHeight) * body.measure.shoulderHalfWidth * 2;
   const force: number = AutoMovieEngineAir.DENSITY * area * 1.28 * (speed + airSpeed) ** 2 / 2;
   const expected: number = Math.atan(force / (body.massModel.mass * g)) * 180 / Math.PI;
-  TestValidator.equals("headwind pitch follows the drag-to-weight angle", nclose(pitch(windy) - pitch(calm), expected, 1e-6), true);
+  TestValidator.equals(
+    "headwind pitch follows the drag-to-weight angle",
+    nclose(pitch(windy) - pitch(calm), expected, 1e-6),
+    true,
+  );
 }

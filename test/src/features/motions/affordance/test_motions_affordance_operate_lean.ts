@@ -1,5 +1,3 @@
-import assert from "node:assert/strict";
-
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
@@ -21,8 +19,11 @@ import {
   AutoMovieMotionHumanAffordance,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
+import assert from "node:assert/strict";
 
-import { prepareHumanHandMovingTarget } from "../../../../../packages/motions/src/posture/internal/HumanHandTarget";
+import {
+  prepareHumanHandMovingTarget,
+} from "../../../../../packages/motions/src/posture/internal/prepareHumanHandMovingTarget";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -53,7 +54,10 @@ const ROUNDING: number = 32 * Number.EPSILON;
  */
 export async function test_motions_affordance_operate_lean(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const entry: IAutoMovieMotionHumanPosture = motionActionContext(body, {}).entry.posture;
+  const entry: IAutoMovieMotionHumanPosture = motionActionContext(
+    body,
+    {},
+  ).entry.posture;
   const standing: IAutoMovieMotionHumanPosture = {
     ...entry,
     yaw: 0,
@@ -107,7 +111,10 @@ function verifyRigid(
   } finally {
     resolution.prepareBones = prepareBones;
   }
-  assert.ok(shoulderReads > 0, "the fixture observes shoulder FK during preparation");
+  assert.ok(
+    shoulderReads > 0,
+    "the fixture observes shoulder FK during preparation",
+  );
   shoulderReads = 0;
 
   const read: IAutoMovieMotionHumanActionPlan.Read = trunk(motion);
@@ -127,7 +134,11 @@ function verifyRigid(
   assert.ok(!vclose(first.root, posture.root, ROUNDING));
   for (const time of [motion.end, start, 0, end, middle])
     assert.deepEqual(read(time), first);
-  assert.equal(shoulderReads, 0, "the admitted affine stroke makes no reach probes");
+  assert.equal(
+    shoulderReads,
+    0,
+    "the admitted affine stroke makes no reach probes",
+  );
 
   point.z += 2 * (body.measure.upperArm + body.measure.forearm);
   assert.throws(
@@ -217,7 +228,9 @@ function verifyAnimated(
     return { ...frame, position: { ...position, z: position.z + float(t) } };
   }
 
-  const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAffordance.operate(context);
+  const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAffordance.operate(
+    context,
+  );
   const read: IAutoMovieMotionHumanActionPlan.Read = trunk(motion);
   const ready: number = second(motion, "ready");
   const start: number = second(motion, "strokeStart");

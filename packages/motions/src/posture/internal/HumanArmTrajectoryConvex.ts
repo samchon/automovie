@@ -10,13 +10,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmShapes } from "./HumanArmShapes";
-import { prepareHumanArmTrajectoryJacobians } from "./HumanArmTrajectoryJacobians";
-import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
-import { prepareHumanArmTrajectoryRanges } from "./HumanArmTrajectoryRanges";
-import { HumanArmTrajectorySiteError } from "./HumanArmTrajectorySiteError";
-import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 import { HUMAN_ARM_TRAJECTORY_CHECK } from "./HUMAN_ARM_TRAJECTORY_CHECK";
 import { HUMAN_ARM_TRAJECTORY_LENGTH } from "./HUMAN_ARM_TRAJECTORY_LENGTH";
 import { HUMAN_ARM_TRAJECTORY_LIFT } from "./HUMAN_ARM_TRAJECTORY_LIFT";
@@ -24,17 +17,24 @@ import { HUMAN_ARM_TRAJECTORY_PATH } from "./HUMAN_ARM_TRAJECTORY_PATH";
 import { HUMAN_ARM_TRAJECTORY_ROTATION } from "./HUMAN_ARM_TRAJECTORY_ROTATION";
 import { HUMAN_ARM_TRAJECTORY_SITE } from "./HUMAN_ARM_TRAJECTORY_SITE";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
-import { readHumanArmTravelBack } from "./readHumanArmTravelBack";
-import { prepareReadHumanArmTravelStep } from "./readHumanArmTravelStep";
-import type { IHumanArmTrajectorySmooth } from "./IHumanArmTrajectorySmooth";
-import { prepareHumanArmSmoothGradient } from "./HumanArmTrajectorySmooth";
+import { HumanArmShapes } from "./HumanArmShapes";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
+import { HumanArmTrajectorySiteError } from "./HumanArmTrajectorySiteError";
+import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
+import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
 import type { IHumanArmTrajectoryJacobiansJacobian } from "./IHumanArmTrajectoryJacobiansJacobian";
 import type { IHumanArmTrajectoryJacobiansMotion } from "./IHumanArmTrajectoryJacobiansMotion";
-import { prepareHumanArmCarriedJacobian } from "./HumanArmTrajectoryJacobians";
-import { prepareHumanArmSweepEnds } from "./HumanArmSweepGradient";
-import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
-import { prepareHumanArmTrajectoryLimitRows } from "./HumanArmTrajectoryLimits";
+import type { IHumanArmTrajectorySmooth } from "./IHumanArmTrajectorySmooth";
 import { humanContactFreedomResidual } from "./humanContactFreedomResidual";
+import { prepareHumanArmCarriedJacobian } from "./prepareHumanArmCarriedJacobian";
+import { prepareHumanArmSmoothGradient } from "./prepareHumanArmSmoothGradient";
+import { prepareHumanArmSweepEnds } from "./prepareHumanArmSweepEnds";
+import { prepareHumanArmTrajectoryJacobians } from "./prepareHumanArmTrajectoryJacobians";
+import { prepareHumanArmTrajectoryLimitRows } from "./prepareHumanArmTrajectoryLimitRows";
+import { prepareHumanArmTrajectoryRanges } from "./prepareHumanArmTrajectoryRanges";
+import { prepareReadHumanArmTravelStep } from "./prepareReadHumanArmTravelStep";
+import { readHumanArmTravelBack } from "./readHumanArmTravelBack";
 
 /*
  * The convex subproblem of an arms' trajectory about an iterate
@@ -49,8 +49,8 @@ export namespace HumanArmTrajectoryConvex {
   /*
    * The convex subproblem about an iterate: the objective's quadratic model
    * (exact in the accelerations, Gauss-Newton in the steps and the rotation)
-   * and each constraint linearised, as soft l1 rows of weight `mu`, the domain
-   * ranges too (only the trust region is hard). A pair enters only within
+   * and each elastic constraint linearised as a unit-weight l1 row, the domain
+   * ranges too. The solve supplies their shared penalty. A pair enters only within
    * trajopt's contact distance of its bound (`HUMAN_ARM_TRAJECTORY_CHECK`,
    * the fixed `max(dist_pen) + .04` m of `problem_description.cpp` line 549 at
    * commit 8da5bb00b690647318a12fa4f5dd7e6c8a0f501c, BSD-2-Clause; Schulman et
@@ -64,7 +64,7 @@ export namespace HumanArmTrajectoryConvex {
    * point selected within an inscribed region.
    * Returns: The reader of the subproblem in the inner waypoints' free
    * coordinates, waypoint by waypoint, at each arm's coordinates at each
-   * waypoint, the iterate's evaluation and the penalty's weight.
+   * waypoint and the iterate's evaluation.
    */
   export function prepareConvexify(
     c: HumanArmTrajectoryModel.IContext,
@@ -73,7 +73,6 @@ export namespace HumanArmTrajectoryConvex {
   ): (
     x: readonly (readonly number[])[][],
     at0: HumanArmTrajectoryModel.IEvaluation,
-    mu: number,
   ) => IProblem {
     const n: number = c.n;
     const width: number = c.width;
@@ -181,7 +180,6 @@ export namespace HumanArmTrajectoryConvex {
     return (
       x: readonly (readonly number[])[][],
       at0: HumanArmTrajectoryModel.IEvaluation,
-      mu: number,
     ): IProblem => {
       const at: HumanArmTrajectoryModel.IEvaluation = at0;
       let variables: number = vars;
@@ -264,7 +262,7 @@ export namespace HumanArmTrajectoryConvex {
                   coef: s.coef,
                   l: -Infinity,
                   u: stepLimit(k) - length,
-                  weight: mu,
+                  weight: 1,
                 });
             }
           }
@@ -306,7 +304,7 @@ export namespace HumanArmTrajectoryConvex {
                 coef: s.coef,
                 l: lower - d0,
                 u: Infinity,
-                weight: mu,
+                weight: 1,
               });
           }
         }
@@ -395,7 +393,7 @@ export namespace HumanArmTrajectoryConvex {
                 coef: error.excessRow,
                 l: -Infinity,
                 u: -error.excess,
-                weight: mu,
+                weight: 1,
               });
             }
             const surface: IHumanArmSurfaceLiftReading | undefined =
@@ -409,7 +407,7 @@ export namespace HumanArmTrajectoryConvex {
                 coef: v.coef,
                 l: -lift,
                 u: Infinity,
-                weight: mu,
+                weight: 1,
               });
               squares.push({
                 weight: HUMAN_ARM_TRAJECTORY_LIFT,
@@ -417,7 +415,7 @@ export namespace HumanArmTrajectoryConvex {
                 ...v,
               });
             }
-            rows.push(...limits(at0, jac, mu));
+            rows.push(...limits(at0, jac, 1));
             if (site.rotation !== undefined) {
               // Off the asked rotation turned by the hand's twist about the
               // site's free axis (`HumanArmTrajectoryPairs.prepareHeld`), and only across that axis: the
@@ -454,7 +452,7 @@ export namespace HumanArmTrajectoryConvex {
               coef: v.coef,
               l: pair.short,
               u: Infinity,
-              weight: mu,
+              weight: 1,
             });
             if (pair.rested)
               squares.push({
@@ -492,7 +490,7 @@ export namespace HumanArmTrajectoryConvex {
               coef: v.coef,
               l: pair.short,
               u: Infinity,
-              weight: mu,
+              weight: 1,
             });
             if (pair.rested)
               squares.push({
@@ -502,7 +500,7 @@ export namespace HumanArmTrajectoryConvex {
               });
           }
           // The chart and coordinate domains, elastic, have one row owner.
-          rows.push(...ranges[a]!(k, arm[k]!, mu));
+          rows.push(...ranges[a]!(k, arm[k]!, 1));
         }
       }
       // Each arm's probes clear of the other arm's own colliders as both
@@ -543,7 +541,7 @@ export namespace HumanArmTrajectoryConvex {
               coef: s.coef,
               l: pair.short,
               u: Infinity,
-              weight: mu,
+              weight: 1,
             });
             if (pair.rested)
               squares.push({

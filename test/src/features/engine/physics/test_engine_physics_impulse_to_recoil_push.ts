@@ -18,9 +18,13 @@ import { throwsError } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations The 3–4–5 triangle gives magnitude 5 and flexion 10 at gain 2. Zero returns zero and the refused gain names its required nonnegative range.
  */
 export function test_engine_physics_impulse_to_recoil_push(): void {
-  TestValidator.equals("push", AutoMovieEnginePhysics.impulseToRecoilPush({ x: 3, y: 4, z: 0 }, 2), {
-    flexion: 10,
-  });
+  TestValidator.equals(
+    "push",
+    AutoMovieEnginePhysics.impulseToRecoilPush({ x: 3, y: 4, z: 0 }, 2),
+    {
+      flexion: 10,
+    },
+  );
   TestValidator.equals(
     "no gain",
     AutoMovieEnginePhysics.impulseToRecoilPush({ x: 3, y: 4, z: 0 }, 0),
@@ -28,7 +32,9 @@ export function test_engine_physics_impulse_to_recoil_push(): void {
   );
   TestValidator.predicate(
     "negative gain",
-    throwsError(() => AutoMovieEnginePhysics.impulseToRecoilPush({ x: 1, y: 0, z: 0 }, -1)),
+    throwsError(() =>
+      AutoMovieEnginePhysics.impulseToRecoilPush({ x: 1, y: 0, z: 0 }, -1),
+    ),
   );
   TestValidator.predicate(
     "negative gain message",

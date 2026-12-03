@@ -8,26 +8,6 @@ import { TestValidator } from "@nestia/e2e";
 import { namedFacts, throwsError } from "../internal/predicates";
 import { plantingRecipe } from "../internal/softFixtures";
 
-/** A jittered recipe, where every seeded decision is live. */
-function jittered(seed: number): IAutoMoviePlantingDomain {
-  return plantingRecipe({
-    seed,
-    structure: {
-      ...plantingRecipe().structure,
-      directionJitter: 0.5,
-      lengthJitter: 0.5,
-      gravitropism: 0.25,
-    },
-    foliage: {
-      density: 6,
-      minLevel: 0,
-      size: { x: 0.05, y: 0.125, z: 0.05 },
-      scaleJitter: 0.5,
-      rollJitter: 1,
-    },
-  });
-}
-
 /**
  * Repeated derivations of the same jittered recipe preserve selected numeric
  * fields bit for bit, while the selected alternate seed changes its digest.
@@ -265,4 +245,24 @@ export function test_planting_determinism(): void {
       leafCapIsReachedBeforeTheMachineIs: true,
     },
   );
+}
+
+/** A jittered recipe, where every seeded decision is live. */
+function jittered(seed: number): IAutoMoviePlantingDomain {
+  return plantingRecipe({
+    seed,
+    structure: {
+      ...plantingRecipe().structure,
+      directionJitter: 0.5,
+      lengthJitter: 0.5,
+      gravitropism: 0.25,
+    },
+    foliage: {
+      density: 6,
+      minLevel: 0,
+      size: { x: 0.05, y: 0.125, z: 0.05 },
+      scaleJitter: 0.5,
+      rollJitter: 1,
+    },
+  });
 }

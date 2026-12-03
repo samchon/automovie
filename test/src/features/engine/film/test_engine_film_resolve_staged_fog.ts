@@ -1,10 +1,13 @@
-import { AutoMovieEngineViolationCollector, AutoMovieEngineScene } from "@automovie/engine";
 import {
-  resolveStagedFog
-} from "../../../../../packages/engine/src/film/staging/internal/resolveStagedFog";
+  AutoMovieEngineScene,
+  AutoMovieEngineViolationCollector,
+} from "@automovie/engine";
 import type { IAutoMovieFog, IAutoMovieStage } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  resolveStagedFog,
+} from "../../../../../packages/engine/src/film/staging/internal/resolveStagedFog";
 import { nclose } from "../../internal/nclose";
 
 /**

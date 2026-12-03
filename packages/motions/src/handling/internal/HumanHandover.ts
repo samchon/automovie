@@ -17,20 +17,20 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
-import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { HUMAN_GRASP_TURNS } from "../../compose/internal/HumanGrasp";
-import { prepareHumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
-import { prepareHumanGraspReachAround } from "../../compose/internal/humanGraspReachAround";
-import { prepareHumanGraspReachStanding } from "../../compose/internal/humanGraspReachStanding";
-import { prepareHumanGraspHandTurns } from "../../compose/internal/humanGraspHandTurns";
+import { HUMAN_GRASP_TURNS } from "../../compose/internal/HUMAN_GRASP_TURNS";
 import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
+import { prepareHumanGraspHandTurns } from "../../compose/internal/prepareHumanGraspHandTurns";
+import { prepareHumanGraspReachAround } from "../../compose/internal/prepareHumanGraspReachAround";
+import { prepareHumanGraspReachStanding } from "../../compose/internal/prepareHumanGraspReachStanding";
+import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
+import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
+import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanHandoverMeeting } from "./HumanHandoverMeeting";
 import { HumanHandoverUpright } from "./HumanHandoverUpright";
 import { HumanPrehension } from "./HumanPrehension";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The shared plan of one object passing from a giver's hand to a receiver's:

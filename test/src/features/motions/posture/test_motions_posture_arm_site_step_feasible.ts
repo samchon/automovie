@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanArmSiteStepFeasible } from "../../../../../packages/motions/src/posture/internal/HumanArmSiteStepFeasible";
+import { prepareHumanArmSiteStepFeasible } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSiteStepFeasible";
 
 /**
  * Refuse a linearized site equality outside the pose's trust box. The form `2 x

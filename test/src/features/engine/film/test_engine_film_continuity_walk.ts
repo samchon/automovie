@@ -46,49 +46,6 @@ const walk: IAutoMovieMotion = {
 };
 
 /**
- * A beat whose hero is staged at `stagedX` and walks for `duration` seconds. A
- * 0.5 s beat advances the hero one metre (x = 2t), so its END is `stagedX + 1`
- * and its OPENING is `stagedX`.
- */
-function beatProps(
-  beat: string,
-  stagedX: number,
-  duration: number,
-): Parameters<
-  typeof AutoMovieEngineProductionValidation.validateFilmContinuity
->[0]["beats"][number] {
-  const scene: IAutoMovieScene = {
-    id: "scene",
-    name: null,
-    nodes: [
-      {
-        id: "hero",
-        model: "hero",
-        transform: {
-          ...IDENTITY_TRANSFORM,
-          translation: { x: stagedX, y: 0, z: 0 },
-        },
-        motion: null,
-        pose: null,
-      },
-    ],
-    cameras: [],
-    lights: [],
-  };
-  const shot: IAutoMovieShot = {
-    id: `shot:${beat}`,
-    name: null,
-    scene: "scene",
-    camera: "cam",
-    cameraMotion: null,
-    performances: [{ node: "hero", motion: "walk", startOffset: 0 }],
-    objectMotions: [],
-    duration,
-  };
-  return { beat, scene, shot, motions: [walk] };
-}
-
-/**
  * The whole-film continuity linter (#1172): walk the film in playback order and
  * compare each beat's opening against the previous beat's end. This audit reads
  * the supplied scenes as authored; it does not resume or restage them. A hero
@@ -148,4 +105,47 @@ export function test_engine_film_continuity_walk(): void {
       "$input.beats[1].opening.actors[node=hero].transform.translation",
     ),
   );
+}
+
+/**
+ * A beat whose hero is staged at `stagedX` and walks for `duration` seconds. A
+ * 0.5 s beat advances the hero one metre (x = 2t), so its END is `stagedX + 1`
+ * and its OPENING is `stagedX`.
+ */
+function beatProps(
+  beat: string,
+  stagedX: number,
+  duration: number,
+): Parameters<
+  typeof AutoMovieEngineProductionValidation.validateFilmContinuity
+>[0]["beats"][number] {
+  const scene: IAutoMovieScene = {
+    id: "scene",
+    name: null,
+    nodes: [
+      {
+        id: "hero",
+        model: "hero",
+        transform: {
+          ...IDENTITY_TRANSFORM,
+          translation: { x: stagedX, y: 0, z: 0 },
+        },
+        motion: null,
+        pose: null,
+      },
+    ],
+    cameras: [],
+    lights: [],
+  };
+  const shot: IAutoMovieShot = {
+    id: `shot:${beat}`,
+    name: null,
+    scene: "scene",
+    camera: "cam",
+    cameraMotion: null,
+    performances: [{ node: "hero", motion: "walk", startOffset: 0 }],
+    objectMotions: [],
+    duration,
+  };
+  return { beat, scene, shot, motions: [walk] };
 }

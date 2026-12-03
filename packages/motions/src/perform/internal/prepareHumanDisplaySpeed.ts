@@ -6,6 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hasDirectHumanDisplay as hasDirectDisplay } from "./hasDirectHumanDisplay";
+
 /**
  * Read the exact world velocity of a material point on a rigid displayed pose.
  * A fixed root rotation and fixed direct joints make the angular lever term
@@ -14,27 +16,19 @@ import type {
  *
  * The proof covers the half-open film window. A caller reads the displayed
  * closing second separately because a track may end there.
+ * A caller that verifies an exact successor can allow an authored redirect
+ * or zero-duration blend with no displayed offset.
  */
 export function prepareHumanDisplaySpeed(
   person: IAutoMovieMotionHumanSegment.IPerson,
   segment: IAutoMovieMotionHumanSegment,
   window: IAutoMovieMotionInterval,
+  allowSettledTransition: boolean = false,
 ): IAutoMovieVector3 | undefined {
   const { motion } = segment.composed;
   if (
-    person.ready !== undefined ||
-    person.layers.length !== 0 ||
-    person.overlays.length !== 0 ||
-    person.holds.length !== 0 ||
-    segment.transition !== undefined ||
-    segment.stops.length !== 0 ||
-    segment.anchors !== undefined ||
-    motion.limits.length !== 0 ||
-    motion.inputs.length !== 0 ||
-    motion.contacts.length !== 0 ||
-    segment.motion.physical === true ||
-    window.start < segment.entryTime ||
-    window.end > segment.end
+    !hasDirectDisplay(person, segment, window, allowSettledTransition) ||
+    motion.contacts.length !== 0
   )
     return undefined;
 

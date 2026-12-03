@@ -5,8 +5,8 @@ import {
   IAutoMovieNode,
   IAutoMovieProfile,
   IAutoMovieProfileBinding,
-  type IAutoMovieResolveOutput,
   IAutoMovieTransform,
+  type IAutoMovieResolveOutput,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -74,10 +74,6 @@ const BINDING: IAutoMovieProfileBinding = {
   profile: "slider-profile",
   boneMap: { knob: "slider" },
 };
-
-function tx(m: number[]): number {
-  return m[12]!;
-}
 
 /**
  * Bound profile limits clamp sampled channels and report their profile ids;
@@ -187,4 +183,8 @@ export function test_resolve_frame_profile_limits(): void {
     "empty profiles === omitted (world)",
     nclose(tx(explicit.world.get("slider")!), tx(omitted.world.get("slider")!)),
   );
+}
+
+function tx(m: number[]): number {
+  return m[12]!;
 }

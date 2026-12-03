@@ -24,10 +24,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanBallPlay } from "../../../../../packages/motions/src/sport/internal/HumanBallPlay";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
-import { HumanBallPlay } from "../../../../../packages/motions/src/sport/internal/HumanBallPlay";
 
 /**
  * A hoop's scoring gate comes from its published opening, not its grasp site.
@@ -49,7 +49,9 @@ export function test_motions_sport_ball_play_opening(): void {
     AutoMovieArchetypeBasketballHoop.create({ ring: 0.45, bar: 0.016 }, 0);
   const frame: IAutoMovieRigidTransform = {
     position: { x: 2, y: 0, z: -3 },
-    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+      90,
+    ),
   };
   const aperture: IAutoMovieAffordance = hoop.affordance("rimOpening");
   const gate: IAutoMovieMotionHumanBallPlayDisc = opening(

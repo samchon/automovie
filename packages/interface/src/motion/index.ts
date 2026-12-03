@@ -1175,6 +1175,8 @@ export type * from "./IAutoMovieMotionProp";
 export type * from "./IAutoMovieMotionPropDrive";
 export type * from "./IAutoMovieMotionPropHold";
 export type * from "./IAutoMovieMotionPropLaunch";
+export type * from "./IAutoMovieMotionPropLaunchAimAngle";
+export type * from "./IAutoMovieMotionPropLaunchAimSpeed";
 export type * from "./IAutoMovieMotionPropMount";
 export type * from "./IAutoMovieMotionPropWear";
 export type * from "./IAutoMovieMotionPropWearBone";

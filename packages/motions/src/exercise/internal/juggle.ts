@@ -22,18 +22,18 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { prepareHumanBall } from "../../ballStrike/internal/HumanBall";
-import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import { prepareHumanBall } from "../../ballStrike/internal/prepareHumanBall";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanBasePlants } from "../../compose/internal/humanBasePlants";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
-import { prepareHumanElbowPlace } from "../../compose/internal/motionHumanElbowPlace";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
+import { prepareHumanElbowPlace } from "../../compose/internal/prepareHumanElbowPlace";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { juggleTiming } from "./juggleTiming";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { juggleTiming } from "./juggleTiming";
 
 /*
  * Toss juggling standing still.
@@ -365,13 +365,7 @@ export namespace juggle {
         // The strict upper bound keeps the last event in stable order at a tie.
         const span = spans[firstAfter(t)]!;
         const u: number = share(
-          Math.max(
-            0,
-            Math.min(
-              1,
-              (t - span.start) / span.duration,
-            ),
-          ),
+          Math.max(0, Math.min(1, (t - span.start) / span.duration)),
         );
         const point: IAutoMovieVector3 = span.point(u);
         const dip: number = span.scoops ? SCOOP * Math.sin(Math.PI * u) : 0;

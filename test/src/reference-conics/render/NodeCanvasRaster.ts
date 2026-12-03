@@ -1,11 +1,11 @@
 import {
-  type Canvas,
   GlobalFonts,
-  type Image,
   ImageData,
-  type SKRSContext2D,
   createCanvas,
   loadImage,
+  type Canvas,
+  type Image,
+  type SKRSContext2D,
 } from "@napi-rs/canvas";
 import path from "node:path";
 
@@ -32,25 +32,6 @@ export namespace NodeCanvasRaster {
 
   /** Whether the bundled caption font has been registered with Skia in this process. */
   let registered: boolean = false;
-
-  /** Register the bundled caption font once and return its family; a font that cannot be read stops the frame instead of drawing none. */
-  function family(): string {
-    if (!registered) {
-      const file: string = path.join(
-        repositoryRoot(),
-        "test",
-        "src",
-        "reference-conics",
-        "render",
-        "fonts",
-        "DejaVuSans.ttf",
-      );
-      if (GlobalFonts.registerFromPath(file, CAPTION) === null)
-        throw new Error(`The caption font ${file} could not be registered`);
-      registered = true;
-    }
-    return CAPTION;
-  }
 
   /** Unlabelled raster state of immutable reference meshes, before any dynamic mesh or curve is drawn. */
   export interface IBackground {
@@ -254,11 +235,7 @@ export namespace NodeCanvasRaster {
             ? " | realization: not requested"
             : " | mesh returned | diagnostics: " +
               (observation.diagnosticCount === null ? "unknown" : String(observation.diagnosticCount)));
-      context.fillText(
-        "orthographic | lines: " + lineMode + evidence,
-        18,
-        68,
-      );
+      context.fillText("orthographic | lines: " + lineMode + evidence, 18, 68);
       context.fillText(
         "+X forward / +Y up / +Z anatomical left | PNG from Node Canvas2D",
         18,
@@ -276,6 +253,25 @@ export namespace NodeCanvasRaster {
       },
       pixels: statistics,
     };
+  }
+
+  /** Register the bundled caption font once and return its family; a font that cannot be read stops the frame instead of drawing none. */
+  function family(): string {
+    if (!registered) {
+      const file: string = path.join(
+        repositoryRoot(),
+        "test",
+        "src",
+        "reference-conics",
+        "render",
+        "fonts",
+        "DejaVuSans.ttf",
+      );
+      if (GlobalFonts.registerFromPath(file, CAPTION) === null)
+        throw new Error(`The caption font ${file} could not be registered`);
+      registered = true;
+    }
+    return CAPTION;
   }
 
   /** Identical camera projection, flat lighting and strict z-buffer triangle order for fresh and cached reference paths. */

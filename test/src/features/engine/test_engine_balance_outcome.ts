@@ -66,10 +66,12 @@ export function test_engine_balance_outcome(): void {
     { x: -half, y: 0, z: half },
   ];
   const fixed = { length, reach, margin, step };
-  const standard = AutoMovieEngineKinematics.prepareResolveAutoMovieBalanceOutcome({
-    ...fixed,
-    mass: 76,
-  });
+  const standard = AutoMovieEngineKinematics.prepareResolveAutoMovieBalanceOutcome(
+    {
+      ...fixed,
+      mass: 76,
+    },
+  );
   function outcome(
     mass: number,
     impulse: IAutoMovieVector3,

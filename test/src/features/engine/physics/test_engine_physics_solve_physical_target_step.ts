@@ -2,13 +2,6 @@ import { AutoMovieEnginePhysics } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * How far a projected target step may stand from its closed form, in the step's
- * own units: the damped least-squares step is biased by its damping, which this
- * bound admits at ten parts per million.
- */
-const STEP: number = 1e-5;
-
-/**
  * A constrained coordinate cannot absorb the correction needed from a free one.
  *
  * Scenarios:
@@ -81,3 +74,10 @@ export function test_engine_physics_solve_physical_target_step(): void {
     [...free, 0],
   );
 }
+
+/**
+ * How far a projected target step may stand from its closed form, in the step's
+ * own units: the damped least-squares step is biased by its damping, which this
+ * bound admits at ten parts per million.
+ */
+const STEP: number = 1e-5;

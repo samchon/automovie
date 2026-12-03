@@ -85,6 +85,12 @@ export function applyRenderMode(
   AutoMovieRenderSceneRenderMode.guardRetirement(scene);
   if (mode === "beauty")
     return { mode, semantic: null, restore: (): void => {} };
+  if (mode === "mask") {
+    const semantic: IAutoMovieSemanticMaskBinding | null =
+      AutoMovieRenderSemanticMask.of(scene);
+    // The semantic installer already owns the scene state it suspends.
+    if (semantic !== null) return applySemanticMaskMode(scene, semantic);
+  }
   // Resolve (and validate) the structural pass builder BEFORE touching the
   // scene, so an unknown mode throws without leaving anything hidden.
   const build: () => IAutoMovieRenderModeHandle =
@@ -109,14 +115,8 @@ export function applyRenderMode(
               scene,
               options?.edgeWidth ?? AutoMovieRenderEdgeWidth,
             );
-        case "mask": {
-          const semantic: IAutoMovieSemanticMaskBinding | null =
-            AutoMovieRenderSemanticMask.of(scene);
-          return semantic === null
-            ? (): IAutoMovieRenderModeHandle => applyMaskMode(scene)
-            : (): IAutoMovieRenderModeHandle =>
-                applySemanticMaskMode(scene, semantic);
-        }
+        case "mask":
+          return (): IAutoMovieRenderModeHandle => applyMaskMode(scene);
         case "pose":
           return (): IAutoMovieRenderModeHandle => applyPoseMode(scene);
         case "graphics":
@@ -155,13 +155,8 @@ export function applyRenderMode(
     mode === "mask" || mode === "graphics"
       ? (): void => {}
       : AutoMovieRenderSurfaceGraphic.hide(scene);
-  // A builder that throws returns no handle, so the three suspensions above
-  // would have no way back and the scene would keep drawing on black with its
-  // atmosphere off for the rest of the session. The semantic mask pass is the
-  // first builder that CAN throw (a palette whose design names more staged
-  // nodes than the scene holds refuses rather than resolving positionally
-  // against the wrong objects), and undoing them here keeps that a refusal
-  // instead of a refusal plus a broken scene.
+  // A builder that throws returns no handle. Restore the scene state owned by
+  // this boundary before reporting the failure.
   let handle: IAutoMovieRenderModeHandle;
   try {
     handle = build();

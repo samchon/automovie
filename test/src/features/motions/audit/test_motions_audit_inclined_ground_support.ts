@@ -39,14 +39,21 @@ import { vclose } from "../../internal/vclose";
 export async function test_motions_audit_inclined_ground_support(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const context = motionActionContext(body, { hold: 1 });
-  const stood: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanEveryday.stand(context);
-  const standing: IAutoMovieResolvedBones = auditStanceMotion(body).bones(SUBJECT)(0);
+  const stood: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanEveryday.stand(
+    context,
+  );
+  const standing: IAutoMovieResolvedBones = auditStanceMotion(body).bones(SUBJECT)(
+    0,
+  );
   const heel: IAutoMovieVector3 = socket(standing, "heelRight");
   const frame: IAutoMovieRigidTransform = {
     position: { x: 1, y: 0.7, z: 2 },
     rotation: pitch(-10),
   };
-  const support: IAutoMovieMotionHumanContactWindowGround = { kind: "ground", frame };
+  const support: IAutoMovieMotionHumanContactWindowGround = {
+    kind: "ground",
+    frame,
+  };
   const place: (point: IAutoMovieVector3) => IAutoMovieVector3 =
     AutoMovieEngineRigidTransform.preparePoint(frame);
   const plant: IAutoMovieMotionHumanContactWindow = {
@@ -65,14 +72,26 @@ export async function test_motions_audit_inclined_ground_support(): Promise<void
     vclose(socket(rocking(1), "heelRight"), socket(still, "heelRight"), 1e-9) &&
       !vclose(rocking(1)[RIGHT_FOOT]!.worldPosition, still[RIGHT_FOOT]!.worldPosition, 1e-3),
   );
-  TestValidator.equals("a retained inclined heel does not lift off", verdict(pivot, rocking, "lift"), 0);
+  TestValidator.equals(
+    "a retained inclined heel does not lift off",
+    verdict(pivot, rocking, "lift"),
+    0,
+  );
   TestValidator.predicate(
     "lifting a rotating heel is measured along the plane normal",
-    nclose(verdict(pivot, (t) => posed(0, 0.04, -12 * t), "lift"), 0.04, 1e-8),
+    nclose(
+      verdict(pivot, (t) => posed(0, 0.04, -12 * t), "lift"),
+      0.04,
+      1e-8,
+    ),
   );
   TestValidator.predicate(
     "a slide along the incline measures its full tangent distance",
-    nclose(verdict(plant, (t) => posed(0.2 * t, 0, 0), "slip"), 0.2, 1e-8),
+    nclose(
+      verdict(plant, (t) => posed(0.2 * t, 0, 0), "slip"),
+      0.2,
+      1e-8,
+    ),
   );
   const shallow: number = verdict(plant, () => posed(0, -0.08, 0), "floor");
   const deep: number = verdict(plant, () => posed(0, -0.12, 0), "floor");
@@ -88,18 +107,23 @@ export async function test_motions_audit_inclined_ground_support(): Promise<void
     ...body,
     massModel: {
       mass: 1,
-      segments: [{
-        bone: "hips",
-        mass: 1,
-        point: ZERO,
-        inertia: { x: 1, y: 1, z: 1 },
-        axes: { x: 0, y: 0, z: 0, w: 1 },
-      }],
+      segments: [
+        {
+          bone: "hips",
+          mass: 1,
+          point: ZERO,
+          inertia: { x: 1, y: 1, z: 1 },
+          axes: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      ],
     },
   };
   const underForefoot: IAutoMovieResolvedBones = still.map((bone) =>
     bone?.bone === "hips"
-      ? { ...bone, worldPosition: { ...bone.worldPosition, x: ball.x, z: ball.z } }
+      ? {
+          ...bone,
+          worldPosition: { ...bone.worldPosition, x: ball.x, z: ball.z },
+        }
       : bone,
   );
   const loaded: IAutoMovieMotionHumanContactWindow = { ...plant, load: 1 };
@@ -141,7 +165,9 @@ export async function test_motions_audit_inclined_ground_support(): Promise<void
       }),
     }).node,
   });
-  const displayed = performance.frame({ people: [{ subject: SUBJECT, contacts: true }] });
+  const displayed = performance.frame({
+    people: [{ subject: SUBJECT, contacts: true }],
+  });
   if (!displayed.success) throw new Error(displayed.reason);
   for (const time of [0.75, 0.25]) {
     const contact = displayed.value(time).people[0]!.contacts!.active[0]!;
@@ -165,16 +191,26 @@ export async function test_motions_audit_inclined_ground_support(): Promise<void
       if (bone === undefined) return undefined;
       const rocks: boolean = bone.bone === "rightFoot" || bone.bone === "rightToes";
       const position: IAutoMovieVector3 = rocks
-        ? AutoMovieEngineVector3.add(heel, AutoMovieEngineQuaternion.rotateVector(
-            turn, AutoMovieEngineVector3.subtract(bone.worldPosition, heel),
-          ))
+        ? AutoMovieEngineVector3.add(
+            heel,
+            AutoMovieEngineQuaternion.rotateVector(
+              turn,
+              AutoMovieEngineVector3.subtract(bone.worldPosition, heel),
+            ),
+          )
         : bone.worldPosition;
       return {
         ...bone,
-        worldPosition: place({ x: position.x, y: position.y - heel.y + above, z: position.z + along }),
+        worldPosition: place({
+          x: position.x,
+          y: position.y - heel.y + above,
+          z: position.z + along,
+        }),
         worldRotation: AutoMovieEngineQuaternion.multiply(
           frame.rotation,
-          rocks ? AutoMovieEngineQuaternion.multiply(turn, bone.worldRotation) : bone.worldRotation,
+          rocks
+            ? AutoMovieEngineQuaternion.multiply(turn, bone.worldRotation)
+            : bone.worldRotation,
         ),
       };
     });
@@ -202,18 +238,22 @@ export async function test_motions_audit_inclined_ground_support(): Promise<void
       performers: [{ subject: SUBJECT, body: auditBody }],
       pose: () => () => context.entry.pose,
       bones: () => bones,
-      prop: () => { throw new Error("No props"); },
+      prop: () => {
+        throw new Error("No props");
+      },
       flights: () => [],
-      segments: () => [{
-        id: "stand",
-        index: 0,
-        name: "stand",
-        offset: 0,
-        entryTime: 0,
-        end: 1,
-        params: {},
-        motion: plan,
-      }],
+      segments: () => [
+        {
+          id: "stand",
+          index: 0,
+          name: "stand",
+          offset: 0,
+          entryTime: 0,
+          end: 1,
+          params: {},
+          motion: plan,
+        },
+      ],
     };
     return AutoMovieMotionHumanVerdicts.read(input, 4).findings.find(({ check }) => check === name)?.value ?? 0;
   }

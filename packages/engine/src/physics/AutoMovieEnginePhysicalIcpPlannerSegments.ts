@@ -176,11 +176,19 @@ export namespace AutoMovieEnginePhysicalIcpPlannerSegments {
     const entry: (
       t: number,
     ) => AutoMovieEnginePhysicalIcpPlannerTools.IState =
-      AutoMovieEnginePhysicalIcpPlannerTools.prepareCapturePoint(omega, w.initialIcp, w.initialCmp);
+      AutoMovieEnginePhysicalIcpPlannerTools.prepareCapturePoint(
+        omega,
+        w.initialIcp,
+        w.initialCmp,
+      );
     const exit: (
       t: number,
     ) => AutoMovieEnginePhysicalIcpPlannerTools.IState =
-      AutoMovieEnginePhysicalIcpPlannerTools.prepareCapturePoint(omega, w.end.position, w.finalCmp);
+      AutoMovieEnginePhysicalIcpPlannerTools.prepareCapturePoint(
+        omega,
+        w.end.position,
+        w.finalCmp,
+      );
     const startRatio: number = startOfSpline / total;
     const endRatio: number = endOfSpline / total;
     const duration: number = endOfSpline - startOfSpline;
@@ -190,7 +198,10 @@ export namespace AutoMovieEnginePhysicalIcpPlannerSegments {
     ): AutoMovieEnginePhysicalIcpPlannerTools.IState => {
       const clamped: number = Math.min(Math.max(t, 0.0), total);
       const ratio: number = brief ? 1.0 : clamped / total;
-      const s: ICopies<AutoMovieEnginePhysicalIcpPlannerTools.IFloor, AutoMovieEnginePhysicalIcpPlannerTools.IState> = carry(segments.sole, sole);
+      const s: ICopies<AutoMovieEnginePhysicalIcpPlannerTools.IFloor, AutoMovieEnginePhysicalIcpPlannerTools.IState> = carry(
+        segments.sole,
+        sole,
+      );
       if (clamped < startOfSpline)
         return AutoMovieEnginePhysicalIcpPlannerTools.blend(
           AutoMovieEnginePhysicalIcpPlannerTools.prepareCapturePoint(omega, s.initialIcp, s.initialCmp)(clamped),
@@ -200,7 +211,9 @@ export namespace AutoMovieEnginePhysicalIcpPlannerSegments {
       if (clamped >= endOfSpline) {
         const after: number = clamped - endOfSpline;
         return AutoMovieEnginePhysicalIcpPlannerTools.blend(
-          AutoMovieEnginePhysicalIcpPlannerTools.prepareCapturePoint(omega, s.end.position, s.finalCmp)(after),
+          AutoMovieEnginePhysicalIcpPlannerTools.prepareCapturePoint(omega, s.end.position, s.finalCmp)(
+            after,
+          ),
           exit(after),
           ratio,
         );

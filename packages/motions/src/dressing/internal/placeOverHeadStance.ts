@@ -15,17 +15,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import type { IHumanTrunkPoseWrist } from "../../compose/internal/IHumanTrunkPoseWrist";
 import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
-import { prepareHumanTouchStanceReaches } from "../../compose/internal/humanTouchStanceReaches";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
+import { prepareHumanTouchStanceReaches } from "../../compose/internal/prepareHumanTouchStanceReaches";
+import { prepareHumanTrunkPoseLeast } from "../../compose/internal/prepareHumanTrunkPoseLeast";
 import { pickUpAdjustStepped } from "../../handling/internal/pickUpAdjustStepped";
 import type { pickUpPosture } from "../../handling/internal/pickUpPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { placeOverHeadPath } from "./placeOverHeadPath";
-import type { IHumanTrunkPoseWrist } from "../../compose/internal/IHumanTrunkPoseWrist";
-import { prepareHumanTrunkPoseLeast } from "../../compose/internal/humanTrunkPoseLeast";
 
 /*
  * A neck-loop dresser's stance (`placeOverHead`): the first of standing where
@@ -84,9 +84,7 @@ export function placeOverHeadStance(
     stance: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanPosture {
     const placed: IAutoMovieResolvedBones =
-      stance === entry
-        ? pose
-        : shoulderBones(resolve(stance).pose);
+      stance === entry ? pose : shoulderBones(resolve(stance).pose);
     const from: IAutoMovieMotionHumanActionContext<object> = on(stance);
     for (const { shoulder, point, wrist } of hands) {
       const miss: number =
@@ -320,7 +318,6 @@ export namespace placeOverHeadStance {
     stride: pickUpPosture.IStance | null;
   }
 }
-
 
 /*
  * The dresser's chosen stance (`placeOverHeadStance.IStance`).

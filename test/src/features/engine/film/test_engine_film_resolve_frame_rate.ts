@@ -28,18 +28,21 @@ export function test_engine_film_resolve_frame_rate(): void {
         fps: 30,
         frameRate: { numerator: 60, denominator: 2 },
       }),
-      AutoMovieEngineProduction.resolveProductionFrameRate({ fps: 30000 / 1001, frameRate: ntsc }),
+      AutoMovieEngineProduction.resolveProductionFrameRate({
+        fps: 30000 / 1001,
+        frameRate: ntsc,
+      }),
     ],
-    [
-      { numerator: 24, denominator: 1 },
-      { numerator: 30, denominator: 1 },
-      ntsc,
-    ],
+    [{ numerator: 24, denominator: 1 }, { numerator: 30, denominator: 1 }, ntsc],
   );
   TestValidator.predicate(
     "a rational rate disagreeing with fps is refused",
     throwsError(
-      () => AutoMovieEngineProduction.resolveProductionFrameRate({ fps: 29.97, frameRate: ntsc }),
+      () =>
+        AutoMovieEngineProduction.resolveProductionFrameRate({
+          fps: 29.97,
+          frameRate: ntsc,
+        }),
       "does not equal",
     ),
   );

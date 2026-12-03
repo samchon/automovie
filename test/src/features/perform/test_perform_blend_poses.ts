@@ -10,24 +10,6 @@ import { TestValidator } from "@nestia/e2e";
 import { joint, makePose } from "../internal/fixtures";
 import { namedFacts, nclose, throwsError } from "../internal/predicates";
 
-function rootAt(x: number): IAutoMovieTransform {
-  return {
-    translation: { x, y: 0, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  };
-}
-
-function axis(
-  pose: IAutoMoviePose,
-  bone: AutoMovieHumanoidBone,
-  which: "flexion" | "abduction" | "twist",
-): number | null {
-  return pose.joints.find(
-    (j: IAutoMovieJointPose): boolean => j.bone === bone,
-  )![which];
-}
-
 /**
  * Observe per-axis weighted means, sparse null semantics, joint
  * population/order and root selection in blendPoses. These authored scalar
@@ -56,14 +38,12 @@ function axis(
 export function test_perform_blend_poses(): void {
   const blend = AutoMovieEngineMotionSampling.prepareBlendPoses();
   // 1. identity at weight 1
-  const identity: IAutoMoviePose = blend(
-    [
-        {
-          pose: makePose([joint("leftUpperArm", { flexion: 30, abduction: 45 })]),
-          weight: 1,
-        },
-      ],
-  );
+  const identity: IAutoMoviePose = blend([
+    {
+      pose: makePose([joint("leftUpperArm", { flexion: 30, abduction: 45 })]),
+      weight: 1,
+    },
+  ]);
   TestValidator.predicate(
     "flexion reproduced",
     nclose(axis(identity, "leftUpperArm", "flexion")!, 30),
@@ -79,34 +59,28 @@ export function test_perform_blend_poses(): void {
   );
 
   // 2. equal average, then a weighted (3:1) mean
-  const mean: IAutoMoviePose = blend(
-    [
-        { pose: makePose([joint("leftUpperArm", { flexion: 20 })]), weight: 1 },
-        { pose: makePose([joint("leftUpperArm", { flexion: 60 })]), weight: 1 },
-      ],
-  );
+  const mean: IAutoMoviePose = blend([
+    { pose: makePose([joint("leftUpperArm", { flexion: 20 })]), weight: 1 },
+    { pose: makePose([joint("leftUpperArm", { flexion: 60 })]), weight: 1 },
+  ]);
   TestValidator.predicate(
     "50/50 averages to 40",
     nclose(axis(mean, "leftUpperArm", "flexion")!, 40),
   );
-  const biased: IAutoMoviePose = blend(
-    [
-        { pose: makePose([joint("leftUpperArm", { flexion: 20 })]), weight: 3 },
-        { pose: makePose([joint("leftUpperArm", { flexion: 60 })]), weight: 1 },
-      ],
-  );
+  const biased: IAutoMoviePose = blend([
+    { pose: makePose([joint("leftUpperArm", { flexion: 20 })]), weight: 3 },
+    { pose: makePose([joint("leftUpperArm", { flexion: 60 })]), weight: 1 },
+  ]);
   TestValidator.predicate(
     "3:1 weighting biases to 30",
     nclose(axis(biased, "leftUpperArm", "flexion")!, 30),
   );
 
   // 3. a null axis does not dilute the other
-  const noDilute: IAutoMoviePose = blend(
-    [
-        { pose: makePose([joint("leftUpperArm", { flexion: 20 })]), weight: 1 },
-        { pose: makePose([joint("leftUpperArm", { abduction: 40 })]), weight: 1 },
-      ],
-  );
+  const noDilute: IAutoMoviePose = blend([
+    { pose: makePose([joint("leftUpperArm", { flexion: 20 })]), weight: 1 },
+    { pose: makePose([joint("leftUpperArm", { abduction: 40 })]), weight: 1 },
+  ]);
   TestValidator.predicate(
     "flexion from the only layer that set it",
     nclose(axis(noDilute, "leftUpperArm", "flexion")!, 20),
@@ -122,15 +96,13 @@ export function test_perform_blend_poses(): void {
   );
 
   // 4. disjoint union + root from the rooted layer
-  const disjoint: IAutoMoviePose = blend(
-    [
-        {
-          pose: makePose([joint("leftUpperLeg", { flexion: 20 })], rootAt(5)),
-          weight: 1,
-        },
-        { pose: makePose([joint("leftUpperArm", { flexion: 30 })]), weight: 1 },
-      ],
-  );
+  const disjoint: IAutoMoviePose = blend([
+    {
+      pose: makePose([joint("leftUpperLeg", { flexion: 20 })], rootAt(5)),
+      weight: 1,
+    },
+    { pose: makePose([joint("leftUpperArm", { flexion: 30 })]), weight: 1 },
+  ]);
   TestValidator.equals("disjoint joints combine", disjoint.joints.length, 2);
   TestValidator.equals(
     "joint order is first appearance",
@@ -164,12 +136,10 @@ export function test_perform_blend_poses(): void {
   );
 
   // 5. ownsRoot wins over a later rooted layer
-  const owned: IAutoMoviePose = blend(
-    [
-        { pose: makePose([joint("hips")], rootAt(2)), weight: 1, ownsRoot: true },
-        { pose: makePose([joint("chest")], rootAt(9)), weight: 1 },
-      ],
-  );
+  const owned: IAutoMoviePose = blend([
+    { pose: makePose([joint("hips")], rootAt(2)), weight: 1, ownsRoot: true },
+    { pose: makePose([joint("chest")], rootAt(9)), weight: 1 },
+  ]);
   TestValidator.equals(
     "owning layer's root wins",
     namedFacts([
@@ -184,12 +154,10 @@ export function test_perform_blend_poses(): void {
   );
 
   // 6. no owning layer → last non-null root (null-first does not clear it)
-  const lastRoot: IAutoMoviePose = blend(
-    [
-        { pose: makePose([joint("hips")]), weight: 1 },
-        { pose: makePose([joint("chest")], rootAt(7)), weight: 1 },
-      ],
-  );
+  const lastRoot: IAutoMoviePose = blend([
+    { pose: makePose([joint("hips")]), weight: 1 },
+    { pose: makePose([joint("chest")], rootAt(7)), weight: 1 },
+  ]);
   TestValidator.equals(
     "last non-null root wins",
     namedFacts([
@@ -207,10 +175,26 @@ export function test_perform_blend_poses(): void {
   TestValidator.predicate(
     "empty layer list rejected",
     throwsError(
-      (): IAutoMoviePose => blend(
-        [],
-      ),
+      (): IAutoMoviePose => blend([]),
       "blend poses must not be empty",
     ),
   );
+}
+
+function rootAt(x: number): IAutoMovieTransform {
+  return {
+    translation: { x, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
+
+function axis(
+  pose: IAutoMoviePose,
+  bone: AutoMovieHumanoidBone,
+  which: "flexion" | "abduction" | "twist",
+): number | null {
+  return pose.joints.find(
+    (j: IAutoMovieJointPose): boolean => j.bone === bone,
+  )![which];
 }

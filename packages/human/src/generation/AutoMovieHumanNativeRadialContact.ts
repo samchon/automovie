@@ -72,16 +72,29 @@ export namespace AutoMovieHumanNativeRadialContact {
     function chart(p: readonly number[]): ISeedChartResult {
       const station: number = dot([p[0]! - o0[0]!, p[1]! - o0[1]!, p[2]! - o0[2]!], t) / speed2;
       const frame: IFrame = host.at(station);
-      const q: V = [p[0]! - frame.origin[0]!, p[1]! - frame.origin[1]!, p[2]! - frame.origin[2]!];
+      const q: V = [
+        p[0]! - frame.origin[0]!,
+        p[1]! - frame.origin[1]!,
+        p[2]! - frame.origin[2]!,
+      ];
       const [a, b]: number[] = [dot(q, frame.u), dot(q, frame.v)];
-      return { station, phase: Math.atan2(b!, a!), r: Math.hypot(a!, b!), frame };
+      return {
+        station,
+        phase: Math.atan2(b!, a!),
+        r: Math.hypot(a!, b!),
+        frame,
+      };
     }
     // Null where the line's point charts outside the host's station domain.
     function inside(s: number): number | null {
       const c: ISeedChartResult = chart(line(s));
       if (c.station < host.domain[0] || c.station > host.domain[1]) return null;
       const h: readonly number[] = host.point(c.station, c.phase);
-      const g: V = [h[0]! - c.frame.origin[0]!, h[1]! - c.frame.origin[1]!, h[2]! - c.frame.origin[2]!];
+      const g: V = [
+        h[0]! - c.frame.origin[0]!,
+        h[1]! - c.frame.origin[1]!,
+        h[2]! - c.frame.origin[2]!,
+      ];
       return c.r - Math.hypot(dot(g, c.frame.u), dot(g, c.frame.v));
     }
     // Both ends lie in the host domain; an interior point outside it has no
@@ -117,10 +130,20 @@ export namespace AutoMovieHumanNativeRadialContact {
     const c: ISeedChartResult = chart(p);
     const phase: number = ((c.phase % turn) + turn) % turn;
     const h: readonly number[] = host.point(c.station, phase);
-    return { part: at, host: [c.station, phase], point: [p[0]!, p[1]!, p[2]!], target: [h[0]!, h[1]!, h[2]!] };
+    return {
+      part: at,
+      host: [c.station, phase],
+      point: [p[0]!, p[1]!, p[2]!],
+      target: [h[0]!, h[1]!, h[2]!],
+    };
   }
 
   const turn: number = 2 * Math.PI;
 
-  interface ISeedChartResult { station: number; phase: number; r: number; frame: IFrame }
+  interface ISeedChartResult {
+    station: number;
+    phase: number;
+    r: number;
+    frame: IFrame;
+  }
 }

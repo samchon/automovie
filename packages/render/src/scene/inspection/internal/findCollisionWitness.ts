@@ -8,6 +8,7 @@ import * as THREE from "three";
 import type { AutoMovieRenderInspectionGeometry } from "../../AutoMovieRenderInspectionGeometry";
 import { FindAutoMovieCollisionWitnessData } from "./FindAutoMovieCollisionWitnessData";
 import type { collectCollisionParts } from "./collectCollisionParts";
+import { readCollisionTopology } from "./readCollisionTopology";
 
 /*
  * Search the drawn surface of each part of a candidate pair for a point inside
@@ -166,16 +167,15 @@ export namespace findCollisionWitness {
      */
     readonly distance: (point: THREE.Vector3) => IDepth;
     /*
-     * The point of a segment deepest inside, or null when the segment cannot
-     * pass the limit.
+     * The deepest point of a segment, or null when the segment cannot pass
+     * the limit. Exhausted triangle work defers the query.
      */
     readonly deepest: (
       a: THREE.Vector3,
       b: THREE.Vector3,
       limit: number,
-    ) =>
-      | (IDepth & { readonly point: THREE.Vector3; readonly cost: number })
-      | null;
+      budget: IPropsBudget,
+    ) => IEdgeQueryResult;
   }
 
   /*
@@ -225,7 +225,9 @@ export namespace findCollisionWitness {
     const geometry: IAutoMovieSceneCollision.IPart["geometry"] | undefined = part?.geometry;
     if (geometry?.kind === "shape" && geometry.basis === "displayed") {
       const distance: (a: IAutoMovieVector3, b: IAutoMovieVector3) => number =
-        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(geometry.collider.shape)(geometry.collider.pose);
+        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(geometry.collider.shape)(
+          geometry.collider.pose,
+        );
       return {
         success: true,
         solid: {
@@ -254,8 +256,12 @@ export namespace findCollisionWitness {
         cost: native.triangles.length / 3,
         distance: (point: THREE.Vector3): IDepth =>
           closedDistance(native, point),
-        deepest: (a: THREE.Vector3, b: THREE.Vector3) =>
-          closedDeepest(native, a, b),
+        deepest: (
+          a: THREE.Vector3,
+          b: THREE.Vector3,
+          limit: number,
+          budget: IPropsBudget,
+        ): IEdgeQueryResult => closedDeepest(native, a, b, -limit, budget),
       },
     };
   }
@@ -274,10 +280,8 @@ function searchDirection(
       ? null
       : solid.bounds.clone().expandByScalar(solid.error + posed.error);
   function spend(cost: number): boolean {
-    if (budget.comparisons === 0 || budget.surfaceTriangles < cost)
-      return false;
+    if (budget.comparisons === 0 || !spendTriangles(budget, cost)) return false;
     --budget.comparisons;
-    budget.surfaceTriangles -= cost;
     return true;
   }
   for (const vertex of posed.drawn) {
@@ -292,7 +296,7 @@ function searchDirection(
     if (depth.separation < limit) return witness(point, depth.separation);
   }
   const box: THREE.Box3 = new THREE.Box3();
-  for (const [a, b] of drawnEdges(posed)) {
+  for (const [a, b] of readCollisionTopology.drawnEdges(posed)) {
     const start: THREE.Vector3 = posed.values[a]!;
     const end: THREE.Vector3 = posed.values[b]!;
     if (reach !== null && !reach.intersectsBox(box.setFromPoints([start, end])))
@@ -302,29 +306,26 @@ function searchDirection(
     if (!spend(0)) return { success: false, type: "budget" };
     // Before the deepest point and its joints are known, only the bare
     // tolerance can reject the edge: no window can be tighter than zero.
-    const deepest:
-      | (findCollisionWitness.IDepth & {
-          readonly point: THREE.Vector3;
-          readonly cost: number;
-        })
-      | null = solid.deepest(
+    const edgeTolerance: number = tolerance(
+      posed.error + solid.error,
       start,
       end,
-      -tolerance(posed.error + solid.error, start, end),
     );
+    const deepest: IEdgeQueryResult = solid.deepest(
+      start,
+      end,
+      -edgeTolerance,
+      budget,
+    );
+    if (deepest === "budget") return { success: false, type: "budget" };
     if (deepest === null) continue;
-    budget.surfaceTriangles = Math.max(
-      0,
-      budget.surfaceTriangles - deepest.cost,
-    );
     const near: number =
       deepest.point.distanceToSquared(start) <=
       deepest.point.distanceToSquared(end)
         ? a
         : b;
     const limit: number =
-      -allowance(mover, posed.label?.(near), deepest.joint) -
-      tolerance(posed.error + solid.error, start, end);
+      -allowance(mover, posed.label?.(near), deepest.joint) - edgeTolerance;
     if (
       deepest.separation < limit &&
       (source.owns === undefined || source.owns(deepest.point))
@@ -364,27 +365,14 @@ function tolerance(error: number, ...points: THREE.Vector3[]): number {
   return error + 32 * 2 ** -23 * scale;
 }
 
-/*
- * Distinct undirected edges of the drawn triangles of a posed surface.
- */
-function drawnEdges(
-  surface: AutoMovieRenderInspectionGeometry.ISurface,
-): readonly (readonly [number, number])[] {
-  const seen: Set<string> = new Set();
-  const edges: [number, number][] = [];
-  const { triangles } = surface;
-  for (let i: number = 0; i < triangles.length; i += 3)
-    for (const [p, q] of [
-      [triangles[i]!, triangles[i + 1]!],
-      [triangles[i + 1]!, triangles[i + 2]!],
-      [triangles[i + 2]!, triangles[i]!],
-    ] as const) {
-      const key: string = p < q ? `${p},${q}` : `${q},${p}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      edges.push([p, q]);
-    }
-  return edges;
+/* Reserve the full bound on triangle visits before starting a scan. */
+function spendTriangles(
+  budget: findCollisionWitness.IPropsBudget,
+  visits: number,
+): boolean {
+  if (budget.surfaceTriangles < visits) return false;
+  budget.surfaceTriangles -= visits;
+  return true;
 }
 
 /*
@@ -400,7 +388,7 @@ function convexDeepest(
   a: THREE.Vector3,
   b: THREE.Vector3,
   limit: number,
-): IConvexDeepestResult | null {
+): IDeepestPoint | null {
   if (distance(a, b) >= limit) return null;
   function at(t: number): THREE.Vector3 {
     return new THREE.Vector3().lerpVectors(a, b, t);
@@ -419,7 +407,7 @@ function convexDeepest(
     else low = left;
   }
   const point: THREE.Vector3 = at((low + high) / 2);
-  return { point, separation: distance(point, point), cost: 0 };
+  return { point, separation: distance(point, point) };
 }
 
 /*
@@ -431,20 +419,26 @@ function closedDeepest(
   surface: AutoMovieRenderInspectionGeometry.ISurface,
   a: THREE.Vector3,
   b: THREE.Vector3,
-):
-  | (findCollisionWitness.IDepth & {
-      point: THREE.Vector3;
-      cost: number;
-    })
-  | null {
+  padding: number,
+  budget: findCollisionWitness.IPropsBudget,
+): IEdgeQueryResult {
   const ray: THREE.Ray = new THREE.Ray(a, new THREE.Vector3().subVectors(b, a));
   const length: number = ray.direction.length();
   if (length <= 0) return null;
+  const { triangles, values } = surface;
+  const triangleCount: number = triangles.length / 3;
+  // Keep the crossing reservation independent of the boxes screened out.
+  if (!spendTriangles(budget, triangleCount)) return "budget";
   ray.direction.divideScalar(length);
   const crossings: number[] = [0, 1];
   const hit: THREE.Vector3 = new THREE.Vector3();
-  const { triangles, values } = surface;
-  for (let i: number = 0; i < triangles.length; i += 3)
+  for (const { ordinal } of readCollisionTopology.crossingTriangles(
+    surface,
+    a,
+    b,
+    padding,
+  )) {
+    const i: number = ordinal * 3;
     if (
       ray.intersectTriangle(
         values[triangles[i]!]!,
@@ -457,9 +451,13 @@ function closedDeepest(
       const t: number = hit.distanceTo(a) / length;
       if (t > 0 && t < 1) crossings.push(t);
     }
+  }
+  // One winding pass per proposed span bounds the work even when coincident
+  // crossings leave some spans empty.
+  if (!spendTriangles(budget, triangleCount * (crossings.length - 1)))
+    return "budget";
   crossings.sort((x: number, y: number): number => x - y);
-  let best: (findCollisionWitness.IDepth & { point: THREE.Vector3 }) | null =
-    null;
+  let best: IDeepestPoint | null = null;
   for (let i: number = 0; i + 1 < crossings.length; ++i) {
     if (crossings[i + 1]! - crossings[i]! <= 0) continue;
     const point: THREE.Vector3 = new THREE.Vector3().lerpVectors(
@@ -471,25 +469,27 @@ function closedDeepest(
     if (best === null || depth.separation < best.separation)
       best = { ...depth, point };
   }
-  const cost: number = (triangles.length / 3) * crossings.length;
-  return best === null ? null : { ...best, cost };
+  return best;
 }
 
 /*
- * Signed distance to a closed drawn surface: the generalized winding number
- * decides inside, independent of triangle orientation, and the nearest drawn
- * triangle gives the magnitude and the joint label.
+ * Signed distance to a closed drawn surface. An exact directed cycle can
+ * substitute its integer ray degree for the generalized winding sum. The
+ * original nearest projection, triangle order and joint attribution apply to
+ * both classifications.
  */
 function closedDistance(
   surface: AutoMovieRenderInspectionGeometry.ISurface,
   point: THREE.Vector3,
 ): findCollisionWitness.IDepth {
-  const a: THREE.Vector3 = new THREE.Vector3();
-  const b: THREE.Vector3 = new THREE.Vector3();
-  const c: THREE.Vector3 = new THREE.Vector3();
+  const degree: number | undefined = readCollisionTopology.rayWinding(
+    surface,
+    point,
+  );
+  const angle: ITriangleAngle | undefined =
+    degree === undefined ? prepareTriangleAngle(point) : undefined;
   const triangle: THREE.Triangle = new THREE.Triangle();
   const closest: THREE.Vector3 = new THREE.Vector3();
-  const cross: THREE.Vector3 = new THREE.Vector3();
   let solidAngle: number = 0;
   let nearest: number = Infinity;
   let owner: number = -1;
@@ -498,16 +498,7 @@ function closedDistance(
     const pa: THREE.Vector3 = values[triangles[i]!]!;
     const pb: THREE.Vector3 = values[triangles[i + 1]!]!;
     const pc: THREE.Vector3 = values[triangles[i + 2]!]!;
-    a.subVectors(pa, point);
-    b.subVectors(pb, point);
-    c.subVectors(pc, point);
-    const la: number = a.length();
-    const lb: number = b.length();
-    const lc: number = c.length();
-    const numerator: number = a.dot(cross.crossVectors(b, c));
-    const denominator: number =
-      la * lb * lc + a.dot(b) * lc + a.dot(c) * lb + b.dot(c) * la;
-    solidAngle += 2 * Math.atan2(numerator, denominator);
+    if (angle !== undefined) solidAngle += angle(pa, pb, pc);
     triangle.set(pa, pb, pc);
     const gap: number = triangle
       .closestPointToPoint(point, closest)
@@ -517,14 +508,58 @@ function closedDistance(
       owner = triangles[i]!;
     }
   }
+  let inside: boolean;
+  if (
+    degree !== undefined &&
+    nearest > surface.error &&
+    Number.isFinite(nearest)
+  )
+    inside = Math.abs(degree) > 0.5;
+  else {
+    // Near a surface retain the original floating winding, including the
+    // sign of a zero-distance witness. The nearest projection is already done.
+    if (angle === undefined) {
+      const nearAngle: ITriangleAngle = prepareTriangleAngle(point);
+      for (let i: number = 0; i < triangles.length; i += 3)
+        solidAngle += nearAngle(
+          values[triangles[i]!]!,
+          values[triangles[i + 1]!]!,
+          values[triangles[i + 2]!]!,
+        );
+    }
+    inside =
+      Math.abs(solidAngle / FindAutoMovieCollisionWitnessData.FOUR_PI) > 0.5;
+  }
   const joint: string | undefined =
     owner < 0 ? undefined : surface.label?.(owner);
   return {
-    separation:
-      Math.abs(solidAngle / FindAutoMovieCollisionWitnessData.FOUR_PI) > 0.5
-        ? -nearest
-        : nearest,
+    separation: inside ? -nearest : nearest,
     ...(joint === undefined ? {} : { joint }),
+  };
+}
+
+type ITriangleAngle = (
+  a: THREE.Vector3,
+  b: THREE.Vector3,
+  c: THREE.Vector3,
+) => number;
+
+function prepareTriangleAngle(point: THREE.Vector3): ITriangleAngle {
+  const a: THREE.Vector3 = new THREE.Vector3();
+  const b: THREE.Vector3 = new THREE.Vector3();
+  const c: THREE.Vector3 = new THREE.Vector3();
+  const cross: THREE.Vector3 = new THREE.Vector3();
+  return (pa, pb, pc): number => {
+    a.subVectors(pa, point);
+    b.subVectors(pb, point);
+    c.subVectors(pc, point);
+    const la: number = a.length();
+    const lb: number = b.length();
+    const lc: number = c.length();
+    const numerator: number = a.dot(cross.crossVectors(b, c));
+    const denominator: number =
+      la * lb * lc + a.dot(b) * lc + a.dot(c) * lb + b.dot(c) * la;
+    return 2 * Math.atan2(numerator, denominator);
   };
 }
 
@@ -545,8 +580,8 @@ interface ISearchDirection {
  */
 const DEEPEST: number = 1e-4;
 
-interface IConvexDeepestResult {
-  point: THREE.Vector3;
-  separation: number;
-  cost: number;
+type IEdgeQueryResult = IDeepestPoint | "budget" | null;
+
+interface IDeepestPoint extends findCollisionWitness.IDepth {
+  readonly point: THREE.Vector3;
 }

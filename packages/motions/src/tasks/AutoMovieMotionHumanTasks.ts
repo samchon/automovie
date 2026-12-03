@@ -18,8 +18,8 @@ import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanBearing,
-  AutoMovieMotionHumanCut,
   AutoMovieMotionHumanCustody,
+  AutoMovieMotionHumanCut,
   AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanHand,
   AutoMovieMotionHumanPhases,
@@ -45,6 +45,7 @@ export namespace AutoMovieMotionHumanTasks {
    * @throws {AutoMovieMotionHumanRefusal} For an unheld prop, occupied support
    *   hand, missing nape or crook site, or invalid timing or sway.
    * @see AutoMovieMotionHumanCustody.cradle
+   * @mechanics delegated
    */
   export function holdInfant(
     context: IAutoMovieMotionHumanActionContext<IHoldInfant>,
@@ -113,6 +114,7 @@ export namespace AutoMovieMotionHumanTasks {
    *   circular dependency on the brush, invalid duration or path, or a
    *   waypoint beyond the holding arm's fit.
    * @see https://www.benjaminmoore.com/en-ca/interior-exterior-paints-stains/how-to-advice/painting-101/paint-trim
+   * @mechanics delegated
    */
   export function paintStroke(
     context: IAutoMovieMotionHumanActionContext<IPaintStroke>,
@@ -139,11 +141,13 @@ export namespace AutoMovieMotionHumanTasks {
       decisive: "stroke",
       family: "paintStroke",
       interrupts: AutoMovieMotionHumanCut.table({
-        rows: [{
-          target: "paintStroke",
-          window: { start: 1, end: 1 },
-          keep: ["grip"],
-        }],
+        rows: [
+          {
+            target: "paintStroke",
+            window: { start: 1, end: 1 },
+            keep: ["grip"],
+          },
+        ],
       }),
     });
   }
@@ -162,6 +166,7 @@ export namespace AutoMovieMotionHumanTasks {
    * @throws {AutoMovieMotionHumanRefusal} For an unheld hoe, missing blade
    *   site, nonadvancing phases or a blade point outside the arm's fit.
    * @see https://extension.umn.edu/gardening-minnesota/controlling-weeds-home-gardens
+   * @mechanics delegated
    */
   export function hoeBed(
     context: IAutoMovieMotionHumanActionContext<IHoeBed>,
@@ -192,7 +197,12 @@ export namespace AutoMovieMotionHumanTasks {
           frame: bed,
           effector: { type: "held", prop: hoe, site: blade },
           path: { type: "polyline", points: [raised, bite, pullEnd, lifted] },
-          ratios: [0, ratio(phases.time("bite")), ratio(phases.time("pullEnd")), 1],
+          ratios: [
+            0,
+            ratio(phases.time("bite")),
+            ratio(phases.time("pullEnd")),
+            1,
+          ],
         }),
       ],
       decisive: "bite",
@@ -213,6 +223,7 @@ export namespace AutoMovieMotionHumanTasks {
    * @throws {AutoMovieMotionHumanRefusal} For absent custody, a missing
    *   placement site, an infeasible approach, or a timing refusal.
    * @see https://stacks.cdc.gov/view/cdc/217924/cdc_217924_DS1.pdf#page=50
+   * @mechanics delegated
    */
   export function setBrick(
     context: IAutoMovieMotionHumanActionContext<ISetBrick>,
@@ -270,6 +281,7 @@ export namespace AutoMovieMotionHumanTasks {
    * @see https://stacks.cdc.gov/view/cdc/213018
    * @see https://www.ferno.com/product/paraguard%E2%84%A2-excel-rescue-stretcher?hl=en-us
    * @see https://github.com/blender/blender/blob/2cf106e232cc15a1ce7848a16ec3a9c09bcc17ed/source/blender/blenkernel/intern/constraint.cc#L1137-L1142
+   * @mechanics delegated
    */
   export function carryWorkLoad(
     context: IAutoMovieMotionHumanActionContext<ICarryWorkLoad>,
@@ -316,7 +328,13 @@ export namespace AutoMovieMotionHumanTasks {
       decisive: "carried",
       family: "carryWorkLoad",
       interrupts: AutoMovieMotionHumanCut.table({
-        rows: [{ target: "any", window: { start: 1, end: 1 }, keep: ["stanceFoot", "grip"] }],
+        rows: [
+          {
+            target: "any",
+            window: { start: 1, end: 1 },
+            keep: ["stanceFoot", "grip"],
+          },
+        ],
       }),
     });
   }
@@ -334,6 +352,7 @@ export namespace AutoMovieMotionHumanTasks {
    * @throws {AutoMovieMotionHumanRefusal} For a non-lying entry, occupied hand,
    *   invalid timing, unavailable target or an unreachable contact.
    * @see https://www.ccohs.ca/oshanswers/safety_haz/garages/working_under.html
+   * @mechanics delegated
    */
   export function workUnderCar(
     context: IAutoMovieMotionHumanActionContext<IWorkUnderCar>,
@@ -361,18 +380,20 @@ export namespace AutoMovieMotionHumanTasks {
           side,
           recourse: [],
           back: "end",
-          stages: [{
-            type: "goal",
-            start: "contact",
-            end: "withdraw",
-            touch: true,
-            goal: {
-              effector: { type: "hand", side, surface: "palm" },
-              target,
-              align: "contact",
-              track: "frozen",
+          stages: [
+            {
+              type: "goal",
+              start: "contact",
+              end: "withdraw",
+              touch: true,
+              goal: {
+                effector: { type: "hand", side, surface: "palm" },
+                target,
+                align: "contact",
+                track: "frozen",
+              },
             },
-          }],
+          ],
         }),
       ],
       decisive: "contact",
@@ -393,6 +414,7 @@ export namespace AutoMovieMotionHumanTasks {
    * @throws {AutoMovieMotionHumanRefusal} For an unheld roll, missing site,
    *   invalid path or timing, circular target or an unreachable waypoint.
    * @see https://www.stjohn.org.nz/first-aid/first-aid-library/immediate-first-aid1/dressings-and-bandages/
+   * @mechanics delegated
    */
   export function wrapBandage(
     context: IAutoMovieMotionHumanActionContext<IWrapBandage>,
@@ -421,7 +443,13 @@ export namespace AutoMovieMotionHumanTasks {
       decisive: "wrapped",
       family: "wrapBandage",
       interrupts: AutoMovieMotionHumanCut.table({
-        rows: [{ target: "wrapBandage", window: { start: 1, end: 1 }, keep: ["grip"] }],
+        rows: [
+          {
+            target: "wrapBandage",
+            window: { start: 1, end: 1 },
+            keep: ["grip"],
+          },
+        ],
       }),
     });
   }
@@ -440,6 +468,7 @@ export namespace AutoMovieMotionHumanTasks {
    * @throws {AutoMovieMotionHumanRefusal} For a missing grip or tip, a
    *   nonadvancing stitch, an unfittable trace or invalid digit contacts.
    * @see https://extension.usu.edu/sanpete/files/Sewing_Curriculum_1.pdf#page=10
+   * @mechanics delegated
    */
   export function sewStitch(
     context: IAutoMovieMotionHumanActionContext<ISewStitch>,
@@ -507,6 +536,7 @@ export namespace AutoMovieMotionHumanTasks {
    * @throws {AutoMovieMotionHumanRefusal} For missing needle custody or
    *   tip, a nonadvancing stitch, an unfittable trace or invalid digit keys.
    * @see https://media.craftyarncouncil.com/?q=node%2F313
+   * @mechanics delegated
    */
   export function knitStitch(
     context: IAutoMovieMotionHumanActionContext<IKnitStitch>,
@@ -572,6 +602,7 @@ export namespace AutoMovieMotionHumanTasks {
    * @throws {AutoMovieMotionHumanRefusal} On `base` unless kneeling,
    *   for absent targets, an infeasible palm placement, or invalid timing.
    * @see https://www.resus.org.uk/professional-library/2025-resuscitation-guidelines/adult-basic-life-support-guidelines
+   * @mechanics delegated
    */
   export function cprReach(
     context: IAutoMovieMotionHumanActionContext<ICprReach>,
@@ -597,35 +628,39 @@ export namespace AutoMovieMotionHumanTasks {
             phases,
             side: "left",
             recourse: [],
-            stages: [{
-              type: "goal",
-              start: "handsPlaced",
-              end: "end",
-              touch: true,
-              goal: {
-                effector: { type: "hand", side: "left", surface: "palm" },
-                target: leftPalm,
-                align: "contact",
-                track: "frozen",
+            stages: [
+              {
+                type: "goal",
+                start: "handsPlaced",
+                end: "end",
+                touch: true,
+                goal: {
+                  effector: { type: "hand", side: "left", surface: "palm" },
+                  target: leftPalm,
+                  align: "contact",
+                  track: "frozen",
+                },
               },
-            }],
+            ],
           },
           right: {
             phases,
             side: "right",
             recourse: [],
-            stages: [{
-              type: "goal",
-              start: "handsPlaced",
-              end: "end",
-              touch: true,
-              goal: {
-                effector: { type: "hand", side: "right", surface: "palm" },
-                target: rightPalm,
-                align: "contact",
-                track: "frozen",
+            stages: [
+              {
+                type: "goal",
+                start: "handsPlaced",
+                end: "end",
+                touch: true,
+                goal: {
+                  effector: { type: "hand", side: "right", surface: "palm" },
+                  target: rightPalm,
+                  align: "contact",
+                  track: "frozen",
+                },
               },
-            }],
+            ],
           },
         }),
       ],
@@ -647,6 +682,7 @@ export namespace AutoMovieMotionHumanTasks {
    *   `by` for a missing frame, and on `depth` outside the body's yield.
    *   The clock refuses a nonpositive duration.
    * @see https://cpr.heart.org/en/resuscitation-science/cpr-and-ecc-guidelines/adult-basic-life-support-
+   * @mechanics delegated
    */
   export function cprChestResponse(
     context: IAutoMovieMotionHumanActionContext<ICprChestResponse>,

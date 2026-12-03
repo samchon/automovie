@@ -6,7 +6,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanPerformanceLayers } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceLayers";
-import { prepareHumanPlacedTiming } from "../../../../../packages/motions/src/perform/internal/humanPlacedTiming";
+import { prepareHumanPlacedTiming } from "../../../../../packages/motions/src/perform/internal/prepareHumanPlacedTiming";
 
 /**
  * A 4 s plan with events at a quarter, half, three quarters and end, its
@@ -25,13 +25,6 @@ const PLAN: Pick<
     { name: "c", time: 4 },
   ],
 };
-
-/** A cue track's names and seconds. */
-function listed(cues: readonly IAutoMovieScheduleCue[]): string {
-  return cues
-    .map((cue: IAutoMovieScheduleCue): string => `${cue.name}@${cue.time}`)
-    .join(" ");
-}
 
 /**
  * The schedule's readings of a placed action and a layer:
@@ -92,4 +85,11 @@ export function test_motions_perform_place_timing(): void {
       "onset@1 full@1.2 offset@2.8 end@3",
     ],
   );
+}
+
+/** A cue track's names and seconds. */
+function listed(cues: readonly IAutoMovieScheduleCue[]): string {
+  return cues
+    .map((cue: IAutoMovieScheduleCue): string => `${cue.name}@${cue.time}`)
+    .join(" ");
 }

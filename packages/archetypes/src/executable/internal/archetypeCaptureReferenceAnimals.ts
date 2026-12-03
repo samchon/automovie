@@ -1,16 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
+import { AutoMovieArchetypeCamel } from "../../animals/AutoMovieArchetypeCamel";
+import { AutoMovieArchetypeDeer } from "../../animals/AutoMovieArchetypeDeer";
+import { AutoMovieArchetypeOx } from "../../animals/AutoMovieArchetypeOx";
+import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
 import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/AutoMovieArchetypeQuadrupedLead";
 import { AutoMovieArchetypeQuadrupedLocomotion } from "../../animals/AutoMovieArchetypeQuadrupedLocomotion";
 import { buildCamelBody } from "../../animals/camel/buildCamelBody";
-import { AutoMovieArchetypeCamel } from "../../animals/AutoMovieArchetypeCamel";
-import { AutoMovieArchetypeDeer } from "../../animals/AutoMovieArchetypeDeer";
-import { AutoMovieArchetypeOx } from "../../animals/AutoMovieArchetypeOx";
 import { buildDeerBody } from "../../animals/deer/buildDeerBody";
 import { buildOxBody } from "../../animals/ox/buildOxBody";
-import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
 import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
 
@@ -22,7 +22,10 @@ import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
 export function archetypeCaptureReferenceAnimals(): Readonly<
   Record<string, archetypeCaptureCatalog.ISubject>
 > {
-  const ox: ReturnType<typeof AutoMovieArchetypeOx.create> = AutoMovieArchetypeOx.create(AutoMovieArchetypeOx.REFERENCE, 73);
+  const ox: ReturnType<typeof AutoMovieArchetypeOx.create> = AutoMovieArchetypeOx.create(
+    AutoMovieArchetypeOx.REFERENCE,
+    73,
+  );
   const camel: ReturnType<typeof AutoMovieArchetypeCamel.create> = AutoMovieArchetypeCamel.create(
     AutoMovieArchetypeCamel.REFERENCE,
     73,

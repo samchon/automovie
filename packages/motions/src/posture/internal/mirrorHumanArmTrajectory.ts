@@ -1,10 +1,10 @@
 import type { IAutoMovieHumanEffectorPointLimit } from "@automovie/interface";
 
-import type { IHumanArmBase } from "./IHumanArmBase";
 import { HumanArmMirror } from "./HumanArmMirror";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { prepareHumanContactFreedomMirrored } from "./humanContactFreedomMirrored";
+import type { IHumanArmBase } from "./IHumanArmBase";
+import { prepareHumanContactFreedomMirrored } from "./prepareHumanContactFreedomMirrored";
 
 /*
  * A problem in the mirror image of its world: every arm on the other side,

@@ -3,6 +3,8 @@ import type {
   IAutoMovieFluidDomain,
   IAutoMovieFluidSpray,
   IAutoMovieFluidSprayParticle,
+  IAutoMovieFluidSpraySample,
+  IAutoMovieFluidState,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -28,36 +30,6 @@ const JET: IAutoMovieFluidSpray = {
   maxParticles: 16,
   lodDistance: 10,
 };
-
-/**
- * Borrow the supplied emitter list in the original raised 4x4 flat-water
- * domain; its authored nozzle position and dyadic clock make the ballistic
- * expectation hand-computable.
- */
-function misted(sprays: IAutoMovieFluidSpray[]): IAutoMovieFluidDomain {
-  return fluidDomain({
-    id: "jet-basin",
-    grid: {
-      columns: 4,
-      rows: 4,
-      cellX: 0.5,
-      cellZ: 0.5,
-      origin: { x: 2, y: 1, z: -3 },
-    },
-    solver: {
-      fixedStepDuration: 0.015625,
-      gravity: 8,
-      drag: 0,
-      dryDepth: 0,
-      referenceDepth: 1,
-      maxSteps: 5_000,
-    },
-    bed: new Array<number>(16).fill(0),
-    depth: new Array<number>(16).fill(0.5),
-    solid: new Array<boolean>(16).fill(false),
-    sprays,
-  });
-}
 
 /**
  * Observe CPU spray particles against the authored ballistic arc, selected
@@ -93,10 +65,13 @@ function misted(sprays: IAutoMovieFluidSpray[]): IAutoMovieFluidDomain {
  * 7. An emitter axis scaled by `1e200` or `1e-200`, whose squared length overflows
  *    or underflows, preserves the unit-axis particle count and positions within
  *    the vector predicate's `1e-6` component tolerance.
+ * 8. Prepared reads match direct samples across seeks and camera distances.
+ *    Two zero-age launches mark different cell centres. Returns own their
+ *    particles, an empty domain returns none and a foreign state throws.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Samples seeded spray at selected times/distances and checks lifetime, ballistic positions, deterministic repeat/order, a per-emitter particle cap, LOD density and refusal bounds; CPU particles are the observed output.
- * @evidence contracts/development/testing.md#independent-expectations Authored birth windows, fixed-step times, gravity and speed give ballistic expectations, while literal caps and near/far counts provide the budget oracle. Same-call seed comparisons observe reproducibility rather than independent random distribution or GPU agreement.
- * @evidence contracts/development/common.md#meaningful-documentation Seeded emission exercises ballistic motion, lifetime, count caps, distance thinning and replay. Empty and invalid setups check admission, and extreme axis scales preserve the sampled trajectory.
+ * @evidence contracts/development/testing.md#behavioral-verification Samples seeded CPU spray and compares the public prepared reader and direct sampler with the same states and camera distances. Checks lifetime, ballistic positions, order, a per-emitter cap, LOD density, ownership and refusal.
+ * @evidence contracts/development/testing.md#independent-expectations Authored birth windows, fixed-step times, nozzle centres, gravity and speed give ballistic expectations. Literal caps and near/far counts give budget controls. Exact prepared/direct comparisons also check seek invariance.
+ * @evidence contracts/development/common.md#meaningful-documentation Seeded emission exercises ballistic motion, lifetime, count caps, distance thinning and replay. Prepared reads own their particles, empty and foreign states exercise boundaries, and extreme axis scales preserve the sampled trajectory.
  */
 export function test_fluid_spray_budget(): void {
   const domain: ReturnType<typeof misted> = misted([JET]);
@@ -362,5 +337,124 @@ export function test_fluid_spray_budget(): void {
         (particle: IAutoMovieFluidSprayParticle, at: number): boolean =>
           vclose(particle.position, unit[at]!.position),
       ),
+  );
+
+  verifyPreparedSpray();
+}
+
+/**
+ * Borrow the supplied emitter list in the original raised 4x4 flat-water
+ * domain; its authored nozzle position and dyadic clock make the ballistic
+ * expectation hand-computable.
+ */
+function misted(sprays: IAutoMovieFluidSpray[]): IAutoMovieFluidDomain {
+  return fluidDomain({
+    id: "jet-basin",
+    grid: {
+      columns: 4,
+      rows: 4,
+      cellX: 0.5,
+      cellZ: 0.5,
+      origin: { x: 2, y: 1, z: -3 },
+    },
+    solver: {
+      fixedStepDuration: 0.015625,
+      gravity: 8,
+      drag: 0,
+      dryDepth: 0,
+      referenceDepth: 1,
+      maxSteps: 5_000,
+    },
+    bed: new Array<number>(16).fill(0),
+    depth: new Array<number>(16).fill(0.5),
+    solid: new Array<boolean>(16).fill(false),
+    sprays,
+  });
+}
+
+/** Compare a prepared reader with direct samples across out-of-order reads. */
+function verifyPreparedSpray(): void {
+  const domain: IAutoMovieFluidDomain = misted([
+    { ...JET, maxParticles: 3 },
+    {
+      ...JET,
+      id: "mist",
+      column: 2,
+      row: 3,
+      rate: 13,
+      lifetime: 0.5,
+      direction: { x: 2, y: -1, z: 4 },
+      spread: 0.75,
+      seed: 43,
+      maxParticles: 2,
+    },
+  ]);
+  const read: ReturnType<typeof AutoMovieEngineFluid.prepareFluidSpray> =
+    AutoMovieEngineFluid.prepareFluidSpray(domain);
+  const first: IAutoMovieFluidState =
+    AutoMovieEngineFluid.simulateFluidDomain(domain, 0);
+  const middle: IAutoMovieFluidState =
+    AutoMovieEngineFluid.simulateFluidDomain(domain, 16);
+  const late: IAutoMovieFluidState =
+    AutoMovieEngineFluid.simulateFluidDomain(domain, 64);
+  const launch: IAutoMovieFluidSpraySample = read(first);
+  const replay: IAutoMovieFluidSpraySample = read(first);
+  TestValidator.predicate(
+    "zero-age launches start at the two authored centres in declaration order",
+    launch.particles.length === 2 &&
+      launch.particles[0]!.spray === "jet" &&
+      launch.particles[1]!.spray === "mist" &&
+      vclose(launch.particles[0]!.position, { x: 2.75, y: 1.5, z: -2.25 }, 0) &&
+      vclose(launch.particles[1]!.position, { x: 3.25, y: 1.5, z: -1.25 }, 0) &&
+      launch.particles.every(
+        ({ index, ageRatio }): boolean => index === 0 && ageRatio === 0,
+      ),
+  );
+  TestValidator.predicate(
+    "repeat reads allocate their own particle lists and records",
+    replay.particles !== launch.particles &&
+      replay.particles[0] !== launch.particles[0] &&
+      replay.particles[0]!.position !== launch.particles[0]!.position,
+  );
+
+  const seeks = [
+    [late, undefined],
+    [middle, -3],
+    [late, 10],
+    [first, 25],
+    [late, undefined],
+  ] as const;
+  for (const [state, cameraDistance] of seeks) {
+    const direct: IAutoMovieFluidSpraySample =
+      AutoMovieEngineFluid.sampleFluidSpray({ domain, state, cameraDistance });
+    const prepared: IAutoMovieFluidSpraySample = read(state, cameraDistance);
+    TestValidator.predicate(
+      `step ${state.step} at ${cameraDistance ?? 0} metres matches the one-off sample`,
+      prepared.step === direct.step &&
+        nclose(prepared.time, direct.time, 0) &&
+        prepared.particles.length === direct.particles.length &&
+        prepared.particles.every((particle, at): boolean => {
+          const expected: IAutoMovieFluidSprayParticle = direct.particles[at]!;
+          return (
+            particle.spray === expected.spray &&
+            particle.index === expected.index &&
+            nclose(particle.size, expected.size, 0) &&
+            nclose(particle.ageRatio, expected.ageRatio, 0) &&
+            vclose(particle.position, expected.position, 0)
+          );
+        }),
+    );
+  }
+  TestValidator.predicate(
+    "the empty emitter list samples its same-domain state",
+    AutoMovieEngineFluid.prepareFluidSpray(misted([]))(first).particles.length ===
+      0,
+  );
+  TestValidator.predicate(
+    "the reader names a foreign state domain",
+    throwsError(
+      () => read({ ...first, domain: "other-basin" }),
+      ["jet-basin", "other-basin"],
+    ),
   );
 }

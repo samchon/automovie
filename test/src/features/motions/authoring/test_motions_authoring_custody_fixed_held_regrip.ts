@@ -8,9 +8,9 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieResolvedBone,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -41,8 +41,8 @@ import { vclose } from "../../internal/vclose";
  * 1. Shift to a neighboring site on the cylinder after a lead-in. The arm
  *    stays at its displayed wrist over the shift, while the contact moves the
  *    prop and keeps the result after the shift.
- * 2. A twist without an arm-path certificate and a roll without pad contacts
- *    refuse before publishing a change of custody.
+ * 2. The bounded axial turn publishes a wrist pivot and retains custody.
+ *    A turn beyond the anatomical arc and a roll without pad contact refuse.
  * 3. In playback both material sites slide along the same cylindrical axis.
  *    The next act enters holding the cylinder and carries its settled site.
  *
@@ -81,18 +81,26 @@ export async function test_motions_authoring_custody_fixed_held_regrip(): Promis
       }),
     ],
   };
-  const fixture: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    props: [cylinder],
-    holds: { right: cylinder.subject },
-    carried: {
-      right: {
-        position: { x: 0.015, y: 0.055, z: 0.02 },
-        rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(25),
+  const fixture: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      props: [cylinder],
+      holds: { right: cylinder.subject },
+      carried: {
+        right: {
+          position: { x: 0.015, y: 0.055, z: 0.02 },
+          rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+            25,
+          ),
+        },
       },
+      offset: 3,
     },
-    offset: 3,
-  });
-  const producer: IAutoMovieMotionHumanPropReader = fixture.prop(cylinder.subject);
+  );
+  const producer: IAutoMovieMotionHumanPropReader = fixture.prop(
+    cylinder.subject,
+  );
   const reads: number[] = [];
   const pinned: IAutoMovieMotionHumanPropReader = {
     prop: producer.prop,
@@ -161,7 +169,9 @@ export async function test_motions_authoring_custody_fixed_held_regrip(): Promis
   });
   assert.ok(start);
   const read = (ratio: number): IAutoMovieRigidTransform =>
-    AutoMovieEngineRigidTransform.prepareCompose(grip.inHand!(ratio))(start.offset);
+    AutoMovieEngineRigidTransform.prepareCompose(grip.inHand!(ratio))(
+      start.offset,
+    );
   const end = read(1);
   const quarter = 0.25 + 0.25 * 0.5;
   const share = 0.103515625; // 10u^3 - 15u^4 + 6u^5, u = 1/4.
@@ -172,11 +182,17 @@ export async function test_motions_authoring_custody_fixed_held_regrip(): Promis
   );
   for (const ratio of [quarter, 0.75, 0, 0.25, quarter, 1]) {
     const shown: IAutoMovieRigidTransform = read(ratio);
-    assert.ok(vclose(
-      shown.position,
-      ratio === quarter ? expectedQuarter : ratio <= 0.25 ? start.offset.position : end.position,
-      EPSILON,
-    ));
+    assert.ok(
+      vclose(
+        shown.position,
+        ratio === quarter
+          ? expectedQuarter
+          : ratio <= 0.25
+            ? start.offset.position
+            : end.position,
+        EPSILON,
+      ),
+    );
   }
   const near = AutoMovieMotionHumanCustody.regrip(fixture, {
     ...props,
@@ -185,22 +201,40 @@ export async function test_motions_authoring_custody_fixed_held_regrip(): Promis
   const nearOffset: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform
     .prepareCompose(near.contacts[0]!.inHand!(1))(start.offset);
   assert.ok(qclose(end.rotation, nearOffset.rotation, EPSILON));
-  assert.ok(vclose(
-    AutoMovieEngineVector3.subtract(end.position, nearOffset.position),
-    AutoMovieEngineQuaternion.rotateVector(end.rotation, { x: -separation, y: 0, z: 0 }),
-    EPSILON,
-  ));
+  assert.ok(
+    vclose(
+      AutoMovieEngineVector3.subtract(end.position, nearOffset.position),
+      AutoMovieEngineQuaternion.rotateVector(end.rotation, {
+        x: -separation,
+        y: 0,
+        z: 0,
+      }),
+      EPSILON,
+    ),
+  );
   assert.deepEqual(reads, [fixture.entry.time]);
 
+  const twisted = AutoMovieMotionHumanCustody.regrip(fixture, {
+    ...props,
+    move: { type: "twist", axis: "near", angle: 3 },
+  });
+  assert.ok(
+    twisted.tracks.some(
+      (track) => track.type === "limb" && track.pivot !== undefined,
+    ),
+  );
+  assert.equal(twisted.holds[0]?.prop, cylinder.subject);
   const twist = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanCustody.regrip(fixture, {
-      ...props, move: { type: "twist", axis: "near", angle: 25 },
+      ...props,
+      move: { type: "twist", axis: "near", angle: 161 },
     }),
   );
-  assert.ok(twist?.kind === "reach" && twist.axis === "move.axis");
+  assert.ok(twist?.kind === "reach" && twist.axis === "move.angle");
   const roll = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanCustody.regrip(fixture, {
-      ...props, move: { type: "roll", site: { type: "site", site: "near" } },
+      ...props,
+      move: { type: "roll", site: { type: "site", site: "near" } },
     }),
   );
   assert.ok(roll?.kind === "affordance" && roll.axis === "move.site");
@@ -210,7 +244,9 @@ export async function test_motions_authoring_custody_fixed_held_regrip(): Promis
       move: { type: "roll", site: { type: "site", site: "far" } },
     }),
   );
-  assert.ok(missingRadius?.kind === "parameter" && missingRadius.axis === "move.site");
+  assert.ok(
+    missingRadius?.kind === "parameter" && missingRadius.axis === "move.site",
+  );
 
   checkDisplayedShift(body, cylinder);
 }
@@ -279,22 +315,24 @@ function checkDisplayedShift(
         ]);
       },
     });
-  const stage: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
-    seed: "fixed-held-regrip",
-    performers: [
-      {
-        subject: actor,
-        body,
-        at: ZERO,
-        yaw: 0,
-        proficiency: { type: "level", level: "trained" },
-      },
-    ],
-    props: [
-      { ...cylinder, held: { subject: actor, side: "right", site: "near" } },
-    ],
-    composition: chain.node,
-  });
+  const stage: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance(
+    {
+      seed: "fixed-held-regrip",
+      performers: [
+        {
+          subject: actor,
+          body,
+          at: ZERO,
+          yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        },
+      ],
+      props: [
+        { ...cylinder, held: { subject: actor, side: "right", site: "near" } },
+      ],
+      composition: chain.node,
+    },
+  );
   const bones: ReturnType<AutoMovieMotionHumanPerformance["bones"]> =
     stage.bones(actor);
   const nearAt: ReturnType<AutoMovieMotionHumanPerformance["site"]> =
@@ -315,20 +353,35 @@ function checkDisplayedShift(
     near.position,
   );
   for (const [t, share] of [
-    [1.5, 1], [0, 0], [0.25, 0], [0.375, 0.103515625],
-    [0.5, 0.5], [0.75, 1], [1, 1], [1.5, 1],
+    [1.5, 1],
+    [0, 0],
+    [0.25, 0],
+    [0.375, 0.103515625],
+    [0.5, 0.5],
+    [0.75, 1],
+    [1, 1],
+    [1.5, 1],
   ] as const) {
     const relative: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
       AutoMovieEngineRigidTransform.prepareRelative(wristAt(t));
-    for (const [before, shown] of [[near, nearAt(t)], [far, farAt(t)]] as const) {
+    for (const [before, shown] of [
+      [near, nearAt(t)],
+      [far, farAt(t)],
+    ] as const) {
       const actual: IAutoMovieRigidTransform = relative(shown);
       const expected: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
         before.position,
         axis,
         -share,
       );
-      assert.ok(vclose(actual.position, expected, EPSILON), `material site at ${t} s`);
-      assert.ok(qclose(actual.rotation, before.rotation, EPSILON), `site attitude at ${t} s`);
+      assert.ok(
+        vclose(actual.position, expected, EPSILON),
+        `material site at ${t} s`,
+      );
+      assert.ok(
+        qclose(actual.rotation, before.rotation, EPSILON),
+        `site attitude at ${t} s`,
+      );
     }
   }
   assert.ok(

@@ -12,13 +12,14 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
 import type { BendLowerWristAt } from "../../compose/internal/BendLowerWristAt";
-import { prepareBendLowerSolve } from "./bendLowerSolve";
+import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
 import type { bendLowerSolve } from "./bendLowerSolve";
 import { planBendStrategy } from "./planBendStrategy";
+import { prepareBendLowerSolve } from "./prepareBendLowerSolve";
 
 /*
  * Bending down to bring a hand to a low point (the floor, a low shelf, a note

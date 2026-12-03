@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -8,8 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { trajectoryArmGoal } from "./trajectoryArmGoal";
 import type { ITrajectoryArmGoalContext } from "./ITrajectoryArmGoalContext";
+import { trajectoryArmGoal } from "./trajectoryArmGoal";
 
 /*
  * Trajectory a law's moving arm goal (`trajectoryArmGoal`) at the law's own pace: the
@@ -35,9 +38,11 @@ export function trajectoryArmAtPace(
   span: IAutoMovieMotionHumanArmPlanned.ISpan,
   paired?: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanActionPlan {
-  const speed: number = peak(goals, side, span);
-  const pace: number =
-    paired === undefined ? speed : Math.min(speed, peak(goals, paired, span));
+  const pace: number = measurePace(
+    goals,
+    paired === undefined ? [side] : [side, paired],
+    span,
+  );
   return trajectoryArmGoal({
     context,
     plan: goals,
@@ -49,53 +54,50 @@ export function trajectoryArmAtPace(
 }
 
 /*
- * The arm's measured goal speed. A shared trajectory uses the lower of its
- * arms' ceilings so that grouping cannot increase either arm's bound.
+ * Read each posture once and track each arm's peak separately. A shared
+ * trajectory takes the lower peak so that it keeps both arms' speed bounds.
  */
-function peak(
+function measurePace(
   goals: IAutoMovieMotionHumanActionPlan,
-  side: AutoMovieHumanSide,
+  sides: readonly AutoMovieHumanSide[],
   span: IAutoMovieMotionHumanArmPlanned.ISpan,
 ): number {
-  const left: boolean = side === "left";
-  const steps: number = Math.max(2, Math.ceil((span.end - span.start) * RATE));
-  const read: readonly (readonly IAutoMovieVector3[] | undefined)[] =
-    Array.from(
-      { length: steps + 1 },
-      (_unused: unknown, i: number): readonly IAutoMovieVector3[] | undefined => {
-        const limbs: IAutoMovieMotionHumanPosture["limbs"] | undefined =
-          goals.posture(
-            span.start + ((span.end - span.start) * i) / steps,
-          ).limbs;
-        const goal: IAutoMovieHumanLimbGoal | undefined = left
-          ? limbs?.leftArm
-          : limbs?.rightArm;
-        return goal === undefined ? undefined : points(goal);
-      },
-    );
-  return read.reduce(
-    (
-      most: number,
-      now: readonly IAutoMovieVector3[] | undefined,
-      i: number,
-    ): number => {
-      const last: readonly IAutoMovieVector3[] | undefined = read[i - 1];
-      return now === undefined ||
-        last === undefined ||
-        now.length !== last.length
-        ? most
-        : now.reduce(
-            (inner: number, p: IAutoMovieVector3, k: number): number =>
-              Math.max(
-                inner,
-                (AutoMovieEngineVector3.distance(p, last[k]!) * steps) /
-                  (span.end - span.start),
-              ),
-            most,
-          );
-    },
-    0,
+  const duration: number = span.end - span.start;
+  const steps: number = Math.max(2, Math.ceil(duration * RATE));
+  const arms: IArmPace[] = sides.map(
+    (side: AutoMovieHumanSide): IArmPace => ({
+      channel: side === "left" ? "leftArm" : "rightArm",
+      previous: undefined,
+      peak: 0,
+    }),
   );
+  for (let i: number = 0; i <= steps; ++i) {
+    const limbs: IAutoMovieMotionHumanPosture["limbs"] = goals.posture(
+      span.start + (duration * i) / steps,
+    ).limbs;
+    for (const arm of arms) {
+      const goal: IAutoMovieHumanLimbGoal | undefined = limbs?.[arm.channel];
+      const now: readonly IAutoMovieVector3[] | undefined =
+        goal === undefined ? undefined : points(goal);
+      const last: readonly IAutoMovieVector3[] | undefined = arm.previous;
+      if (now !== undefined && last !== undefined && now.length === last.length)
+        for (let k: number = 0; k < now.length; ++k)
+          arm.peak = Math.max(
+            arm.peak,
+            (AutoMovieEngineVector3.distance(now[k]!, last[k]!) * steps) /
+              duration,
+          );
+      arm.previous = now;
+    }
+  }
+  return Math.min(...arms.map((arm: IArmPace): number => arm.peak));
+}
+
+/* The goal points and largest observed speed of one arm. */
+interface IArmPace {
+  channel: "leftArm" | "rightArm";
+  previous: readonly IAutoMovieVector3[] | undefined;
+  peak: number;
 }
 
 /*

@@ -6,10 +6,10 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { AutoMovieEngineSoftBody } from "../AutoMovieEngineSoftBody";
 import { AutoMovieEngineSoftMaxAnchors } from "../AutoMovieEngineSoftMaxAnchors";
 import { AutoMovieEngineSoftMaxStates } from "../AutoMovieEngineSoftMaxStates";
 import { validateSoftBounded } from "./validateSoftBounded";
-import { AutoMovieEngineSoftBody } from "../AutoMovieEngineSoftBody";
 
 /*
  * Validate a soft-body domain's anchors and its named states: the anchors'
@@ -26,7 +26,7 @@ import { AutoMovieEngineSoftBody } from "../AutoMovieEngineSoftBody";
 export function validateSoftAnchors(
   out: IAutoMovieViolationCollector,
   root: string,
-  domain: IAutoMovieSoftBodyDomain,
+  domain: Pick<IAutoMovieSoftBodyDomain, "anchors" | "states">,
   count: number,
 ): void {
   validateSoftBounded(

@@ -295,7 +295,11 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
       polygon,
       inside,
       outlines: contacts,
-      follow: AutoMovieEnginePhysicalDisturbanceFollow.prepareSupportFollow(polygon, omega, inside),
+      follow: AutoMovieEnginePhysicalDisturbanceFollow.prepareSupportFollow(
+        polygon,
+        omega,
+        inside,
+      ),
       centers: contacts.map((contact) =>
         AutoMovieEnginePhysicalPlanarPolygon.centroid(
           contacts.length === 1
@@ -350,8 +354,13 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
     hull: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
   ): AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot {
     if (stance.length === 1) return stance[0]!;
-    const origin: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.toWorld(AutoMovieEnginePhysicalPlanarPolygon.centroid(hull));
-    const frame: AutoMovieEnginePhysicalPlanarPolygon.IFrame = { origin, forward: swing.frame.forward };
+    const origin: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.toWorld(
+      AutoMovieEnginePhysicalPlanarPolygon.centroid(hull),
+    );
+    const frame: AutoMovieEnginePhysicalPlanarPolygon.IFrame = {
+      origin,
+      forward: swing.frame.forward,
+    };
     const local: (
       point: AutoMovieEnginePhysicalPlanarPolygon.ILocalPoint,
     ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint =
@@ -453,7 +462,10 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
     if (preferred.time <= 0) return { holds: false, capturable: false };
     const duration: number = Math.max(
       AutoMovieEnginePhysicalDisturbanceForm.ZULU.minimumSwingTime,
-      Math.min(AutoMovieEnginePhysicalDisturbanceForm.ZULU.swingTime, preferred.time),
+      Math.min(
+        AutoMovieEnginePhysicalDisturbanceForm.ZULU.swingTime,
+        preferred.time,
+      ),
     );
     const region: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =
       duration === preferred.time && preferred.region !== undefined
@@ -499,7 +511,9 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
     const holding: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = AutoMovieEnginePhysicalPlanarPolygon.hull(
       swing.polygon.map(
         (v: AutoMovieEnginePhysicalPlanarPolygon.IPoint): AutoMovieEnginePhysicalPlanarPolygon.IPoint =>
-          AutoMovieEnginePhysicalDisturbanceForm.toLocal(AutoMovieEnginePhysicalDisturbanceForm.add(trial.xi, facing(v), -1)),
+          AutoMovieEnginePhysicalDisturbanceForm.toLocal(
+            AutoMovieEnginePhysicalDisturbanceForm.add(trial.xi, facing(v), -1),
+          ),
       ),
     );
     return {
@@ -588,12 +602,6 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
     outlines: readonly AutoMovieEnginePhysicalSupportSpanContacts.IContact[];
   }
 
-  interface IChooseRankedItem {
-    foot: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot;
-    index: number;
-    distance: number;
-  }
-
   /** The result of `attempt`. */
   export interface IAttemptResult {
     /**
@@ -604,6 +612,12 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
 
     /** Whether the candidate has a preferred swing time to step in. */
     capturable: boolean;
+  }
+
+  interface IChooseRankedItem {
+    foot: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot;
+    index: number;
+    distance: number;
   }
 
   interface ITestFall {

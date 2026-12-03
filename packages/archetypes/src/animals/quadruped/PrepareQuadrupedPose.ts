@@ -17,16 +17,13 @@ import type {
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
-import { prepareResolveArchetypeSpanParts } from "../../core/internal/resolveArchetypeSpanParts";
+import { prepareResolveArchetypeSpanParts } from "../../core/internal/prepareResolveArchetypeSpanParts";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../AutoMovieArchetypeQuadrupedSkeleton";
 import { QuadrupedBarrel } from "./QuadrupedBarrel";
 import { QuadrupedPoseAngles } from "./QuadrupedPoseAngles";
 import type { QuadrupedPosePlan } from "./QuadrupedPosePlan";
-import {
-  prepareQuadrupedPoseFloors,
-  type QuadrupedPartFloor,
-} from "./QuadrupedRestFloor";
+import { QuadrupedRestFloor } from "./QuadrupedRestFloor";
 import { QuadrupedRigDelta } from "./QuadrupedRigDelta";
 
 /*
@@ -91,7 +88,10 @@ export namespace PrepareQuadrupedPose {
   /*
    * Achieved joint geometry that can emit a fresh model on demand.
    */
-  export interface IPosition<Id extends string, Dimension extends string>
+  export interface IPosition<
+    Id extends string,
+    Dimension extends string,
+  >
     extends QuadrupedPosePlan.IState {
     /*
      * Apply admitted frames to parts and contacts in a fresh model.
@@ -188,13 +188,15 @@ function prepare<Id extends string, Dimension extends string>(
       : prepareResolveArchetypeSpanParts(source.archetype, spans, source.parts);
   const selected: readonly IBinding[] =
     spans.length === 0
-      ? bindings.filter((binding: IBinding): boolean => !limbParts.has(binding.part.id))
+      ? bindings.filter(
+          (binding: IBinding): boolean => !limbParts.has(binding.part.id),
+        )
       : bindings;
   const body: readonly number[] = selected.flatMap(
     (binding: IBinding, index: number): number[] =>
       limbParts.has(binding.part.id) ? [] : [index],
   );
-  const bodyFloors: readonly QuadrupedPartFloor[] = prepareQuadrupedPoseFloors(
+  const bodyFloors: readonly QuadrupedRestFloor.PartFloor[] = QuadrupedRestFloor.preparePose(
     source,
     body.map((index: number): IAutoMovieModelPart => selected[index]!.part),
   );
@@ -235,7 +237,10 @@ function prepare<Id extends string, Dimension extends string>(
       const bone: AutoMovieArchetypeQuadrupedBody.Bone = chain[index]!;
       const gap: number = magnitude(
         AutoMovieEngineVector3.subtract(
-          endpoint(neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!, lengths[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!),
+          endpoint(
+            neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!,
+            lengths[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!,
+          ),
           neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[chain[index + 1]!]]!.translation,
         ),
       );
@@ -369,7 +374,10 @@ function prepare<Id extends string, Dimension extends string>(
         );
         const endError: number = magnitude(
           AutoMovieEngineVector3.subtract(
-            endpoint(frame, lengths[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!),
+            endpoint(
+              frame,
+              lengths[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!,
+            ),
             points[index + 1]!,
           ),
         );

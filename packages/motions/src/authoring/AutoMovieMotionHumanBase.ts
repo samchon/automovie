@@ -1,26 +1,34 @@
 import {
-  type AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  AutoMovieMotionHumanChannel,
   IAutoMovieJointPose,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBalance,
-  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBrace,
+  IAutoMovieMotionHumanCrabWalk,
   IAutoMovieMotionHumanCrawl,
   IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanKneel,
+  IAutoMovieMotionHumanLogRoll,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanRopeTraverseRope,
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionHumanSit,
   IAutoMovieMotionHumanSwim,
@@ -30,89 +38,91 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { HumanSupportFrame } from "../carrier/internal/HumanSupportFrame";
+import { HUMAN_CRAB_WALK_SHAPES } from "../compose/floor/HUMAN_CRAB_WALK_SHAPES";
+import { HUMAN_CRAB_WALK_SKIN } from "../compose/floor/HUMAN_CRAB_WALK_SKIN";
+import { HUMAN_ROLL_CROUCH } from "../compose/floor/HUMAN_ROLL_CROUCH";
+import { HUMAN_ROLL_SAMPLES } from "../compose/floor/HUMAN_ROLL_SAMPLES";
+import { HUMAN_ROLL_TUCK } from "../compose/floor/HUMAN_ROLL_TUCK";
+import { HUMAN_ROLL_TURN } from "../compose/floor/HUMAN_ROLL_TURN";
+import { crabWalkClock } from "../compose/floor/crabWalkClock";
+import { crawlInchworm } from "../compose/floor/crawlInchworm";
+import { kneel as kneeling } from "../compose/floor/kneel";
 import { motionHumanCrawl } from "../compose/floor/motionHumanCrawl";
-import { crawlInchworm } from "../floor/internal/crawlInchworm";
 import { motionHumanGetUp } from "../compose/floor/motionHumanGetUp";
 import { motionHumanLieDown } from "../compose/floor/motionHumanLieDown";
 import { motionHumanLieOn } from "../compose/floor/motionHumanLieOn";
+import { planHumanCrabWalk } from "../compose/floor/planHumanCrabWalk";
+import { planHumanRoll } from "../compose/floor/planHumanRoll";
+import { prepareBaseLogRoll } from "../compose/floor/prepareBaseLogRoll";
+import { requireFloorRiseEntry } from "../compose/floor/requireFloorRiseEntry";
+import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
+import { motionManner } from "../compose/internal/motionManner";
 import { planHumanHang } from "../compose/internal/planHumanHang";
 import { planHumanRide } from "../compose/internal/planHumanRide";
-import { motionManner } from "../compose/internal/motionManner";
 import { HumanSeating } from "../compose/locomotion/HumanSeating";
-import {
-  planHumanTravel,
-  preparePlanHumanRoute,
-} from "../compose/locomotion/planHumanTravel";
-import type { IHumanPlan } from "../compose/prepared/IHumanPlan";
-import { planHumanAction } from "../compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
-import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
-import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
-import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
-import { carryHumanRootEntryVelocity } from "../compose/prepared/carryHumanRootEntryVelocity";
-import { prepareSurfaceStroke } from "../compose/swim/prepareSurfaceStroke";
-import { prepareBrace } from "../everyday/internal/brace";
-import { HumanPhysics } from "../law/internal/HumanPhysics";
-import { SURFACE_SWIM_CYCLE_CYCLE } from "../compose/swim/surfaceSwimCycle";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { planSwimSurfacePaddle } from "../sport/internal/planSwimSurfacePaddle";
-import { SwimStroke } from "../sport/internal/SwimStroke";
-import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
-import { prepareBaseAstrideRide } from "./internal/prepareBaseAstrideRide";
-import { prepareBaseBracePalms } from "./internal/prepareBaseBracePalms";
-import { prepareBaseKneelDown } from "./internal/prepareBaseKneelDown";
-import { measureBaseClimb, prepareBaseClimb } from "./internal/prepareBaseClimb";
-import { prepareBaseDip } from "./internal/prepareBaseDip";
-import { prepareBaseGlide } from "./internal/prepareBaseGlide";
-import { prepareBaseLower } from "./internal/prepareBaseLower";
-import { prepareBaseNestle } from "./internal/prepareBaseNestle";
-import { prepareBasePump, prepareBaseSeatRide } from "./internal/prepareBaseSeatedCarrier";
-import { prepareHumanBaseFly } from "./internal/prepareHumanBaseFly";
-import { prepareExternalHumanFrame } from "./internal/prepareHumanFrame";
-import {
-  planHumanRoll,
-  HUMAN_ROLL_TUCK,
-  HUMAN_ROLL_CROUCH,
-  HUMAN_ROLL_TURN,
-  HUMAN_ROLL_SAMPLES,
-} from "../compose/floor/motionHumanRoll";
-import {
-  crabWalkClockCycles,
-  CRAB_WALK_CLOCK_SETTLE,
-  CRAB_WALK_CLOCK_STRIDE,
-  CRAB_WALK_CLOCK_CYCLE,
-  CRAB_WALK_CLOCK_LIFT,
-} from "../compose/floor/crabWalkClock";
-import {
-  planHumanCrabWalk,
-  HUMAN_CRAB_WALK_SKIN,
-  HUMAN_CRAB_WALK_SHAPES,
-} from "../compose/floor/motionHumanCrabWalk";
-import { prepareStandPart } from "../compose/locomotion/prepareStandPart";
+import { planHumanTravel } from "../compose/locomotion/planHumanTravel";
+import { planSupport } from "../compose/locomotion/planSupport";
 import { prepareHumanFootwork } from "../compose/locomotion/prepareHumanFootwork";
 import { prepareHumanKeyedSupport } from "../compose/locomotion/prepareHumanKeyedSupport";
-import { standEntry as readStandEntry } from "../compose/locomotion/prepareStand";
-import { planSupport } from "../compose/locomotion/support";
+import { preparePlanHumanRoute } from "../compose/locomotion/preparePlanHumanRoute";
+import { prepareStandPart } from "../compose/locomotion/prepareStandPart";
+import { standEntry as readStandEntry } from "../compose/locomotion/standEntry";
 import { supportBalance } from "../compose/locomotion/supportBalance";
-import { HumanSupportFrame } from "../carrier/internal/HumanSupportFrame";
+import type { IHumanPlan } from "../compose/prepared/IHumanPlan";
+import { carryHumanRootEntryVelocity } from "../compose/prepared/carryHumanRootEntryVelocity";
+import { findHumanContactLimb } from "../compose/prepared/findHumanContactLimb";
+import { planHumanAction } from "../compose/prepared/planHumanAction";
+import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
+import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
+import { SURFACE_SWIM_CYCLE_CYCLE } from "../compose/swim/SURFACE_SWIM_CYCLE_CYCLE";
+import { prepareSurfaceStroke } from "../compose/swim/prepareSurfaceStroke";
+import { prepareBrace } from "../everyday/internal/prepareBrace";
 import { rise } from "../everyday/internal/rise";
 import { riseSeatOff } from "../everyday/internal/riseSeatOff";
+import { seated } from "../everyday/internal/seated";
 import { seatedTrajectory } from "../everyday/internal/seatedTrajectory";
+import { shift } from "../everyday/internal/shift";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { HumanPhysics } from "../law/internal/HumanPhysics";
+import { preparePaceHumanMotion } from "../perform/internal/preparePaceHumanMotion";
+import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
+import { SwimStroke } from "../sport/internal/SwimStroke";
+import { planSwimSurfacePaddle } from "../sport/internal/planSwimSurfacePaddle";
+import { AutoMovieMotionHumanEntry } from "./AutoMovieMotionHumanEntry";
+import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
+import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import { admitSeatTransitionTimes } from "./internal/admitSeatTransitionTimes";
+import { admitStationarySeat } from "./internal/admitStationarySeat";
+import { measureBaseClimb } from "./internal/measureBaseClimb";
+import { measureBaseHangingSwing } from "./internal/measureBaseHangingSwing";
+import { prepareBaseAstrideRide } from "./internal/prepareBaseAstrideRide";
 import { prepareBaseBodySlide } from "./internal/prepareBaseBodySlide";
+import { prepareBaseBracePalms } from "./internal/prepareBaseBracePalms";
+import { prepareBaseClimb } from "./internal/prepareBaseClimb";
 import { prepareBaseCrawlDescent } from "./internal/prepareBaseCrawlDescent";
+import { prepareBaseDip } from "./internal/prepareBaseDip";
 import { prepareBaseFreeCoast } from "./internal/prepareBaseFreeCoast";
-import { measureBaseHangingSwing, prepareBaseHangingSwing } from "./internal/prepareBaseHangingSwing";
+import { prepareBaseGlide } from "./internal/prepareBaseGlide";
+import { prepareBaseHangingSwing } from "./internal/prepareBaseHangingSwing";
+import { prepareBaseKneelDown } from "./internal/prepareBaseKneelDown";
 import { prepareBaseLap } from "./internal/prepareBaseLap";
+import { prepareBaseLower } from "./internal/prepareBaseLower";
+import { prepareBaseNestle } from "./internal/prepareBaseNestle";
+import { prepareBasePump } from "./internal/prepareBasePump";
+import { prepareBaseRopeTranslation } from "./internal/prepareBaseRopeTranslation";
+import { prepareBaseRopeTraverse } from "./internal/prepareBaseRopeTraverse";
+import { prepareBaseSeatRide } from "./internal/prepareBaseSeatRide";
 import { prepareBaseSwimPath } from "./internal/prepareBaseSwimPath";
 import { prepareBaseTumble } from "./internal/prepareBaseTumble";
-import { seated } from "../everyday/internal/seated";
-import { shift } from "../everyday/internal/shift";
-import {
-  admitSeatTransitionTimes,
-  admitStationarySeat,
-  prepareSeatTransitionPart,
-} from "./internal/prepareSeatTransitionPart";
+import { prepareExternalHumanFrame } from "./internal/prepareExternalHumanFrame";
+import { prepareHumanBaseFly } from "./internal/prepareHumanBaseFly";
+import { prepareSeatTransitionPart } from "./internal/prepareSeatTransitionPart";
 
 /**
  * What carries the body during an act: the whole-body motion every channel
@@ -180,19 +190,19 @@ export namespace AutoMovieMotionHumanBase {
    */
   export const CRAB: IAutoMovieMotionHumanBase.ICrab = {
     get SETTLE(): number {
-      return CRAB_WALK_CLOCK_SETTLE;
+      return crabWalkClock.SETTLE;
     },
     get STRIDE(): number {
-      return CRAB_WALK_CLOCK_STRIDE;
+      return crabWalkClock.STRIDE;
     },
     get CYCLE(): number {
-      return CRAB_WALK_CLOCK_CYCLE;
+      return crabWalkClock.CYCLE;
     },
     get SKIN(): number {
       return HUMAN_CRAB_WALK_SKIN;
     },
     get LIFT(): number {
-      return CRAB_WALK_CLOCK_LIFT;
+      return crabWalkClock.LIFT;
     },
     get SHAPES(): IAutoMovieMotionHumanBase.ICrab["SHAPES"] {
       return HUMAN_CRAB_WALK_SHAPES;
@@ -231,7 +241,8 @@ export namespace AutoMovieMotionHumanBase {
    * quiet standing and sway, use `stand`; to refuse an act entered on the wrong
    * base, use `stand`, `seat`, `kneel` or `lie`.
    *
-   * Inputs: `phases`, the act's phases; the base lasts their duration.
+   * The base lasts the action's phases. It can require a standing entry,
+   * release an arm's non-grip bearings or leave occupied hands to custody.
    *
    * Result: under an overlay, a part with no track and no contact, so the
    * carrier's motion beneath (the walk a gesture rides on) keeps every channel
@@ -241,8 +252,6 @@ export namespace AutoMovieMotionHumanBase {
    * on at the entry (the feet, the seat, a knee, a hand on a rail) open as a
    * contact window over the whole act. No event, no defaults.
    *
-   * Refusals: none.
-   *
    * Variation: none; the entry decides everything.
    *
    * Source: the entry state the performance hands over, held as a constant
@@ -250,80 +259,97 @@ export namespace AutoMovieMotionHumanBase {
    * one key holds its value).
    *
    * @param context The occurrence's context.
-   * @param props The act's phases.
+   * @param props The act's phases and optional entry requirements and releases.
    * @returns The base, as data.
+   * @throws {AutoMovieMotionHumanRefusal} If `standing` is required and the
+   *   entry has no carrier and is not standing.
    */
   export function entered(
     context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanBase.IProps<string>,
+    props: IAutoMovieMotionHumanBase.IEntered,
   ): IAutoMovieMotionHumanPreparedPart {
     if (context.carrier !== undefined) return prepareHumanPart({});
-    return prepareEnteredPose(context, props.phases.end);
+    if (props.standing === true) requireStanding(context);
+    const holds: IAutoMovieMotionHumanEntryState["holds"] | undefined =
+      props.heldHands === "custody" ? context.entry.holds : undefined;
+    const left: boolean = holds?.left !== undefined;
+    const right: boolean = holds?.right !== undefined;
+    if (!left && !right && props.releaseArm === undefined)
+      return prepareEnteredPose(context, props.phases.end);
+    const released: "leftArm" | "rightArm" | undefined =
+      props.releaseArm === undefined ? undefined : `${props.releaseArm}Arm`;
+    const pose: IAutoMoviePose = context.entry.pose;
+    const supports: readonly IAutoMovieMotionHumanEntryState.ISupport[] =
+      context.entry.supports;
+    const entry: IAutoMovieMotionHumanEntryState = {
+      ...context.entry,
+      pose: left || right
+        ? {
+            ...pose,
+            joints: pose.joints.filter(({ bone }: IAutoMovieJointPose): boolean => {
+              const channel: AutoMovieMotionHumanChannel = motionHumanChannel(bone);
+              return (
+                !(left && (channel === "leftArm" || channel === "leftHand")) &&
+                !(right && (channel === "rightArm" || channel === "rightHand"))
+              );
+            }),
+          }
+        : pose,
+      supports: supports.filter(
+        ({ kind, part }: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
+          !(left && part === "leftHand") &&
+          !(right && part === "rightHand") &&
+          (released === undefined || kind === "grip" || kind === "strike" ||
+            findHumanContactLimb(part) !== released),
+      ),
+    };
+    return prepareEnteredPose({ ...context, entry }, props.phases.end);
   }
 
-  /** Hold the displayed entry's joints, optionally carried by a material frame. */
-  function prepareEnteredPose(
+  /**
+   * Require the seat and both planted feet to bear on stationary supports.
+   *
+   * Check each prop once through the end of the window. Ground is stationary.
+   * A prop must confirm it rests through that second. Report the first support
+   * that is absent, of the wrong contact kind or moving.
+   *
+   * @param context The seated entry and its support readers.
+   * @param props The required duration and the caller's refusal detail.
+   * @throws {AutoMovieMotionHumanRefusal} `base` for an inadmissible support.
+   */
+  export function requireStationarySeatAndFeet(
     context: IAutoMovieMotionHumanActionContext,
-    end: number,
-    carried?: prepareBaseAstrideRide.ICarriedEntry,
-  ): IAutoMovieMotionHumanPreparedPart {
-    const pose: IAutoMoviePose = context.entry.pose;
-    // A displayed pose with no root stands at the entry posture's root and
-    // heading, the frame the evaluator places a posture in.
-    const world: IAutoMovieRigidTransform =
-      pose.root === null
-        ? {
-            position: context.entry.posture.root,
-            rotation: humanPostureHeading(context.entry.posture),
-          }
-        : { position: pose.root.translation, rotation: pose.root.rotation };
-    const root: IAutoMovieRigidTransform =
-      carried === undefined
-        ? world
-        : AutoMovieEngineRigidTransform.prepareRelative(carried.opening)(world);
-    return prepareHumanPart({
-      tracks: [
-        prepareHumanRootTrack({
-          start: 0,
-          end,
-          ...(carried === undefined ? {} : { input: carried.input.name }),
-          position: [{ type: "stop", time: 0, value: root.position }],
-          rotation: [{ type: "stop", time: 0, value: root.rotation }],
-        }),
-        ...pose.joints.map(
-          (joint: IAutoMovieJointPose): IAutoMovieMotionHumanPreparedJoint => ({
-            ...prepareHumanJointTrack({
-              start: 0,
-              end,
-              bone: joint.bone,
-              angles: [
-                {
-                  type: "stop",
-                  time: 0,
-                  value: {
-                    x: joint.flexion ?? 0,
-                    y: joint.abduction ?? 0,
-                    z: joint.twist ?? 0,
-                  },
-                },
-              ],
-              blend: "replace",
-            }),
-            entered: true,
-          }),
-        ),
-      ],
-      ...(carried === undefined ? {} : { inputs: [carried.input] }),
-      contacts: carried?.contacts ?? context.entry.supports.map(
-        (
-          support: IAutoMovieMotionHumanEntryState.ISupport,
-        ): IAutoMovieMotionHumanPreparedContact => ({
-          ...support,
-          start: 0,
-          end: 1,
-        }),
-      ),
-    });
+    props: IAutoMovieMotionHumanBase.IStationarySeatAndFeet,
+  ): void {
+    const stationary: Map<string, boolean> = new Map();
+    const end: number = context.offset + props.duration;
+    for (const part of ["seat", "leftFoot", "rightFoot"] as const) {
+      const contact: IAutoMovieMotionHumanEntryState.ISupport | null =
+        AutoMovieMotionHumanEntry.support(context, part);
+      const support: IAutoMovieMotionHumanEntryState.ISupport["support"] | undefined =
+        contact?.kind === (part === "seat" ? "seat" : "plant")
+          ? contact.support
+          : undefined;
+      if (support?.kind === "ground") continue;
+      if (support?.kind === "prop") {
+        let fixed: boolean | undefined = stationary.get(support.subject);
+        if (fixed === undefined) {
+          const reader: IAutoMovieMotionHumanPropReader = context.prop(
+            support.subject,
+          );
+          fixed = reader.restsThrough?.(end) ?? false;
+          stationary.set(support.subject, fixed);
+        }
+        if (fixed) continue;
+      }
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "base",
+        axis: "base",
+        value: part,
+        reason: props.reason,
+        fix: props.fix,
+      });
+    }
   }
 
   /**
@@ -375,6 +401,8 @@ export namespace AutoMovieMotionHumanBase {
    * The transition reports its actual contact events. A prescribed clock
    * determines when the body settles and when the hold ends. For a mount,
    * those times reach the support and limb preparation before it fits.
+   * A natural descent can lengthen its moving phase to meet the arms' pace.
+   * Its seated hold keeps its duration.
    * @param context The entered body and the support readers.
    * @param props The destination support and the desired seated posture.
    * @param timing An optional surrounding action's seat instants.
@@ -385,11 +413,19 @@ export namespace AutoMovieMotionHumanBase {
     props: IAutoMovieMotionHumanSit.IParams,
     timing?: IAutoMovieMotionHumanBase.ISeatClock,
   ): IAutoMovieMotionHumanBase.IPreparedSeating {
-    const planned: IAutoMovieMotionHumanActionPlan = HumanSeating.prepare(
-      { ...context, params: props },
-      timing,
-    );
-    const motion: IHumanPlan = planHumanAction(planned, context);
+    function prepare(
+      entered: IAutoMovieMotionHumanActionContext,
+    ): IAutoMovieMotionHumanActionPlan {
+      return HumanSeating.prepare({ ...entered, params: props }, timing);
+    }
+    const { context: paced, motion: planned }: Pick<
+      preparePaceHumanMotion.IPaced<IAutoMovieMotionHumanActionPlan>,
+      "context" | "motion"
+    > =
+      timing === undefined && context.handover === undefined
+        ? preparePaceHumanMotion(prepare)(context)
+        : { context, motion: prepare(context) };
+    const motion: IHumanPlan = planHumanAction(planned, paced);
     function eventTime(name: string): number {
       // Both seating routes declare these instants on the same body and clock.
       return (
@@ -542,7 +578,9 @@ export namespace AutoMovieMotionHumanBase {
             HumanSupportFrame.floor(body, entry)) /
           seated.popliteal(body)
         : 1;
-    const duration: number = seatedTrajectory.descent(Math.min(ratio, seated.RATIO[1]));
+    const duration: number = seatedTrajectory.descent(
+      Math.min(ratio, seated.RATIO[1]),
+    );
     return {
       rise: duration * motionManner(context, props.manner).tempo,
       seatOff: riseSeatOff(1),
@@ -563,9 +601,10 @@ export namespace AutoMovieMotionHumanBase {
    * face and an arrival after both knees land. The trunk hinges over the
    * retained knees and feet. The palm bears from `palmContact` to the end.
    *
-   * With `rise: true`, a free-handed half kneel on stationary ground can
-   * follow its matching prepared descent. The leading knee bears until
-   * `times.contact`, and both feet stand by `times.settled`.
+   * With `rise: true`, reverse a matching free-handed half-kneel descent or
+   * rise from a still reverse-lunge half kneel whose knee and both feet bear
+   * on the default ground plane. The leading knee bears until `times.contact`,
+   * and both feet stand by `times.settled`.
    *
    * @param context The occurrence's context.
    * @param props The phases, instants, knees, lead, hands, palm and knee site.
@@ -573,8 +612,7 @@ export namespace AutoMovieMotionHumanBase {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` for unordered landings
    *   or a missing approach or hold, `reach` for an infeasible site, `base`
    *   for an incompatible entry or lost support, and `affordance` for an
-   *   unavailable floor face or a rise without a matching half-kneel descent.
-   * @todo Prepare rises from kneeling entries without a reusable half-kneel descent.
+   *   unavailable floor face or a kneeling entry that cannot join the fitted rise.
    */
   export function kneelDown<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -582,6 +620,41 @@ export namespace AutoMovieMotionHumanBase {
   ): IAutoMovieMotionHumanPreparedPart {
     expect(context, props.rise === true ? "kneeling" : "standing");
     return prepareBaseKneelDown(context, props);
+  }
+
+  /**
+   * Descend onto the knees on the transition's own clock.
+   *
+   * Fit the legs and thigh contacts for a half kneel, both knees, or sitting
+   * on the heels. Hold the fitted posture and optionally reverse the descent.
+   * The transition's base supplies its contact and arrival events. Use
+   * {@link kneelDown} to place knee contacts on an existing action clock.
+   *
+   * @param context The occurrence's standing entry.
+   * @param props The knee supports, manner, hold and optional rise.
+   * @returns The prepared clock, base and composition cues.
+   * @throws {AutoMovieMotionHumanRefusal} For an inadmissible posture or hold.
+   */
+  export function prepareKneelTransition(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanKneel.IParams,
+  ): IAutoMovieMotionHumanBase.IPreparedKneelTransition {
+    const occurrence: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKneel.IParams> =
+      { ...context, params: props };
+    const plan: IAutoMovieMotionHumanActionPlan = kneeling.plan(occurrence);
+    const motion: IHumanPlan = planHumanAction(plan, occurrence);
+    const phases: IAutoMovieMotionHumanPhases<string> =
+      AutoMovieMotionHumanPhases.sequence(occurrence, {
+        phases: [
+          { name: "kneel", length: motion.end, fixed: true, event: false },
+        ],
+      });
+    return {
+      phases: { ...phases, events: () => [] },
+      base: prepareHumanPlan(motion),
+      ...(motion.decisive === undefined ? {} : { decisive: motion.decisive }),
+      ...(plan.yields === undefined ? {} : { yields: plan.yields }),
+    };
   }
 
   /**
@@ -692,7 +765,14 @@ export namespace AutoMovieMotionHumanBase {
     const palms: ReturnType<typeof prepareBaseBracePalms> | undefined =
       props.palms === undefined
         ? undefined
-        : prepareBaseBracePalms(context, props.phases, props.time, props.palms, set, window);
+        : prepareBaseBracePalms(
+            context,
+            props.phases,
+            props.time,
+            props.palms,
+            set,
+            window,
+          );
     const stance: IHumanPlan = prepareBrace(context, {
       end: props.phases.end,
       set,
@@ -1394,6 +1474,30 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
+   * Prepare the clock and support base of a hand-over-hand rope crossing.
+   *
+   * The signed travel is along the placed bar's +X axis. A mounted course
+   * measures travel from the entered root projected onto the bar. The hooked
+   * course can continue from both hands and feet holding the same fixed level
+   * bar at the preceding action's natural end. It then measures travel from
+   * the leading grip and retains the material contacts until their transfers.
+   * The native support plan places each alternating grip and moves the foot
+   * hooks separately. The performer's manner varies the move beats.
+   *
+   * @param context The occurrence's entry pose and staged prop readers.
+   * @param route The bar, signed travel, manner and optional hanging entry.
+   * @returns The prepared clock and base for an authored action.
+   * @throws {AutoMovieMotionHumanRefusal} For an incompatible entry, cut,
+   *   insufficient or unsupported bar span, or unreachable support.
+   */
+  export function prepareRopeTraverse(
+    context: IAutoMovieMotionHumanActionContext,
+    route: IAutoMovieMotionHumanRopeTraverseRope | IAutoMovieMotionHumanBase.IHookedTraverseContinuation,
+  ): IAutoMovieMotionHumanBase.IPreparedRopeTraverse {
+    return prepareBaseRopeTraverse(context, route);
+  }
+
+  /**
    * Measure a route before the act's phases are laid out: how long the body
    * takes to walk or run it in whole steps from the entry stance, and how many
    * steps it takes.
@@ -1661,6 +1765,37 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
+   * Rolls a lying body sideways about its long axis on the floor.
+   *
+   * Give a positive whole number of half turns or a floor point toward the
+   * named side. A point selects the nearest half turn, with the optional end
+   * position deciding the parity. Each half turn travels half the perimeter
+   * of the chest's cross-section. The arms extend overhead and the lowest
+   * collider follows the floor as the supporting part changes. Manner, skill
+   * and seed vary the half turns' provisional timing.
+   *
+   * @param context The occurrence and its lying entry posture.
+   * @param props The rolling side, counted or placed destination and manner.
+   * @returns The phases, lying base and roll part for `Authoring.prepare`.
+   * @throws {AutoMovieMotionHumanRefusal} `base` if the body starts off the
+   *   lying base, `parameter` for an invalid count or destination variant,
+   *   or `reach` if the point lies too near on the chosen side.
+   */
+  export function prepareLogRoll(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanLogRoll,
+  ): IAutoMovieMotionHumanLogRoll.IPrepared {
+    const { phases, part } = prepareBaseLogRoll(context, props);
+    const base: IAutoMovieMotionHumanPreparedPart = {
+      ...lie(context, { phases }),
+      // The rolling collider replaces the initial fixed body contact.
+      contacts: [],
+      ends: context.entry.base,
+    };
+    return { phases, base, part };
+  }
+
+  /**
    * Prepares a complete crawl along the performer's entry heading.
    *
    * Start standing, kneeling or crouched. `kind: "knees"` is the default and
@@ -1720,7 +1855,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     to: IAutoMovieVector3,
   ): number {
-    return crabWalkClockCycles(
+    return crabWalkClock.cycleCount(
       Math.hypot(to.x, to.z),
       context.body.measure.stature,
     );
@@ -1754,6 +1889,76 @@ export namespace AutoMovieMotionHumanBase {
     props: IAutoMovieMotionHumanBase.ICrabWalk<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
     return prepareHumanPlan(planHumanCrabWalk(context, props));
+  }
+
+  /**
+   * Settle onto the hands and feet, then prepare a timed chest-up crawl.
+   *
+   * The displacement sets the number of whole strides. Use one duration draw
+   * for all of them and keep the resulting stride count for the contact clock.
+   *
+   * @param context The occurrence with its body and entry posture.
+   * @param props The entry-local displacement and posture options.
+   * @param timing The settle and stride durations.
+   * @returns The phases and base through arrival.
+   * @throws {AutoMovieMotionHumanRefusal} As {@link crabWalk} refuses.
+   */
+  export function prepareCrabWalk(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanCrabWalk.IParams,
+    timing: IAutoMovieMotionHumanBase.ICrabWalkTiming,
+  ): IAutoMovieMotionHumanBase.IPreparedCrabWalk {
+    const route: crabWalkClock.IRoute = crabWalkClock.route(
+      props.to,
+      context.body.measure.stature,
+    );
+    const { value: cycle } = AutoMovieMotionHumanVariation.quantity(context, {
+      range: timing.cycle,
+    });
+    const phases: IAutoMovieMotionHumanBase.IPreparedCrabWalk["phases"] =
+      AutoMovieMotionHumanPhases.sequence(context, {
+        phases: [
+          { name: "lowering", length: timing.settle, fixed: true, event: false },
+          { name: "settled", length: cycle * route.cycles, fixed: true },
+          { name: "arrived", length: 0 },
+        ],
+      });
+    return {
+      phases,
+      base: prepareHumanPlan(
+        planHumanCrabWalk(
+          context,
+          {
+            ...props,
+            phases,
+            start: "start",
+            settled: "settled",
+            arrived: "arrived",
+          },
+          route,
+        ),
+      ),
+    };
+  }
+
+  /**
+   * Choose where the displayed entry joins a floor-rise route.
+   *
+   * The back-facing half of a lying turn is supine. A lying posture at or
+   * beyond a quarter turn from the back uses the prone route. Low entries
+   * join it after the hands and knees stance.
+   *
+   * @param context The occurrence's displayed entry.
+   * @returns The route's starting posture.
+   * @throws {AutoMovieMotionHumanRefusal} As {@link getUp} refuses its entry.
+   */
+  export function floorRiseEntry(
+    context: IAutoMovieMotionHumanActionContext,
+  ): IAutoMovieMotionHumanBase.RiseEntry {
+    const kind: IAutoMovieMotionHumanBase.Kind = requireFloorRiseEntry(context);
+    if (kind !== "lying") return "low";
+    const { turn } = AutoMovieMotionHumanPose.lain(context.entry.posture);
+    return Math.abs(turn) < 90 ? "supine" : "prone";
   }
 
   /**
@@ -2120,19 +2325,27 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * Climb between ladder landings or between the ground and a tree branch.
+   * Place a ladder, branch, hand-over-hand or vertical rope course on an authored window.
    *
-   * Give both hands to the course. Use `measureClimb` to size the window.
-   * A positive ladder rung count ascends. A negative one descends from the
-   * landing. The course uses the rungs and takes the rails at the access.
-   * A tree descent needs both entry feet on the same named branch. Each new
-   * hold publishes a `move<n>` event.
+   * Use `measureClimb` to size the window. For a ladder, a positive rung
+   * count ascends and a negative one descends. Hands take the selected rungs
+   * or rails, and a landing transfer uses the rails.
+   * A tree descent needs both entry feet on the same named branch. A
+   * hand-over-hand route starts hanging on its first fixed hold. Each new
+   * hold publishes a `move<n>` event. Give both hands to ladder, branch and
+   * overhead courses.
+   *
+   * A rigid vertical rope or pole takes signed travel in metres. Climb with
+   * both hands, or select one hand and lock both feet to carry the body during
+   * each regrip. A descent starts from the displayed support state. The
+   * vertical course ends hanging at the requested height. When the bar uses
+   * `ropeTranslation`, enter already hanging on that bar. Every contact is
+   * carried at the bar's film second, including a hold before or after the
+   * authored changes of station.
    *
    * @throws {AutoMovieMotionHumanRefusal} `affordance` for an unsupported
    *   course, `reach` for an unreachable hold, or `parameter` for an invalid
    *   window or one shorter than the fitted course.
-   * @todo Support rung-only, rail-only, one-handed, hand-over-hand and rope
-   *   courses when their route producers bind those entries.
    */
   export function climb<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -2152,6 +2365,23 @@ export namespace AutoMovieMotionHumanBase {
     props: IAutoMovieMotionHumanBase.IMeasureClimb,
   ): IAutoMovieMotionHumanBase.IClimbMeasure {
     return measureBaseClimb(context, props);
+  }
+
+  /**
+   * Prepare a rigid vertical anchor's horizontal constant-velocity motion.
+   *
+   * Give the returned reader directly to the prop's `motion`. `climb` can
+   * then stage in the entered bar's frame and carry the result for every
+   * film second. Opaque prop callbacks cannot certify this kind of travel.
+   *
+   * @param props The anchor's frame at film second zero and its world velocity.
+   * @returns A pure reader of the prop's frame at a film second.
+   * @throws {AutoMovieMotionHumanRefusal} For a nonfinite frame or a non-horizontal velocity.
+   */
+  export function ropeTranslation(
+    props: IAutoMovieMotionHumanBase.IRopeTranslation,
+  ): NonNullable<IAutoMovieMotionHumanProp["motion"]> {
+    return prepareBaseRopeTranslation(props);
   }
 
   /**
@@ -2198,7 +2428,9 @@ export namespace AutoMovieMotionHumanBase {
     let cycles: number;
     let motion: IHumanPlan;
     if (props.path === undefined) {
-      const admitted: ReturnType<typeof admitSurfaceSwim> = admitSurfaceSwim(props);
+      const admitted: ReturnType<typeof admitSurfaceSwim> = admitSurfaceSwim(
+        props,
+      );
       cycles = admitted.cycles;
       motion = prepareSurfaceStroke(
         { ...context, params: { kind, water: admitted.water } },
@@ -2305,6 +2537,71 @@ export namespace AutoMovieMotionHumanBase {
       const { kind, axis, value, feasible, reason, fix } = error;
       return { success: false, kind, axis, value, feasible, reason, fix };
     }
+  }
+
+  /** Hold the displayed entry's joints, optionally carried by a material frame. */
+  function prepareEnteredPose(
+    context: IAutoMovieMotionHumanActionContext,
+    end: number,
+    carried?: prepareBaseAstrideRide.ICarriedEntry,
+  ): IAutoMovieMotionHumanPreparedPart {
+    const pose: IAutoMoviePose = context.entry.pose;
+    // A displayed pose with no root stands at the entry posture's root and
+    // heading, the frame the evaluator places a posture in.
+    const world: IAutoMovieRigidTransform =
+      pose.root === null
+        ? {
+            position: context.entry.posture.root,
+            rotation: humanPostureHeading(context.entry.posture),
+          }
+        : { position: pose.root.translation, rotation: pose.root.rotation };
+    const root: IAutoMovieRigidTransform =
+      carried === undefined
+        ? world
+        : AutoMovieEngineRigidTransform.prepareRelative(carried.opening)(world);
+    return prepareHumanPart({
+      tracks: [
+        prepareHumanRootTrack({
+          start: 0,
+          end,
+          ...(carried === undefined ? {} : { input: carried.input.name }),
+          position: [{ type: "stop", time: 0, value: root.position }],
+          rotation: [{ type: "stop", time: 0, value: root.rotation }],
+        }),
+        ...pose.joints.map(
+          (joint: IAutoMovieJointPose): IAutoMovieMotionHumanPreparedJoint => ({
+            ...prepareHumanJointTrack({
+              start: 0,
+              end,
+              bone: joint.bone,
+              angles: [
+                {
+                  type: "stop",
+                  time: 0,
+                  value: {
+                    x: joint.flexion ?? 0,
+                    y: joint.abduction ?? 0,
+                    z: joint.twist ?? 0,
+                  },
+                },
+              ],
+              blend: "replace",
+            }),
+            entered: true,
+          }),
+        ),
+      ],
+      ...(carried === undefined ? {} : { inputs: [carried.input] }),
+      contacts: carried?.contacts ?? context.entry.supports.map(
+        (
+          support: IAutoMovieMotionHumanEntryState.ISupport,
+        ): IAutoMovieMotionHumanPreparedContact => ({
+          ...support,
+          start: 0,
+          end: 1,
+        }),
+      ),
+    });
   }
 }
 

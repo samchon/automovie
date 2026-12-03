@@ -4,9 +4,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 
-/** Rounding of one product and sum per angle, degrees. */
-const ROUNDING: number = 1e-12;
-
 /**
  * `Hand.prepareBlend` blends two clinical joint maps linearly, each axis
  * at `a + (b - a) w`, over every bone either names, a bone a map leaves out
@@ -74,3 +71,6 @@ export function test_motions_posture_prepare_human_shape_blend(): void {
     close(blend(1.5).leftIndexProximal, [60, 40, 40]),
   );
 }
+
+/** Rounding of one product and sum per angle, degrees. */
+const ROUNDING: number = 1e-12;

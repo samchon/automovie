@@ -1,11 +1,16 @@
 import { AutoMovieEnginePhysicalGeometry } from "@automovie/engine";
 import {
   AutoMovieRenderCollisionSource,
+  AutoMovieRenderDualQuaternionSkinning,
   AutoMovieRenderInspection,
   AutoMovieRenderInspectionGeometry,
+  AutoMovieRenderSkinnedMesh,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
+import assert from "node:assert/strict";
 import * as THREE from "three";
+
+import { vclose } from "../../internal/vclose";
 
 /**
  * `AutoMovieRenderInspectionGeometry.collectCollisionParts` reads the visible
@@ -25,10 +30,15 @@ import * as THREE from "three";
  *    permitted.
  * 5. Placed and motion reports defer on omission and report checked when all
  *    parts fit. The motion observer spends one allowance across both endpoints.
+ * 6. A joint-only skin bound takes no posed-vertex allowance. Opposing joint
+ *    rotations require an exact bound, which defers when the buffer cannot fit.
+ *    That bound and its lazy surface share one allowance when admitted.
+ * 7. A new placement poses a stock skin at its current joint and mesh
+ *    transforms. A skin overriding vertex reads supplies its own surface.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names visibility, traversal order, omitted and ineligible parts, and how truncation affects placed and motion coverage.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public collector with native meshes at the part boundary, then observes a placed frame and a stationary span through the public collision reports.
- * @evidence contracts/development/testing.md#independent-expectations Only visible boxes, nonzero-scale instances and nonzero-length cord segments consume the part allowance. The known ordered prefix stays the same at the limit. One omitted eligible part defers coverage, while exactly exhausting the shared allowance still completes it.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the public collector with native meshes at the part and skin-vertex limits, then observes placed and swept coverage through the public collision reports.
+ * @evidence contracts/development/testing.md#independent-expectations Visible boxes, nonzero-scale instances and nonzero-length cord segments consume the part allowance. The half-turn requires exact skin bounds. Translations of the unit box give the stock and custom surface bounds directly.
  */
 export async function test_render_scene_collect_collision_parts(): Promise<void> {
   function box(name: string, x: number): THREE.Mesh {
@@ -67,6 +77,156 @@ export async function test_render_scene_collect_collision_parts(): Promise<void>
   );
 
   const geometry = await AutoMovieEnginePhysicalGeometry.prepare();
+  const skinScene: THREE.Scene = new THREE.Scene();
+  const skinGeometry: THREE.BoxGeometry = new THREE.BoxGeometry(1, 1, 1);
+  const vertices: number = skinGeometry.getAttribute("position").count;
+  const indices: Uint16Array = new Uint16Array(vertices * 4);
+  const weights: Float32Array = new Float32Array(vertices * 4);
+  for (let i: number = 0; i < vertices; ++i) {
+    indices[4 * i + 1] = 1;
+    weights[4 * i] = 0.5;
+    weights[4 * i + 1] = 0.5;
+  }
+  skinGeometry.setAttribute(
+    "skinIndex",
+    new THREE.Uint16BufferAttribute(indices, 4),
+  );
+  skinGeometry.setAttribute(
+    "skinWeight",
+    new THREE.Float32BufferAttribute(weights, 4),
+  );
+  const skinMaterial: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+  AutoMovieRenderDualQuaternionSkinning.apply(skinMaterial);
+  const skin: AutoMovieRenderSkinnedMesh = new AutoMovieRenderSkinnedMesh(
+    skinGeometry,
+    skinMaterial,
+    "dual-quaternion",
+  );
+  skin.name = "skin";
+  const still: THREE.Bone = new THREE.Bone();
+  const rotating: THREE.Bone = new THREE.Bone();
+  skin.add(still, rotating);
+  skinScene.add(skin);
+  skinScene.updateMatrixWorld(true);
+  skin.bind(new THREE.Skeleton([still, rotating]));
+  const skinLayer: AutoMovieRenderInspection.IPlacedSceneCollisionLayer = {
+    id: "single-skin",
+    root: skinScene,
+    localSeconds: 0,
+    required: true,
+  };
+  const broad: AutoMovieRenderInspectionGeometry.IResult =
+    AutoMovieRenderInspectionGeometry.collectCollisionParts(skinLayer, {
+      posedVertices: 0,
+    });
+  assert.equal(broad.parts[0]?.geometry?.kind, "envelope");
+  assert.deepEqual(broad.surfaces.get("skin")?.read(), {
+    success: false,
+    type: "budget",
+  });
+
+  rotating.rotation.z = Math.PI;
+  skinScene.updateMatrixWorld(true);
+  skin.invalidatePose();
+  const skinLimits: AutoMovieRenderInspection.IPlacedSceneCollisionLimits = {
+    comparisons: 100,
+    posedVertices: vertices - 1,
+    surfaceTriangles: 0,
+    sweptCells: 0,
+  };
+  const skinSpent: AutoMovieRenderInspection.IPlacedSceneCollisionLimits = {
+    ...skinLimits,
+  };
+  const refused: AutoMovieRenderInspection.IPlacedSceneCollisionResult =
+    AutoMovieRenderInspection.observePlacedSceneCollisions({
+      time: { filmTime: 0 },
+      layers: [skinLayer],
+      geometry,
+      limits: skinLimits,
+      spent: skinSpent,
+    });
+  assert.equal(skin.boundingSphere, null);
+  assert.equal(skinSpent.posedVertices, 0);
+  assert(
+    refused.coverage.some(
+      (row) =>
+        !row.success &&
+        row.type === "deferred" &&
+        row.reason === "posed-vertex-limit" &&
+        row.paths?.includes("skin") === true,
+    ),
+  );
+  const motionRefused: AutoMovieRenderInspection.IPlacedSceneCollisionResult =
+    AutoMovieRenderInspection.observePlacedSceneCollisionMotion({
+      time: { filmTime: 1 },
+      fromSeconds: 0,
+      continuous: true,
+      place: (): void => {},
+      layers: (localSeconds: number) => [{ ...skinLayer, localSeconds }],
+      geometry,
+      limits: { ...skinLimits, placements: 1, depth: 1 },
+    });
+  assert(
+    motionRefused.coverage.some(
+      (row) =>
+        !row.success &&
+        row.type === "deferred" &&
+        row.reason === "motion-posed-vertex-limit",
+    ),
+  );
+
+  const skinBudget: AutoMovieRenderInspectionGeometry.ICollisionCollectionBudget =
+    { posedVertices: vertices };
+  const exactSkin: AutoMovieRenderInspectionGeometry.IResult =
+    AutoMovieRenderInspectionGeometry.collectCollisionParts(
+      skinLayer,
+      skinBudget,
+    );
+  assert.equal(exactSkin.parts[0]?.geometry?.kind, "envelope");
+  assert.equal(skinBudget.posedVertices, 0);
+  const exactSurface = exactSkin.surfaces.get("skin")?.read();
+  assert(exactSurface?.success);
+  assert.equal(skinBudget.posedVertices, 0);
+
+  const initialBounds: THREE.Box3 = exactSurface.surface.bounds.clone();
+  rotating.rotation.z = 0;
+  rotating.position.x = 3;
+  still.position.x = 3;
+  skin.position.y = 1;
+  skinScene.updateMatrixWorld(true);
+  skin.invalidatePose();
+  const moved = AutoMovieRenderInspectionGeometry.collectCollisionParts(
+    skinLayer,
+    { posedVertices: vertices },
+  ).surfaces.get("skin")?.read();
+  assert(moved?.success);
+  assert(vclose(moved.surface.bounds.min, { x: 2.5, y: 0.5, z: -0.5 }));
+  assert(vclose(moved.surface.bounds.max, { x: 3.5, y: 1.5, z: 0.5 }));
+  assert(vclose(exactSurface.surface.bounds.min, initialBounds.min));
+  assert(vclose(exactSurface.surface.bounds.max, initialBounds.max));
+
+  const narrowed: AutoMovieRenderSkinnedMesh = new NarrowedSkin(
+    skinGeometry,
+    skinMaterial,
+    "dual-quaternion",
+  );
+  narrowed.name = "narrowed";
+  const narrowedBones: THREE.Bone[] = [new THREE.Bone(), new THREE.Bone()];
+  narrowed.add(...narrowedBones);
+  skinScene.remove(skin);
+  skinScene.add(narrowed);
+  skinScene.updateMatrixWorld(true);
+  narrowed.bind(new THREE.Skeleton(narrowedBones));
+  const custom = AutoMovieRenderInspectionGeometry.collectCollisionParts(
+    skinLayer,
+    { posedVertices: vertices },
+  ).surfaces.get("narrowed")?.read();
+  assert(custom?.success);
+  assert(vclose(custom.surface.bounds.min, { x: -0.25, y: -0.5, z: -0.5 }));
+  assert(vclose(custom.surface.bounds.max, { x: 0.25, y: 0.5, z: 0.5 }));
+  skinGeometry.dispose();
+  skinMaterial.dispose();
+
   for (const [make, prefix] of [
     [batch, "batch/instance"],
     [cord, "cord/segment"],
@@ -108,7 +268,11 @@ export async function test_render_scene_collect_collision_parts(): Promise<void>
         localSeconds: 0,
         required: true,
       };
-      const limits = { comparisons: 1000, posedVertices: 0, surfaceTriangles: 0 };
+      const limits = {
+        comparisons: 1000,
+        posedVertices: 0,
+        surfaceTriangles: 0,
+      };
       const placedSpent = { ...limits, sweptCells: 0, parts: 0 };
       const placed: AutoMovieRenderInspection.IPlacedSceneCollisionResult =
         AutoMovieRenderInspection.observePlacedSceneCollisions({
@@ -131,7 +295,11 @@ export async function test_render_scene_collect_collision_parts(): Promise<void>
             : { success: true }),
         },
       );
-      TestValidator.equals(`${label} placed parts spent`, placedSpent.parts, 400);
+      TestValidator.equals(
+        `${label} placed parts spent`,
+        placedSpent.parts,
+        400,
+      );
 
       const motionSpent = { ...limits, placements: 0, depth: 0, parts: 0 };
       const motion: AutoMovieRenderInspection.IPlacedSceneCollisionResult =
@@ -159,7 +327,11 @@ export async function test_render_scene_collect_collision_parts(): Promise<void>
             : { success: true, basis: "swept" }),
         },
       ]);
-      TestValidator.equals(`${label} motion parts spent`, motionSpent.parts, 800);
+      TestValidator.equals(
+        `${label} motion parts spent`,
+        motionSpent.parts,
+        800,
+      );
     }
   }
 
@@ -195,7 +367,11 @@ export async function test_render_scene_collect_collision_parts(): Promise<void>
     unsupported.reasons.get("cord"),
     "no-displayed-geometry",
   );
-  TestValidator.equals("invalid cord accounted for", unsupported.truncated, false);
+  TestValidator.equals(
+    "invalid cord accounted for",
+    unsupported.truncated,
+    false,
+  );
   TestValidator.equals(
     "invalid cord omitted at zero",
     AutoMovieRenderInspectionGeometry.collectCollisionParts(
@@ -204,6 +380,17 @@ export async function test_render_scene_collect_collision_parts(): Promise<void>
     ).truncated,
     true,
   );
+}
+
+class NarrowedSkin extends AutoMovieRenderSkinnedMesh {
+  public override getVertexPosition(
+    index: number,
+    target: THREE.Vector3,
+  ): THREE.Vector3 {
+    const point: THREE.Vector3 = super.getVertexPosition(index, target);
+    point.x *= 0.5;
+    return point;
+  }
 }
 
 function batch(count: number, ignored?: number): THREE.InstancedMesh {

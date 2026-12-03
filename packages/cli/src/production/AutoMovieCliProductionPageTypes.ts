@@ -48,6 +48,12 @@ export namespace AutoMovieCliProductionPageTypes {
     entries: string[];
   }
 
+  /** The packages Vite resolves from the page root for every importer. */
+  export interface ResolveOptions {
+    /** Three when it is available from the page root. */
+    dedupe: string[];
+  }
+
   /** Vite configuration shared by the page's development and build hosts. */
   export interface ViteConfig {
     /** The page's folder. */
@@ -64,6 +70,9 @@ export namespace AutoMovieCliProductionPageTypes {
 
     /** Keep earlier output on screen. */
     clearScreen: false;
+
+    /** Package resolution shared by the SDK and the production. */
+    resolve: ResolveOptions;
 
     /** The dependency scanner's entry. */
     optimizeDeps: DependencyScan;

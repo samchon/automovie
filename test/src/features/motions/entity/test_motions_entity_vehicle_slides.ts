@@ -41,8 +41,16 @@ export function test_motions_entity_vehicle_slides(): void {
   });
   if (!ordinary.success || !aligned.success)
     throw new Error("aligned drive refused");
-  TestValidator.equals("zero slip pose", aligned.plan.pose(at), ordinary.plan.pose(at));
-  TestValidator.equals("zero slip rate", aligned.plan.rate(at), ordinary.plan.rate(at));
+  TestValidator.equals(
+    "zero slip pose",
+    aligned.plan.pose(at),
+    ordinary.plan.pose(at),
+  );
+  TestValidator.equals(
+    "zero slip rate",
+    aligned.plan.rate(at),
+    ordinary.plan.rate(at),
+  );
   const frame = turn.plan.pose(at);
   TestValidator.equals(
     "chassis yaw",

@@ -2,6 +2,7 @@ import type {
   IAutoMoviePlacedContinuity,
   IAutoMoviePlacedContinuityStepProps,
 } from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";

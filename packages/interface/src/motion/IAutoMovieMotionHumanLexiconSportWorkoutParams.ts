@@ -1,7 +1,7 @@
-import type { IAutoMovieMotionHumanRun } from "./IAutoMovieMotionHumanRun";
-import type { IAutoMovieMotionHumanStand } from "./IAutoMovieMotionHumanStand";
 import type { IAutoMovieMotionHumanExercise } from "./IAutoMovieMotionHumanExercise";
 import type { IAutoMovieMotionHumanRopeSkip } from "./IAutoMovieMotionHumanRopeSkip";
+import type { IAutoMovieMotionHumanRun } from "./IAutoMovieMotionHumanRun";
+import type { IAutoMovieMotionHumanStand } from "./IAutoMovieMotionHumanStand";
 import type { IAutoMovieMotionHumanWorkout } from "./IAutoMovieMotionHumanWorkout";
 
 /**

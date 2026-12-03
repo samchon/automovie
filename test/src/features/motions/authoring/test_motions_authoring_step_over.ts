@@ -59,9 +59,13 @@ export async function test_motions_authoring_step_over(): Promise<void> {
       fixed: true,
     });
   }
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    props: [prop(NEAR)],
-  });
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      props: [prop(NEAR)],
+    },
+  );
   const duration: number = 2.4 * Math.sqrt(body.measure.hipHeight / (0.53 * 1.753));
   const nominal: IAutoMovieMotionHumanStep.IOverMeasure =
     AutoMovieMotionHumanStep.measureOver(context, { obstacle: "kerb" });
@@ -91,14 +95,20 @@ export async function test_motions_authoring_step_over(): Promise<void> {
   } as const;
   const crossing: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanStep.over(context, props);
-  TestValidator.equals("the named crossing instants are the authored seconds", crossing.events, [
-    { name: "leadToeOff", time: 0.25 },
-    { name: "leadContact", time: 1 },
-    { name: "trailToeOff", time: 1.25 },
-    { name: "trailContact", time: 2 },
-  ]);
+  TestValidator.equals(
+    "the named crossing instants are the authored seconds",
+    crossing.events,
+    [
+      { name: "leadToeOff", time: 0.25 },
+      { name: "leadContact", time: 1 },
+      { name: "trailToeOff", time: 1.25 },
+      { name: "trailContact", time: 2 },
+    ],
+  );
   const prepared = AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases, base: crossing, parts: [],
+    phases,
+    base: crossing,
+    parts: [],
   });
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, prepared);
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
@@ -124,12 +134,16 @@ export async function test_motions_authoring_step_over(): Promise<void> {
           clearance[i] = Math.min(clearance[i]!, y - HEIGHT);
         }
       });
-    TestValidator.predicate(`${side} sole crosses the kerb with clearances ${clearance.join(", ")}`,
-      crossed.every(Boolean) && clearance.every((min) => min >= margin - tolerance));
+    TestValidator.predicate(
+      `${side} sole crosses the kerb with clearances ${clearance.join(", ")}`,
+      crossed.every(Boolean) && clearance.every((min) => min >= margin - tolerance),
+    );
     const landing: IAutoMovieVector3 = points(pose(end))[1]!;
     const follow: IAutoMovieVector3 = points(pose(end + 0.15))[1]!;
-    TestValidator.predicate(`${side} ball lands on the far floor and does not slide`,
-      landing.z > NEAR + DEPTH && Math.abs(landing.y) <= tolerance && vclose(landing, follow, tolerance));
+    TestValidator.predicate(
+      `${side} ball lands on the far floor and does not slide`,
+      landing.z > NEAR + DEPTH && Math.abs(landing.y) <= tolerance && vclose(landing, follow, tolerance),
+    );
     TestValidator.predicate(`${side} landing is declared as a plant`, crossing.contacts.some((contact) =>
       contact.part === `${side}Foot` && contact.kind === "plant" &&
       nclose(contact.start * phases.end, end, 1e-12) && contact.end === 1));
@@ -142,7 +156,10 @@ export async function test_motions_authoring_step_over(): Promise<void> {
   const after: IAutoMoviePose = pose(2.001);
   const trailSole = prepareSole(body, "right");
   const atContact: IAutoMovieVector3[] = trailSole(contact);
-  for (const [time, nearby] of [[1.999, before], [2.001, after]] as const) {
+  for (const [time, nearby] of [
+    [1.999, before],
+    [2.001, after],
+  ] as const) {
     TestValidator.predicate(
       `the trailing sole and pelvis join smoothly at 2 s from ${time} s`,
       vclose(
@@ -158,36 +175,66 @@ export async function test_motions_authoring_step_over(): Promise<void> {
 
   const overlap = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanStep.over(context, {
-      ...props, times: { ...props.times, trailToeOff: "leadSwing" },
-    }));
-  TestValidator.equals("overlapping swings refuse", [overlap?.kind, overlap?.axis], ["parameter", "times"]);
-  const far: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    props: [prop(body.measure.thigh + body.measure.shank + 0.1)],
-  });
+      ...props,
+      times: { ...props.times, trailToeOff: "leadSwing" },
+    }),
+  );
+  TestValidator.equals(
+    "overlapping swings refuse",
+    [overlap?.kind, overlap?.axis],
+    ["parameter", "times"],
+  );
+  const far: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      props: [prop(body.measure.thigh + body.measure.shank + 0.1)],
+    },
+  );
   const beyond = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    AutoMovieMotionHumanStep.over(far, props));
-  TestValidator.equals("the kerb is beyond one leg length", [beyond?.kind, beyond?.axis], ["reach", "obstacle"]);
+    AutoMovieMotionHumanStep.over(far, props),
+  );
+  TestValidator.equals(
+    "the kerb is beyond one leg length",
+    [beyond?.kind, beyond?.axis],
+    ["reach", "obstacle"],
+  );
   const missing = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    AutoMovieMotionHumanStep.measureOver({
-      ...context,
-      prop: (subject: string): never => {
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "affordance", axis: "prop", value: subject,
-          reason: "the fixture has no such prop", fix: "add the obstacle",
-        });
+    AutoMovieMotionHumanStep.measureOver(
+      {
+        ...context,
+        prop: (subject: string): never => {
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "affordance",
+            axis: "prop",
+            value: subject,
+            reason: "the fixture has no such prop",
+            fix: "add the obstacle",
+          });
+        },
       },
-    }, { obstacle: "missing" }));
-  TestValidator.equals("missing obstacle refuses at its own axis", [missing?.kind, missing?.axis], ["participant", "obstacle"]);
+      { obstacle: "missing" },
+    ),
+  );
+  TestValidator.equals(
+    "missing obstacle refuses at its own axis",
+    [missing?.kind, missing?.axis],
+    ["participant", "obstacle"],
+  );
 }
 
 function prepareSole(body: IAutoMovieMotionHumanBody, side: AutoMovieHumanSide): (pose: IAutoMoviePose) => IAutoMovieVector3[] {
   const suffix: "Left" | "Right" = side === "left" ? "Left" : "Right";
   const frames: readonly IAutoMovieHumanoidSurfaces.IFrame[] = (["heel", "ball", "toe"] as const)
     .map((socket) => body.surfaces.sockets[`${socket}${suffix}`]);
-  const resolve = body.poseResolution.prepareBones(frames.map(({ bone }) => bone));
+  const resolve = body.poseResolution.prepareBones(
+    frames.map(({ bone }) => bone),
+  );
   const points = frames.map((frame) => ({
     index: AutoMovieEngineBoneIndex[frame.bone],
-    place: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(frame),
+    place: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+      frame,
+    ),
   }));
   return (pose: IAutoMoviePose): IAutoMovieVector3[] => {
     const bones = resolve.map(pose);

@@ -1,7 +1,7 @@
-import type { IAutoMovieHumanPigmentation } from "./IAutoMovieHumanPigmentation";
-import type { IAutoMovieHumanHeadIdentity } from "./IAutoMovieHumanHeadIdentity";
 import type { IAutoMovieHumanBodyIdentity } from "./IAutoMovieHumanBodyIdentity";
 import type { IAutoMovieHumanComposition } from "./IAutoMovieHumanComposition";
+import type { IAutoMovieHumanHeadIdentity } from "./IAutoMovieHumanHeadIdentity";
+import type { IAutoMovieHumanPigmentation } from "./IAutoMovieHumanPigmentation";
 
 /**
  * Clinical anthropometric, craniofacial, joint-mobility, composition and

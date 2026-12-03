@@ -1,8 +1,9 @@
 import {
   AutoMovieHumanoidBone,
   IAutoMovieMeshSkin,
+  type IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
-import type { IAutoMovieViolationAppendRangeSink } from "@automovie/interface";
+
 import { validateBufferLength } from "./validateBufferLength";
 
 /*

@@ -3,9 +3,9 @@ import {
   IAutoMovieCamera,
   IAutoMovieCameraAction,
   IAutoMovieClip,
-  type IAutoMovieFramedSubject,
   IAutoMovieProductionFrameRate,
   IAutoMovieVector3,
+  type IAutoMovieFramedSubject,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -76,69 +76,6 @@ const FRAMED: Record<
   medium: { distance: 0.62, aimY: 1.44 },
   close: { distance: 0.28, aimY: 1.7 },
 };
-
-interface IPreparedCameraClip {
-  tracks: IAutoMovieClip["tracks"];
-  at: (t: number) => IAutoMovieVector3;
-}
-
-/** Distance from the camera to one framing's aim at one instant. */
-function reachOf(
-  clip: IPreparedCameraClip,
-  t: number,
-  framing: IAutoMovieCameraAction["framing"],
-): number {
-  const p: IAutoMovieVector3 = clip.at(t);
-  return Math.hypot(p.x, p.y - FRAMED[framing].aimY, p.z);
-}
-
-/** Quadratic ease in and out, written from its definition. */
-function easeInOut(p: number): number {
-  return p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p);
-}
-
-/** Distance from the camera to the aim at one instant. */
-function reach(clip: IPreparedCameraClip, t: number): number {
-  const p: IAutoMovieVector3 = clip.at(t);
-  return Math.hypot(p.x - AIM.x, p.y - AIM.y, p.z - AIM.z);
-}
-
-/** Swing of the camera about world up from the +Z bearing, in radians. */
-function swing(clip: IPreparedCameraClip, t: number): number {
-  const p: IAutoMovieVector3 = clip.at(t);
-  return Math.atan2(p.x - AIM.x, p.z - AIM.z);
-}
-
-/** Compile one camera's entries over a four-second shot; a null rate is omitted. */
-function compile(
-  entries: Array<{
-    action: IAutoMovieCameraAction;
-    subject?: IAutoMovieFramedSubject;
-  }>,
-  frameRate: IAutoMovieProductionFrameRate | null = RATE,
-): IPreparedCameraClip {
-  const clip = AutoMovieEngineCamera.compileCameraMove({
-    clipId: "clip",
-    camera: CAMERA,
-    entries: entries.map(
-      (entry: {
-        action: IAutoMovieCameraAction;
-        subject?: IAutoMovieFramedSubject;
-      }) => ({ action: entry.action, subject: entry.subject ?? SUBJECT }),
-    ),
-    shotDuration: 4,
-    ...(frameRate === null ? {} : { frameRate }),
-  })!;
-  const read = AutoMovieEngineBeat.prepareBakedTransformFromClipsAt([clip], "cam");
-  return {
-    tracks: clip.tracks,
-    at: (t: number): IAutoMovieVector3 => {
-      const transform = read(t);
-      if (transform === null) throw new Error("the camera clip writes no pose");
-      return transform.translation;
-    },
-  };
-}
 
 /**
  * Pins that eased camera moves keep the ease's own speed at every delivered
@@ -395,4 +332,70 @@ export function test_engine_film_camera_move_continuity(): void {
       nclose(reachOf(chain, 3, "full"), FRAMED.full.distance) &&
       nclose(reachOf(chain, 4, "full"), FRAMED.full.distance),
   );
+}
+
+interface IPreparedCameraClip {
+  tracks: IAutoMovieClip["tracks"];
+  at: (t: number) => IAutoMovieVector3;
+}
+
+/** Distance from the camera to one framing's aim at one instant. */
+function reachOf(
+  clip: IPreparedCameraClip,
+  t: number,
+  framing: IAutoMovieCameraAction["framing"],
+): number {
+  const p: IAutoMovieVector3 = clip.at(t);
+  return Math.hypot(p.x, p.y - FRAMED[framing].aimY, p.z);
+}
+
+/** Quadratic ease in and out, written from its definition. */
+function easeInOut(p: number): number {
+  return p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p);
+}
+
+/** Distance from the camera to the aim at one instant. */
+function reach(clip: IPreparedCameraClip, t: number): number {
+  const p: IAutoMovieVector3 = clip.at(t);
+  return Math.hypot(p.x - AIM.x, p.y - AIM.y, p.z - AIM.z);
+}
+
+/** Swing of the camera about world up from the +Z bearing, in radians. */
+function swing(clip: IPreparedCameraClip, t: number): number {
+  const p: IAutoMovieVector3 = clip.at(t);
+  return Math.atan2(p.x - AIM.x, p.z - AIM.z);
+}
+
+/** Compile one camera's entries over a four-second shot; a null rate is omitted. */
+function compile(
+  entries: Array<{
+    action: IAutoMovieCameraAction;
+    subject?: IAutoMovieFramedSubject;
+  }>,
+  frameRate: IAutoMovieProductionFrameRate | null = RATE,
+): IPreparedCameraClip {
+  const clip = AutoMovieEngineCamera.compileCameraMove({
+    clipId: "clip",
+    camera: CAMERA,
+    entries: entries.map(
+      (entry: {
+        action: IAutoMovieCameraAction;
+        subject?: IAutoMovieFramedSubject;
+      }) => ({ action: entry.action, subject: entry.subject ?? SUBJECT }),
+    ),
+    shotDuration: 4,
+    ...(frameRate === null ? {} : { frameRate }),
+  })!;
+  const read = AutoMovieEngineBeat.prepareBakedTransformFromClipsAt(
+    [clip],
+    "cam",
+  );
+  return {
+    tracks: clip.tracks,
+    at: (t: number): IAutoMovieVector3 => {
+      const transform = read(t);
+      if (transform === null) throw new Error("the camera clip writes no pose");
+      return transform.translation;
+    },
+  };
 }

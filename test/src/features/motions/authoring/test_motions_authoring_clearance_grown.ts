@@ -10,7 +10,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { clearHumanLimbGoal } from "../../../../../packages/motions/src/posture/internal/humanLimbGoalClear";
+import {
+  clearHumanLimbGoal,
+} from "../../../../../packages/motions/src/posture/internal/clearHumanLimbGoal";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -89,8 +91,14 @@ export function test_motions_authoring_clearance_grown(): void {
     { x: -0.4, y: 0.7, z: -0.3 },
   ];
   const gaps = shapes.map((shape, index) => {
-    const before = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, probe);
-    const after = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(grown.shapes[index]!, probe);
+    const before = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+      shape,
+      probe,
+    );
+    const after = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+      grown.shapes[index]!,
+      probe,
+    );
     return probes.map((position) => {
       const pose = { position, rotation: identity };
       return before(at, pose) - after(at, pose);

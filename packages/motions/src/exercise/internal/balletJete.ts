@@ -10,8 +10,8 @@ import type {
   IAutoMovieMotionHumanBallet,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDanceBeats,
-  IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanDanceFootKey,
+  IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
@@ -19,9 +19,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { ExerciseKey } from "./ExerciseKey";
 import { balletPositions } from "./balletPositions";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { danceGrooveEnvelope } from "./danceGrooveEnvelope";
 
 /*

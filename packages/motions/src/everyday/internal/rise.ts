@@ -26,16 +26,19 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
+import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
 import { motionManner } from "../../compose/internal/motionManner";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
-import { prepareStandFeet } from "../../compose/locomotion/standFeet";
+import { prepareStandFeet } from "../../compose/locomotion/prepareStandFeet";
+import { prepareStandRoot } from "../../compose/locomotion/prepareStandRoot";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanMountOff } from "../../lexicon/internal/HumanMountOff";
-import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { prepareBearingTrunkBalance } from "./prepareBearingTrunkBalance";
 import { prepareGroundedBalance } from "./prepareGroundedBalance";
 import { prepareRiseFeet } from "./prepareRiseFeet";
@@ -44,9 +47,6 @@ import { riseBody } from "./riseBody";
 import { riseSeatOff } from "./riseSeatOff";
 import { seated } from "./seated";
 import { seatedTrajectory } from "./seatedTrajectory";
-import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
-import { prepareStandRoot } from "../../compose/locomotion/standRoot";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Standing up from a seat, in the four phases of sit-to-stand (Schenkman,

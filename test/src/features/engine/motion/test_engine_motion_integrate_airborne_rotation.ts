@@ -1,7 +1,7 @@
 import {
+  AutoMovieEngineMotionAirborneRotation,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionAirborneRotation,
 } from "@automovie/engine";
 import type {
   IAutoMovieIntegrateAirborneRotation,
@@ -409,7 +409,11 @@ function tuck(): boolean {
         AIRBORNE_CORE,
         (t: number): IAutoMovieResolvedBones => {
           const radius: number = airborneTuckReach(t);
-          return place([origin, { x: 0, y: radius, z: 0 }, { x: 0, y: -radius, z: 0 }]);
+          return place([
+            origin,
+            { x: 0, y: radius, z: 0 },
+            { x: 0, y: -radius, z: 0 },
+          ]);
         },
       ),
       start: 0,

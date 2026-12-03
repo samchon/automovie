@@ -1,11 +1,11 @@
 import { AutoMovieEngineBeat } from "@automovie/engine";
 import {
-  type IAutoMovieBeatEndActorState,
   IAutoMovieBeatEndFootPlant,
-  type IAutoMovieBeatEndState,
   IAutoMovieMotion,
   IAutoMovieScene,
   IAutoMovieShot,
+  type IAutoMovieBeatEndActorState,
+  type IAutoMovieBeatEndState,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -66,33 +66,6 @@ const scene: IAutoMovieScene = {
   cameras: [],
   lights: [],
 };
-
-function shotOf(duration: number): IAutoMovieShot {
-  return {
-    id: "shot:beat-1",
-    name: null,
-    scene: "scene",
-    camera: "cam",
-    cameraMotion: null,
-    performances: [{ node: "hero", motion: "dash", startOffset: 0 }],
-    objectMotions: [],
-    duration,
-  };
-}
-
-function plant(
-  foot: IAutoMovieBeatEndFootPlant["foot"],
-  start: number,
-  x: number,
-  end: number = start + 0.4,
-): IAutoMovieBeatEndFootPlant {
-  return {
-    foot,
-    start,
-    end,
-    position: { x, y: 0, z: 0 },
-  };
-}
 
 /**
  * A one-shot snapshot carries velocity until the clip end and selects supplied
@@ -323,4 +296,31 @@ export function test_engine_film_beat_end_sim_state(): void {
     "a clip at local time 0 has an empty velocity window",
     vclose(unstarted.rootVelocity!, { x: 0, y: 0, z: 0 }),
   );
+}
+
+function shotOf(duration: number): IAutoMovieShot {
+  return {
+    id: "shot:beat-1",
+    name: null,
+    scene: "scene",
+    camera: "cam",
+    cameraMotion: null,
+    performances: [{ node: "hero", motion: "dash", startOffset: 0 }],
+    objectMotions: [],
+    duration,
+  };
+}
+
+function plant(
+  foot: IAutoMovieBeatEndFootPlant["foot"],
+  start: number,
+  x: number,
+  end: number = start + 0.4,
+): IAutoMovieBeatEndFootPlant {
+  return {
+    foot,
+    start,
+    end,
+    position: { x, y: 0, z: 0 },
+  };
 }

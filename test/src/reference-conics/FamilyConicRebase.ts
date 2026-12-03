@@ -1,10 +1,10 @@
 import {
   AutoMovieHumanConicLoft,
-  AutoMovieHumanSegmentFrame as F,
   AutoMovieHumanF1,
   AutoMovieHumanF1Frames,
   AutoMovieHumanF1Joints,
   AutoMovieHumanF1Landmarks,
+  AutoMovieHumanSegmentFrame as F,
 } from "@automovie/human";
 import type {
   AutoMovieMatrix3Tuple,
@@ -314,7 +314,9 @@ namespace FamilyConicRebase {
     a.every((x: number, i: number): boolean => Object.is(x, b[i]));
   }
   function far(a: readonly number[], b: readonly number[]): number {
-    return Math.max(...a.map((x: number, i: number): number => Math.abs(x - b[i]!)));
+    return Math.max(
+      ...a.map((x: number, i: number): number => Math.abs(x - b[i]!)),
+    );
   }
 
   /** The stored tables parsed from the package module's text; null when it is not written yet. */
@@ -693,7 +695,10 @@ namespace FamilyConicRebase {
       );
 
     function row(value: unknown): string {
-      return JSON.stringify(value).replaceAll(",", ", ").replaceAll('":', '": ');
+      return JSON.stringify(value).replaceAll(",", ", ").replaceAll(
+        '":',
+        '": ',
+      );
     }
     function block(rows: [string, unknown][]): string[] {
       return rows.map(
@@ -878,7 +883,10 @@ namespace FamilyConicRebase {
         ++count;
       });
       if (count > 0) imported(lines, use);
-      await fs.writeFile(nodePath.join(root, GENERATION, file), lines.join("\n"));
+      await fs.writeFile(
+        nodePath.join(root, GENERATION, file),
+        lines.join("\n"),
+      );
       report.push(file + ": " + count + " datums rewritten");
     }
 
@@ -957,7 +965,10 @@ namespace FamilyConicRebase {
         file + ": " + (changed.length === 0 ? "unchanged" : changed.join(", ")),
       );
     }
-    await fs.writeFile(nodePath.join(out, "modules.txt"), report.join("\n") + "\n");
+    await fs.writeFile(
+      nodePath.join(out, "modules.txt"),
+      report.join("\n") + "\n",
+    );
     process.stdout.write(report.join("\n") + "\n");
   }
 
@@ -989,8 +1000,13 @@ namespace FamilyConicRebase {
         "fanSeams.leg": AutoMovieHumanF1.fanSeams("leg"),
       },
     };
-    await fs.writeFile(nodePath.join(out, name + ".json"), JSON.stringify(data));
-    process.stdout.write("snapshot " + nodePath.join(out, name + ".json") + "\n");
+    await fs.writeFile(
+      nodePath.join(out, name + ".json"),
+      JSON.stringify(data),
+    );
+    process.stdout.write(
+      "snapshot " + nodePath.join(out, name + ".json") + "\n",
+    );
     const declared: IAutoMovieHumanF1.IConstruction =
       AutoMovieHumanF1.construction();
     await fs.writeFile(
@@ -1112,7 +1128,9 @@ namespace FamilyConicRebase {
     async function load(
       name: string,
     ): Promise<Record<string, Record<string, unknown>>> {
-      return JSON.parse(await fs.readFile(nodePath.join(out, name), "utf8")) as Record<
+      return JSON.parse(
+        await fs.readFile(nodePath.join(out, name), "utf8"),
+      ) as Record<
         string,
         Record<string, unknown>
       >;

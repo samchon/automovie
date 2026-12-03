@@ -194,7 +194,13 @@ export namespace AutoMovieHumanHeadEarRidge {
         },
       };
     }
-    const prepared: IOfPrepared = AutoMovieHumanHeadEarRidgeAxis.of(name, points, source, normal, ports);
+    const prepared: IOfPrepared = AutoMovieHumanHeadEarRidgeAxis.of(
+      name,
+      points,
+      source,
+      normal,
+      ports,
+    );
     return {
       name,
       axis: prepared.axis,
@@ -271,11 +277,17 @@ export namespace AutoMovieHumanHeadEarRidge {
       throw new Error(
         `Ear ridge ${owner.name} has no admitted original port field`,
       );
-    const inputsResult = AutoMovieEngineLoftViewRead.values(admitted.source, knot.station);
+    const inputsResult = AutoMovieEngineLoftViewRead.values(
+      admitted.source,
+      knot.station,
+    );
     if (!inputsResult.success)
       throw new Error(`Ear port ${site}: ${inputsResult.reason}`);
     const inputs = inputsResult.value;
-    const jets = AutoMovieEngineLoftViewRead.jets(admitted.source, knot.station);
+    const jets = AutoMovieEngineLoftViewRead.jets(
+      admitted.source,
+      knot.station,
+    );
     const coordinate: IAutoMovieViewOutline.IReading[] = owner.coordinates.map(
       (
         outline: IAutoMovieViewOutline.IOutline,

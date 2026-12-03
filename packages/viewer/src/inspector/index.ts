@@ -1,5 +1,5 @@
-export * from "./AutoMovieViewerInspectorPage";
 export * from "./AutoMovieViewerInspector";
+export * from "./AutoMovieViewerInspectorPage";
 export * from "./AutoMovieViewerInspectorPlayhead";
 export * from "./IAutoMovieViewerInspectorAction";
 export * from "./IAutoMovieViewerInspectorPathNode";

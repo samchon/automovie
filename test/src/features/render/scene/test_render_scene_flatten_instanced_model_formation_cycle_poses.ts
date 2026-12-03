@@ -97,8 +97,8 @@ export function test_render_scene_flatten_instanced_model_formation_cycle_poses(
       for (let part: number = 0; part < parts; ++part)
         for (let sample: number = 0; sample < samples; ++sample) {
           function y(s: number): number {
-            return matrices[((part * 3 + 1) * samples + s) * 4 + 3]!;
-          }
+          return matrices[((part * 3 + 1) * samples + s) * 4 + 3]!;
+        }
           if (Math.abs(y(sample) - y(0) - 0.1 * sample) > 1e-6) {
             findings.push(
               `part ${part} sample ${sample} rises ${(y(sample) - y(0)).toFixed(6)} m, ${(0.1 * sample).toFixed(6)} expected`,

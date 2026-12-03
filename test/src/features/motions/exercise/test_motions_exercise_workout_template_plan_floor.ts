@@ -38,7 +38,10 @@ const { IDENTITY, time } = workoutTemplatePlanFixtures;
  */
 export async function test_motions_exercise_workout_template_plan_floor(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const rest: ReturnType<typeof AutoMovieMotionHumanPose.prepareRest> =
     AutoMovieMotionHumanPose.prepareRest(context, {
@@ -68,11 +71,17 @@ export async function test_motions_exercise_workout_template_plan_floor(): Promi
         rightFoot: plank ? [0, 0, 0] : [35, 0, 0],
       },
     };
-    const staged: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-      supports: [],
-      posture: { ...posture, root: { ...posture.root, y: rest(posture) } },
-    });
-    const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(staged.entry.pose);
+    const staged: IAutoMovieMotionHumanActionContext = motionActionContext(
+      body,
+      {},
+      {
+        supports: [],
+        posture: { ...posture, root: { ...posture.root, y: rest(posture) } },
+      },
+    );
+    const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+      staged.entry.pose,
+    );
     const { regions, sockets }: IAutoMovieHumanoidSurfaces.ISurfaces = body.surfaces;
     const params: AutoMovieMotionHumanWorkout.IFloorHold = {
       kind,
@@ -111,9 +120,15 @@ export async function test_motions_exercise_workout_template_plan_floor(): Promi
     );
     TestValidator.predicate(
       `${kind} supports bear throughout`,
-      plan.contacts.every(({ start, end }) => nclose(start, 0) && nclose(end, 1)),
+      plan.contacts.every(
+        ({ start, end }) => nclose(start, 0) && nclose(end, 1),
+      ),
     );
-    TestValidator.equals(`${kind} terminal supported pose`, [plan.ends?.kind, plan.interrupts], ["leaning", {}]);
+    TestValidator.equals(
+      `${kind} terminal supported pose`,
+      [plan.ends?.kind, plan.interrupts],
+      ["leaning", {}],
+    );
   }
 }
 
