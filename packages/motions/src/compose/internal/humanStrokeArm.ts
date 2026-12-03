@@ -19,6 +19,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { humanFrameScope } from "../../authoring/internal/humanFrameScope";
 import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
@@ -41,10 +42,9 @@ import { humanStrokeSideOf } from "./humanStrokeSideOf";
 import { prepareHumanStrokeSwing } from "./prepareHumanStrokeSwing";
 import { humanStrokeTraceLoop } from "./humanStrokeTraceLoop";
 import { humanTraceSurfaces } from "./humanTraceSurfaces";
-import {
-  type IHumanStrokeTraceTimed,
-  prepareHumanStrokeTraceTimed,
-} from "./humanStrokeTraceTimed";
+import { type IHumanStrokeTraceTimed } from "./IHumanStrokeTraceTimed";
+import { prepareHumanStrokeTraceTimed } from "./prepareHumanStrokeTraceTimed";
+import { humanStrokeStops } from "./humanStrokeStops";
 
 /*
  * An arm's stroke as one trajectory hold. Refuses with `parameter` (axis
@@ -84,25 +84,6 @@ export function humanStrokeArm(
     variations: timing.variations,
     uses,
   };
-}
-
-/*
- * Cycle boundaries and the seconds they rest at inside a cycle. The
- * back-and-forth swing also rests at its turn.
- */
-export function humanStrokeStops(
-  clock: IHumanStrokeClock,
-  rests: readonly number[] = [0.5],
-): number[] {
-  return clock.bounds.flatMap((start: number, i: number): number[] => {
-    const end: number | undefined = clock.bounds[i + 1];
-    return end === undefined
-      ? [start]
-      : [
-          start,
-          ...rests.map((u: number): number => start + (end - start) * u),
-        ];
-  });
 }
 
 /*

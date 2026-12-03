@@ -7,6 +7,7 @@ import type {
 
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import { clearHumanLimbGoal, clearHumanLimbGoalExternal } from "../../posture/internal/humanLimbGoalClear";
+import type { IMotionHumanArmBaseArm } from "./IMotionHumanArmBaseArm";
 
 /*
  * What the arms are read against at an instant: the pose with the planned
@@ -85,21 +86,6 @@ export function motionHumanArmBase(
       }),
     ),
   };
-}
-
-/*
- * One arm's goal at an instant.
- */
-export interface IMotionHumanArmBaseArm {
-  /*
-   * The goal.
-   */
-  goal: IAutoMovieHumanLimbGoal;
-
-  /*
-   * Whether the arm is on its hold.
-   */
-  holding: boolean;
 }
 
 /*

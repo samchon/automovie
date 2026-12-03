@@ -17,6 +17,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   planHangBraced,
   type IHangBracedHold,
@@ -30,7 +31,8 @@ import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolv
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 import { planHumanAction } from "../prepared/planHumanAction";
-import { stagedHangHoldName } from "./stagedHangHold";
+import { stagedHangHoldName } from "./stagedHangHoldName";
+import type { IStationaryHangOpening } from "./IStationaryHangOpening";
 
 /*
  * A hang's plan: its stances' holds staged by name and solved by the support
@@ -160,12 +162,6 @@ export function planHumanHang(
     ),
   );
 }
-
-/** The verified material holds already borne by the displayed entry. */
-export type IStationaryHangOpening = Pick<
-  IAutoMovieMotionHumanBase.IHangStance<string>,
-  "holds"
->;
 
 /*
  * A hang's stances as the support law's, the places their holds are staged at,

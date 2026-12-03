@@ -1,5 +1,7 @@
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 
+import type { IHumanArmPlannedAxisFound } from "./IHumanArmPlannedAxisFound";
+
 /*
  * The admitted value of one axis nearest its preferred end: a discrete axis's
  * values in their order after the preferred one, which was read with every
@@ -60,24 +62,4 @@ export function searchHumanArmPlannedAxis<Trial>(
         return { value: admitted, trial: kept, lays };
       }
   }
-}
-
-/*
- * What an axis's search found.
- */
-export interface IHumanArmPlannedAxisFound<Trial> {
-  /*
-   * The admitted value; absent where none admits.
-   */
-  value?: number;
-
-  /*
-   * What the admission read at that value.
-   */
-  trial?: Trial;
-
-  /*
-   * How many values it read.
-   */
-  lays: number;
 }
