@@ -5,6 +5,7 @@ import {
   IAutoMoviePhysicalShape,
   IAutoMovieProjectile,
   IAutoMovieProjectileContinue,
+  IAutoMovieProjectileDragInterval,
   IAutoMovieProjectileFirstContact,
   IAutoMovieProjectileFlight,
   IAutoMovieProjectileState,
@@ -20,6 +21,7 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import type { IAutoMovieResolveContactEvents } from "@automovie/interface";
 import { AutoMovieEngineCompositionContact } from "../composition/AutoMovieEngineCompositionContact";
+import { AutoMovieEngineMotionBound } from "../geometry/AutoMovieEngineMotionBound";
 import { prepareProjectilePlaneDeparture } from "./internal/projectilePlaneDeparture";
 import type { IAutoMovieProjectileFirstContactShapePose } from "@automovie/interface";
 import type { IAutoMovieProjectileFirstContactContinuousPose } from "@automovie/interface";
@@ -400,8 +402,9 @@ export namespace AutoMovieEnginePhysicalProjectile {
 
   /**
    * A projectile's flight under gravity and quadratic drag, read by time:
-   * `dx/dt = v`, `dv/dt = gravity - k |v| v` with `k = rho Cd A / (2 m)`,
-   * solved by the engine's one fixed-step integrator
+   * `dx/dt = v`, `dv/dt = gravity - k |vRel| vRel`, where `vRel` is velocity
+   * relative to the prescribed wind and `k = rho Cd A / (2 m)`. It uses
+   * the engine's fixed-step integrator
    * (`integrateMotionTrajectory`, classical Runge-Kutta read by cubic Hermite)
    * from the launch.
    *
@@ -410,14 +413,15 @@ export namespace AutoMovieEnginePhysicalProjectile {
    * default step, the step is halved until one step and two half steps from the
    * launch differ, divided by 15 (the fourth-order method's `2^4 - 1`), by no
    * more than `TOLERANCE` metres per second of the step, so the error over a
-   * flight of `T` seconds stays near `TOLERANCE T`. The probe starts at the
-   * launch with the speed the flight can reach at most: a body faster than its
+   * still-air flight of `T` seconds stays near `TOLERANCE T`. The probe starts
+   * at launch with the speed the flight can reach at most: a body faster than its
    * terminal speed `sqrt(|g| / k)` only slows, one slower only approaches it,
    * so the speed never exceeds the larger of the two, where the drag's
    * acceleration is largest. With zero drag and nonzero gravity the global
    * speed bound is Infinity; the finite launch speed suffices for the step
-   * probe because acceleration is constant. The halving stops at the 52 bits of
-   * a double's mantissa, past which a step cannot shrink.
+   * probe because acceleration is constant. With wind, the probe uses the
+   * launch's air-relative speed, and the integration samples the field on its
+   * fixed mesh. The halving stops at the 52 bits of a double's mantissa.
    *
    * The flight is integrated in chunks of `DRAG_CHUNK` steps, each started
    * from the previous chunk's end. With `through`, preparation retains dense
@@ -476,10 +480,10 @@ export namespace AutoMovieEnginePhysicalProjectile {
    * in one step: `thickness` over the largest speed any point of the projectile
    * reaches in the span, which is the larger end speed for a drag-free flight
    * (the squared speed is convex in time), including an explicit zero drag
-   * factor; positive drag uses the flight's finite global bound
-   * (`AutoMovieEnginePhysicalProjectile.dragFlight.fastest`), plus a spinning
-   * tail's turning speed. A collider thinner than `thickness` can be crossed
-   * within one step: the stated blind spot, as the resolver states its own. The
+   * factor. Positive drag in still air uses the flight's finite global bound.
+   * With wind, the scan bounds the prepared Hermite speed over its finite
+   * span. A spinning tail adds its turning speed. A collider thinner than
+   * `thickness` can be crossed within one step, as in the contact resolver. The
    * point and the normal are the struck collider's nearest-point reading
    * against the projectile at the contact second. The scan reads only signed
    * separation and can defer the surface witness when the collider supplies an
@@ -513,7 +517,8 @@ export namespace AutoMovieEnginePhysicalProjectile {
    *   span.
    * @throws {RangeError} When the span is not forward, thickness is not
    *   positive, radius is negative, a tail lacks an attitude, or a departure
-   *   certificate is invalid.
+   *   certificate is invalid. A sweep with wind-driven drag and no global
+   *   speed bound requires a finite end.
    */
   export function firstContact(
     projectile: IAutoMovieProjectile,
@@ -589,8 +594,8 @@ export namespace AutoMovieEnginePhysicalProjectile {
      * step: `thickness` over the largest speed any point of the projectile reaches
      * in the span, which is the larger end speed for a drag-free flight (the
      * squared speed is convex in time), including an explicit zero drag factor;
-     * positive drag uses the flight's finite global bound
-     * (`projectileDragFlight.fastest`), plus a spinning tail's turning speed. A
+     * positive drag uses the still-air global bound or the prepared Hermite
+     * interval bounds with wind. A spinning tail adds turning speed. A
      * collider thinner than `thickness` can be crossed within one step: the stated
      * blind spot, as the resolver states its own. The point and the normal are the
      * struck collider's nearest-point reading against the projectile at the contact
@@ -701,7 +706,7 @@ export namespace AutoMovieEnginePhysicalProjectile {
       "'",
     );
 
-    const fastest = prepareProjectileContactSpeed(flown, options, at);
+    const fastest = prepareProjectileContactSpeed(flown, options, at, span);
     const step: number = contactStep(span, options, fastest(span));
 
     const offset: IAutoMovieVector3 | undefined = options.tail;
@@ -821,8 +826,9 @@ export namespace AutoMovieEnginePhysicalProjectile {
    * The sweep's step: `thickness` over the largest speed any point of the
    * projectile reaches in the span, so it moves less than the thinnest collider
    * in one step. A drag-free flight's squared speed is convex in time, so its
-   * two endpoint speeds bound the span; positive drag uses the flight's finite
-   * global bound; a spinning tail adds its turning speed. A step longer than
+   * two endpoint speeds bound the span. Positive drag uses the still-air
+   * global bound or the prepared Hermite interval bounds with wind, and a
+   * spinning tail adds its turning speed. A step longer than
    * the span, an infinite one where the thickness outruns any speed, is the
    * span itself. A collider's departure certificate reads the same step as the
    * scan's next grid second.
@@ -840,8 +846,9 @@ export namespace AutoMovieEnginePhysicalProjectile {
      * The sweep's step: `thickness` over the largest speed any point of the
      * projectile reaches in the span, so it moves less than the thinnest collider
      * in one step. A drag-free flight's squared speed is convex in time, so its
-     * two endpoint speeds bound the span; positive drag uses the flight's finite
-     * global bound; a spinning tail adds its turning speed. A step longer than
+     * two endpoint speeds bound the span. Positive drag uses the still-air
+     * global bound or the prepared Hermite interval bounds with wind, and a
+     * spinning tail adds its turning speed. A step longer than
      * the span, an infinite one where the thickness outruns any speed, is the
      * span itself. A collider's departure certificate reads the same step as the
      * scan's next grid second.
@@ -857,17 +864,17 @@ export namespace AutoMovieEnginePhysicalProjectile {
   }
 
   /**
-   * The largest speed any point of the projectile reaches between two seconds
-   * since launch, metres per second: a drag-free flight's larger end speed (its
-   * squared speed is convex in time), a drag flight's finite global bound
-   * (`AutoMovieEnginePhysicalProjectile.dragFlight.fastest`), plus a spinning
-   * tail's turning speed. The sweep's step and its conservative advancement
-   * both read it.
+   * Bound the projectile's movement speed between two seconds since launch.
+   * A drag-free flight uses the greater endpoint speed, and a still-air drag
+   * flight uses its global bound. A flight with wind-driven drag uses the
+   * bounds of its prepared Hermite segments over the finite span. A spinning
+   * tail adds its turning speed.
    *
    * @param projectile The flight.
    * @param options The projectile's tail.
    * @returns A reader of the bound, metres per second, by the seconds since
    *   launch.
+   * @throws {RangeError} When a wind-driven span has an unbounded end.
    */
   export function prepareContactSpeed(
     projectile: IAutoMovieProjectile,
@@ -1565,9 +1572,8 @@ function prepareProjectileContactSpeed(
   projectile: IAutoMovieProjectile,
   options: IAutoMovieProjectileFirstContact.IOptions,
   prepared?: (t: number) => IAutoMovieProjectileState,
+  searchSpan?: IAutoMovieProjectileFirstContact.ISpan,
 ): (span: IAutoMovieProjectileFirstContact.ISpan) => number {
-  // Zero drag with gravity has no finite all-time bound. Its finite-span
-  // squared speed is convex, so the two endpoint speeds bound this search.
   const flight: IAutoMovieProjectileFlight | undefined =
     projectile.drag === undefined
       ? undefined
@@ -1584,6 +1590,30 @@ function prepareProjectileContactSpeed(
       : 0;
   if (flightBound !== undefined && flightBound !== Infinity)
     return (): number => flightBound + turning;
+  const drag: IAutoMovieProjectile.IDrag | undefined = projectile.drag;
+  if (
+    flight !== undefined &&
+    drag?.wind !== undefined &&
+    drag.coefficient !== 0 &&
+    drag.area !== 0 &&
+    drag.density !== 0
+  ) {
+    const flown: IAutoMovieProjectile = { ...projectile, flight };
+    function bound(span: IAutoMovieProjectileFirstContact.ISpan): number {
+      if (span.end === Infinity)
+        throw new RangeError(
+          "wind-driven projectile contact requires a finite end",
+        );
+      const solved: IAutoMovieProjectileFlight =
+        ProjectileDragFlightImplementation.prepareSearch(flown, span.end)
+          ?.flight ?? flight;
+      return windFlightSpeed(solved, span) + turning;
+    }
+    if (searchSpan === undefined) return bound;
+    const speed: number = bound(searchSpan);
+    return (): number => speed;
+  }
+  // A drag-free flight has convex squared speed, even under nonzero gravity.
   const at: (t: number) => IAutoMovieProjectileState =
     prepared ??
     AutoMovieEngineAir.prepareProjectile(
@@ -1596,6 +1626,35 @@ function prepareProjectileContactSpeed(
       AutoMovieEngineVector3.length(at(span.start).velocity),
       AutoMovieEngineVector3.length(at(span.end).velocity),
     ) + turning;
+}
+
+/** Bound the velocity of the displayed position curve over a finite span. */
+function windFlightSpeed(
+  flight: IAutoMovieProjectileFlight,
+  span: IAutoMovieProjectileFirstContact.ISpan,
+): number {
+  let speed: number = 0;
+  let t: number = Math.max(0, span.start);
+  while (t < span.end) {
+    const interval: IAutoMovieProjectileDragInterval = flight.interval(t);
+    const { start, end, startState, endState } = interval;
+    if (end <= t)
+      throw new RangeError("projectile drag interval does not advance");
+    const first: IAutoMovieVector3 = startState.position;
+    const last: IAutoMovieVector3 = endState.position;
+    speed = Math.max(
+      speed,
+      AutoMovieEngineMotionBound.cubicHermiteSpeed(
+        [0, 0, 0],
+        AutoMovieEngineVector3.toTuple(startState.velocity),
+        [last.x - first.x, last.y - first.y, last.z - first.z],
+        AutoMovieEngineVector3.toTuple(endState.velocity),
+        end - start,
+      ),
+    );
+    t = end;
+  }
+  return speed;
 }
 
 /* Bind the built-in certificate once per sweep and support a direct query. */

@@ -11,10 +11,10 @@ import type { IAutoMovieProjectileFlight } from "./IAutoMovieProjectileFlight";
  * the same flight without mutating it.
  *
  * Without `drag` the flight is the closed-form constant-acceleration law; with
- * it, the flight is the solution of `dv/dt = gravity - (rho Cd A / 2m) |v| v`
- * read from the engine's one fixed-step integrator (`AutoMovieEngineAir.prepareProjectile`). Without
- * `attitude` a state carries no rotation, so every reader that existed before
- * attitude reads the same record.
+ * it, the engine's fixed-step integrator solves
+ * `dv/dt = gravity - (rho Cd A / 2m) |vRel| vRel`, where `vRel` is the
+ * velocity relative to the air. A state carries rotation when `attitude` is
+ * present.
  */
 export interface IAutoMovieProjectile {
   /** Borrowed finite world launch position in metres. */
@@ -47,7 +47,7 @@ export interface IAutoMovieProjectile {
 
 /** Data and callback contracts shared by the Projectile operations. */
 export namespace IAutoMovieProjectile {
-  /** Quadratic drag, `F = -1/2 rho Cd A |v| v`. */
+  /** Quadratic drag opposite the body's velocity relative to the air. */
   export interface IDrag {
     /** The drag coefficient Cd, dimensionless, finite and non-negative. */
     coefficient: number;
@@ -65,10 +65,11 @@ export namespace IAutoMovieProjectile {
     density?: number;
 
     /**
-     * The air's velocity at a world point and flight second, metres per
-     * second; still when absent.
-     *
-     * @todo Not implemented: the flight does not read it yet.
+     * The prescribed air velocity at a world point and seconds since launch,
+     * metres per second. Omit for still air. The integrator samples this pure
+     * field at its numerical stages when drag is positive. Its fixed mesh
+     * resolves the field only at those samples. A contact continuation keeps
+     * the original field clock across its local launch.
      */
     wind?: (point: IAutoMovieVector3, t: number) => IAutoMovieVector3;
   }

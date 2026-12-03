@@ -3,7 +3,7 @@ import type { IAutoMovieProjectile } from "./IAutoMovieProjectile";
 
 /** The `kind: "flight"` variant of `Segment`. */
 export interface IAutoMovieProjectileContinueSegmentFlight {
-  /** A new flight, whose own time zero is `from`. */
+  /** A new flight, whose own time zero is `start`. */
   kind: "flight";
 
   /**
@@ -13,8 +13,9 @@ export interface IAutoMovieProjectileContinueSegmentFlight {
   start: number;
 
   /**
-   * Continuation flight with its own time zero at from; retained nested
-   * gravity and attitude data must not be mutated.
+   * Continuation flight with its own time zero at `start`. Its wind field
+   * keeps the original launch clock. Treat borrowed gravity and attitude
+   * data as read-only.
    */
   projectile: IAutoMovieProjectile;
 

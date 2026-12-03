@@ -7,10 +7,11 @@ export interface IAutoMovieProjectileFlight {
   step: number;
 
   /**
-   * Whole-flight speed bound, m/s: the larger of launch and terminal speed with
-   * positive drag; Infinity for zero drag with nonzero gravity, and launch
-   * speed without either. A contact search uses a finite-interval bound when
-   * this is infinite.
+   * Whole-flight speed bound, m/s. In still air with positive drag this is the
+   * larger of launch and terminal speed. With zero drag and zero gravity it
+   * is the launch speed. With prescribed wind and positive drag, or with
+   * zero drag and nonzero gravity, it is Infinity. Contact searches use a
+   * finite-interval bound in those cases.
    */
   fastest: number;
 

@@ -45,21 +45,23 @@ export namespace ProjectileDragFlightImplementation {
 
   /*
    * A projectile's flight under gravity and quadratic drag, read by time: `dx/dt
-   * = v`, `dv/dt = gravity - k |v| v` with `k = rho Cd A / (2 m)`, solved by the
-   * engine's one fixed-step integrator (`integrateMotionTrajectory`, classical
-   * Runge-Kutta read by cubic Hermite) from the launch.
+   * = v`, `dv/dt = gravity - k |vRel| vRel` with `k = rho Cd A / (2 m)` and
+   * `vRel = v - wind`, solved by the engine's fixed-step integrator
+   * (`integrateMotionTrajectory`, classical Runge-Kutta read by cubic Hermite).
+   * https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/relative-velocity/
    *
    * The step is chosen once per flight by step doubling (Press et al., Numerical
    * Recipes, 3rd ed., 2007, sec. 17.2): from the integrator's own default step,
    * the step is halved until one step and two half steps from the launch differ,
    * divided by 15 (the fourth-order method's `2^4 - 1`), by no more than
    * `TOLERANCE` metres per second of the step, so the error over a flight of `T`
-   * seconds stays near `TOLERANCE T`. The probe starts at the launch with the
+   * seconds in still air stays near `TOLERANCE T`. The still-air probe uses the
    * speed the flight can reach at most: a body faster than its terminal speed
    * `sqrt(|g| / k)` only slows, one slower only approaches it, so the speed never
    * exceeds the larger of the two, where the drag's acceleration is largest. With
    * zero drag and nonzero gravity the global speed bound is Infinity; the finite
    * launch speed suffices for the step probe because acceleration is constant.
+   * With prescribed wind, the same probe uses the launch-relative airspeed.
    * The halving stops at the 52 bits of a double's mantissa, past which a step
    * cannot shrink.
    *
@@ -111,22 +113,49 @@ export namespace ProjectileDragFlightImplementation {
     if (k === Infinity)
       throw new RangeError("projectile drag factor overflows binary64");
     const g: IAutoMovieVector3 = projectile.gravity;
-    function f(
-      _: number,
+    const wind: IAutoMovieProjectile.IDrag["wind"] =
+      k === 0 ? undefined : drag.wind;
+    function derivative(
       x: readonly number[],
+      relativeX: number,
+      relativeY: number,
+      relativeZ: number,
     ): IAutoMovieIntegrateMotionTrajectory.IRate {
-      const speed: number = Math.hypot(x[3]!, x[4]!, x[5]!);
+      const speed: number = Math.hypot(relativeX, relativeY, relativeZ);
       return {
         dx: [
           x[3]!,
           x[4]!,
           x[5]!,
-          g.x - k * speed * x[3]!,
-          g.y - k * speed * x[4]!,
-          g.z - k * speed * x[5]!,
+          g.x - k * speed * relativeX,
+          g.y - k * speed * relativeY,
+          g.z - k * speed * relativeZ,
         ],
       };
     }
+    const still: IAutoMovieIntegrateMotionTrajectory.IProps["f"] = (
+      _t: number,
+      x: readonly number[],
+    ): IAutoMovieIntegrateMotionTrajectory.IRate =>
+      derivative(x, x[3]!, x[4]!, x[5]!);
+    const f: IAutoMovieIntegrateMotionTrajectory.IProps["f"] =
+      wind === undefined
+        ? still
+        : (
+            t: number,
+            x: readonly number[],
+          ): IAutoMovieIntegrateMotionTrajectory.IRate => {
+            const air: IAutoMovieVector3 = wind(
+              { x: x[0]!, y: x[1]!, z: x[2]! },
+              t,
+            );
+            return derivative(
+              x,
+              x[3]! - air.x,
+              x[4]! - air.y,
+              x[5]! - air.z,
+            );
+          };
     const x0: number[] = [
       projectile.origin.x,
       projectile.origin.y,
@@ -136,19 +165,25 @@ export namespace ProjectileDragFlightImplementation {
       projectile.velocity.z,
     ];
 
-    // The probe: the launch point moving along the launch direction at the
-    // largest speed the flight can reach.
-    const v0: number = AutoMovieEngineVector3.length(projectile.velocity);
+    const initial: IAutoMovieVector3 =
+      wind === undefined
+        ? projectile.velocity
+        : AutoMovieEngineVector3.subtract(
+            projectile.velocity,
+            wind({ ...projectile.origin }, 0),
+          );
+    const v0: number = AutoMovieEngineVector3.length(initial);
     const gravity: number = AutoMovieEngineVector3.length(g);
 
     const terminal: number =
       gravity > 0 ? (k > 0 ? Math.sqrt(gravity / k) : Infinity) : 0;
 
-    const fastest: number = Math.max(v0, terminal);
-    const probeSpeed: number = k === 0 ? v0 : fastest;
+    const fastest: number =
+      wind === undefined ? Math.max(v0, terminal) : Infinity;
+    const probeSpeed: number = k === 0 ? v0 : Math.max(v0, terminal);
     const along: IAutoMovieVector3 =
       v0 > 0
-        ? AutoMovieEngineVector3.scale(projectile.velocity, probeSpeed / v0)
+        ? AutoMovieEngineVector3.scale(initial, probeSpeed / v0)
         : gravity > 0
           ? AutoMovieEngineVector3.scale(g, probeSpeed / gravity)
           : { x: 0, y: 0, z: 0 };
@@ -158,7 +193,7 @@ export namespace ProjectileDragFlightImplementation {
     for (let halving: number = 0; halving < 52; halving++) {
       const whole: number[] =
         AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
-          f,
+          f: still,
           x0: probe,
           start: 0,
           end: h,
@@ -166,7 +201,7 @@ export namespace ProjectileDragFlightImplementation {
         }).at(h).x;
       const halves: number[] =
         AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
-          f,
+          f: still,
           x0: probe,
           start: 0,
           end: h,
@@ -183,6 +218,12 @@ export namespace ProjectileDragFlightImplementation {
     }
 
     const span: number = PROJECTILE_DRAG_INTEGRATION.chunk * h;
+    function chunkIndex(t: number): number {
+      const index: number = Math.floor(t / span);
+      if (t < index * span) return index - 1;
+      if (t >= (index + 1) * span) return index + 1;
+      return index;
+    }
     function integrate(
       index: number,
       start: number[],
@@ -227,7 +268,7 @@ export namespace ProjectileDragFlightImplementation {
       function trajectory(t: number): Chunk {
         if (horizon !== undefined && t > horizon)
           throw new RangeError("projectile flight time exceeds prepared horizon");
-        return chunk(Math.floor(t / span));
+        return chunk(chunkIndex(t));
       }
       return {
         step: h,
@@ -273,7 +314,7 @@ export namespace ProjectileDragFlightImplementation {
     }
     if (end !== undefined) {
       const chunks: Chunk[] = [launch];
-      extend(chunks, Math.floor(end / span));
+      extend(chunks, chunkIndex(end));
       return reader((index: number): Chunk => chunks[index]!, end);
     }
     function startSearch(through: number): ISearch {
@@ -284,7 +325,7 @@ export namespace ProjectileDragFlightImplementation {
           flightTime(through),
         ),
         finish(lastTime: number): IAutoMovieProjectileFlight {
-          const last: number = Math.floor(flightTime(lastTime) / span);
+          const last: number = chunkIndex(flightTime(lastTime));
           const seed: Chunk = extend(chunks, last);
           const retained: readonly Chunk[] = chunks.slice(0, last + 1);
           return reader((index: number): Chunk =>

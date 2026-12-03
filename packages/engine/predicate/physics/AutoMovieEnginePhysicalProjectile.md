@@ -2,11 +2,11 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The operator accepts a drag launch and an optional horizon in launch-relative seconds. Its documentation describes the launch hold, finite-horizon refusal and lifetime of the borrowed launch data.
+The operator accepts a drag launch and an optional horizon in launch-relative seconds. Its documentation describes wind-relative velocity, the fixed integration mesh, the launch hold, finite-horizon refusal and lifetime of the borrowed launch data.
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-The fixed-step RK4 trajectory restarts each chunk from the previous chunk's ending state. A prepared horizon stores the same complete chunks the existing time reader selects. The final chunk includes the next local Hermite interval when the horizon falls on a restart.
+The fixed-step RK4 trajectory applies drag opposite velocity relative to the wind sampled at each integration stage. It restarts each chunk from the previous chunk's ending state. A prepared horizon stores the same complete chunks the existing time reader selects. The final chunk includes the next local Hermite interval when the horizon falls on a restart.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
@@ -48,7 +48,7 @@ The operation reports the first contact, including its clock, point, normal and 
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-The closed-form forks, contact step and resolver retain their existing inputs. A finite built-in drag sweep evaluates the same states and Hermite intervals from its local sequence of restart chunks.
+The closed-form forks, contact step and resolver retain their existing inputs. A finite built-in drag sweep evaluates the same states and Hermite intervals from its local sequence of restart chunks. With wind-driven drag, it bounds translation over those intervals because the wind field supplies no whole-flight speed bound.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 

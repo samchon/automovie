@@ -16,6 +16,17 @@ import { AutoMovieEngineAir } from "../AutoMovieEngineAir";
  * Private implementation of the projectile operation and its related readers.
  */
 export namespace ProjectileContinueImplementation {
+  const WIND_CLOCK: unique symbol = Symbol("projectile continuation wind clock");
+
+  type Wind = NonNullable<IAutoMovieProjectile.IDrag["wind"]>;
+
+  interface IWindClock {
+    readonly field: Wind;
+    readonly start: number;
+  }
+
+  type IPlacedWind = Wind & { readonly [WIND_CLOCK]?: IWindClock };
+
   /*
    * What a projectile does after a contact, by the outcome the caller decided:
    *
@@ -195,7 +206,7 @@ export namespace ProjectileContinueImplementation {
             kind: "flight",
             start: hit.time,
             ...(tangent.spin === undefined ? {} : { spin: tangent.spin }),
-            projectile: relaunched(projectile, {
+            projectile: relaunched(projectile, hit.time, {
               origin: state.position,
               velocity,
               ...(projectile.attitude === undefined ||
@@ -228,7 +239,7 @@ export namespace ProjectileContinueImplementation {
           return {
             kind: "flight",
             start: hit.time,
-            projectile: relaunched(projectile, {
+            projectile: relaunched(projectile, hit.time, {
               origin: state.position,
               velocity: AutoMovieEngineVector3.scale(
                 state.velocity,
@@ -293,10 +304,18 @@ export namespace ProjectileContinueImplementation {
    */
   function relaunched(
     projectile: IAutoMovieProjectile,
+    start: number,
     changes: Partial<IAutoMovieProjectile>,
   ): IAutoMovieProjectile {
     const { flight: _earlier, ...rest }: IAutoMovieProjectile = projectile;
-    const next: IAutoMovieProjectile = { ...rest, ...changes };
+    const drag: IAutoMovieProjectile.IDrag | undefined = projectile.drag;
+    const next: IAutoMovieProjectile = {
+      ...rest,
+      ...changes,
+      ...(drag?.wind === undefined
+        ? {}
+        : { drag: { ...drag, wind: placeWind(drag.wind, start) } }),
+    };
     return next.drag === undefined
       ? next
       : {
@@ -304,6 +323,16 @@ export namespace ProjectileContinueImplementation {
           flight:
             ProjectileDragFlightImplementation.prepareProjectileDragFlight(next),
         };
+  }
+
+  /** Bind a successor leg to the same field, flattening repeated restarts. */
+  function placeWind(wind: IPlacedWind, offset: number): Wind {
+    const clock: IWindClock | undefined = wind[WIND_CLOCK];
+    const field: Wind = clock?.field ?? wind;
+    const start: number = (clock?.start ?? 0) + offset;
+    const read: Wind = (point: IAutoMovieVector3, t: number): IAutoMovieVector3 =>
+      field(point, start + t);
+    return Object.assign(read, { [WIND_CLOCK]: { field, start } });
   }
 
   interface IProjectileContinueHeld {
