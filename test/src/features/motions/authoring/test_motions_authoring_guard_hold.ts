@@ -1,127 +1,142 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
-  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanGuard,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanPosture,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanGuard } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanGuard";
-import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { vclose } from "../../internal/vclose";
 
 /**
- * The guard (`AutoMovieMotionHumanGuard.hold`) puts both gloves at places read
- * on the posture beneath, so they ride the body and follow its lead.
+ * The guard holds both wrists at places read on the entered body.
  *
- * Scenarios, on the standing body over a 0.5 s window:
+ * Scenarios:
  *
- * 1. The places ride the body: the same guard on a performer standing 1 m to
- *    the side and turned 90 degrees is the first guard's goals moved and
- *    turned by the same rigid motion.
- * 2. Leading with the other hand mirrors the guard across the body's
- *    mid-sagittal plane (x to -x at heading 0), the left goal becoming the
- *    right's, on the left-right symmetric body.
- * 3. The boxing guard places both gloves elsewhere than the open guard.
- * 4. Holding only the left arm claims only that arm.
- * 5. Refusals: a window that does not close after it opens (axis `to`), and
- *    no arm named (axis `sides`).
- * 6. The same props twice give the same goals.
+ * 1. Moving the entry 1 m sideways and turning it 90 degrees moves and
+ *    turns both wrists and elbows by the same rigid motion.
+ * 2. Changing the lead reflects the wrists across the body's midline.
+ * 3. The boxing guard places both wrists differently from the open guard.
+ * 4. Holding only the left arm claims that arm and preserves the right arm's
+ *    entry position. The guard emits no event or cue.
+ * 5. A reversed window and an empty list of arms refuse on their own axes.
+ * 6. The same props give the same posture.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the rigid ride, the mirror, the styles, the held arms and the refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Composes the guard's part on the entry base and samples the act's arm goals.
- * @evidence contracts/development/testing.md#independent-expectations Each expectation is the first guard's goals under the stated rigid motion or reflection, never a stored output.
+ * @evidence contracts/development/testing.md#behavioral-verification Composes the guard's part on the entry base and reads the displayed wrists and elbows.
+ * @evidence contracts/development/testing.md#independent-expectations The wrists and elbows transform with the entry or reflect with the lead. An unheld arm keeps its entry joints.
  */
 export async function test_motions_authoring_guard_hold(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  function goals(
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const wrists = ["leftHand", "rightHand"] as const;
+  const elbows = ["leftLowerArm", "rightLowerArm"] as const;
+  const bones = body.poseResolution.prepareBones([...wrists, ...elbows]);
+  const position = (
+    shown: IAutoMovieResolvedBones,
+    bone: (typeof wrists)[number] | (typeof elbows)[number],
+  ): IAutoMovieVector3 => shown[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+
+  function clock(
     context: IAutoMovieMotionHumanActionContext<object>,
-    props: Pick<IAutoMovieMotionHumanGuard.IHold, "lead" | "style"> = {},
-  ): Partial<Record<"leftArm" | "rightArm", IAutoMovieHumanLimbGoal>> {
-    const phases: IAutoMovieMotionHumanPhases<"hold" | "start" | "end"> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [{ name: "hold", length: 0.5, event: false }],
-      });
-    const plan: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanAuthoring.act(context, {
+  ): IAutoMovieMotionHumanPhases<"hold" | "start" | "end"> {
+    return AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [{ name: "hold", length: 0.5, fixed: true, event: false }],
+    });
+  }
+
+  function hold(
+    context: IAutoMovieMotionHumanActionContext<object>,
+    props: Pick<IAutoMovieMotionHumanGuard.IHold, "lead" | "style" | "sides"> = {},
+  ) {
+    const phases = clock(context);
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [
         AutoMovieMotionHumanGuard.hold(context, {
           phases,
-          from: "start",
-          to: "end",
+          start: "start",
+          end: "end",
           lead: "left",
           ...props,
         }),
       ],
     });
-    const limbs = plan.posture(phases.duration / 2).limbs;
-    return { leftArm: limbs.leftArm, rightArm: limbs.rightArm };
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+    const posture = read(0.25, [], undefined, context.entry.posture);
+    return { motion, posture, shown: bones.map(display(posture)) };
   }
-  const here: IAutoMovieMotionHumanActionContext<object> = motionActionContext(body, {});
-  const first = goals(here);
+
+  const here = motionActionContext(body, {});
+  const first = hold(here);
 
   // A rigid motion: 90 degrees about +Y, then 1 m along +X.
-  const at: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-  const there: IAutoMovieMotionHumanActionContext<object> = motionActionContext(
-    body,
-    {},
-    { at, yaw: 90 },
-  );
-  const moved = goals(there);
-  const turn = AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90);
-  const rigid = (p: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(at, AutoMovieEngineQuaternion.rotateVector(turn, p));
+  const there = motionActionContext(body, {}, { at: { x: 1, y: 0, z: 0 }, yaw: 90 });
+  const moved = hold(there);
+  const rigid = (p: IAutoMovieVector3): IAutoMovieVector3 => ({
+    x: 1 + p.z,
+    y: p.y,
+    z: -p.x,
+  });
   // Forward kinematics of the turned body in binary64: 1e-9 m.
   TestValidator.predicate(
     "the guard rides the body's rigid motion",
-    (["leftArm", "rightArm"] as const).every(
-      (arm): boolean =>
-        vclose(moved[arm]!.point, rigid(first[arm]!.point), 1e-9) &&
-        vclose(moved[arm]!.bend, rigid(first[arm]!.bend), 1e-9),
+    [...wrists, ...elbows].every(
+      (bone): boolean =>
+        vclose(position(moved.shown, bone), rigid(position(first.shown, bone)), 1e-9),
     ),
   );
 
-  const mirrored = goals(here, { lead: "right" });
+  const mirrored = hold(here, { lead: "right" });
   const reflect = (p: IAutoMovieVector3): IAutoMovieVector3 => ({ x: -p.x, y: p.y, z: p.z });
   // The fixture body is left-right symmetric to its recorded precision.
   TestValidator.predicate(
     "leading with the other hand mirrors the guard",
-    vclose(mirrored.rightArm!.point, reflect(first.leftArm!.point), 1e-6) &&
-      vclose(mirrored.leftArm!.point, reflect(first.rightArm!.point), 1e-6),
+    vclose(position(mirrored.shown, "rightHand"), reflect(position(first.shown, "leftHand")), 1e-6) &&
+      vclose(position(mirrored.shown, "leftHand"), reflect(position(first.shown, "rightHand")), 1e-6),
   );
 
-  const boxing = goals(here, { style: "boxing" });
+  const boxing = hold(here, { style: "boxing" });
   TestValidator.predicate(
     "each style is its own place",
-    !vclose(boxing.leftArm!.point, first.leftArm!.point, 1e-6) &&
-      !vclose(boxing.rightArm!.point, first.rightArm!.point, 1e-6),
+    wrists.every((bone): boolean =>
+      !vclose(position(boxing.shown, bone), position(first.shown, bone), 1e-6),
+    ),
   );
 
-  const phases: IAutoMovieMotionHumanPhases<"hold" | "start" | "end"> =
-    AutoMovieMotionHumanPhases.sequence(here, {
-      phases: [{ name: "hold", length: 0.5, event: false }],
-    });
-  const single = AutoMovieMotionHumanGuard.hold(here, {
-    phases,
-    from: "start",
-    to: "end",
-    sides: ["left"],
-  });
-  TestValidator.predicate(
+  const phases = clock(here);
+  const single = hold(here, { sides: ["left"] });
+  const entry = bones.map(here.entry.pose);
+  TestValidator.equals(
     "holding one arm claims only that arm",
-    single.primitives.length === 1 &&
-      single.primitives[0]!.channels.length === 1 &&
-      single.primitives[0]!.channels[0] === "leftArm",
+    single.motion.tracks.flatMap((track) => track.type === "limb" ? [track.limb] : []),
+    ["leftArm"],
+  );
+  TestValidator.predicate(
+    "the other arm keeps its entry posture",
+    vclose(position(single.shown, "leftHand"), position(first.shown, "leftHand"), 1e-9) &&
+      vclose(position(single.shown, "rightHand"), position(entry, "rightHand"), 1e-9) &&
+      vclose(position(single.shown, "rightLowerArm"), position(entry, "rightLowerArm"), 1e-9),
+  );
+  TestValidator.equals(
+    "holding emits no event or cue",
+    [single.motion.events, single.motion.cues],
+    [[], []],
   );
 
   const refused = (task: () => unknown, axis: string): boolean => {
@@ -139,17 +154,18 @@ export async function test_motions_authoring_guard_hold(): Promise<void> {
   TestValidator.predicate(
     "refusals name their axes",
     refused(
-      () => AutoMovieMotionHumanGuard.hold(here, { phases, from: "end", to: "start" }),
+      () => AutoMovieMotionHumanGuard.hold(here, { phases, start: "end", end: "start" }),
       "to",
     ) &&
       refused(
-        () => AutoMovieMotionHumanGuard.hold(here, { phases, from: "start", to: "end", sides: [] }),
+        () => AutoMovieMotionHumanGuard.hold(here, { phases, start: "start", end: "end", sides: [] }),
         "sides",
       ),
   );
 
-  TestValidator.predicate(
-    "the same props give the same goals",
-    JSON.stringify(goals(here)) === JSON.stringify(first),
+  TestValidator.equals(
+    "the same props give the same posture",
+    hold(here).posture,
+    first.posture,
   );
 }

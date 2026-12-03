@@ -4,7 +4,9 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanStrike,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
@@ -36,10 +38,10 @@ export async function test_motions_striking_guard_step(): Promise<void> {
         },
       ],
       composition: AutoMovieMotionHumanChain.subject("a")
-        .stand({ hold: 0.3, sway: 0 })
-        .registered("guard", { stance: "orthodox", duration: 1 })
-        .registered("step", { direction: "forward" })
-        .registered("step", { direction: "left" }).node,
+        .play({ name: "stand", template: AutoMovieMotionHumanEveryday.stand, params: { hold: 0.3, sway: 0 } })
+        .play({ name: "guard", template: AutoMovieMotionHumanStrike.guard, params: { stance: "orthodox", duration: 1 } })
+        .play({ name: "step", template: AutoMovieMotionHumanStrike.step, params: { direction: "forward" } })
+        .play({ name: "step", template: AutoMovieMotionHumanStrike.step, params: { direction: "left" } }).node,
     });
 
   // 1. The order.

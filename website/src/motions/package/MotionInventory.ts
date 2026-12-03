@@ -85,7 +85,6 @@ import { athletics } from "../../../../packages/motions/src/sport/internal/athle
 import { martialArt } from "../../../../packages/motions/src/sport/internal/martialArt";
 import { swim } from "../../../../packages/motions/src/sport/internal/swim";
 import { kick } from "../../../../packages/motions/src/striking/internal/kick";
-import { step } from "../../../../packages/motions/src/striking/internal/step";
 import { useTool } from "../../../../packages/motions/src/tasks/internal/useTool";
 import { wipe } from "../../../../packages/motions/src/tasks/internal/wipe";
 import { release } from "../../../../packages/motions/src/throwing/internal/release";
@@ -182,7 +181,7 @@ export namespace MotionInventory {
     action("actions", "carry", carry, "carry"),
     action("actions", "kick", kick, "kick"),
     action("actions", "release", release, "release"),
-    action("actions", "step", step.plan, "step.plan"),
+    action("actions", "step", AutoMovieMotionHumanStrike.step, "AutoMovieMotionHumanStrike.step"),
     action("actions", "useTool", useTool, "useTool"),
     action("actions", "wipe", wipe, "wipe"),
     action("actions", "flinch", flinch, "flinch"),

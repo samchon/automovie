@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanLexiconBladeParams,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
@@ -142,6 +143,36 @@ export namespace AutoMovieMotionHumanStrike {
         params: context.params,
       }),
     );
+  }
+
+  /**
+   * Step in the stance's forward, back or sideways direction with both hands
+   * keeping the guard. The foot on the side of travel moves first, and the
+   * far foot follows to restore the stance without crossing.
+   *
+   * Each step takes `step.period`, with its two feet moving in sequence. A
+   * turn without travel pivots on the lead foot, and a lead change mirrors
+   * the last landing. An interrupted step's airborne foot lands first.
+   *
+   * @param context The occurrence, with the direction and optional length,
+   *   count, turn, lead change and guard style.
+   * @returns The prepared motion and its cuts to other guard actions.
+   */
+  export function step(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStep.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      ...AutoMovieMotionHumanGuard.prepareStep(context),
+      interrupts: AutoMovieMotionHumanCut.table({
+        rows: [
+          { target: "step", window: "anytime", blend: 0.1 },
+          { target: "guard", window: "anytime", blend: 0.15 },
+          { target: "punch", window: "anytime", blend: 0.1 },
+          { target: "kick", window: "anytime", blend: 0.1 },
+          { target: "defend", window: "anytime", blend: 0.1 },
+        ],
+      }),
+    });
   }
 
   /**

@@ -11,7 +11,6 @@ import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHuma
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanStrike } from "../../striking/AutoMovieMotionHumanStrike";
 import { STRIKING_DISCIPLINE } from "../../striking/internal/STRIKING_DISCIPLINE";
-import { step } from "../../striking/internal/step";
 
 /*
  * Authored incomplete attempts. The outcome is the author's: a seed varies
@@ -96,7 +95,7 @@ export namespace sceneAttempt {
     if (swing.style === "novice")
       swung = swung.play({
         name: "step",
-        template: step.plan,
+        template: AutoMovieMotionHumanStrike.step,
         params: { direction: swing.carry ?? "left", steps: 1 },
       });
     return swung.play({

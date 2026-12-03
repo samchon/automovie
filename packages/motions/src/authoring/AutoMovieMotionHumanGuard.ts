@@ -13,14 +13,17 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanGuard,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionHumanStep,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -44,10 +47,13 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
 import { prepareFitHumanLimb } from "../posture/internal/fitHumanLimb";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { preparePoseBones } from "../posture/internal/preparePoseBones";
+import { AutoMovieMotionHumanBase } from "./AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanStep } from "./AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { prepareHumanLegArc } from "../compose/internal/humanLegArc";
 
@@ -62,6 +68,90 @@ import { prepareHumanLegArc } from "../compose/internal/humanLegArc";
  * with any stature.
  */
 export namespace AutoMovieMotionHumanGuard {
+  /**
+   * Prepare a step phrase in the entry's guard stance, including the held
+   * guard and the exchange of support between the near and far feet.
+   *
+   * The step geometry follows the stance line, as in the IBA coaching manual,
+   * pp. 36 to 39. The default length and period are read once. In a turn
+   * without travel, the lead foot pivots unless the phrase changes its lead.
+   *
+   * @param context The occurrence and the authored steps.
+   * @returns The phrase's phases, entry base and prepared parts.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` for a nonpositive or
+   *   fractional step count, a turn outside ±90 degrees per step, or a length
+   *   outside the stance length. A zero length needs a turn or a lead change.
+   */
+  export function prepareStep(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStep.IParams>,
+  ): IAutoMovieMotionHumanAuthoring.IPrepare {
+    const p: IAutoMovieMotionHumanStep.IParams = context.params;
+    const count: number = AutoMovieMotionHumanRefusal.Bound.whole("steps", p.steps ?? 1);
+    const turn: number = p.turn ?? 0;
+    AutoMovieMotionHumanRefusal.Bound.within("turn", turn, -90 * count, 90 * count, "deg");
+    const stood: IAutoMovieMotionHumanGuard.IStance = stance(context);
+    const lead: AutoMovieHumanSide = stood.lead;
+    const forward: IAutoMovieVector3 = stood.line;
+    const left: IAutoMovieVector3 = AutoMovieEngineVector3.cross({ x: 0, y: 1, z: 0 }, forward);
+    const swap: boolean = p.lead !== undefined && p.lead !== lead;
+    const transition: boolean = turn !== 0 || swap;
+    const share: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
+      context,
+      { key: "step.stanceShare" },
+    );
+    const length: number = p.length ?? (transition ? 0 : share.value * stood.length);
+    AutoMovieMotionHumanRefusal.Bound.within("length", length, 0, stood.length, "m", transition ? undefined : "minimum");
+    const period: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
+      context,
+      { key: "step.period" },
+    );
+    const phases: IAutoMovieMotionHumanPhases<"lift" | "follow" | "rest" | "start" | "end"> =
+      AutoMovieMotionHumanPhases.sequence(context, {
+        phases: [
+          { name: "lift", length: period.value / 2, event: false },
+          { name: "follow", length: period.value / 2, event: false },
+          ...(count === 1
+            ? []
+            : [{ name: "rest" as const, length: (count - 1) * period.value, event: false }]),
+        ],
+      });
+    const unit: IAutoMovieVector3 =
+      p.direction === "forward"
+        ? forward
+        : p.direction === "back"
+          ? AutoMovieEngineVector3.scale(forward, -1)
+          : p.direction === "left"
+            ? left
+            : AutoMovieEngineVector3.scale(left, -1);
+    const pivot: AutoMovieHumanSide | undefined =
+      length === 0 && turn !== 0 && !swap ? lead : undefined;
+    return {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [
+        AutoMovieMotionHumanStep.shuffle(context, {
+          phases,
+          travel: AutoMovieEngineVector3.scale(unit, length),
+          start: "lift",
+          end: "follow",
+          follow: { type: "step", start: "follow", end: count === 1 ? "end" : "rest" },
+          count,
+          turn: turn / count,
+          ...(pivot === undefined ? {} : { pivot }),
+          ...(p.lead === undefined ? {} : { lead: p.lead }),
+        }),
+        hold(context, {
+          phases,
+          start: "start",
+          end: "end",
+          lead,
+          ...(p.guard === undefined ? {} : { style: p.guard }),
+        }),
+        prepareHumanPart({ defaults: [share.use, period.use] }),
+      ],
+    };
+  }
+
   /**
    * The fighting stance taken from whatever the performer stands in and
    * held: each foot steps to its stance place in turn, the rear first so the
