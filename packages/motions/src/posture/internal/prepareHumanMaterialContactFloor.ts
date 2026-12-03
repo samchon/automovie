@@ -32,6 +32,19 @@ export function prepareHumanMaterialContactFloor(
   height: number,
 ) => IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
   const bones: IHumanPoseBones = preparePoseBones(body, names);
+  const resolve = prepareResolveHumanPosture(body);
+  const read = prepareHumanMaterialContactFloorBones(body, names);
+  return (posture, height) => read(bones(resolve(posture).pose), height);
+}
+
+/* Bind floor anchors to a caller's already resolved pose. */
+export function prepareHumanMaterialContactFloorBones(
+  body: IAutoMovieMotionHumanBody,
+  names: readonly AutoMovieHumanoidBone[],
+): (
+  bones: IAutoMovieResolvedBones,
+  height: number,
+) => IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
   // Each shape's surface-anchor reader is prepared once with its segment.
   const placed: (
     bones: IAutoMovieResolvedBones,
@@ -49,10 +62,9 @@ export function prepareHumanMaterialContactFloor(
     HUMAN_MATERIAL_CONTACT_NORMAL,
     -1,
   );
-  const resolve = prepareResolveHumanPosture(body);
-  return (posture, height) => {
+  return (bones, height) => {
     let best: IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
-    for (const segment of placed(bones(resolve(posture).pose))) {
+    for (const segment of placed(bones)) {
       const direction: IAutoMovieVector3 =
         AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.inverse(segment.pose.rotation),
