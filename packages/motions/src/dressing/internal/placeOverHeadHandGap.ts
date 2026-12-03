@@ -44,7 +44,7 @@ export function placeOverHeadHandGap(
       limbs: {},
       joints: {
         ...props.posture.joints,
-        ...prepareHumanHandFingers(other, "relaxed", 0)(1),
+        ...(props.assistingFingers ?? prepareHumanHandFingers(other, "relaxed", 0)(1)),
       },
     }).pose,
   );
@@ -128,7 +128,12 @@ export function placeOverHeadHandGap(
   );
   return {
     shoulders: shoulderGap,
-    sweeps: { assisted: sweep(assisted, false), carried: sweep(carried, true) },
+    sweeps: {
+      assisted: sweep(assisted, false),
+      carried: sweep(carried, true),
+      approaching: sweep(carried, false),
+      seating: sweep(assisted, true),
+    },
   };
 
   function wrist(
@@ -202,6 +207,7 @@ export namespace placeOverHeadHandGap {
     other: AutoMovieHumanSide;
     holding: Target;
     grasping: Target;
+    assistingFingers?: IAutoMovieMotionHumanPosture["joints"];
     partner: IPropsPartner;
   }
 

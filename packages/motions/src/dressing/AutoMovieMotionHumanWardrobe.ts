@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDress,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlaceOverHead,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
@@ -113,6 +114,63 @@ export namespace AutoMovieMotionHumanWardrobe {
           times: { lifted: "lifted", placed: "placed", release: "release" },
         }),
       ],
+      family: "dress",
+      decisive: "release",
+      interrupts: RECOVERY_CUTS,
+    });
+  }
+
+  /** A held neck loop and the dresser's phase lengths in seconds. */
+  export interface IPlaceOverHead extends IAutoMovieMotionHumanPlaceOverHead {
+    /** Positive seconds to bring the loop above the crown. */
+    lift: number;
+
+    /** Positive seconds to lower and seat the loop. */
+    lower: number;
+
+    /** Seconds to keep the loop seated before transferring custody. */
+    seat: number;
+
+    /** Seconds after the release before opening a cut. */
+    recover: number;
+  }
+
+  /**
+   * Place a held rigid neck loop over a stationary partner's head.
+   *
+   * Name a loop with a fixed `opening`, `wear`, `front`, `holdLeft` and
+   * `holdRight`. The free hand joins above the crown at `lifted`. The loop
+   * rests at `placed` and becomes worn at `release`, the decisive cue.
+   *
+   * @param context The held loop, its recipient and the phase lengths.
+   * @returns The prepared overhead course, grips and partner wear.
+   * @throws {AutoMovieMotionHumanRefusal} For an incompatible loop, entry grip,
+   *   timing or an obstructed or unreachable passage.
+   */
+  export function placeOverHead(
+    context: IAutoMovieMotionHumanActionContext<IPlaceOverHead>,
+  ): IAutoMovieMotionHumanPrepared {
+    const { prop, partner, side, lift, lower, seat, recover }: IPlaceOverHead = context.params;
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "lift", length: lift, fixed: true, event: false },
+        { name: "lifted", length: lower, fixed: true, event: false },
+        { name: "placed", length: seat, fixed: true, event: false },
+        { name: "release", length: recover, fixed: true, event: false },
+      ],
+      names: { end: "relax" },
+    });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [AutoMovieMotionHumanReach.overHead(context, {
+        type: "neckLoop",
+        prop,
+        partner,
+        ...(side === undefined ? {} : { side }),
+        phases,
+        times: { lifted: "lifted", placed: "placed", release: "release" },
+      })],
       family: "dress",
       decisive: "release",
       interrupts: RECOVERY_CUTS,

@@ -1,6 +1,5 @@
 import {
   AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
@@ -11,11 +10,10 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanColliders,
-  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieMotionHumanPlaceOverHead,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanReach,
-  IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -28,27 +26,26 @@ import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { placeOverHeadPath } from "../../dressing/internal/placeOverHeadPath";
 import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedRotation } from "../../perform/internal/readPreparedRotation";
-import { prepareReadPreparedVector } from "../../perform/internal/readPreparedVector";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 import { AutoMovieMotionHumanCustody } from "../AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../AutoMovieMotionHumanReach";
 import { custodySiteExtent } from "./custodySiteExtent";
 import { prepareCustodyShare } from "./prepareCustodyShare";
+import { prepareHumanOverHeadBrace } from "./prepareHumanOverHeadBrace";
+import { prepareHumanOverHeadClearance } from "./prepareHumanOverHeadClearance";
+import { measureHumanReachNeckLoop, prepareHumanReachNeckLoop } from "./prepareHumanReachNeckLoop";
 import {
   measureHumanReachRemoveHelmet,
   prepareHumanReachHelmetCapture,
 } from "./prepareHumanReachRemoveHelmet";
 
-export type HumanOverHeadInput = Omit<
+export type RigidOverHeadInput = Omit<
   IAutoMovieMotionHumanReach.IOverHead<string>,
   "phases" | "times"
 >;
+export type HumanOverHeadInput = RigidOverHeadInput | IAutoMovieMotionHumanPlaceOverHead.IMeasure;
 
 /** Recommended seconds from the start of a rigid overhead placement. */
 export interface IHumanOverHeadMeasure {
@@ -62,6 +59,7 @@ export function measureHumanReachOverHead(
   context: IAutoMovieMotionHumanActionContext,
   props: HumanOverHeadInput,
 ): IHumanOverHeadMeasure {
+  if ("type" in props) return measureHumanReachNeckLoop(context, props);
   if (props.direction === "off") return measureHumanReachRemoveHelmet(context, props);
   const { entry, lifted, placed }: IOverHeadRoute = prepareRoute(context, props);
   const raised: number = humanTimingTransport(
@@ -76,8 +74,9 @@ export function measureHumanReachOverHead(
 /** Lift a held shell with its other side braced before seating it on the crown. */
 export function prepareHumanReachOverHead<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanReach.IOverHead<Instant>,
+  props: IAutoMovieMotionHumanReach.IOverHead<Instant> | IAutoMovieMotionHumanPlaceOverHead.IReach<Instant>,
 ): IAutoMovieMotionHumanPreparedPart {
+  if ("type" in props) return prepareHumanReachNeckLoop(context, props);
   if (props.direction === "off") return removeHelmet(context, props);
   const lifted: number = props.phases.time(props.times.lifted);
   const placed: number = props.phases.time(props.times.placed);
@@ -118,7 +117,7 @@ export function prepareHumanReachOverHead<Instant extends string>(
     ],
   });
   return joinHumanParts([
-    ...(route.bothHeld ? [] : [braceApproach(context, route, lifted, bearing)]),
+    ...(route.bothHeld ? [] : [prepareHumanOverHeadBrace(context, route.other, route.lifted, lifted, bearing)]),
     bearing,
     prepareHumanPart({
       events: [
@@ -173,7 +172,7 @@ function removeHelmet<Instant extends string>(
  */
 function prepareRoute(
   context: IAutoMovieMotionHumanActionContext,
-  props: HumanOverHeadInput,
+  props: RigidOverHeadInput,
 ): IOverHeadRoute {
   const reader: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
   const sites: readonly IAutoMovieAffordance[] = reader.prop.affordances ?? [];
@@ -229,8 +228,10 @@ function prepareRoute(
       : prepareHumanCollidersPlaced(partner.body, UPPER)(
           partner.prepareBones(UPPER)(context.offset),
         );
-  const clears = prepareShellClearance(reader.prop.shapes ?? [], [...actor, ...receiving]);
-  if (!clears(entry, lifted) || !clears(lifted, placed))
+  const sweep: placeOverHeadPath.ISweep = prepareHumanOverHeadClearance(reader.prop.shapes ?? [], [...actor, ...receiving]);
+  const clearance: number = -AutoMovieEngineFilmTolerance.RIGID;
+  if (!placeOverHeadPath.clearsOriginSpan(entry, lifted, sweep, clearance) ||
+      !placeOverHeadPath.clearsOriginSpan(lifted, placed, sweep, clearance))
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "prop",
@@ -243,85 +244,6 @@ function prepareRoute(
     hold: heldBrace ? brace : hold,
     brace: heldBrace ? hold : brace,
     bothHeld: context.entry.holds[other] === props.prop,
-  };
-}
-
-/** Bring a free hand to the wall at the apex before the rigid grip takes over. */
-function braceApproach(
-  context: IAutoMovieMotionHumanActionContext,
-  route: IOverHeadRoute,
-  lifted: number,
-  bearing: IAutoMovieMotionHumanPreparedPart,
-): IAutoMovieMotionHumanPreparedPart {
-  const phases = AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [{ name: "approach", length: lifted, fixed: true, event: false }],
-  });
-  const held: IAutoMovieMotionHumanPreparedLimb = bearing.tracks.find(
-    (track): track is IAutoMovieMotionHumanPreparedLimb =>
-      track.type === "limb" && track.limb === `${route.other}Arm`,
-  )!;
-  const rest = HumanHand.prepareOffset(context.body, route.other, "wrist")();
-  const socket = prepareAlignHumanHandSurface({
-    normal: { x: 0, y: 1, z: 0 },
-    forward: { x: 0, y: 0, z: 1 },
-  })(rest);
-  const wrist: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareCompose(route.lifted)({
-      position: prepareReadPreparedVector(held.position)(lifted),
-      rotation: prepareReadPreparedRotation(held.rotation)(lifted),
-    });
-  return AutoMovieMotionHumanReach.arm(context, {
-    phases,
-    side: route.other,
-    recourse: [],
-    stages: [{
-      type: "goal",
-      start: "end",
-      touch: true,
-      goal: {
-        effector: { type: "hand", side: route.other, surface: "wrist" },
-        target: {
-          type: "world",
-          transform: {
-            position: wrist.position,
-            rotation: AutoMovieEngineQuaternion.multiply(wrist.rotation, socket),
-          },
-        },
-      },
-    }],
-  });
-}
-
-/** Certify the shell's two minimum-jerk spans with the neck-loop sweep bound. */
-function prepareShellClearance(
-  shapes: readonly IAutoMoviePhysicalShape[],
-  obstacles: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-): (from: IAutoMovieRigidTransform, to: IAutoMovieRigidTransform) => boolean {
-  const witnesses = shapes.flatMap((shape) => obstacles.flatMap(({ pose, shapes }) =>
-    shapes.map((obstacle) => ({
-      pose,
-      distance: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, obstacle),
-    })),
-  ));
-  const radius: number = Math.max(0, ...shapes.map((shape): number => {
-    const { min, max } = AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(IDENTITY);
-    return Math.hypot(
-      Math.max(Math.abs(min.x), Math.abs(max.x)),
-      Math.max(Math.abs(min.y), Math.abs(max.y)),
-      Math.max(Math.abs(min.z), Math.abs(max.z)),
-    );
-  }));
-  return (from, to): boolean => {
-    const point = AutoMovieEngineVector3.prepareLerp(from.position, to.position);
-    const rotate = AutoMovieEngineQuaternion.prepareSlerp(from.rotation, to.rotation);
-    const travel: number = AutoMovieEngineVector3.distance(from.position, to.position) +
-      radius * AutoMovieEngineQuaternion.angle(from.rotation, to.rotation);
-    return placeOverHeadPath.clearsSweep((ratio: number): number => {
-      const frame: IAutoMovieRigidTransform = { position: point(ratio), rotation: rotate(ratio) };
-      let gap: number = Infinity;
-      for (const { pose, distance } of witnesses) gap = Math.min(gap, distance(frame, pose));
-      return gap;
-    }, travel, -AutoMovieEngineFilmTolerance.RIGID);
   };
 }
 
