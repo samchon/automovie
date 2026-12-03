@@ -1,6 +1,4 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanReach } from "./IAutoMovieMotionHumanReach";
 
 /**
  * Set a neck loop over a partner's head with both hands: a ribbon medal over a
@@ -28,22 +26,4 @@ export interface IAutoMovieMotionHumanPlaceOverHead {
    * hand takes the loop's other handle.
    */
   side?: AutoMovieHumanSide;
-}
-
-/** A rigid neck loop staged for the overhead reach. */
-export namespace IAutoMovieMotionHumanPlaceOverHead {
-  /** A loop with fixed aperture geometry, held before lifting. */
-  export interface IMeasure extends IAutoMovieMotionHumanPlaceOverHead {
-    /** Select the neck-loop course. */
-    type: "neckLoop";
-  }
-
-  /** The neck-loop course on the dresser's authored action clock. */
-  export interface IReach<Instant extends string> extends IMeasure {
-    /** The dresser's phases. The recipient keeps their displayed pose. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** Clear the crown, seat the loop at the nape, then release the carrier. */
-    times: IAutoMovieMotionHumanReach.IOverHeadAt<Instant>;
-  }
 }

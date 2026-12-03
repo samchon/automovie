@@ -111,12 +111,6 @@ export namespace placeOverHeadPath {
    * The prepared path.
    */
   export interface IPath {
-    /** The ordered prop poses, including the presented pose at entry. */
-    keys: readonly IKey[];
-
-    /** The travel of each span, in the order of its two keys. */
-    lengths: readonly number[];
-
     /*
      * The loop's frame at a ratio of the path in [0, 1].
      */
@@ -231,16 +225,6 @@ export namespace placeOverHeadPath {
       );
     }
     return gap(0) >= minimum && gap(1) >= minimum && check(0, 1);
-  }
-
-  /** Certify a span whose prop origin travels linearly as its basis turns. */
-  export function clearsOriginSpan(
-    from: IAutoMovieRigidTransform,
-    to: IAutoMovieRigidTransform,
-    sweep: ISweep,
-    minimum: number,
-  ): boolean {
-    return clear({ frame: from, pivot: ZERO }, { frame: to, pivot: ZERO }, sweep, minimum);
   }
 
   /*
@@ -451,8 +435,6 @@ export namespace placeOverHeadPath {
         0,
       );
       return {
-        keys,
-        lengths,
         apex: keys[1]!.frame,
         worn: final,
         length: total,
@@ -480,18 +462,12 @@ export namespace placeOverHeadPath {
      * Final placement by the carrier alone.
      */
     carried: ISweep;
-
-    /** The carrier approaches before the assistant takes its grip. */
-    approaching: ISweep;
-
-    /** Both hands are holding as the wear socket reaches its seat. */
-    seating: ISweep;
   }
 
   /*
    * One key frame and the loop point it pivots on into the next.
    */
-  export interface IKey {
+  interface IKey {
     /*
      * The loop's world frame.
      */
@@ -506,12 +482,7 @@ export namespace placeOverHeadPath {
   /*
    * Check a translation of the pivot combined with the shortest rotation.
    */
-  function clear(
-    a: IKey,
-    b: IKey,
-    sweep: ISweep,
-    minimum: number = AutoMovieEngineFilmTolerance.SELF,
-  ): boolean {
+  function clear(a: IKey, b: IKey, sweep: ISweep): boolean {
     const pivotOf: ReturnType<typeof preparePivot> = preparePivot(a.pivot);
     const move: ReturnType<typeof prepareBetween> = prepareBetween(a, b);
     const travel: number =
@@ -521,7 +492,7 @@ export namespace placeOverHeadPath {
     return clearsSweep(
       (ratio: number): number => sweep.gap(move(ratio)),
       travel,
-      minimum,
+      AutoMovieEngineFilmTolerance.SELF,
     );
   }
 
@@ -559,8 +530,6 @@ export namespace placeOverHeadPath {
     return (u: number): IAutoMovieRigidTransform => aligned(turn(u), slide(u));
   }
 }
-
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /*
  * How far above the crown the loop's plane passes, metres (provisional: clear

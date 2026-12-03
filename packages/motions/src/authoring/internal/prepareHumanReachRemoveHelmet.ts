@@ -37,7 +37,7 @@ import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanHandFrame } from "../AutoMovieMotionHumanHandFrame";
 import { custodySiteExtent } from "./custodySiteExtent";
-import type { IHumanOverHeadMeasure, RigidOverHeadInput } from "./prepareHumanReachOverHead";
+import type { HumanOverHeadInput, IHumanOverHeadMeasure } from "./prepareHumanReachOverHead";
 
 interface IHelmetRoute {
   model: IAutoMovieMotionHumanPropReader;
@@ -56,7 +56,7 @@ interface IHelmetCapture extends IHelmetRoute {
 /** Time the slower hand's approach and the rigid lift from the displayed seat. */
 export function measureHumanReachRemoveHelmet(
   context: IAutoMovieMotionHumanActionContext,
-  props: RigidOverHeadInput,
+  props: HumanOverHeadInput,
 ): IHumanOverHeadMeasure {
   const { seated, raised, brace, hold }: IHelmetRoute = prepareRoute(context, props);
   const place: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
@@ -188,7 +188,7 @@ function digitKey(
 /** Reverse the shell's crown-normal descent from its actual worn registration. */
 function prepareRoute(
   context: IAutoMovieMotionHumanActionContext,
-  props: RigidOverHeadInput,
+  props: HumanOverHeadInput,
   capture?: number,
 ): IHelmetRoute {
   if (props.partner !== undefined && props.partner !== context.subject)
