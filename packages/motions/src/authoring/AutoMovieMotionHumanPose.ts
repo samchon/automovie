@@ -26,6 +26,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedRoot,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanVariation,
   IAutoMoviePose,
@@ -41,6 +42,8 @@ import { requireHumanKeyCurve } from "../compose/prepared/prepareHumanKeyReader"
 import type { IHumanGoalKey } from "../compose/prepared/IHumanGoalKey";
 import { prepareHumanGoalTracks } from "../compose/prepared/prepareHumanGoalTracks";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareReadPreparedRotation } from "../perform/internal/readPreparedRotation";
+import { prepareReadPreparedVector } from "../perform/internal/readPreparedVector";
 import { turnHumanPosture } from "../posture/internal/turnHumanPosture";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
@@ -69,6 +72,7 @@ import { prepareHumanBodyFitFit } from "../posture/internal/HumanBodyFit";
 import { AutoMovieMotionHumanBase } from "./AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "./AutoMovieMotionHumanCustody";
 import { prepareHumanExerciseKeys } from "./internal/prepareHumanExerciseKeys";
+import { prepareHumanPoseSupportCurve } from "./internal/prepareHumanPoseSupportCurve";
 
 /**
  * Poses the whole body: key postures on the act's clock, angles added over
@@ -370,14 +374,15 @@ export namespace AutoMovieMotionHumanPose {
    * the joints untouched use `root`. Root positions are metres and angles
    * degrees, in the world, as a posture holds them.
    *
-   * With `support`, each key's posture is lifted or lowered along +Y so its
-   * lowest collider lies at the support frame's height at the key's second,
+   * With `support`, the posture is lifted or lowered along +Y so its
+   * lowest collider lies at the support frame's height to film precision,
    * so a body rolling or lying down touches its floor or bed with whatever
    * part is lowest. With `pivot`, the keys' root X and Z are the named bone's
    * horizontal place, and each key's root moves so the bone stands on that
    * path, as a body rolling about its long axis keeps its pelvis over one spot
-   * or carries it along the floor. Both read the key posture's own colliders
-   * and bones once per key, and the root's path joins the rested keys.
+   * or carries it along the floor. Preparation evaluates the body's colliders
+   * and bones at the posed keys and adds knots where the root path exceeds
+   * the film's position resolution.
    *
    * The part is one replacing joint track per keyed bone whose channel is in
    * `channels` (every channel when absent), and one root track, the place and
@@ -492,50 +497,20 @@ export namespace AutoMovieMotionHumanPose {
     admitRanges(context.body, times, spline, bones, props.keys);
     const channels: readonly AutoMovieMotionHumanChannel[] =
       props.channels ?? HUMAN_CHANNEL_ORDER;
-    // Each key's whole posture, its root rested on the support and kept over
-    // the pivot, read on the key's own posture once.
-    const rest:
-      | ((
-          posture: IAutoMovieMotionHumanPosture,
-          projection?: IAutoMovieMotionHumanPosture.Projection,
-        ) => IPrepareHumanFloorRestRest)
-      | undefined =
-      props.support === undefined && props.pivot === undefined
-        ? undefined
-        : prepareHumanFloorRest(context.body, props.pivot);
-    const support: ((t: number) => IAutoMovieRigidTransform) | undefined =
-      props.support === undefined
-        ? undefined
-        : prepareHumanFrame(context, props.support)().at;
-    const postures: readonly IHumanGoalKey[] = coordinates.map(
-      (x: readonly number[], k: number): IHumanGoalKey => {
-        const root: IAutoMovieVector3 = { x: x[0]!, y: x[1]!, z: x[2]! };
-        const posture: IAutoMovieMotionHumanPosture = {
-          ...first,
-          root,
-          ...attitude(x),
-          joints: joints(x),
-        };
-        const rested: IPrepareHumanFloorRestRest | undefined = rest?.(posture);
-        return {
-          type: types[k]!,
-          time: times[k]!,
-          posture:
-            rested === undefined
-              ? posture
-              : {
-                  ...posture,
-                  root: {
-                    x: root.x - (rested.pivot?.x ?? 0),
-                    y:
-                      support === undefined
-                        ? root.y
-                        : rested.floor + support(times[k]!).position.y,
-                    z: root.z - (rested.pivot?.z ?? 0),
-                  },
-                },
-        };
-      },
+    function keyed(x: readonly number[]): IAutoMovieMotionHumanPosture {
+      return {
+        ...first,
+        root: { x: x[0]!, y: x[1]!, z: x[2]! },
+        ...attitude(x),
+        joints: joints(x),
+      };
+    }
+    let postures: readonly IHumanGoalKey[] = coordinates.map(
+      (x: readonly number[], k: number): IHumanGoalKey => ({
+        type: types[k]!,
+        time: times[k]!,
+        posture: keyed(x),
+      }),
     );
     // The rotation at each key, and at even seconds between two keys whose
     // heading, tips or turn move more than a quarter turn, so no rotation
@@ -578,29 +553,81 @@ export namespace AutoMovieMotionHumanPose {
           );
         },
       );
+    const start: number = times[0]!;
+    const end: number = times[last]!;
+    const roots: IAutoMovieMotionHumanPreparedRoot[] = [];
+    if (channels.includes("root")) {
+      const root: IAutoMovieMotionHumanPreparedRoot = prepareHumanRootTrack({
+        start,
+        end,
+        position: postures.map(
+          (key: IHumanGoalKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+            type: key.type,
+            time: key.time,
+            value: turnHumanPosture({ ...key.posture, limbs: {} }).position,
+          }),
+        ),
+        rotation: rotations,
+      });
+      if (props.support !== undefined || props.pivot !== undefined) {
+        const keyedBones: readonly AutoMovieHumanoidBone[] = bones.filter(
+          (bone: AutoMovieHumanoidBone): boolean =>
+            channels.includes(motionHumanChannel(bone)),
+        );
+        const rest: ReturnType<typeof prepareHumanFloorRest> =
+          prepareHumanFloorRest(context.body, props.pivot);
+        const support: ((t: number) => IAutoMovieRigidTransform) | undefined =
+          props.support === undefined
+            ? undefined
+            : prepareHumanFrame(context, props.support)().at;
+        const rotation: (t: number) => IAutoMovieQuaternion =
+          prepareReadPreparedRotation(root.rotation);
+        const position: (t: number) => IAutoMovieVector3 =
+          prepareReadPreparedVector(root.position);
+        function displayed(t: number): IAutoMovieMotionHumanPosture {
+          const posture: IAutoMovieMotionHumanPosture = keyed(spline.at(t));
+          const joints: IAutoMovieMotionHumanPosture["joints"] = {
+            ...context.entry.posture.joints,
+          };
+          for (const bone of keyedBones) joints[bone] = posture.joints[bone]!;
+          return {
+            ...posture,
+            ...humanPostureHeadingAngles(rotation(t)),
+            root: position(t),
+            rotation: undefined,
+            limbs: turnHumanPosture(posture).limbs,
+            joints,
+          };
+        }
+        root.position = prepareHumanPoseSupportCurve(
+          times.filter((_time: number, i: number): boolean => types[i] === "stop"),
+          root.rotation.times,
+          (t: number): IAutoMovieVector3 => {
+            const posture: IAutoMovieMotionHumanPosture = displayed(t);
+            const rested: IPrepareHumanFloorRestRest = rest(posture);
+            return {
+              x: posture.root.x - (rested.pivot?.x ?? 0),
+              y: support === undefined
+                ? posture.root.y
+                : rested.floor + support(t).position.y,
+              z: posture.root.z - (rested.pivot?.z ?? 0),
+            };
+          },
+        );
+        const restedPosition: (t: number) => IAutoMovieVector3 =
+          prepareReadPreparedVector(root.position);
+        postures = postures.map((key: IHumanGoalKey): IHumanGoalKey => ({
+          ...key,
+          posture: { ...displayed(key.time), root: restedPosition(key.time) },
+        }));
+      }
+      roots.push(root);
+    }
     const goals: readonly IAutoMovieMotionHumanPreparedTrack[] =
       prepareHumanGoalTracks(context, postures, times[0]!, times[last]!);
     return prepareHumanPart({
       tracks: [
-        ...(channels.includes("root")
-          ? [
-              prepareHumanRootTrack({
-                start: times[0]!,
-                end: times[last]!,
-                position: postures.map(
-                  (
-                    key: IHumanGoalKey,
-                  ): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
-                    type: key.type,
-                    time: key.time,
-                    value: turnHumanPosture({ ...key.posture, limbs: {} })
-                      .position,
-                  }),
-                ),
-                rotation: rotations,
-              }),
-            ]
-          : []),
+        ...roots,
         ...bones
           .map((bone: AutoMovieHumanoidBone, i: number): IAutoMovieMotionHumanPreparedJoint =>
             prepareHumanJointTrack({

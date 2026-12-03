@@ -76,7 +76,8 @@ export async function test_motions_authoring_pose(): Promise<void> {
   }
   const start: number = phases.time("start");
   const contact: number = phases.time("contact");
-  const middle: number = (start + contact) / 2;
+  const end: number = phases.time("end");
+  const middle: number = (start + end) / 2;
 
   const low: IAutoMovieMotionHumanPosture = {
     ...entry,
@@ -90,7 +91,7 @@ export async function test_motions_authoring_pose(): Promise<void> {
       phases,
       keys: [
         { time: "start", posture: entry },
-        { time: "contact", posture: low },
+        { time: "end", posture: low },
       ],
     },
   );
@@ -100,8 +101,8 @@ export async function test_motions_authoring_pose(): Promise<void> {
   TestValidator.predicate(
     "keys are held at their instants and stand halfway at the midpoint",
     vclose(write(start).root, entry.root, 1e-12) &&
-      vclose(write(contact).root, low.root, 1e-12) &&
-      nclose(write(contact).yaw, low.yaw, 1e-12) &&
+      vclose(write(end).root, low.root, 1e-12) &&
+      nclose(write(end).yaw, low.yaw, 1e-12) &&
       vclose(
         write(middle).root,
         AutoMovieEngineVector3.prepareLerp(entry.root, low.root)(0.5),
@@ -113,7 +114,6 @@ export async function test_motions_authoring_pose(): Promise<void> {
 
   // Three keys moving the root on: the body passes the middle key without
   // stopping, its rate the same from either side and not zero.
-  const end: number = phases.time("end");
   const through: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanPose.keys(
     context,
     {
@@ -211,7 +211,7 @@ export async function test_motions_authoring_pose(): Promise<void> {
           root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
         },
         {
-          time: "contact",
+          time: "end",
           root: { position: { x: 0, y: 0, z: 1 }, rotation: pitched },
         },
       ],
@@ -230,11 +230,11 @@ export async function test_motions_authoring_pose(): Promise<void> {
       vclose(rooted(start).root, entry.root, 1e-12) &&
       nclose(rooted(start).pitch, entry.pitch, 1e-9) &&
       vclose(
-        rooted(contact).root,
+        rooted(end).root,
         AutoMovieEngineVector3.add(entry.root, forward),
         1e-9,
       ) &&
-      nclose(rooted(contact).pitch, entry.pitch + 30, 1e-6) &&
+      nclose(rooted(end).pitch, entry.pitch + 30, 1e-6) &&
       vclose(
         rooted(middle).root,
         AutoMovieEngineVector3.add(

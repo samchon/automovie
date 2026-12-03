@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedPart,
@@ -6,6 +9,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPosture } from "@automovie/motions";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
@@ -23,7 +27,7 @@ import { prepareHumanCollidersLowest } from "../../../../../packages/motions/src
  * The pose owner's lying attitude, its rest on a support and its pivot.
  *
  * On a trained m-average performer, over a reach's phases (keys at `start`
- * and `contact`):
+ * and `end`, with an interior `contact` for the held-joint case):
  *
  * 1. `lain` inverts `lying` for headings and turns around the circle, the
  *    turn read in (-180, 180].
@@ -32,7 +36,8 @@ import { prepareHumanCollidersLowest } from "../../../../../packages/motions/src
  *    attitude exactly `lying` at a turn of 90, which a chart of yaw, pitch and
  *    roll interpolated between the two keys does not reach.
  * 3. With the floor's surface as the support, every written posture's lowest
- *    collider lies at height zero, whatever root height the keys state.
+ *    collider lies at height zero to film precision, whatever root height
+ *    the keys state. The endpoints and the side-lying key touch exactly.
  * 4. With the hips as the pivot, the keys' root X and Z are the hips' place:
  *    every written posture stands its hips there.
  * 5. The rested samples read forward and shuffled are identical.
@@ -66,7 +71,8 @@ export async function test_motions_authoring_pose_support(): Promise<void> {
   }
   const start: number = phases.time("start");
   const contact: number = phases.time("contact");
-  const middle: number = (start + contact) / 2;
+  const end: number = phases.time("end");
+  const middle: number = (start + end) / 2;
 
   // The round trip passes the yaw, pitch and roll chart at its singular pitch
   // of -90 degrees on the back and face down (turns 0 and 180), where the
@@ -96,7 +102,7 @@ export async function test_motions_authoring_pose_support(): Promise<void> {
       phases,
       keys: [
         { time: "start", lying: { yaw: 30, turn: 0 }, posture: lying(0.4) },
-        { time: "contact", lying: { yaw: 30, turn: 180 }, posture: lying(-0.3) },
+        { time: "end", lying: { yaw: 30, turn: 180 }, posture: lying(-0.3) },
       ],
       support: { type: "surface", under: { x: 0.5, y: 0, z: -0.2 } },
       pivot: "hips",
@@ -109,7 +115,7 @@ export async function test_motions_authoring_pose_support(): Promise<void> {
       nclose(write(middle).pitch, side.pitch, 1e-9) &&
       nclose(write(middle).roll, side.roll, 1e-9),
   );
-  for (const seconds of [contact, start, middle]) {
+  for (const seconds of [end, start, middle]) {
     const shown: IAutoMovieResolvedBones = bones(
       write(seconds),
     );
@@ -129,8 +135,18 @@ export async function test_motions_authoring_pose_support(): Promise<void> {
   // identical, since each write is a closed form of its second.
   const seconds: number[] = Array.from(
     { length: 12 },
-    (_: unknown, i: number): number => start + ((contact - start) * i) / 11,
+    (_: unknown, i: number): number => start + ((end - start) * i) / 11,
   );
+  for (const t of seconds) {
+    const shown: IAutoMovieResolvedBones = bones(write(t));
+    const hip: IAutoMovieVector3 = shown[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+    TestValidator.predicate(
+      `support and pivot stay within film precision at ${t} s`,
+      nclose(lowest(shown), 0, AutoMovieEngineFilmTolerance.REFINEMENT) &&
+        nclose(hip.x, 0.5, AutoMovieEngineFilmTolerance.REFINEMENT) &&
+        nclose(hip.z, -0.2, AutoMovieEngineFilmTolerance.REFINEMENT),
+    );
+  }
   const forward: string[] = seconds.map((s: number): string =>
     JSON.stringify(write(s)),
   );
@@ -144,7 +160,6 @@ export async function test_motions_authoring_pose_support(): Promise<void> {
   // A joint held over two keys stays exactly there between them, and the
   // move into the held value never passes it, though the root keeps moving
   // through the middle key.
-  const end: number = phases.time("end");
   const held: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanPose.keys(context, {
       phases,
