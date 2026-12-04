@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { AthleticsRunUp } from "./AthleticsRunUp";
+import type { ITrackRunUp } from "../../internal/track-approach/ITrackRunUp";
 
 /*
  * Read the named crossbar's centre, axis and span where the prop stands at the
@@ -94,7 +94,7 @@ export namespace highJumpBar {
    * When the planted take-off foot is the one nearer the
    * bar.
    */
-  export function admit(bar: IBar, approach: AthleticsRunUp.IApproach): void {
+  export function admit(bar: IBar, approach: ITrackRunUp): void {
     // The bar's vertical plane, its horizontal normal turned toward the
     // runner's side of it, and on which side of the runner that plane lies.
     const left: IAutoMovieVector3 = {

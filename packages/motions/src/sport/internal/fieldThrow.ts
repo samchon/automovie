@@ -44,7 +44,8 @@ import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHu
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { AthleticsRunUp } from "./AthleticsRunUp";
+import type { ITrackRunUp } from "../../internal/track-approach/ITrackRunUp";
+import { readTrackRunUp } from "../../internal/track-approach/readTrackRunUp";
 import { fieldThrowKeys } from "./fieldThrowKeys";
 
 /*
@@ -236,9 +237,9 @@ export namespace fieldThrow {
 
     // The javelin is cut from a run at the non-throwing foot's footfall.
     const leg: number = body.measure.thigh + body.measure.shank;
-    const approach: AthleticsRunUp.IApproach | undefined =
+    const approach: ITrackRunUp | undefined =
       p.event === "javelin"
-        ? AthleticsRunUp(context, 0, "approach", other)
+        ? readTrackRunUp(context, 0, "approach", other)
         : undefined;
     if (p.event === "javelin" && approach === undefined)
       throw new AutoMovieMotionHumanRefusal({

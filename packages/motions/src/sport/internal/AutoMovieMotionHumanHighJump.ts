@@ -25,7 +25,8 @@ import { LIE_DOWN_POSES } from "../../internal/floor-support/recovery/LIE_DOWN_P
 import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
-import { AthleticsRunUp } from "./AthleticsRunUp";
+import type { ITrackRunUp } from "../../internal/track-approach/ITrackRunUp";
+import { readTrackRunUp } from "../../internal/track-approach/readTrackRunUp";
 import { GymnasticsFlight } from "./GymnasticsFlight";
 import { GymnasticsMat } from "./GymnasticsMat";
 import { GymnasticsTakeoff } from "./GymnasticsTakeoff";
@@ -204,7 +205,7 @@ export namespace AutoMovieMotionHumanHighJump {
 
     // A jump cut from a run (`AthleticsRunUp`) takes off from the foot
     // farther from the bar (`highJumpBar.admit`).
-    const approach: AthleticsRunUp.IApproach | undefined = AthleticsRunUp(
+    const approach: ITrackRunUp | undefined = readTrackRunUp(
       context,
       0,
       "takeoffFoot",

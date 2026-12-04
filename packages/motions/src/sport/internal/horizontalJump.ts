@@ -21,7 +21,8 @@ import { JUMP_PHYSICAL } from "../../internal/jump/JUMP_PHYSICAL";
 import { planJump } from "../../internal/jump/planJump";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { AthleticsRunUp } from "./AthleticsRunUp";
+import type { ITrackRunUp } from "../../internal/track-approach/ITrackRunUp";
+import { readTrackRunUp } from "../../internal/track-approach/readTrackRunUp";
 
 /*
  * A long jump out of a run: the run is cut at the take-off foot's footfall on
@@ -100,7 +101,7 @@ export namespace horizontalJump {
     const p: IAutoMovieMotionHumanHorizontalJump.IParams = context.params;
     const body: IAutoMovieMotionHumanBody = context.body;
     AutoMovieMotionHumanRefusal.Bound.above("distance", p.distance, 0, "m");
-    const approach: AthleticsRunUp.IApproach | undefined = AthleticsRunUp(
+    const approach: ITrackRunUp | undefined = readTrackRunUp(
       context,
       0,
       "approach",
