@@ -46,7 +46,6 @@ import { GET_UP_POSES } from "../internal/floor-support/recovery/GET_UP_POSES";
 import { LIE_DOWN_POSES } from "../internal/floor-support/recovery/LIE_DOWN_POSES";
 import { HUMAN_CHANNEL_ORDER } from "../compose/internal/HUMAN_CHANNEL_ORDER";
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
-import type { IHumanGoalKey } from "../compose/prepared/IHumanGoalKey";
 import type { IHumanTrackKeys } from "../compose/prepared/IHumanTrackKeys";
 import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
 import { prepareHumanGoalTracks } from "../compose/prepared/prepareHumanGoalTracks";
@@ -79,6 +78,7 @@ import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
 import { prepareHumanExerciseKeys } from "./internal/prepareHumanExerciseKeys";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 import { prepareHumanPoseSupportCurve } from "./internal/prepareHumanPoseSupportCurve";
+import type { IHumanGoalKey } from "../internal/prepared-tracks/IHumanGoalKey";
 
 /**
  * Poses the whole body: key postures on the act's clock, angles added over

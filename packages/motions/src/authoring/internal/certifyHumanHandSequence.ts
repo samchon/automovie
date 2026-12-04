@@ -14,7 +14,6 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { IHumanClearance } from "../../compose/prepared/IHumanClearance";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { prepareUnresolvedHumanSpanTravel } from "../../internal/prepared-motion-travel/prepareUnresolvedHumanSpanTravel";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -22,6 +21,8 @@ import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHuma
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanClearance } from "../../internal/pose-clearance/IHumanClearance";
+import type { IHumanClearancePair } from "../../internal/pose-clearance/IHumanClearancePair";
 
 /**
  * Certify one hand's own cross-digit pairs by conservative advancement.
@@ -147,6 +148,6 @@ function blocked(value: number, reason: string): AutoMovieMotionHumanRefusal {
 
 type Distance = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance>;
 
-interface IPair extends IHumanClearance.IPair {
+interface IPair extends IHumanClearancePair {
   distances: readonly Distance[];
 }

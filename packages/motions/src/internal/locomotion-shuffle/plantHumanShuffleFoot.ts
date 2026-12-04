@@ -2,8 +2,9 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPreparedContact,
 } from "@automovie/interface";
+import type { IHumanShuffle } from "./IHumanShuffle";
+import type { IHumanShuffleSpan } from "./IHumanShuffleSpan";
 
-import type { IHumanShuffle } from "../../compose/prepared/IHumanShuffle";
 
 /*
  * A foot's plants through its steps: between its swings, and through a pivot,
@@ -12,17 +13,17 @@ import type { IHumanShuffle } from "../../compose/prepared/IHumanShuffle";
 export function plantHumanShuffleFoot(
   shuffle: IHumanShuffle,
   side: AutoMovieHumanSide,
-  windows: readonly IHumanShuffle.ISpan[],
+  windows: readonly IHumanShuffleSpan[],
 ): IAutoMovieMotionHumanPreparedContact[] {
   // Each plant starts where a swing ends and ends where the next one starts.
-  const starts: readonly IHumanShuffle.ISpan[] = [
+  const starts: readonly IHumanShuffleSpan[] = [
     ...(side === shuffle.pivot ? [] : windows),
     { start: shuffle.end, end: shuffle.end },
   ];
   return starts
     .map(
       (
-        { start }: IHumanShuffle.ISpan,
+        { start }: IHumanShuffleSpan,
         k: number,
       ): IAutoMovieMotionHumanPreparedContact => ({
         part: side === "left" ? "leftFoot" : "rightFoot",

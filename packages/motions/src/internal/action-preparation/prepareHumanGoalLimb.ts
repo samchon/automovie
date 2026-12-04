@@ -8,10 +8,11 @@ import type {
 } from "@automovie/interface";
 
 import type { IPreparedLimbGoal } from "../../perform/internal/IPreparedLimbGoal";
-import type { IHumanGoalKey } from "../../compose/prepared/IHumanGoalKey";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { prepareReadHumanGoalLimb } from "./prepareReadHumanGoalLimb";
 import { unwrapHumanAngle } from "./unwrapHumanAngle";
+import type { IHumanGoalKey } from "../prepared-tracks/IHumanGoalKey";
+import type { IHumanShownGoalKey } from "../prepared-tracks/IHumanShownGoalKey";
 
 /*
  * One limb's frames at key postures, as they are displayed, as a limb track in
@@ -21,14 +22,14 @@ export function prepareHumanGoalLimb(
   context: IAutoMovieMotionHumanActionContext,
   limb: AutoMovieHumanLimb,
   on: AutoMovieHumanoidBone | undefined,
-  keys: readonly IHumanGoalKey.IShown[],
+  keys: readonly IHumanShownGoalKey[],
   start: number,
   end: number,
 ): IAutoMovieMotionHumanPreparedLimb {
   const read: (pose: IAutoMoviePose) => IPreparedLimbGoal =
     prepareReadHumanGoalLimb(context, limb, on);
   const goals: readonly IGoal[] = keys.map(
-    ({ type, time, pose }: IHumanGoalKey.IShown): IGoal => ({
+    ({ type, time, pose }: IHumanShownGoalKey): IGoal => ({
       ...read(pose),
       type,
       time,

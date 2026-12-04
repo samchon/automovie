@@ -28,8 +28,10 @@ import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
 import { WALK_LEG_ANKLE } from "../../compose/locomotion/WALK_LEG_ANKLE";
 import { prepareWalkLegLean } from "../../compose/locomotion/prepareWalkLegLean";
-import type { IHumanShuffle } from "../../compose/prepared/IHumanShuffle";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
+import type { IHumanShuffle } from "./IHumanShuffle";
+import type { IHumanShuffleFootWindows } from "./IHumanShuffleFootWindows";
+import type { IHumanShuffleSpan } from "./IHumanShuffleSpan";
 
 /**
  * Prepare the shuffle root over both ankles.
@@ -43,7 +45,7 @@ export function prepareHumanShuffleRoot(
   context: IAutoMovieMotionHumanActionContext,
   shuffle: IHumanShuffle,
   legs: readonly IAutoMovieMotionHumanPreparedLimb[],
-  feetWindows: readonly IHumanShuffle.IFootWindows[],
+  feetWindows: readonly IHumanShuffleFootWindows[],
   ranged?: readonly IAutoMovieMotionHumanPreparedLimb[],
 ): IAutoMovieMotionHumanPreparedRoot {
   const times: readonly number[] = [
@@ -68,11 +70,11 @@ export function prepareHumanShuffleRoot(
       const { position, limb }: IAutoMovieMotionHumanPreparedLimb = leg;
       const adjusted: IAutoMovieMotionHumanPreparedLimb = ranged?.[index] ?? leg;
       const side: AutoMovieHumanSide = limb === "leftLeg" ? "left" : "right";
-      const windows: readonly IHumanShuffle.ISpan[] =
+      const windows: readonly IHumanShuffleSpan[] =
         side === shuffle.pivot || (side !== shuffle.first && shuffle.drag)
           ? []
-          : feetWindows.find((foot: IHumanShuffle.IFootWindows): boolean => foot.side === side)!.windows;
-      const swinging: (t: number) => IHumanShuffle.ISpan | undefined =
+          : feetWindows.find((foot: IHumanShuffleFootWindows): boolean => foot.side === side)!.windows;
+      const swinging: (t: number) => IHumanShuffleSpan | undefined =
         AutoMovieEngineKeyframeSearch.prepareFirstContaining(windows);
       const landing: ReadonlySet<number> = new Set(windows.map(({ end }): number => end));
       return {

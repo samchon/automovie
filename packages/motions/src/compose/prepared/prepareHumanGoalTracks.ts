@@ -10,10 +10,11 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import type { IHumanGoalKey } from "./IHumanGoalKey";
 import { prepareDisplayHumanGoalKey } from "../../internal/prepared-tracks/prepareDisplayHumanGoalKey";
 import { prepareHumanGoalJoint } from "../../internal/action-preparation/prepareHumanGoalJoint";
 import { prepareHumanGoalLimb } from "../../internal/action-preparation/prepareHumanGoalLimb";
+import type { IHumanGoalKey } from "../../internal/prepared-tracks/IHumanGoalKey";
+import type { IHumanShownGoalKey } from "../../internal/prepared-tracks/IHumanShownGoalKey";
 
 /*
  * The limb and digit goals that key postures hold, as tracks. Each key is fitted
@@ -30,8 +31,8 @@ export function prepareHumanGoalTracks(
 ): IAutoMovieMotionHumanPreparedTrack[] {
   const display: (key: IHumanGoalKey) => IAutoMoviePose =
     prepareDisplayHumanGoalKey(context);
-  const shown: readonly IHumanGoalKey.IShown[] = keys.map(
-    (key: IHumanGoalKey): IHumanGoalKey.IShown => ({
+  const shown: readonly IHumanShownGoalKey[] = keys.map(
+    (key: IHumanGoalKey): IHumanShownGoalKey => ({
       ...key,
       pose: display(key),
     }),

@@ -7,15 +7,15 @@ import type {
 } from "@automovie/interface";
 
 import { prepareFindPreparedJoint } from "../../perform/internal/prepareFindPreparedJoint";
-import type { IHumanGoalKey } from "../../compose/prepared/IHumanGoalKey";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
+import type { IHumanShownGoalKey } from "../prepared-tracks/IHumanShownGoalKey";
 
 /*
  * One bone's angles at key postures, as they are displayed, as a joint track.
  */
 export function prepareHumanGoalJoint(
   bone: AutoMovieHumanoidBone,
-  keys: readonly IHumanGoalKey.IShown[],
+  keys: readonly IHumanShownGoalKey[],
   start: number,
   end: number,
 ): IAutoMovieMotionHumanPreparedTrack {
@@ -31,7 +31,7 @@ export function prepareHumanGoalJoint(
         type,
         time,
         pose,
-      }: IHumanGoalKey.IShown): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+      }: IHumanShownGoalKey): AutoMovieEngineMotionKeyCurve.IVectorKey => {
         const joint: IAutoMovieJointPose = find(pose);
         return {
           type,

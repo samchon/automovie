@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareDisplayHumanPosture } from "../../posture/internal/prepareDisplayHumanPosture";
-import type { IHumanGoalKey } from "../../compose/prepared/IHumanGoalKey";
+import type { IHumanGoalKey } from "./IHumanGoalKey";
 
 /*
  * One key posture as it is displayed, its goals fitted once.

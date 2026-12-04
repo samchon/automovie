@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanStep } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IHumanShuffle } from "../../compose/prepared/IHumanShuffle";
+import type { IHumanShuffle } from "../locomotion-shuffle/IHumanShuffle";
 
 /*
  * Refuse steps that move nothing, repeat a part of a time, or ask a pivot foot

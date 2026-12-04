@@ -3,10 +3,10 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
-import type { IHumanClearance } from "../../compose/prepared/IHumanClearance";
 import type { IHumanInputSpeed } from "../action-preparation/IHumanInputSpeed";
 import type { IHumanTravelSpan } from "./IHumanTravelSpan";
 import { prepareTravelHumanPart } from "./prepareTravelHumanPart";
+import type { IHumanClearance } from "../pose-clearance/IHumanClearance";
 
 /*
  * The first pair's travel bound that its room at the span's start cannot

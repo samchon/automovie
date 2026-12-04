@@ -11,12 +11,12 @@ import {
   prepareAssembleHumanPosture,
 } from "../../posture/internal/prepareAssembleHumanPosture";
 import { HUMAN_KEY_FINEST } from "./HUMAN_KEY_FINEST";
-import type { IHumanClearance } from "../../compose/prepared/IHumanClearance";
 import type { IHumanLimbCertificate } from "./IHumanLimbCertificate";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { prepareMeasureHumanClearance } from "./prepareMeasureHumanClearance";
 import { prepareUnresolvedHumanSpanTravel } from "../prepared-motion-travel/prepareUnresolvedHumanSpanTravel";
+import type { IHumanClearance } from "../pose-clearance/IHumanClearance";
 
 /*
  * The first second a limb track is not certified clear of its own body over the

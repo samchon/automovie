@@ -7,10 +7,11 @@ import type {
 
 import type { IHumanLegKey } from "../../compose/prepared/IHumanLegKey";
 import type { IHumanPathKey } from "../prepared-tracks/IHumanPathKey";
-import type { IHumanShuffle } from "../../compose/prepared/IHumanShuffle";
 import type { IHumanShuffleFeet } from "./IHumanShuffleFeet";
 import { prepareHumanPathKeys } from "../../compose/prepared/prepareHumanPathKeys";
 import { prepareSwingHumanShuffleFoot } from "./prepareSwingHumanShuffleFoot";
+import type { IHumanShuffle } from "./IHumanShuffle";
+import type { IHumanShuffleSpan } from "./IHumanShuffleSpan";
 
 /*
  * A foot's keys through its steps: each window on a minimum-jerk curve (Flash
@@ -23,14 +24,14 @@ export function keyHumanShuffleFoot(
   shuffle: IHumanShuffle,
   feet: readonly IHumanShuffleFeet[],
   side: AutoMovieHumanSide,
-  windows: readonly IHumanShuffle.ISpan[],
+  windows: readonly IHumanShuffleSpan[],
 ): IHumanLegKey[] {
   const prepareSwing: (
     index: number,
   ) => (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement =
     prepareSwingHumanShuffleFoot(body, shuffle, feet, side);
   return windows.flatMap(
-    ({ start, end }: IHumanShuffle.ISpan, index: number): IHumanLegKey[] => {
+    ({ start, end }: IHumanShuffleSpan, index: number): IHumanLegKey[] => {
       const span: number = end - start;
       const swing: (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement =
         prepareSwing(index);

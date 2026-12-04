@@ -16,10 +16,10 @@ import {
   prepareReadPreparedLimbFrame,
 } from "../../perform/internal/prepareReadPreparedLimbFrame";
 import type { IHumanPathKey } from "../prepared-tracks/IHumanPathKey";
-import type { IHumanShuffle } from "../../compose/prepared/IHumanShuffle";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { prepareHumanPathKeys } from "../../compose/prepared/prepareHumanPathKeys";
 import { prepareSwingAnkle } from "../action-preparation/prepareSwingAnkle";
+import type { IHumanShuffleSpan } from "./IHumanShuffleSpan";
 
 /** Limit the free ankle through its swings while leaving every plant intact. */
 export function prepareRangedShuffleFoot(
@@ -27,18 +27,18 @@ export function prepareRangedShuffleFoot(
   side: AutoMovieHumanSide,
   root: IAutoMovieMotionHumanPreparedRoot,
   nominal: IAutoMovieMotionHumanPreparedLimb,
-  swings: readonly IHumanShuffle.ISpan[],
+  swings: readonly IHumanShuffleSpan[],
 ): IAutoMovieMotionHumanPreparedLimb {
   const read: ReturnType<typeof prepareReadPreparedLimbFrame> =
     prepareReadPreparedLimbFrame(nominal);
   const swing: ReturnType<typeof prepareSwingAnkle> =
     prepareSwingAnkle(context, side, root, "forefoot");
-  const active: (time: number) => IHumanShuffle.ISpan | undefined =
+  const active: (time: number) => IHumanShuffleSpan | undefined =
     AutoMovieEngineKeyframeSearch.prepareFirstContaining(swings);
   const stops: number[] = [
     ...new Set([
       nominal.start,
-      ...swings.flatMap(({ start, end }: IHumanShuffle.ISpan): number[] => [start, end]),
+      ...swings.flatMap(({ start, end }: IHumanShuffleSpan): number[] => [start, end]),
       nominal.end,
     ]),
   ].sort((a: number, b: number): number => a - b);
@@ -46,7 +46,7 @@ export function prepareRangedShuffleFoot(
   const path: readonly IHumanPathKey[] = prepareHumanPathKeys(
     (time: number): IAutoMovieRigidTransform => {
       const frame: IAutoMovieRigidTransform = read(time);
-      const window: IHumanShuffle.ISpan | undefined = active(time);
+      const window: IHumanShuffleSpan | undefined = active(time);
       if (window === undefined) return frame;
       const foot: IAutoMovieMotionHumanFoot.IPlacement = {
         ankle: frame.position,

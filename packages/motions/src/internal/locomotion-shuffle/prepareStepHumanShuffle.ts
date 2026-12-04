@@ -10,10 +10,10 @@ import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import type { IHumanShuffle } from "../../compose/prepared/IHumanShuffle";
 import type { IHumanShuffleFeet } from "./IHumanShuffleFeet";
 import { mirrorHumanPlacement } from "../action-preparation/mirrorHumanPlacement";
 import { prepareTurnHumanPlacement } from "../action-preparation/prepareTurnHumanPlacement";
+import type { IHumanShuffle } from "./IHumanShuffle";
 
 /*
  * One step of a stance, closed form: each foot's place is turned about the

@@ -5,10 +5,11 @@ import type {
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
 
-import type { IHumanShuffle } from "../../compose/prepared/IHumanShuffle";
 import { admitHumanShuffle } from "../action-admission/admitHumanShuffle";
 import { admitHumanShuffleClock } from "../action-admission/admitHumanShuffleClock";
 import { chooseHumanShuffleFirst } from "./chooseHumanShuffleFirst";
+import type { IHumanShuffle } from "./IHumanShuffle";
+import type { IHumanShuffleSpan } from "./IHumanShuffleSpan";
 
 /*
  * The steps a command asks for, as choices and seconds, admitted before any
@@ -64,7 +65,7 @@ export function planHumanShuffle<Instant extends string>(
   admitHumanShuffle(props, choices);
   const lift: number = props.phases.time(props.start);
   const land: number = props.phases.time(props.end);
-  const trail: IHumanShuffle.ISpan | undefined =
+  const trail: IHumanShuffleSpan | undefined =
     props.follow === undefined
       ? undefined
       : {

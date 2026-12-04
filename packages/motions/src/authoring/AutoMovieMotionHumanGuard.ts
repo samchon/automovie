@@ -43,7 +43,6 @@ import { prepareHumanFootSwing } from "../compose/internal/prepareHumanFootSwing
 import { prepareHumanGuard } from "../compose/internal/prepareHumanGuard";
 import { prepareHumanStanceFeet } from "../compose/internal/prepareHumanStanceFeet";
 import { prepareHumanStanceSink } from "../compose/internal/prepareHumanStanceSink";
-import type { IHumanGoalKey } from "../compose/prepared/IHumanGoalKey";
 import type { IHumanLegKey } from "../compose/prepared/IHumanLegKey";
 import type { IHumanPathKey } from "../internal/prepared-tracks/IHumanPathKey";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
@@ -73,6 +72,7 @@ import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanStep } from "./AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
+import type { IHumanShownGoalKey } from "../internal/prepared-tracks/IHumanShownGoalKey";
 
 /**
  * A fighter's guard: the fighting stance taken and read, and the gloves held
@@ -542,7 +542,7 @@ export namespace AutoMovieMotionHumanGuard {
               ? undefined
               : context.body.surfaces.regions.face.bone,
             keys.map(
-                (key: IGuardKey, index: number): IHumanGoalKey.IShown => {
+                (key: IGuardKey, index: number): IHumanShownGoalKey => {
                   context.work?.({
                     kind: "fit",
                     operation: "fitHumanLimb",
@@ -773,7 +773,7 @@ export namespace AutoMovieMotionHumanGuard {
   }
 }
 
-interface IGuardKey extends IHumanGoalKey.IShown {
+interface IGuardKey extends IHumanShownGoalKey {
   goals: Record<"leftArm" | "rightArm", IAutoMovieHumanLimbGoal>;
 }
 

@@ -21,8 +21,8 @@ import {
 } from "../../posture/internal/prepareHumanFootPoint";
 import { WALK_REACH_FADE } from "../../compose/locomotion/WALK_REACH_FADE";
 import { prepareWalkLegAnkleRange } from "../../compose/locomotion/prepareWalkLegAnkleRange";
-import type { IHumanShuffle } from "../../compose/prepared/IHumanShuffle";
 import { prepareShuffleBone } from "../locomotion-shuffle/prepareShuffleBone";
+import type { IHumanShuffleSpan } from "../locomotion-shuffle/IHumanShuffleSpan";
 
 /** Pitch a swinging foot within its unloaded range and retain its sole height. */
 export function prepareSwingAnkle(
@@ -33,7 +33,7 @@ export function prepareSwingAnkle(
 ): (
   foot: IAutoMovieMotionHumanFoot.IPlacement,
   time: number,
-  window: IHumanShuffle.ISpan,
+  window: IHumanShuffleSpan,
 ) => IAutoMovieMotionHumanFoot.IPlacement {
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
   const hip: ReturnType<typeof prepareShuffleBone> =

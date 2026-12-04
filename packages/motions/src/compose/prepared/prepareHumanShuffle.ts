@@ -10,7 +10,6 @@ import type {
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
 
-import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleFeet } from "../../internal/locomotion-shuffle/IHumanShuffleFeet";
 import { keyHumanShuffleFoot } from "../../internal/locomotion-shuffle/keyHumanShuffleFoot";
 import { placeRangedShuffleLeg } from "../../internal/locomotion-shuffle/placeRangedShuffleLeg";
@@ -23,6 +22,9 @@ import { prepareRangedShuffleFoot } from "../../internal/locomotion-shuffle/prep
 import { prepareRangedShuffleToes } from "../../internal/locomotion-shuffle/prepareRangedShuffleToes";
 import { prepareStepHumanShuffle } from "../../internal/locomotion-shuffle/prepareStepHumanShuffle";
 import { prepareWindowHumanShuffle } from "../../internal/locomotion-shuffle/prepareWindowHumanShuffle";
+import type { IHumanShuffle } from "../../internal/locomotion-shuffle/IHumanShuffle";
+import type { IHumanShuffleFootWindows } from "../../internal/locomotion-shuffle/IHumanShuffleFootWindows";
+import type { IHumanShuffleSpan } from "../../internal/locomotion-shuffle/IHumanShuffleSpan";
 
 /*
  * Fighting-stance steps as tracks (`AutoMovieMotionHumanStep.shuffle`): every
@@ -43,9 +45,9 @@ export function prepareHumanShuffle<Instant extends string>(
     prepareStepHumanShuffle(context.body, shuffle);
   for (let step: number = 0; step < shuffle.count; ++step)
     feet.push(land(feet[step]!, step));
-  const feetWindows: readonly IHumanShuffle.IFootWindows[] = (["left", "right"] as const)
+  const feetWindows: readonly IHumanShuffleFootWindows[] = (["left", "right"] as const)
     .filter((side: AutoMovieHumanSide): boolean => side !== shuffle.free)
-    .map((side: AutoMovieHumanSide): IHumanShuffle.IFootWindows => {
+    .map((side: AutoMovieHumanSide): IHumanShuffleFootWindows => {
       const window: ReturnType<typeof prepareWindowHumanShuffle> =
         prepareWindowHumanShuffle(shuffle, side);
       return {
@@ -55,18 +57,18 @@ export function prepareHumanShuffle<Instant extends string>(
             ? []
             : Array.from(
                 { length: shuffle.count },
-                (_unused: unknown, index: number): IHumanShuffle.ISpan =>
+                (_unused: unknown, index: number): IHumanShuffleSpan =>
                   window(index),
               ),
       };
     });
   const legs: readonly IAutoMovieMotionHumanPreparedLimb[] = feetWindows
     .filter(
-      ({ side, windows }: IHumanShuffle.IFootWindows): boolean =>
+      ({ side, windows }: IHumanShuffleFootWindows): boolean =>
         windows.length !== 0 || context.entry.feet[side].planted,
     )
     .map(
-      ({ side, windows }: IHumanShuffle.IFootWindows): IAutoMovieMotionHumanPreparedLimb =>
+      ({ side, windows }: IHumanShuffleFootWindows): IAutoMovieMotionHumanPreparedLimb =>
         prepareHumanLegTrack(context, {
           side,
           keys:
@@ -93,8 +95,8 @@ export function prepareHumanShuffle<Instant extends string>(
   const ranged: readonly IAutoMovieMotionHumanPreparedLimb[] =
     legs.map((leg: IAutoMovieMotionHumanPreparedLimb): IAutoMovieMotionHumanPreparedLimb => {
         const side: AutoMovieHumanSide = leg.limb === "leftLeg" ? "left" : "right";
-        const windows: readonly IHumanShuffle.ISpan[] = feetWindows.find(
-          (foot: IHumanShuffle.IFootWindows): boolean => foot.side === side,
+        const windows: readonly IHumanShuffleSpan[] = feetWindows.find(
+          (foot: IHumanShuffleFootWindows): boolean => foot.side === side,
         )!.windows;
         if (
           side === shuffle.pivot ||
@@ -119,7 +121,7 @@ export function prepareHumanShuffle<Instant extends string>(
   return prepareHumanPart({
     tracks: [root, ...tracks],
     contacts: feetWindows.flatMap(
-      ({ side, windows }: IHumanShuffle.IFootWindows): IAutoMovieMotionHumanPreparedContact[] =>
+      ({ side, windows }: IHumanShuffleFootWindows): IAutoMovieMotionHumanPreparedContact[] =>
         plantHumanShuffleFoot(shuffle, side, windows),
     ),
     events: Array.from(

@@ -18,9 +18,9 @@ import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareHumanFootSwing } from "../../compose/internal/prepareHumanFootSwing";
-import type { IHumanShuffle } from "../../compose/prepared/IHumanShuffle";
 import type { IHumanShuffleFeet } from "./IHumanShuffleFeet";
 import { prepareTurnHumanPlacement } from "../action-preparation/prepareTurnHumanPlacement";
+import type { IHumanShuffle } from "./IHumanShuffle";
 
 /*
  * A foot's place part of the way through a step: a pivot foot turns about its

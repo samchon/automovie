@@ -16,7 +16,8 @@ import {
 } from "../../posture/internal/prepareHumanLinkCertificateClearance";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import type { IHumanClearance } from "../../compose/prepared/IHumanClearance";
+import type { IHumanClearance } from "../pose-clearance/IHumanClearance";
+import type { IHumanClearancePair } from "../pose-clearance/IHumanClearancePair";
 
 /*
  * The room between each of a limb's parts and each part of the rest of the body
@@ -40,7 +41,7 @@ export function prepareMeasureHumanClearance(
       touched: touches.includes(bone),
     }),
   );
-  const pairs: IHumanClearance.IPair[] = [];
+  const pairs: IHumanClearancePair[] = [];
   const held: boolean[] = sided.map((): boolean => false);
   sided.forEach((own, part: number): void =>
     sided.forEach((rest, other: number): void => {
@@ -52,7 +53,7 @@ export function prepareMeasureHumanClearance(
     }),
   );
   const rooms: readonly IRoom[] = pairs.map(
-    (pair: IHumanClearance.IPair): IRoom => prepareRoom(model, pair),
+    (pair: IHumanClearancePair): IRoom => prepareRoom(model, pair),
   );
   const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   const place: ReturnType<typeof prepareHumanColliderPlacement> =
@@ -81,7 +82,7 @@ type IRoom = (
  */
 function prepareRoom(
   model: IAutoMovieMotionHumanAuditTangleModel.IModel,
-  { part, other }: IHumanClearance.IPair,
+  { part, other }: IHumanClearancePair,
 ): IRoom {
   const clearance: ReturnType<typeof prepareHumanLinkCertificateClearance> =
     prepareHumanLinkCertificateClearance(
