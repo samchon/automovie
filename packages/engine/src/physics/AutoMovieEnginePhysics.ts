@@ -143,7 +143,11 @@ import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
 import { physicalShapeBoundsImplementation } from "./internal/physicalShapeBoundsImplementation";
 import { physicalShapeFaceContactImplementation } from "./internal/physicalShapeFaceContactImplementation";
 import { physicalShapeFrame } from "./internal/physicalShapeFrame";
-import { physicalShapeGjkImplementation } from "./internal/physicalShapeGjkImplementation";
+import { physicalShapeGjkCast as castPhysicalShapeGjk } from "../internal/physical-shape/gjk/physicalShapeGjkCast";
+import { physicalShapeGjkWitness as readPhysicalShapeGjkWitness } from "../internal/physical-shape/gjk/physicalShapeGjkWitness";
+import { preparePhysicalShapeGjk as bindPhysicalShapeGjk } from "../internal/physical-shape/gjk/preparePhysicalShapeGjk";
+import { preparePhysicalShapeGjkPair as bindPhysicalShapeGjkPair } from "../internal/physical-shape/gjk/preparePhysicalShapeGjkPair";
+import { preparePhysicalShapeGjkSolid as bindPhysicalShapeGjkSolid } from "../internal/physical-shape/gjk/preparePhysicalShapeGjkSolid";
 import { physicalShapeNormalImplementation } from "./internal/physicalShapeNormalImplementation";
 import { physicalShapePairDistanceImplementation } from "./internal/physicalShapePairDistanceImplementation";
 import { physicalShapePenetration } from "./internal/physicalShapePenetration";
@@ -760,7 +764,7 @@ export namespace AutoMovieEnginePhysics {
     b: AutoMovieEnginePhysicsGjkTypes.ISolid,
     axis?: IAutoMovieVector3,
   ) => AutoMovieEnginePhysicsGjkTypes.IBound {
-    return physicalShapeGjkImplementation.preparePhysicalShapeGjk(floor);
+    return bindPhysicalShapeGjk(floor);
   }
 
   /**
@@ -775,11 +779,7 @@ export namespace AutoMovieEnginePhysics {
     b: IAutoMoviePhysicalShape,
     floor?: number,
   ): AutoMovieEnginePhysicsGjkTypes.PlacedPairBounds {
-    return physicalShapeGjkImplementation.preparePhysicalShapeGjkPair(
-      a,
-      b,
-      floor,
-    );
+    return bindPhysicalShapeGjkPair(a, b, floor);
   }
 
   /**
@@ -793,11 +793,7 @@ export namespace AutoMovieEnginePhysics {
     b: AutoMovieEnginePhysicsGjkTypes.Support,
     tolerance: number,
   ): IPhysicalShapeGjkWitnessResult {
-    return physicalShapeGjkImplementation.physicalShapeGjkWitness(
-      a,
-      b,
-      tolerance,
-    );
+    return readPhysicalShapeGjkWitness(a, b, tolerance);
   }
 
   /**
@@ -811,7 +807,7 @@ export namespace AutoMovieEnginePhysics {
   export function preparePhysicalShapeGjkSolid(
     shape: IAutoMoviePhysicalShape,
   ): (pose: IAutoMovieRigidTransform) => AutoMovieEnginePhysicsGjkTypes.ISolid {
-    return physicalShapeGjkImplementation.preparePhysicalShapeGjkSolid(shape);
+    return bindPhysicalShapeGjkSolid(shape);
   }
 
   /**
@@ -936,7 +932,7 @@ export namespace AutoMovieEnginePhysics {
      * Parameter stray: The margin, metres, not negative.
      * Returns: The cast.
      */
-    return physicalShapeGjkImplementation.physicalShapeGjkCast(from, to, stray);
+    return castPhysicalShapeGjk(from, to, stray);
   }
 
   /** Reads the declared center of mass or derives it from primitive solids. */
