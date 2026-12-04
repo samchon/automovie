@@ -19,6 +19,8 @@ import { assertProductionVideoProfile } from "../internal/encoded-media/assertPr
 import { auditDecodedFrames } from "../internal/delivery-verification/auditDecodedFrames";
 import { auditDeliveryContent } from "../internal/delivery-verification/auditDeliveryContent";
 import { auditEncodedPresentation } from "../internal/delivery-verification/auditEncodedPresentation";
+import { isBlockingInspectionFinding } from "../internal/delivery-verification/isBlockingInspectionFinding";
+import { isUnresolvedRequiredCoverage } from "../internal/delivery-verification/isUnresolvedRequiredCoverage";
 import { resolveProductionPngProfile } from "../internal/encoded-media/resolveProductionPngProfile";
 import { resolveProductionVideoProfile } from "../internal/encoded-media/resolveProductionVideoProfile";
 
@@ -33,7 +35,7 @@ export class AutoMovieRenderDelivery {
   public static isBlockingInspectionFinding(
     finding: IAutoMovieInspectionDiagnostics.IFinding,
   ): boolean {
-    return finding.confidence === "confirmed" && finding.category === "error";
+    return isBlockingInspectionFinding(finding);
   }
 
   /**
@@ -47,11 +49,7 @@ export class AutoMovieRenderDelivery {
   public static isUnresolvedRequiredCoverage(
     coverage: IAutoMovieInspectionDiagnostics.ICoverage,
   ): boolean {
-    return (
-      coverage.required &&
-      !coverage.success &&
-      (coverage.type === "deferred" || coverage.type === "unsupported")
-    );
+    return isUnresolvedRequiredCoverage(coverage);
   }
 
   /**
