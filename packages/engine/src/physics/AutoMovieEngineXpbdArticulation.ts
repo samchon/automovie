@@ -7,7 +7,7 @@ import { readXpbdSupportObjectiveRow } from "../internal/xpbd-articulation/readX
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import { solveXpbdArticulation } from "./internal/solveXpbdArticulation";
+import { prepareXpbdArticulationImpulse } from "../internal/xpbd-articulation/prepareXpbdArticulationImpulse";
 
 /**
  * One articulation's impulse response by the articulated-body algorithm
@@ -480,6 +480,6 @@ export namespace AutoMovieEngineXpbdArticulation {
     point: IAutoMovieVector3,
     impulse: IAutoMovieVector3,
   ) => void {
-    return solveXpbdArticulation.prepareImpulse(forestAt);
+    return prepareXpbdArticulationImpulse(forestAt);
   }
 }

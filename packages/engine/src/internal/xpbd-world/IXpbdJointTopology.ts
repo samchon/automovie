@@ -1,8 +1,9 @@
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
-import type { solveXpbdJoints } from "../../physics/internal/solveXpbdJoints";
+import type { prepareXpbdJointPositions } from "../xpbd-joint/prepareXpbdJointPositions";
+import type { prepareXpbdLoopMotors } from "../xpbd-joint/prepareXpbdLoopMotors";
 
 export interface IXpbdJointTopology {
   forest: AutoMovieEngineXpbdArticulation.IForest;
-  positions: ReturnType<typeof solveXpbdJoints.preparePositions>;
-  loopMotors: readonly ReturnType<typeof solveXpbdJoints.prepareLoopMotors>[];
+  positions: ReturnType<typeof prepareXpbdJointPositions>;
+  loopMotors: readonly ReturnType<typeof prepareXpbdLoopMotors>[];
 }

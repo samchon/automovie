@@ -14,7 +14,8 @@ import { prepareXpbdJointMotorCap } from "../internal/xpbd-joint/prepareXpbdJoin
 import { prepareXpbdJointTwistLimit } from "../internal/xpbd-joint/prepareXpbdJointTwistLimit";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
-import { respondXpbdArticulation } from "./internal/respondXpbdArticulation";
+import type { XpbdJointPlace } from "../internal/xpbd-joint/XpbdJointPlace";
+import { prepareXpbdJointPlace } from "../internal/xpbd-joint/prepareXpbdJointPlace";
 
 /**
  * One articulation of the engine's extended position-based dynamics world
@@ -61,7 +62,7 @@ export class AutoMovieEngineXpbdJoint {
    * Its placing of the child from the parent's present pose, at its new
    * position variables.
    */
-  public readonly place: respondXpbdArticulation.XpbdJointPlace;
+  public readonly place: XpbdJointPlace;
   /** The normalised relative rotation of the anchor frames at the live pose. */
   public readonly relation: () => IAutoMovieQuaternion;
   /** Velocity motors by free axis. */
@@ -88,7 +89,7 @@ export class AutoMovieEngineXpbdJoint {
     this.chart = prepareXpbdJointChart(joint);
     this.project = AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation(joint);
     this.limit = prepareXpbdJointTwistLimit(joint.swingTwist);
-    this.place = respondXpbdArticulation.prepareXpbdJointPlace(this);
+    this.place = prepareXpbdJointPlace(this);
     this.relation = prepareReadXpbdJointRelation(this);
     this.directions = prepareReadXpbdJointDirections(joint, this.chart);
     this.axes = prepareXpbdJointAxes(joint);

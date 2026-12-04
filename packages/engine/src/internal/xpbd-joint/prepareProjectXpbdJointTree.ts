@@ -1,16 +1,13 @@
-import type {
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysicalRotationVector } from "../AutoMovieEnginePhysicalRotationVector";
-import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
-import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
-import type { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
-import { AutoMovieEngineXpbdMath } from "../AutoMovieEngineXpbdMath";
+import { AutoMovieEnginePhysicalRotationVector } from "../../physics/AutoMovieEnginePhysicalRotationVector";
+import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
+import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
+import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
+import { AutoMovieEngineXpbdMath } from "../../physics/AutoMovieEngineXpbdMath";
 
 /*
  * The joints' position pass over one articulation at once: every joint's anchor
@@ -49,99 +46,98 @@ import { AutoMovieEngineXpbdMath } from "../AutoMovieEngineXpbdMath";
  * parent's (`projectPhysicalJointRotation`) and `d_i` the dual of the joint's
  * motion-subspace basis (`prepareRowsOf`), `d_i . (dtheta_c - dtheta_p) = d_i . e`.
  */
-export namespace solveXpbdJointTree {
-  /*
-   * Prepare the projection of one tree's joints onto their anchors and admitted
-   * rotations.
-   * Parameter top: The root node of the tree
-   * (`solveXpbdArticulation.forest`), which holds while no body of it
-   * turns dynamic or kinematic; its reader projects the tree at its present
-   * poses, given the substep's fourth power.
-   */
-  export function prepareProject(
-    top: AutoMovieEngineXpbdArticulation.INode,
-  ): (acceleration: number) => void {
-    const order: IVisit[] = visit(top);
-    const prepareRows = order.map(prepareRowsOf);
-    const prepareStep: () => (rows: readonly IJointRows[]) => IStep | null =
-      prepareSolve(top, order);
-    return (acceleration): void => {
-      const rowsOf: (() => IJointRows)[] = prepareRows.map((prepare) =>
-        prepare(),
+
+/**
+ * Prepare the projection of one tree's joints onto their anchors and admitted
+ * rotations.
+ * Parameter top: The root node of the tree
+ * (`buildXpbdArticulationForest`), which holds while no body of it
+ * turns dynamic or kinematic; its reader projects the tree at its present
+ * poses, given the substep's fourth power.
+ */
+export function prepareProjectXpbdJointTree(
+  top: AutoMovieEngineXpbdArticulation.INode,
+): (acceleration: number) => void {
+  const order: IVisit[] = visit(top);
+  const prepareRows = order.map(prepareRowsOf);
+  const prepareStep: () => (rows: readonly IJointRows[]) => IStep | null =
+    prepareSolve(top, order);
+  return (acceleration): void => {
+    const rowsOf: (() => IJointRows)[] = prepareRows.map((prepare) =>
+      prepare(),
+    );
+    const solve: (rows: readonly IJointRows[]) => IStep | null =
+      prepareStep();
+    for (let iteration: number = 0; iteration < ITERATIONS; ++iteration) {
+      const step: IStep | null = solve(
+        rowsOf.map((read: () => IJointRows): IJointRows => read()),
       );
-      const solve: (rows: readonly IJointRows[]) => IStep | null =
-        prepareStep();
-      for (let iteration: number = 0; iteration < ITERATIONS; ++iteration) {
-        const step: IStep | null = solve(
-          rowsOf.map((read: () => IJointRows): IJointRows => read()),
-        );
-        if (step === null) return;
-        if (step.decrement / acceleration < TOLERANCE) return;
-        step.apply();
-      }
-    };
-  }
+      if (step === null) return;
+      if (step.decrement / acceleration < TOLERANCE) return;
+      step.apply();
+    }
+  };
+}
+
+/*
+ * A joint of the tree with its parent and child nodes.
+ */
+interface IVisit {
+  /*
+   * The joint.
+   */
+  joint: AutoMovieEngineXpbdJoint;
 
   /*
-   * A joint of the tree with its parent and child nodes.
+   * Its parent body.
    */
-  export interface IVisit {
-    /*
-     * The joint.
-     */
-    joint: AutoMovieEngineXpbdJoint;
-
-    /*
-     * Its parent body.
-     */
-    parent: AutoMovieEngineXpbdBody;
-
-    /*
-     * Its child body.
-     */
-    child: AutoMovieEngineXpbdBody;
-
-    /*
-     * The place of the joint into its parent body; -1 at the tree's root.
-     */
-    above: number;
-  }
+  parent: AutoMovieEngineXpbdBody;
 
   /*
-   * One joint's linearised rows at the present poses.
+   * Its child body.
    */
-  export interface IJointRows {
-    /*
-     * The rows' Jacobian on the parent's `(dx, dtheta)`, row-major.
-     */
-    parent: number[][];
-
-    /*
-     * The rows' Jacobian on the child's `(dx, dtheta)`, row-major.
-     */
-    child: number[][];
-
-    /*
-     * The rows' right-hand side, `-C`.
-     */
-    right: number[];
-  }
+  child: AutoMovieEngineXpbdBody;
 
   /*
-   * One Newton step, solved and not yet taken.
+   * The place of the joint into its parent body; -1 at the tree's root.
    */
-  export interface IStep {
-    /*
-     * Its Newton decrement in position units, `1/2 dx^T M dx` over the trace of
-     * `M`; over `h^4` it is MuJoCo's acceleration decrement.
-     */
-    decrement: number;
+  above: number;
+}
 
-    /*
-     * Take the step: displace every dynamic body of the tree.
-     */
-    apply(): void;
-  }
+/*
+ * One joint's linearised rows at the present poses.
+ */
+interface IJointRows {
+  /*
+   * The rows' Jacobian on the parent's `(dx, dtheta)`, row-major.
+   */
+  parent: number[][];
+
+  /*
+   * The rows' Jacobian on the child's `(dx, dtheta)`, row-major.
+   */
+  child: number[][];
+
+  /*
+   * The rows' right-hand side, `-C`.
+   */
+  right: number[];
+}
+
+/*
+ * One Newton step, solved and not yet taken.
+ */
+interface IStep {
+  /*
+   * Its Newton decrement in position units, `1/2 dx^T M dx` over the trace of
+   * `M`; over `h^4` it is MuJoCo's acceleration decrement.
+   */
+  decrement: number;
+
+  /*
+   * Take the step: displace every dynamic body of the tree.
+   */
+  apply(): void;
 }
 
 /*
@@ -157,8 +153,8 @@ interface IWaiting {
  */
 function visit(
   top: AutoMovieEngineXpbdArticulation.INode,
-): solveXpbdJointTree.IVisit[] {
-  const out: solveXpbdJointTree.IVisit[] = [];
+): IVisit[] {
+  const out: IVisit[] = [];
   const stack: IWaiting[] = [{ node: top, above: -1 }];
   while (stack.length !== 0) {
     const { node, above }: IWaiting = stack.pop()!;
@@ -188,8 +184,8 @@ function visit(
  * locked ones, so a step moves each coordinate by its own error and no other.
  */
 function prepareRowsOf(
-  v: solveXpbdJointTree.IVisit,
-): () => () => solveXpbdJointTree.IJointRows {
+  v: IVisit,
+): () => () => IJointRows {
   const { joint, parent, child } = v;
   const { range } = joint.joint;
   const parentRotation: IAutoMovieQuaternion = joint.parentFrame().rotation;
@@ -201,7 +197,7 @@ function prepareRowsOf(
       AutoMovieEngineVector3.subtract(parentAnchor, parent.centerOfMass);
     const childOffset: IAutoMovieVector3 =
       AutoMovieEngineVector3.subtract(childAnchor, child.centerOfMass);
-    return (): solveXpbdJointTree.IJointRows => {
+    return (): IJointRows => {
       // The world anchor arms, from each body's centre of mass.
       const rp: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         parent.orientation,
@@ -353,6 +349,7 @@ function inverse(
     return { x: column[0]!, y: column[1]!, z: column[2]! };
   });
 }
+
 /*
  * Prepare the Newton steps over one tree: its nodes are each dynamic body (6)
  * and each joint (its rows), the root body first, then each joint followed by
@@ -363,13 +360,13 @@ function inverse(
  */
 function prepareSolve(
   top: AutoMovieEngineXpbdArticulation.INode,
-  order: readonly solveXpbdJointTree.IVisit[],
+  order: readonly IVisit[],
 ): () => (
-  rows: readonly solveXpbdJointTree.IJointRows[],
-) => solveXpbdJointTree.IStep | null {
+  rows: readonly IJointRows[],
+) => IStep | null {
   const base: number = top.body.dynamic ? 1 : 0;
   const joints: ITreeJoint[] = order.map(
-    (v: solveXpbdJointTree.IVisit, j: number): ITreeJoint => ({
+    (v: IVisit, j: number): ITreeJoint => ({
       body: v.child,
       index: base + 2 * j,
       // A joint's parent is its parent body when that is dynamic, else none
@@ -378,8 +375,8 @@ function prepareSolve(
     }),
   );
   return (): ((
-    rows: readonly solveXpbdJointTree.IJointRows[],
-  ) => solveXpbdJointTree.IStep | null) => {
+    rows: readonly IJointRows[],
+  ) => IStep | null) => {
     const root: number[][] | undefined =
       base === 1 ? mass(top.body) : undefined;
     const masses: number[][][] = joints.map((joint: ITreeJoint): number[][] =>
@@ -402,15 +399,15 @@ function prepareStep(
   masses: readonly number[][][],
   trace: number,
 ): (
-  rows: readonly solveXpbdJointTree.IJointRows[],
-) => solveXpbdJointTree.IStep | null {
+  rows: readonly IJointRows[],
+) => IStep | null {
   return (
-    rows: readonly solveXpbdJointTree.IJointRows[],
-  ): solveXpbdJointTree.IStep | null => {
+    rows: readonly IJointRows[],
+  ): IStep | null => {
     const nodes: INode[] = [
       ...(root === undefined ? [] : [bodyNode(body, root, -1, [])]),
       ...joints.flatMap((joint: ITreeJoint, j: number): INode[] => {
-        const { parent, child, right }: solveXpbdJointTree.IJointRows =
+        const { parent, child, right }: IJointRows =
           rows[j]!;
         return [
           {

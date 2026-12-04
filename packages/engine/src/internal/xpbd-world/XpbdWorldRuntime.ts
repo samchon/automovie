@@ -11,8 +11,9 @@ import { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";
 import { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
-import { solveXpbdArticulation } from "../../physics/internal/solveXpbdArticulation";
-import { solveXpbdJoints } from "../../physics/internal/solveXpbdJoints";
+import { buildXpbdArticulationForest } from "../xpbd-articulation/buildXpbdArticulationForest";
+import { prepareXpbdJointPositions } from "../xpbd-joint/prepareXpbdJointPositions";
+import { prepareXpbdLoopMotors } from "../xpbd-joint/prepareXpbdLoopMotors";
 import type { IXpbdJointTopology } from "./IXpbdJointTopology";
 import { prepareXpbdWorldStep } from "./prepareXpbdWorldStep";
 
@@ -51,11 +52,11 @@ export class XpbdWorldRuntime {
   private topology(): IXpbdJointTopology {
     if (this.jointTopology === undefined) {
       const forest: AutoMovieEngineXpbdArticulation.IForest =
-        solveXpbdArticulation.forest(this.owner.joints);
+        buildXpbdArticulationForest(this.owner.joints);
       this.jointTopology = {
         forest,
-        positions: solveXpbdJoints.preparePositions(forest),
-        loopMotors: forest.loops.map(solveXpbdJoints.prepareLoopMotors),
+        positions: prepareXpbdJointPositions(forest),
+        loopMotors: forest.loops.map(prepareXpbdLoopMotors),
       };
     }
     return this.jointTopology;

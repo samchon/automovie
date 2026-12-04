@@ -5,8 +5,8 @@ import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdB
 import type { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";
 import { AutoMovieEngineXpbdIntegration } from "../../physics/AutoMovieEngineXpbdIntegration";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
-import { respondXpbdArticulation } from "../../physics/internal/respondXpbdArticulation";
-import { solveXpbdJoints } from "../../physics/internal/solveXpbdJoints";
+import { prepareRespondXpbdArticulation } from "../xpbd-articulation/prepareRespondXpbdArticulation";
+import { prepareXpbdJointMotors } from "../xpbd-joint/prepareXpbdJointMotors";
 import { groupXpbdContactManifolds } from "../xpbd-contact/groupXpbdContactManifolds";
 import { prepareDetectXpbdContacts } from "../xpbd-contact/prepareDetectXpbdContacts";
 import { prepareSolveXpbdContactPositions } from "../xpbd-contact/prepareSolveXpbdContactPositions";
@@ -54,8 +54,8 @@ export function prepareXpbdWorldStep(
       AutoMovieEngineVector3.length(world.gravity),
     );
   const acceleration: number = h ** 4;
-  const respond = respondXpbdArticulation.prepareRespondXpbdArticulation();
-  const motors = solveXpbdJoints.prepareMotors(h);
+  const respond = prepareRespondXpbdArticulation();
+  const motors = prepareXpbdJointMotors(h);
   return (predicted) => {
     for (const body of world.bodies) {
       predict(body);
