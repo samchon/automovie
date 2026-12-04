@@ -2,6 +2,7 @@ import { AutoMovieEngineLoftRelief } from "@automovie/engine";
 import type { IAutoMovieLoftRelief } from "@automovie/interface";
 import type { AutoMovieHumanConicReliefRecentre } from "../../../generation/AutoMovieHumanConicReliefRecentre";
 
+import { normalizeHumanDirection as unit } from "../../kinematics/normalizeHumanDirection";
 import type { V3 } from "./V3";
 import type { IProps } from "./IProps";
 import { lay } from "./lay";
@@ -121,11 +122,6 @@ function cross(a: readonly number[], b: readonly number[]): V3 {
     a[2]! * b[0]! - a[0]! * b[2]!,
     a[0]! * b[1]! - a[1]! * b[0]!,
   ];
-}
-
-function unit(a: readonly number[]): V3 {
-  const n: number = Math.hypot(a[0]!, a[1]!, a[2]!);
-  return [a[0]! / n, a[1]! / n, a[2]! / n];
 }
 
 /*

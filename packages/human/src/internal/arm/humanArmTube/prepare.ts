@@ -1,6 +1,7 @@
 import { AutoMovieEngineLoftRelief, AutoMovieEngineNaturalSpline, AutoMovieEnginePlanarHull, AutoMovieEnginePolarSector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanArmAxis, IAutoMovieHumanArmTube, IAutoMovieLoftRelief, IAutoMovieNaturalCubicSpline } from "@automovie/interface";
 import type { AutoMovieHumanArmTube } from "../../../generation/AutoMovieHumanArmTube";
+import { normalizeHumanDirection as unit } from "../../kinematics/normalizeHumanDirection";
 
 type ITube = AutoMovieHumanArmTube.ITube;
 
@@ -150,11 +151,6 @@ const HULL_PHASES = Array.from({ length: GIRTH_PHASES }, (_, i: number) => {
   const angle: number = (2 * Math.PI * i) / GIRTH_PHASES;
   return { angle, cosine: Math.cos(angle), sine: Math.sin(angle) };
 });
-
-function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  const l: number = Math.hypot(a[0], a[1], a[2]);
-  return [a[0] / l, a[1] / l, a[2] / l];
-}
 
 function cross(
   a: AutoMovieVector3Tuple,

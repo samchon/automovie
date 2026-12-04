@@ -1,5 +1,6 @@
 import type { AutoMovieHumanLandmarkSurface } from "../../../generation/AutoMovieHumanLandmarkSurface";
 
+import { normalizeHumanDirection as unit } from "../../kinematics/normalizeHumanDirection";
 import type { V } from "./V";
 
 type ISurface = AutoMovieHumanLandmarkSurface.ISurface;
@@ -18,10 +19,6 @@ export function create(centre: V, landmarks: readonly V[], toward: V): ISurface 
       a[2]! * b[0]! - a[0]! * b[2]!,
       a[0]! * b[1]! - a[1]! * b[0]!,
     ];
-  }
-  function unit(a: V): [number, number, number] {
-    const l: number = Math.hypot(a[0]!, a[1]!, a[2]!);
-    return [a[0]! / l, a[1]! / l, a[2]! / l];
   }
   function wrap(a: number): number {
     return a - 2 * Math.PI * Math.floor(a / (2 * Math.PI));

@@ -1,6 +1,8 @@
 import { AutoMovieEngineEnvelope } from "@automovie/engine";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanArmAxis, IAutoMovieHumanArmBones } from "@automovie/interface";
 
+import { normalizeHumanDirection as unit } from "../../kinematics/normalizeHumanDirection";
+
 export function walk(
   bones: IAutoMovieHumanArmBones.IBones,
   soft: number,
@@ -160,9 +162,4 @@ function scale(a: AutoMovieVector3Tuple, s: number): AutoMovieVector3Tuple {
 
 function dot(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
   return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-}
-
-function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  const l: number = Math.hypot(a[0], a[1], a[2]);
-  return [a[0] / l, a[1] / l, a[2] / l];
 }

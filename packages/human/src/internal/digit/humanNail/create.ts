@@ -1,6 +1,7 @@
 import type { AutoMovieVector3Tuple, IAutoMovieHumanConicLoft, IAutoMovieHumanNail } from "@automovie/interface";
 import { AutoMovieHumanConicSection } from "../../../generation/AutoMovieHumanConicSection";
 
+import { normalizeHumanDirection as unit } from "../../kinematics/normalizeHumanDirection";
 import { tabled } from "./tabled";
 import { sub } from "./sub";
 import { dot } from "./dot";
@@ -42,11 +43,6 @@ function mix(
   q: number,
 ): AutoMovieVector3Tuple {
   return [a[0] * p + b[0] * q, a[1] * p + b[1] * q, a[2] * p + b[2] * q];
-}
-
-function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  const n: number = Math.hypot(a[0], a[1], a[2]);
-  return [a[0] / n, a[1] / n, a[2] / n];
 }
 
 /** One section of the plate, in its own chart about its crown. */
