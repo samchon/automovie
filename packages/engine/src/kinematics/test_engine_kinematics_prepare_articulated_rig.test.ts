@@ -60,6 +60,24 @@ export function test_engine_kinematics_prepare_articulated_rig(): void {
       [4, 5],
     ],
   );
+  const root: IAutoMovieTransform = {
+    translation: { x: -3.5, y: 4.125, z: -1.25 },
+    rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+  const carried = full.read([baseTurn], root)[0]!;
+  const parent = { position: carried.translation, rotation: carried.rotation };
+  const path = prepared.prepareSphericalPath?.("base", ["link", "tip"]);
+  assert(path);
+  const turns = [linkTurn, { flexion: -13, abduction: 7, twist: -9 }];
+  const tip = full.read([baseTurn, ...turns], root)[2]!;
+  assert.deepEqual(path(parent, turns), { position: tip.translation, rotation: tip.rotation });
+  assert.equal(prepared.prepareSphericalPath?.("base", ["tip"]), undefined);
+  assert.equal(prepared.prepareSphericalPath?.("base", []), undefined);
+  const mixed = rig();
+  mixed.bones.find(({ bone }) => bone === "tip")!.joint = { type: "fixed" };
+  assert.equal(AutoMovieEngineKinematics.prepareArticulatedRig(mixed)
+    .prepareSphericalPath?.("base", ["link", "tip"]), undefined);
   source.bones[2]!.rest.translation.x = 1000;
   spherical(source.bones[2]!).axes.flexion.x = 0;
   const output: readonly (IAutoMovieTransform | undefined)[] = full.read();
@@ -79,6 +97,9 @@ export function test_engine_kinematics_prepare_articulated_rig(): void {
   );
   refuses("immobile axis", (): unknown =>
     full.read([undefined, { flexion: 0, abduction: 0, twist: 1 }]),
+  );
+  refuses("carried path immobile axis", (): unknown =>
+    path(parent, [{ flexion: 0, abduction: 0, twist: 1 }]),
   );
 
   for (const damage of [

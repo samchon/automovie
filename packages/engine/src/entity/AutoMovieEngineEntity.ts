@@ -91,6 +91,7 @@ export namespace AutoMovieEngineEntity {
     }
     return {
       entity,
+      prepareSphericalPath: placed.prepareSphericalPath,
       links: (
         only: readonly Link[],
       ): ((
@@ -575,6 +576,7 @@ interface IPlacedEntity<Link extends string, Site extends string> {
 
   /* The frames of every link or, with `only`, of those links and their ancestors. */
   demand(only?: readonly Link[]): IPlacedFrames<Link>;
+  prepareSphericalPath: NonNullable<IAutoMovieEntity.IPrepared<Link, Site>["prepareSphericalPath"]>;
 }
 
 /* A site or an effector on its link, by the link's place. */
@@ -620,6 +622,20 @@ function preparePlaced<Link extends string, Site extends string>(
   );
   return {
     links: rig.bones,
+    prepareSphericalPath: (parent, chain) => {
+      const read = rig.prepareSphericalPath?.(parent, chain);
+      if (read === undefined) return undefined;
+      const charts: ((rotation: IAutoMovieQuaternion) => Rotation)[] = [];
+      for (const link of chain) {
+        const chart = readers[rig.bones.indexOf(link)];
+        if (chart === undefined) return undefined;
+        charts.push(chart);
+      }
+      return (frame, rotations) => read(frame, charts.map((chart, index) => {
+        const rotation = rotations[index];
+        return rotation === undefined ? undefined : chart(rotation);
+      }));
+    },
     sites: sites.map(
       (site: IAutoMovieSite<Link, Site>): IPlacedPart<Site> => ({
         id: site.id,

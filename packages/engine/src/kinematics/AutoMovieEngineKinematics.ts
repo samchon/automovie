@@ -1635,6 +1635,29 @@ export namespace AutoMovieEngineKinematics {
         prepareArticulatedMotion(node),
     );
 
+    function placeLink(
+      k: number,
+      parent: Pick<IAutoMovieTransform, "translation" | "rotation">,
+      angles: ArticulatedRotation | undefined,
+      travel: number | undefined,
+    ): IAutoMovieTransform {
+      const node = ordered[k]!;
+      const motion = motions[k]!(angles, travel);
+      const offset = AutoMovieEngineVector3.add(
+        node.rest.translation,
+        AutoMovieEngineQuaternion.rotateVector(node.rest.rotation, motion.translation),
+      );
+      const local = AutoMovieEngineQuaternion.multiply(node.rest.rotation, motion.rotation);
+      return admitRigidTransform({
+        translation: AutoMovieEngineVector3.add(
+          parent.translation,
+          AutoMovieEngineQuaternion.rotateVector(parent.rotation, offset),
+        ),
+        rotation: AutoMovieEngineQuaternion.multiply(parent.rotation, local),
+        scale: { x: 1, y: 1, z: 1 },
+      });
+    }
+
     // A read of some links composes them and their ancestors alone, in the
     // same parent-first order by the same expressions, so each frame is the
     // full read's (ozz's LocalToModelJob converts only the joint range its
@@ -1691,39 +1714,36 @@ export namespace AutoMovieEngineKinematics {
           const node: IPreparedArticulation<Bone> = ordered[k]!;
           const parent: IAutoMovieTransform =
             node.parent === null ? origin : world[parents[k]!]!;
-          const motion: IArticulatedMotion = motions[k]!(joints[k], values[k]);
-          const offset: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-            node.rest.translation,
-            AutoMovieEngineQuaternion.rotateVector(
-              node.rest.rotation,
-              motion.translation,
-            ),
-          );
-          const local: IAutoMovieQuaternion =
-            AutoMovieEngineQuaternion.multiply(
-              node.rest.rotation,
-              motion.rotation,
-            );
-
-          // Finite operands can overflow during composition. Admit the actual
-          // world frame before a descendant or the caller can consume it.
-          world[k] = admitRigidTransform({
-            translation: AutoMovieEngineVector3.add(
-              parent.translation,
-              AutoMovieEngineQuaternion.rotateVector(parent.rotation, offset),
-            ),
-            rotation: AutoMovieEngineQuaternion.multiply(
-              parent.rotation,
-              local,
-            ),
-            scale: { x: 1, y: 1, z: 1 },
-          });
+          world[k] = placeLink(k, parent, joints[k], values[k]);
         }
         return world;
       },
       };
     }
-    return { bones: names, demand };
+    function prepareSphericalPath(
+      parent: Bone,
+      links: readonly Bone[],
+    ): IAutoMovieArticulatedRigReader.ISphericalPath | undefined {
+      let previous = names.indexOf(parent);
+      if (previous < 0 || links.length === 0) return undefined;
+      const path: number[] = [];
+      for (const link of links) {
+        const row = names.indexOf(link);
+        if (row < 0 || parents[row] !== previous || ordered[row]!.joint.type !== "spherical")
+          return undefined;
+        path.push(row);
+        previous = row;
+      }
+      const travel = resolveTravels([], []);
+      return (frame, angles) => {
+        // The previously admitted parent already owns its normalized rotation.
+        let placed = { translation: frame.position, rotation: frame.rotation };
+        for (const [index, row] of path.entries())
+          placed = placeLink(row, placed, angles[index], travel[row]);
+        return { position: placed.translation, rotation: placed.rotation };
+      };
+    }
+    return { bones: names, demand, prepareSphericalPath };
   }
 
   /**

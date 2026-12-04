@@ -544,6 +544,10 @@ export function planLeggedPose<
   // ancestors are posed (`IAutoMovieEntity.IPrepared.links`), each to the
   // frame the whole pose gives it, as ozz's local-to-model job converts
   // only the joints asked for.
+  const verifiesSphericalPath = limbs.some((limb) => limb.side === null && limb.chain.length > 1);
+  let translatedCarriages: WeakSet<ICarriedBody<Link>> | undefined = verifiesSphericalPath
+    ? new WeakSet()
+    : undefined;
   const carriedLinks: readonly Link[] = [...new Set<Link>([
     ...limbs.flatMap((limb: ILimb<Link>): Link[] => [
       limb.chain[0]!.link as Link,
@@ -665,6 +669,7 @@ export function planLeggedPose<
         const frame: IAutoMovieRigidTransform = body.links[link]!;
         frame.position = { ...frame.position, y: frame.position.y + shift };
       }
+      translatedCarriages?.add(body);
     }
     return { root, links, body, goals, speed: state.speed };
   }
@@ -934,7 +939,7 @@ export function planLeggedPose<
   const articulations: (LeggedArticulationGuide | null)[] =
     prepareArticulations();
 
-  if (limbs.some((limb) => limb.side === null && limb.chain.length > 1)) {
+  if (verifiesSphericalPath) {
     const times: number[] = [...new Set([
       from,
       last,
@@ -952,25 +957,31 @@ export function planLeggedPose<
     for (const [k, limb] of limbs.entries()) {
       if (limb.side !== null || limb.chain.length === 1) continue;
       const tipLink: Link = limb.effector.link;
-      const display = prepared.links?.([tipLink]) ??
-        ((pose: IAutoMovieMotionPose<Link>) => prepared.pose(pose).links);
+      let display: ((pose: IAutoMovieMotionPose<Link>) => Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>>) | undefined;
+      let fromParent: ReturnType<NonNullable<typeof prepared.prepareSphericalPath>> | null = null;
       const fitted = prepareLeggedFittedArticulation({
         times,
         rates: stanceRates(limb.stride.stances),
         fit: (t): readonly IAutoMovieQuaternion[] => reach(carriedKey(t), k),
         goal: (t): IGoal => carriedKey(t).goals[k]!,
         sample: (t, rotations): IAutoMovieRigidTransform => {
-          const { root, links }: ICarried<Link> = carriedKey(t);
-          const driven: Partial<Record<Link, IAutoMovieQuaternion>> = {
-            ...links,
-          };
-          for (const [j, link] of limb.effector.chain.entries())
-            driven[link] = rotations[j]!;
-          const tip: IAutoMovieRigidTransform = display({
-            root,
-            links: driven,
-            travels: {},
-          })[tipLink]!;
+          const { root, links, body }: ICarried<Link> = carriedKey(t);
+          let tip: IAutoMovieRigidTransform | undefined;
+          // A capped carriage approximates the recomposed world positions.
+          // Only a frame from the ordinary read is exact enough to lend here.
+          if (translatedCarriages?.has(body) !== true) {
+            if (fromParent === null)
+              fromParent = prepared.prepareSphericalPath?.(limb.parent, limb.effector.chain);
+            tip = fromParent?.(body.links[limb.parent]!, rotations);
+          }
+          if (tip === undefined) {
+            const driven: Partial<Record<Link, IAutoMovieQuaternion>> = { ...links };
+            for (const [j, link] of limb.effector.chain.entries())
+              driven[link] = rotations[j]!;
+            display ??= prepared.links?.([tipLink]) ??
+              ((pose: IAutoMovieMotionPose<Link>) => prepared.pose(pose).links);
+            tip = display({ root, links: driven, travels: {} })[tipLink]!;
+          }
           return {
             position: AutoMovieEngineVector3.add(
               tip.position,
@@ -989,6 +1000,7 @@ export function planLeggedPose<
         );
       articulations[k] = fitted.value;
     }
+    translatedCarriages = undefined;
   }
 
   // Prepare the tail's whole response before a caller samples the plan.
