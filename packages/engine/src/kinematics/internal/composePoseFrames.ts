@@ -18,7 +18,16 @@ export namespace composePoseFrames {
    * of Godot's `Skeleton3D::_update_bone_nested_set`, scene/3d/skeleton_3d.cpp,
    * MIT).
    */
-  export interface ITables {
+  export interface ITables extends ICompositionTables {
+    /*
+     * Each bone's subtree span: the bone at row r and its descendants are
+     * exactly the rows [r, r + spans[r]).
+     */
+    spans: Int32Array;
+  }
+
+  /** Static inputs to the parent-first composition pass. */
+  export interface ICompositionTables {
     /*
      * The count of rooted bones.
      */
@@ -35,12 +44,6 @@ export namespace composePoseFrames {
     parents: Int32Array;
 
     /*
-     * Each bone's subtree span: the bone at row r and its descendants are
-     * exactly the rows [r, r + spans[r]).
-     */
-    spans: Int32Array;
-
-    /*
      * Each bone's rest rotation in its parent's frame, four numbers a bone (x,
      * y, z, w).
      */
@@ -51,6 +54,12 @@ export namespace composePoseFrames {
      * bone.
      */
     offsets: Float64Array;
+  }
+
+  /** A bound ancestor closure and the compact slot of each selected rig row. */
+  export interface ISelection {
+    tables: ICompositionTables;
+    slots: Int32Array;
   }
 
   /*
@@ -132,6 +141,44 @@ export namespace composePoseFrames {
     return built;
   }
 
+  /** Bind an ancestor closure to consecutive frame and articulation slots. */
+  export function select(
+    source: ICompositionTables,
+    rows: readonly number[],
+  ): ISelection {
+    const count: number = rows.length;
+    const slots: Int32Array = new Int32Array(source.count);
+    const tables: ICompositionTables = {
+      count,
+      names: rows.map(
+        (row: number): AutoMovieHumanoidBone => source.names[row]!,
+      ),
+      parents: new Int32Array(count),
+      rests: new Float64Array(4 * count),
+      offsets: new Float64Array(3 * count),
+    };
+    for (let slot: number = 0; slot < count; ++slot) {
+      const row: number = rows[slot]!;
+      slots[row] = slot;
+      const parent: number = source.parents[row]!;
+      tables.parents[slot] = parent < 0 ? -1 : slots[parent]!;
+      for (let axis: number = 0; axis < 4; ++axis)
+        tables.rests[4 * slot + axis] = source.rests[4 * row + axis]!;
+      for (let axis: number = 0; axis < 3; ++axis)
+        tables.offsets[3 * slot + axis] = source.offsets[3 * row + axis]!;
+    }
+    return { tables, slots };
+  }
+
+  /** Allocate privately owned numeric frames for the composed rows. */
+  export function frames(count: number): IFrames {
+    return {
+      local: new Float64Array(4 * count),
+      rotation: new Float64Array(4 * count),
+      position: new Float64Array(3 * count),
+    };
+  }
+
   /*
    * The articulations of a rig at rest: the identity for every bone.
    */
@@ -201,16 +248,18 @@ export namespace composePoseFrames {
    * outside the selection retain their values.
    * Returns: A reader of the pose's frames from each bone's rest-relative
    * articulation, four numbers a bone (x, y, z, w) in the rig's row order, the
-   * rotation the rootless bones stand under and their origin, model metres.
+   * rotation the rootless bones stand under, their origin in model metres,
+   * and an optional call-owned frame buffer that takes precedence over `output`.
    */
   export function prepareComposePoseFrames(
-    tables: composePoseFrames.ITables,
+    tables: ICompositionTables,
     indices?: readonly number[],
     output?: IFrames,
   ): (
     articulations: Float64Array,
     rootRotation: IAutoMovieQuaternion,
     rootTranslation: IAutoMovieVector3,
+    into?: IFrames,
   ) => composePoseFrames.IFrames {
     const parents: Int32Array = tables.parents;
     const rests: Float64Array = tables.rests;
@@ -219,13 +268,10 @@ export namespace composePoseFrames {
       articulations: Float64Array,
       rootRotation: IAutoMovieQuaternion,
       rootTranslation: IAutoMovieVector3,
+      into?: IFrames,
     ): composePoseFrames.IFrames => {
-      const frames: IFrames = output ?? {
-        local: new Float64Array(4 * tables.count),
-        rotation: new Float64Array(4 * tables.count),
-        position: new Float64Array(3 * tables.count),
-      };
-      const { local, rotation: world, position: place }: IFrames = frames;
+      const work: IFrames = into ?? output ?? frames(tables.count);
+      const { local, rotation: world, position: place }: IFrames = work;
       const rootX: number = rootRotation.x;
       const rootY: number = rootRotation.y;
       const rootZ: number = rootRotation.z;
@@ -311,7 +357,7 @@ export namespace composePoseFrames {
         place[v + 1] = oy + ry;
         place[v + 2] = oz + rz;
       }
-      return frames;
+      return work;
     };
   }
 }

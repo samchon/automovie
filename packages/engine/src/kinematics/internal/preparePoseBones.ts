@@ -1,7 +1,5 @@
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieJointPose,
-  IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieSkeletonPoseResolution,
@@ -10,7 +8,6 @@ import type {
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedPoseReading } from "./IPreparedPoseReading";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-import { prepareAdmitPreparedJoints } from "./prepareAdmitPreparedJoints";
 import { preparePoseDemand } from "./preparePoseDemand";
 import { prepareReadPreparedPoseBones } from "./prepareReadPreparedPoseBones";
 
@@ -23,15 +20,8 @@ export function preparePoseBones(
   requested: readonly AutoMovieHumanoidBone[],
 ): IAutoMovieSkeletonPoseResolution.IBoneDemand {
   const demand: IPreparedPoseDemand = preparePoseDemand(rig, requested);
-  const admit: (joints: readonly IAutoMovieJointPose[]) => Float64Array =
-    prepareAdmitPreparedJoints(rig, demand.needed);
-  const readers: prepareReadPreparedPoseBones.IReaders =
-    prepareReadPreparedPoseBones(rig, demand);
   return {
-    resolve: (pose: IAutoMoviePose): IAutoMovieResolvedBone[] =>
-      readers.list(admit(pose.joints), pose.root),
-    map: (pose: IAutoMoviePose): IAutoMovieResolvedBones =>
-      readers.map(admit(pose.joints), pose.root),
+    ...prepareReadPreparedPoseBones.pose(rig, demand),
     read: (
       reading: IAutoMovieSkeletonPoseResolution.IReading,
     ): IAutoMovieResolvedBones => {
