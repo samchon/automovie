@@ -29,7 +29,7 @@ import {
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanSegmentClock } from "./HumanSegmentClock";
 import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
-import { composeHumanPerson } from "./composeHumanPerson";
+import { composeHumanPerson } from "../../internal/frame-composition/composeHumanPerson";
 import { composeHumanSegment } from "./composeHumanSegment";
 import { haltHumanMotion } from "./haltHumanMotion";
 import { humanMotionChannels } from "./humanMotionChannels";

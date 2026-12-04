@@ -37,7 +37,7 @@ import { HumanScheduleRefusal } from "./HumanScheduleRefusal";
 import { findHumanAnchor } from "./findHumanAnchor";
 import { findHumanLayer } from "./findHumanLayer";
 import { prepareHumanProximityImpact } from "./prepareHumanProximityImpact";
-import { preparePlaceHumanIntent } from "./preparePlaceHumanIntent";
+import { preparePlaceHumanIntent } from "../../internal/action-placement/preparePlaceHumanIntent";
 import { readHumanLayerAnchors } from "./readHumanLayerAnchors";
 
 /*

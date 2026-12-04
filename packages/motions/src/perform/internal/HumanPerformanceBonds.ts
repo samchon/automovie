@@ -30,7 +30,7 @@ import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanSegmentClock } from "./HumanSegmentClock";
 import type { IPreparedLimbGoal } from "./IPreparedLimbGoal";
-import { composeHumanPerson } from "./composeHumanPerson";
+import { composeHumanPerson } from "../../internal/frame-composition/composeHumanPerson";
 import { prepareHumanBoundTarget } from "./prepareHumanBoundTarget";
 import { prepareReadHumanGrips } from "./prepareReadHumanGrips";
 import { prepareReadPosedLimb } from "./prepareReadPosedLimb";

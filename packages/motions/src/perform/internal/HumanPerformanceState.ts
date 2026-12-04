@@ -37,7 +37,7 @@ import { HumanPropFlight } from "./HumanPropFlight";
 import { admitHumanSharedCarry } from "./admitHumanSharedCarry";
 import { anchorHumanPerformanceLayers } from "./anchorHumanPerformanceLayers";
 import { arrestHumanStrikes } from "./arrestHumanStrikes";
-import { composeHumanPerson } from "./composeHumanPerson";
+import { composeHumanPerson } from "../../internal/frame-composition/composeHumanPerson";
 import { createHumanPerformancePerson } from "./createHumanPerformancePerson";
 import { findHumanPerson } from "./findHumanPerson";
 import { prepareFindSettledHumanSegment } from "./prepareFindSettledHumanSegment";

@@ -9,7 +9,7 @@ import { HumanPerformanceObject } from "../../../../../packages/motions/src/perf
 import {
   beginHumanTether,
 } from "../../../../../packages/motions/src/perform/internal/beginHumanTether";
-import { composeHumanPerson } from "../../../../../packages/motions/src/perform/internal/composeHumanPerson";
+import { composeHumanPerson } from "../../../../../packages/motions/src/internal/frame-composition/composeHumanPerson";
 import {
   prepareFindSettledHumanSegment,
 } from "../../../../../packages/motions/src/perform/internal/prepareFindSettledHumanSegment";

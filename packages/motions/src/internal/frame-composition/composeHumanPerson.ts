@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 
-import { carryHumanHolds } from "./carryHumanHolds";
-import { composeHumanSegment } from "./composeHumanSegment";
+import { carryHumanHolds } from "../../perform/internal/carryHumanHolds";
+import { composeHumanSegment } from "../../perform/internal/composeHumanSegment";
 
 const placedPrefixes: WeakMap<
   IAutoMovieMotionHumanSegment.IPerson,

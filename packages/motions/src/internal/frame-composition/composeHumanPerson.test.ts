@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { standingPerformanceState } from "../../../../../test/src/features/internal/fixtures/standingPerformanceState";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { composeHumanPerson } from "./composeHumanPerson";
 
 test("binds the new successor without rebuilding an independent earlier segment", async () => {

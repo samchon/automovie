@@ -19,24 +19,24 @@ import type {
 
 import { StationarySeatAdmission } from "../../compose/locomotion/StationarySeatAdmission";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
-import { HumanPerformanceIndex } from "./HumanPerformanceIndex";
-import { HumanPerformanceOverlays } from "./HumanPerformanceOverlays";
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { HumanPerformanceReadWhere } from "./HumanPerformanceReadWhere";
-import { HumanPerformanceStyle } from "./HumanPerformanceStyle";
-import { HumanSegmentCut } from "./HumanSegmentCut";
-import { admitHumanEvents } from "./admitHumanEvents";
-import { composeHumanPerson } from "./composeHumanPerson";
-import { composeHumanSegment } from "./composeHumanSegment";
-import { placeHumanDrivenProps } from "./placeHumanDrivenProps";
-import { prepareFindEnteredHumanSegment } from "./prepareFindEnteredHumanSegment";
-import { prepareHumanContext } from "./prepareHumanContext";
-import { prepareHumanPlacedTiming } from "./prepareHumanPlacedTiming";
-import { prepareHumanTransition } from "./prepareHumanTransition";
-import { preparePaceHumanMotion } from "./preparePaceHumanMotion";
-import { prepareReadHumanEntry } from "./prepareReadHumanEntry";
-import { readHumanPlaying } from "./readHumanPlaying";
+import { HumanPerformanceContacts } from "../../perform/internal/HumanPerformanceContacts";
+import { HumanPerformanceIndex } from "../../perform/internal/HumanPerformanceIndex";
+import { HumanPerformanceOverlays } from "../../perform/internal/HumanPerformanceOverlays";
+import { HumanPerformanceRead } from "../../perform/internal/HumanPerformanceRead";
+import { HumanPerformanceReadWhere } from "../../perform/internal/HumanPerformanceReadWhere";
+import { HumanPerformanceStyle } from "../../perform/internal/HumanPerformanceStyle";
+import { HumanSegmentCut } from "../../perform/internal/HumanSegmentCut";
+import { admitHumanEvents } from "../../perform/internal/admitHumanEvents";
+import { composeHumanSegment } from "../../perform/internal/composeHumanSegment";
+import { placeHumanDrivenProps } from "../../perform/internal/placeHumanDrivenProps";
+import { prepareFindEnteredHumanSegment } from "../../perform/internal/prepareFindEnteredHumanSegment";
+import { prepareHumanContext } from "../../perform/internal/prepareHumanContext";
+import { prepareHumanPlacedTiming } from "../../perform/internal/prepareHumanPlacedTiming";
+import { prepareHumanTransition } from "../../perform/internal/prepareHumanTransition";
+import { preparePaceHumanMotion } from "../../perform/internal/preparePaceHumanMotion";
+import { prepareReadHumanEntry } from "../../perform/internal/prepareReadHumanEntry";
+import { readHumanPlaying } from "../../perform/internal/readHumanPlaying";
+import { composeHumanPerson } from "../frame-composition/composeHumanPerson";
 
 /*
  * The schedule's timing of one intent: its template prepared from the state its
