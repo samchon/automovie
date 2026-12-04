@@ -24,7 +24,7 @@ import { prepareHumanTrunkPoseFooting } from "../../compose/internal/prepareHuma
 import { prepareHumanTrunkPosePlanted } from "../../compose/internal/prepareHumanTrunkPosePlanted";
 import { prepareHumanTrunkPoseSunk } from "../../compose/internal/prepareHumanTrunkPoseSunk";
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
-import { exercise } from "../../exercise/internal/exercise";
+import { exerciseDrop } from "../../internal/workout-planning/exerciseDrop";
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
 
 /*
@@ -98,7 +98,7 @@ export function baseballGroundBall(
   );
   // The hips fall to the squat's depth. Find the trunk's remaining
   // inclination in the same planted geometry the display will use.
-  const depth: number = exercise.drop(m, "parallel");
+  const depth: number = exerciseDrop(m, "parallel");
   const planted: IAutoMovieMotionHumanPosture = prepareHumanTrunkPosePlanted(
     body,
     ["left", "right"],

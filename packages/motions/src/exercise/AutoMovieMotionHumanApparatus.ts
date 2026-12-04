@@ -18,6 +18,7 @@ import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFlight } from "../authoring/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { prepareAuthoredTrampolineBounce } from "../internal/trampoline/prepareAuthoredTrampolineBounce";
 
 /** Gymnastics actions on staged apparatus. */
 export namespace AutoMovieMotionHumanApparatus {
@@ -269,26 +270,7 @@ export namespace AutoMovieMotionHumanApparatus {
   export function trampolineBounce(
     context: IAutoMovieMotionHumanActionContext<ITrampolineBounce>,
   ): IAutoMovieMotionHumanPrepared {
-    const { seconds, ...bed }: ITrampolineBounce = context.params;
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "bounce" | "end" | "relax"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [{ name: "bounce", length: seconds, fixed: true, event: false }],
-      names: { end: "relax" },
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanFlight.bounce(context, {
-        ...bed,
-        phases,
-        start: "start",
-        end: "end",
-      }),
-      parts: [],
-      family: "trampolineBounce",
-      decisive: "relax",
-      interrupts: BOUNCE_CUTS,
-    });
+    return prepareAuthoredTrampolineBounce(context);
   }
 
   /**
@@ -446,24 +428,6 @@ const SUSPENDED: ISupport = {
     ],
   },
 };
-
-const BOUNCE_CUTS: IAutoMovieMotionHumanPreparedCuts =
-  AutoMovieMotionHumanCut.table({
-    rows: [
-      {
-        target: "stand",
-        window: "fromRelax",
-        keep: ["stanceFoot"],
-        blend: "smooth",
-      },
-      {
-        target: "trampolineBounce",
-        window: "fromRelax",
-        keep: ["stanceFoot"],
-        blend: "smooth",
-      },
-    ],
-  });
 
 const ROPE_LANDING_CUTS: IAutoMovieMotionHumanPreparedCuts =
   AutoMovieMotionHumanCut.table({

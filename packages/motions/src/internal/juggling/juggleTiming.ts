@@ -1,7 +1,9 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
-import type { IAutoMovieMotionHumanJuggle } from "@automovie/interface";
 
-/*
+import type { IJuggleTimingProps } from "./IJuggleTimingProps";
+import type { IJuggleTimingTiming } from "./IJuggleTimingTiming";
+
+/**
  * A juggling pattern's times by Shannon's theorem `(F + D) H = (V + D) N` for
  * two hands, the dwell ratio `k = D / (D + V)` held fixed (Beek and Lewbel, The
  * Science of Juggling, 1995): the flight to a height `h` between hands level
@@ -14,7 +16,7 @@ import type { IAutoMovieMotionHumanJuggle } from "@automovie/interface";
  * Returns: The flight, the dwell, the vacancy and the least height, seconds and
  * metres.
  */
-export function juggleTiming(props: juggleTiming.IProps): juggleTiming.ITiming {
+export function juggleTiming(props: IJuggleTimingProps): IJuggleTimingTiming {
   const g: number = AutoMovieEngineGravity.STANDARD;
   const k: number = props.ratio;
   const n: number = props.balls;
@@ -33,57 +35,4 @@ export function juggleTiming(props: juggleTiming.IProps): juggleTiming.ITiming {
     vacancy: ((1 - k) / k) * dwell,
     least: (g * needed * needed) / 8,
   };
-}
-
-/*
- * Companion types of juggleTiming.
- */
-export namespace juggleTiming {
-  /*
-   * What a pattern's times are solved from.
-   */
-  export interface IProps {
-    /*
-     * The pattern.
-     */
-    pattern: IAutoMovieMotionHumanJuggle.Pattern;
-    /*
-     * How many balls it juggles.
-     */
-    balls: number;
-    /*
-     * The throw's height, metres.
-     */
-    height: number;
-    /*
-     * The dwell ratio, `D / (D + V)`.
-     */
-    ratio: number;
-    /*
-     * The least vacancy a hand needs to reach its catch, seconds.
-     */
-    vacancy: number;
-  }
-
-  /*
-   * A pattern's times.
-   */
-  export interface ITiming {
-    /*
-     * The throw's flight, seconds.
-     */
-    flight: number;
-    /*
-     * How long a hand holds a ball, seconds.
-     */
-    dwell: number;
-    /*
-     * How long a hand is empty, seconds.
-     */
-    vacancy: number;
-    /*
-     * The least height whose vacancy is the least asked, metres.
-     */
-    least: number;
-  }
 }

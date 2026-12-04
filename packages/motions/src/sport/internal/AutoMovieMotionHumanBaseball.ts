@@ -37,7 +37,7 @@ import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
 import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
-import { exercise } from "../../exercise/internal/exercise";
+import { exerciseDrop } from "../../internal/workout-planning/exerciseDrop";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import {
@@ -285,7 +285,7 @@ export namespace AutoMovieMotionHumanBaseball {
           on: thigh.bone,
         };
         primitives.push(
-          crouch(exercise.drop(m, "half"), 20),
+          crouch(exerciseDrop(m, "half"), 20),
           ...placed(
             "left",
             (

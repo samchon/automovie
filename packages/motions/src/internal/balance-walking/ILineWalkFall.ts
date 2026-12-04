@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
 
-/*
+/**
  * One footfall of a line walk's foot (`lineWalk`): when it lands and where.
  */
 export interface ILineWalkFall {

@@ -1,29 +1,29 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineGravity,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanRopeSkipPresentation,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionEvent,
+  IAutoMovieVector3,
+  AutoMovieHumanSide,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanHand,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
+import {
+  AutoMovieEngineVector3,
+  AutoMovieEngineGravity,
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFootOutline } from "../../posture/internal/HumanFootOutline";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { HumanFootOutline } from "../../posture/internal/HumanFootOutline";
 import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { HumanHand } from "../../posture/internal/HumanHand";
 
-/*
+/**
  * Drive a visible rope on the clock of a placed two-foot skip.
  *
  * The central cable runs transversely and revolves over the neutral body height
@@ -393,22 +393,22 @@ export function prepareRopeSkip(
   return sample;
 }
 
-/*
+/**
  * Match the displayed-action seam precision in HumanSegmentPose.
  */
 const SEAM_SECONDS: number = 1e-12;
 
-/*
+/**
  * The 50 mm reference grip in AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaces, in metres.
  */
 const REFERENCE_GRIP_RADIUS: number = 0.025;
 
-/*
+/**
  * The measured 7/8-inch barrel used by the standard rope archetype, in metres.
  */
 const DEFAULT_HANDLE_DIAMETER: number = (7 / 8) * 0.0254;
 
-/*
+/**
  * Project the sole's cited perimeter frames with the actual foot and toe bones.
  */
 function prepareSolePoints(
@@ -429,7 +429,7 @@ function prepareSolePoints(
     places.map((place, k: number) => place(bones[indices[k]!]!).point);
 }
 
-/*
+/**
  * Clip one coordinate of a segment to a closed interval of its parameter.
  */
 function clip(
@@ -446,7 +446,7 @@ function clip(
   return from <= to ? [from, to] : null;
 }
 
-/*
+/**
  * Aim the circular barrel's +Z axis along the displayed grasp's wrapped axis.
  */
 function handle(
@@ -467,7 +467,7 @@ function handle(
   };
 }
 
-/*
+/**
  * Report an infeasible emitted cable or a missed underpass on the film clock.
  */
 function refuse(subject: string, t: number, reason: string): never {

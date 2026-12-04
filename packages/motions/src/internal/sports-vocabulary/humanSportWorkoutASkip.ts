@@ -2,8 +2,9 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
-import { exercise } from "../../exercise/internal/exercise";
-import { exercisePlan } from "../../exercise/internal/exercisePlan";
+import { EXERCISE_NAME } from "../workout-planning/EXERCISE_NAME";
+import { EXERCISE_INTERRUPTS } from "../workout-planning/EXERCISE_INTERRUPTS";
+import { exercisePlan } from "../workout-planning/exercisePlan";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 
 /*
@@ -13,7 +14,7 @@ export const humanSportWorkoutASkip: IAutoMovieMotionHumanActionLaw<
   IAutoMovieMotionHumanLexiconParams["sportWorkout"]["aSkip"]
 > = AutoMovieMotionHumanActionRow.of(
   "aSkip",
-  { ...exercise, plan: exercisePlan },
+  { name: EXERCISE_NAME, interrupts: EXERCISE_INTERRUPTS, plan: exercisePlan },
   {
     kind: "highKnees",
   },

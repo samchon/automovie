@@ -1,12 +1,10 @@
+import type { IAutoMovieMotionHumanRopeSkip } from "@automovie/interface";
 import { AutoMovieEngineGravity } from "@automovie/engine";
-import type {
-  IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanRopeSkip,
-} from "@automovie/interface";
 
+import type { IRopeSkipHopHop } from "./IRopeSkipHopHop";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * A rope hop's timetable and lift: the flight (0.26 s by default, the rope's
  * simultaneous-foot crossing 0.13 s after takeoff in Silva and Pellegrini 2009
  * placed at the apex) centred in the period (1.7 Hz by default). The root rises
@@ -27,7 +25,7 @@ export function ropeSkipHop(
     "flightDuration" | "period"
   >,
   start: number,
-): ropeSkipHop.IHop {
+): IRopeSkipHopHop {
   const flight: number = AutoMovieMotionHumanRefusal.Bound.within(
     "flightSeconds",
     params.flightDuration ?? 0.26,
@@ -112,54 +110,7 @@ export function ropeSkipHop(
   };
 }
 
-/*
- * The rope hop.
- */
-export namespace ropeSkipHop {
-  /*
-   * The hop's phases, cues and lift.
-   */
-  export interface IHop {
-    /*
-     * The period, seconds.
-     */
-    duration: number;
-
-    /*
-     * The flight, seconds.
-     */
-    flight: number;
-
-    /*
-     * The takeoff, seconds.
-     */
-    takeoff: number;
-
-    /*
-     * The rope passing under the feet at the apex, seconds.
-     */
-    under: number;
-
-    /*
-     * The landing, seconds.
-     */
-    landed: number;
-
-    /*
-     * The rope's cues.
-     */
-    events: IAutoMovieMotionEvent[];
-
-    /*
-     * The root's rise above the stance at a second.
-     * Parameter t: Action seconds.
-     * Returns: Metres; negative while the legs compress.
-     */
-    lift(t: number): number;
-  }
-}
-
-/*
+/**
  * Check that every phase sample occupies a distinct clock instant.
  */
 function ordered(times: readonly number[]): boolean {

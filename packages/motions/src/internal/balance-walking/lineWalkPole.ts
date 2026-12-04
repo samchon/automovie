@@ -1,29 +1,27 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
-  IAutoMovieAffordance,
-  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanLineWalk,
-  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieVector3,
+  IAutoMovieAffordance,
 } from "@automovie/interface";
+import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import type { ILineWalkPoleHeld } from "./ILineWalkPoleHeld";
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
+import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Read a pole's grips.
  * Parameter context: The walk's context.
  * Parameter subject: The pole's scene id.
@@ -35,7 +33,7 @@ export function lineWalkPole(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLineWalk.IParams>,
   subject: string,
   start: IAutoMovieMotionHumanFrame,
-): lineWalkPole.IHeld {
+): ILineWalkPoleHeld {
   const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
   const placed: IAutoMovieRigidTransform = read.frame(context.offset);
   const toStart: ReturnType<typeof prepareHumanFrameLocal> =
@@ -98,34 +96,7 @@ export function lineWalkPole(
   };
 }
 
-/*
- * A balancing pole held across a line walker: each hand grips the pole at its
- * `leftGrip` and `rightGrip` affordance where the pole rests as the walk
- * starts, and keeps that grip in the frame that travels with the hips, so the
- * pole rides with the body and stays in both hands.
- */
-export namespace lineWalkPole {
-  /*
-   * The held pole's contacts and the hands' goals in a hips frame.
-   */
-  export interface IHeld {
-    /*
-     * Both hands' grips on the pole, the whole walk.
-     */
-    contacts: IAutoMovieMotionHumanContactWindow[];
-
-    /*
-     * The arms' goals with the hips in a frame.
-     * Parameter frame: The hips' floor frame at a second.
-     * Returns: Both arms' limb goals.
-     */
-    limbs(
-      frame: IAutoMovieMotionHumanFrame,
-    ): IAutoMovieMotionHumanPosture["limbs"];
-  }
-}
-
-/*
+/**
  * A grip's point in the hips' start frame.
  */
 function local(
@@ -156,7 +127,7 @@ function local(
   return { point: toStart(world) };
 }
 
-/*
+/**
  * A grip held in the hips' frame.
  */
 interface ILocal {

@@ -1,46 +1,44 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanBalance,
-  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanExercise,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionManner,
+  IAutoMovieMotionClock,
+  IAutoMovieMotionHumanPosture,
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanFrame,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
-  IAutoMovieMotionManner,
   IAutoMovieVector3,
+  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanBalance,
 } from "@automovie/interface";
+import { AutoMovieEngineVector3, AutoMovieEngineBoneIndex } from "@automovie/engine";
 
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanBasePlants } from "../../compose/internal/humanBasePlants";
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
-import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouch";
-import { motionClock } from "../../internal/phase-clock/motionClock";
-import { motionClockRepeat } from "../../compose/internal/motionClockRepeat";
-import { motionClockSequence } from "../../compose/internal/motionClockSequence";
-import { motionManner } from "../../compose/internal/motionManner";
-import { motionMannerTime } from "../../internal/phase-clock/motionMannerTime";
-import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareHumanLegPhraseBetween } from "../../compose/internal/prepareHumanLegPhraseBetween";
-import { prepareHumanPlacedGrid } from "../../compose/internal/prepareHumanPlacedGrid";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import { motionManner } from "../../compose/internal/motionManner";
+import { motionClockSequence } from "../../compose/internal/motionClockSequence";
+import { motionClockRepeat } from "../../compose/internal/motionClockRepeat";
+import { motionMannerTime } from "../phase-clock/motionMannerTime";
+import { motionClock } from "../phase-clock/motionClock";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { exercise } from "./exercise";
-import { exerciseLunge } from "./exerciseLunge";
+import { HumanPhysics } from "../../law/internal/HumanPhysics";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { exerciseBottom } from "./exerciseBottom";
+import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouch";
+import { EXERCISE_PITCH } from "./EXERCISE_PITCH";
+import { humanBasePlants } from "../../compose/internal/humanBasePlants";
+import { planExerciseLunge } from "./planExerciseLunge";
+import { prepareHumanLegPhraseBetween } from "../../compose/internal/prepareHumanLegPhraseBetween";
+import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
+import { prepareHumanPlacedGrid } from "../../compose/internal/prepareHumanPlacedGrid";
+import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 
-/*
+/**
  * Plan an exercise.
  * Parameter context: The action's context.
  * Returns: The plan.
@@ -225,7 +223,7 @@ export function exercisePlan(
         ),
         0.5,
       );
-      const bottom: ReturnType<typeof exercise.bottom> = exercise.bottom(
+      const bottom: ReturnType<typeof exerciseBottom> = exerciseBottom(
         m,
         depth,
         modifiers.extent,
@@ -251,7 +249,7 @@ export function exercisePlan(
               fall: [`concentricStart${i}`, `top${i}`],
               depth: drop,
               back,
-              pitch: exercise.PITCH[depth] * modifiers.extent,
+              pitch: EXERCISE_PITCH[depth] * modifiers.extent,
             },
             window,
           ),
@@ -260,7 +258,7 @@ export function exercisePlan(
       break;
     }
     case "lunge": {
-      const lunge: ReturnType<typeof exerciseLunge.plan> = exerciseLunge.plan({
+      const lunge: ReturnType<typeof planExerciseLunge> = planExerciseLunge({
         body,
         entry,
         stance,
@@ -465,7 +463,7 @@ export function exercisePlan(
   return { ...plan, ...HumanPhysics.declared(context.params, window) };
 }
 
-/*
+/**
  * The alternatives of `PlanPlantPart`'s site.
  */
 type PlanPlantPart = "leftFoot" | "rightFoot";

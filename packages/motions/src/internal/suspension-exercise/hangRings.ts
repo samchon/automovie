@@ -1,34 +1,34 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieAffordance,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
-  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanWorkout,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieAffordance,
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
+  IAutoMovieResolvedBone,
+  IAutoMovieHumanLimbGoal,
 } from "@automovie/interface";
+import {
+  AutoMovieEngineVector3,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineBoneIndex,
+} from "@automovie/engine";
 
-import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
-import { prepareHumanElbowPole } from "../../compose/internal/prepareHumanElbowPole";
 import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
+import { prepareHumanElbowPole } from "../../compose/internal/prepareHumanElbowPole";
 
-/*
+/**
  * A workout's writer whose fists are hung on two grips, as still rings are hung
  * (rings): the hanging kinds keep the two fists' middle on the support's
  * middle, which leaves each fist off its own grip by however far the arms'
@@ -190,18 +190,19 @@ export function hangRings(
     return limbs === keyed.limbs ? keyed : { ...keyed, limbs };
   };
 }
-/*
+
+/**
  * Seconds a fist takes to come onto its grip before the window and to leave it
  * after (provisional: the workout's setup beat).
  */
 const REACH: number = 0.25;
 
-/*
+/**
  * The alternatives of `FistLimb`'s site.
  */
 type FistLimb = "leftArm" | "rightArm";
 
-/*
+/**
  * One fist laid on its grip over the plan's windows.
  */
 interface IFist {

@@ -55,7 +55,7 @@ import { workoutLaidHands } from "../workout/workoutLaidHands";
 import { workoutSpans } from "../workout/workoutSpans";
 import { workoutWallSit } from "../workout/workoutWallSit";
 import { ExerciseKey } from "./ExerciseKey";
-import { hangRings } from "./hangRings";
+import { hangRings } from "../../internal/suspension-exercise/hangRings";
 import { prepareWorkoutBlends } from "./prepareWorkoutBlends";
 
 /*

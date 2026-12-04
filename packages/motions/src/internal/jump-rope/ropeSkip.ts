@@ -1,22 +1,23 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRopeSkip,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanContactWindow,
   IAutoMovieVector3,
+  IAutoMovieMotionHumanActionLaw,
 } from "@automovie/interface";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { prepareStandKeys } from "../../compose/locomotion/prepareStandKeys";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import type { IRopeSkipHopHop } from "./IRopeSkipHopHop";
 import { ropeSkipHop } from "./ropeSkipHop";
+import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareStandKeys } from "../../compose/locomotion/prepareStandKeys";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
-/*
+/**
  * One low two-foot hop in place, designed to accompany a single rope turn.
  * Register with `AutoMovieMotionHumanChain.extend({ ropeSkip })` and the performance's laws.
  *
@@ -42,7 +43,7 @@ export const ropeSkip = {
   plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRopeSkip.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
-    const hop: ropeSkipHop.IHop = ropeSkipHop(context.params, context.offset);
+    const hop: IRopeSkipHopHop = ropeSkipHop(context.params, context.offset);
     const { duration, takeoff, landed } = hop;
     if (
       context.entry.base.kind !== "standing" ||
@@ -148,7 +149,7 @@ export const ropeSkip = {
   },
 } satisfies IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRopeSkip.IParams>;
 
-/*
+/**
  * The two sides that share each support and flight phase.
  */
 const SIDES = ["left", "right"] as const;
