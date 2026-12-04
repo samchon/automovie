@@ -25,7 +25,7 @@ import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { preparePoleVaultLinks } from "../../sport/poleVault/preparePoleVaultLinks";
+import { preparePoleVaultLinks } from "../../internal/pole-vault/preparePoleVaultLinks";
 import * as humanFrameScope from "../../internal/reference-frames/humanFrameScope";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareHumanFrame } from "./prepareHumanFrame";

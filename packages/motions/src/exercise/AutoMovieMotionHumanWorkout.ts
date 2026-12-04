@@ -8,11 +8,12 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanEveryday } from "../everyday/AutoMovieMotionHumanEveryday";
 import { prepareWorkoutDance } from "../internal/dance-choreography/prepareWorkoutDance";
-import { AutoMovieMotionHumanApparatus } from "./AutoMovieMotionHumanApparatus";
+import { prepareWorkoutApparatusHang } from "../internal/suspension-exercise/prepareWorkoutApparatusHang";
+import { prepareMountainPose } from "../internal/workout-planning/prepareMountainPose";
 import { prepareStandingWorkout } from "../internal/workout-planning/prepareStandingWorkout";
 import { prepareFloorWorkoutHold } from "../internal/workout-planning/prepareFloorWorkoutHold";
+import type { AutoMovieMotionHumanApparatus } from "./AutoMovieMotionHumanApparatus";
 
 /** Standing workouts, staged floor holds and fixed apparatus hangs. */
 export namespace AutoMovieMotionHumanWorkout {
@@ -155,10 +156,7 @@ export namespace AutoMovieMotionHumanWorkout {
   export function mountainPose(
     context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanStand.IParams, "hold">>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanEveryday.stand({
-      ...context,
-      params: { ...context.params, hold: 10 },
-    });
+    return prepareMountainPose(context);
   }
 
   /**
@@ -235,10 +233,7 @@ export namespace AutoMovieMotionHumanWorkout {
   export function deadHang(
     context: IAutoMovieMotionHumanActionContext<IHang>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanApparatus.hold({
-      ...context,
-      params: { ...context.params, apparatus: "bar" },
-    });
+    return prepareWorkoutApparatusHang(context, "bar");
   }
 
   /**
@@ -259,9 +254,6 @@ export namespace AutoMovieMotionHumanWorkout {
   export function hangRings(
     context: IAutoMovieMotionHumanActionContext<IHang>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanApparatus.hold({
-      ...context,
-      params: { ...context.params, apparatus: "rings" },
-    });
+    return prepareWorkoutApparatusHang(context, "rings");
   }
 }

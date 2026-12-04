@@ -14,7 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { WorkoutSupport } from "../../exercise/workout/WorkoutSupport";
+import { readWorkoutPropSupport } from "../../internal/workout-planning/prop-support/readWorkoutPropSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { handspring } from "./handspring";
 
@@ -76,8 +76,8 @@ export namespace vault {
     prop: string,
     axis: SurfaceOfAxis,
   ): IAutoMovieMotionHumanHandspring.ISurface {
-    const surface: ReturnType<typeof WorkoutSupport.placed> =
-      WorkoutSupport.placed(context, {
+    const surface: ReturnType<typeof readWorkoutPropSupport> =
+      readWorkoutPropSupport(context, {
         prop,
         affordance: "surface",
       });

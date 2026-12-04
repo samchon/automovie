@@ -30,7 +30,7 @@ import {
   prepareSupportKeyBlended,
 } from "../../compose/locomotion/prepareSupportKeyBlended";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
-import { WorkoutSupport } from "../../exercise/workout/WorkoutSupport";
+import { readWorkoutPropSupport } from "../../internal/workout-planning/prop-support/readWorkoutPropSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
@@ -149,8 +149,8 @@ export namespace squatVault {
 
     // The box's top and its two edges along its own depth; the far one is
     // the one farther along the heading.
-    const surface: ReturnType<typeof WorkoutSupport.placed> =
-      WorkoutSupport.placed(context, {
+    const surface: ReturnType<typeof readWorkoutPropSupport> =
+      readWorkoutPropSupport(context, {
         prop: context.params.on,
         affordance: "surface",
       });

@@ -23,30 +23,33 @@ import {
 
 import { WORKOUT_KINDS } from "./WORKOUT_KINDS";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { workoutFloorStance } from "../../exercise/workout/workoutFloorStance";
+import { prepareWorkoutKeptFeet } from "./stance/prepareWorkoutKeptFeet";
+import { placeWorkout } from "./stance/placeWorkout";
+import { prepareWorkoutContacts } from "./contact-timing/prepareWorkoutContacts";
+import { prepareWorkoutFloorClearance } from "./floor/prepareWorkoutFloorClearance";
+import { prepareWorkoutFloorStance } from "./floor/prepareWorkoutFloorStance";
+import type { IWorkoutFloorEntry } from "./floor/IWorkoutFloorEntry";
+import { prepareWorkoutSpans } from "./contact-timing/prepareWorkoutSpans";
+import type { IWorkoutSpan } from "./contact-timing/IWorkoutSpan";
+import type { IPlannedWorkoutSpans } from "./contact-timing/IPlannedWorkoutSpans";
+import { prepareWorkoutWallSit } from "./wall-sit/prepareWorkoutWallSit";
 import { motionManner } from "../../compose/internal/motionManner";
 import { prepareStandKeys } from "../../compose/locomotion/prepareStandKeys";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
-import { WorkoutSupport } from "../../exercise/workout/WorkoutSupport";
+import { prepareWorkoutEmptyBar } from "../workout-programming/apparatus/prepareWorkoutEmptyBar";
+import { readWorkoutSupportPoint } from "./prop-support/readWorkoutSupportPoint";
 import { exerciseKeyStanding } from "../exercise-keys/exerciseKeyStanding";
-import { workoutSpans } from "../../exercise/workout/workoutSpans";
 import { motionMannerTime } from "../phase-clock/motionMannerTime";
 import { motionClockSequence } from "../phase-clock/motionClockSequence";
-import { WorkoutFeet } from "../../exercise/workout/WorkoutFeet";
-import { WorkoutPlace } from "../../exercise/workout/WorkoutPlace";
 import { prepareWorkoutBlends } from "./prepareWorkoutBlends";
-import { workoutFloorClearance } from "../../exercise/workout/workoutFloorClearance";
 import { prepareExerciseKeyPinned } from "../exercise-keys/prepareExerciseKeyPinned";
-import { WorkoutGym } from "../../exercise/workout/WorkoutGym";
 import { exerciseKeyPosed } from "../exercise-keys/exerciseKeyPosed";
 import { prepareFloorEntryDescent } from "../floor-support/prepareFloorEntryDescent";
-import { WorkoutLoad } from "../../exercise/workout/WorkoutLoad";
-import { workoutContacts } from "../../exercise/workout/workoutContacts";
+import { prepareWorkoutLoad } from "./loaded-props/prepareWorkoutLoad";
+import { prepareWorkoutLaidHands } from "./contact-timing/prepareWorkoutLaidHands";
 import { hangRings } from "../suspension-exercise/hangRings";
-import { workoutLaidHands } from "../../exercise/workout/workoutLaidHands";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { workoutWallSit } from "../../exercise/workout/workoutWallSit";
 
 /**
  * Plan an exercise.
@@ -68,7 +71,7 @@ export function planWorkout(
   if (p.hold !== undefined)
     AutoMovieMotionHumanRefusal.Bound.least("hold", p.hold, 0, "s");
   const stay: boolean = p.stay === true;
-  const floor: workoutFloorStance.IEntry = workoutFloorStance(context, kind);
+  const floor: IWorkoutFloorEntry = prepareWorkoutFloorStance(context, kind);
   const heldFloorStance: boolean = floor.held;
   const entered: IAutoMovieMotionHumanPosture | null = floor.entered;
   const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
@@ -89,7 +92,7 @@ export function planWorkout(
 
   // The support a prop gives: its affordance's place as the action starts.
   const borne: IAutoMovieVector3 | null =
-    p.on === undefined ? null : WorkoutSupport.at(context, p.on);
+    p.on === undefined ? null : readWorkoutSupportPoint(context, p.on);
   const route: readonly IAutoMovieMotionHumanWorkoutKind.IStep[] = kind.route(
     body,
     borne?.y,
@@ -104,8 +107,8 @@ export function planWorkout(
   // Even a standing first key gives the second hand time to approach
   // before its declared grip. The 0.25 s setup is an authored stage beat.
   const loaded: boolean = p.load?.other !== undefined;
-  const { phases, spans, between, held }: workoutSpans.IPlanned =
-    workoutSpans({
+  const { phases, spans, between, held }: IPlannedWorkoutSpans =
+    prepareWorkoutSpans({
       kind,
       route,
       reps,
@@ -131,8 +134,8 @@ export function planWorkout(
   const yaw: number = standing.yaw;
   const footed: (
     placed: IAutoMovieMotionHumanPosture,
-  ) => IAutoMovieMotionHumanPosture = WorkoutFeet.keep(context, kind, yaw);
-  const at: IAutoMovieVector3 = WorkoutPlace(
+  ) => IAutoMovieMotionHumanPosture = prepareWorkoutKeptFeet(context, kind, yaw);
+  const at: IAutoMovieVector3 = placeWorkout(
     { context, kind, standing, first: first.key, borne },
     heldFloorStance,
   );
@@ -150,7 +153,7 @@ export function planWorkout(
         list: readonly AutoMovieHumanoidBone[],
       ): boolean => list.indexOf(value) === at,
     );
-  const starts: number[] = spans.map((span: workoutSpans.ISpan): number =>
+  const starts: number[] = spans.map((span: IWorkoutSpan): number =>
     clock.time(span.from),
   );
   const firstAfter: (t: number) => number =
@@ -162,10 +165,10 @@ export function planWorkout(
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const blends: ReturnType<typeof prepareWorkoutBlends> =
     prepareWorkoutBlends(spans);
-  const floorClearance: ReturnType<typeof workoutFloorClearance> | null =
+  const floorClearance: ReturnType<typeof prepareWorkoutFloorClearance> | null =
     kind.anchor === "stance" || kind.base === "hanging"
       ? null
-      : workoutFloorClearance(
+      : prepareWorkoutFloorClearance(
           body,
           [...body.colliders.bones].filter(
             (bone: AutoMovieHumanoidBone): boolean =>
@@ -185,12 +188,12 @@ export function planWorkout(
   }
   const emptyBar =
     p.load === undefined && (p.kind === "snatch" || p.kind === "cleanAndJerk")
-      ? WorkoutGym.prepareEmptyBar(body, p.kind)
+      ? prepareWorkoutEmptyBar(body, p.kind)
       : undefined;
   // A fixed key on this action's fixed anchor needs one pin observation.
   // Godot similarly reads one-key tracks directly (animation.cpp, _interpolate).
   const settled: ISettled[] = spans.map(
-    (span: workoutSpans.ISpan, index: number): ISettled => {
+    (span: IWorkoutSpan, index: number): ISettled => {
       const project: IAutoMovieMotionHumanPosture.Projection =
         body.projection;
       const length: number = (starts[index + 1] ?? duration) - starts[index]!;
@@ -218,7 +221,7 @@ export function planWorkout(
     const project: IAutoMovieMotionHumanPosture.Projection =
       projection ?? body.projection;
     const index: number = Math.max(0, firstAfter(t) - 1);
-    const s: workoutSpans.ISpan = spans[index]!;
+    const s: IWorkoutSpan = spans[index]!;
     const opened: number = starts[index]!;
     const length: number = (starts[index + 1] ?? duration) - opened;
     const ratio: number =
@@ -319,7 +322,7 @@ export function planWorkout(
   const load: IAutoMovieMotionHumanWorkoutLoad.ILoad | null =
     p.load === undefined
       ? null
-      : WorkoutLoad(
+      : prepareWorkoutLoad(
           context,
           p.load,
           kind.midfoot === true,
@@ -358,7 +361,7 @@ export function planWorkout(
       spans
         .map(
           (
-            span: workoutSpans.ISpan,
+            span: IWorkoutSpan,
             index: number,
           ): { key: IAutoMovieMotionHumanExerciseKey.IKey; at: number } => ({
             key: span.a,
@@ -382,7 +385,7 @@ export function planWorkout(
         );
     for (const { at } of inside) admit(write(standing, at, undefined, project));
   }
-  const contacts: IAutoMovieMotionHumanContactWindow[] = workoutContacts({
+  const contacts: IAutoMovieMotionHumanContactWindow[] = prepareWorkoutContacts({
     kind,
     prop: p.on?.prop,
     starts,
@@ -398,7 +401,7 @@ export function planWorkout(
   ];
   if (kind.hands === true)
     primitives.push(
-      ...workoutLaidHands({
+      ...prepareWorkoutLaidHands({
         context,
         kind,
         first: first.key,
@@ -440,7 +443,7 @@ export function planWorkout(
           kind.base === "seated" ? { kind: "seated" } : { kind: kind.base },
       }
     : composed;
-  return workoutWallSit(context, finished, workAt, to * duration);
+  return prepareWorkoutWallSit(context, finished, workAt, to * duration);
 }
 
 /**
