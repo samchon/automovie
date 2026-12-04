@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_BONES_TOES } from "../../posture/internal/HUMAN_BONES_TOES";
+import { HUMAN_BONES_TOES } from "../body-kinematics/HUMAN_BONES_TOES";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";

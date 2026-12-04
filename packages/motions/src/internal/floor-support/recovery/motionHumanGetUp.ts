@@ -19,7 +19,7 @@ import type {
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_BONES_TOES } from "../../../posture/internal/HUMAN_BONES_TOES";
+import { HUMAN_BONES_TOES } from "../../body-kinematics/HUMAN_BONES_TOES";
 import {
   humanPostureHeading,
 } from "../../../posture/internal/humanPostureHeading";
