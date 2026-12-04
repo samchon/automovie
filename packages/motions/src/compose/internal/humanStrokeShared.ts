@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { admitHumanStrokeClockWindow } from "../../internal/repeat-placement/admitHumanStrokeClockWindow";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
 
 /*
@@ -14,30 +14,7 @@ export function humanStrokeShared(props: {
   end: number;
   envelope?: "flat" | "sine2";
 }): IHumanStrokeClock {
-  if (!Number.isInteger(props.count) || props.count < 1)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "count",
-      value: props.count,
-      reason:
-        "a repeated stroke makes a whole number of cycles, at least one",
-      fix: "give a positive whole count",
-    });
-  if (!(props.end > props.start))
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "until",
-      value: props.end,
-      feasible: {
-        kind: "range",
-        minimum: props.start,
-        maximum: null,
-        unit: "s",
-        open: "minimum",
-      },
-      reason: "a repeated stroke's last cycle ends after its first begins",
-      fix: "name an end instant after the start instant",
-    });
+  admitHumanStrokeClockWindow(props.count, props.start, props.end);
   const start: number = props.start;
   const end: number = props.end;
   const bounds: number[] = [];

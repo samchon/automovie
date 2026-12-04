@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanRepeat,
 } from "@automovie/interface";
 
-import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
+import type { HumanReachTrajectoryRead } from "../../internal/reach-placement/HumanReachTrajectoryRead";
 
 /*
  * What an arm stroke needs: the stroke, its point, the window, the events

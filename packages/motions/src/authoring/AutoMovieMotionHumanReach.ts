@@ -5,28 +5,22 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
+import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  AutoMovieHumanoidSocket,
+  AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionGoal,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
-  IAutoMovieMotionHumanEffectorFoot,
   IAutoMovieMotionHumanEffectorGoal,
-  IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanPhases,
@@ -52,47 +46,34 @@ import type {
   IAutoMovieSuperposeMinimumJerk,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { HUMAN_ARM_PLANNED_PEAK } from "../compose/internal/HUMAN_ARM_PLANNED_PEAK";
-import type { HumanReachTrajectoryRead } from "../compose/internal/HumanReachTrajectoryRead";
-import type { IHumanReachTrajectoryGoal } from "../internal/reach-placement/IHumanReachTrajectoryGoal";
-import type { IHumanReachTrajectoryHold } from "../internal/reach-placement/IHumanReachTrajectoryHold";
-import type { IHumanTraceTimed } from "../compose/internal/IHumanTraceTimed";
-import { humanReachEntityOf } from "../internal/reach-placement/humanReachEntityOf";
-import { humanReachTrajectoryLive } from "../internal/reach-placement/humanReachTrajectoryLive";
-import { humanReachTrajectoryOwn } from "../internal/reach-placement/humanReachTrajectoryOwn";
-import { humanReachTrajectoryPartner } from "../internal/reach-placement/humanReachTrajectoryPartner";
-import { humanReachTrajectoryTracked } from "../internal/reach-placement/humanReachTrajectoryTracked";
-import { humanReachVariationScatter } from "../compose/internal/humanReachVariationScatter";
+import type {
+  HumanReachTrajectoryRead,
+} from "../internal/reach-placement/HumanReachTrajectoryRead";
+import {
+  humanReachVariationScatter,
+} from "../compose/internal/humanReachVariationScatter";
 import { humanStrokeArm } from "../compose/internal/humanStrokeArm";
 import { humanTraceExtremes } from "../compose/internal/humanTraceExtremes";
 import { humanTracePlace } from "../compose/internal/humanTracePlace";
 import { humanTraceSurfaces } from "../compose/internal/humanTraceSurfaces";
+import type { IHumanTraceTimed } from "../compose/internal/IHumanTraceTimed";
 import { prepareCheckHumanReach } from "../compose/internal/prepareCheckHumanReach";
-import { prepareHumanArmAnglesAngles } from "../compose/internal/prepareHumanArmAnglesAngles";
+import {
+  prepareHumanArmAnglesAngles,
+} from "../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanBendTrunk } from "../compose/internal/prepareHumanBendTrunk";
-import { prepareHumanReachAnkleCross } from "../internal/reach-placement/prepareHumanReachAnkleCross";
-import { prepareHumanReachLegShift } from "../compose/internal/prepareHumanReachLegShift";
+import { prepareHumanReachLegShift } from "../internal/reach-placement/prepareHumanReachLegShift";
 import {
-  prepareHumanReachObservation,
-} from "../internal/reach-placement/prepareHumanReachObservation";
-import {
-  prepareHumanReachTrajectory,
-} from "../internal/reach-placement/prepareHumanReachTrajectory";
-import { prepareHumanReachTrajectoryArm } from "../internal/reach-placement/prepareHumanReachTrajectoryArm";
-import { prepareHumanReachTrajectoryBlend } from "../internal/reach-placement/prepareHumanReachTrajectoryBlend";
-import { prepareHumanReachTrajectoryLeg } from "../internal/reach-placement/prepareHumanReachTrajectoryLeg";
-import { prepareHumanReachVariationAimed } from "../compose/internal/prepareHumanReachVariationAimed";
+  prepareHumanReachVariationAimed,
+} from "../compose/internal/prepareHumanReachVariationAimed";
 import { prepareHumanTraceContacts } from "../compose/internal/prepareHumanTraceContacts";
 import { prepareHumanTraceTimed } from "../compose/internal/prepareHumanTraceTimed";
-import { prepareHumanTrunkPoseTip } from "../compose/internal/prepareHumanTrunkPoseTip";
-import { prepareHumanTrunkReachLower } from "../compose/internal/prepareHumanTrunkReachLower";
-import { trajectoryArmGoal } from "../compose/internal/trajectoryArmGoal";
+import {
+  prepareHumanTrunkReachLower,
+} from "../compose/internal/prepareHumanTrunkReachLower";
 import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "../compose/prepared/IHumanLimbTrackKeys";
-import type { IHumanPlan } from "../compose/prepared/IHumanPlan";
-import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
-import { planHumanAction } from "../compose/prepared/planHumanAction";
 import { polynomialThroughReads } from "../compose/prepared/polynomialThroughReads";
 import { prepareHumanAimTrack } from "../compose/prepared/prepareHumanAimTrack";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
@@ -100,11 +81,77 @@ import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTra
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanPathKeys } from "../compose/prepared/prepareHumanPathKeys";
-import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
+import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
+import {
+  admitHumanMeasuredReach as admittedReach,
+} from "../internal/reach-placement/admitHumanMeasuredReach";
+import { humanReachEntityOf } from "../internal/reach-placement/humanReachEntityOf";
+import {
+  humanReachTrajectoryLive,
+} from "../internal/reach-placement/humanReachTrajectoryLive";
+import {
+  humanReachTrajectoryOwn,
+} from "../internal/reach-placement/humanReachTrajectoryOwn";
+import {
+  humanReachTrajectoryPartner,
+} from "../internal/reach-placement/humanReachTrajectoryPartner";
+import {
+  humanReachTrajectoryTracked,
+} from "../internal/reach-placement/humanReachTrajectoryTracked";
+import type {
+  IHumanReachMeasuring as IMeasuring,
+} from "../internal/reach-placement/IHumanReachMeasuring";
+import type {
+  IHumanReachTrajectoryGoal,
+} from "../internal/reach-placement/IHumanReachTrajectoryGoal";
+import type {
+  IHumanReachTrajectoryHold,
+} from "../internal/reach-placement/IHumanReachTrajectoryHold";
+import {
+  measureHumanReachMargin as marginReach,
+} from "../internal/reach-placement/measureHumanReachMargin";
+import {
+  prepareHumanReachAnkleCross,
+} from "../internal/reach-placement/prepareHumanReachAnkleCross";
+import {
+  prepareHumanReachMeasurement,
+} from "../internal/reach-placement/prepareHumanReachMeasurement";
+import {
+  prepareHumanReachMeasurementFrame,
+} from "../internal/reach-placement/prepareHumanReachMeasurementFrame";
+import {
+  prepareHumanReachObservation,
+} from "../internal/reach-placement/prepareHumanReachObservation";
+import {
+  prepareHumanReachPointMeasurement,
+} from "../internal/reach-placement/prepareHumanReachPointMeasurement";
+import {
+  prepareHumanReachTrajectory,
+} from "../internal/reach-placement/prepareHumanReachTrajectory";
+import {
+  prepareHumanReachTrajectoryArm,
+} from "../internal/reach-placement/prepareHumanReachTrajectoryArm";
+import {
+  prepareHumanReachTrajectoryBlend,
+} from "../internal/reach-placement/prepareHumanReachTrajectoryBlend";
+import {
+  prepareHumanReachTrajectoryLeg,
+} from "../internal/reach-placement/prepareHumanReachTrajectoryLeg";
+import {
+  prepareHumanTracedArmTrajectory,
+} from "../internal/reach-placement/prepareHumanTracedArmTrajectory";
+import {
+  readHumanDefaultNumber as numeric,
+} from "../internal/reach-placement/readHumanDefaultNumber";
+import {
+  readHumanReachEndBone as endBone,
+} from "../internal/reach-placement/readHumanReachEndBone";
+import {
+  readHumanReachMiddleBone as middleBone,
+} from "../internal/reach-placement/readHumanReachMiddleBone";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../posture/internal/HumanHand";
-import { HumanHandShape } from "../posture/internal/HumanHandShape";
 import { humanOutgoingTrackSecond } from "../perform/internal/humanOutgoingTrackSecond";
+import { HumanHandShape } from "../posture/internal/HumanHandShape";
 import {
   prepareAssembleHumanPosture,
 } from "../posture/internal/prepareAssembleHumanPosture";
@@ -141,7 +188,6 @@ import { prepareHumanReachThread } from "./internal/prepareHumanReachThread";
 import { prepareHumanReachWrap } from "./internal/prepareHumanReachWrap";
 import { prepareHumanStrikeCorrection } from "./internal/prepareHumanStrikeCorrection";
 import { prepareLiveHumanFrame } from "./internal/prepareLiveHumanFrame";
-import { prepareReadHumanArmBeneath } from "./internal/prepareReadHumanArmBeneath";
 
 /**
  * Moves a limb through goals, strokes and paths as one planned trajectory,
@@ -276,87 +322,7 @@ export namespace AutoMovieMotionHumanReach {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.ITracedGoal,
   ): IAutoMovieMotionHumanPreparedPart {
-    const left: boolean = props.side === "left";
-    const limb: AutoMovieHumanLimb = left ? "leftArm" : "rightArm";
-    const spanEnd: number = [props.span, ...(props.transports ?? [])].at(
-      -1,
-    )!.end;
-    const over: IAutoMovieMotionHumanActionContext = {
-      ...context,
-      beneath: [...(context.beneath ?? []), props.part],
-    };
-    const read: (t: number) => IAutoMovieMotionHumanPosture =
-      prepareHumanBeneath(over);
-    const held: (
-      posture: IAutoMovieMotionHumanPosture,
-      t: number,
-    ) => IAutoMovieHumanLimbGoal = prepareReadHumanArmBeneath(over, props.side);
-    const end: number = Math.max(
-      spanEnd,
-      ...props.part.tracks.map(
-        (track: IAutoMovieMotionHumanPreparedTrack): number =>
-          Number.isFinite(track.end) ? track.end : spanEnd,
-      ),
-    );
-    // The prepared tracks already place the actual arm. Start a later
-    // transport on those displayed joints instead of refitting its earlier
-    // goals and choosing a different elbow on the seam.
-    const base: IAutoMovieMotionHumanActionPlan = {
-      end,
-      events: [...props.part.events],
-      contacts: [],
-      posture: read,
-    };
-    const traced: IHumanPlan = planHumanAction(
-      trajectoryArmGoal({
-        context,
-        base,
-        plan: {
-          ...base,
-          posture: (t: number): IAutoMovieMotionHumanPosture => {
-            const posture: IAutoMovieMotionHumanPosture = read(t);
-            const goal: IAutoMovieHumanLimbGoal = held(posture, t);
-            return {
-              ...posture,
-              limbs: left ? { leftArm: goal } : { rightArm: goal },
-            };
-          },
-        },
-        side: props.side,
-        span: props.span,
-        ...(props.rest === undefined ? {} : { rest: props.rest }),
-        ...(props.transports === undefined
-          ? {}
-          : { transports: props.transports }),
-        ...(props.after === undefined ? {} : { after: props.after }),
-      }),
-      context,
-    );
-    const start: number = props.span.start;
-    const finish: number = props.after === "angles" ? end : spanEnd;
-    // The original limb track closes after posture tracks in playback. Keep
-    // it only on the portions the planned trajectory does not write.
-    const tracks: readonly IAutoMovieMotionHumanPreparedTrack[] =
-      props.part.tracks.flatMap((track: IAutoMovieMotionHumanPreparedTrack): IAutoMovieMotionHumanPreparedTrack[] => {
-        if (track.type !== "limb" || track.limb !== limb || track.end <= start || track.start >= finish)
-          return [track];
-        return [
-          ...(track.start < start ? [{ ...track, end: start }] : []),
-          ...(track.end > finish ? [{ ...track, start: finish }] : []),
-        ];
-      });
-    return joinHumanParts([
-      { ...props.part, tracks },
-      prepareHumanPlan(
-        { ...traced, events: [], contacts: [], hands: [props.side] },
-        {
-          name: `trajectory.${limb}`,
-          channels: [limb],
-          start,
-          end: finish,
-        },
-      ),
-    ]);
+    return prepareHumanTracedArmTrajectory(context, props);
   }
 
   /**
@@ -1832,10 +1798,7 @@ export namespace AutoMovieMotionHumanReach {
     context: IAutoMovieMotionHumanActionContext,
     props: Omit<IAutoMovieMotionHumanReach.IMeasure, "time">,
   ): (t: number) => IAutoMovieMotionHumanReach.IMeasured {
-    const read: (t: number) => IAutoMovieMotionHumanReach.IMeasuredFrame =
-      prepareMeasured(context, props)(props.target);
-    return (t: number): IAutoMovieMotionHumanReach.IMeasured =>
-      read(t).measured;
+    return prepareHumanReachMeasurement(context, props);
   }
 
   /**
@@ -1850,7 +1813,7 @@ export namespace AutoMovieMotionHumanReach {
     context: IAutoMovieMotionHumanActionContext,
     props: Omit<IAutoMovieMotionHumanReach.IMeasure, "time">,
   ): (t: number) => IAutoMovieMotionHumanReach.IMeasuredFrame {
-    return prepareMeasured(context, props)(props.target);
+    return prepareHumanReachMeasurementFrame(context, props);
   }
 
   /**
@@ -1864,8 +1827,7 @@ export namespace AutoMovieMotionHumanReach {
     context: IAutoMovieMotionHumanActionContext,
     props: IMeasuring,
   ): (point: IAutoMovieVector3) => IAutoMovieMotionHumanReach.IMeasured {
-    const measure = prepareMeasuredPoint(context, props);
-    return (point) => measure(point).measured;
+    return prepareHumanReachPointMeasurement(context, props);
   }
 }
 
@@ -1887,20 +1849,6 @@ function prepareStaged(
   const length: number = Math.max(end - onset, 1e-9);
   const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return (t: number): number => gain * share((t - onset) / length);
-}
-
-/* A limb's middle segment's bone. */
-function middleBone(
-  arm: boolean,
-  left: boolean,
-): "leftLowerArm" | "rightLowerArm" | "leftLowerLeg" | "rightLowerLeg" {
-  return arm
-    ? left
-      ? "leftLowerArm"
-      : "rightLowerArm"
-    : left
-      ? "leftLowerLeg"
-      : "rightLowerLeg";
 }
 
 /*
@@ -2468,20 +2416,6 @@ function bareContact(
     (humanReachTrajectoryOwn(context, goal.target) !== undefined ||
       humanReachTrajectoryPartner(context, goal.target) !== undefined)
   );
-}
-
-/* A limb's end bone. */
-function endBone(
-  arm: boolean,
-  left: boolean,
-): "leftHand" | "rightHand" | "leftFoot" | "rightFoot" {
-  return arm
-    ? left
-      ? "leftHand"
-      : "rightHand"
-    : left
-      ? "leftFoot"
-      : "rightFoot";
 }
 
 /*
@@ -3754,149 +3688,6 @@ function pointsOf(trace: ITraced): IAutoMovieMotionHumanEffectorGoal[] {
   return out;
 }
 
-/* A measurement and the defaults it read. */
-interface IMeasuredPoint {
-  measured: IAutoMovieMotionHumanReach.IMeasured;
-  uses: readonly IAutoMovieMotionHumanDefault.IUse[];
-}
-
-interface IMeasuredReach extends IMeasuredPoint {
-  frame: IAutoMovieRigidTransform;
-}
-
-/*
- * `AutoMovieMotionHumanReach.prepareMeasure` with its defaults' uses, on the
- * entry posture, by the target and then the second.
- */
-function prepareMeasured(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IMeasuring,
-): (target: IAutoMovieMotionFrameTarget) => (t: number) => IMeasuredReach {
-  const measure = prepareMeasuredPoint(context, props);
-  return (target) => {
-    const frameAt = prepareHumanFrame(context, target)().at;
-    return (t) => {
-      const frame = frameAt(t);
-      return { frame, ...measure(frame.position) };
-    };
-  };
-}
-
-/* The measurement that both declared targets and sampled points use. */
-function prepareMeasuredPoint(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IMeasuring,
-): (point: IAutoMovieVector3) => IMeasuredPoint {
-  const arm: boolean = props.limb === "leftArm" || props.limb === "rightArm";
-  const { limb } = props;
-  const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
-  const check: ReturnType<typeof prepareCheckHumanReach> =
-    prepareCheckHumanReach(body, limb);
-  const tip: ReturnType<typeof prepareHumanTrunkPoseTip> =
-    prepareHumanTrunkPoseTip(body);
-  const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const stood: IAutoMovieVector3 = effectorAtEntry(context, props);
-  const read: IAutoMovieMotionHumanDefault.IUse[] = [];
-  const reach: number = admittedReach(context, props, read, stood);
-  const shoulder: IAutoMovieVector3 = check(posture, stood).root;
-  const leaned: IAutoMovieMotionHumanDefault.IValued | undefined = arm
-    ? AutoMovieMotionHumanDefaults.value(context, { key: "reach.lean" })
-    : undefined;
-  const uses: readonly IAutoMovieMotionHumanDefault.IUse[] =
-    leaned === undefined ? read : [...read, leaned.use];
-  return (point: IAutoMovieVector3): IMeasuredPoint => {
-    const distance: number = AutoMovieEngineVector3.distance(shoulder, point);
-    const slack: number = reach - distance;
-    const travel: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(point, stood),
-    );
-    if (slack >= 0 || leaned === undefined)
-      return {
-        measured: {
-          distance,
-          reach,
-          slack,
-          lean: 0,
-          step: slack >= 0 ? 0 : -slack,
-          travel,
-        },
-        uses: read,
-      };
-    const limit: number = numeric(leaned);
-    function short(pitch: number): number {
-      return check(tip(posture, pitch, 0), point).distance - reach;
-    }
-    const left: number = short(limit);
-    if (left > 0)
-      return {
-        measured: { distance, reach, slack, lean: limit, step: left, travel },
-        uses,
-      };
-    let low: number = 0;
-    let high: number = limit;
-    while (high - low > 0.01) {
-      const middle: number = (low + high) / 2;
-      if (short(middle) <= 0) high = middle;
-      else low = middle;
-    }
-    return {
-      measured: { distance, reach, slack, lean: high, step: 0, travel },
-      uses,
-    };
-  };
-}
-
-/* What a measurement is prepared for, before its target and second. */
-type IMeasuring = Omit<
-  IAutoMovieMotionHumanReach.IMeasure,
-  "target" | "time"
->;
-
-/* The limb's reach within its margin, through the selected effector. */
-function admittedReach(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IMeasuring,
-  uses: IAutoMovieMotionHumanDefault.IUse[],
-  stood?: IAutoMovieVector3,
-): number {
-  const { upperArm, forearm, thigh, shank }: IAutoMovieMotionHumanActionContext["body"]["measure"] =
-    context.body.measure;
-  const arm: boolean = props.limb === "leftArm" || props.limb === "rightArm";
-  const upper: number = arm ? upperArm : thigh;
-  const lower: number = arm ? forearm : shank;
-  const share: number | undefined = distalShare(props.effector);
-  if (share === 0) return upper;
-  const bent: IAutoMovieMotionHumanDefault.IValued | undefined =
-    props.margin === undefined
-      ? AutoMovieMotionHumanDefaults.value(context, { key: "reach.margin" })
-      : undefined;
-  if (bent !== undefined) uses.push(bent.use);
-  const margin: IAutoMovieMotionGoal.IMargin = props.margin ?? {
-    type: "bend",
-    least: numeric(bent!),
-  };
-  return share === undefined
-    ? marginReach(margin, upper, lower) + effectorExtent(context, props, stood)
-    : marginReach(margin, upper, share * lower);
-}
-
-/*
- * The distance a margin lets a two-segment limb's root and end joint lie
- * apart: a share of the segments' length, or the middle joint flexed at least
- * the least, by the law of cosines.
- */
-function marginReach(
-  margin: IAutoMovieMotionGoal.IMargin,
-  upper: number,
-  lower: number,
-): number {
-  if (margin.type === "share") return margin.share * (upper + lower);
-  const flexion: number = (margin.least * Math.PI) / 180;
-  return Math.sqrt(
-    upper * upper + lower * lower + 2 * upper * lower * Math.cos(flexion),
-  );
-}
-
 /*
  * Run a planning step with its refusals' axes prefixed by an arm's key.
  */
@@ -3918,135 +3709,6 @@ function prefixed<T>(prefix: string, run: () => T): T {
 }
 
 /*
- * The effector's distance from the limb's end joint: a hand surface's from
- * the wrist (the palm when unnamed), a held or worn point's from the arm's
- * wrist at the entry, a sole point's from the ankle.
- */
-function effectorExtent(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IMeasuring,
-  stood?: IAutoMovieVector3,
-): number {
-  const arm: boolean = props.limb === "leftArm" || props.limb === "rightArm";
-  const effector: IAutoMovieMotionHumanEffector | undefined = props.effector;
-  if (arm && (effector?.type === "held" || effector?.type === "worn"))
-    return AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(
-        stood ?? effectorAtEntry(context, props),
-        handAtEntry(context, props.side).position,
-      ),
-    );
-  if (arm)
-    return AutoMovieEngineVector3.length(
-      HumanHand.prepareOffset(
-        context.body,
-        props.side,
-        effector?.type === "hand" ? (effector.surface ?? "palm") : "palm",
-        "relaxed",
-      )().point,
-    );
-  const point: NonNullable<IAutoMovieMotionHumanEffectorFoot["point"]> =
-    effector?.type === "foot" ? (effector.point ?? "sole") : "sole";
-  return AutoMovieEngineVector3.length(
-    context.body.surfaces.sockets[socketName(point, props.side)].point,
-  );
-}
-
-/*
- * Where along the distal segment an effector lies, from the middle joint (0)
- * to the end joint (1): 0 for an elbow or a knee, the forearm's or the shin's
- * share (0.5 and 0.7 when absent, as the effectors state); none for an end
- * effector (a hand surface, a foot point, a held or worn prop's point).
- */
-function distalShare(
-  effector: IAutoMovieMotionHumanEffector | undefined,
-): number | undefined {
-  if (effector?.type === "elbow" || effector?.type === "knee") return 0;
-  if (effector?.type === "forearm") return effector.at ?? 0.5;
-  if (effector?.type === "shin") return effector.at ?? 0.7;
-  return undefined;
-}
-
-/*
- * Where the effector stands on the entry posture, world metres.
- */
-function effectorAtEntry(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IMeasuring,
-): IAutoMovieVector3 {
-  const arm: boolean = props.limb === "leftArm" || props.limb === "rightArm";
-  const left: boolean = props.side === "left";
-  const effector: IAutoMovieMotionHumanEffector | undefined = props.effector;
-  const share: number | undefined = distalShare(effector);
-  if (share !== undefined)
-    return prepareHumanFrame(context, {
-      type: "segment",
-      link: middleBone(arm, left),
-      share,
-    })().at(0).position;
-  if (arm && (effector?.type === "held" || effector?.type === "worn"))
-    return prepareHumanFrame(
-      context,
-      effector.site === undefined
-        ? { type: "root", entity: effector.prop }
-        : { type: "site", entity: effector.prop, site: effector.site },
-    )().at(0).position;
-  if (arm) {
-    const surface: IAutoMovieMotionHumanHand.Surface =
-      effector?.type === "hand" ? (effector.surface ?? "palm") : "palm";
-    const hand: IAutoMovieRigidTransform = handAtEntry(context, props.side);
-    return AutoMovieEngineVector3.add(
-      hand.position,
-      AutoMovieEngineQuaternion.rotateVector(
-        hand.rotation,
-        HumanHand.prepareOffset(
-          context.body,
-          props.side,
-          surface,
-          "relaxed",
-        )().point,
-      ),
-    );
-  }
-  const point: NonNullable<IAutoMovieMotionHumanEffectorFoot["point"]> =
-    effector?.type === "foot" ? (effector.point ?? "sole") : "sole";
-  const foot: IAutoMovieMotionHumanEntryState.IFoot = left
-    ? context.entry.feet.left
-    : context.entry.feet.right;
-  return AutoMovieEngineVector3.add(
-    foot.ankle,
-    AutoMovieEngineQuaternion.rotateVector(
-      foot.rotation,
-      context.body.surfaces.sockets[socketName(point, props.side)].point,
-    ),
-  );
-}
-
-/*
- * A foot point's sole socket name on a side.
- */
-function socketName(
-  point: NonNullable<IAutoMovieMotionHumanEffectorFoot["point"]>,
-  side: AutoMovieHumanSide,
-): AutoMovieHumanoidSocket {
-  return side === "left" ? `${point}Left` : `${point}Right`;
-}
-
-/*
- * The hand bone's world frame on the entry pose.
- */
-function handAtEntry(
-  context: IAutoMovieMotionHumanActionContext,
-  side: AutoMovieHumanSide,
-): IAutoMovieRigidTransform {
-  const name: AutoMovieHumanoidBone = endBone(true, side === "left");
-  const bone: IAutoMovieResolvedBone = preparePoseBones(context.body, [name])(
-    context.entry.pose,
-  )[AutoMovieEngineBoneIndex[name]]!;
-  return { position: bone.worldPosition, rotation: bone.worldRotation };
-}
-
-/*
  * A hand goal moved to the other hand: its surface kept, its side replaced.
  */
 function sided(
@@ -4056,13 +3718,6 @@ function sided(
   return goal.effector.type === "hand"
     ? { ...goal, effector: { ...goal.effector, side } }
     : goal;
-}
-
-/*
- * A default's number; 0 for one that is no number.
- */
-function numeric(valued: IAutoMovieMotionHumanDefault.IValued): number {
-  return typeof valued.value === "number" ? valued.value : 0;
 }
 
 /*

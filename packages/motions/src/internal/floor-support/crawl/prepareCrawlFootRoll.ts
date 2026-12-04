@@ -10,7 +10,7 @@ import type {
 import { humanFootHeading } from "../../../posture/internal/humanFootHeading";
 import {
   prepareHumanRangeLimit,
-} from "../../../compose/internal/prepareHumanRangeLimit";
+} from "../../reach-range/prepareHumanRangeLimit";
 import { prepareHumanFootPoint } from "../../../posture/internal/prepareHumanFootPoint";
 import {
   prepareHumanFootOffset,

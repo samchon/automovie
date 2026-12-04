@@ -17,12 +17,12 @@ import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneat
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
-import type { IHumanChangeKey } from "../prepared/IHumanChangeKey";
-import { prepareHumanLegChange } from "../../internal/action-preparation/prepareHumanLegChange";
-import { prepareHumanPart } from "../prepared/prepareHumanPart";
-import { prepareHumanRootChange } from "../../internal/action-preparation/prepareHumanRootChange";
+import type { IHumanChangeKey } from "../../compose/prepared/IHumanChangeKey";
+import { prepareHumanLegChange } from "../action-preparation/prepareHumanLegChange";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanRootChange } from "../action-preparation/prepareHumanRootChange";
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
-import { prepareHumanLegGoal } from "./prepareHumanLegGoal";
+import { prepareHumanLegGoal } from "../../compose/internal/prepareHumanLegGoal";
 
 /** Prepare a level shift and close the opposite leg on its entry plant. */
 export function prepareHumanReachLegShift(

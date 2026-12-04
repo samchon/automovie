@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanRangeLimit } from "../../compose/internal/prepareHumanRangeLimit";
+import { prepareHumanRangeLimit } from "../../internal/reach-range/prepareHumanRangeLimit";
 
 /*
  * Where the lifted ankle is held in the standing quadriceps stretch: the least

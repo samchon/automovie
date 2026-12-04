@@ -8,7 +8,7 @@ import type {
 
 import { prepareHumanRangeDegrees } from "../../internal/reach-range/prepareHumanRangeDegrees";
 import { prepareHumanRangeLean } from "../../internal/reach-range/prepareHumanRangeLean";
-import { prepareHumanRangeLimit } from "../../compose/internal/prepareHumanRangeLimit";
+import { prepareHumanRangeLimit } from "../../internal/reach-range/prepareHumanRangeLimit";
 import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
 import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { StrikingBody } from "../../striking/internal/StrikingBody";

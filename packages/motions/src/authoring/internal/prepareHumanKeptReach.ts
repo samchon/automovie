@@ -14,7 +14,7 @@ import type {
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
 
-import type { HumanReachTrajectoryRead } from "../../compose/internal/HumanReachTrajectoryRead";
+import type { HumanReachTrajectoryRead } from "../../internal/reach-placement/HumanReachTrajectoryRead";
 import { humanArmPlannedPlanned } from "../../compose/internal/humanArmPlannedPlanned";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanArmPlayedWritten } from "../../compose/internal/prepareHumanArmPlayedWritten";

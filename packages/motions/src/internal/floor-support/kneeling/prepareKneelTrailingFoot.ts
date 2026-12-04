@@ -11,7 +11,7 @@ import type {
 
 import { prepareHumanFootOffset } from "../../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootPivotPlacement } from "../../../posture/internal/prepareHumanFootPivotPlacement";
-import { prepareHumanRangeLimit } from "../../../compose/internal/prepareHumanRangeLimit";
+import { prepareHumanRangeLimit } from "../../reach-range/prepareHumanRangeLimit";
 import type { IKneelFootKey } from "./IKneelFootKey";
 
 /*

@@ -1,7 +1,7 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-import type { IHumanPathKey } from "../../internal/prepared-tracks/IHumanPathKey";
-import { prepareHumanPathKeys } from "../prepared/prepareHumanPathKeys";
+import type { IHumanPathKey } from "../prepared-tracks/IHumanPathKey";
+import { prepareHumanPathKeys } from "../../compose/prepared/prepareHumanPathKeys";
 
 /*
  * Key the path between its authored rests, including the places it passes

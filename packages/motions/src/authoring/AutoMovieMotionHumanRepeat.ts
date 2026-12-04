@@ -1,12 +1,9 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTarget,
@@ -19,39 +16,36 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanRepeat,
   IAutoMovieMotionHumanRepeatJoint,
-  IAutoMovieMotionHumanRepeatTrace,
   IAutoMovieMotionHumanVariation,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
-
-import type { IHumanStrokeClock } from "../compose/internal/IHumanStrokeClock";
-import { humanReachPathKeys } from "../compose/internal/humanReachPathKeys";
+import { humanReachPathKeys } from "../internal/reach-placement/humanReachPathKeys";
 import { humanStrokeArm } from "../compose/internal/humanStrokeArm";
 import { humanStrokeClock } from "../compose/internal/humanStrokeClock";
 import { humanStrokeDecisive } from "../compose/internal/humanStrokeDecisive";
-import { humanStrokeFramed } from "../compose/internal/humanStrokeFramed";
-import { humanStrokeMeetingFrame } from "../compose/internal/humanStrokeMeetingFrame";
 import { humanStrokeSide } from "../compose/internal/humanStrokeSide";
 import { humanStrokeStops } from "../compose/internal/humanStrokeStops";
-import { humanStrokeTraceCycle } from "../compose/internal/humanStrokeTraceCycle";
-import { prepareHumanRangeLimit } from "../compose/internal/prepareHumanRangeLimit";
-import { prepareHumanReachPath } from "../internal/reach-placement/prepareHumanReachPath";
-import { prepareHumanReachTrajectoryArm } from "../internal/reach-placement/prepareHumanReachTrajectoryArm";
+import type { IHumanStrokeClock } from "../compose/internal/IHumanStrokeClock";
+import { prepareHumanRangeLimit } from "../internal/reach-range/prepareHumanRangeLimit";
 import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanReachPath } from "../internal/reach-placement/prepareHumanReachPath";
+import {
+  prepareHumanReachTrajectoryArm,
+} from "../internal/reach-placement/prepareHumanReachTrajectoryArm";
+import {
+  readHumanRepeatLength,
+} from "../internal/repeat-placement/readHumanRepeatLength";
+import { readHumanRepeatStart } from "../internal/repeat-placement/readHumanRepeatStart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
-import { AutoMovieMotionHumanTrace } from "./AutoMovieMotionHumanTrace";
 import { humanFrameScope } from "./internal/humanFrameScope";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
-import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 
 /**
  * Repeats a stroke a whole number of times over a window: a wave, a hammer, a
@@ -217,36 +211,7 @@ export namespace AutoMovieMotionHumanRepeat {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanRepeat.ILength,
   ): number {
-    if (!Number.isInteger(props.count) || props.count < 1)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "count",
-        value: props.count,
-        reason:
-          "a repeated stroke makes a whole number of cycles, at least one",
-        fix: "give a positive whole count",
-      });
-    if (props.cycleSeconds !== undefined)
-      return props.count * props.cycleSeconds;
-    const speed: number =
-      props.speed ??
-      (AutoMovieMotionHumanDefaults.value(context, { key: "repeat.speed" })
-        .value as number);
-    if (!(speed > 0))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "speed",
-        value: speed,
-        reason: "a stroke paced at no speed never ends",
-        fix: "give a positive pace in metres per second",
-      });
-    // A trace runs its closed path once per cycle, not out and back.
-    if (props.stroke.type === "trace")
-      return props.count * humanStrokeTraceCycle(context, props.stroke, speed);
-    return (
-      (props.count * 2 * excursion(context, props.stroke, props.effector)) /
-      speed
-    );
+    return readHumanRepeatLength(context, props);
   }
 
   /**
@@ -269,34 +234,7 @@ export namespace AutoMovieMotionHumanRepeat {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanRepeat.IStart,
   ): IAutoMovieMotionFrameTarget {
-    const stroke: IAutoMovieMotionHumanRepeat.IStroke = props.stroke;
-    switch (stroke.type) {
-      case "between":
-        return stroke.from.target;
-      case "slide":
-      case "pivot":
-        return stroke.goal;
-      case "trace":
-        return AutoMovieMotionHumanTrace.start(context, {
-          path: stroke.path,
-          frame: stroke.frame,
-        });
-      case "meeting":
-        return {
-          type: "world",
-          transform: humanStrokeMeetingFrame(context, stroke),
-        };
-      case "twist":
-      case "aim":
-      case "joint":
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "parameter",
-          axis: "stroke",
-          value: stroke.type,
-          reason: `a ${stroke.type} stroke starts wherever the hand or the joint already is`,
-          fix: "approach the goal the hand holds the tool at instead",
-        });
-    }
+    return readHumanRepeatStart(context, props);
   }
 }
 
@@ -546,65 +484,3 @@ const JOINT_ORBIT_RATIOS: readonly number[] = JOINT_ORBIT_WEIGHTS.slice(1).map(
   (_weight: readonly [number, number], i: number): number =>
     (i + 1) / JOINT_ORBIT_WEIGHTS.length,
 );
-
-/*
- * The one-way distance a stroke's effector travels, metres.
- */
-function excursion(
-  context: IAutoMovieMotionHumanActionContext,
-  stroke: Exclude<
-    IAutoMovieMotionHumanRepeat.IStroke,
-    IAutoMovieMotionHumanRepeatTrace
-  >,
-  effector: IAutoMovieMotionHumanRepeat.ILength["effector"],
-): number {
-  function at(target: IAutoMovieMotionFrameTarget): IAutoMovieVector3 {
-    return prepareHumanFrame(context, target)().at(0).position;
-  }
-  switch (stroke.type) {
-    case "between":
-      return AutoMovieEngineVector3.distance(
-        at(stroke.from.target),
-        at(stroke.to.target),
-      );
-    case "slide":
-      return stroke.travel;
-    case "pivot": {
-      const side: AutoMovieHumanSide = humanStrokeSide(
-        context,
-        stroke,
-        effector,
-      );
-      const point: IAutoMovieVector3 = at(
-        humanStrokeFramed(context, effector!),
-      );
-      const joint: IAutoMovieVector3 = at({
-        type: "link",
-        link:
-          side === "left"
-            ? stroke.about === "wrist"
-              ? "leftHand"
-              : "leftLowerArm"
-            : stroke.about === "wrist"
-              ? "rightHand"
-              : "rightLowerArm",
-      });
-      return (
-        ((Math.abs(stroke.angle) * Math.PI) / 180) *
-        AutoMovieEngineVector3.distance(point, joint)
-      );
-    }
-    case "meeting":
-      return Math.abs(stroke.amplitude);
-    case "twist":
-    case "aim":
-    case "joint":
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "stroke",
-        value: stroke.type,
-        reason: `a ${stroke.type} stroke turns without travelling a distance to pace`,
-        fix: "give the window's seconds outright",
-      });
-  }
-}

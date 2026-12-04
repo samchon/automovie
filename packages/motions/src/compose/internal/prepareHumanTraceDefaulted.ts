@@ -3,21 +3,13 @@ import type {
   IAutoMovieMotionHumanDefault,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { readHumanNumericDefault } from "../../internal/reach-placement/readHumanNumericDefault";
 import type { IHumanTraceDefaulted } from "./IHumanTraceDefaulted";
 
-/*
- * A numeric default's value for this occurrence and its use.
- */
+/** Prepare the trace reader for an occurrence's numeric defaults and their uses. */
 export function prepareHumanTraceDefaulted(
   context: IAutoMovieMotionHumanActionContext,
 ): (key: IAutoMovieMotionHumanDefault.Key) => IHumanTraceDefaulted {
-  return (key: IAutoMovieMotionHumanDefault.Key): IHumanTraceDefaulted => {
-    const valued: IAutoMovieMotionHumanDefault.IValued =
-      AutoMovieMotionHumanDefaults.value(context, { key });
-    return {
-      value: typeof valued.value === "number" ? valued.value : 0,
-      use: valued.use,
-    };
-  };
+  return (key: IAutoMovieMotionHumanDefault.Key): IHumanTraceDefaulted =>
+    readHumanNumericDefault(context, key);
 }

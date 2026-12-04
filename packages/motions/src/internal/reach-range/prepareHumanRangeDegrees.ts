@@ -6,7 +6,7 @@ import type {
 import { humanRangeAdmitAmount } from "./humanRangeAdmitAmount";
 import { humanRangeShareOf } from "../../compose/internal/humanRangeShareOf";
 import { prepareHumanRangeChecked } from "./prepareHumanRangeChecked";
-import { prepareHumanRangeLimit } from "../../compose/internal/prepareHumanRangeLimit";
+import { prepareHumanRangeLimit } from "./prepareHumanRangeLimit";
 
 /*
  * The clinical degrees of a joint's motion by an amount.

@@ -13,7 +13,7 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
 import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { HUMAN_REACH_DOWN } from "./HUMAN_REACH_DOWN";
-import type { HumanReachTrajectoryRead } from "../../compose/internal/HumanReachTrajectoryRead";
+import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
 
 /*

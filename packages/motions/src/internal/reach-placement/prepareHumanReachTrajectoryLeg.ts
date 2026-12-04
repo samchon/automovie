@@ -28,10 +28,10 @@ import {
 } from "../../posture/internal/prepareHumanHandAlignment";
 import { HUMAN_REACH_AHEAD } from "./HUMAN_REACH_AHEAD";
 import { HUMAN_REACH_UP } from "./HUMAN_REACH_UP";
-import type { HumanReachTrajectoryRead } from "../../compose/internal/HumanReachTrajectoryRead";
+import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
 import { prepareFoldHumanReach } from "./prepareFoldHumanReach";
-import { prepareFreeHumanReach } from "../../compose/internal/prepareFreeHumanReach";
+import { prepareFreeHumanReach } from "./prepareFreeHumanReach";
 import { prepareHumanReachEffectorFrame } from "./prepareHumanReachEffectorFrame";
 
 /*

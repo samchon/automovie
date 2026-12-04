@@ -1,6 +1,6 @@
 import {
   prepareHumanRangeLimit,
-} from "../../../compose/internal/prepareHumanRangeLimit";
+} from "../../reach-range/prepareHumanRangeLimit";
 
 /*
  * A range-table limit the kneel needs, signed degrees; throws when the table

@@ -1,0 +1,49 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanEffectorFoot,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import { HumanHand } from "../../posture/internal/HumanHand";
+import type { IHumanReachMeasuring as IMeasuring } from "./IHumanReachMeasuring";
+import {
+  readHumanReachEntryEffector as effectorAtEntry,
+} from "./readHumanReachEntryEffector";
+import { readHumanReachEntryHand as handAtEntry } from "./readHumanReachEntryHand";
+import { readHumanReachSocketName as socketName } from "./readHumanReachSocketName";
+
+/**
+ * The effector's distance from the limb's end joint: a hand surface's from
+ * the wrist (the palm when unnamed), a held or worn point's from the arm's
+ * wrist at the entry, a sole point's from the ankle.
+ */
+export function measureHumanReachEffectorExtent(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IMeasuring,
+  stood?: IAutoMovieVector3,
+): number {
+  const arm: boolean = props.limb === "leftArm" || props.limb === "rightArm";
+  const effector: IAutoMovieMotionHumanEffector | undefined = props.effector;
+  if (arm && (effector?.type === "held" || effector?.type === "worn"))
+    return AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(
+        stood ?? effectorAtEntry(context, props),
+        handAtEntry(context, props.side).position,
+      ),
+    );
+  if (arm)
+    return AutoMovieEngineVector3.length(
+      HumanHand.prepareOffset(
+        context.body,
+        props.side,
+        effector?.type === "hand" ? (effector.surface ?? "palm") : "palm",
+        "relaxed",
+      )().point,
+    );
+  const point: NonNullable<IAutoMovieMotionHumanEffectorFoot["point"]> =
+    effector?.type === "foot" ? (effector.point ?? "sole") : "sole";
+  return AutoMovieEngineVector3.length(
+    context.body.surfaces.sockets[socketName(point, props.side)].point,
+  );
+}

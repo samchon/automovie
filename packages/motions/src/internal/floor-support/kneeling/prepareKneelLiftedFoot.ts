@@ -14,7 +14,7 @@ import type {
 import {
   prepareHumanFootPoint,
 } from "../../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanRangeLimit } from "../../../compose/internal/prepareHumanRangeLimit";
+import { prepareHumanRangeLimit } from "../../reach-range/prepareHumanRangeLimit";
 import type { IKneelLiftedFoot } from "./IKneelLiftedFoot";
 import type { KneelFootPivot } from "./KneelFootPivot";
 

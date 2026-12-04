@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanRangeLimit } from "../../../compose/internal/prepareHumanRangeLimit";
+import { prepareHumanRangeLimit } from "../../reach-range/prepareHumanRangeLimit";
 
 /*
  * A foot bearing on its ball, turned toes-down about the ball by as much as the

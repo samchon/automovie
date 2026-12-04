@@ -21,7 +21,7 @@ import type {
 
 import { prepareHumanFootRelax } from "../../compose/internal/prepareHumanFootRelax";
 import { prepareHumanFootRelaxLoad } from "../../compose/internal/prepareHumanFootRelaxLoad";
-import { prepareHumanRangeLimit } from "../../compose/internal/prepareHumanRangeLimit";
+import { prepareHumanRangeLimit } from "../../internal/reach-range/prepareHumanRangeLimit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";

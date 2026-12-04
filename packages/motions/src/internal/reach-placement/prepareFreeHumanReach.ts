@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanReachTrajectoryGoal } from "../../internal/reach-placement/IHumanReachTrajectoryGoal";
-import { prepareHumanContactFreedom } from "../../internal/contact-freedom/prepareHumanContactFreedom";
+import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
+import { prepareHumanContactFreedom } from "../contact-freedom/prepareHumanContactFreedom";
 
 /*
  * The goal's freedom as the planners read it at a second: a path resolved

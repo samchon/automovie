@@ -34,7 +34,7 @@ import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
 import {
   prepareResolveHumanPosture,
 } from "../../../posture/internal/prepareResolveHumanPosture";
-import { prepareHumanRangeLimit } from "../../../compose/internal/prepareHumanRangeLimit";
+import { prepareHumanRangeLimit } from "../../reach-range/prepareHumanRangeLimit";
 import { CRAWL_CHAIN_MEASURED } from "./CRAWL_CHAIN_MEASURED";
 import type { ICrawlChain } from "./ICrawlChain";
 import { CRAWL_CHAIN_LEG } from "./CRAWL_CHAIN_LEG";

@@ -1,4 +1,4 @@
-import type { HumanReachTrajectoryRead } from "../../compose/internal/HumanReachTrajectoryRead";
+import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
 
 /*
  * A stretch of the trajectory over which one read holds, from its first second

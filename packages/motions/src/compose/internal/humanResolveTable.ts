@@ -19,7 +19,7 @@ import { HUMAN_TARGET_GRID_DISTANCES } from "./HUMAN_TARGET_GRID_DISTANCES";
 import { HUMAN_TARGET_GRID_HEIGHTS } from "./HUMAN_TARGET_GRID_HEIGHTS";
 import { HUMAN_TARGET_GRID_LATERALS } from "./HUMAN_TARGET_GRID_LATERALS";
 import { prepareHumanRangeDegrees } from "../../internal/reach-range/prepareHumanRangeDegrees";
-import { prepareHumanRangeLimit } from "./prepareHumanRangeLimit";
+import { prepareHumanRangeLimit } from "../../internal/reach-range/prepareHumanRangeLimit";
 import { prepareHumanTargetGridHeight } from "./prepareHumanTargetGridHeight";
 import { preparePlaceHumanTargetGrid } from "./preparePlaceHumanTargetGrid";
 
