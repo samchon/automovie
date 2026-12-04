@@ -56,7 +56,7 @@ import { planHumanHeldSupport } from "../../internal/held-prop/planHumanHeldSupp
 import { prepareHeldPropEffector } from "../../internal/held-prop/prepareHeldPropEffector";
 import { readHumanHeldContactSides } from "../../internal/held-prop/readHumanHeldContactSides";
 import { selectSteadiestHeldEffector } from "../../internal/held-prop/selectSteadiestHeldEffector";
-import { HumanHeldUse } from "../../handling/internal/HumanHeldUse";
+import { prepareKeptHeldUse } from "../../internal/held-prop/prepareKeptHeldUse";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -292,7 +292,7 @@ export namespace handToFace {
       row.upright === true ? entry : turned;
 
     // A tool held as the grasp it was taken up by keeps that grasp's turn.
-    const kept: IAutoMovieMotionHumanGrasp.IKey | null = HumanHeldUse.kept(
+    const kept: IAutoMovieMotionHumanGrasp.IKey | null = prepareKeptHeldUse(
       context,
       first,
       {
