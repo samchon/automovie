@@ -40,17 +40,19 @@ export function prepareHumanCarry(
         held.source === undefined
           ? -Infinity
           : Math.max(held.start, held.source.end);
+      const side: number = held.side === "left" ? 1 : 2;
+      const riding: boolean = held.riding === true;
       return {
         held,
-        side: held.side,
-        riding: held.riding === true,
+        side,
+        blocks: riding ? side : 0,
         start: held.start,
         captured,
         // Captured at the carrier's own second, from an action that ends
         // before it.
         opens: held.source === undefined || held.source.end < segment.end,
         end:
-          held.riding === true
+          riding
             ? held.end + HumanSegmentClock.FADE
             : segment.entryTime < held.end
               ? Infinity
@@ -58,21 +60,18 @@ export function prepareHumanCarry(
       };
     });
   return (t: number): readonly IAutoMovieMotionHumanSegment.IHeld[] => {
-    const live: readonly IRider[] = riders.filter(
-      ({ captured, opens, start, end }: IRider): boolean =>
-        (captured < t || (captured === t && opens)) && start <= t && t < end,
-    );
-    return live
-      .filter(
-        ({ side }: IRider, i: number): boolean =>
-          !live
-            .slice(0, i)
-            .some(
-              (earlier: IRider): boolean =>
-                earlier.riding && earlier.side === side,
-            ),
+    const held: IAutoMovieMotionHumanSegment.IHeld[] = [];
+    let blocked: number = 0;
+    for (const rider of riders) {
+      const { captured, opens, start, end, side, blocks }: IRider = rider;
+      if (
+        !((captured < t || (captured === t && opens)) && start <= t && t < end)
       )
-      .map(({ held }: IRider): IAutoMovieMotionHumanSegment.IHeld => held);
+        continue;
+      if ((blocked & side) === 0) held.push(rider.held);
+      blocked |= blocks;
+    }
+    return held;
   };
 }
 
@@ -83,11 +82,11 @@ interface IRider {
   /* The hold. */
   held: IAutoMovieMotionHumanSegment.IHeld;
 
-  /* Its hand. */
-  side: IAutoMovieMotionHumanSegment.IHeld["side"];
+  /* The bit for its hand. */
+  side: number;
 
-  /* Whether the action that took the hand over rides a carrier. */
-  riding: boolean;
+  /* The hand it blocks for later holds, if it rides a carrier. */
+  blocks: number;
 
   /* The film second it starts. */
   start: number;

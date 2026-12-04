@@ -34,10 +34,28 @@ export function fitHumanSegment(
   segment: IAutoMovieMotionHumanSegment,
 ): IAutoMovieMotionHumanPrepared {
   const motion: IAutoMovieMotionHumanPrepared = segment.motion;
+  // The temporary opening leaves other actors, carried holds and overlays out.
+  // Retain cold reads where its own writers can still observe a live placement.
+  let share: boolean =
+    motion.inputs.length === 0 &&
+    motion.drives.length === 0 &&
+    motion.launches.length === 0 &&
+    motion.contacts.every(({ support }) => support.kind === "ground") &&
+    segment.context.carrier === undefined &&
+    segment.anchors === undefined &&
+    segment.stops.length === 0;
   const postures: IAutoMovieMotionHumanPreparedPosture[] = [];
-  for (const track of motion.tracks)
-    if (track.type === "posture" && postures[track.slot] === undefined)
-      postures[track.slot] = track;
+  for (const track of motion.tracks) {
+    if (track.type !== "posture") continue;
+    if (
+      (track.follows?.length ?? 0) !== 0 ||
+      track.stop !== undefined ||
+      track.placed !== undefined ||
+      track.preparePlaced !== undefined
+    )
+      share = false;
+    if (postures[track.slot] === undefined) postures[track.slot] = track;
+  }
   return {
     ...motion,
     tracks: motion.tracks.map(
@@ -47,20 +65,38 @@ export function fitHumanSegment(
         if (track.type !== "goals") return track;
         const posture: IAutoMovieMotionHumanPreparedPosture =
           postures[track.slot]!;
-        return {
-          ...track,
-          fits: prepareHumanLimbSeeds({
+        const open: (t: number) => IAutoMovieMotionHumanPosture = prepareOpened(
+          person,
+          segment,
+          posture,
+        );
+        const samples: Map<number, IAutoMovieMotionHumanPosture> | undefined =
+          share ? new Map() : undefined;
+        try {
+          const fits = prepareHumanLimbSeeds({
             body: person.performer.body,
             entry: segment.context.entry.pose,
             end: motion.end,
             events: motion.events,
             contacts: motion.contacts,
-            posture: prepareOpened(person, segment, posture),
+            posture: samples === undefined ? open : read,
             ...(posture.legsStill === undefined || moved(motion, posture)
               ? {}
               : { legsStill: posture.legsStill }),
-          }),
-        };
+          });
+          return { ...track, fits };
+        } finally {
+          // Only this goal slot's seed preparation owns these samples.
+          samples?.clear();
+        }
+
+        function read(t: number): IAutoMovieMotionHumanPosture {
+          const prior: IAutoMovieMotionHumanPosture | undefined = samples!.get(t);
+          if (prior !== undefined) return prior;
+          const opened: IAutoMovieMotionHumanPosture = open(t);
+          samples!.set(t, opened);
+          return opened;
+        }
       },
     ),
   };
