@@ -3,6 +3,8 @@ import type {
   IAutoMovieHumanTrunkFeatureFrame,
 } from "@automovie/interface";
 
+import * as implementation from "../internal/trunk/humanTrunkFeatureFrame";
+
 /**
  * The frame of a trunk feature that has its own centre: the breast, the
  * gluteal mass, the umbilicus and the spinal furrow are each built in a frame
@@ -28,17 +30,9 @@ export namespace AutoMovieHumanTrunkFeatureFrame {
   export function create(
     origin: AutoMovieVector3Tuple,
     axis: AutoMovieVector3Tuple,
-    up: AutoMovieVector3Tuple = [0, 1, 0],
+    up?: AutoMovieVector3Tuple,
   ): IAutoMovieHumanTrunkFeatureFrame.IFrame {
-    const a: AutoMovieVector3Tuple = unit(axis);
-    const d: number = dot(up, a);
-    const u: AutoMovieVector3Tuple = unit([
-      up[0] - d * a[0],
-      up[1] - d * a[1],
-      up[2] - d * a[2],
-    ]);
-
-    return { origin, axis: a, up: u, lateral: cross(a, u) };
+    return implementation.create(origin, axis, up);
   }
 
   /**
@@ -58,7 +52,7 @@ export namespace AutoMovieHumanTrunkFeatureFrame {
     place: number,
     side: "front" | "back",
   ): IAutoMovieHumanTrunkFeatureFrame.IFrame {
-    return create([place, y, 0], [side === "front" ? 1 : -1, 0, 0]);
+    return implementation.midline(y, place, side);
   }
 
   /**
@@ -72,13 +66,7 @@ export namespace AutoMovieHumanTrunkFeatureFrame {
     frame: IAutoMovieHumanTrunkFeatureFrame.IFrame,
     p: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    const d: AutoMovieVector3Tuple = [
-      p[0] - frame.origin[0],
-      p[1] - frame.origin[1],
-      p[2] - frame.origin[2],
-    ];
-
-    return [dot(d, frame.lateral), dot(d, frame.up), dot(d, frame.axis)];
+    return implementation.local(frame, p);
   }
 
   /**
@@ -96,13 +84,7 @@ export namespace AutoMovieHumanTrunkFeatureFrame {
     v: number,
     w: number,
   ): AutoMovieVector3Tuple {
-    return [0, 1, 2].map(
-      (k: number): number =>
-        frame.origin[k]! +
-        u * frame.lateral[k]! +
-        v * frame.up[k]! +
-        w * frame.axis[k]!,
-    ) as AutoMovieVector3Tuple;
+    return implementation.body(frame, u, v, w);
   }
 
   /**
@@ -115,45 +97,6 @@ export namespace AutoMovieHumanTrunkFeatureFrame {
   export function mirror(
     frame: IAutoMovieHumanTrunkFeatureFrame.IFrame,
   ): IAutoMovieHumanTrunkFeatureFrame.IFrame {
-    function flip(v: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-      return [v[0], v[1], -v[2]];
-    }
-
-    return {
-      origin: flip(frame.origin),
-      axis: flip(frame.axis),
-      up: flip(frame.up),
-      lateral: cross(flip(frame.axis), flip(frame.up)),
-    };
-  }
-
-  /*
-   * Dot product.
-   */
-  function dot(a: readonly number[], b: readonly number[]): number {
-    return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
-  }
-
-  /*
-   * Cross product.
-   */
-  function cross(
-    a: AutoMovieVector3Tuple,
-    b: AutoMovieVector3Tuple,
-  ): AutoMovieVector3Tuple {
-    return [
-      a[1] * b[2] - a[2] * b[1],
-      a[2] * b[0] - a[0] * b[2],
-      a[0] * b[1] - a[1] * b[0],
-    ];
-  }
-
-  /*
-   * Unit vector; the zero vector stays zero.
-   */
-  function unit(a: readonly number[]): AutoMovieVector3Tuple {
-    const n: number = Math.hypot(a[0]!, a[1]!, a[2]!) || 1;
-
-    return [a[0]! / n, a[1]! / n, a[2]! / n];
+    return implementation.mirror(frame);
   }
 }

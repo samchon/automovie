@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanInterosseousValley } from "@automovie/interface";
 
-import { AutoMovieHumanHandWindow } from "./AutoMovieHumanHandWindow";
+import * as implementation from "../internal/digit/humanInterosseousValley";
 
 /**
  * The interosseous valley: the groove on the back of the hand between two
@@ -21,7 +21,7 @@ import { AutoMovieHumanHandWindow } from "./AutoMovieHumanHandWindow";
  */
 export namespace AutoMovieHumanInterosseousValley {
   /** Valley depth over the arches' radius: a convention. */
-  export const DEPTH_SHARE: number = 0.25;
+  export const DEPTH_SHARE = implementation.DEPTH_SHARE;
 
   /**
    * How far the skin sinks into the valley at a place across the hand and a
@@ -36,17 +36,6 @@ export namespace AutoMovieHumanInterosseousValley {
     b: number,
     along: number,
   ): number {
-    const mid: number = (input.towardThumb + input.towardLittleFinger) / 2;
-    const half: number =
-      Math.abs(input.towardThumb - input.towardLittleFinger) / 2;
-    const ramp: number = Math.min(1, Math.max(0, along));
-    return (
-      DEPTH_SHARE *
-      input.radius *
-      ramp *
-      ramp *
-      (3 - 2 * ramp) *
-      AutoMovieHumanHandWindow.bump((b - mid) / half).value
-    );
+    return implementation.depth(input, b, along);
   }
 }

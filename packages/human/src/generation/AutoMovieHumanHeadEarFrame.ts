@@ -1,15 +1,11 @@
-import {
-  AutoMovieEngineViewCurves,
-  AutoMovieEngineViewOutlineRead,
-} from "@automovie/engine";
 import type {
   IAutoMovieHumanEar,
   IAutoMovieHumanHeadEarFrame,
   IAutoMovieHumanHeadLayout,
-  IAutoMovieViewCurves,
-  IAutoMovieViewOutline,
   IAutoMovieViewPart,
 } from "@automovie/interface";
+
+import * as implementation from "../internal/head/humanHeadEarFrame";
 
 /**
  * The auricle's own measurement chord and fixed orientation site.
@@ -29,9 +25,10 @@ import type {
  */
 export namespace AutoMovieHumanHeadEarFrame {
   /** Retained 17.5-degree sagittal lean within Banks/Cheney's 15-20 range. */
-  export const LEAN: number = (17.5 * Math.PI) / 180;
+  export const LEAN = implementation.LEAN;
+
   /** Original relief-row breadth, world mm. */
-  export const PRIOR_BREADTH: number = 31;
+  export const PRIOR_BREADTH = implementation.PRIOR_BREADTH;
 
   /**
    * Orient once at tragion and place the chosen highest/lowest endpoints.
@@ -53,68 +50,6 @@ export namespace AutoMovieHumanHeadEarFrame {
     ear: IAutoMovieHumanEar,
     top?: number,
   ): IAutoMovieHumanHeadEarFrame.IFrame {
-    const source: IAutoMovieViewCurves.IResult =
-      AutoMovieEngineViewCurves.create(mass);
-    const outline: IAutoMovieViewOutline.IOutline | null =
-      source.curves.find(
-        (curve: IAutoMovieViewCurves.ICurve): boolean =>
-          curve.name === "side.positive",
-      )?.outline ?? null;
-    if (outline === null)
-      throw new Error(
-        `Ear orientation needs the actual original head side guide: ${source.diagnostics.map((d: { detail: string }): string => d.detail).join("; ")}`,
-      );
-    const reading =
-      AutoMovieEngineViewOutlineRead.at(outline, plan.landmarks.tragion[1]);
-    if (!reading.success || reading.value.stationJet === null)
-      throw new Error(
-        "Ear orientation needs a side-guide derivative at tragion",
-      );
-    const n: [number, number, number] = unit([
-      0,
-      -reading.value.stationJet[0],
-      sign,
-    ]);
-    const a: [number, number, number] = unit(
-      reject([-Math.sin(LEAN), Math.cos(LEAN), 0], n),
-    );
-    const b: [number, number, number] = unit(
-      reject(reject([Math.cos(LEAN), Math.sin(LEAN), 0], n), a),
-    );
-    const length: number = ear.length * plan.scale;
-    const highest: number = top ?? plan.subnasale + length * a[1];
-    return {
-      n,
-      a,
-      b,
-      top: highest,
-      bottom: highest - length * a[1],
-      length,
-      breadth: ear.breadth * plan.scale,
-      protrusion: ear.protrusion * plan.scale,
-      scale: ear.breadth / PRIOR_BREADTH,
-      sign,
-    };
-  }
-
-  /*
-   * Normalize a nondegenerate geometric vector.
-   */
-  function unit(v: [number, number, number]): [number, number, number] {
-    const length: number = Math.hypot(...v);
-    if (length <= 0 || Math.abs(length) === Infinity)
-      throw new Error("Ear frame has a degenerate orientation");
-    return [v[0] / length, v[1] / length, v[2] / length];
-  }
-
-  /*
-   * Remove the component along a unit vector.
-   */
-  function reject(
-    v: [number, number, number],
-    u: [number, number, number],
-  ): [number, number, number] {
-    const dot: number = v[0] * u[0] + v[1] * u[1] + v[2] * u[2];
-    return [v[0] - dot * u[0], v[1] - dot * u[1], v[2] - dot * u[2]];
+    return implementation.of(plan, mass, sign, ear, top);
   }
 }

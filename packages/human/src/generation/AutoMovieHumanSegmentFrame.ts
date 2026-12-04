@@ -5,6 +5,8 @@ import type {
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
+import * as implementation from "../internal/kinematics/humanSegmentFrame";
+
 /**
  * The segment-frame law: a body segment's frame built from its landmarks by a written definition, and the chain that hangs the segments
  * on their parents by one rotation per joint.
@@ -27,9 +29,7 @@ export namespace AutoMovieHumanSegmentFrame {
     y: AutoMovieVector3Tuple,
     z: AutoMovieVector3Tuple,
   ): IAutoMovieHumanSegmentFrame {
-    const Y: AutoMovieVector3Tuple = unit(y);
-    const Z: AutoMovieVector3Tuple = perpendicular(z, Y);
-    return { origin, axes: [cross(Y, Z), Y, Z] };
+    return implementation.fromYZ(origin, y, z);
   }
 
   /** A frame from an exact Y and a hint for X: X is the hint made square to Y, Z = X x Y. */
@@ -38,9 +38,7 @@ export namespace AutoMovieHumanSegmentFrame {
     y: AutoMovieVector3Tuple,
     x: AutoMovieVector3Tuple,
   ): IAutoMovieHumanSegmentFrame {
-    const Y: AutoMovieVector3Tuple = unit(y);
-    const X: AutoMovieVector3Tuple = perpendicular(x, Y);
-    return { origin, axes: [X, Y, cross(X, Y)] };
+    return implementation.fromYX(origin, y, x);
   }
 
   /** A frame from an exact X and a hint for Y: Y is the hint made square to X, Z = X x Y. */
@@ -49,9 +47,7 @@ export namespace AutoMovieHumanSegmentFrame {
     x: AutoMovieVector3Tuple,
     y: AutoMovieVector3Tuple,
   ): IAutoMovieHumanSegmentFrame {
-    const X: AutoMovieVector3Tuple = unit(x);
-    const Y: AutoMovieVector3Tuple = perpendicular(y, X);
-    return { origin, axes: [X, Y, cross(X, Y)] };
+    return implementation.fromXY(origin, x, y);
   }
 
   /** A frame at `origin` with the axes of `parent`: a segment rigid to and parallel with its parent. */
@@ -59,10 +55,7 @@ export namespace AutoMovieHumanSegmentFrame {
     origin: AutoMovieVector3Tuple,
     parent: IAutoMovieHumanSegmentFrame,
   ): IAutoMovieHumanSegmentFrame {
-    return {
-      origin,
-      axes: [[...parent.axes[0]], [...parent.axes[1]], [...parent.axes[2]]],
-    };
+    return implementation.parallel(origin, parent);
   }
 
   /**
@@ -75,12 +68,7 @@ export namespace AutoMovieHumanSegmentFrame {
     el: AutoMovieVector3Tuple,
     em: AutoMovieVector3Tuple,
   ): IAutoMovieHumanSegmentFrame {
-    const Y: AutoMovieVector3Tuple = unit(sub(gh, mid(el, em)));
-    const X: AutoMovieVector3Tuple = perpendicular(
-      cross(sub(el, gh), sub(em, gh)),
-      Y,
-    );
-    return { origin: gh, axes: [X, Y, cross(X, Y)] };
+    return implementation.humerus(gh, el, em);
   }
 
   /**
@@ -96,13 +84,7 @@ export namespace AutoMovieHumanSegmentFrame {
     el: AutoMovieVector3Tuple,
     em: AutoMovieVector3Tuple,
   ): IAutoMovieHumanSegmentFrame {
-    const e: AutoMovieVector3Tuple = mid(el, em);
-    const Y: AutoMovieVector3Tuple = unit(sub(e, us));
-    const X: AutoMovieVector3Tuple = perpendicular(
-      cross(sub(e, us), sub(rs, us)),
-      Y,
-    );
-    return { origin: elbow, axes: [X, Y, cross(X, Y)] };
+    return implementation.forearm(elbow, us, rs, el, em);
   }
 
   /**
@@ -115,23 +97,14 @@ export namespace AutoMovieHumanSegmentFrame {
     lateral: AutoMovieVector3Tuple,
     medial: AutoMovieVector3Tuple,
   ): IAutoMovieHumanSegmentFrame {
-    return fromYZ(hip, sub(hip, mid(lateral, medial)), sub(lateral, medial));
+    return implementation.femur(hip, lateral, medial);
   }
 
   /** The axes as the columns of a matrix. */
   export function matrix(
     frame: IAutoMovieHumanSegmentFrame,
   ): AutoMovieMatrix3Tuple {
-    const [x, y, z]: [
-      AutoMovieVector3Tuple,
-      AutoMovieVector3Tuple,
-      AutoMovieVector3Tuple,
-    ] = frame.axes;
-    return [
-      [x[0], y[0], z[0]],
-      [x[1], y[1], z[1]],
-      [x[2], y[2], z[2]],
-    ];
+    return implementation.matrix(frame);
   }
 
   /** The frame whose axes are the columns of `m`. */
@@ -139,14 +112,7 @@ export namespace AutoMovieHumanSegmentFrame {
     origin: AutoMovieVector3Tuple,
     m: AutoMovieMatrix3Tuple,
   ): IAutoMovieHumanSegmentFrame {
-    return {
-      origin,
-      axes: [
-        [m[0][0], m[1][0], m[2][0]],
-        [m[0][1], m[1][1], m[2][1]],
-        [m[0][2], m[1][2], m[2][2]],
-      ],
-    };
+    return implementation.columns(origin, m);
   }
 
   /** A point of the figure's frame in the segment's frame: `A^T (p - o)`. */
@@ -154,7 +120,7 @@ export namespace AutoMovieHumanSegmentFrame {
     frame: IAutoMovieHumanSegmentFrame,
     p: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return toLocalDirection(frame, sub(p, frame.origin));
+    return implementation.toLocal(frame, p);
   }
 
   /** A direction of the figure's frame in the segment's frame: `A^T d`. */
@@ -162,11 +128,7 @@ export namespace AutoMovieHumanSegmentFrame {
     frame: IAutoMovieHumanSegmentFrame,
     d: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return [
-      dot(frame.axes[0], d),
-      dot(frame.axes[1], d),
-      dot(frame.axes[2], d),
-    ];
+    return implementation.toLocalDirection(frame, d);
   }
 
   /** A point of the segment's frame in the figure's frame: `o + A q`. */
@@ -174,7 +136,7 @@ export namespace AutoMovieHumanSegmentFrame {
     frame: IAutoMovieHumanSegmentFrame,
     q: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return add(frame.origin, toWorldDirection(frame, q));
+    return implementation.toWorld(frame, q);
   }
 
   /** A direction of the segment's frame in the figure's frame: `A q`. */
@@ -182,16 +144,7 @@ export namespace AutoMovieHumanSegmentFrame {
     frame: IAutoMovieHumanSegmentFrame,
     q: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    const [x, y, z]: [
-      AutoMovieVector3Tuple,
-      AutoMovieVector3Tuple,
-      AutoMovieVector3Tuple,
-    ] = frame.axes;
-    return [
-      x[0] * q[0] + y[0] * q[1] + z[0] * q[2],
-      x[1] * q[0] + y[1] * q[1] + z[1] * q[2],
-      x[2] * q[0] + y[2] * q[1] + z[2] * q[2],
-    ];
+    return implementation.toWorldDirection(frame, q);
   }
 
   /** `child`, written in `parent`'s frame, placed in the figure's frame: the rigid transform `parent o child`. */
@@ -199,22 +152,14 @@ export namespace AutoMovieHumanSegmentFrame {
     parent: IAutoMovieHumanSegmentFrame,
     child: IAutoMovieHumanSegmentFrame,
   ): IAutoMovieHumanSegmentFrame {
-    return {
-      origin: toWorld(parent, child.origin),
-      axes: [
-        toWorldDirection(parent, child.axes[0]),
-        toWorldDirection(parent, child.axes[1]),
-        toWorldDirection(parent, child.axes[2]),
-      ],
-    };
+    return implementation.compose(parent, child);
   }
 
   /** The inverse rigid transform: the figure's frame written in the segment's frame, so `compose(frame, inverse(frame))` is the identity. */
   export function inverse(
     frame: IAutoMovieHumanSegmentFrame,
   ): IAutoMovieHumanSegmentFrame {
-    const m: AutoMovieMatrix3Tuple = transpose(matrix(frame));
-    return columns(scale(multiplyVector(m, frame.origin), -1), m);
+    return implementation.inverse(frame);
   }
 
   /** `child` written in `parent`'s frame: its origin `A_p^T (o_c - o_p)` and its rotation `A_p^T A_c`. */
@@ -222,10 +167,7 @@ export namespace AutoMovieHumanSegmentFrame {
     parent: IAutoMovieHumanSegmentFrame,
     child: IAutoMovieHumanSegmentFrame,
   ): IAutoMovieHumanSegmentFrame.IRelativeResult {
-    return {
-      offset: toLocal(parent, child.origin),
-      rotation: multiply(transpose(matrix(parent)), matrix(child)),
-    };
+    return implementation.relative(parent, child);
   }
 
   /**
@@ -235,15 +177,7 @@ export namespace AutoMovieHumanSegmentFrame {
   export function mirror(
     frame: IAutoMovieHumanSegmentFrame,
   ): IAutoMovieHumanSegmentFrame {
-    function s(v: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-      return [v[0], v[1], -v[2]];
-    }
-    const [x, y, z]: [
-      AutoMovieVector3Tuple,
-      AutoMovieVector3Tuple,
-      AutoMovieVector3Tuple,
-    ] = frame.axes;
-    return { origin: s(frame.origin), axes: [s(x), s(y), scale(s(z), -1)] };
+    return implementation.mirror(frame);
   }
 
   /**
@@ -253,38 +187,7 @@ export namespace AutoMovieHumanSegmentFrame {
   export function chain(
     segments: IAutoMovieHumanSegmentFrame.ChainSegments,
   ): IAutoMovieHumanSegmentJoint[] {
-    const placed: Map<string, IAutoMovieHumanSegmentFrame> = new Map();
-    return segments.map(
-      (segment: {
-        name: string;
-        parent: string | null;
-        frame: IAutoMovieHumanSegmentFrame;
-      }): IAutoMovieHumanSegmentJoint => {
-        placed.set(segment.name, segment.frame);
-        if (segment.parent === null)
-          return {
-            name: segment.name,
-            parent: null,
-            offset: [...segment.frame.origin],
-            rotation: matrix(segment.frame),
-          };
-        const parent: IAutoMovieHumanSegmentFrame | undefined = placed.get(
-          segment.parent,
-        );
-        if (parent === undefined)
-          throw new Error(
-            "Segment " +
-              segment.name +
-              " precedes its parent " +
-              segment.parent,
-          );
-        return {
-          name: segment.name,
-          parent: segment.parent,
-          ...relative(parent, segment.frame),
-        };
-      },
-    );
+    return implementation.chain(segments);
   }
 
   /**
@@ -297,53 +200,12 @@ export namespace AutoMovieHumanSegmentFrame {
     joints: readonly IAutoMovieHumanSegmentJoint[],
     pose: IAutoMovieHumanSegmentFrame.WorldPose,
   ): Map<string, IAutoMovieHumanSegmentFrame> {
-    const out: Map<string, IAutoMovieHumanSegmentFrame> = new Map();
-    for (const joint of joints) {
-      const rotation: AutoMovieMatrix3Tuple =
-        pose(joint.name) ?? joint.rotation;
-      if (joint.parent === null) {
-        out.set(joint.name, columns([...joint.offset], rotation));
-        continue;
-      }
-      const parent: IAutoMovieHumanSegmentFrame | undefined = out.get(
-        joint.parent,
-      );
-      if (parent === undefined)
-        throw new Error(
-          "Joint " + joint.name + " precedes its parent " + joint.parent,
-        );
-      out.set(
-        joint.name,
-        columns(
-          toWorld(parent, joint.offset),
-          multiply(matrix(parent), rotation),
-        ),
-      );
-    }
-    return out;
+    return implementation.world(joints, pose);
   }
 
   /** The rotation by `angle` radians about the unit axis `axis` (0 X, 1 Y, 2 Z) of the frame it acts in. */
   export function about(axis: 0 | 1 | 2, angle: number): AutoMovieMatrix3Tuple {
-    const c: number = Math.cos(angle);
-    const s: number = Math.sin(angle);
-    if (axis === 0)
-      return [
-        [1, 0, 0],
-        [0, c, -s],
-        [0, s, c],
-      ];
-    if (axis === 1)
-      return [
-        [c, 0, s],
-        [0, 1, 0],
-        [-s, 0, c],
-      ];
-    return [
-      [c, -s, 0],
-      [s, c, 0],
-      [0, 0, 1],
-    ];
+    return implementation.about(axis, angle);
   }
 
   /**
@@ -355,11 +217,7 @@ export namespace AutoMovieHumanSegmentFrame {
   export function cardanZXY(
     r: AutoMovieMatrix3Tuple,
   ): IAutoMovieHumanSegmentFrame.CardanZXYResult {
-    return [
-      Math.atan2(-r[0][1], r[1][1]),
-      Math.asin(Math.max(-1, Math.min(1, r[2][1]))),
-      Math.atan2(-r[2][0], r[2][2]),
-    ];
+    return implementation.cardanZXY(r);
   }
 
   /**
@@ -373,11 +231,7 @@ export namespace AutoMovieHumanSegmentFrame {
   export function eulerYXY(
     r: AutoMovieMatrix3Tuple,
   ): IAutoMovieHumanSegmentFrame.EulerYXYResult {
-    return [
-      Math.atan2(-r[0][1], -r[2][1]),
-      -Math.acos(Math.max(-1, Math.min(1, r[1][1]))),
-      Math.atan2(-r[1][0], r[1][2]),
-    ];
+    return implementation.eulerYXY(r);
   }
 
   /** Matrix product. */
@@ -385,13 +239,7 @@ export namespace AutoMovieHumanSegmentFrame {
     a: AutoMovieMatrix3Tuple,
     b: AutoMovieMatrix3Tuple,
   ): AutoMovieMatrix3Tuple {
-    function row(i: number): AutoMovieVector3Tuple {
-      return [0, 1, 2].map(
-        (j: number): number =>
-          a[i]![0] * b[0][j]! + a[i]![1] * b[1][j]! + a[i]![2] * b[2][j]!,
-      ) as AutoMovieVector3Tuple;
-    }
-    return [row(0), row(1), row(2)];
+    return implementation.multiply(a, b);
   }
 
   /** Matrix times a vector. */
@@ -399,31 +247,23 @@ export namespace AutoMovieHumanSegmentFrame {
     m: AutoMovieMatrix3Tuple,
     v: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return [dot(m[0], v), dot(m[1], v), dot(m[2], v)];
+    return implementation.multiplyVector(m, v);
   }
 
   /** Transpose. */
   export function transpose(m: AutoMovieMatrix3Tuple): AutoMovieMatrix3Tuple {
-    return [
-      [m[0][0], m[1][0], m[2][0]],
-      [m[0][1], m[1][1], m[2][1]],
-      [m[0][2], m[1][2], m[2][2]],
-    ];
+    return implementation.transpose(m);
   }
 
   /** The identity rotation. */
-  export const IDENTITY: AutoMovieMatrix3Tuple = [
-    [1, 0, 0],
-    [0, 1, 0],
-    [0, 0, 1],
-  ];
+  export const IDENTITY = implementation.IDENTITY;
 
   /** Midpoint. */
   export function mid(
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+    return implementation.mid(a, b);
   }
 
   /** Difference. */
@@ -431,7 +271,7 @@ export namespace AutoMovieHumanSegmentFrame {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    return implementation.sub(a, b);
   }
 
   /** Sum. */
@@ -439,7 +279,7 @@ export namespace AutoMovieHumanSegmentFrame {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+    return implementation.add(a, b);
   }
 
   /** Multiple. */
@@ -447,7 +287,7 @@ export namespace AutoMovieHumanSegmentFrame {
     a: AutoMovieVector3Tuple,
     s: number,
   ): AutoMovieVector3Tuple {
-    return [a[0] * s, a[1] * s, a[2] * s];
+    return implementation.scale(a, s);
   }
 
   /** Scalar product. */
@@ -455,7 +295,7 @@ export namespace AutoMovieHumanSegmentFrame {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): number {
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    return implementation.dot(a, b);
   }
 
   /** Right-handed vector product. */
@@ -463,18 +303,12 @@ export namespace AutoMovieHumanSegmentFrame {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return [
-      a[1] * b[2] - a[2] * b[1],
-      a[2] * b[0] - a[0] * b[2],
-      a[0] * b[1] - a[1] * b[0],
-    ];
+    return implementation.cross(a, b);
   }
 
   /** Unit vector; a zero vector has no direction and is refused. */
   export function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-    const l: number = Math.hypot(a[0], a[1], a[2]);
-    if (l <= 0) throw new Error("A segment axis has no direction");
-    return [a[0] / l, a[1] / l, a[2] / l];
+    return implementation.unit(a);
   }
 
   /** `a` made square to the unit `n`, unit; `a` along `n` has no square part and is refused. */
@@ -482,6 +316,6 @@ export namespace AutoMovieHumanSegmentFrame {
     a: AutoMovieVector3Tuple,
     n: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return unit(sub(a, scale(n, dot(a, n))));
+    return implementation.perpendicular(a, n);
   }
 }

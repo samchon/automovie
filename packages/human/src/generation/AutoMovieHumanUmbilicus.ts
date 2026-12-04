@@ -5,9 +5,7 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import { AutoMovieHumanTrunkFeatureProfile } from "./AutoMovieHumanTrunkFeatureProfile";
-import { AutoMovieHumanTrunkReliefNet } from "./AutoMovieHumanTrunkReliefNet";
-import { AutoMovieHumanUmbilicalProfile } from "./AutoMovieHumanUmbilicalProfile";
+import * as implementation from "../internal/trunk/humanUmbilicus";
 
 /**
  * The umbilicus merged into the trunk: the pit as a relief window centred on
@@ -25,30 +23,7 @@ export namespace AutoMovieHumanUmbilicus {
   export function feature(
     frame: IAutoMovieHumanTrunkFeatureFrame.IFrame,
   ): IAutoMovieHumanTrunkFeature {
-    return {
-      frame,
-      height: (u: number, v: number): number =>
-        AutoMovieHumanUmbilicalProfile.height(
-          AutoMovieHumanTrunkFeatureProfile.rho(
-            u,
-            v,
-            AutoMovieHumanUmbilicalProfile.RADIUS,
-            AutoMovieHumanUmbilicalProfile.RADIUS,
-            AutoMovieHumanUmbilicalProfile.RADIUS,
-          ),
-        ),
-      reach: {
-        u: [
-          -AutoMovieHumanUmbilicalProfile.RADIUS,
-          AutoMovieHumanUmbilicalProfile.RADIUS,
-        ],
-        v: [
-          -AutoMovieHumanUmbilicalProfile.RADIUS,
-          AutoMovieHumanUmbilicalProfile.RADIUS,
-        ],
-      },
-      apex: [0, 0],
-    };
+    return implementation.feature(frame);
   }
 
   /**
@@ -64,21 +39,6 @@ export namespace AutoMovieHumanUmbilicus {
     base: IAutoMovieHumanTrunkReliefNet.IBase,
     halfPhase: number,
   ): IAutoMovieLoftRelief {
-    return AutoMovieHumanTrunkReliefNet.fromFeature(
-      "trunk.umbilicus",
-      feature(frame),
-      {
-        stations: {
-          start: frame.origin[1] - AutoMovieHumanUmbilicalProfile.RADIUS,
-          end: frame.origin[1] + AutoMovieHumanUmbilicalProfile.RADIUS,
-        },
-        phases: {
-          start: 2 * Math.PI - halfPhase,
-          end: 2 * Math.PI + halfPhase,
-        },
-        apex: { station: 0.5, phase: 0.5 },
-      },
-      base,
-    );
+    return implementation.create(frame, base, halfPhase);
   }
 }

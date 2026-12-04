@@ -1,14 +1,11 @@
-import { AutoMovieEngineViewLoft } from "@automovie/engine";
 import type {
   IAutoMovieHumanSectionSource,
   IAutoMovieHumanSiteViewPart,
   IAutoMovieHumanSourceDefinition,
   IAutoMovieHumanSourceRealization,
-  IAutoMovieLoftContract,
-  IAutoMovieViewLoft,
 } from "@automovie/interface";
 
-import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
+import * as implementation from "../internal/calibration/humanSiteViewPart";
 
 /**
  * A body part lofted from view knots at named sites: the composition every
@@ -48,31 +45,16 @@ export namespace AutoMovieHumanSiteViewPart {
   /** Retain one call-owned prepared source until its explicit generating owner changes. No geometry or cache is global; child sources are invalidated when a coupled parent is replaced. */
   export function lazy<T>(
     factory: IAutoMovieHumanSiteViewPart.LazyFactory<T>,
-    owner: IAutoMovieHumanSiteViewPart.LazyOwner = (): undefined => undefined,
+    owner?: IAutoMovieHumanSiteViewPart.LazyOwner,
   ): IAutoMovieHumanSiteViewPart.LazyResult<T> {
-    let prepared: ILazyPrepared<T> | undefined;
-    return (): T => {
-      const current: unknown = owner();
-      if (prepared === undefined || prepared.owner !== current)
-        prepared = { owner: current, value: factory() };
-      return prepared.value;
-    };
+    return implementation.lazy<T>(factory, owner);
   }
 
   /** Loft this exact prepared part once; copy diagnostics so the shared definition remains unchanged. */
   export function loft(
     definition: IAutoMovieHumanSourceDefinition,
   ): IAutoMovieHumanSourceRealization {
-    const diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [
-      ...definition.diagnostics,
-    ];
-    if (definition.part === null)
-      return { ...definition, loft: null, diagnostics };
-    const result: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(
-      definition.part,
-    );
-    diagnostics.push(...result.diagnostics);
-    return { ...definition, loft: result, diagnostics };
+    return implementation.loft(definition);
   }
 
   /**
@@ -84,11 +66,6 @@ export namespace AutoMovieHumanSiteViewPart {
   export function create(
     input: IAutoMovieHumanSectionSource,
   ): IAutoMovieHumanSourceRealization {
-    return loft(AutoMovieHumanSiteDefinition.of(input));
-  }
-
-  interface ILazyPrepared<T> {
-    owner: unknown;
-    value: T;
+    return implementation.create(input);
   }
 }

@@ -1,0 +1,17 @@
+export const DIGIT_SHARES: Readonly<Record<string, number>> = {
+  ThumbMetacarpal: 0.301,
+  ThumbProximal: 0.301,
+  ThumbDistal: 0.254,
+  IndexProximal: 0.305,
+  IndexIntermediate: 0.26,
+  IndexDistal: 0.201,
+  MiddleProximal: 0.308,
+  MiddleIntermediate: 0.265,
+  MiddleDistal: 0.207,
+  RingProximal: 0.292,
+  RingIntermediate: 0.251,
+  RingDistal: 0.188,
+  LittleProximal: 0.256,
+  LittleIntermediate: 0.225,
+  LittleDistal: 0.175,
+};

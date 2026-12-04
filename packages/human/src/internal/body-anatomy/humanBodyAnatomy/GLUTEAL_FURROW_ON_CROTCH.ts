@@ -1,0 +1,9 @@
+import type { IAutoMovieAffineCoefficients } from "@automovie/interface";
+
+export const GLUTEAL_FURROW_ON_CROTCH: readonly [
+  IAutoMovieAffineCoefficients,
+  IAutoMovieAffineCoefficients,
+] = [
+  { a: 25.72, b: 0.9316 },
+  { a: 29.79, b: 0.9372 },
+];

@@ -5,8 +5,7 @@ import type {
   IAutoMovieHumanNeutralForearm,
 } from "@automovie/interface";
 
-import { AutoMovieHumanNeutralTurn } from "./AutoMovieHumanNeutralTurn";
-import { AutoMovieHumanSkeletonMath } from "./AutoMovieHumanSkeletonMath";
+import * as implementation from "../internal/rest-pose/humanNeutralForearm";
 
 /**
  * The forearm's neutral: thumb forward.
@@ -19,7 +18,7 @@ import { AutoMovieHumanSkeletonMath } from "./AutoMovieHumanSkeletonMath";
  */
 export namespace AutoMovieHumanNeutralForearm {
   /** Share of the forearm's twist the wrist carries. */
-  export const WRIST_TWIST: number = 0.5;
+  export const WRIST_TWIST = implementation.WRIST_TWIST;
 
   /**
    * Derive one forearm's neutral.
@@ -38,42 +37,6 @@ export namespace AutoMovieHumanNeutralForearm {
     bent: AutoMovieQuaternionTuple,
     down: AutoMovieVector3Tuple,
   ): IAutoMovieHumanNeutralForearm.IOutput {
-    const s: number = side === "left" ? 1 : -1;
-
-    // The hand's radial side comes to the front; the turn is the achieved
-    // forearm rotation.
-    const radial: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.unit(
-      AutoMovieHumanNeutralTurn.perpendicular(
-        AutoMovieHumanSkeletonMath.rotate(
-          bent,
-          body.between(`${side}LittleProximal`, `${side}IndexProximal`),
-        ),
-        down,
-      ),
-    );
-    const rotation: number = Math.atan2(
-      AutoMovieHumanNeutralTurn.dot(
-        AutoMovieHumanNeutralTurn.cross(
-          radial,
-          AutoMovieHumanNeutralTurn.FORWARD,
-        ),
-        down,
-      ),
-      AutoMovieHumanNeutralTurn.dot(radial, AutoMovieHumanNeutralTurn.FORWARD),
-    );
-    function twist(share: number): AutoMovieQuaternionTuple {
-      return AutoMovieHumanSkeletonMath.fromAxisAngle(
-        down,
-        (rotation * share * 180) / Math.PI,
-      );
-    }
-    return {
-      lower: AutoMovieHumanSkeletonMath.multiply(
-        twist(1 - WRIST_TWIST),
-        straight,
-      ),
-      hand: AutoMovieHumanSkeletonMath.multiply(twist(1), bent),
-      pronation: (s * rotation * 180) / Math.PI,
-    };
+    return implementation.derive(body, side, straight, bent, down);
   }
 }

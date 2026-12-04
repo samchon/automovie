@@ -1,4 +1,4 @@
-import { AutoMovieHumanTrunkFeatureProfile } from "./AutoMovieHumanTrunkFeatureProfile";
+import * as implementation from "../internal/chest/humanSternalNotchProfile";
 
 /**
  * The sternal notch's profile, the pit's side curve alone: a depth over the
@@ -16,19 +16,19 @@ export namespace AutoMovieHumanSternalNotchProfile {
    * Depth of the hollow at its centre, mm. Conventional, flagged: no
    * published skin depth of the jugular notch is on the record.
    */
-  export const DEPTH: number = 4;
+  export const DEPTH = implementation.DEPTH;
 
   /**
    * Lateral half width of the footprint, mm: about half the gap between the
    * sternal heads of the sternocleidomastoids. Conventional, flagged.
    */
-  export const HALF: number = 14;
+  export const HALF = implementation.HALF;
 
   /** Reach below the centre over the manubrium, mm. Conventional, flagged. */
-  export const LOWER: number = 12;
+  export const LOWER = implementation.LOWER;
 
   /** Reach above the centre toward the neck, mm. Conventional, flagged. */
-  export const UPPER: number = 6;
+  export const UPPER = implementation.UPPER;
 
   /**
    * The profile's height at a place of the footprint.
@@ -38,6 +38,6 @@ export namespace AutoMovieHumanSternalNotchProfile {
    * @returns The height over the wall, mm; negative (a hollow).
    */
   export function height(u: number, v: number): number {
-    return -DEPTH * AutoMovieHumanTrunkFeatureProfile.bump(AutoMovieHumanTrunkFeatureProfile.rho(u, v, HALF, LOWER, UPPER));
+    return implementation.height(u, v);
   }
 }

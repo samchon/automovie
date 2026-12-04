@@ -1,18 +1,10 @@
-import {
-  AutoMovieEngineViewOutline,
-  AutoMovieEngineViewOutlineRead,
-} from "@automovie/engine";
 import type {
   IAutoMovieHumanHeadBackProfile,
-  IAutoMovieHumanHeadLandmarks,
   IAutoMovieHumanHeadLayout,
   IAutoMovieHumanHeadSection,
-  IAutoMovieViewOutline,
 } from "@automovie/interface";
 
-import { AutoMovieHumanHeadBackProfile } from "./AutoMovieHumanHeadBackProfile";
-import { AutoMovieHumanHeadMath } from "./AutoMovieHumanHeadMath";
-import { AutoMovieHumanHeadPrior } from "./AutoMovieHumanHeadPrior";
+import * as implementation from "../internal/head/humanHeadVault";
 
 /**
  * Retained analytic cranial templates and section-gauge helpers: front and
@@ -41,12 +33,7 @@ export namespace AutoMovieHumanHeadVault {
     plan: IAutoMovieHumanHeadLayout,
     y: number,
   ): number {
-    const g: number = plan.landmarks.glabella[1];
-    return (
-      plan.centre +
-      (plan.length / 2) *
-        AutoMovieHumanHeadMath.crownShare(y, g, plan.vertex - g)
-    );
+    return implementation.cranialFront(plan, y);
   }
 
   /**
@@ -64,17 +51,7 @@ export namespace AutoMovieHumanHeadVault {
    * @returns `k`, held so the front half's width stays at least a fifth of the vault's.
    */
   export function frontTaper(plan: IAutoMovieHumanHeadLayout): number {
-    const m: IAutoMovieHumanHeadLandmarks = plan.landmarks;
-
-    // At the glabella's height the front apex is the glabella and the axis the
-    // skull's centre (the neck's lean has left the sections by then).
-    const u: number =
-      (m.frontal[0] - plan.centre) /
-      Math.max(1e-6, m.glabella[0] - plan.centre);
-    if (u <= 0 || u >= 1) return 0;
-    const v: number = plan.frontalWidth / Math.max(1e-6, plan.breadth / 2);
-    const q: number = (1 - u ** plan.vault) ** (1 / plan.vault);
-    return Math.max(-0.8, (v / q - 1) / (u * u * u));
+    return implementation.frontTaper(plan);
   }
 
   /**
@@ -93,21 +70,7 @@ export namespace AutoMovieHumanHeadVault {
     x: number,
     z: number,
   ): number {
-    const front: boolean = x >= section.axis;
-    const u: number =
-      (x - section.axis) /
-      Math.max(
-        1e-6,
-        front ? section.crown - section.axis : section.axis - section.back,
-      );
-    const narrow: number = front
-      ? Math.max(0.2, 1 + section.taper * Math.min(1, u) ** 3)
-      : 1;
-    return AutoMovieHumanHeadMath.lame(
-      u,
-      z / (section.width * narrow),
-      section.powerBack,
-    );
+    return implementation.gauge(section, x, z);
   }
 
   /**
@@ -120,41 +83,14 @@ export namespace AutoMovieHumanHeadVault {
     plan: IAutoMovieHumanHeadLayout,
     y: number,
   ): number {
-    return plan.centre - AutoMovieHumanHeadBackProfile.at(backProfile(plan), y);
+    return implementation.cranialBack(plan, y);
   }
 
   /** The back profile's owners for a person. */
   export function backProfile(
     plan: IAutoMovieHumanHeadLayout,
   ): IAutoMovieHumanHeadBackProfile.IProfile {
-    let ring: IAutoMovieHumanHeadBackProfile.IProfile["ring"] = {
-      y: plan.neck.backLevel,
-      x: plan.neck.back,
-      slope: plan.neck.backSlope,
-    };
-    if (plan.neck.curves !== undefined) {
-      const neck: NonNullable<typeof plan.neck.curves> = plan.neck.curves;
-      const sourceResult: IAutoMovieViewOutline.IResult =
-        AutoMovieEngineViewOutline.create(neck.centre);
-      if (!sourceResult.success)
-        throw new Error(`Neck posterior origin: ${sourceResult.detail}`);
-      const source: IAutoMovieViewOutline.IOutline = sourceResult.value;
-      const valueResult = AutoMovieEngineViewOutlineRead.value(
-        source,
-        neck.band[1],
-      );
-      if (!valueResult.success)
-        throw new Error(`Neck posterior origin: ${valueResult.reason}`);
-      const value = valueResult.value;
-      ring = { y: neck.band[1], x: value - neck.extents[2], slope: neck.slope };
-    }
-    return {
-      centre: plan.centre,
-      reach: plan.reach,
-      occiput: plan.landmarks.occiput,
-      vertex: plan.vertex,
-      ring,
-    };
+    return implementation.backProfile(plan);
   }
 
   /** The cranium's half-width share at a height, before the neck. */
@@ -162,14 +98,7 @@ export namespace AutoMovieHumanHeadVault {
     plan: IAutoMovieHumanHeadLayout,
     y: number,
   ): number {
-    const m: IAutoMovieHumanHeadLandmarks = plan.landmarks;
-    const g: number = m.glabella[1];
-    if (y >= g) return AutoMovieHumanHeadMath.crownShare(y, g, plan.vertex - g);
-    // Under the eurion's height the vault narrows to the cranial base's
-    // width at the tragion.
-    const u: number = (g - y) / Math.max(1, g - m.tragion[1]);
-    const base: number = AutoMovieHumanHeadPrior.PRIOR.frame.base;
-    return Math.max(0.5, 1 - (1 - base) * u * u);
+    return implementation.cranialWidth(plan, y);
   }
 
   /** The cranium's radius along a ray. */
@@ -178,15 +107,7 @@ export namespace AutoMovieHumanHeadVault {
     ox: number,
     theta: number,
   ): number {
-    const c: number = Math.cos(theta);
-    const n: number = Math.sin(theta);
-    const reach: number =
-      2 * (Math.max(section.crown, section.front) - section.back) +
-      2 * Math.max(section.width, section.face);
-    return AutoMovieHumanHeadMath.outermost(
-      (r: number): number => gauge(section, ox + r * c, r * n),
-      reach,
-    );
+    return implementation.cranial(section, ox, theta);
   }
 
   /**
@@ -199,13 +120,7 @@ export namespace AutoMovieHumanHeadVault {
    * @returns The bounded exponent of that retained proxy.
    */
   export function closing(plan: IAutoMovieHumanHeadLayout): number {
-    const g: number = plan.landmarks.glabella[1];
-
-    return vaultPower(
-      plan.length / 2 + cranialBack(plan, g),
-      plan.breadth,
-      plan.tape,
-    );
+    return implementation.closing(plan);
   }
 
   /**
@@ -218,36 +133,6 @@ export namespace AutoMovieHumanHeadVault {
     breadth: number,
     tape: number,
   ): number {
-    const a: number = length / 2;
-    const b: number = breadth / 2;
-    function around(p: number): number {
-      let sum: number = 0;
-      let last: P2 = [a, 0];
-      for (let i: number = 1; i <= 360; i++) {
-        const t: number = (Math.PI * 2 * i) / 360;
-        const c: number = Math.cos(t);
-        const s: number = Math.sin(t);
-        const q: P2 = [
-          a * Math.sign(c) * Math.abs(c) ** (2 / p),
-          b * Math.sign(s) * Math.abs(s) ** (2 / p),
-        ];
-        sum += Math.hypot(q[0] - last[0], q[1] - last[1]);
-        last = q;
-      }
-      return sum;
-    }
-    let lo: number = 1.6;
-    let hi: number = 6;
-    for (let i: number = 0; i < 40; i++) {
-      const mid: number = (lo + hi) / 2;
-      if (around(mid) < tape) lo = mid;
-      else hi = mid;
-    }
-    return (lo + hi) / 2;
+    return implementation.vaultPower(length, breadth, tape);
   }
 }
-
-/*
- * A point of a section.
- */
-type P2 = [number, number];

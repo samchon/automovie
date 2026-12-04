@@ -1,10 +1,6 @@
-import type {
-  IAutoMovieHumanFootPrior,
-  IAutoMovieHumanFootToeBreadth,
-} from "@automovie/interface";
+import type { IAutoMovieHumanFootToeBreadth } from "@automovie/interface";
 
-import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
-import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
+import * as implementation from "../internal/digit/humanFootToeCap";
 
 /**
  * Where a toe's tip starts to close: the length along the line at which the
@@ -24,18 +20,6 @@ export namespace AutoMovieHumanFootToeCap {
     breadth: IAutoMovieHumanFootToeBreadth.IBreadth,
     index: number,
   ): number {
-    const t: IAutoMovieHumanFootPrior.IToe =
-      AutoMovieHumanFootPrior.PRIOR.toes[index]!;
-    function closes(s: number): boolean {
-      return Math.sqrt(0.5 * breadth.half(s) * 2 * breadth.shape(s) * t.depth) >=
-      breadth.length - s;
-    }
-
-    return AutoMovieHumanFootGeometry.root(
-      closes,
-      0.3 * breadth.length,
-      breadth.length - 1,
-      breadth.length - 1,
-    );
+    return implementation.of(breadth, index);
   }
 }

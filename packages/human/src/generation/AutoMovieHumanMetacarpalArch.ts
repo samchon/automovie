@@ -1,5 +1,7 @@
 import type { IAutoMovieHumanMetacarpalArch } from "@automovie/interface";
 
+import * as implementation from "../internal/hand/humanMetacarpalArch";
+
 /**
  * The dorsal arch over one metacarpal: the back of the hand's skin over a
  * metacarpal shaft in a section square to the hand, its own piece with the
@@ -21,10 +23,10 @@ import type { IAutoMovieHumanMetacarpalArch } from "@automovie/interface";
  */
 export namespace AutoMovieHumanMetacarpalArch {
   /** The metacarpal shaft's half width over the finger root's skin half width: a convention. */
-  export const BONE_SHARE: number = 0.55;
+  export const BONE_SHARE = implementation.BONE_SHARE;
 
   /** Dorsal tissue over the bone, mm: a convention (skin, tendon and fascia). */
-  export const TISSUE: number = 3;
+  export const TISSUE = implementation.TISSUE;
 
   /**
    * The arch's circle radius, mm.
@@ -32,7 +34,7 @@ export namespace AutoMovieHumanMetacarpalArch {
    * @param input The arch's inputs.
    */
   export function radius(input: IAutoMovieHumanMetacarpalArch.IInput): number {
-    return BONE_SHARE * input.root + TISSUE;
+    return implementation.radius(input);
   }
 
   /**
@@ -51,16 +53,6 @@ export namespace AutoMovieHumanMetacarpalArch {
     to: number,
     count: number,
   ): IAutoMovieHumanMetacarpalArch.ArcResult {
-    const r: number = radius(input);
-    return Array.from(
-      { length: count },
-      (_: unknown, k: number): [number, number] => {
-        const a: number = from + ((to - from) * k) / (count - 1);
-        return [
-          input.centre[0] + r * Math.cos(a),
-          input.centre[1] - r * Math.sin(a),
-        ];
-      },
-    );
+    return implementation.arc(input, from, to, count);
   }
 }

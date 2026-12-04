@@ -4,8 +4,7 @@ import type {
   IAutoMovieHumanF1,
 } from "@automovie/interface";
 
-import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
-import { AutoMovieHumanEmptyProbeWalls } from "../internal/conic/AutoMovieHumanEmptyProbeWalls";
+import * as implementation from "../internal/native-body/humanEmptyProbes";
 
 /**
  * Points a figure's skin must leave empty, read from its families' own paths
@@ -110,40 +109,7 @@ export namespace AutoMovieHumanEmptyProbes {
    *   stored hand and of its twin.
    */
   export function list(listing: IListing): IProbe[] {
-    const probes: IProbe[] = [];
-    for (const cutter of listing.cutters) {
-      const probe: IProbe = middle(
-        cutter.family.name,
-        cutter.cut(cutter.family),
-      );
-      probes.push(probe);
-      if (cutter.mirrored) probes.push(reflect(probe));
-    }
-    probes.push(
-      split(
-        "legs",
-        { family: listing.leg, reflected: false },
-        { family: listing.leg, reflected: true },
-      ),
-    );
-    const fingers: IProbe[] = [];
-    const walls: AutoMovieHumanEmptyProbeWalls.IWall[] =
-      listing.fingers.length < 2
-        ? []
-        : listing.fingers.map(AutoMovieHumanEmptyProbeWalls.prepare);
-    for (let k: number = 0; k + 1 < walls.length; ++k) {
-      const a: AutoMovieHumanEmptyProbeWalls.IWall = walls[k]!;
-      const b: AutoMovieHumanEmptyProbeWalls.IWall = walls[k + 1]!;
-      fingers.push(
-        betweenWalls(
-          `${a.family.name}-${b.family.name.split(".").at(-1)}`,
-          a,
-          b,
-        ),
-      );
-    }
-    probes.push(...fingers, ...fingers.map(reflect));
-    return probes;
+    return implementation.list(listing);
   }
 
   /**
@@ -158,15 +124,7 @@ export namespace AutoMovieHumanEmptyProbes {
     name: string,
     family: IAutoMovieHumanConicLoft.IFamily,
   ): IProbe {
-    const station: number = (family.knots[0]! + family.knots.at(-1)!) / 2;
-    return {
-      type: "placed",
-      name,
-      derivation: `the middle station ${round(station)} mm of the path of ${family.name}`,
-      point: [
-        ...AutoMovieHumanConicLoft.axis(family).at(station).origin,
-      ] as AutoMovieVector3Tuple,
-    };
+    return implementation.middle(name, family);
   }
 
   /**
@@ -185,13 +143,7 @@ export namespace AutoMovieHumanEmptyProbes {
     a: IAutoMovieHumanConicLoft.IFamily,
     b: IAutoMovieHumanConicLoft.IFamily,
   ): IProbe {
-    const first: AutoMovieHumanEmptyProbeWalls.IWall =
-      AutoMovieHumanEmptyProbeWalls.prepare(a);
-    return betweenWalls(
-      name,
-      first,
-      a === b ? first : AutoMovieHumanEmptyProbeWalls.prepare(b),
-    );
+    return implementation.between(name, a, b);
   }
 
   /**
@@ -206,74 +158,7 @@ export namespace AutoMovieHumanEmptyProbes {
    * @returns The probe, or the widest gap found when none is wide enough.
    */
   export function split(name: string, a: ISide, b: ISide): IProbe {
-    const [first, last]: [number, number] = [
-      a.family.knots[0]!,
-      a.family.knots.at(-1)!,
-    ];
-    const derivation: string = `between ${label(a)} and ${label(b)}, walking ${label(a)}'s path from its first station ${round(first)} mm`;
-    if (first > last)
-      return {
-        type: "unplaced",
-        name,
-        derivation,
-        reason: "the path has no station",
-      };
-    const aWall: AutoMovieHumanEmptyProbeWalls.IWall =
-      AutoMovieHumanEmptyProbeWalls.prepare(a.family);
-    const bWall: AutoMovieHumanEmptyProbeWalls.IWall =
-      a.family === b.family
-        ? aWall
-        : AutoMovieHumanEmptyProbeWalls.prepare(b.family);
-    const left: AutoMovieHumanEmptyProbeWalls.ISide = {
-      wall: aWall,
-      reflected: a.reflected,
-    };
-    const right: AutoMovieHumanEmptyProbeWalls.ISide = {
-      wall: bWall,
-      reflected: b.reflected,
-    };
-    const face = (station: number): AutoMovieHumanEmptyProbeWalls.IGap =>
-      AutoMovieHumanEmptyProbeWalls.facing(left, station, right);
-    let below: number = first;
-    let widest: AutoMovieHumanEmptyProbeWalls.IGap | null = null;
-    for (let station: number = first; station <= last; station += STEP_MM) {
-      const gap: AutoMovieHumanEmptyProbeWalls.IGap = face(station);
-      if (
-        widest === null ||
-        gap.gap - gap.required > widest.gap - widest.required
-      )
-        widest = gap;
-      if (gap.gap < gap.required) {
-        below = station;
-        continue;
-      }
-
-      // Bisect between the last station too narrow and the first wide enough; the wide end always qualifies.
-      let above: number = station;
-      let found: AutoMovieHumanEmptyProbeWalls.IGap = gap;
-      if (station > first)
-        for (let k: number = 0; k < 40; ++k) {
-          const mid: number = (below + above) / 2;
-          const at: AutoMovieHumanEmptyProbeWalls.IGap = face(mid);
-          if (at.gap >= at.required) [above, found] = [mid, at];
-          else below = mid;
-        }
-      return {
-        type: "placed",
-        name,
-        derivation: `${derivation}: the first station where the walls stand ${round(found.gap)} mm apart against ${round(found.required)} mm required, ${round(above)} mm`,
-        point: found.middle,
-      };
-    }
-    return {
-      type: "unplaced",
-      name,
-      derivation,
-      reason:
-        widest === null
-          ? "the path has no station"
-          : `no station's walls stand far enough apart; the widest stand ${round(widest.gap)} mm apart against ${round(widest.required)} mm required`,
-    };
+    return implementation.split(name, a, b);
   }
 
   /**
@@ -284,68 +169,6 @@ export namespace AutoMovieHumanEmptyProbes {
    * @returns The twin's probe.
    */
   export function reflect(probe: IProbe): IProbe {
-    const name: string = `${probe.name}.mirror`;
-    const derivation: string = `the reflection in the median plane of ${probe.name}, ${probe.derivation}`;
-    return probe.type === "placed"
-      ? {
-          type: "placed",
-          name,
-          derivation,
-          point: [probe.point[0], probe.point[1], -probe.point[2]],
-        }
-      : { type: "unplaced", name, derivation, reason: probe.reason };
-  }
-
-  /** Place one gap probe using the walls already prepared by the declaration. */
-  function betweenWalls(
-    name: string,
-    a: AutoMovieHumanEmptyProbeWalls.IWall,
-    b: AutoMovieHumanEmptyProbeWalls.IWall,
-  ): IProbe {
-    const [short, long] = span(a.family) <= span(b.family) ? [a, b] : [b, a];
-    const station: number =
-      (short.family.knots[0]! + short.family.knots.at(-1)!) / 2;
-    const gap: AutoMovieHumanEmptyProbeWalls.IGap =
-      AutoMovieHumanEmptyProbeWalls.facing(
-        { wall: short, reflected: false },
-        station,
-        { wall: long, reflected: false },
-      );
-    const derivation: string = `between ${short.family.name} at the middle station ${round(station)} mm of its path and ${long.family.name} at ${round(gap.other)} mm, where its path comes nearest`;
-    return gap.gap >= gap.required
-      ? { type: "placed", name, derivation, point: gap.middle }
-      : {
-          type: "unplaced",
-          name,
-          derivation,
-          reason: `the facing walls stand ${round(gap.gap)} mm apart, under the ${round(gap.required)} mm that twice the larger ring phase spacing requires`,
-        };
-  }
-
-  /*
-   * Station step, mm, at which a gap's walls are first sought along a path
-   * before the qualifying station is bisected.
-   */
-  const STEP_MM: number = 1;
-
-  /*
-   * The length of a family's fields' station domain, mm.
-   */
-  function span(family: IAutoMovieHumanConicLoft.IFamily): number {
-    return family.knots.at(-1)! - family.knots[0]!;
-  }
-
-  /*
-   * A side's name: the family's, followed by `.mirror` for the twin.
-   */
-  function label(side: ISide): string {
-    return side.reflected ? `${side.family.name}.mirror` : side.family.name;
-  }
-
-  /*
-   * A number to a hundredth, for a derivation's text.
-   */
-  function round(value: number): number {
-    return Math.round(value * 100) / 100;
+    return implementation.reflect(probe);
   }
 }

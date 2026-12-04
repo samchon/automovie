@@ -1,5 +1,7 @@
 import type { IAutoMovieHumanHandWindow } from "@automovie/interface";
 
+import * as implementation from "../internal/hand/humanHandWindow";
+
 /**
  * The compact windows the hand's reliefs are made of: a bump that is one at
  * its centre and zero, with its first and second derivatives, at its edge.
@@ -19,13 +21,7 @@ export namespace AutoMovieHumanHandWindow {
    * @param x Coordinate over the window's half extent, so the window is `|x| < 1`.
    */
   export function bump(x: number): IAutoMovieHumanHandWindow.IJet {
-    if (Math.abs(x) >= 1) return { value: 0, slope: 0, curvature: 0 };
-    const q: number = 1 - x * x;
-    return {
-      value: q ** 3,
-      slope: -6 * x * q * q,
-      curvature: q * (30 * x * x - 6),
-    };
+    return implementation.bump(x);
   }
 
   /**
@@ -37,8 +33,7 @@ export namespace AutoMovieHumanHandWindow {
    * @param v Second coordinate over its half extent.
    */
   export function ellipse(u: number, v: number): number {
-    const q: number = 1 - u * u - v * v;
-    return q <= 0 ? 0 : q ** 3;
+    return implementation.ellipse(u, v);
   }
 
   /**
@@ -54,11 +49,7 @@ export namespace AutoMovieHumanHandWindow {
    * the extra a knot cannot, localised at the pad. The toes' pads take the same
    * mass (`AutoMovieHumanFootToeSpan`, `AutoMovieHumanFootToeLines`).
    */
-  export const PULP: IAutoMovieHumanHandWindow.IMass = {
-    height: 0.12,
-    length: 0.45,
-    width: 0.85,
-  };
+  export const PULP = implementation.PULP;
 
   /**
    * The hypothenar eminence: the long narrow mass along the fifth metacarpal on
@@ -68,11 +59,7 @@ export namespace AutoMovieHumanHandWindow {
    * is lower than the thenar's mass, and meets the palmar sector at the
    * proximal palmar crease, a declared G1 seam.
    */
-  export const HYPOTHENAR: IAutoMovieHumanHandWindow.IMass = {
-    height: 0.18,
-    length: 0.7,
-    width: 0.2,
-  };
+  export const HYPOTHENAR = implementation.HYPOTHENAR;
 
   /**
    * A mass's height over the skin under it, mm.
@@ -89,10 +76,6 @@ export namespace AutoMovieHumanHandWindow {
     s: number,
     t: number,
   ): number {
-    return (
-      mass.height *
-      size.depth *
-      ellipse(s / (mass.length * size.length), t / (mass.width * size.width))
-    );
+    return implementation.mass(mass, size, s, t);
   }
 }

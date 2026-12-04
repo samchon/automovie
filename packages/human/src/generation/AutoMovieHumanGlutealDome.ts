@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanTrunkFeature,
 } from "@automovie/interface";
 
-import { AutoMovieHumanTrunkFeatureProfile } from "./AutoMovieHumanTrunkFeatureProfile";
+import * as implementation from "../internal/trunk/humanGlutealDome";
 
 /**
  * The gluteal mass: the profile swept over its footprint in the gluteal
@@ -23,13 +23,13 @@ import { AutoMovieHumanTrunkFeatureProfile } from "./AutoMovieHumanTrunkFeatureP
  */
 export namespace AutoMovieHumanGlutealDome {
   /** The apex's lateral share of the half width: the buttock point lies a little inside the mass's middle. Conventional, flagged. */
-  export const LATERAL: number = 0.45;
+  export const LATERAL = implementation.LATERAL;
 
   /** The footprint's medial share of the half width. Conventional, flagged. */
-  export const MEDIAL: number = 0.08;
+  export const MEDIAL = implementation.MEDIAL;
 
   /** The footprint's outer share of the half width. Conventional, flagged. */
-  export const OUTER: number = 0.95;
+  export const OUTER = implementation.OUTER;
 
   /**
    * The dome as a feature.
@@ -40,30 +40,6 @@ export namespace AutoMovieHumanGlutealDome {
   export function create(
     input: IAutoMovieHumanGlutealDome.IInput,
   ): IAutoMovieHumanTrunkFeature {
-    const half: number = ((OUTER - MEDIAL) / 2) * input.width;
-
-    // The footprint's centre stands outward of the apex by the shares' difference;
-    // the frame's lateral axis points toward the midline on the back wall.
-    const centre: number =
-      ((OUTER + MEDIAL) / 2 - LATERAL) * input.width * input.frame.lateral[2];
-    const lower: number = Math.max(1, input.lower);
-    const upper: number = Math.max(1, input.upper);
-
-    return {
-      frame: input.frame,
-      height: (u: number, v: number): number =>
-        input.projection *
-        AutoMovieHumanTrunkFeatureProfile.bump(
-          AutoMovieHumanTrunkFeatureProfile.rho(
-            u - centre,
-            v,
-            half,
-            lower,
-            upper,
-          ),
-        ),
-      reach: { u: [centre - half, centre + half], v: [-lower, upper] },
-      apex: [centre, 0],
-    };
+    return implementation.create(input);
   }
 }

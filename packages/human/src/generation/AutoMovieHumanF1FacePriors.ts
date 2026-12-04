@@ -1,3 +1,5 @@
+import * as implementation from "../internal/native-body/humanF1FacePriors";
+
 /**
  * Published measures the face's centres and dividing surfaces are placed by where a person's own measure is not an input, millimetres
  * and degrees. Each is a fact of a population, with the source it was read in and how much of the source was read; none is read off
@@ -14,79 +16,79 @@ export namespace AutoMovieHumanF1FacePriors {
    * tissue thicknesses for craniofacial identification, Int J Legal Med (full text read). Their mean places the incisors' front behind
    * stomion.
    */
-  export const LIP_MARGIN_TISSUE_MM: number = (12.0 + 13.5) / 2;
+  export const LIP_MARGIN_TISSUE_MM = implementation.LIP_MARGIN_TISSUE_MM;
 
   /**
    * The modiolus's place from the mouth's angle: 14.4 mm lateral and 1.6 mm below the level through it, young living Koreans.
    * Provisional: read as a search snippet of the study only.
    */
-  export const MODIOLUS_LATERAL_MM: number = 14.4;
+  export const MODIOLUS_LATERAL_MM = implementation.MODIOLUS_LATERAL_MM;
 
   /** The modiolus below the mouth's angle, mm; provisional as `MODIOLUS_LATERAL_MM`. */
-  export const MODIOLUS_BELOW_MM: number = 1.6;
+  export const MODIOLUS_BELOW_MM = implementation.MODIOLUS_BELOW_MM;
 
   /**
    * The bony orbit's breadth and height at its margin: 40.5 and 37.3 mm, white South African women (n 55, cone beam CT, the mean of both
    * sides rounded to 0.1). Van der Walt and Oettle 2025 (full text read, first part). The orbit's dividing surface takes half of each.
    */
-  export const ORBIT_BREADTH_MM: number = 40.5;
+  export const ORBIT_BREADTH_MM = implementation.ORBIT_BREADTH_MM;
 
   /** The bony orbit's height, mm; as `ORBIT_BREADTH_MM`. */
-  export const ORBIT_HEIGHT_MM: number = 37.3;
+  export const ORBIT_HEIGHT_MM = implementation.ORBIT_HEIGHT_MM;
 
   /** The globe's axial length: 23.4 mm, the mean of 23.50 and 23.27 (left and right), the same sample and source as `ORBIT_BREADTH_MM`. */
-  export const GLOBE_AXIAL_MM: number = 23.4;
+  export const GLOBE_AXIAL_MM = implementation.GLOBE_AXIAL_MM;
 
   /**
    * Hertel exophthalmometry, the corneal apex ahead of the lateral orbital rim in primary gaze: 15.4 mm in white women, upper limit of
    * normal 20.1 (n 681 adults of both sexes and two ancestries). Migliori and Gladstone 1984 (abstract read; the definition from EyeWiki,
    * read in full).
    */
-  export const HERTEL_MM: number = 15.4;
+  export const HERTEL_MM = implementation.HERTEL_MM;
 
   /** Interpupillary breadth: 61.7 mm, SD 3.6, ANSUR II women (n 1,986), computed from the public table. */
-  export const INTERPUPILLARY_MM: number = 61.7;
+  export const INTERPUPILLARY_MM = implementation.INTERPUPILLARY_MM;
 
   /**
    * The sulcus under the lower lip behind the line from labrale inferius to soft pogonion: 4 mm, SD 2 (20 white men and 20 white women).
    * Legan and Burstone 1980 as quoted by Naini et al. 2017 (the latter read in full).
    */
-  export const LABIOMENTAL_DEPTH_MM: number = 4;
+  export const LABIOMENTAL_DEPTH_MM = implementation.LABIOMENTAL_DEPTH_MM;
 
   /**
    * The lid margin's thickness from the skin's edge to the mucosa's, adults: 1.95 mm, SD 0.07, on the upper lid and 1.87, SD 0.06, on the
    * lower. Hykin and Bron 1992 as quoted by Zhu et al. 2022 (the latter read in full; its own slit lamp reading of the keratinized
    * surface alone is 1.36 and 1.00 mm in 56 Chinese adults). The fissure's cutter takes it as the depth of the margin's face.
    */
-  export const LID_MARGIN_UPPER_MM: number = 1.95;
+  export const LID_MARGIN_UPPER_MM = implementation.LID_MARGIN_UPPER_MM;
 
   /** The lower lid margin's thickness, mm; as `LID_MARGIN_UPPER_MM`. */
-  export const LID_MARGIN_LOWER_MM: number = 1.87;
+  export const LID_MARGIN_LOWER_MM = implementation.LID_MARGIN_LOWER_MM;
 
   /**
    * The whole upper lid's thickness at the middle of the tarsus in primary gaze: 1.61 mm, SD 0.21, of which the tarsus 0.91 (50 MHz
    * ultrasound biomicroscopy, 19 Indian adults, PMC5859591, read). The lid's sheet stands this far off the globe.
    */
-  export const UPPER_LID_MM: number = 1.61;
+  export const UPPER_LID_MM = implementation.UPPER_LID_MM;
 
   /**
    * The alar wall's thickness by caliper: 3.45 mm, SD 0.66, in women and 3.99, SD 0.69, in men (50 of each, Turkish). Ozkul et al. 2013
    * (abstract read). Half of it bounds the nostril rim's fold radius.
    */
-  export const ALAR_WALL_FEMALE_MM: number = 3.45;
+  export const ALAR_WALL_FEMALE_MM = implementation.ALAR_WALL_FEMALE_MM;
 
   /** The alar wall's thickness in men, mm; as `ALAR_WALL_FEMALE_MM`. */
-  export const ALAR_WALL_MALE_MM: number = 3.99;
+  export const ALAR_WALL_MALE_MM = implementation.ALAR_WALL_MALE_MM;
 
   /**
    * Beyron's arbitrary hinge point of the mandible: 13 mm ahead of the tragus's posterior margin on the line from the tragus's centre to
    * the outer canthus, as two open papers quote the definition (PMC11566610, PMC10502393, read).
    */
-  export const BEYRON_MM: number = 13;
+  export const BEYRON_MM = implementation.BEYRON_MM;
 
   /**
    * The mandible's rotation at full opening: 24.3 degrees, SD 4.2, by the finite helical axis in asymptomatic subjects, the axis never
    * inside the condyle. Provisional: read as a search snippet.
    */
-  export const JAW_OPENING_DEG: number = 24.3;
+  export const JAW_OPENING_DEG = implementation.JAW_OPENING_DEG;
 }

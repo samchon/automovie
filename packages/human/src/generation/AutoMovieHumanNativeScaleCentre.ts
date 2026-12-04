@@ -1,3 +1,5 @@
+import * as implementation from "../internal/calibration/humanNativeScaleCentre";
+
 /**
  * A tissue scale applied about a scaling centre: the proposal for the native source law's coordinate scale.
  *
@@ -31,12 +33,6 @@ export namespace AutoMovieHumanNativeScaleCentre {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one triple or the given one.
    */
   export function apply(a: IJet, f: IJet, c: IJet): IJet {
-    if (a[0] === 1 && a[1] === 0 && a[2] === 0) return f;
-    const d: IJet = [f[0] - c[0], f[1] - c[1], f[2] - c[2]];
-    return [
-      c[0] + a[0] * d[0],
-      c[1] + a[1] * d[0] + a[0] * d[1],
-      c[2] + a[2] * d[0] + 2 * a[1] * d[1] + a[0] * d[2],
-    ];
+    return implementation.apply(a, f, c);
   }
 }

@@ -1,4 +1,4 @@
-import type { IAutoMovieHumanFootPlaces } from "@automovie/interface";
+import * as implementation from "../internal/foot/humanFootPlaces";
 
 /**
  * The standing foot's observed yaw, ankle skin-loop place, dorsum heights
@@ -37,22 +37,17 @@ export namespace AutoMovieHumanFootPlaces {
   /**
    * Observed heel-to-foremost yaw, toe out, degrees.
    */
-  export const YAW: number = 2.3;
+  export const YAW = implementation.YAW;
 
   /**
    * Observed ankle skin-loop vertex-mean X ahead of heel X, per body-X span.
    */
-  export const ANKLE: number = 0.1706;
+  export const ANKLE = implementation.ANKLE;
 
   /**
    * Dorsum height per body-X span, at projected shares from heel X.
    */
-  export const FOREFOOT: IAutoMovieHumanFootPlaces.Forefoot = [
-    { share: 0.6, height: 0.1704 },
-    { share: 0.7, height: 0.1002 },
-    { share: 0.8, height: 0.0827 },
-    { share: 0.9, height: 0.0537 },
-  ];
+  export const FOREFOOT = implementation.FOREFOOT;
 
   /**
    * Scale the observed body-X ankle ratio by the caller's length.
@@ -71,7 +66,7 @@ export namespace AutoMovieHumanFootPlaces {
    * @evidence contracts/performance.md#bound-retention-and-release-resources Retains no call state and returns one number.
    */
   export function ankle(footLength: number): number {
-    return ANKLE * footLength;
+    return implementation.ankle(footLength);
   }
 
   /**
@@ -92,20 +87,7 @@ export namespace AutoMovieHumanFootPlaces {
    * @evidence contracts/performance.md#bound-retention-and-release-resources Locals retain only the module table during the call; the returned scalar owns no resource.
    */
   export function dorsum(footLength: number, share: number): number {
-    if (share <= FOREFOOT[0]!.share) return FOREFOOT[0]!.height * footLength;
-    for (let i: number = 0; i + 1 < FOREFOOT.length; i++) {
-      const a: { readonly share: number; readonly height: number } =
-        FOREFOOT[i]!;
-      const b: { readonly share: number; readonly height: number } =
-        FOREFOOT[i + 1]!;
-      if (share <= b.share)
-        return (
-          (a.height +
-            ((share - a.share) / (b.share - a.share)) * (b.height - a.height)) *
-          footLength
-        );
-    }
-    return FOREFOOT[FOREFOOT.length - 1]!.height * footLength;
+    return implementation.dorsum(footLength, share);
   }
 
   /**
@@ -130,11 +112,5 @@ export namespace AutoMovieHumanFootPlaces {
    * construction proxy. Combining the along maximum and first-loop across
    * mean gives a generated apex proxy, not an observed three-dimensional tip.
    */
-  export const TOES: IAutoMovieHumanFootPlaces.Toes = [
-    { tip: 0.9681, across: 0.0072 },
-    { tip: 0.9782, across: 0.1119 },
-    { tip: 0.9354, across: 0.1639 },
-    { tip: 0.8726, across: 0.2209 },
-    { tip: 0.7883, across: 0.2574 },
-  ];
+  export const TOES = implementation.TOES;
 }

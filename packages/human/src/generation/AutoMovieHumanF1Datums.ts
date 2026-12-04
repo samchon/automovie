@@ -3,8 +3,9 @@ import type {
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
+import type { AutoMovieHumanSkinDatum } from "./AutoMovieHumanSkinDatum";
 
-import { AutoMovieHumanSkinDatum } from "./AutoMovieHumanSkinDatum";
+import * as implementation from "../internal/native-body/humanF1Datums";
 
 /**
  * f1's datums that the native path moved by the trunk's tissue field (`AutoMovieHumanF1NativeBuild` `skinPoint`), each declared as a bone
@@ -33,9 +34,7 @@ export namespace AutoMovieHumanF1Datums {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns the frame's own origin.
    */
   export function legOrigin(frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>): AutoMovieVector3Tuple {
-    const femur: IAutoMovieHumanSegmentFrame | undefined = frames.get("femur");
-    if (femur === undefined) throw new Error("the leg's path origin needs the femur's frame");
-    return femur.origin;
+    return implementation.legOrigin(frames);
   }
 
   /**
@@ -49,14 +48,7 @@ export namespace AutoMovieHumanF1Datums {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns the given chain or one edited array.
    */
   export function ear(chain: readonly IAutoMovieHumanSegmentJoint[], frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>, wall: AutoMovieHumanSkinDatum.IWall): readonly IAutoMovieHumanSegmentJoint[] {
-    const ear: IAutoMovieHumanSegmentFrame | undefined = frames.get("ear");
-    if (ear === undefined) throw new Error("the ear's attachment needs the ear's frame");
-    return AutoMovieHumanSkinDatum.attach(
-      chain,
-      frames,
-      "ear",
-      AutoMovieHumanSkinDatum.skin(ear.origin, wall),
-    );
+    return implementation.ear(chain, frames, wall);
   }
 
   /**
@@ -64,10 +56,7 @@ export namespace AutoMovieHumanF1Datums {
    * a bone datum, a point of its segment's frame. This declaration belongs with the placing table's rows
    * (`AutoMovieHumanF1Placing.POINTS`) once that table carries a datum's kind.
    */
-  export const SKIN: Readonly<Record<string, string>> = {
-    breastFan: "the point under the breast's side where its band fans against the chest wall: a point of the thoracic skin",
-    armpit: "the axilla's skin datum between the anterior and posterior axillary folds: a point of the thoracic skin, pending the armscye port's rule",
-  };
+  export const SKIN = implementation.SKIN;
 
   /**
    * A stored datum at a person: a declared skin datum (`SKIN`) on the scaled trunk wall at its own station, any other datum as given.
@@ -80,8 +69,6 @@ export namespace AutoMovieHumanF1Datums {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns the given point or one new point.
    */
   export function point(name: string, placed: AutoMovieVector3Tuple, wall: AutoMovieHumanSkinDatum.IWall): AutoMovieVector3Tuple {
-    return SKIN[name] === undefined
-      ? placed
-      : AutoMovieHumanSkinDatum.skin(placed, wall);
+    return implementation.point(name, placed, wall);
   }
 }

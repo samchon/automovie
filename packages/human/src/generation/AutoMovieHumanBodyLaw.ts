@@ -1,30 +1,13 @@
 import type {
-  IAutoMovieHumanBodyLane,
   IAutoMovieHumanBodyLaw,
-  IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanBodyPreparation,
   IAutoMovieHumanBodySources,
-  IAutoMovieHumanExtremityDimensions,
   IAutoMovieHumanFootConstruction,
-  IAutoMovieHumanFootFrame,
-  IAutoMovieHumanHandMeasures,
   IAutoMovieHumanHeadInputs,
-  IAutoMovieHumanHeadLane,
-  IAutoMovieHumanLegConstruction,
-  IAutoMovieHumanLegIdentity,
   IAutoMovieHumanParameters,
-  IAutoMovieHumanSourceRealization,
-  IAutoMovieHumanTrunkInputs,
 } from "@automovie/interface";
 
-import { AutoMovieHumanArmConstruction } from "./AutoMovieHumanArmConstruction";
-import { AutoMovieHumanBodyAnatomy } from "./AutoMovieHumanBodyAnatomy";
-import { AutoMovieHumanBodyLane } from "./AutoMovieHumanBodyLane";
-import { AutoMovieHumanBodyPreparation } from "./AutoMovieHumanBodyPreparation";
-import { AutoMovieHumanFootConstruction } from "./AutoMovieHumanFootConstruction";
-import { AutoMovieHumanHeadInputs } from "./AutoMovieHumanHeadInputs";
-import { AutoMovieHumanHeadLane } from "./AutoMovieHumanHeadLane";
-import { AutoMovieHumanLegCrotchHeight } from "./AutoMovieHumanLegCrotchHeight";
+import * as implementation from "../internal/body-anatomy/humanBodyLaw";
 
 /**
  * The law from the public parameters to the body the generator lofts.
@@ -53,15 +36,7 @@ export namespace AutoMovieHumanBodyLaw {
   export function limbInputs(
     params: IAutoMovieHumanParameters,
   ): IAutoMovieHumanBodyLaw.ILimbInputs {
-    const stature: number = statureOf(params);
-    const legs: IAutoMovieHumanLegConstruction.IInputs = tapes(params, stature);
-    return {
-      stature,
-      legs,
-      arms: arms(params, legs.scale, legs.sex),
-      feet: feet(params, legs),
-      crotch: crotch(params, legs),
-    };
+    return implementation.limbInputs(params);
   }
 
   /**
@@ -84,17 +59,7 @@ export namespace AutoMovieHumanBodyLaw {
   export function prepareSources(
     params: IAutoMovieHumanParameters,
   ): IAutoMovieHumanBodySources.IOriginal {
-    const definitions: IAutoMovieHumanBodyLaw.ILimbInputs = limbInputs(params);
-    const inputs: IAutoMovieHumanLegConstruction.IInputs = definitions.legs;
-    const head: IAutoMovieHumanHeadInputs = headInputs(params);
-    const trunkInputs: IAutoMovieHumanTrunkInputs =
-      AutoMovieHumanBodyPreparation.trunkInputs(params, inputs);
-    return AutoMovieHumanBodyPreparation.prepareSources({
-      params,
-      limbs: definitions,
-      headInputs: head,
-      trunkInputs,
-    });
+    return implementation.prepareSources(params);
   }
 
   /**
@@ -105,9 +70,7 @@ export namespace AutoMovieHumanBodyLaw {
     params: IAutoMovieHumanParameters,
     original?: IAutoMovieHumanBodySources.IOriginal,
   ): IAutoMovieHumanBodyPreparation.IOutput {
-    return AutoMovieHumanBodyPreparation.complete(
-      original ?? prepareSources(params),
-    );
+    return implementation.prepare(params, original);
   }
 
   /**
@@ -120,43 +83,7 @@ export namespace AutoMovieHumanBodyLaw {
     params: IAutoMovieHumanParameters,
     prepared?: IAutoMovieHumanBodyPreparation.IOutput,
   ): IAutoMovieHumanBodyLaw.IDefinition {
-    const context: IAutoMovieHumanBodyPreparation.IOutput =
-      prepared ?? prepare(params);
-    const headLane: IAutoMovieHumanHeadLane.IOutput =
-      AutoMovieHumanHeadLane.create(
-        context.headInputs,
-        AutoMovieHumanBodyAnatomy.sexOf(params),
-        context.neckSource,
-        context.head,
-      );
-    const body = AutoMovieHumanBodyPreparation.bodyInput(context);
-    const trunk = AutoMovieHumanBodyPreparation.trunkSource(context, body);
-    const lane: IAutoMovieHumanBodyLane.IDefinition =
-      AutoMovieHumanBodyLane.define({
-        ...body,
-        preparedTrunk: trunk,
-        preparedSources: context.rawSources,
-        head: headLane,
-      });
-    const rawSources: Map<string, IAutoMovieHumanSourceRealization> =
-      new Map(context.rawSources);
-    for (const source of lane.sources)
-      if (source.result.loft !== null)
-        rawSources.set(source.name, source.result);
-    return {
-      lane,
-      prepared: { ...context, body, trunk, rawSources },
-      standing: context.standing,
-      head: headLane,
-      skeleton: context.anatomy.bones,
-      hands: context.anatomy.hands,
-      stature: headLane.stature,
-      neckRaw: context.neckRaw,
-      diagnostics: [
-        ...(context.standing.diagnostics ?? []),
-        ...lane.diagnostics,
-      ],
-    };
+    return implementation.define(params, prepared);
   }
 
   /**
@@ -174,37 +101,7 @@ export namespace AutoMovieHumanBodyLaw {
   export function calibrate(
     params: IAutoMovieHumanParameters,
   ): IAutoMovieHumanBodyLaw.IOutput {
-    const definition: IAutoMovieHumanBodyLaw.IDefinition = define(params);
-    const { standing, head: headLane, skeleton } = definition;
-    const lane: IAutoMovieHumanBodyLane.IOutput =
-      AutoMovieHumanBodyLane.realize(definition.lane);
-    return {
-      body: {
-        ...standing,
-        chains: lane.chains,
-        events: [],
-        poles: [],
-
-        // Eye frames and attachments belong to the same generating head.
-
-        // The lane's tree owns its trims; no old aperture assembly survives.
-        apertures: [],
-        eyes: headLane.eyes,
-        head: headLane.landmarks,
-        stature: headLane.stature,
-        merges: undefined,
-        bodies: lane.bodies,
-        appendages: undefined,
-
-        // The nail windows named stations of the old digit chains; nail
-
-        // plates on the new digits remain (`log-body.md`).
-        nails: undefined,
-        diagnostics: [...(standing.diagnostics ?? []), ...lane.diagnostics],
-        skeleton,
-      },
-      vermilion: headLane.vermilion,
-    };
+    return implementation.calibrate(params);
   }
 
   /**
@@ -214,7 +111,7 @@ export namespace AutoMovieHumanBodyLaw {
   export function footDimensions(
     params: IAutoMovieHumanParameters,
   ): IAutoMovieHumanFootConstruction.IInputs {
-    return feet(params, tapes(params, statureOf(params)));
+    return implementation.footDimensions(params);
   }
 
   /**
@@ -235,12 +132,7 @@ export namespace AutoMovieHumanBodyLaw {
     params: IAutoMovieHumanParameters,
     name: "fat" | "muscularity" | "masculineFeminine",
   ): number {
-    const measures: IAutoMovieHumanBodyMeasures =
-      AutoMovieHumanBodyAnatomy.resolve(params);
-    if (name === "masculineFeminine")
-      return AutoMovieHumanBodyAnatomy.sexCoordinate(measures);
-    if (name === "fat") return AutoMovieHumanBodyAnatomy.adiposity(measures);
-    return 0;
+    return implementation.slider(params, name);
   }
 
   /**
@@ -259,167 +151,6 @@ export namespace AutoMovieHumanBodyLaw {
   export function headInputs(
     params: IAutoMovieHumanParameters,
   ): IAutoMovieHumanHeadInputs {
-    const anatomy: IAutoMovieHumanBodyMeasures =
-      AutoMovieHumanBodyAnatomy.resolve(params);
-    return AutoMovieHumanHeadInputs.of(
-      params,
-      anatomy,
-      slider(params, "masculineFeminine"),
-      slider(params, "fat"),
-    );
+    return implementation.headInputs(params);
   }
-}
-
-/*
- * Height of the crotch by the inseam's definition (ISO 8559-1 5.7.6),
- * calibration mm.
- */
-function crotch(
-  params: IAutoMovieHumanParameters,
-  inputs: IAutoMovieHumanLegConstruction.IInputs,
-): number {
-  const feet: NonNullable<IAutoMovieHumanParameters["extremities"]>["feet"] =
-    params.extremities?.feet;
-  const expected: number = AutoMovieHumanFootConstruction.expected(
-    statureOf(params),
-    inputs.sex,
-    inputs.scale,
-  ).ankle;
-  return AutoMovieHumanLegCrotchHeight.of({
-    inseam: AutoMovieHumanBodyAnatomy.resolve(params).inseam * inputs.scale,
-    ankleHeight:
-      feet === undefined
-        ? expected
-        : ((feet.left.ankleHeight + feet.right.ankleHeight) / 2) * inputs.scale,
-  });
-}
-
-/*
- * The person's stature, mm.
- */
-function statureOf(params: IAutoMovieHumanParameters): number {
-  return AutoMovieHumanBodyAnatomy.resolve(params).stature;
-}
-
-/*
- * The person's leg tapes in calibration millimetres: the world tape over the
- * stature scale the generator applies afterwards. An unknown tape or height
- * takes its default from `AutoMovieHumanBodyAnatomy.resolve`, an unknown slider
- * its neutral (AutoMovieHumanBodyLaw.slider).
- */
-function tapes(
-  params: IAutoMovieHumanParameters,
-  stature: number,
-): IAutoMovieHumanLegConstruction.IInputs {
-  const scale: number = stature / statureOf(params);
-  const measures: IAutoMovieHumanBodyMeasures =
-    AutoMovieHumanBodyAnatomy.resolve(params);
-  function free(name: "fat" | "muscularity" | "masculineFeminine"): number {
-    return AutoMovieHumanBodyLaw.slider(params, name);
-  }
-  return {
-    calf: measures.calfCircumference * scale,
-    knee: measures.kneeCircumference * scale,
-    thigh: measures.thighCircumference * scale,
-    hip: measures.hipCircumference * scale,
-    sex: free("masculineFeminine"),
-    fat: free("fat"),
-    muscularity: free("muscularity"),
-    scale,
-    furrow: measures.glutealFurrowHeight * scale,
-  };
-}
-
-/*
- * One foot's given measures, or none.
- */
-type FootGiven =
-  | Pick<
-      IAutoMovieHumanLegIdentity,
-      "footLength" | "footBreadth" | "ankleHeight"
-    >
-  | undefined;
-
-/*
- * One hand's given measures, or none.
- */
-type HandGiven = IAutoMovieHumanExtremityDimensions["hands"] extends infer P
-  ? P extends { left: infer H }
-    ? H | undefined
-    : never
-  : never;
-
-/*
- * The person's foot dimensions in calibration millimetres. A side without
- * measures takes what the body's own inputs expect.
- */
-function feet(
-  params: IAutoMovieHumanParameters,
-  inputs: IAutoMovieHumanLegConstruction.IInputs,
-): IAutoMovieHumanFootConstruction.IInputs {
-  const expected: IAutoMovieHumanFootFrame.IDimensions =
-    AutoMovieHumanFootConstruction.expected(
-      statureOf(params),
-      inputs.sex,
-      inputs.scale,
-    );
-  function side(given: FootGiven): IAutoMovieHumanFootFrame.IDimensions {
-    return given === undefined
-      ? expected
-      : {
-          length: given.footLength * inputs.scale,
-          breadth: given.footBreadth * inputs.scale,
-          ankle: given.ankleHeight * inputs.scale,
-        };
-  }
-  return {
-    left: side(params.extremities?.feet?.left),
-    right: side(params.extremities?.feet?.right),
-    fat: inputs.fat,
-    muscularity: inputs.muscularity,
-    scale: inputs.scale,
-  };
-}
-
-/*
- * The person's arm lengths, tapes and hand measures in calibration millimetres.
- * A side without measures takes what the body expects.
- */
-function arms(
-  params: IAutoMovieHumanParameters,
-  scale: number,
-  sex: number,
-): IAutoMovieHumanBodyLaw.ILimbInputs["arms"] {
-  const measures: IAutoMovieHumanBodyMeasures =
-    AutoMovieHumanBodyAnatomy.resolve(params);
-  const expected: IAutoMovieHumanHandMeasures =
-    AutoMovieHumanArmConstruction.expected(
-      statureOf(params),
-      measures.handCircumference,
-      scale,
-    );
-  function side(given: HandGiven): IAutoMovieHumanHandMeasures {
-    return given === undefined
-      ? expected
-      : {
-          length: given.handLength * scale,
-          palm: given.palmLength * scale,
-          breadth: given.handBreadth * scale,
-          thumb: given.thumbLength * scale,
-        };
-  }
-  return {
-    upper: measures.upperArmLength * scale,
-    lower: measures.forearmLength * scale,
-    bicep: measures.upperArmCircumference * scale,
-    bideltoid: measures.bideltoidBreadth * scale,
-    elbow: measures.elbowCircumference * scale,
-    forearm: measures.forearmCircumference * scale,
-    wrist: measures.wristCircumference * scale,
-    circumference: measures.handCircumference * scale,
-    sex,
-    left: side(params.extremities?.hands?.left),
-    right: side(params.extremities?.hands?.right),
-    scale,
-  };
 }

@@ -1,4 +1,4 @@
-import type { IAutoMovieHumanMouthPrior } from "@automovie/interface";
+import * as implementation from "../internal/head/humanMouthPrior";
 
 /**
  * Published anatomy the mouth's interior is generated from, shared by every
@@ -26,124 +26,10 @@ import type { IAutoMovieHumanMouthPrior } from "@automovie/interface";
  */
 export namespace AutoMovieHumanMouthPrior {
   /** Maxillary quadrant, central incisor first (Wheeler Table 1-1). */
-  export const UPPER: readonly IAutoMovieHumanMouthPrior.ITooth[] = [
-    {
-      name: "centralIncisor",
-      width: 8.5,
-      depth: 7.0,
-      height: 10.5,
-      neck: 7.0,
-      kind: "incisor",
-    },
-    {
-      name: "lateralIncisor",
-      width: 6.5,
-      depth: 6.0,
-      height: 9.0,
-      neck: 5.0,
-      kind: "incisor",
-    },
-    {
-      name: "canine",
-      width: 7.5,
-      depth: 8.0,
-      height: 10.0,
-      neck: 5.5,
-      kind: "canine",
-    },
-    {
-      name: "firstPremolar",
-      width: 7.0,
-      depth: 9.0,
-      height: 8.5,
-      neck: 5.0,
-      kind: "premolar",
-    },
-    {
-      name: "secondPremolar",
-      width: 6.5,
-      depth: 9.0,
-      height: 8.5,
-      neck: 5.0,
-      kind: "premolar",
-    },
-    {
-      name: "firstMolar",
-      width: 10.0,
-      depth: 11.0,
-      height: 7.5,
-      neck: 8.0,
-      kind: "molar",
-    },
-    {
-      name: "secondMolar",
-      width: 9.0,
-      depth: 11.0,
-      height: 7.0,
-      neck: 7.0,
-      kind: "molar",
-    },
-  ];
+  export const UPPER = implementation.UPPER;
 
   /** Mandibular quadrant, central incisor first (Wheeler Table 1-1). */
-  export const LOWER: readonly IAutoMovieHumanMouthPrior.ITooth[] = [
-    {
-      name: "centralIncisor",
-      width: 5.0,
-      depth: 6.0,
-      height: 9.0,
-      neck: 3.5,
-      kind: "incisor",
-    },
-    {
-      name: "lateralIncisor",
-      width: 5.5,
-      depth: 6.5,
-      height: 9.5,
-      neck: 4.0,
-      kind: "incisor",
-    },
-    {
-      name: "canine",
-      width: 7.0,
-      depth: 7.5,
-      height: 11.0,
-      neck: 5.5,
-      kind: "canine",
-    },
-    {
-      name: "firstPremolar",
-      width: 7.0,
-      depth: 7.5,
-      height: 8.5,
-      neck: 5.0,
-      kind: "premolar",
-    },
-    {
-      name: "secondPremolar",
-      width: 7.0,
-      depth: 8.0,
-      height: 8.0,
-      neck: 5.0,
-      kind: "premolar",
-    },
-    {
-      name: "firstMolar",
-      width: 11.0,
-      depth: 10.5,
-      height: 7.5,
-      neck: 9.0,
-      kind: "molar",
-    },
-    {
-      name: "secondMolar",
-      width: 10.5,
-      depth: 10.0,
-      height: 7.0,
-      neck: 8.0,
-      kind: "molar",
-    },
-  ];
+  export const LOWER = implementation.LOWER;
 
   /**
    * Distance between the maxillary first molars' mesiobuccal cusp tips of
@@ -153,42 +39,42 @@ export namespace AutoMovieHumanMouthPrior {
    * The arch's intercanine width follows from it and the teeth, and the mouth
    * test reads it against the same norms' 33 to 35 mm.
    */
-  export const INTERMOLAR: number = 53.5;
+  export const INTERMOLAR = implementation.INTERMOLAR;
 
   /** Beta-function exponent of the arch (Braun et al. 1998). */
-  export const ARCH_POWER: number = 0.8;
+  export const ARCH_POWER = implementation.ARCH_POWER;
 
   /** Horizontal overlap of the upper incisors over the lower, mm. */
-  export const OVERJET: number = 2.5;
+  export const OVERJET = implementation.OVERJET;
 
   /** Vertical overlap of the upper incisors over the lower, mm. */
-  export const OVERBITE: number = 2.5;
+  export const OVERBITE = implementation.OVERBITE;
 
   /**
    * How far the upper buccal cusps stand outside the lower ones at the
    * molars, mm: half a molar's buccolingual depth less the overjet's share,
    * so the lower buccal cusps sit in the upper central fossae.
    */
-  export const BUCCAL_OVERJET: number = 2.5;
+  export const BUCCAL_OVERJET = implementation.BUCCAL_OVERJET;
 
   /** Rise of the occlusal plane backward from the Frankfort plane, degrees (Downs 1948). */
-  export const OCCLUSAL_CANT: number = 9.3;
+  export const OCCLUSAL_CANT = implementation.OCCLUSAL_CANT;
 
   /** Upper incisal edge below the upper lip at rest, women, mm (Vig and Brundo 1978). */
-  export const DISPLAY_FEMININE: number = 3.4;
+  export const DISPLAY_FEMININE = implementation.DISPLAY_FEMININE;
 
   /** Upper incisal edge below the upper lip at rest, men, mm (Vig and Brundo 1978). */
-  export const DISPLAY_MASCULINE: number = 1.91;
+  export const DISPLAY_MASCULINE = implementation.DISPLAY_MASCULINE;
 
   /** Soft tissue over the upper incisors' labial faces at the vermilion, mm (Holdaway 1983). */
-  export const LIP_THICKNESS: number = 13.5;
+  export const LIP_THICKNESS = implementation.LIP_THICKNESS;
 
   /**
    * Depth of the palatal vault over the first molars' cervical line, mm: a
    * convention from the 17 to 20 mm adult range commonly quoted, no single
    * study read here.
    */
-  export const PALATE: number = 18.5;
+  export const PALATE = implementation.PALATE;
 
   /**
    * Gum over a tooth's neck, mm: the free gingiva rises about 1 mm over the
@@ -196,8 +82,8 @@ export namespace AutoMovieHumanMouthPrior {
    * the vestibule turns (Lindhe, Clinical Periodontology and Implant
    * Dentistry, ch. 1).
    */
-  export const GINGIVA: number = 4;
+  export const GINGIVA = implementation.GINGIVA;
 
   /** Clearance of the lining outside the teeth and gums, mm: the mucosa's own thickness. */
-  export const MUCOSA: number = 2;
+  export const MUCOSA = implementation.MUCOSA;
 }

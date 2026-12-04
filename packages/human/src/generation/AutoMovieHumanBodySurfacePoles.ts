@@ -1,15 +1,10 @@
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
 import type {
   IAutoMovieHumanSurfaceBoundary,
   IAutoMovieHumanSurfaceContext,
-  IAutoMovieHumanSurfacePole,
   IAutoMovieLoftChain,
 } from "@automovie/interface";
 
-import { AutoMovieHumanLoftMesh } from "../lofting/AutoMovieHumanLoftMesh";
-import { AutoMovieHumanBodyRoots } from "./AutoMovieHumanBodyRoots";
-import "./AutoMovieHumanBodySurfaceRead";
-import { AutoMovieHumanBodySurfacePolesData } from "../internal/body-surface/AutoMovieHumanBodySurfacePolesData";
+import * as implementation from "../internal/body-surface/humanBodySurfacePoles";
 
 /**
  * A chain's closed ends: the pole caps and domes, their base rings, and the
@@ -41,139 +36,7 @@ export namespace AutoMovieHumanBodySurfacePoles {
     ring: number[],
     domes: DomeNormals,
   ): void {
-    const tip: number | null = AutoMovieHumanBodySurfacePolesData.capHeight(
-      target,
-      end,
-    );
-    const y: number = tip ?? AutoMovieHumanBodySurfacePolesData.endHeight(target, end);
-    const calibrated: IAutoMovieHumanSurfacePole | undefined =
-      context.poles.get(target.name + ":" + end);
-    const point: [number, number, number] =
-      (target.pole?.end === end ? target.pole.point : undefined) ??
-      (target.opposite?.end === end ? target.opposite.point : undefined) ??
-      calibrated?.point ??
-      AutoMovieEngineLoftChain.axis(target, y);
-
-    AutoMovieHumanLoftMesh.group(
-      context.mesh,
-      target.name +
-        "/" +
-        (end === "top" ? target.layers.length - 2 : 0).toString(),
-    );
-
-    // A recovered critical point closes the chain with a rounded dome: each
-    // ring vertex v runs to the apex p along the quarter ellipse
-    // c + (v - c) cos(a) + (p - c) sin(a), a from 0 to pi/2, c the ring's
-    // centroid. Its tangent at the ring points along c -> p, the chain's
-    // own direction there, and at the apex it lies across it, so the tip is
-    // round instead of the cone a direct fan draws (pointed fingertips and
-    // toe tips). The ring is the dome base's (see domeBase), so the dome
-    // replaces the fitted point rings. A provisional closure keeps the flat
-    // fan.
-    //
-    // The profile x = r cos(a), y = h sin(a) turns its tangent by
-    // r h / (r^2 sin^2 a + h^2 cos^2 a) per unit of a, at most max(r/h, h/r),
-    // so the dome takes as many rings as keep each step's turn within
-    // {@link DOME_TURN}, but no step shorter than the surface's chord
-    // tolerance. Its points are not on the chain, so they carry the
-    // dome's own normal, d/da x d/du of the quarter ellipse, rather than the
-    // faceted mesh's.
-    let last: number[] = ring;
-    if (tip === null && calibrated?.critical === true) {
-      const corners: [number, number, number][] = ring.map(
-        (v: number): [number, number, number] =>
-          AutoMovieHumanLoftMesh.position(context.mesh, v),
-      );
-      const c: [number, number, number] = [0, 1, 2].map(
-        (k: number): number =>
-          corners.reduce(
-            (sum: number, q: [number, number, number]): number => sum + q[k]!,
-            0,
-          ) / corners.length,
-      ) as [number, number, number];
-      const radius: number =
-        corners.reduce(
-          (sum: number, q: [number, number, number]): number =>
-            sum + Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]),
-          0,
-        ) / corners.length;
-      const height: number = Math.hypot(
-        point[0] - c[0],
-        point[1] - c[1],
-        point[2] - c[2],
-      );
-      const steep: number =
-        radius > 0 && height > 0
-          ? Math.max(radius / height, height / radius)
-          : 1;
-      // A step shorter than the surface's own tolerance needs no splitting,
-      // which keeps a flat crown or a sub-millimetre tip from taking dozens.
-      const arc: number =
-        (Math.PI / 2) * Math.sqrt((radius * radius + height * height) / 2);
-      const count: number = Math.min(
-        DOME_MOST,
-        Math.max(
-          DOME,
-          Math.min(
-            Math.ceil(((Math.PI / 2) * steep) / DOME_TURN),
-            Math.ceil(arc / context.tolerance),
-          ),
-        ),
-      );
-      const n: number = corners.length;
-      for (let i: number = 1; i < count; i++) {
-        const a: number = (Math.PI / 2) * (i / count);
-        for (let k: number = 0; k < ring.length; k++)
-          context.coordinates.push(context.indices.get(target.name)!, y, Infinity);
-        const next: number[] = AutoMovieHumanLoftMesh.vertices(
-          context.mesh,
-          corners.map(
-            (q: [number, number, number]): [number, number, number] =>
-              [0, 1, 2].map(
-                (k: number): number =>
-                  c[k]! +
-                  (q[k]! - c[k]!) * Math.cos(a) +
-                  (point[k]! - c[k]!) * Math.sin(a),
-              ) as [number, number, number],
-          ),
-        );
-        next.forEach((v: number, k: number): void => {
-          const q: [number, number, number] = corners[k]!;
-          const before: [number, number, number] = corners[(k + n - 1) % n]!;
-          const after: [number, number, number] = corners[(k + 1) % n]!;
-          const da: number[] = [0, 1, 2].map(
-            (j: number): number =>
-              -(q[j]! - c[j]!) * Math.sin(a) +
-              (point[j]! - c[j]!) * Math.cos(a),
-          );
-          const du: number[] = [0, 1, 2].map(
-            (j: number): number => (after[j]! - before[j]!) * Math.cos(a),
-          );
-          const normal: [number, number, number] = [
-            du[1]! * da[2]! - du[2]! * da[1]!,
-            du[2]! * da[0]! - du[0]! * da[2]!,
-            du[0]! * da[1]! - du[1]! * da[0]!,
-          ];
-          const length: number = Math.hypot(...normal);
-          if (length > 1e-12)
-            domes.set(v, [
-              normal[0] / length,
-              normal[1] / length,
-              normal[2] / length,
-            ]);
-        });
-        if (end === "top")
-          AutoMovieHumanLoftMesh.band(context.mesh, last, next);
-        else AutoMovieHumanLoftMesh.band(context.mesh, next, last);
-        last = next;
-      }
-    }
-
-    context.coordinates.push(context.indices.get(target.name)!, y, Infinity);
-    const apex: number = AutoMovieHumanLoftMesh.vertices(context.mesh, [
-      point,
-    ])[0]!;
-    AutoMovieHumanLoftMesh.cap(context.mesh, last, apex, end === "top");
+    return implementation.pole(context, target, end, ring, domes);
   }
 
   /**
@@ -195,71 +58,20 @@ export namespace AutoMovieHumanBodySurfacePoles {
     target: IAutoMovieLoftChain,
     end: "top" | "bottom",
   ): number | null {
-    if (AutoMovieHumanBodySurfacePolesData.capHeight(target, end) !== null) return null;
-    const calibrated: IAutoMovieHumanSurfacePole | undefined =
-      context.poles.get(target.name + ":" + end);
-    if (calibrated?.critical !== true) return null;
-    const layers: readonly IAutoMovieLoftChain.ILayer[] = target.layers;
-    const probes: number[] = Array.from(
-      { length: 32 },
-      (_: unknown, i: number): number => (2 * Math.PI * i) / 32,
-    );
-    function measure(y: number): [number, [number, number, number]] {
-      const ring: [number, number, number][] = AutoMovieEngineLoftChain.ring(
-        target,
-        y,
-        probes,
-      );
-      const c: [number, number, number] = [0, 1, 2].map(
-        (k: number): number =>
-          ring.reduce(
-            (sum: number, p: [number, number, number]): number => sum + p[k]!,
-            0,
-          ) / ring.length,
-      ) as [number, number, number];
-      const radius: number =
-        ring.reduce(
-          (sum: number, p: [number, number, number]): number =>
-            sum + Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]),
-          0,
-        ) / ring.length;
-      return [radius, c];
-    }
-    const radii: number[] = layers.map(
-      (l: IAutoMovieLoftChain.ILayer): number => measure(l.y)[0],
-    );
-    const sorted: number[] = [...radii].sort(
-      (a: number, b: number): number => a - b,
-    );
-    const floor: number = FLOOR * sorted[sorted.length >> 1]!;
-    const order: number[] = layers.map((_: unknown, k: number): number =>
-      end === "bottom" ? k : layers.length - 1 - k,
-    );
-    if (radii[order[0]!]! >= floor) return null;
-    const k: number | undefined = order.find(
-      (i: number): boolean => radii[i]! >= floor,
-    );
-    if (k === undefined || k === order[order.length - 1]) return null;
-    const [radius, centre] = measure(layers[k]!.y);
-    const apex: number = Math.hypot(
-      calibrated.point[0] - centre[0],
-      calibrated.point[1] - centre[1],
-      calibrated.point[2] - centre[2],
-    );
-    return apex >= ASPECT * radius ? layers[k]!.y : null;
+    return implementation.domeBase(context, target, end);
   }
 
   /**
    * Fewest rings of the rounded dome closing a chain at a critical point, plus
    * one.
    */
-  export const DOME: number = 4;
+  export const DOME = implementation.DOME;
 
   /** Most rings of such a dome, plus one. */
-  export const DOME_MOST: number = 48;
+  export const DOME_MOST = implementation.DOME_MOST;
 
   /** Largest turn of a dome's profile between two of its rings, radians. */
-  export const DOME_TURN: number = (6 * Math.PI) / 180;
+  export const DOME_TURN = implementation.DOME_TURN;
 
   /** The dome normals emitted for this body's vertices. */
   export type DomeNormals = Map<number, [number, number, number]>;
@@ -272,29 +84,17 @@ export namespace AutoMovieHumanBodySurfacePoles {
     own: Readonly<DomeNormals>,
     normals: number[],
   ): number[] {
-    if (own.size === 0) return normals;
-    const out: number[] = [...normals];
-    for (const [v, n] of own) {
-      const sign: number =
-        n[0] * normals[3 * v]! +
-          n[1] * normals[3 * v + 1]! +
-          n[2] * normals[3 * v + 2]! <
-        0
-          ? -1
-          : 1;
-      for (let k: number = 0; k < 3; k++) out[3 * v + k] = sign * n[k]!;
-    }
-    return out;
+    return implementation.domed(own, normals);
   }
 
   /**
    * Share of a chain's median layer radius below which an end layer is a point
    * ring.
    */
-  export const FLOOR: number = 0.35;
+  export const FLOOR = implementation.FLOOR;
 
   /** Least apex height of a dome as a share of its base radius. */
-  export const ASPECT: number = 0.5;
+  export const ASPECT = implementation.ASPECT;
 
   /**
    * Band between two rings of one phase set, leaving out every cell with a
@@ -310,36 +110,7 @@ export namespace AutoMovieHumanBodySurfacePoles {
     s1: number,
     phases: readonly number[],
   ): void {
-    const holed:
-      | ((corners: readonly [number, number][]) => string | null)
-      | null = holing(context, target);
-    if (holed === null) {
-      AutoMovieHumanLoftMesh.band(context.mesh, lower, upper);
-      return;
-    }
-    const n: number = lower.length;
-    for (let i: number = 0; i < n; i++) {
-      const j: number = (i + 1) % n;
-      const corners: [number, number][] = [
-        [s0, phases[i]!],
-        [s0, phases[j]!],
-        [s1, phases[j]!],
-        [s1, phases[i]!],
-      ];
-      const key: string | null = holed(corners);
-      if (key !== null) {
-        leave(
-          context,
-          target,
-          key,
-          [lower[i]!, lower[j]!, upper[j]!, upper[i]!],
-          corners,
-        );
-        continue;
-      }
-      context.mesh.indices.push(lower[i]!, upper[i]!, lower[j]!);
-      context.mesh.indices.push(lower[j]!, upper[i]!, upper[j]!);
-    }
+    return implementation.cells(context, target, lower, upper, s0, s1, phases);
   }
 
   /**
@@ -359,47 +130,16 @@ export namespace AutoMovieHumanBodySurfacePoles {
     s0: number,
     s1: number,
   ): void {
-    const holed:
-      | ((corners: readonly [number, number][]) => string | null)
-      | null = holing(context, target);
-    if (holed === null) {
-      AutoMovieHumanLoftMesh.zipper(
-        context.mesh,
-        lower,
-        lowerPhases,
-        upper,
-        upperPhases,
-      );
-      return;
-    }
-
-    // Every ring vertex's chart point, then the zipper's triangles sorted
-    // into the skin and the holes.
-    const charts: Map<number, [number, number]> = new Map();
-    lower.forEach((v: number, i: number): void => {
-      charts.set(v, [s0, lowerPhases[i]!]);
-    });
-    upper.forEach((v: number, i: number): void => {
-      charts.set(v, [s1, upperPhases[i]!]);
-    });
-    const start: number = context.mesh.indices.length;
-    AutoMovieHumanLoftMesh.zipper(
-      context.mesh,
+    return implementation.zipped(
+      context,
+      target,
       lower,
       lowerPhases,
       upper,
       upperPhases,
+      s0,
+      s1,
     );
-    const made: number[] = context.mesh.indices.splice(start);
-    for (let k: number = 0; k < made.length; k += 3) {
-      const triangle: number[] = [made[k]!, made[k + 1]!, made[k + 2]!];
-      const corners: [number, number][] = triangle.map(
-        (v: number): [number, number] => charts.get(v)!,
-      );
-      const key: string | null = holed(corners);
-      if (key !== null) leave(context, target, key, triangle, corners);
-      else context.mesh.indices.push(...triangle);
-    }
   }
 
   /** Resolved boundary of a chain end; ends without an event are poles. */
@@ -408,76 +148,6 @@ export namespace AutoMovieHumanBodySurfacePoles {
     target: IAutoMovieLoftChain,
     end: "bottom" | "top",
   ): IAutoMovieHumanSurfaceBoundary {
-    const resolved: IAutoMovieHumanSurfaceBoundary | undefined =
-      context.boundaries.get(target.name + ":" + end);
-    if (resolved !== undefined) return resolved;
-    for (const roots of context.roots.values())
-      if (
-        roots.some(
-          (r): boolean =>
-            r.appendage?.chain === target.name && r.appendage.end === end,
-        )
-      )
-        return { kind: "root" };
-    return { kind: "pole" };
-  }
-
-  /*
-   * The test that sorts a chain's cells: the key of the hole a cell with a
-   * corner inside one of the chain's root loops belongs to (the chain's name,
-   * or the span key of an opening spanning two chains), null for skin; null
-   * itself when the chain has no loops.
-   */
-  function holing(
-    context: IAutoMovieHumanSurfaceContext,
-    target: IAutoMovieLoftChain,
-  ): ((corners: readonly [number, number][]) => string | null) | null {
-    const roots = context.roots.get(target.name);
-    if (roots === undefined) return null;
-
-    // A loop winding round the cap pole leaves out the chart beyond it.
-    const toward: number = target.pole?.end === "bottom" ? -1 : 1;
-    const paths = roots.map((root) => {
-      if (root.appendage?.winding === undefined)
-        return { root, inside: AutoMovieHumanBodyRoots.prepareInside(root.loop) };
-      const station = AutoMovieHumanBodyRoots.prepareStation(root.loop);
-      return {
-        root,
-        inside: (s: number, t: number): boolean => toward * (s - station(t)) > 0,
-      };
-    });
-    return (corners: readonly [number, number][]): string | null => {
-      for (const { root, inside } of paths)
-        if (
-          corners.some(([s, t]: [number, number]): boolean =>
-            inside(s, t),
-          )
-        )
-          return root.span ?? target.name;
-      return null;
-    };
-  }
-
-  /*
-   * Record a left-out cell in its hole, with its corners' chart points and
-   * chain.
-   */
-  function leave(
-    context: IAutoMovieHumanSurfaceContext,
-    target: IAutoMovieLoftChain,
-    key: string,
-    vertices: readonly number[],
-    corners: readonly [number, number][],
-  ): void {
-    let hole = context.holes.get(key);
-    if (hole === undefined) {
-      hole = { cells: [], charts: new Map(), owners: new Map() };
-      context.holes.set(key, hole);
-    }
-    hole.cells.push([...vertices]);
-    vertices.forEach((x: number, c: number): void => {
-      hole!.charts.set(x, corners[c]!);
-      hole!.owners.set(x, target.name);
-    });
+    return implementation.boundary(context, target, end);
   }
 }

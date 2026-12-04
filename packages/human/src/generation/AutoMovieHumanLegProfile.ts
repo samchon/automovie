@@ -1,11 +1,9 @@
-import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
 import type {
   IAutoMovieHumanLegProfile,
   IAutoMovieHumanLegStations,
-  IAutoMovieNaturalCubicSpline,
 } from "@automovie/interface";
 
-import { AutoMovieHumanLegStations } from "./AutoMovieHumanLegStations";
+import * as implementation from "../internal/leg/humanLegProfile";
 
 /**
  * A landmark table carried along the leg: rows at landmark stations (shares of
@@ -43,31 +41,7 @@ export namespace AutoMovieHumanLegProfile {
     bottom: IAutoMovieHumanLegProfile.IKnot | undefined,
     top: IAutoMovieHumanLegProfile.IKnot | undefined,
   ): IAutoMovieHumanLegProfile.IKnot[] {
-    let out: IAutoMovieHumanLegProfile.IKnot[] = [...knots];
-    if (bottom !== undefined) {
-      out = out.filter(
-        (k: IAutoMovieHumanLegProfile.IKnot): boolean => k.at > bottom.at,
-      );
-      while (
-        out.length >= 2 &&
-        out[0]!.at - bottom.at < (out[1]!.at - out[0]!.at) / 2
-      )
-        out.shift();
-      out.unshift(bottom);
-    }
-    if (top !== undefined) {
-      out = out.filter(
-        (k: IAutoMovieHumanLegProfile.IKnot): boolean => k.at < top.at,
-      );
-      while (
-        out.length >= 2 &&
-        top.at - out[out.length - 1]!.at <
-          (out[out.length - 1]!.at - out[out.length - 2]!.at) / 2
-      )
-        out.pop();
-      out.push(top);
-    }
-    return out;
+    return implementation.joined(knots, bottom, top);
   }
 
   /**
@@ -86,57 +60,9 @@ export namespace AutoMovieHumanLegProfile {
     rows: readonly IAutoMovieHumanLegProfile.IRow[],
     bones: IAutoMovieHumanLegStations.IBones,
     k: number,
-    ends: IAutoMovieHumanLegProfile.IEnds = {},
+    ends?: IAutoMovieHumanLegProfile.IEnds,
   ): IAutoMovieHumanLegProfile.Channel {
-    /*
-     * The channel's value in a row; a row shorter than the channel index
-     * leaves the index unset.
-     */
-    function read(values: readonly number[]): number {
-      const value: number | undefined = values[k];
-      if (value === undefined)
-        throw new Error(`A landmark row lacks channel ${k}`);
-      return value;
-    }
-    const sorted: IAutoMovieHumanLegProfile.IKnot[] = rows
-      .map(
-        (
-          r: IAutoMovieHumanLegProfile.IRow,
-        ): IAutoMovieHumanLegProfile.IKnot => ({
-          at: AutoMovieHumanLegStations.heightAt(bones, r.segment, r.share),
-          value: read(r.values),
-        }),
-      )
-      .sort(
-        (
-          a: IAutoMovieHumanLegProfile.IKnot,
-          b: IAutoMovieHumanLegProfile.IKnot,
-        ): number => a.at - b.at,
-      );
-    function end(
-      e: IAutoMovieHumanLegProfile.IEnd | undefined,
-    ): IAutoMovieHumanLegProfile.IKnot | undefined {
-      return e === undefined ? undefined : { at: e.at, value: read(e.values) };
-    }
-    const placed: IAutoMovieHumanLegProfile.IKnot[] = joined(
-      sorted,
-      end(ends.bottom),
-      end(ends.top),
-    );
-    for (let i: number = 1; i < placed.length; i++)
-      if (placed[i]!.at <= placed[i - 1]!.at)
-        throw new Error("Two landmark rows stand at one height");
-    const spline: IAutoMovieNaturalCubicSpline = AutoMovieEngineNaturalSpline.create(
-      placed.map((p: IAutoMovieHumanLegProfile.IKnot): number => p.at),
-      placed.map((p: IAutoMovieHumanLegProfile.IKnot): number => p.value),
-    );
-    const low: number = placed[0]!.at;
-    const high: number = placed[placed.length - 1]!.at;
-    return (s: number): number =>
-      AutoMovieEngineNaturalSpline.evaluate(
-        spline,
-        Math.min(high, Math.max(low, s)),
-      );
+    return implementation.channel(rows, bones, k, ends);
   }
 
   /**
@@ -155,28 +81,6 @@ export namespace AutoMovieHumanLegProfile {
     at: number,
     side: "bottom" | "top",
   ): number {
-    const sorted: IAutoMovieHumanLegProfile.IKnot[] = rows
-      .map(
-        (
-          r: IAutoMovieHumanLegProfile.IRow,
-        ): IAutoMovieHumanLegProfile.IKnot => ({
-          at: AutoMovieHumanLegStations.heightAt(bones, r.segment, r.share),
-          value: 0,
-        }),
-      )
-      .sort(
-        (
-          a: IAutoMovieHumanLegProfile.IKnot,
-          b: IAutoMovieHumanLegProfile.IKnot,
-        ): number => a.at - b.at,
-      );
-    const ring: IAutoMovieHumanLegProfile.IKnot = { at, value: 0 };
-    const placed: IAutoMovieHumanLegProfile.IKnot[] =
-      side === "bottom"
-        ? joined(sorted, ring, undefined)
-        : joined(sorted, undefined, ring);
-    return side === "bottom"
-      ? placed[1]!.at - at
-      : at - placed[placed.length - 2]!.at;
+    return implementation.reach(rows, bones, at, side);
   }
 }

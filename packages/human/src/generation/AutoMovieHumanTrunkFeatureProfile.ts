@@ -1,3 +1,5 @@
+import * as implementation from "../internal/trunk/humanTrunkFeatureProfile";
+
 /**
  * The radial profile shared by the trunk's features: the height over a
  * normalised radius `rho`, 1 at the feature's centre and 0 from `rho = 1`
@@ -19,7 +21,7 @@ export namespace AutoMovieHumanTrunkFeatureProfile {
    * @returns Height share in [0, 1].
    */
   export function bump(rho: number): number {
-    return rho >= 1 ? 0 : (1 - rho * rho) ** 3;
+    return implementation.bump(rho);
   }
 
   /**
@@ -37,12 +39,7 @@ export namespace AutoMovieHumanTrunkFeatureProfile {
    * @returns Height share in [0, 1].
    */
   export function dome(rho: number, aspect: number): number {
-    if (rho >= 1) return 0;
-
-    const x: number = rho * rho;
-    const a: number = 3 - 1 / (1 + aspect * aspect);
-
-    return (1 - x) ** 3 * (1 + a * x);
+    return implementation.dome(rho, aspect);
   }
 
   /**
@@ -59,6 +56,6 @@ export namespace AutoMovieHumanTrunkFeatureProfile {
    * @returns The normalised radius.
    */
   export function rho(u: number, v: number, half: number, lower: number, upper: number): number {
-    return Math.hypot(u / half, v < 0 ? -v / lower : v / upper);
+    return implementation.rho(u, v, half, lower, upper);
   }
 }

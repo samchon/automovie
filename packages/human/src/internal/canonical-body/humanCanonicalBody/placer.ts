@@ -1,0 +1,63 @@
+import { AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineKinematics, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanoidBone, IAutoMovieHumanCanonicalBody, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMovieSkeletonTopology, IAutoMovieVector3 } from "@automovie/interface";
+
+import { vector } from "./vector";
+
+/*
+ * Place a body's joints under poses. The rig's rest origins and each joint's
+ * offset from its carrier's are the same for every pose, so they are computed
+ * once; a pose resolves the rig and carries each offset with its bone.
+ */
+export function placer(
+  body: IAutoMovieHumanCanonicalBody.IBody,
+): (pose: IAutoMoviePose) => IAutoMovieHumanCanonicalBody.IPlacement[] {
+  const rest: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = new Map();
+  for (const bone of body.skeleton.bones)
+    rest.set(
+      bone.bone,
+      AutoMovieEngineVector3.add(
+        bone.parent === null
+          ? AutoMovieEngineVector3.create(0, 0, 0)
+          : rest.get(bone.parent)!,
+        bone.rest.translation,
+      ),
+    );
+  const offsets: IAutoMovieVector3[] = body.joints.map(
+    (joint: IAutoMovieHumanCanonicalBody.IJoint): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.subtract(
+        vector(joint.position),
+        rest.get(joint.carrier)!,
+      ),
+  );
+  const topology: IAutoMovieSkeletonTopology =
+    AutoMovieEngineKinematics.indexSkeletonTopology(body.skeleton);
+  const joints = body.joints.map(
+    (joint: IAutoMovieHumanCanonicalBody.IJoint, index: number) => ({
+      bone: joint.bone,
+      carrier: topology.reachableBones.indexOf(joint.carrier),
+      offset: offsets[index]!,
+    }),
+  );
+  const resolvePose = AutoMovieEngineKinematics.prepareResolvePose(
+    body.skeleton,
+    AutoMovieEngineHumanoidJointAxes,
+    AutoMovieEngineHumanoidRestFrame,
+    topology,
+  );
+  return (pose: IAutoMoviePose): IAutoMovieHumanCanonicalBody.IPlacement[] => {
+    const resolved: IAutoMovieResolvedBone[] = resolvePose(pose);
+    return joints.map(
+      ({ bone, carrier, offset }): IAutoMovieHumanCanonicalBody.IPlacement => {
+        const r: IAutoMovieResolvedBone = resolved[carrier]!;
+        return {
+          bone,
+          position: AutoMovieEngineVector3.add(
+            r.worldPosition,
+            AutoMovieEngineQuaternion.rotateVector(r.worldRotation, offset),
+          ),
+          rotation: r.worldRotation,
+        };
+      },
+    );
+  };
+}

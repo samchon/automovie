@@ -1,0 +1,16 @@
+export { LIP_MARGIN_TISSUE_MM } from "./humanF1FacePriors/LIP_MARGIN_TISSUE_MM";
+export { MODIOLUS_LATERAL_MM } from "./humanF1FacePriors/MODIOLUS_LATERAL_MM";
+export { MODIOLUS_BELOW_MM } from "./humanF1FacePriors/MODIOLUS_BELOW_MM";
+export { ORBIT_BREADTH_MM } from "./humanF1FacePriors/ORBIT_BREADTH_MM";
+export { ORBIT_HEIGHT_MM } from "./humanF1FacePriors/ORBIT_HEIGHT_MM";
+export { GLOBE_AXIAL_MM } from "./humanF1FacePriors/GLOBE_AXIAL_MM";
+export { HERTEL_MM } from "./humanF1FacePriors/HERTEL_MM";
+export { INTERPUPILLARY_MM } from "./humanF1FacePriors/INTERPUPILLARY_MM";
+export { LABIOMENTAL_DEPTH_MM } from "./humanF1FacePriors/LABIOMENTAL_DEPTH_MM";
+export { LID_MARGIN_UPPER_MM } from "./humanF1FacePriors/LID_MARGIN_UPPER_MM";
+export { LID_MARGIN_LOWER_MM } from "./humanF1FacePriors/LID_MARGIN_LOWER_MM";
+export { UPPER_LID_MM } from "./humanF1FacePriors/UPPER_LID_MM";
+export { ALAR_WALL_FEMALE_MM } from "./humanF1FacePriors/ALAR_WALL_FEMALE_MM";
+export { ALAR_WALL_MALE_MM } from "./humanF1FacePriors/ALAR_WALL_MALE_MM";
+export { BEYRON_MM } from "./humanF1FacePriors/BEYRON_MM";
+export { JAW_OPENING_DEG } from "./humanF1FacePriors/JAW_OPENING_DEG";

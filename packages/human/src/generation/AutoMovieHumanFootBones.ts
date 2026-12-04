@@ -1,18 +1,9 @@
 import type {
-  AutoMovieVector3Tuple,
   IAutoMovieHumanFootBones,
   IAutoMovieHumanFootFrame,
-  IAutoMovieHumanFootHeads,
-  IAutoMovieHumanFootToeLines,
 } from "@automovie/interface";
 
-import { AutoMovieHumanFootColumn } from "./AutoMovieHumanFootColumn";
-import { AutoMovieHumanFootFrame } from "./AutoMovieHumanFootFrame";
-import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
-import { AutoMovieHumanFootHeads } from "./AutoMovieHumanFootHeads";
-import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
-import { AutoMovieHumanFootToeJoints } from "./AutoMovieHumanFootToeJoints";
-import { AutoMovieHumanFootToeLines } from "./AutoMovieHumanFootToeLines";
+import * as implementation from "../internal/foot/humanFootBones";
 
 /**
  * The foot's anatomical centres from its three dimensions, before any skin:
@@ -34,44 +25,6 @@ export namespace AutoMovieHumanFootBones {
     d: IAutoMovieHumanFootFrame.IDimensions,
     sign: 1 | -1,
   ): IAutoMovieHumanFootBones.ICentres {
-    const frame: IAutoMovieHumanFootFrame.IFrame =
-      AutoMovieHumanFootFrame.of(d);
-    const heads: IAutoMovieHumanFootHeads.IHeads =
-      AutoMovieHumanFootHeads.of(frame);
-    const lines: IAutoMovieHumanFootToeLines.ILine[] =
-      AutoMovieHumanFootToeLines.of(frame, heads.heads);
-    function sided(p: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-      return AutoMovieHumanFootGeometry.sided(p, sign);
-    }
-
-    return {
-      frame,
-      lines,
-      bones: {
-        ankle: [0, frame.H, 0],
-        malleoli: {
-          lateral: sided(
-            AutoMovieHumanFootColumn.centre(
-              "lateral",
-              frame,
-              AutoMovieHumanFootPrior.PRIOR.malleoli.lateral.height,
-            ),
-          ),
-          medial: sided(
-            AutoMovieHumanFootColumn.centre(
-              "medial",
-              frame,
-              AutoMovieHumanFootPrior.PRIOR.malleoli.medial.height,
-            ),
-          ),
-        },
-        heads: heads.heads.map(sided),
-        ball: sided(heads.ball),
-        toes: AutoMovieHumanFootToeJoints.of(lines).map(
-          (joints: AutoMovieVector3Tuple[]): AutoMovieVector3Tuple[] =>
-            joints.map(sided),
-        ),
-      },
-    };
+    return implementation.of(d, sign);
   }
 }

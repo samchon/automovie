@@ -1,12 +1,10 @@
 import type {
-  IAutoMovieHumanHeadCompiled,
   IAutoMovieHumanHeadInputs,
   IAutoMovieHumanHeadLayout,
   IAutoMovieHumanNeckSource,
 } from "@automovie/interface";
 
-import { AutoMovieHumanHeadLandmarks } from "./AutoMovieHumanHeadLandmarks";
-import { AutoMovieHumanHeadVault } from "./AutoMovieHumanHeadVault";
+import * as implementation from "../internal/head/humanHeadLayout";
 
 /**
  * The head lane's anatomical layout from a pure neck generating record.
@@ -42,32 +40,7 @@ export namespace AutoMovieHumanHeadLayout {
     source: IAutoMovieHumanNeckSource.IOutput,
     inputs: IAutoMovieHumanHeadInputs,
   ): IAutoMovieHumanHeadLayout {
-    const compiled: IAutoMovieHumanHeadCompiled =
-      AutoMovieHumanHeadLandmarks.compile();
-    const plan: IAutoMovieHumanHeadLayout = AutoMovieHumanHeadLandmarks.layout(
-      compiled,
-      inputs,
-      source.head,
-      source.scale,
-      AutoMovieHumanHeadLandmarks.NONE,
-    );
-    plan.neck = {
-      ...plan.neck,
-      base: {
-        girth: inputs.neckBase.girth * source.scale,
-        cervicaleHeight: inputs.neckBase.cervicaleHeight * source.scale,
-        sideNeckPointHeight: inputs.neckBase.sideNeckPointHeight * source.scale,
-        suprasternaleHeight: inputs.neckBase.suprasternaleHeight * source.scale,
-
-        // The harmonic neck has already been rigidly registered to this
-        // shared input frame; shape-dependent posterior estimates do not
-        // move the body's common C7 datum.
-        cervicaleOrigin: inputs.neckBase.cervicaleOrigin * source.scale,
-        priorCervicaleOrigin: source.registration.priorCervicaleX,
-      },
-    };
-    plan.vault = AutoMovieHumanHeadVault.closing(plan);
-    return plan;
+    return implementation.create(source, inputs);
   }
 
   /**
@@ -83,6 +56,6 @@ export namespace AutoMovieHumanHeadLayout {
    * @evidence contracts/performance.md#bound-retention-and-release-resources Returns one number and retains nothing.
    */
   export function seat(inputs: IAutoMovieHumanHeadInputs): number {
-    return inputs.neckBase.cervicaleHeight;
+    return implementation.seat(inputs);
   }
 }

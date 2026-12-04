@@ -4,6 +4,8 @@ import type {
   IAutoMovieHumanSeamConstruction,
 } from "@automovie/interface";
 
+import * as implementation from "../internal/seam/humanSeam";
+
 /**
  * The shared joining mathematics of divided parts: how an owner publishes a
  * seam's jet, how a neighbour copies it, and how a seam is measured.
@@ -49,16 +51,7 @@ export namespace AutoMovieHumanSeam {
     d1: readonly number[],
     d2: readonly number[],
   ): IAutoMovieHumanSeamConstruction.ArcResult {
-    const speed: number = Math.hypot(...d1) || 1;
-    const T: number[] = scale(d1, 1 / speed);
-    const along: number = dot(d2, T) / speed;
-    return [
-      T,
-      scale(
-        d2.map((v: number, k: number): number => v + T[k]! * (-along * speed)),
-        1 / (speed * speed),
-      ),
-    ];
+    return implementation.arc(d1, d2);
   }
 
   /**
@@ -74,8 +67,7 @@ export namespace AutoMovieHumanSeam {
     d1: readonly number[],
     d2: readonly number[],
   ): IAutoMovieArcLengthJet {
-    const [tangent, curvature] = arc(d1, d2);
-    return { point: [...point], tangent, curvature };
+    return implementation.publish(point, d1, d2);
   }
 
   /**
@@ -95,22 +87,9 @@ export namespace AutoMovieHumanSeam {
   export function adopt(
     jet: IAutoMovieArcLengthJet,
     lambda: number,
-    mu: number = 0,
+    mu?: number,
   ): IAutoMovieHumanSeamConstruction.AdoptResult {
-    // A negative speed would run the neighbour back into the owner.
-    if (lambda < 0)
-      throw new Error(
-        `A copied jet needs a speed of at least 0, not ${lambda}`,
-      );
-    const first: number[] = scale(jet.tangent, lambda);
-    const bend: number[] = scale(jet.curvature, lambda * lambda);
-    return [
-      [...jet.point],
-      first,
-      mu === 0
-        ? bend
-        : bend.map((v: number, k: number): number => v + mu * jet.tangent[k]!),
-    ];
+    return implementation.adopt(jet, lambda, mu);
   }
 
   /**
@@ -130,19 +109,7 @@ export namespace AutoMovieHumanSeam {
     alpha: number,
     beta: number,
   ): IAutoMovieHumanSeamConstruction.RibbonResult {
-    if (alpha <= 0)
-      throw new Error(`A ribbon needs a positive cross share, not ${alpha}`);
-    return [
-      owner.across.map(
-        (v: number, k: number): number => alpha * v + beta * owner.along[k]!,
-      ),
-      owner.acrossSecond.map(
-        (v: number, k: number): number =>
-          alpha * alpha * v +
-          2 * alpha * beta * owner.twist[k]! +
-          beta * beta * owner.alongSecond[k]!,
-      ),
-    ];
+    return implementation.ribbon(owner, alpha, beta);
   }
 
   /**
@@ -169,16 +136,7 @@ export namespace AutoMovieHumanSeam {
     cross: IAutoMovieHumanSeamConstruction.SquareCross,
     along: IAutoMovieHumanSeamConstruction.SquareAlong,
   ): IAutoMovieHumanSeamConstruction.SquareResult {
-    const [E, F, G] = metric;
-    function inner(
-      a: readonly [number, number],
-      b: readonly [number, number],
-    ): number {
-      return E * a[0] * b[0] + F * (a[0] * b[1] + a[1] * b[0]) + G * a[1] * b[1];
-    }
-    const length: number = inner(along, along);
-    const beta: number = length > 0 ? -inner(cross, along) / length : 0;
-    return [cross[0] + beta * along[0], cross[1] + beta * along[1]];
+    return implementation.square(metric, cross, along);
   }
 
   /**
@@ -192,21 +150,9 @@ export namespace AutoMovieHumanSeam {
    */
   export function reflect(
     jet: IAutoMovieHumanSeam.ISurfaceJet,
-    axis: number = 2,
+    axis?: number,
   ): IAutoMovieHumanSeam.ISurfaceJet {
-    function mirror(v: readonly number[], sign: number): number[] {
-      return v.map(
-        (x: number, k: number): number => (k === axis ? -x : x) * sign,
-      );
-    }
-    return {
-      point: mirror(jet.point, 1),
-      along: mirror(jet.along, -1),
-      alongSecond: mirror(jet.alongSecond, 1),
-      across: mirror(jet.across, 1),
-      acrossSecond: mirror(jet.acrossSecond, 1),
-      twist: mirror(jet.twist, -1),
-    };
+    return implementation.reflect(jet, axis);
   }
 
   /**
@@ -218,11 +164,7 @@ export namespace AutoMovieHumanSeam {
     before: IAutoMovieArcLengthJet,
     after: IAutoMovieArcLengthJet,
   ): IAutoMovieHumanSeamConstruction.IMeasure {
-    return {
-      gap: norm(sub(after.point, before.point)),
-      angle: angle(before.tangent, after.tangent),
-      curvature: norm(sub(after.curvature, before.curvature)),
-    };
+    return implementation.measureArc(before, after);
   }
 
   /**
@@ -242,13 +184,7 @@ export namespace AutoMovieHumanSeam {
     owner: IAutoMovieHumanSeam.ISurfaceJet,
     neighbour: IAutoMovieHumanSeam.ISurfaceJet,
   ): IAutoMovieHumanSeamConstruction.IMeasure {
-    const n0: number[] = normalOf(owner);
-    const n1: number[] = normalOf(neighbour);
-    return {
-      gap: norm(sub(neighbour.point, owner.point)),
-      angle: angle(n0, n1),
-      curvature: Math.abs(across(neighbour, n1) - across(owner, n0)),
-    };
+    return implementation.measure(owner, neighbour);
   }
 
   /**
@@ -261,16 +197,7 @@ export namespace AutoMovieHumanSeam {
     continuity: IAutoMovieHumanSeam.Continuity,
     tolerance: IAutoMovieHumanSeamConstruction.ITolerance,
   ): string[] {
-    const out: string[] = [];
-    if (reading.gap > tolerance.gap)
-      out.push(`gap ${reading.gap} mm > ${tolerance.gap} mm`);
-    if (continuity !== "G0" && reading.angle > tolerance.angle)
-      out.push(`angle ${reading.angle} rad > ${tolerance.angle} rad`);
-    if (continuity === "G2" && reading.curvature > tolerance.curvature)
-      out.push(
-        `curvature jump ${reading.curvature} /mm > ${tolerance.curvature} /mm`,
-      );
-    return out;
+    return implementation.violations(reading, continuity, tolerance);
   }
 
   /**
@@ -285,7 +212,7 @@ export namespace AutoMovieHumanSeam {
   export function exact(
     scale: number,
   ): IAutoMovieHumanSeamConstruction.ITolerance {
-    return { gap: 1e-9 * scale, angle: 1e-9, curvature: 1e-9 / scale };
+    return implementation.exact(scale);
   }
 
   /**
@@ -300,11 +227,7 @@ export namespace AutoMovieHumanSeam {
     parent: readonly number[],
     child: readonly number[],
   ): number {
-    return (
-      N[0]! * (parent[0]! - child[0]!) +
-      N[1]! * (parent[1]! - child[1]!) +
-      N[2]! * (parent[2]! - child[2]!)
-    );
+    return implementation.defect(N, parent, child);
   }
 
   /**
@@ -327,26 +250,7 @@ export namespace AutoMovieHumanSeam {
     h: number,
     u: number,
   ): number[] {
-    const t: number = Math.min(1, Math.max(0, u));
-    const t2: number = t * t;
-    const t3: number = t2 * t;
-    const t4: number = t3 * t;
-    const t5: number = t4 * t;
-    const a0: number = 1 - 10 * t3 + 15 * t4 - 6 * t5;
-    const a1: number = h * (t - 6 * t3 + 8 * t4 - 3 * t5);
-    const a2: number = h * h * 0.5 * (t2 - 3 * t3 + 3 * t4 - t5);
-    const b2: number = h * h * 0.5 * (t3 - 2 * t4 + t5);
-    const b1: number = h * (-4 * t3 + 7 * t4 - 3 * t5);
-    const b0: number = 10 * t3 - 15 * t4 + 6 * t5;
-    return lo[0]!.map(
-      (v: number, k: number): number =>
-        a0 * v +
-        a1 * lo[1]![k]! +
-        a2 * lo[2]![k]! +
-        b2 * hi[2]![k]! +
-        b1 * hi[1]![k]! +
-        b0 * hi[0]![k]!,
-    );
+    return implementation.quintic(lo, hi, h, u);
   }
 
   /**
@@ -361,95 +265,6 @@ export namespace AutoMovieHumanSeam {
     tb: readonly number[],
     u: number,
   ): number[] {
-    const h00: number = 2 * u ** 3 - 3 * u ** 2 + 1;
-    const h10: number = u ** 3 - 2 * u ** 2 + u;
-    const h01: number = -2 * u ** 3 + 3 * u ** 2;
-    const h11: number = u ** 3 - u ** 2;
-    return a.map(
-      (_: number, k: number): number =>
-        h00 * a[k]! + h10 * ta[k]! + h01 * b[k]! + h11 * tb[k]!,
-    );
+    return implementation.hermite(a, ta, b, tb, u);
   }
-}
-
-/*
- * Unit normal `along x across` of a surface jet, 3D.
- */
-function normalOf(jet: IAutoMovieHumanSeam.ISurfaceJet): number[] {
-  const a: readonly number[] = jet.along;
-  const c: readonly number[] = jet.across;
-  const n: number[] = [
-    a[1]! * c[2]! - a[2]! * c[1]!,
-    a[2]! * c[0]! - a[0]! * c[2]!,
-    a[0]! * c[1]! - a[1]! * c[0]!,
-  ];
-  return scale(n, 1 / (norm(n) || 1));
-}
-
-/*
- * Normal curvature of a surface jet in the unit tangent direction across its
- * seam, `w = (across - (across . T) T) / |...|`, read against normal n.
- */
-function across(
-  jet: IAutoMovieHumanSeam.ISurfaceJet,
-  n: readonly number[],
-): number {
-  const speed: number = norm(jet.along) || 1;
-  const T: number[] = scale(jet.along, 1 / speed);
-  const lean: number = dot(jet.across, T);
-  const q: number[] = jet.across.map(
-    (v: number, k: number): number => v - lean * T[k]!,
-  );
-  const b: number = 1 / (norm(q) || 1);
-  const a: number = (-lean * b) / speed;
-  return (
-    a * a * dot(jet.alongSecond, n) +
-    2 * a * b * dot(jet.twist, n) +
-    b * b * dot(jet.acrossSecond, n)
-  );
-}
-
-/*
- * Angle between two directions, accurate near 0 and pi.
- */
-function angle(a: readonly number[], b: readonly number[]): number {
-  const u: number[] = scale(a, 1 / (norm(a) || 1));
-  const v: number[] = scale(b, 1 / (norm(b) || 1));
-  return (
-    2 *
-    Math.atan2(
-      norm(sub(u, v)),
-      norm(u.map((x: number, k: number): number => x + v[k]!)),
-    )
-  );
-}
-
-/*
- * Dot product, summed from the first term in index order.
- */
-function dot(a: readonly number[], b: readonly number[]): number {
-  let s: number = a[0]! * b[0]!;
-  for (let k: number = 1; k < a.length; k++) s += a[k]! * b[k]!;
-  return s;
-}
-
-/*
- * Difference.
- */
-function sub(a: readonly number[], b: readonly number[]): number[] {
-  return a.map((v: number, k: number): number => v - b[k]!);
-}
-
-/*
- * Scalar multiple.
- */
-function scale(a: readonly number[], s: number): number[] {
-  return a.map((v: number): number => v * s);
-}
-
-/*
- * Euclidean length.
- */
-function norm(a: readonly number[]): number {
-  return Math.hypot(...a);
 }

@@ -1,5 +1,4 @@
-import { AutoMovieHumanMonotoneCubic } from "../lofting/AutoMovieHumanMonotoneCubic";
-import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
+import * as implementation from "../internal/digit/humanFootToePulp";
 
 /**
  * A toe's pulp: the distal pad's widening of the shaft, a factor of 1 along
@@ -16,23 +15,6 @@ export namespace AutoMovieHumanFootToePulp {
    * @returns The factor by ratio along the line from the metatarsal head.
    */
   export function prepareFactor(index: number): (ratio: number) => number {
-    const pulp: number = AutoMovieHumanFootPrior.PRIOR.toes[index]!.pulp;
-
-    return AutoMovieHumanMonotoneCubic.prepareInterpolate([
-      [0, 1],
-      [FROM, 1],
-      [AT, pulp],
-      [1, pulp],
-    ]);
+    return implementation.prepareFactor(index);
   }
 }
-
-/*
- * Share of a toe's line where its pulp starts to widen. Convention.
- */
-const FROM: number = 0.5;
-
-/*
- * Share of a toe's line where its pulp reaches its ratio. Convention.
- */
-const AT: number = 0.82;

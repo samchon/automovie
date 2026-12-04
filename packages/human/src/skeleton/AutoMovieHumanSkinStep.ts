@@ -1,4 +1,4 @@
-import { AutoMovieEngineEnvelope } from "@automovie/engine";
+import * as implementation from "../internal/anatomical-support/humanSkinStep";
 
 /**
  * The steps a skin share climbs on from one bone to the next.
@@ -15,43 +15,35 @@ export namespace AutoMovieHumanSkinStep {
    * keeps the peak slope at 4/3 of the mean while the share's curvature at the
    * ends stays within twice the quintic's (convention).
    */
-  export const GLIDE: number = 0.25;
+  export const GLIDE = implementation.GLIDE;
 
   /**
    * Peak slope of the `slide` step per half width, `1 / (2 (1 - GLIDE))`
    * (derived from `glide`).
    */
-  export const SLOPE: number = 1 / (2 * (1 - GLIDE));
+  export const SLOPE = implementation.SLOPE;
 
   /**
    * Share of a ramp's half width over which the slope is level, `1 - 2 GLIDE`
    * (derived from `glide`).
    */
-  export const LEVEL: number = 1 - 2 * GLIDE;
+  export const LEVEL = implementation.LEVEL;
 
   /**
    * A quintic step from 0 at -1 to 1 at 1, flat to the second derivative at
    * both.
    */
   export function prepareRamp(): (x: number) => number {
-    const smoother: (ratio: number) => number =
-      AutoMovieEngineEnvelope.prepareSmoother();
-    return (x: number): number => smoother((x + 1) / 2);
+    return implementation.prepareRamp();
   }
 
   /** A limb's step from 0 at -1 to 1 at 1, see {@link glide}. */
   export function slide(x: number): number {
-    return glide((x + 1) / 2);
+    return implementation.slide(x);
   }
 
   /** A step from 0 at 0 to 1 at 1 with a level middle and cubic shoulders. */
   export function glide(x: number): number {
-    if (x <= 0) return 0;
-    if (x >= 1) return 1;
-    if (x > 0.5) return 1 - glide(1 - x);
-    const level: number = 1 / (1 - GLIDE);
-    if (x >= GLIDE) return level * (GLIDE / 2 + x - GLIDE);
-    const u: number = x / GLIDE;
-    return level * GLIDE * u * u * u * (1 - u / 2);
+    return implementation.glide(x);
   }
 }

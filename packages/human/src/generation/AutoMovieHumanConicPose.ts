@@ -1,11 +1,10 @@
-import { AutoMovieEngineViewJointedPath } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanConicPose,
 } from "@automovie/interface";
 
-import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
+import * as implementation from "../internal/conic/humanConicPose";
 
 /**
  * A conic family carried to a pose: what a change of its path's joint angles asks of the family besides moving its centres.
@@ -32,55 +31,18 @@ import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
  * At the reference pose all three are exact no-ops: the halves, the stations and the arrays that hold them are the family's own.
  */
 export namespace AutoMovieHumanConicPose {
-
   /**
    * A turn's set-back as a share of its half arclength, by its angle: the engine's own preparation of a made corner of that angle with a
    * half of 1 mm between two segments of 1 km (the set-back is linear in the half and does not read the lengths). A straight joint has
    * no turn; its share is the limit 1 of a vanishing angle, where the turn lies along both segments.
    */
   export function share(angle: number): number {
-    if (angle === 0) return 1;
-    const madeResult = AutoMovieEngineViewJointedPath.prepare(
-      [
-        [-1e6, 0, 0],
-        [0, 0, 0],
-        [1e6 * Math.cos(angle), 1e6 * Math.sin(angle), 0],
-      ],
-      [1],
-    );
-    if (!madeResult.success)
-      throw new Error("pose: no turn of " + angle + " rad: " + madeResult.reason);
-    const made = madeResult.value;
-    return made.turns[0]!.setback;
+    return implementation.share(angle);
   }
 
   /** The turn angle at each interior centre, radians, as the engine reads it: `atan2(|a x b|, a . b)` of the neighbouring unit directions. */
   export function angles(centres: readonly AutoMovieVector3Tuple[]): number[] {
-    const directions: AutoMovieVector3Tuple[] = centres
-      .slice(1)
-      .map((p: AutoMovieVector3Tuple, i: number): AutoMovieVector3Tuple => {
-        const d: AutoMovieVector3Tuple = [
-          p[0] - centres[i]![0],
-          p[1] - centres[i]![1],
-          p[2] - centres[i]![2],
-        ];
-        const l: number = Math.hypot(d[0], d[1], d[2]);
-        return [d[0] / l, d[1] / l, d[2] / l];
-      });
-    return directions
-      .slice(1)
-      .map((b: AutoMovieVector3Tuple, i: number): number => {
-        const a: AutoMovieVector3Tuple = directions[i]!;
-        const n: AutoMovieVector3Tuple = [
-          a[1] * b[2] - a[2] * b[1],
-          a[2] * b[0] - a[0] * b[2],
-          a[0] * b[1] - a[1] * b[0],
-        ];
-        return Math.atan2(
-          Math.hypot(n[0], n[1], n[2]),
-          a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
-        );
-      });
+    return implementation.angles(centres);
   }
 
   /**
@@ -92,13 +54,7 @@ export namespace AutoMovieHumanConicPose {
     given: number[],
     posed: readonly AutoMovieVector3Tuple[],
   ): number[] {
-    const [from, to]: number[][] = [angles(reference), angles(posed)];
-    const out: number[] = given.map((half: number, i: number): number =>
-      from![i] === to![i] ? half : (half * share(from![i]!)) / share(to![i]!),
-    );
-    return out.every((half: number, i: number): boolean => half === given[i])
-      ? given
-      : out;
+    return implementation.halves(reference, given, posed);
   }
 
   /** A path's runs and turns in arclength. A straight joint keeps its half as the stretch its set-backs span, which the engine walks as plain line. */
@@ -106,34 +62,7 @@ export namespace AutoMovieHumanConicPose {
     centres: readonly AutoMovieVector3Tuple[],
     given: readonly number[],
   ): IAutoMovieHumanConicPose.IPath {
-    const lengths: number[] = centres
-      .slice(1)
-      .map((p: AutoMovieVector3Tuple, i: number): number =>
-        Math.hypot(
-          p[0] - centres[i]![0],
-          p[1] - centres[i]![1],
-          p[2] - centres[i]![2],
-        ),
-      );
-    const turned: number[] = angles(centres);
-    const setbacks: number[] = turned.map(
-      (angle: number, i: number): number => given[i]! * share(angle),
-    );
-    const starts: number[] = [];
-    let s: number = 0;
-    for (let i: number = 0; i < turned.length; ++i) {
-      s += lengths[i]! - (i >= 1 ? setbacks[i - 1]! : 0) - setbacks[i]!;
-      starts.push(s);
-      s += 2 * given[i]!;
-    }
-    return {
-      lengths,
-      angles: turned,
-      halves: [...given],
-      setbacks,
-      starts,
-      total: s + lengths.at(-1)! - (setbacks.at(-1) ?? 0),
-    };
+    return implementation.path(centres, given);
   }
 
   /**
@@ -147,34 +76,7 @@ export namespace AutoMovieHumanConicPose {
     reference: IAutoMovieHumanConicPose.IPath,
     posed: IAutoMovieHumanConicPose.IPath,
   ): IAutoMovieHumanConicPose.MapResult {
-    const x: number[] = breaks(reference);
-    const to: number[] = breaks(posed);
-    // The posed breakpoints: each turn's start as the engine dates it, and each turn's span ending where the next run, of its reference
-    // length, starts.
-    const y: number[] = to.map((station: number, i: number): number =>
-      i >= 2 && i % 2 === 0 && i + 1 < to.length
-        ? to[i + 1]! - (x[i + 1]! - x[i]!)
-        : station,
-    );
-    if (
-      y.some(
-        (station: number, i: number): boolean =>
-          i >= 1 && station <= y[i - 1]! && x[i]! > x[i - 1]!,
-      )
-    )
-      throw new Error("pose: a turn's span is left without length");
-    if (x.every((s: number, i: number): boolean => s === y[i])) return null;
-    return (station: number): number => {
-      if (station <= x[0]!) return y[0]! + (station - x[0]!);
-      for (let i: number = 1; i < x.length; ++i)
-        if (station <= x[i]!)
-          return x[i] === x[i - 1]
-            ? y[i]!
-            : y[i - 1]! +
-                ((y[i]! - y[i - 1]!) * (station - x[i - 1]!)) /
-                  (x[i]! - x[i - 1]!);
-      return y.at(-1)! + (station - x.at(-1)!);
-    };
+    return implementation.map(reference, posed);
   }
 
   /**
@@ -198,69 +100,8 @@ export namespace AutoMovieHumanConicPose {
    * @param carried A direction of the reference pose on run `k`, as that run's segment carries it to the pose.
    * @param stiff Whether run `k`'s segment has no axial turn on the run before it.
    */
-  export function twist(reference: IAutoMovieHumanConicLoft.IFamily, posed: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves" | "up">, carried: (run: number, direction: AutoMovieVector3Tuple) => AutoMovieVector3Tuple, stiff: (run: number) => boolean = (): boolean => false): IAutoMovieHumanConicLoft.IRoll | undefined {
-    // A posed path the engine does not admit has no chart to read; the family is refused with the engine's own rule when it is lofted.
-    if (!AutoMovieEngineViewJointedPath.prepare(posed.centres, posed.halves).success)
-      return undefined;
-    const [from, to]: IAutoMovieHumanConicPose.IPath[] = [
-      path(reference.centres, reference.halves),
-      path(posed.centres, posed.halves),
-    ];
-    function ends(c: IAutoMovieHumanConicPose.IPath): [number, number][] {
-      return c.lengths.map((_: number, k: number): [number, number] => [
-        k === 0 ? 0 : c.starts[k - 1]! + 2 * c.halves[k - 1]!,
-        k < c.starts.length ? c.starts[k]! : c.total,
-      ]);
-    }
-    const [runs, placed]: [number, number][][] = [ends(from!), ends(to!)];
-    // Both charts are read as the turns alone carry them: a family's own roll rides on top of either and is no twist of a joint.
-    const [stored, moved] = [
-      AutoMovieHumanConicLoft.axis({
-        centres: reference.centres,
-        halves: reference.halves,
-        up: reference.up,
-      }),
-      AutoMovieHumanConicLoft.axis({
-        centres: posed.centres,
-        halves: posed.halves,
-        up: posed.up,
-      }),
-    ];
-    const turned: number[] = [];
-    for (let k: number = 0; k < runs!.length; ++k) {
-      const target: AutoMovieVector3Tuple = carried(
-        k,
-        stored.at((runs![k]![0] + runs![k]![1]) / 2).u,
-      );
-      const frame = moved.at((placed![k]![0] + placed![k]![1]) / 2);
-      const angle: number = Math.atan2(
-        target[0] * frame.v[0] + target[1] * frame.v[1] + target[2] * frame.v[2],
-        target[0] * frame.u[0] + target[1] * frame.u[1] + target[2] * frame.u[2],
-      );
-      const before: number = turned.at(-1) ?? 0;
-      const branch: number = angle + 2 * Math.PI * Math.round((before - angle) / (2 * Math.PI));
-      turned.push(Math.abs(branch) < NO_TWIST ? 0 : branch);
-    }
-    if (turned.every((angle: number): boolean => angle === 0)) return undefined;
-    for (let k: number = turned.length - 1; k > 0; --k) if (stiff(k)) turned[k - 1] = turned[k]!;
-    const knots: number[] = [];
-    const values: number[] = [];
-    const eases: number[] = [];
-    placed!.forEach(([start, end]: [number, number], k: number): void => {
-      // The halves of the turns at this run's two ends, sharing the run where it is shorter than both.
-      const [before, after]: [number, number] = [k === 0 ? 0 : to!.halves[k - 1]!, k < to!.halves.length ? to!.halves[k]! : 0];
-      const share: number = before + after > end - start ? (end - start) / (before + after) : 1;
-      // A joint without a turn's span leaves the run's start on the knot before it, which holds the same angle.
-      if (knots.length === 0 || start > knots.at(-1)!) {
-        knots.push(start);
-        values.push(turned[Math.max(0, k - 1)]!);
-        eases.push(before * share);
-      }
-      knots.push(end);
-      values.push(turned[k]!);
-      eases.push(after * share);
-    });
-    return { knots, values, eases };
+  export function twist(reference: IAutoMovieHumanConicLoft.IFamily, posed: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves" | "up">, carried: (run: number, direction: AutoMovieVector3Tuple) => AutoMovieVector3Tuple, stiff?: (run: number) => boolean): IAutoMovieHumanConicLoft.IRoll | undefined {
+    return implementation.twist(reference, posed, carried, stiff);
   }
 
   /**
@@ -278,55 +119,7 @@ export namespace AutoMovieHumanConicPose {
    * mapped here and `station` is null. The pose map must not carry a length: it puts a bone's whole change of length into the span of
    * the turn before it, and refuses a bone shortened by more than that span.
    */
-  export function repose(family: IAutoMovieHumanConicLoft.IFamily, centres: AutoMovieVector3Tuple[], up: AutoMovieVector3Tuple, carried: IAutoMovieHumanConicPose.ReposeCarried, stations: "pose" | "material" = "pose", stiff?: (run: number) => boolean): IAutoMovieHumanConicPose.IReposeResult {
-    const posed: number[] = halves(family.centres, family.halves, centres);
-    const station: ((station: number) => number) | null = centres.length < 3 || stations === "material"
-      ? null
-      : map(path(family.centres, family.halves), path(centres, posed));
-    const twisted: IAutoMovieHumanConicLoft.IRoll | undefined = centres.length < 3
-      ? undefined
-      : twist(family, { centres, halves: posed, up }, carried, stiff);
-    if (twisted !== undefined && family.roll !== undefined) throw new Error("pose: " + family.name + " rolls its chart and its joints twist");
-    function tip(end: IAutoMovieHumanConicLoft.ITip | null): IAutoMovieHumanConicLoft.ITip | null {
-      return (end === null || station === null
-        ? end
-        : { ...end, from: station(end.from), tip: station(end.tip) });
-    }
-    return {
-      station,
-      family: {
-        ...family,
-        centres,
-        halves: posed,
-        up,
-        ...(twisted !== undefined ? { roll: twisted } : family.roll === undefined || station === null ? {} : { roll: { ...family.roll, knots: family.roll.knots.map(station) } }),
-        ...(station === null
-          ? {}
-          : {
-              knots: family.knots.map(station),
-              ...(family.tips === undefined ? {} : { tips: [tip(family.tips[0]), tip(family.tips[1])] as [IAutoMovieHumanConicLoft.ITip | null, IAutoMovieHumanConicLoft.ITip | null] }),
-              ...(family.reliefs === undefined ? {} : { reliefs: family.reliefs.map((relief: NonNullable<IAutoMovieHumanConicLoft.IFamily["reliefs"]>[number]): NonNullable<IAutoMovieHumanConicLoft.IFamily["reliefs"]>[number] => ({ ...relief, stations: { start: station(relief.stations.start), end: station(relief.stations.end) } })) }),
-            }),
-      },
-    };
-  }
-
-  /*
-   * Twists under this many radians are none: far above the rounding of an angle between unit vectors (1e-16), far below any joint's motion.
-   */
-  const NO_TWIST: number = 1e-12;
-
-  /*
-   * The stations where a path's law changes: its start, each turn's start and end, and its end.
-   */
-  function breaks(c: IAutoMovieHumanConicPose.IPath): number[] {
-    return [
-      0,
-      ...c.starts.flatMap((start: number, i: number): number[] => [
-        start,
-        start + 2 * c.halves[i]!,
-      ]),
-      c.total,
-    ];
+  export function repose(family: IAutoMovieHumanConicLoft.IFamily, centres: AutoMovieVector3Tuple[], up: AutoMovieVector3Tuple, carried: IAutoMovieHumanConicPose.ReposeCarried, stations?: "pose" | "material", stiff?: (run: number) => boolean): IAutoMovieHumanConicPose.IReposeResult {
+    return implementation.repose(family, centres, up, carried, stations, stiff);
   }
 }

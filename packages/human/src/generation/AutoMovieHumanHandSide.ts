@@ -3,7 +3,7 @@ import type {
   IAutoMovieLoftSectionFrame,
 } from "@automovie/interface";
 
-import { AutoMovieHumanLimbFrame } from "./AutoMovieHumanLimbFrame";
+import * as implementation from "../internal/hand/humanHandSide";
 
 /**
  * The right side as the left's reflection: a ring with its phase reversed, so
@@ -16,7 +16,7 @@ export namespace AutoMovieHumanHandSide {
     p: Readonly<AutoMovieVector3Tuple>,
     sign: 1 | -1,
   ): AutoMovieVector3Tuple {
-    return [p[0], p[1], sign * p[2]];
+    return implementation.sided(p, sign);
   }
 
   /** A side's frame from the left frame's. */
@@ -24,7 +24,7 @@ export namespace AutoMovieHumanHandSide {
     f: IAutoMovieLoftSectionFrame,
     sign: 1 | -1,
   ): IAutoMovieLoftSectionFrame {
-    return sign === 1 ? f : AutoMovieHumanLimbFrame.mirror(f);
+    return implementation.sidedFrame(f, sign);
   }
 
   /**
@@ -35,11 +35,6 @@ export namespace AutoMovieHumanHandSide {
     ring: readonly AutoMovieVector3Tuple[],
     sign: 1 | -1,
   ): AutoMovieVector3Tuple[] {
-    if (sign === 1) return [...ring];
-    const n: number = ring.length;
-    return ring.map(
-      (_: AutoMovieVector3Tuple, m: number): AutoMovieVector3Tuple =>
-        sided(ring[(n - m) % n]!, -1),
-    );
+    return implementation.reflect(ring, sign);
   }
 }

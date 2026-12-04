@@ -1,12 +1,10 @@
 import type {
   AutoMovieHumanSex,
   AutoMovieVector3Tuple,
-  IAutoMovieHandAnthropometry,
   IAutoMovieHumanDigitWalk,
 } from "@automovie/interface";
 
-import { AutoMovieHumanArmInterim } from "./AutoMovieHumanArmInterim";
-import { AutoMovieHumanDigitJoints } from "./AutoMovieHumanDigitJoints";
+import * as implementation from "../internal/digit/humanDigitInterim";
 
 /**
  * The digits' walks from their published joints. Each finger and the thumb
@@ -47,36 +45,15 @@ export namespace AutoMovieHumanDigitInterim {
     digit: 1 | 2 | 3 | 4 | 5,
     scale: number,
   ): IAutoMovieHumanDigitWalk.IInput {
-    function law(joint: 1 | 2): IAutoMovieHumanDigitWalk.ISiteLaw {
-      const j: IAutoMovieHandAnthropometry.IJoint =
-        AutoMovieHumanDigitJoints.at(sex, handLength, digit, joint);
-      const breadth: number = j.breadth * scale;
-      return {
-        breadth,
-        depth: AutoMovieHumanArmInterim.ellipseDepth(breadth, j.girth * scale),
-        dorsal: 0.5,
-        shoulder: Math.SQRT2 - 1,
-      };
-    }
-    const near: IAutoMovieHumanDigitWalk.ISiteLaw = law(2);
-    const far: IAutoMovieHumanDigitWalk.ISiteLaw = law(1);
-    const tip: AutoMovieVector3Tuple = centres.at(-1)!;
-    const previous: AutoMovieVector3Tuple = centres.at(-2)!;
-    const length: number = Math.hypot(
-      tip[0] - previous[0],
-      tip[1] - previous[1],
-      tip[2] - previous[2],
+    return implementation.finger(
+      name,
+      centres,
+      dorsal,
+      sex,
+      handLength,
+      digit,
+      scale,
     );
-    const reach: number = far.depth / 2;
-    if (length <= reach)
-      throw new Error(
-        `The declared ${name} apex leaves no distal centre before its cap`,
-      );
-    const end: AutoMovieVector3Tuple = [0, 1, 2].map(
-      (axis: number): number =>
-        tip[axis]! - ((tip[axis]! - previous[axis]!) * reach) / length,
-    ) as AutoMovieVector3Tuple;
-    return walk(name, [...centres.slice(0, -1), end], dorsal, near, far);
   }
 
   /**
@@ -96,46 +73,6 @@ export namespace AutoMovieHumanDigitInterim {
     near: IAutoMovieHumanDigitWalk.ISiteLaw,
     far: IAutoMovieHumanDigitWalk.ISiteLaw,
   ): IAutoMovieHumanDigitWalk.IInput {
-    const mean: IAutoMovieHumanDigitWalk.ISiteLaw =
-      near === far
-        ? near
-        : {
-            breadth: (near.breadth + far.breadth) / 2,
-            depth: (near.depth + far.depth) / 2,
-            // Interpolate absolute dorsal/plantar edges, not their depth ratios.
-            // In particular a shared standing plantar edge must remain unchanged.
-            dorsal:
-              (near.depth * near.dorsal + far.depth * far.dorsal) /
-              (near.depth + far.depth),
-            shoulder: (near.shoulder + far.shoulder) / 2,
-            ...(near.jets !== undefined && near.jets === far.jets
-              ? { jets: near.jets }
-              : {}),
-          };
-    return {
-      name,
-      centres,
-      dorsal,
-      tip: far.depth / 2,
-      law: (site: string): IAutoMovieHumanDigitWalk.ISiteLaw => {
-        const kind: "near" | "mean" | "far" = SITES[site] ?? "far";
-        return kind === "near" ? near : kind === "mean" ? mean : far;
-      },
-      order: 64,
-      gap: 1,
-    };
+    return implementation.walk(name, centres, dorsal, near, far);
   }
-
-  /*
-   * The sites of a three-bone digit walk, by the joint law each takes.
-   */
-  const SITES: Readonly<Record<string, "near" | "mean" | "far">> = {
-    base: "near",
-    "shaft 0": "near",
-    "joint 1": "near",
-    "shaft 1": "mean",
-    "joint 2": "far",
-    "shaft 2": "far",
-    end: "far",
-  };
 }

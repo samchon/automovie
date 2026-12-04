@@ -1,34 +1,14 @@
-import { AutoMovieEngineSplineCurve } from "@automovie/engine";
 import type {
   IAutoMovieHumanTrunkColumn,
   IAutoMovieHumanTrunkFeature,
-  IAutoMovieHumanTrunkFeatureFrame,
   IAutoMovieHumanTrunkFeatures,
   IAutoMovieHumanTrunkQuadrant,
   IAutoMovieHumanTrunkReliefNet,
-  IAutoMovieHumanTrunkSection,
   IAutoMovieLoftContract,
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import { AutoMovieHumanBreastDome } from "./AutoMovieHumanBreastDome";
-import { AutoMovieHumanBreastFootprint } from "./AutoMovieHumanBreastFootprint";
-import { AutoMovieHumanBreastFrame } from "./AutoMovieHumanBreastFrame";
-import { AutoMovieHumanBreastRelief } from "./AutoMovieHumanBreastRelief";
-import { AutoMovieHumanGlutealDome } from "./AutoMovieHumanGlutealDome";
-import { AutoMovieHumanGlutealFrame } from "./AutoMovieHumanGlutealFrame";
-import { AutoMovieHumanGlutealRelief } from "./AutoMovieHumanGlutealRelief";
-import { AutoMovieHumanScapularMass } from "./AutoMovieHumanScapularMass";
-import { AutoMovieHumanSpinalGroove } from "./AutoMovieHumanSpinalGroove";
-import { AutoMovieHumanSpinalProfile } from "./AutoMovieHumanSpinalProfile";
-import { AutoMovieHumanSternalNotch } from "./AutoMovieHumanSternalNotch";
-import { AutoMovieHumanSternalNotchProfile } from "./AutoMovieHumanSternalNotchProfile";
-import { AutoMovieHumanTrunkFeatureFrame } from "./AutoMovieHumanTrunkFeatureFrame";
-import { AutoMovieHumanTrunkPaths } from "./AutoMovieHumanTrunkPaths";
-import { AutoMovieHumanTrunkQuadrant } from "./AutoMovieHumanTrunkQuadrant";
-import { AutoMovieHumanTrunkRing } from "./AutoMovieHumanTrunkRing";
-import { AutoMovieHumanUmbilicalProfile } from "./AutoMovieHumanUmbilicalProfile";
-import { AutoMovieHumanUmbilicus } from "./AutoMovieHumanUmbilicus";
+import * as implementation from "../internal/trunk/humanTrunkFeatures";
 
 /**
  * The trunk's features merged into its chart: the breasts, the buttocks, the
@@ -54,23 +34,7 @@ export namespace AutoMovieHumanTrunkFeatures {
     side: IAutoMovieHumanTrunkQuadrant.Side,
     z: number,
   ): number {
-    const widest: number = AutoMovieHumanTrunkQuadrant.phase(70);
-    let lo: number = side === "front" ? 0 : widest;
-    let hi: number = side === "front" ? widest : Math.PI;
-
-    for (let k: number = 0; k < 40; k++) {
-      const mid: number = (lo + hi) / 2;
-      const zm: number = AutoMovieEngineSplineCurve.evaluate(
-        controls,
-        AutoMovieHumanTrunkQuadrant.ORDER,
-        mid,
-      )[1];
-
-      // Lateral place rises with phase on the front and falls with it on the back.
-      if (zm < z === (side === "front")) lo = mid;
-      else hi = mid;
-    }
-    return (lo + hi) / 2;
+    return implementation.phaseAt(controls, side, z);
   }
 
   /**
@@ -84,30 +48,7 @@ export namespace AutoMovieHumanTrunkFeatures {
   export function baseSurface(
     col: IAutoMovieHumanTrunkColumn.IColumn,
   ): IAutoMovieHumanTrunkReliefNet.IBase {
-    const rings: Map<number, number[]> = new Map();
-    function at(y: number, t: number): [number, number, number] {
-      let controls: number[] | undefined = rings.get(y);
-      if (controls === undefined) {
-        controls = AutoMovieHumanTrunkRing.controls(col.at(y));
-        rings.set(y, controls);
-      }
-      const p: [number, number, number, number] = AutoMovieEngineSplineCurve.evaluate(
-        controls,
-        AutoMovieHumanTrunkQuadrant.ORDER,
-        t,
-      );
-
-      return [p[0], y, p[1]];
-    }
-
-    // The windows stay inside the chart's two shared ends: over the crotch
-    // ring the legs share, under the neck's ring a clearance below it.
-    const bounds: IAutoMovieHumanTrunkReliefNet.IStationBounds = {
-      minimum: col.keys[0]!.y,
-      maximum: col.keys[col.keys.length - 1]!.y - AutoMovieHumanSternalNotch.CLEARANCE,
-    };
-
-    return Object.assign(at, { bounds });
+    return implementation.baseSurface(col);
   }
 
   /**
@@ -121,35 +62,7 @@ export namespace AutoMovieHumanTrunkFeatures {
     col: IAutoMovieHumanTrunkColumn.IColumn,
     sites: IAutoMovieHumanTrunkFeatures.ISites,
   ): IAutoMovieHumanTrunkFeature {
-    const s: IAutoMovieHumanTrunkSection = col.at(sites.bust);
-    const controls: number[] = AutoMovieHumanTrunkRing.controls(s);
-    const lateral: number = Math.min(0.8 * s.width, sites.bustSpan / 2);
-
-    // The breast's own frame stands on the wall at the bust point, along the wall's normal.
-    const apex: [number, number, number] = AutoMovieHumanTrunkPaths.point(
-      s,
-      [],
-      lateral,
-      "front",
-      controls,
-    );
-    const j: [number, number, number, number, number, number] =
-      AutoMovieEngineSplineCurve.jet(
-        controls,
-        AutoMovieHumanTrunkQuadrant.ORDER,
-        phaseAt(controls, "front", lateral),
-      );
-    const frame: IAutoMovieHumanTrunkFeatureFrame.IFrame =
-      AutoMovieHumanBreastFrame.create({ apex, tangent: [j[2], j[3]] });
-
-    return AutoMovieHumanBreastDome.create({
-      frame,
-      footprint: AutoMovieHumanBreastFootprint.create(
-        lateral,
-        sites.bust - sites.fold,
-      ),
-      projection: sites.projection,
-    });
+    return implementation.breastDome(col, sites);
   }
 
   /**
@@ -163,15 +76,7 @@ export namespace AutoMovieHumanTrunkFeatures {
     col: IAutoMovieHumanTrunkColumn.IColumn,
     sites: IAutoMovieHumanTrunkFeatures.ISites,
   ): IAutoMovieLoftRelief[] {
-    const s: IAutoMovieHumanTrunkSection = col.at(sites.bust);
-    const controls: number[] = AutoMovieHumanTrunkRing.controls(s);
-
-    return AutoMovieHumanBreastRelief.create({
-      dome: breastDome(col, sites),
-      base: baseSurface(col),
-      phaseOf: (z: number): number =>
-        phaseAt(controls, "front", Math.min(0.97 * s.width, Math.max(0, z))),
-    });
+    return implementation.breasts(col, sites);
   }
 
   /**
@@ -185,34 +90,7 @@ export namespace AutoMovieHumanTrunkFeatures {
     col: IAutoMovieHumanTrunkColumn.IColumn,
     sites: IAutoMovieHumanTrunkFeatures.ISites,
   ): IAutoMovieHumanTrunkFeature {
-    const s: IAutoMovieHumanTrunkSection = col.at(sites.buttock);
-    const controls: number[] = AutoMovieHumanTrunkRing.controls(s);
-
-    // The gluteal mass's own frame stands on the back wall at the buttock point.
-    const lateral: number = AutoMovieHumanGlutealDome.LATERAL * s.width;
-    const apex: [number, number, number] = AutoMovieHumanTrunkPaths.point(
-      s,
-      [],
-      lateral,
-      "back",
-      controls,
-    );
-    const j: [number, number, number, number, number, number] =
-      AutoMovieEngineSplineCurve.jet(
-        controls,
-        AutoMovieHumanTrunkQuadrant.ORDER,
-        phaseAt(controls, "back", lateral),
-      );
-    const frame: IAutoMovieHumanTrunkFeatureFrame.IFrame =
-      AutoMovieHumanGlutealFrame.create({ apex, tangent: [j[2], j[3]] });
-
-    return AutoMovieHumanGlutealDome.create({
-      frame,
-      width: s.width,
-      lower: sites.buttock - sites.crotch,
-      upper: Math.max(10, sites.iliocristale - sites.buttock),
-      projection: sites.buttockProjection,
-    });
+    return implementation.glutealDome(col, sites);
   }
 
   /**
@@ -226,15 +104,7 @@ export namespace AutoMovieHumanTrunkFeatures {
     col: IAutoMovieHumanTrunkColumn.IColumn,
     sites: IAutoMovieHumanTrunkFeatures.ISites,
   ): IAutoMovieLoftRelief[] {
-    const s: IAutoMovieHumanTrunkSection = col.at(sites.buttock);
-    const controls: number[] = AutoMovieHumanTrunkRing.controls(s);
-
-    return AutoMovieHumanGlutealRelief.create({
-      dome: glutealDome(col, sites),
-      base: baseSurface(col),
-      phaseOf: (z: number): number =>
-        phaseAt(controls, "back", Math.min(0.97 * s.width, Math.max(0, z))),
-    });
+    return implementation.buttocks(col, sites);
   }
 
   /**
@@ -248,38 +118,7 @@ export namespace AutoMovieHumanTrunkFeatures {
     col: IAutoMovieHumanTrunkColumn.IColumn,
     sites: IAutoMovieHumanTrunkFeatures.ISites,
   ): IAutoMovieLoftRelief[] {
-    const s: IAutoMovieHumanTrunkSection = col.at(sites.axilla);
-    const controls: number[] = AutoMovieHumanTrunkRing.controls(s);
-
-    // The mass's centre lies midway between the blade's borders on the back wall.
-    const lateral: number =
-      ((AutoMovieHumanScapularMass.MEDIAL + AutoMovieHumanScapularMass.OUTER) /
-        2) *
-      s.width;
-    const centre: [number, number, number] = AutoMovieHumanTrunkPaths.point(
-      s,
-      [],
-      lateral,
-      "back",
-      controls,
-    );
-    const j: [number, number, number, number, number, number] =
-      AutoMovieEngineSplineCurve.jet(
-        controls,
-        AutoMovieHumanTrunkQuadrant.ORDER,
-        phaseAt(controls, "back", lateral),
-      );
-
-    return AutoMovieHumanScapularMass.create({
-      centre,
-      tangent: [j[2], j[3]],
-      width: s.width,
-      span: sites.span,
-      phaseOf: (z: number): number =>
-        phaseAt(controls, "back", Math.min(0.97 * s.width, Math.max(0, z))),
-      base: baseSurface(col),
-      ceiling: sites.neck - AutoMovieHumanSternalNotch.CLEARANCE,
-    });
+    return implementation.scapulae(col, sites);
   }
 
   /**
@@ -293,68 +132,11 @@ export namespace AutoMovieHumanTrunkFeatures {
   export function midline(
     col: IAutoMovieHumanTrunkColumn.IColumn,
     sites: IAutoMovieHumanTrunkFeatures.ISites,
-    diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [],
+    diagnostics?: IAutoMovieLoftContract.IDiagnostic[],
   ): IAutoMovieLoftRelief[] {
-    function rate(y: number, index: number): number {
-      return AutoMovieHumanTrunkRing.speeds(col.at(y))[index]!;
-    }
-    const base: IAutoMovieHumanTrunkReliefNet.IBase = baseSurface(col);
-    const to: number = sites.axilla - 1;
-    const middle: number = (sites.furrowFrom + to) / 2;
-    const notch: IAutoMovieHumanTrunkFeatureFrame.IFrame =
-      AutoMovieHumanSternalNotch.frame(
-        sites.neck,
-        (y: number): number => col.at(y).front,
-      );
-
-    return [
-      ...guarded(
-        "trunk.sternalNotch",
-        SUBTRACTIVE,
-        diagnostics,
-        (): IAutoMovieLoftRelief[] => [
-          AutoMovieHumanSternalNotch.create(
-            notch,
-            base,
-            AutoMovieHumanSternalNotchProfile.HALF / rate(notch.origin[1], 0),
-          ),
-        ],
-      ),
-      ...guarded(
-        "trunk.umbilicus",
-        SUBTRACTIVE,
-        diagnostics,
-        (): IAutoMovieLoftRelief[] => [
-          AutoMovieHumanUmbilicus.create(
-            AutoMovieHumanTrunkFeatureFrame.midline(
-              sites.omphalion,
-              col.at(sites.omphalion).front,
-              "front",
-            ),
-            base,
-            AutoMovieHumanUmbilicalProfile.RADIUS / rate(sites.omphalion, 0),
-          ),
-        ],
-      ),
-      ...guarded(
-        "trunk.spinalGroove",
-        SUBTRACTIVE,
-        diagnostics,
-        (): IAutoMovieLoftRelief[] => [
-          AutoMovieHumanSpinalGroove.create(
-            AutoMovieHumanTrunkFeatureFrame.midline(
-              middle,
-              col.at(middle).back,
-              "back",
-            ),
-            (to - sites.furrowFrom) / 2,
-            base,
-            AutoMovieHumanSpinalProfile.RADIUS / rate(sites.waist, 6),
-          ),
-        ],
-      ),
-    ];
+    return implementation.midline(col, sites, diagnostics);
   }
+
   /**
    * Every feature of the trunk. Each is an optional piece: one that cannot
    * keep its contract is left out, the base keeps its place there, and the
@@ -369,29 +151,9 @@ export namespace AutoMovieHumanTrunkFeatures {
   export function all(
     col: IAutoMovieHumanTrunkColumn.IColumn,
     sites: IAutoMovieHumanTrunkFeatures.ISites,
-    diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [],
+    diagnostics?: IAutoMovieLoftContract.IDiagnostic[],
   ): IAutoMovieLoftRelief[] {
-    return [
-      ...guarded(
-        "trunk.breast",
-        ADDITIVE,
-        diagnostics,
-        (): IAutoMovieLoftRelief[] => breasts(col, sites),
-      ),
-      ...guarded(
-        "trunk.scapula",
-        ADDITIVE,
-        diagnostics,
-        (): IAutoMovieLoftRelief[] => scapulae(col, sites),
-      ),
-      ...guarded(
-        "trunk.buttock",
-        ADDITIVE,
-        diagnostics,
-        (): IAutoMovieLoftRelief[] => buttocks(col, sites),
-      ),
-      ...midline(col, sites, diagnostics),
-    ];
+    return implementation.all(col, sites, diagnostics);
   }
 
   /**
@@ -410,27 +172,6 @@ export namespace AutoMovieHumanTrunkFeatures {
     diagnostics: IAutoMovieLoftContract.IDiagnostic[],
     make: IAutoMovieHumanTrunkFeatures.GuardedMake,
   ): IAutoMovieLoftRelief[] {
-    try {
-      return make();
-    } catch (error) {
-      diagnostics.push({
-        producer,
-        level,
-        contract:
-          "a trunk feature's window over its own footprint, single-signed and inside the chart",
-        detail: error instanceof Error ? error.message : String(error),
-      });
-      return [];
-    }
+    return implementation.guarded(producer, level, diagnostics, make);
   }
-
-  /*
-   * Construction level of an additive piece (`construction-levels.md`, Levels).
-   */
-  const ADDITIVE: number = 3;
-
-  /*
-   * Construction level of a subtractive piece.
-   */
-  const SUBTRACTIVE: number = 4;
 }

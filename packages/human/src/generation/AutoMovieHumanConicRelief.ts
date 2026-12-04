@@ -3,6 +3,8 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
+import * as implementation from "../internal/conic/humanConicRelief";
+
 /**
  * The compact forms a family's relief nets are stored in, and their expansion to the nets the engine reads.
  *
@@ -16,9 +18,6 @@ import type {
  * as one whose module wrote them all out.
  */
 export namespace AutoMovieHumanConicRelief {
-  /** Authored height count carried by an expansion without changing its numeric entries. */
-  const STORED = Symbol("stored relief height count");
-
   /**
    * The full heights of a net that is its own mirror image, from its stored half.
    *
@@ -32,30 +31,7 @@ export namespace AutoMovieHumanConicRelief {
     columns: number,
     half: readonly number[],
   ): number[] {
-    if (columns % 2 !== 1)
-      throw new Error(
-        "mirrored: a net of " +
-          rows +
-          " by " +
-          columns +
-          " has no middle column to reflect about",
-      );
-    const kept: number = (columns + 1) / 2;
-    if (half.length !== rows * kept)
-      throw new Error(
-        "mirrored: " +
-          half.length +
-          " heights given for " +
-          rows +
-          " rows of " +
-          kept +
-          " stored columns",
-      );
-    const out: number[] = new Array<number>(rows * columns);
-    for (let a: number = 0; a < rows; ++a)
-      for (let b: number = 0; b < columns; ++b)
-        out[a * columns + b] = half[a * kept + Math.min(b, columns - 1 - b)]!;
-    return Object.defineProperty(out, STORED, { value: half.length });
+    return implementation.mirrored(rows, columns, half);
   }
 
   /**
@@ -69,44 +45,7 @@ export namespace AutoMovieHumanConicRelief {
     original: IAutoMovieLoftRelief,
     own: Omit<IAutoMovieHumanConicRelief.ITwin, "twin">,
   ): IAutoMovieLoftRelief {
-    if ((original.turn === undefined) !== (own.turn === undefined))
-      throw new Error(
-        "twin: " +
-          own.name +
-          " and " +
-          original.name +
-          " do not both turn their cast",
-      );
-    if (original.shift !== undefined)
-      throw new Error(
-        "twin: " +
-          original.name +
-          " carries a station map, which no twin reflects",
-      );
-    // A direction field's angles turn toward the original's own `turn`; the twin's would need them reflected with its window, which no
-    // twin does yet, and copied as they are they would cast the twin's height across the median plane.
-    if (original.bearing !== undefined)
-      throw new Error(
-        "twin: " +
-          original.name +
-          " carries a direction field, which no twin reflects",
-      );
-    const { rows, columns }: IAutoMovieLoftRelief = original;
-    const heights: number[] = new Array<number>(rows * columns);
-    for (let a: number = 0; a < rows; ++a)
-      for (let b: number = 0; b < columns; ++b)
-        heights[a * columns + b] =
-          original.heights[a * columns + (columns - 1 - b)]!;
-    return {
-      name: own.name,
-      stations: original.stations,
-      phases: own.phases,
-      axis: own.axis,
-      ...(own.turn === undefined ? {} : { turn: own.turn }),
-      rows,
-      columns,
-      heights: Object.defineProperty(heights, STORED, { value: 0 }),
-    };
+    return implementation.twin(original, own);
   }
 
   /**
@@ -119,55 +58,11 @@ export namespace AutoMovieHumanConicRelief {
       | IAutoMovieHumanConicRelief.ILegacyEntry
     )[],
   ): IAutoMovieLoftRelief[] {
-    const out: IAutoMovieLoftRelief[] = [];
-    for (const raw of entries) {
-      const entry: IAutoMovieHumanConicRelief.IEntry = admitEntry(raw);
-      if (entry.type === "direct") {
-        out.push(entry.net);
-        continue;
-      }
-      const original: IAutoMovieLoftRelief | undefined = out.find(
-        (relief: IAutoMovieLoftRelief): boolean => relief.name === entry.twin,
-      );
-      if (original === undefined)
-        throw new Error(
-          "list: " +
-            entry.name +
-            " reflects " +
-            entry.twin +
-            ", which does not stand before it",
-        );
-      out.push(
-        twin(original, {
-          name: entry.name,
-          phases: entry.phases,
-          axis: entry.axis,
-          ...(entry.turn === undefined ? {} : { turn: entry.turn }),
-        }),
-      );
-    }
-    return out;
+    return implementation.list(entries);
   }
 
   /** How many heights a net's module stores: its half's for a mirrored net, none for a twin, and all of them for a net written whole. */
   export function stored(relief: IAutoMovieLoftRelief): number {
-    const heights: ExpandedHeights = relief.heights;
-    return heights[STORED] ?? heights.length;
+    return implementation.stored(relief);
   }
-
-  type ExpandedHeights = readonly number[] & { readonly [STORED]?: number };
-}
-
-/*
- * Tag an untagged stored entry once, so `list` reads only the tag. Generated
- * family data still writes nets and twins untagged; an untagged entry is a
- * twin exactly when it names the net it reflects.
- */
-function admitEntry(
-  entry: IAutoMovieHumanConicRelief.IEntry | IAutoMovieHumanConicRelief.ILegacyEntry,
-): IAutoMovieHumanConicRelief.IEntry {
-  if (entry.type !== undefined) return entry;
-  return entry.twin === undefined
-    ? { type: "direct", net: entry }
-    : { ...entry, type: "reflected" };
 }

@@ -1,5 +1,2 @@
-import { AutoMovieHumanLegVector } from "../../generation/AutoMovieHumanLegVector";
-
-export namespace AutoMovieHumanLegChainData {
-  export const { lerp, sub } = AutoMovieHumanLegVector;
-}
+export { interpolateHumanLegPoint } from "./AutoMovieHumanLegChainData/interpolateHumanLegPoint";
+export { subtractHumanLegPoint } from "./AutoMovieHumanLegChainData/subtractHumanLegPoint";

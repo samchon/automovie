@@ -1,9 +1,9 @@
-import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
 import type {
   IAutoMovieHumanTrunkKey,
   IAutoMovieHumanTrunkProfileBack,
-  IAutoMovieNaturalCubicSpline,
 } from "@automovie/interface";
+
+import * as implementation from "../internal/trunk/humanTrunkProfileBack";
 
 /**
  * The trunk's back median profile alone: the forward place of the back
@@ -29,22 +29,7 @@ export namespace AutoMovieHumanTrunkProfileBack {
   export function create(
     keys: readonly IAutoMovieHumanTrunkKey[],
   ): IAutoMovieHumanTrunkProfileBack.IProfile {
-    const used: IAutoMovieHumanTrunkKey[] = keys.filter(
-      (k: IAutoMovieHumanTrunkKey): boolean => k.back !== null,
-    );
-    const spline: IAutoMovieNaturalCubicSpline = AutoMovieEngineNaturalSpline.create(
-      used.map((k: IAutoMovieHumanTrunkKey): number => k.y),
-      used.map((k: IAutoMovieHumanTrunkKey): number => k.back!),
-    );
-
-    return {
-      at: (y: number): number =>
-        AutoMovieEngineNaturalSpline.evaluate(spline, y),
-      marks: used.map((k: IAutoMovieHumanTrunkKey): [number, number] => [
-        k.y,
-        k.back!,
-      ]),
-    };
+    return implementation.create(keys);
   }
 
   /**
@@ -62,20 +47,6 @@ export namespace AutoMovieHumanTrunkProfileBack {
     lumbar: IAutoMovieHumanTrunkProfileBack.ApexesLumbar,
     thoracic: IAutoMovieHumanTrunkProfileBack.ApexesThoracic,
   ): IAutoMovieHumanTrunkProfileBack.ApexesResult {
-    function scan(from: number, to: number, sign: 1 | -1): number {
-      let best: number = from;
-      let value: number = -Infinity;
-
-      for (let y: number = from; y <= to; y += 2) {
-        const v: number = sign * profile.at(y);
-        if (v > value) {
-          value = v;
-          best = y;
-        }
-      }
-      return best;
-    }
-
-    return [scan(lumbar[0], lumbar[1], 1), scan(thoracic[0], thoracic[1], -1)];
+    return implementation.apexes(profile, lumbar, thoracic);
   }
 }

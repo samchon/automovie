@@ -1,14 +1,10 @@
-import {
-  AutoMovieEngineEnvelope,
-  AutoMovieEngineNaturalSpline,
-} from "@automovie/engine";
 import type {
   IAutoMovieHumanHeadCompiled,
   IAutoMovieHumanHeadNoseFrame,
   IAutoMovieHumanHeadPrior,
 } from "@automovie/interface";
 
-import { AutoMovieHumanHeadMath } from "./AutoMovieHumanHeadMath";
+import * as implementation from "../internal/head/humanHeadNoseBridge";
 
 /**
  * The nasal root and dorsum as a relief window in the nose's frame: the
@@ -36,25 +32,7 @@ export namespace AutoMovieHumanHeadNoseBridge {
     compiled: Pick<IAutoMovieHumanHeadCompiled, "profile" | "dorsum">,
     knots: IAutoMovieHumanHeadPrior.IFace["profileKnots"],
   ): (frame: IAutoMovieHumanHeadNoseFrame.IFrame, a: number) => number {
-    const nasion: number = knots[0]!;
-    const smoother: (ratio: number) => number =
-      AutoMovieEngineEnvelope.prepareSmoother();
-    return (frame: IAutoMovieHumanHeadNoseFrame.IFrame, a: number): number => {
-      const v: number = frame.v;
-      return v > nasion && v < 1
-        ? Math.max(
-            0,
-            AutoMovieEngineNaturalSpline.evaluate(compiled.profile, v),
-          ) *
-            smoother((1 - v) / ROOT) *
-            frame.lead *
-            AutoMovieHumanHeadMath.bell(
-              a /
-                (frame.width *
-                  AutoMovieEngineNaturalSpline.evaluate(compiled.dorsum, v)),
-            )
-        : 0;
-    };
+    return implementation.prepareRidge(compiled, knots);
   }
 
   /**
@@ -62,5 +40,5 @@ export namespace AutoMovieHumanHeadNoseBridge {
    * from the nasion: the root's last third, a construction share that keeps the
    * ridge from filling the nasion's hollow.
    */
-  export const ROOT: number = 0.3;
+  export const ROOT = implementation.ROOT;
 }

@@ -1,0 +1,44 @@
+import type { IAutoMovieHumanBranchEvent, IAutoMovieHumanBranchSplit, IAutoMovieHumanSurfaceContext, IAutoMovieLoftChain } from "@automovie/interface";
+import { AutoMovieHumanBodySurfaceRead } from "../../../generation/AutoMovieHumanBodySurfaceRead";
+
+import { webPhases } from "./webPhases";
+
+export function ownPhases(
+  context: IAutoMovieHumanSurfaceContext,
+  target: IAutoMovieLoftChain,
+): number[] {
+  const uniform: number[] = Array.from(
+    { length: target.samples },
+    (_: unknown, i: number): number => (2 * Math.PI * i) / target.samples,
+  );
+  const pinches: number[] = context.events
+    .filter(
+      (e: IAutoMovieHumanBranchEvent): boolean => e.parent === target.name,
+    )
+    .flatMap((e: IAutoMovieHumanBranchEvent): number[] =>
+      e.splits.flatMap((s: IAutoMovieHumanBranchSplit): number[] =>
+        s.arcs.flat(),
+      ),
+    )
+    // A whole-ring arc ends at 2pi, the same vertex as phase 0.
+    .map((p: number): number => (p >= 2 * Math.PI - 1e-9 ? 0 : p));
+
+  // Merge, dropping uniform phases that nearly coincide with a pinch or with
+  // a web's own phases about one.
+  const spacing: number = (2 * Math.PI) / target.samples;
+  const refined: number[] = webPhases(context, target, spacing);
+  const kept: number[] = uniform.filter(
+    (t: number): boolean =>
+      pinches.every(
+        (p: number): boolean =>
+          AutoMovieHumanBodySurfaceRead.circular(t, p) > 0.25 * spacing,
+      ) &&
+      refined.every(
+        (p: number): boolean =>
+          AutoMovieHumanBodySurfaceRead.circular(t, p) > 0.5 * spacing,
+      ),
+  );
+  return [...new Set([...kept, ...pinches, ...refined])].sort(
+    (a: number, b: number): number => a - b,
+  );
+}

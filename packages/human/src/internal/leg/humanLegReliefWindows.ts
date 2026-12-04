@@ -1,0 +1,15 @@
+export { LATERAL_RISE } from "./humanLegReliefWindows/LATERAL_RISE";
+export { PATELLA } from "./humanLegReliefWindows/PATELLA";
+export { TIBIAL_TUBEROSITY } from "./humanLegReliefWindows/TIBIAL_TUBEROSITY";
+export { FIBULAR_HEAD } from "./humanLegReliefWindows/FIBULAR_HEAD";
+export { MEDIAL_CONDYLE } from "./humanLegReliefWindows/MEDIAL_CONDYLE";
+export { LATERAL_CONDYLE } from "./humanLegReliefWindows/LATERAL_CONDYLE";
+export { POPLITEAL_FOSSA } from "./humanLegReliefWindows/POPLITEAL_FOSSA";
+export { GASTROCNEMIUS_MEDIAL_HEAD } from "./humanLegReliefWindows/GASTROCNEMIUS_MEDIAL_HEAD";
+export { GASTROCNEMIUS_LATERAL_HEAD } from "./humanLegReliefWindows/GASTROCNEMIUS_LATERAL_HEAD";
+export { SOLEUS_BELLY } from "./humanLegReliefWindows/SOLEUS_BELLY";
+export { ACHILLES_TENDON } from "./humanLegReliefWindows/ACHILLES_TENDON";
+export { VASTUS_MEDIALIS_TEARDROP } from "./humanLegReliefWindows/VASTUS_MEDIALIS_TEARDROP";
+export { QUADRICEPS } from "./humanLegReliefWindows/QUADRICEPS";
+export { INFRAGLUTEAL_FOLD } from "./humanLegReliefWindows/INFRAGLUTEAL_FOLD";
+export { ALL } from "./humanLegReliefWindows/ALL";

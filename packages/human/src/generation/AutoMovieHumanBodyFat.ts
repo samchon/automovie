@@ -1,7 +1,6 @@
-import type {
-  AutoMovieHumanSex,
-  IAutoMovieHumanBodyFat,
-} from "@automovie/interface";
+import type { AutoMovieHumanSex } from "@automovie/interface";
+
+import * as implementation from "../internal/body-anatomy/humanBodyFat";
 
 /**
  * The default of an omitted body fat percentage: the US Navy circumference
@@ -16,11 +15,7 @@ export namespace AutoMovieHumanBodyFat {
    * 0.92 (`docs/sources/ansur-1988.md`). Inverted, it gives the navel-level
    * abdomen the men's circumference estimate reads.
    */
-  export const MEN_NATURAL_WAIST: IAutoMovieHumanBodyFat.IMenNaturalWaist = {
-    a: 106.84,
-    omphalion: 0.7868,
-    buttock: 0.0554,
-  };
+  export const MEN_NATURAL_WAIST = implementation.MEN_NATURAL_WAIST;
 
   /**
    * The US Navy circumference estimate of body fat percentage, in its
@@ -42,33 +37,6 @@ export namespace AutoMovieHumanBodyFat {
     waist: number,
     hip: number,
   ): number {
-    function cm(mm: number): number {
-      return mm / 10;
-    }
-    const neck: number = cm(neckGirth);
-    const percent: number =
-      sex === "female"
-        ? 495 /
-            (1.29579 -
-              0.35004 * Math.log10(cm(waist + hip) - neck) +
-              0.221 * Math.log10(cm(stature))) -
-          450
-        : 495 /
-            (1.0324 -
-              0.19077 *
-                Math.log10(
-                  cm(
-                    (waist -
-                      MEN_NATURAL_WAIST.a -
-                      MEN_NATURAL_WAIST.buttock * hip) /
-                      MEN_NATURAL_WAIST.omphalion,
-                  ) - neck,
-                ) +
-              0.15456 * Math.log10(cm(stature))) -
-          450;
-
-    // The typed field's bounds hold the estimate: a tape set no adult shows
-    // would otherwise leave them.
-    return Math.min(70, Math.max(3, percent));
+    return implementation.navy(sex, stature, neckGirth, waist, hip);
   }
 }

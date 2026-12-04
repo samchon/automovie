@@ -1,8 +1,6 @@
-import {
-  AutoMovieEngineIllinois,
-  AutoMovieEngineLoftSectionNative,
-} from "@automovie/engine";
 import type { IAutoMovieHumanHeadSectionConstraints } from "@automovie/interface";
+
+import * as implementation from "../internal/head/humanHeadSectionConstraints";
 
 /**
  * Independent named head points constrain the original section that owns them.
@@ -36,59 +34,7 @@ export namespace AutoMovieHumanHeadSectionConstraints {
     forward: number,
     half: number,
   ): number {
-    admit(extents, shoulders);
-    if (half <= 0 || forward <= -extents[2] || forward >= extents[0])
-      throw new Error(
-        "Head breadth point must lie between its original sagittal supports",
-      );
-    if (forward === 0) return half;
-    const angle: number = Math.atan2(half, forward);
-    const target: number = Math.hypot(forward, half);
-    function residual(width: number): number {
-      return (
-        radius([extents[0], width, extents[2], width], shoulders, angle) -
-        target
-      );
-    }
-
-    // The raw rational equation supplies a candidate, not a G2 assumption.
-    // Its normalized ordinate solves u+v-1=2*w*sqrt((1-u)*(1-v)).
-    const u: number = Math.abs(forward) / extents[forward > 0 ? 0 : 2];
-    const shoulder: number = shoulders[forward > 0 ? 0 : 1];
-    const w: number = shoulder / (1 - shoulder);
-    const root: number =
-      u / (Math.sqrt(w * w * (1 - u) + u) + w * Math.sqrt(1 - u));
-    const candidate: number = half / (1 - root * root);
-    if (
-      Math.abs(candidate) !== Infinity &&
-      candidate >= half &&
-      accepted(residual(candidate), target)
-    )
-      return candidate;
-    let lo: number = half;
-    let hi: number = Math.max(extents[1], 2 * half);
-    for (let i: number = 0; residual(hi) < 0 && i < 64; i++) hi *= 2;
-    if (residual(lo) > 0 || residual(hi) < 0 || Math.abs(hi) === Infinity)
-      throw new Error("Head breadth has no original-section bracket");
-    const solved: number | null = AutoMovieEngineIllinois.root(
-      residual,
-      lo,
-      hi,
-      Number.EPSILON * target,
-      64,
-    );
-    if (
-      solved !== null &&
-      Math.abs(solved) !== Infinity &&
-      accepted(residual(solved), target)
-    )
-      return solved;
-    for (let i: number = 0; i < 60; i++) {
-      const middle: number = (lo + hi) / 2;
-      if (residual(middle) < 0) lo = middle;
-      else hi = middle;
-    }
-    return (lo + hi) / 2;
+    return implementation.lateral(extents, shoulders, forward, half);
   }
 
   /**
@@ -111,97 +57,6 @@ export namespace AutoMovieHumanHeadSectionConstraints {
     forward: number,
     half: number,
   ): number {
-    admit(extents, [posterior, posterior, posterior, posterior]);
-    const u: number = forward / extents[0];
-    const v: number = half / extents[1];
-    if (u <= 0 || u >= 1 || v <= 0 || v >= 1 || u + v <= 1)
-      throw new Error(
-        "Frontal point must lie inside its support box and outside its diagonal chord",
-      );
-    const weight: number = (u + v - 1) / (2 * Math.sqrt((1 - u) * (1 - v)));
-    const angle: number = Math.atan2(half, forward);
-    const target: number = Math.hypot(forward, half);
-    function residual(w: number): number {
-      const shoulder: number = w / (1 + w);
-      return (
-        radius(extents, [shoulder, posterior, posterior, shoulder], angle) -
-        target
-      );
-    }
-    if (accepted(residual(weight), target)) return weight / (1 + weight);
-    let lo: number = weight;
-    let hi: number = weight;
-    for (let i: number = 0; residual(lo) > 0 && i < 64; i++) lo /= 2;
-    for (let i: number = 0; residual(hi) < 0 && i < 64; i++) hi *= 2;
-    if (
-      lo <= 0 || Math.abs(hi) === Infinity || residual(lo) > 0 || residual(hi) < 0
-    )
-      throw new Error("Frontal point has no original-quarter bracket");
-    const solved: number | null = AutoMovieEngineIllinois.root(
-      residual,
-      lo,
-      hi,
-      Number.EPSILON * target,
-      64,
-    );
-    if (
-      solved !== null &&
-      Math.abs(solved) !== Infinity &&
-      accepted(residual(solved), target)
-    )
-      return solved / (1 + solved);
-    for (let i: number = 0; i < 60; i++) {
-      const middle: number = (lo + hi) / 2;
-      if (residual(middle) < 0) lo = middle;
-      else hi = middle;
-    }
-    const result: number = (lo + hi) / 2;
-    return result / (1 + result);
-  }
-
-  /*
-   * Verify the actual native residual within 128 binary64 epsilons of its
-   * length scale, the source-constraint roundoff convention. This is not bit
-   * identity with sixty bisections, anatomical tolerance or admission of failed
-   * geometry.
-   */
-  function accepted(residual: number, target: number): boolean {
-    return (
-      Math.abs(residual) !== Infinity &&
-      Math.abs(residual) <= 128 * Number.EPSILON * Math.max(1, target)
-    );
-  }
-
-  /*
-   * Radius of the engine-owned original section; no validity fallback changes
-   * its shape. The engine reader refuses a failed section or an unread phase.
-   */
-  function radius(
-    extents: IAutoMovieHumanHeadSectionConstraints.Extents,
-    shoulders: IAutoMovieHumanHeadSectionConstraints.Extents,
-    angle: number,
-  ): number {
-    return AutoMovieEngineLoftSectionNative.value({
-      extents,
-      shoulders,
-    })(angle);
-  }
-
-  /*
-   * Basic finite input bounds only. Actual positive curvature, representable G2
-   * end domains and convexity remain separate engine premises; these bounds do
-   * not prove residual continuity.
-   */
-  function admit(
-    extents: IAutoMovieHumanHeadSectionConstraints.Extents,
-    shoulders: IAutoMovieHumanHeadSectionConstraints.Extents,
-  ): void {
-    if (
-      !extents.every((value: number): boolean => value > 0) ||
-      !shoulders.every((value: number): boolean => value > 0 && value < 1)
-    )
-      throw new Error(
-        "Head point constraints require positive supports and shoulders inside (0,1)",
-      );
+    return implementation.frontal(extents, posterior, forward, half);
   }
 }

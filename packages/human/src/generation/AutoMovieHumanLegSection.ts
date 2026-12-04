@@ -1,13 +1,10 @@
 import type {
-  AutoMovieVector3Tuple,
   IAutoMovieHumanLegAxis,
   IAutoMovieHumanLegSection,
   IAutoMovieHumanLegSectionLaw,
 } from "@automovie/interface";
 
-import { AutoMovieHumanLegAxis } from "./AutoMovieHumanLegAxis";
-import { AutoMovieHumanLegSectionLaw } from "./AutoMovieHumanLegSectionLaw";
-import { AutoMovieHumanLegVector } from "./AutoMovieHumanLegVector";
+import * as implementation from "../internal/leg/humanLegSection";
 
 /**
  * One station's section: its plane and its points in it, `[x, z, lift]`, in
@@ -22,7 +19,7 @@ import { AutoMovieHumanLegVector } from "./AutoMovieHumanLegVector";
  */
 export namespace AutoMovieHumanLegSection {
   /** Softness of the thighs' contact at the midline, mm. */
-  export const CONTACT: number = 1.5;
+  export const CONTACT = implementation.CONTACT;
 
   /**
    * The section at station s, canonical.
@@ -42,35 +39,6 @@ export namespace AutoMovieHumanLegSection {
     ankle: IAutoMovieHumanLegSection.OfAnkle,
     s: number,
   ): IAutoMovieHumanLegSection.ISection {
-    const frame: IAutoMovieHumanLegAxis.IFrame = AutoMovieHumanLegAxis.frameAt(
-      frames,
-      s,
-    );
-    const depth: number = law.top - s;
-    const rise: number = s - law.bottom;
-    const world: AutoMovieVector3Tuple[] =
-      depth < law.crotchReach
-        ? strip(depth / law.crotchReach)
-        : rise < law.ankleReach
-          ? ankle(rise / law.ankleReach)
-          : AutoMovieHumanLegSectionLaw.points(law, s, frame, centre(s));
-
-    // The thighs meet at the midline and do not pass it.
-    const local: AutoMovieVector3Tuple[] = world.map(
-      (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
-        const z: number =
-          p[2] >= 0 ? p[2] : CONTACT * Math.tanh(p[2] / CONTACT);
-        const d: AutoMovieVector3Tuple = AutoMovieHumanLegVector.sub(
-          [p[0], p[1], z],
-          frame.origin,
-        );
-        return [
-          AutoMovieHumanLegVector.dot(d, frame.u),
-          AutoMovieHumanLegVector.dot(d, frame.v),
-          AutoMovieHumanLegVector.dot(d, frame.n),
-        ];
-      },
-    );
-    return { frame, local };
+    return implementation.of(law, frames, centre, strip, ankle, s);
   }
 }

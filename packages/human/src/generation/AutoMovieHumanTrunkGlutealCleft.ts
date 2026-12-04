@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanTrunkGlutealCleft } from "@automovie/interface";
 
-import { AutoMovieHumanTrunkSolve } from "./AutoMovieHumanTrunkSolve";
+import * as implementation from "../internal/trunk/humanTrunkGlutealCleft";
 
 /**
  * The gluteal cleft: between the buttocks the back midline stands forward,
@@ -10,10 +10,10 @@ import { AutoMovieHumanTrunkSolve } from "./AutoMovieHumanTrunkSolve";
  */
 export namespace AutoMovieHumanTrunkGlutealCleft {
   /** The pull at the ring, a share of the back depth: the former trunk's ring value, read on the four references. Fitted, flagged. */
-  export const PULL: number = 0.574;
+  export const PULL = implementation.PULL;
 
   /** Half width of the cleft across the midline, mm: the former trunk's back groove at the ring. Fitted, flagged. */
-  export const GROOVE: number = 17.5;
+  export const GROOVE = implementation.GROOVE;
 
   /**
    * Decay length of the pull up the trunk, mm: the former trunk's back pull
@@ -21,7 +21,7 @@ export namespace AutoMovieHumanTrunkGlutealCleft {
    * 0.09825 of its 654 mm column), so `exp(-64 / L) = 0.155 / 0.574` gives
    * 49 mm. Fitted, flagged.
    */
-  export const DECAY: number = 49;
+  export const DECAY = implementation.DECAY;
 
   /**
    * The back's displacement toward the front at a height over the ring.
@@ -36,17 +36,6 @@ export namespace AutoMovieHumanTrunkGlutealCleft {
     depth: number,
     cut: IAutoMovieHumanTrunkGlutealCleft.AtCut,
   ): IAutoMovieHumanTrunkGlutealCleft.AtResult {
-    const up: number = Math.max(0, rise);
-    const window: (z: number) => number =
-      AutoMovieHumanTrunkSolve.prepareWindow(cut[0], cut[1]);
-
-    return AutoMovieHumanTrunkSolve.jet(
-      (z: number): number =>
-        PULL *
-        depth *
-        Math.exp(-up / DECAY) *
-        Math.exp(-((z / GROOVE) ** 2)) *
-        window(z),
-    );
+    return implementation.at(rise, depth, cut);
   }
 }

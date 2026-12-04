@@ -1,4 +1,4 @@
-import { AutoMovieEnginePeriodicCubic } from "@automovie/engine";
+import * as implementation from "../internal/shape-curves/humanPeriodicRailRange";
 
 /** Read a conservative range for periodic Human rail controls. */
 export namespace AutoMovieHumanPeriodicRailRange {
@@ -16,8 +16,6 @@ export namespace AutoMovieHumanPeriodicRailRange {
   export function of(
     values: readonly number[],
   ): readonly [number, number] {
-    if (values.length < 3)
-      throw new Error("periodic rail needs at least three controls");
-    return AutoMovieEnginePeriodicCubic.create(values).range();
+    return implementation.of(values);
   }
 }

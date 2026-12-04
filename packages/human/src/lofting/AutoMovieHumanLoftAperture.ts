@@ -4,6 +4,8 @@ import type {
   IAutoMovieHumanLoftApertureConstruction,
 } from "@automovie/interface";
 
+import * as implementation from "../internal/loft-sampling/humanLoftAperture";
+
 /**
  * Openings in the lofted skin, bounded by a closed world curve.
  *
@@ -44,42 +46,21 @@ export namespace AutoMovieHumanLoftAperture {
     aperture: IAutoMovieHumanLoftAperture,
     t: number,
   ): AutoMovieVector3Tuple {
-    const w: number = 2 * aperture.order + 1;
-    const out: AutoMovieVector3Tuple = [0, 0, 0];
-    for (let axis: number = 0; axis < 3; axis++) {
-      const c: number[] = aperture.coefficients;
-      let v: number = c[axis * w]!;
-      for (let k: number = 1; k <= aperture.order; k++)
-        v +=
-          c[axis * w + 2 * k - 1]! * Math.cos(k * t) +
-          c[axis * w + 2 * k]! * Math.sin(k * t);
-      out[axis] = v;
-    }
-    return out;
+    return implementation.evaluate(aperture, t);
   }
 
   /** Dense margin polyline, used for the range, crossings and the inside test. */
   export function polyline(
     aperture: IAutoMovieHumanLoftAperture,
   ): AutoMovieVector3Tuple[] {
-    return Array.from(
-      { length: SAMPLES },
-      (_: unknown, i: number): AutoMovieVector3Tuple =>
-        evaluate(aperture, (2 * Math.PI * i) / SAMPLES),
-    );
+    return implementation.polyline(aperture);
   }
 
   /** Lowest and highest world height of the margin, mm. */
   export function range(
     margin: readonly AutoMovieVector3Tuple[],
   ): IAutoMovieHumanLoftApertureConstruction.RangeResult {
-    let lo: number = Infinity;
-    let hi: number = -Infinity;
-    for (const p of margin) {
-      lo = Math.min(lo, p[1]);
-      hi = Math.max(hi, p[1]);
-    }
-    return [lo, hi];
+    return implementation.range(margin);
   }
 
   /** Project a dense margin along the aperture's `forward` axis. */
@@ -87,53 +68,7 @@ export namespace AutoMovieHumanLoftAperture {
     aperture: IAutoMovieHumanLoftAperture,
     margin: readonly AutoMovieVector3Tuple[],
   ): IAutoMovieHumanLoftApertureConstruction.IOutline {
-    const f: AutoMovieVector3Tuple = aperture.forward;
-    function cross(
-      a: Readonly<AutoMovieVector3Tuple>,
-      b: Readonly<AutoMovieVector3Tuple>,
-    ): AutoMovieVector3Tuple {
-      return [
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
-      ];
-    }
-    let lateral: AutoMovieVector3Tuple = cross(f, [0, 1, 0]);
-    if (Math.hypot(...lateral) < 0.42) lateral = cross(f, [1, 0, 0]);
-    const length: number = Math.hypot(...lateral);
-    lateral = [lateral[0] / length, lateral[1] / length, lateral[2] / length];
-    const up: AutoMovieVector3Tuple = cross(lateral, f);
-
-    let near: number = Infinity;
-    let far: number = -Infinity;
-    const box: [number, number, number, number] = [
-      Infinity,
-      Infinity,
-      -Infinity,
-      -Infinity,
-    ];
-    const points: [number, number][] = margin.map(
-      (q: Readonly<AutoMovieVector3Tuple>): [number, number] => {
-        const [u, v] = project(lateral, up, q);
-        const depth: number = q[0] * f[0] + q[1] * f[1] + q[2] * f[2];
-        near = Math.min(near, depth);
-        far = Math.max(far, depth);
-        box[0] = Math.min(box[0], u);
-        box[1] = Math.min(box[1], v);
-        box[2] = Math.max(box[2], u);
-        box[3] = Math.max(box[3], v);
-        return [u, v];
-      },
-    );
-    return {
-      forward: f,
-      lateral,
-      up,
-      points,
-      window: [near - aperture.depth, far + aperture.depth],
-      box,
-      grid: gridOf(points, box),
-    };
+    return implementation.outline(aperture, margin);
   }
 
   /**
@@ -156,90 +91,7 @@ export namespace AutoMovieHumanLoftAperture {
     p: Readonly<AutoMovieVector3Tuple>,
     reach: number,
   ): number {
-    const f: AutoMovieVector3Tuple = outline.forward;
-    const depth: number = p[0] * f[0] + p[1] * f[1] + p[2] * f[2];
-    if (depth < outline.window[0] || depth > outline.window[1]) return Infinity;
-    const [u, v] = project(outline.lateral, outline.up, p);
-    const b: [number, number, number, number] = outline.box;
-    if (
-      u < b[0] - reach ||
-      v < b[1] - reach ||
-      u > b[2] + reach ||
-      v > b[3] + reach
-    )
-      return Infinity;
-
-    const points: [number, number][] = outline.points;
-    const n: number = points.length;
-    const g: IAutoMovieHumanLoftApertureConstruction.IGrid = outline.grid;
-
-    // The even-odd ray test over the segments of the point's row band: a
-    // segment the horizontal ray through `v` crosses has one end above `v`
-    // and the other at or below it, so its rows contain `v`'s row; outside
-    // the grid's rows no segment straddles `v`.
-    let odd: boolean = false;
-    const row: number = Math.floor((v - g.origin[1]) / g.size);
-    if (row >= 0 && row < g.rows)
-      for (const i of g.bands[row]!) {
-        const a: [number, number] = points[(i + n - 1) % n]!;
-        const c: [number, number] = points[i]!;
-        if (
-          a[1] > v !== c[1] > v &&
-          u < ((c[0] - a[0]) * (v - a[1])) / (c[1] - a[1]) + a[0]
-        )
-          odd = !odd;
-      }
-
-    // The nearest segment, over rings of cells round the point's cell: the
-    // cells outside ring r lie at least the point's distance to the square of
-    // rings 0 to r away, so once the best squared distance is within that,
-    // no unread segment is nearer. The same formula over a subset that holds
-    // the nearest gives the full scan's value exactly.
-    const cu: number = Math.min(
-      g.columns - 1,
-      Math.max(0, Math.floor((u - g.origin[0]) / g.size)),
-    );
-    const cv: number = Math.min(
-      g.rows - 1,
-      Math.max(0, Math.floor((v - g.origin[1]) / g.size)),
-    );
-    let nearest: number = Infinity;
-    for (let r: number = 0; ; r++) {
-      for (let w: number = cv - r; w <= cv + r; w++) {
-        if (w < 0 || w >= g.rows) continue;
-        const edge: boolean = w === cv - r || w === cv + r;
-        for (
-          let c: number = cu - r;
-          c <= cu + r;
-          c += edge || r === 0 ? 1 : 2 * r
-        ) {
-          if (c < 0 || c >= g.columns) continue;
-          for (const i of g.cells[w * g.columns + c]!)
-            nearest = Math.min(
-              nearest,
-              squared(points[(i + n - 1) % n]!, points[i]!, u, v),
-            );
-        }
-      }
-      const left: number = g.origin[0] + (cu - r) * g.size;
-      const right: number = g.origin[0] + (cu + r + 1) * g.size;
-      const bottom: number = g.origin[1] + (cv - r) * g.size;
-      const top: number = g.origin[1] + (cv + r + 1) * g.size;
-      const inside: boolean =
-        u >= left && u <= right && v >= bottom && v <= top;
-      const bound: number = inside
-        ? Math.min(u - left, right - u, v - bottom, top - v)
-        : 0;
-      if (nearest <= bound * bound) break;
-      if (
-        cu - r <= 0 &&
-        cu + r >= g.columns - 1 &&
-        cv - r <= 0 &&
-        cv + r >= g.rows - 1
-      )
-        break;
-    }
-    return odd ? -Math.sqrt(nearest) : Math.sqrt(nearest);
+    return implementation.signed(outline, p, reach);
   }
 
   /**
@@ -257,119 +109,6 @@ export namespace AutoMovieHumanLoftAperture {
     outline: IAutoMovieHumanLoftApertureConstruction.IOutline,
     p: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple {
-    const [u, v] = project(outline.lateral, outline.up, p);
-    let best: number = Infinity;
-    let target: [number, number] = [u, v];
-    const points: [number, number][] = outline.points;
-    for (
-      let i: number = 0, j: number = points.length - 1;
-      i < points.length;
-      j = i++
-    ) {
-      const a: [number, number] = points[j]!;
-      const c: [number, number] = points[i]!;
-      const du: number = c[0] - a[0];
-      const dv: number = c[1] - a[1];
-      const l: number = du * du + dv * dv;
-      const w: number =
-        l > 0
-          ? Math.min(1, Math.max(0, ((u - a[0]) * du + (v - a[1]) * dv) / l))
-          : 0;
-      const d: number = (a[0] + w * du - u) ** 2 + (a[1] + w * dv - v) ** 2;
-      if (d < best) {
-        best = d;
-        target = [a[0] + w * du, a[1] + w * dv];
-      }
-    }
-    const du: number = target[0] - u;
-    const dv: number = target[1] - v;
-    return [0, 1, 2].map(
-      (k: number): number =>
-        p[k]! + du * outline.lateral[k]! + dv * outline.up[k]!,
-    ) as AutoMovieVector3Tuple;
+    return implementation.snap(outline, p);
   }
-
-  /*
-   * The grid of an outline: about `sqrt(n)` cells along its longer side for
-   * `n` segments, so a dense margin puts a few segments in each cell it
-   * crosses.
-   * Parameter points: The projected margin.
-   * Parameter box: Its bounding box `[lateral, up]` minimum then maximum.
-   */
-  function gridOf(
-    points: readonly [number, number][],
-    box: readonly [number, number, number, number],
-  ): IAutoMovieHumanLoftApertureConstruction.IGrid {
-    const n: number = points.length;
-    const side: number = Math.max(1, Math.ceil(Math.sqrt(n)));
-    const size: number =
-      Math.max(box[2] - box[0], box[3] - box[1], 1e-9) / side;
-    const columns: number = Math.max(1, Math.ceil((box[2] - box[0]) / size));
-    const rows: number = Math.max(1, Math.ceil((box[3] - box[1]) / size));
-    const cells: number[][] = Array.from(
-      { length: columns * rows },
-      (): number[] => [],
-    );
-    const bands: number[][] = Array.from({ length: rows }, (): number[] => []);
-    function column(u: number): number {
-      return Math.min(
-        columns - 1,
-        Math.max(0, Math.floor((u - box[0]) / size)),
-      );
-    }
-    function rowOf(v: number): number {
-      return Math.min(rows - 1, Math.max(0, Math.floor((v - box[1]) / size)));
-    }
-    for (let i: number = 0; i < n; i++) {
-      const a: [number, number] = points[(i + n - 1) % n]!;
-      const c: [number, number] = points[i]!;
-      const c0: number = column(Math.min(a[0], c[0]));
-      const c1: number = column(Math.max(a[0], c[0]));
-      const r0: number = rowOf(Math.min(a[1], c[1]));
-      const r1: number = rowOf(Math.max(a[1], c[1]));
-      for (let w: number = r0; w <= r1; w++) {
-        bands[w]!.push(i);
-        for (let k: number = c0; k <= c1; k++) cells[w * columns + k]!.push(i);
-      }
-    }
-    return { origin: [box[0], box[1]], size, columns, rows, cells, bands };
-  }
-
-  /*
-   * Squared distance from `(u, v)` to the segment from `a` to `c`.
-   */
-  function squared(
-    a: readonly [number, number],
-    c: readonly [number, number],
-    u: number,
-    v: number,
-  ): number {
-    const du: number = c[0] - a[0];
-    const dv: number = c[1] - a[1];
-    const l: number = du * du + dv * dv;
-    const w: number =
-      l > 0
-        ? Math.min(1, Math.max(0, ((u - a[0]) * du + (v - a[1]) * dv) / l))
-        : 0;
-    return (a[0] + w * du - u) ** 2 + (a[1] + w * dv - v) ** 2;
-  }
-
-  /*
-   * In-plane coordinates `[lateral, up]` of a point.
-   */
-  function project(
-    lateral: Readonly<AutoMovieVector3Tuple>,
-    up: Readonly<AutoMovieVector3Tuple>,
-    p: Readonly<AutoMovieVector3Tuple>,
-  ): [number, number] {
-    return [
-      p[0] * lateral[0] + p[1] * lateral[1] + p[2] * lateral[2],
-      p[0] * up[0] + p[1] * up[1] + p[2] * up[2],
-    ];
-  }
-
-  /*
-   * Margin samples used by the polyline.
-   */
-  const SAMPLES: number = 720;
 }

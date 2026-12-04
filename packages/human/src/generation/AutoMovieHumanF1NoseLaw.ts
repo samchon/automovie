@@ -1,3 +1,5 @@
+import * as implementation from "../internal/head/humanF1NoseLaw";
+
 /**
  * The nose's law in the nose's frame: the median outline from subnasale over the tip to nasion. It reads no family and no figure;
  * `packages/human/docs/techniques/face-one-shot.md` holds the design and the comparison with the f1 reference.
@@ -29,18 +31,11 @@ export namespace AutoMovieHumanF1NoseLaw {
 
   /** Pronasale in the nose's frame: its station from subnasale and its distance ahead of the line, by the law of cosines; the three lengths must close a triangle. */
   export function tip(nose: INose): [number, number] {
-    const station: number = (nose.height ** 2 + nose.protrusion ** 2 - nose.bridge ** 2) / (2 * nose.height);
-    const ahead: number = nose.protrusion ** 2 - station ** 2;
-    if (ahead <= 0) throw new Error("nose law: the height, the protrusion and the bridge length close no triangle");
-    return [station, Math.sqrt(ahead)];
+    return implementation.tip(nose);
   }
 
   /** The median outline's distance ahead of the line at a station from subnasale to nasion: the columella's straight line to the tip, then the dorsum's to nasion. */
   export function outline(nose: INose, t: number): number {
-    const [station, ahead]: [number, number] = tip(nose);
-    if (t <= 0 || t >= nose.height) return 0;
-    return t <= station
-      ? (ahead * t) / station
-      : (ahead * (nose.height - t)) / (nose.height - station);
+    return implementation.outline(nose, t);
   }
 }

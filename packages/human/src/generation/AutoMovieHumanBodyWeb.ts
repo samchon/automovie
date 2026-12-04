@@ -1,14 +1,9 @@
 import type {
-  IAutoMovieHumanWebColumns,
-  IAutoMovieHumanWebCrests,
   IAutoMovieHumanWebInput,
   IAutoMovieHumanWebResult,
 } from "@automovie/interface";
 
-import { AutoMovieHumanWebColumns } from "./AutoMovieHumanWebColumns";
-import { AutoMovieHumanWebCrest } from "./AutoMovieHumanWebCrest";
-import { AutoMovieHumanWebMesh } from "./AutoMovieHumanWebMesh";
-import { AutoMovieHumanWebSurface } from "./AutoMovieHumanWebSurface";
+import * as implementation from "../internal/body-anatomy/humanBodyWeb";
 
 /**
  * The skin between a parent's ring and children that start apart from it: the
@@ -65,16 +60,6 @@ export namespace AutoMovieHumanBodyWeb {
   export function build(
     input: IAutoMovieHumanWebInput,
   ): IAutoMovieHumanWebResult {
-    const crests: IAutoMovieHumanWebCrests = AutoMovieHumanWebCrest.of(input);
-    const columns: IAutoMovieHumanWebColumns = AutoMovieHumanWebColumns.of(
-      input,
-      crests,
-    );
-    const surface: AutoMovieHumanWebSurface.IPrepared = AutoMovieHumanWebSurface.of(
-      columns.rows,
-      columns.crestRow,
-    );
-
-    return AutoMovieHumanWebMesh.of(input, crests, columns, surface);
+    return implementation.build(input);
   }
 }

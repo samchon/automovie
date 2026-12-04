@@ -3,8 +3,7 @@ import type {
   IAutoMovieHumanTrunkLandmarks,
 } from "@automovie/interface";
 
-import { AutoMovieHumanArmBones } from "./AutoMovieHumanArmBones";
-import { AutoMovieHumanShoulderJoint } from "./AutoMovieHumanShoulderJoint";
+import * as implementation from "../internal/trunk/humanTrunkLandmarks";
 
 /**
  * The trunk's landmark heights and the rules that place them from the inputs.
@@ -21,45 +20,44 @@ import { AutoMovieHumanShoulderJoint } from "./AutoMovieHumanShoulderJoint";
  * (by `shoulderToApex`) and the shoulder point's breadth (by `acrossShoulder`).
  */
 export namespace AutoMovieHumanTrunkLandmarks {
-
   /** Buttock point (the hip tape's site): ANSUR II buttock height 0.5118 S women, 0.5054 S men. Measured. */
-  export const BUTTOCK: number = 0.073;
+  export const BUTTOCK = implementation.BUTTOCK;
 
   /** Iliocristale: ANSUR II 0.6113 S women, 0.6044 S men. Measured. */
-  export const ILIOCRISTALE: number = 0.335;
+  export const ILIOCRISTALE = implementation.ILIOCRISTALE;
 
   /** Omphalion: ANSUR II 0.6017 S women, 0.6014 S men; Gray 1918 puts it 2 to 2.5 cm above the iliac tubercles. Measured. */
-  export const OMPHALION: number = 0.318;
+  export const OMPHALION = implementation.OMPHALION;
 
   /**
    * The natural waist's start before its solve: midway between iliocristale
    * (0.6079 S) and the tenth rib (0.6433 S pooled, ANSUR II), the ISO 8559-1
    * waist level's bony landmarks. Derived.
    */
-  export const WAIST: number = 0.382;
+  export const WAIST = implementation.WAIST;
 
   /** Chest point, the bust point's start before its solve: ANSUR II chest height 0.7194 S women, 0.7351 S men. Measured. */
-  export const CHEST: number = 0.649;
+  export const CHEST = implementation.CHEST;
 
   /** Axilla, the layer the trunk and the shoulders share: ANSUR II 0.7607 S women, 0.7567 S men. Measured. */
-  export const AXILLA: number = 0.732;
+  export const AXILLA = implementation.AXILLA;
 
   /** Acromion height (the shoulder point): ANSUR II acromial height regressions at the sexes' mean statures, 0.8199 S and 0.8203 S. Derived. */
-  export const ACROMION: number = 0.894;
+  export const ACROMION = implementation.ACROMION;
 
   /**
    * Historical longitudinal approximation retained for legacy consumers.
    * Active placement uses ShoulderJoint; actual AR conversion reads its
    * projection rather than combining this offset with the new generic.
    */
-  export const GLENOHUMERAL: number = AutoMovieHumanArmBones.ACROMION;
+  export const GLENOHUMERAL = implementation.GLENOHUMERAL;
 
   /**
    * The inframammary fold under the bust point, a share of the span: two
    * intercostal spaces, the nipple at the fourth rib and the fold at the
    * sixth (Gray 1918), about 49 mm on a 654 mm span. Conventional.
    */
-  export const FOLD_DROP: number = 0.075;
+  export const FOLD_DROP = implementation.FOLD_DROP;
 
   /**
    * A height at a share of the crotch-to-cervicale span.
@@ -70,7 +68,7 @@ export namespace AutoMovieHumanTrunkLandmarks {
    * @returns The height, mm.
    */
   export function at(crotch: number, cervicale: number, share: number): number {
-    return crotch + share * (cervicale - crotch);
+    return implementation.at(crotch, cervicale, share);
   }
 
   /**
@@ -88,7 +86,7 @@ export namespace AutoMovieHumanTrunkLandmarks {
     neck: Readonly< AutoMovieVector3Tuple>,
     scale: number,
   ): AutoMovieVector3Tuple {
-    return AutoMovieHumanShoulderJoint.of(shoulder, neck, scale).centre;
+    return implementation.glenohumeral(shoulder, neck, scale);
   }
 
   /**
@@ -98,7 +96,7 @@ export namespace AutoMovieHumanTrunkLandmarks {
    * @returns The point with z negated.
    */
   export function mirror(p: Readonly< AutoMovieVector3Tuple>): AutoMovieVector3Tuple {
-    return [p[0], p[1], -p[2]];
+    return implementation.mirror(p);
   }
 
   /**
@@ -110,14 +108,6 @@ export namespace AutoMovieHumanTrunkLandmarks {
    * @returns The axis point `[x, y, 0]`, mm.
    */
   export function axisAt(landmarks: Pick<IAutoMovieHumanTrunkLandmarks, "axis">, y: number): AutoMovieVector3Tuple {
-    const a: [number, number][] = landmarks.axis;
-    if (y <= a[0]![0]) return [a[0]![1], y, 0];
-
-    for (let i: number = 1; i < a.length; i++)
-      if (y <= a[i]![0]) {
-        const f: number = (y - a[i - 1]![0]) / (a[i]![0] - a[i - 1]![0]);
-        return [a[i - 1]![1] + f * (a[i]![1] - a[i - 1]![1]), y, 0];
-      }
-    return [a[a.length - 1]![1], y, 0];
+    return implementation.axisAt(landmarks, y);
   }
 }

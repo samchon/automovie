@@ -1,3 +1,5 @@
+import * as implementation from "../internal/seam/humanSeamCarve";
+
 /**
  * The volume-removing merge of a recess into its base, along one ray of a
  * lofted section (J8 subtractive): the mirror of `AutoMovieHumanSeamUnion`.
@@ -34,8 +36,7 @@ export namespace AutoMovieHumanSeamCarve {
    * @returns Carved radial distance, mm, never over `base`.
    */
   export function dent(base: number, depth: number): number {
-    if (depth > 0) throw new Error(`A subtractive piece has a depth of ${depth} mm`);
-    return base + depth;
+    return implementation.dent(base, depth);
   }
 
   /**
@@ -50,7 +51,6 @@ export namespace AutoMovieHumanSeamCarve {
    *   least that less `width / 6`.
    */
   export function floor(base: number, bottom: number, width: number): number {
-    const k: number = Math.max(0, width - Math.abs(base - bottom)) / width;
-    return Math.min(base, bottom) - (width * k * k * k) / 6;
+    return implementation.floor(base, bottom, width);
   }
 }

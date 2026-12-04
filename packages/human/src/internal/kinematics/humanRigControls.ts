@@ -1,0 +1,9 @@
+export { joint } from "./humanRigControls/joint";
+export { isJoint } from "./humanRigControls/isJoint";
+export { channel } from "./humanRigControls/channel";
+export { isChannel } from "./humanRigControls/isChannel";
+export { bounds } from "./humanRigControls/bounds";
+export { millimetreBounds } from "./humanRigControls/millimetreBounds";
+export { readApplied } from "./humanRigControls/readApplied";
+export { chain } from "./humanRigControls/chain";
+export { blend } from "./humanRigControls/blend";

@@ -1,11 +1,9 @@
 import type {
   IAutoMovieHumanBranchEvent,
-  IAutoMovieHumanBranchSplit,
   IAutoMovieHumanHandForm,
 } from "@automovie/interface";
 
-import { AutoMovieHumanHandForm } from "./AutoMovieHumanHandForm";
-import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
+import * as implementation from "../internal/hand/humanHandEvents";
 
 /**
  * Both hands' events: the form's for the left, reflected for the right.
@@ -13,45 +11,8 @@ import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
 export namespace AutoMovieHumanHandEvents {
   /** Both hands' events: the form's for the left, reflected for the right. */
   export function events(
-    form: IAutoMovieHumanHandForm = AutoMovieHumanHandForm.form(),
+    form?: IAutoMovieHumanHandForm,
   ): IAutoMovieHumanBranchEvent[] {
-    return form.events.flatMap(
-      (e: IAutoMovieHumanHandForm.IEvent): IAutoMovieHumanBranchEvent[] => [
-        {
-          parent: e.parent.replace("{side}", "left"),
-          direction: "down",
-          web: true,
-          splits: e.splits.map(
-            (
-              s: IAutoMovieHumanHandForm.ISplit,
-            ): IAutoMovieHumanBranchSplit => ({
-              child: s.child.replace("{side}", "left"),
-              arcs: s.arcs.map((a: [number, number]): [number, number] => [
-                a[0],
-                a[1],
-              ]),
-            }),
-          ),
-        },
-        {
-          parent: e.parent.replace("{side}", "right"),
-          direction: "down",
-          web: true,
-          splits: [...e.splits].reverse().map(
-            (
-              s: IAutoMovieHumanHandForm.ISplit,
-            ): IAutoMovieHumanBranchSplit => ({
-              child: s.child.replace("{side}", "right"),
-              arcs: [...s.arcs]
-                .reverse()
-                .map((a: [number, number]): [number, number] => [
-                  AutoMovieHumanHandVector.TWO_PI - a[1],
-                  AutoMovieHumanHandVector.TWO_PI - a[0],
-                ]),
-            }),
-          ),
-        },
-      ],
-    );
+    return implementation.events(form);
   }
 }

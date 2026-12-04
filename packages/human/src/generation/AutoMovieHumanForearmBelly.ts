@@ -3,8 +3,7 @@ import type {
   IAutoMovieHumanArmSpanEnd,
 } from "@automovie/interface";
 
-import { AutoMovieHumanArmRows } from "./AutoMovieHumanArmRows";
-import { AutoMovieHumanElbowSpan } from "./AutoMovieHumanElbowSpan";
+import * as implementation from "../internal/arm/humanForearmBelly";
 
 /**
  * The forearm's belly: the span from the elbow's distal edge to the
@@ -28,20 +27,20 @@ import { AutoMovieHumanElbowSpan } from "./AutoMovieHumanElbowSpan";
  */
 export namespace AutoMovieHumanForearmBelly {
   /** The belly, share of the elbow centre to stylion: fitted, median 0.215, spread 0.16. */
-  export const BELLY: number = 0.215;
+  export const BELLY = implementation.BELLY;
 
   /** The junction row, share of the elbow centre to stylion: where the girth's steep fall ends (0.6). */
-  export const JUNCTION: number = 0.6;
+  export const JUNCTION = implementation.JUNCTION;
 
   /** Girth at 0.4, share of the way from the wrist tape to the forearm tape: fitted, median 0.872, spread 0.11. */
-  export const FALL_FORTY: number = 0.872;
+  export const FALL_FORTY = implementation.FALL_FORTY;
 
   /** Girth at the junction, same basis: fitted, median 0.521, spread 0.18. */
-  export const FALL_JUNCTION: number = 0.521;
+  export const FALL_JUNCTION = implementation.FALL_JUNCTION;
 
   /** Girth at the junction, in the same units as the two tapes. */
   export function girthAtJunction(forearm: number, wrist: number): number {
-    return wrist + FALL_JUNCTION * (forearm - wrist);
+    return implementation.girthAtJunction(forearm, wrist);
   }
 
   /**
@@ -53,13 +52,7 @@ export namespace AutoMovieHumanForearmBelly {
   export function end(
     inputs: IAutoMovieHumanArmPiece.IInputs,
   ): IAutoMovieHumanArmSpanEnd {
-    const s: number = inputs.axis.fore(JUNCTION * inputs.stylion);
-    const { forearm, wrist } = inputs.tapes;
-
-    return {
-      row: AutoMovieHumanArmRows.row("f0.6", s),
-      knot: [s, girthAtJunction(forearm, wrist)],
-    };
+    return implementation.end(inputs);
   }
 
   /**
@@ -70,54 +63,6 @@ export namespace AutoMovieHumanForearmBelly {
   export function piece(
     inputs: IAutoMovieHumanArmPiece.IInputs,
   ): IAutoMovieHumanArmPiece {
-    const near: IPieceNear =
-      AutoMovieHumanElbowSpan.end(inputs);
-    const far: IPieceFar =
-      end(inputs);
-    const { forearm, wrist } = inputs.tapes;
-    function at(share: number): number {
-      return inputs.axis.fore(share * inputs.stylion);
-    }
-    const belly: number = at(BELLY);
-    const forty: number = at(0.4);
-    function girthsAtWrist(wrist: number): readonly number[] {
-      return [
-        near.knot[1],
-        forearm,
-        wrist + FALL_FORTY * (forearm - wrist),
-        girthAtJunction(forearm, wrist),
-      ];
-    }
-    const girths: readonly number[] = girthsAtWrist(wrist);
-
-    return {
-      name: "forearm-belly",
-      from: "elbow distal edge",
-      to: "musculotendinous junction",
-      walk: [near.row.s, far.row.s],
-      rows: [
-        near.row,
-        AutoMovieHumanArmRows.row("f0.22", belly),
-        AutoMovieHumanArmRows.row("f0.4", forty),
-        far.row,
-      ],
-      knots: [
-        near.knot,
-        [belly, girths[1]!],
-        [forty, girths[2]!],
-        [far.knot[0], girths[3]!],
-      ],
-      girthsAtWrist,
-    };
-  }
-
-  interface IPieceNear {
-    row: IAutoMovieHumanArmPiece.IRow;
-    knot: [number, number];
-  }
-
-  interface IPieceFar {
-    row: IAutoMovieHumanArmPiece.IRow;
-    knot: [number, number];
+    return implementation.piece(inputs);
   }
 }

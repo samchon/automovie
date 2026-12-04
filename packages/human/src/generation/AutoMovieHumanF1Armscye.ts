@@ -1,15 +1,12 @@
-import { AutoMovieEngineLoftViewFullSource } from "@automovie/engine";
 import type {
   IAutoMovieConstructionChartPoint,
   IAutoMovieConstructionPortLoop,
   IAutoMovieHumanSegmentFrame,
-  IAutoMovieLoftSectionFrame,
-  IAutoMovieLoftViewFullSource,
   IAutoMovieViewPart,
 } from "@automovie/interface";
+import type { AutoMovieHumanLandmarkSurface } from "./AutoMovieHumanLandmarkSurface";
 
-import { AutoMovieHumanJoinLoop } from "./AutoMovieHumanJoinLoop";
-import { AutoMovieHumanLandmarkSurface } from "./AutoMovieHumanLandmarkSurface";
+import * as implementation from "../internal/native-body/humanF1Armscye";
 
 /**
  * The armscye's loop, generated for the person from the two fields that meet there: where the arm's wall, carried inward of its first
@@ -27,7 +24,6 @@ import { AutoMovieHumanLandmarkSurface } from "./AutoMovieHumanLandmarkSurface";
  * fold's law, so the cap needs no band to turn and the armpit no cutter.
  */
 export namespace AutoMovieHumanF1Armscye {
-
   /**
    * The generated contact.
    *
@@ -91,17 +87,17 @@ export namespace AutoMovieHumanF1Armscye {
    * outside the armpit's sagittal plane (`AutoMovieHumanF1Joints.armpit`). The trunk owns the skin medial of that plane and the arm the
    * skin lateral of it, so the two fields were fitted to meet there.
    */
-  export const RING_MM: number = 31;
+  export const RING_MM = implementation.RING_MM;
 
   /**
    * How far from the ring a crossing still belongs to the contact, mm of the arm's path. f1's crossings stand 26.4 to 35.8 mm along
    * the path, within 4.8 mm of the ring; a crossing farther off is another meeting of the two walls (the arm's wall re-entering the
    * trunk's front 11 mm inside the ring at the anterior fold), and the ring stands in for the contact there.
    */
-  export const NEAR_MM: number = 8;
+  export const NEAR_MM = implementation.NEAR_MM;
 
   /** How far before its first knot the arm's face is carried so the contact lies on it, mm: past the deepest crossing by 16 mm. */
-  export const CARRIED_MM: number = 22;
+  export const CARRIED_MM = implementation.CARRIED_MM;
 
   /**
    * The armscye's four landmarks on f1's skin, mm in the thorax's frame: the skin straight above the shoulder joint, the axillary
@@ -110,12 +106,7 @@ export namespace AutoMovieHumanF1Armscye {
    * `test/src/reference-conics/FamilyConicLoop.ts`, whose surface clips the trunk's and the arm's fits. Stored in the thorax's frame
    * they ride the thorax; a law that places them for a person from her measures is not written yet.
    */
-  export const LANDMARKS_MM: readonly (readonly [number, number, number])[] = [
-    [-59.46, -8.85, 142.22],
-    [-19.76, -109.62, 156.58],
-    [-105.96, -109.42, 161.62],
-    [-65.15, -139.0, 148.03],
-  ];
+  export const LANDMARKS_MM = implementation.LANDMARKS_MM;
 
   /**
    * The surface that divides the shoulder's skin between the trunk and the +Z arm: through the four landmarks, about the shoulder
@@ -134,16 +125,7 @@ export namespace AutoMovieHumanF1Armscye {
    * @evidence contracts/development/common.md#meaningful-documentation States frames and units.
    */
   export function surface(thorax: IAutoMovieHumanSegmentFrame, shoulder: readonly number[], elbow: readonly number[]): AutoMovieHumanLandmarkSurface.ISurface {
-    function world(local: readonly number[]): [number, number, number] {
-      return [0, 1, 2].map(
-        (k: number): number => thorax.origin[k]! + local[0]! * thorax.axes[0][k]! + local[1]! * thorax.axes[1][k]! + local[2]! * thorax.axes[2][k]!,
-      ) as [number, number, number];
-    }
-    return AutoMovieHumanLandmarkSurface.create(
-      shoulder,
-      LANDMARKS_MM.map(world),
-      elbow,
-    );
+    return implementation.surface(thorax, shoulder, elbow);
   }
 
   /**
@@ -162,279 +144,7 @@ export namespace AutoMovieHumanF1Armscye {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain numbers; the readers die with the call.
    * @evidence contracts/development/common.md#meaningful-documentation States the inputs' premises, the units and each refusal.
    */
-  export function create(trunk: IAutoMovieViewPart, arm: IAutoMovieViewPart, count: number, rule: IRule = {
-    type: "ring",
-    ring: RING_MM,
-    near: NEAR_MM,
-  }): IContact {
-    // By the dividing surface the loop is both skins cut by it, which is one generator for every part on a host's side.
-    if (rule.type === "surface") return AutoMovieHumanJoinLoop.create(trunk, arm, count, rule.side);
-    const [host, part]: IAutoMovieLoftViewFullSource.IReader[] = [
-      AutoMovieEngineLoftViewFullSource.create(trunk),
-      AutoMovieEngineLoftViewFullSource.create(arm),
-    ];
-    if (rule.type === "ring" && part!.domain[0] > rule.ring - rule.near)
-      throw new Error("armscye: the arm's face starts at " + part!.domain[0] + " mm, past the contact's reach");
-    function sub(a: readonly number[], b: readonly number[]): V {
-      return [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
-    }
-    function dot(a: readonly number[], b: readonly number[]): number {
-      return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
-    }
-
-    // The trunk's chart of a world point: its path is straight and its frame constant, which is checked at both ends of its domain.
-    const [foot, head]: IAutoMovieLoftSectionFrame[] = [
-      trunk.axis.at(host!.domain[0]),
-      trunk.axis.at(host!.domain[1]),
-    ];
-    const along: V = sub(head!.origin, foot!.origin);
-    const length: number = Math.hypot(along[0], along[1], along[2]);
-    const tangent: V = [
-      along[0] / length,
-      along[1] / length,
-      along[2] / length,
-    ];
-    if (Math.abs(length - (host!.domain[1] - host!.domain[0])) > 1e-6 || Math.hypot(...sub(head!.u, foot!.u)) > 1e-9 || Math.abs(dot(tangent, foot!.u)) > 1e-9)
-      throw new Error("armscye: the trunk's path is not straight with level sections");
-    function chart(p: readonly number[]): [number, number, number] {
-      const q: V = sub(p, foot!.origin);
-      return [
-        host!.domain[0] + dot(q, tangent),
-        Math.atan2(dot(q, foot!.v), dot(q, foot!.u)),
-        Math.hypot(dot(q, foot!.u), dot(q, foot!.v)),
-      ];
-    }
-    function skin(station: number, phase: number): number {
-      const q: V = sub(
-        host!.point(station, phase),
-        trunk.axis.at(station).origin,
-      );
-      return Math.hypot(dot(q, foot!.u), dot(q, foot!.v));
-    }
-
-    // How far inside the trunk's skin a point stands, mm, measured along the trunk's own radius; outside the trunk's stations, outside.
-    function depth(p: readonly number[]): number {
-      const [station, phase, radius]: [number, number, number] = chart(p);
-      return station < host!.domain[0] || station > host!.domain[1]
-        ? -radius
-        : skin(station, phase) - radius;
-    }
-
-    // An arm whose path leaves the trunk obliquely has no ring beside the armscye: its contact is the station past which each
-    // station line stays outside the trunk, the last leaving within `outermost` mm of the face's start. A phase without one takes its
-    // nearest neighbour's.
-    function last(outermost: number): number[] {
-      const from: number = part!.domain[0];
-      // Null where the phase's face never leaves the trunk within reach.
-      const found: (number | null)[] = Array.from({ length: PHASES }, (_: unknown, j: number): number | null => {
-        const phase: number = (2 * Math.PI * j) / PHASES;
-        function at(s: number): number {
-          return depth(part!.point(s, phase));
-        }
-        let station: number | null = null;
-        let previous: number = at(from);
-        for (let s: number = from + 0.5; s <= from + outermost; s += 0.5) {
-          const d: number = at(s);
-          if (previous > 0 && d <= 0) {
-            let [lo, hi]: [number, number] = [s - 0.5, s];
-            for (let i: number = 0; i < 40; ++i) {
-              const middle: number = (lo + hi) / 2;
-              if (at(middle) > 0) lo = middle;
-              else hi = middle;
-            }
-            station = (lo + hi) / 2;
-          }
-          previous = d;
-        }
-        return station;
-      });
-      if (found.every((s: number | null): boolean => s === null)) throw new Error("armscye: the arm's face never leaves the trunk within " + outermost + " mm");
-      return found.map((_: number | null, j: number): number => {
-        for (let d: number = 0; d < PHASES; ++d)
-          for (const k of [j + d, j - d]) {
-            const near: number | null = found[(k + PHASES) % PHASES]!;
-            if (near !== null) return near;
-          }
-        // Unreachable: at least one phase holds a station.
-        throw new Error("armscye: no phase holds a station");
-      });
-    }
-
-    // The crossing nearest the ring at each arm phase, or the ring.
-    function around(ring: number, near: number): number[] {
-      return Array.from({ length: PHASES }, (_: unknown, j: number): number => {
-        const phase: number = (2 * Math.PI * j) / PHASES;
-        function at(s: number): number {
-          return depth(part!.point(s, phase));
-        }
-        for (let step: number = 0.25; step <= near; step += 0.25)
-          for (const s of [ring - step, ring + step]) {
-            let [lo, hi]: [number, number] = s < ring ? [s, s + 0.25] : [s - 0.25, s];
-            if (at(lo) * at(hi) > 0) continue;
-            for (let i: number = 0; i < 40; ++i) {
-              const middle: number = (lo + hi) / 2;
-              if (at(lo) * at(middle) <= 0) hi = middle;
-              else lo = middle;
-            }
-            return (lo + hi) / 2;
-          }
-        return ring;
-      });
-    }
-    const raw: number[] = rule.type === "outermost"
-      ? last(rule.within)
-      : around(rule.ring, rule.near);
-
-    // Faired round the arm's phase by a periodic Gaussian.
-    const reach: number = Math.ceil((3 * FAIR_RAD * PHASES) / (2 * Math.PI));
-    const stations: number[] = raw.map((_: number, j: number): number => {
-      let [sum, total]: [number, number] = [0, 0];
-      for (let d: number = -reach; d <= reach; ++d) {
-        const weight: number = Math.exp(
-          -(((2 * Math.PI * d) / PHASES / FAIR_RAD) ** 2) / 2,
-        );
-        sum += weight * raw[(j + d + PHASES) % PHASES]!;
-        total += weight;
-      }
-      return sum / total;
-    });
-
-    // Each loop point dropped on the trunk's skin at the arm point's chart address, with the gap between the two skins there.
-    let gap: number = 0;
-    const points: [number, number][] = stations.map(
-      (station: number, j: number): [number, number] => {
-        const p: readonly number[] = part!.point(
-          station,
-          (2 * Math.PI * j) / PHASES,
-        );
-        const [s, t]: [number, number, number] = chart(p);
-        const q: readonly number[] = host!.point(s, t);
-        gap = Math.max(gap, Math.hypot(p[0]! - q[0]!, p[1]! - q[1]!, p[2]! - q[2]!));
-        return [s, t];
-      },
-    );
-
-    // The ellipse about the loop's centroid on its half extents, and the loop's share of it at each clock.
-    const centre: [number, number] = [0, 1].map(
-      (k: number): number => points.reduce((sum: number, p: [number, number]): number => sum + p[k]!, 0) / PHASES,
-    ) as [number, number];
-    const semi: [number, number] = [0, 1].map((k: number): number =>
-      Math.max(
-        ...points.map((p: [number, number]): number => Math.abs(p[k]! - centre[k]!)),
-      ),
-    ) as [number, number];
-    if (semi[0] <= 0 || semi[1] <= 0 || semi[1] >= Math.PI) throw new Error("armscye: the loop's half extents on the trunk's chart are " + semi.join(" mm and ") + " rad");
-    const polar: ICreatePolarItem[] = points.map(
-      (p: [number, number], j: number): { clock: number; share: number; j: number } => {
-        const [x, y]: [number, number] = [
-          (p[0] - centre[0]) / semi[0],
-          (p[1] - centre[1]) / semi[1],
-        ];
-        return { clock: Math.atan2(y, x), share: Math.hypot(x, y), j };
-      },
-    );
-
-    // Star-shaped about the centre: the clock turns one way all round, once.
-    const turn: number = polar.reduce(
-      (sum: number, p: { clock: number }, j: number): number => {
-        const d: number = p.clock - polar[(j + PHASES - 1) % PHASES]!.clock;
-        return sum + Math.atan2(Math.sin(d), Math.cos(d));
-      },
-      0,
-    );
-    const way: number = turn > 0 ? 1 : -1;
-    const back: number = polar.filter(
-      (p: { clock: number }, j: number): boolean => {
-        const d: number = p.clock - polar[(j + PHASES - 1) % PHASES]!.clock;
-        return way * Math.atan2(Math.sin(d), Math.cos(d)) <= 0;
-      },
-    ).length;
-
-    // The stored side's loop is written with the phase rising at clock pi / 2, as the trunk's other loops on that side are; its twin is
-    // this loop with its centre's phase and its sense negated.
-    const sense: 1 | -1 = 1;
-    if (Math.abs(Math.abs(turn) - 2 * Math.PI) > 1e-6 || back > 0)
-      throw new Error("armscye: the loop is not star-shaped about its centre on the trunk's chart (" + back + " of " + PHASES + " steps turn back)");
-
-    // The share at each column's clock, read between the two loop points either side of it.
-    const sorted: ICreateSortedItem[] = polar
-      .map((p: { clock: number; share: number; j: number }): { clock: number; share: number; j: number } => ({ ...p, clock: ((sense * p.clock) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) }))
-      .sort((a: { clock: number }, b: { clock: number }): number => a.clock - b.clock);
-    function at(clock: number): ICreateAtResult {
-      const k: number = sorted.findIndex(
-        (p: { clock: number }): boolean => p.clock >= clock,
-      );
-      const [a, b] = [
-        sorted[(k <= 0 ? sorted.length : k) - 1]!,
-        sorted[k < 0 ? 0 : k]!,
-      ];
-      const span: number = ((b.clock - a.clock) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
-      const share: number = span === 0
-        ? a.share
-        : a.share + ((b.share - a.share) * (((clock - a.clock) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI))) / span;
-      return { share, j: b.j };
-    }
-    const shape: number[] = Array.from(
-      { length: count },
-      (_: unknown, k: number): number => at((2 * Math.PI * k) / count).share,
-    );
-    const first: ICreateFirst = at(0);
-    return {
-      loop: {
-        centre: { station: centre[0] / 1000, phase: centre[1] },
-        semi: {
-          stationMetres: semi[0] / 1000,
-          phaseRadians: semi[1],
-        },
-        sense,
-        shape,
-      },
-      part: {
-        station: stations[first.j]! / 1000,
-        phase: (2 * Math.PI * first.j) / PHASES,
-      },
-      host: {
-        station: (centre[0] + first.share * semi[0]) / 1000,
-        phase: centre[1],
-      },
-      gap,
-      stations,
-    };
-  }
-
-  /*
-   * Arm phases the contact is read at.
-   */
-  const PHASES: number = 360;
-
-  /*
-   * The width, radians of the arm's phase, of the periodic Gaussian the contact's station is averaged by. Over the cap the two skins
-   * cross wherever their half-millimetre weave happens to change sign, so the raw crossing station jitters by up to 7 mm between
-   * neighbouring phases while both skins stay within that weave of each other; averaged over 15 degrees the loop runs fair and stays in
-   * the weave.
-   */
-  const FAIR_RAD: number = (15 * Math.PI) / 180;
-  type V = [number, number, number];
-
-  interface ICreatePolarItem {
-    clock: number;
-    share: number;
-    j: number;
-  }
-
-  interface ICreateSortedItem {
-    clock: number;
-    share: number;
-    j: number;
-  }
-
-  interface ICreateAtResult {
-    share: number;
-    j: number;
-  }
-
-  interface ICreateFirst {
-    share: number;
-    j: number;
+  export function create(trunk: IAutoMovieViewPart, arm: IAutoMovieViewPart, count: number, rule?: IRule): IContact {
+    return implementation.create(trunk, arm, count, rule);
   }
 }

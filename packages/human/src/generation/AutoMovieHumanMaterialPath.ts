@@ -1,12 +1,7 @@
-import { AutoMovieEngineViewAxisJet } from "@automovie/engine";
-import type {
-  IAutoMovieConstructionOutlineParameter,
-  IAutoMovieLoftSectionFrame,
-  IAutoMovieViewAxis,
-  IAutoMovieViewAxisJet,
-} from "@automovie/interface";
+import type { IAutoMovieViewAxis } from "@automovie/interface";
+import type { AutoMovieHumanPathRuns } from "./AutoMovieHumanPathRuns";
 
-import { AutoMovieHumanPathRuns } from "./AutoMovieHumanPathRuns";
+import * as implementation from "../internal/kinematics/humanMaterialPath";
 
 /**
  * A person's path read in the reference's material stations: the section of material station `s` stands where the person's path
@@ -50,37 +45,7 @@ export namespace AutoMovieHumanMaterialPath {
    * @evidence contracts/development/common.md#meaningful-documentation States the composition, its derivatives, the speed's meaning and the identity case.
    */
   export function create(axis: IAutoMovieViewAxis.IAxis, map: AutoMovieHumanPathRuns.IMap): IAutoMovieViewAxis.IAxis {
-    if (map === AutoMovieHumanPathRuns.identity) return axis;
-    const base: NonNullable<IAutoMovieViewAxis.IAxis["jet"]> | undefined = axis.jet;
-    return {
-      at: (station: number): IAutoMovieLoftSectionFrame => axis.at(map(station)),
-      ...(base === undefined
-        ? {}
-        : {
-            jet: (station: number, parameter?: IAutoMovieConstructionOutlineParameter): IAutoMovieViewAxisJet.IJet | null => {
-              const [to, first, second]: [number, number, number] = map.jet(station);
-              if (Math.abs(first) === Infinity || first <= 0 || Math.abs(second) === Infinity)
-                throw new Error("material path: the map does not rise at station " + station);
-              const reading: IAutoMovieViewAxisJet.IJet | null = base(to);
-              if (reading === null) return null;
-              const jet: IAutoMovieViewAxisJet.IJet = reading;
-              function moved(key: "origin" | "u" | "v", order: 1 | 2): [number, number, number] {
-                return [0, 1, 2].map((k: number): number =>
-                  order === 1 ? jet.first[key][k]! * first : jet.second[key][k]! * first * first + jet.first[key][k]! * second,
-                ) as [number, number, number];
-              }
-              return AutoMovieEngineViewAxisJet.parameter(
-                {
-                  value: jet.value,
-                  first: { origin: moved("origin", 1), u: moved("u", 1), v: moved("v", 1) },
-                  second: { origin: moved("origin", 2), u: moved("u", 2), v: moved("v", 2) },
-                },
-                parameter,
-                station,
-              );
-            },
-          }),
-    };
+    return implementation.create(axis, map);
   }
 
   /**
@@ -104,39 +69,7 @@ export namespace AutoMovieHumanMaterialPath {
     person: IPath,
     hold?: IHold,
   ): AutoMovieHumanPathRuns.IMap {
-    if (reference.centres.length !== person.centres.length) throw new Error("material path: the two paths name different centres");
-    const [from, to]: number[][] =
-      reference.centres.length < 3
-        ? [
-            [0, AutoMovieHumanPathRuns.length(reference.centres)],
-            [0, AutoMovieHumanPathRuns.length(person.centres)],
-          ]
-        : [
-            AutoMovieHumanPathRuns.joints(reference.centres, reference.halves),
-            AutoMovieHumanPathRuns.joints(person.centres, person.halves),
-          ];
-    const halves: readonly number[] = reference.centres.length < 3
-      ? []
-      : reference.halves;
-    if (hold === undefined) return AutoMovieHumanPathRuns.smooth(from!, to!, halves);
-    // A root may hold past interior run ends (the arm's, past its shoulder turn); those ends stand at the same stations on both
-    // paths, since everything before the held end is the host's and does not move with the bone.
-    const kept: number = from!.findIndex(
-      (s: number, k: number): boolean => k > 0 && s > hold.station,
-    );
-    if (hold.station <= 0 || hold.window < 0 || kept < 1 || hold.station >= to![kept]!)
-      throw new Error("material path: the held root must end inside the path on both paths");
-    for (let k: number = 1; k < kept; ++k)
-      if (Math.abs(from![k]! - to![k]!) > 1e-9 * Math.max(1, from![k]!))
-        throw new Error("material path: a run end inside the held root moved: " + from![k] + " to " + to![k]);
-
-    // The held root is a run of its own with the same end on both paths. Its map is cornered, not solved across the windows, so the
-    // root keeps every station exactly up to its window: a solved map lends each run a little of its neighbours' ratios.
-    return AutoMovieHumanPathRuns.cornered(
-      [0, hold.station, ...from!.slice(kept)],
-      [0, hold.station, ...to!.slice(kept)],
-      [hold.window, ...halves.slice(kept - 1)],
-    );
+    return implementation.map(reference, person, hold);
   }
 
   /**

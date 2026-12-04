@@ -1,15 +1,9 @@
-import {
-  AutoMovieEngineLoftChain,
-  AutoMovieEngineLoftFrameSource,
-  AutoMovieEngineLoftSection,
-  AutoMovieEngineLoftSectionConnect,
-  AutoMovieEngineLoftSectionSource,
-} from "@automovie/engine";
 import type {
   IAutoMovieHumanTrunkNeckSeat,
   IAutoMovieLoftChain,
-  IAutoMovieLoftSectionFrame,
 } from "@automovie/interface";
+
+import * as implementation from "../internal/trunk/humanTrunkNeckSeat";
 
 /**
  * The neck's internal overlap ring as the remaining old shoulders read it. The
@@ -31,7 +25,7 @@ export namespace AutoMovieHumanTrunkNeckSeat {
    * Spacing of the heights the lateral outline's derivatives are read over, mm:
    * wide enough to stay clear of the sampling, narrow against the 20 mm flare.
    */
-  export const STEP: number = 1.5;
+  export const STEP = implementation.STEP;
 
   /**
    * Read the neck's bottom ring.
@@ -42,22 +36,7 @@ export namespace AutoMovieHumanTrunkNeckSeat {
   export function read(
     neck: IAutoMovieLoftChain,
   ): IAutoMovieHumanTrunkNeckSeat.ISeat {
-    const y: number = neck.layers[0]!.y;
-    const ring: [number, number, number][] = ringAt(neck, y);
-
-    // This internal ring's side support is its most lateral point on +z.
-    let side: [number, number, number] = ring[0]!;
-    for (const p of ring) if (p[2] > side[2]) side = p;
-
-    return {
-      y,
-      width: side[2],
-      middle: side[0],
-      front: ring[0]!,
-      back: ring[COUNT / 2]!,
-      side,
-      lateral: lateral(neck, y),
-    };
+    return implementation.read(neck);
   }
 
   /**
@@ -73,21 +52,7 @@ export namespace AutoMovieHumanTrunkNeckSeat {
     neck: IAutoMovieLoftChain,
     y: number,
   ): IAutoMovieHumanTrunkNeckSeat.ILateral {
-    function extreme(h: number): number {
-      return Math.max(
-        ...ringAt(neck, h).map((p: [number, number, number]): number => p[2]),
-      );
-    }
-    const z0: number = extreme(y);
-    const z1: number = extreme(y + STEP);
-    const z2: number = extreme(y + 2 * STEP);
-
-    return {
-      y,
-      z: z0,
-      slope: (-3 * z0 + 4 * z1 - z2) / (2 * STEP),
-      curvature: (z0 - 2 * z1 + z2) / (STEP * STEP),
-    };
+    return implementation.lateral(neck, y);
   }
 
   /**
@@ -118,116 +83,6 @@ export namespace AutoMovieHumanTrunkNeckSeat {
    * @evidence contracts/performance.md#bound-retention-and-release-resources Returns owned numeric arrays and explicit endpoint/binding snapshots, and borrows immutable frame records for the receiving definition's lifetime without retaining the original chain globally.
    */
   export function layer(neck: IAutoMovieLoftChain): IAutoMovieLoftChain.ILayer {
-    const a: IAutoMovieLoftChain.ILayer = neck.layers[0]!;
-    const b: IAutoMovieLoftChain.ILayer = neck.layers[1]!;
-    const H: number = b.y - a.y;
-    AutoMovieEngineLoftFrameSource.validate(a);
-    if (
-      a.frame !== undefined &&
-      (a.frame.origin[1] !== a.y ||
-        a.frame.u.some((v: number, i: number): boolean => v !== [1, 0, 0][i]) ||
-        a.frame.v.some((v: number, i: number): boolean => v !== [0, 0, 1][i]) ||
-        a.frameSlopes === undefined ||
-        a.frameCurvatures === undefined)
-    )
-      throw new Error(
-        "The old trunk needs a regular level +X/+Z neck boundary at the same world height",
-      );
-    const frame: IAutoMovieLoftSectionFrame = a.frame ?? {
-      origin: [0, a.y, 0],
-      u: [1, 0, 0],
-      v: [0, 0, 1],
-    };
-    const frameSlopes: IAutoMovieLoftSectionFrame = a.frameSlopes ?? {
-      origin: [0, 1, 0],
-      u: [0, 0, 0],
-      v: [0, 0, 0],
-    };
-    const frameCurvatures: IAutoMovieLoftSectionFrame = a.frameCurvatures ?? {
-      origin: [0, 0, 0],
-      u: [0, 0, 0],
-      v: [0, 0, 0],
-    };
-    if (
-      frameSlopes.origin[1] !== 1 ||
-      frameCurvatures.origin[1] !== 0 ||
-      [
-        ...frameSlopes.u,
-        ...frameSlopes.v,
-        ...frameCurvatures.u,
-        ...frameCurvatures.v,
-      ].some((value: number): boolean => value !== 0)
-    )
-      throw new Error(
-        "The old trunk needs unit world-height station speed and a fixed +X/+Z boundary basis through second order",
-      );
-    if (
-      (a.lift !== undefined && a.liftSlopes === undefined) ||
-      (a.lift === undefined && a.liftCurvatures !== undefined)
-    )
-      throw new Error("The neck boundary has incomplete lift station jets");
-
-    // A cubic Hermite interval of width H with end values f0, f1 and slopes
-    // m0, m1 has f'' at its start of (6 (f1 - f0) / H - 4 m0 - 2 m1) / H.
-    const curvatures: number[] = a.coefficients.map(
-      (f0: number, i: number): number =>
-        a.curvatures !== undefined
-          ? a.curvatures[i]!
-          : (6 * (b.coefficients[i]! - f0)) / (H * H) -
-            (4 * a.slopes[i]! + 2 * b.slopes[i]!) / H,
-    );
-
-    const boundary: IAutoMovieLoftChain.ILayer = {
-      y: a.y,
-      coefficients: [...a.coefficients],
-      slopes: [...a.slopes],
-      curvatures,
-      frame,
-      frameSlopes,
-      frameCurvatures,
-      ...(a.frameSource === undefined ? {} : { frameSource: a.frameSource }),
-      ...(a.coefficientSource === undefined
-        ? {}
-        : { coefficientSource: a.coefficientSource }),
-      ...(a.view === undefined ? {} : { view: a.view }),
-      ...(a.lift !== undefined
-        ? { lift: [...a.lift], liftSlopes: [...a.liftSlopes!] }
-        : {}),
-      ...(a.liftCurvatures === undefined
-        ? {}
-        : { liftCurvatures: [...a.liftCurvatures] }),
-    };
-    if (AutoMovieEngineLoftSection.present(neck)) {
-      const fieldResult = AutoMovieEngineLoftSectionConnect.capture(neck, a.y);
-      if (!fieldResult.success) throw new Error(fieldResult.reason);
-      const field = fieldResult.value;
-      boundary.sectionSource = AutoMovieEngineLoftSectionSource.bind(boundary, field);
-    }
-    return boundary;
-  }
-
-  /*
-   * Phases the ring is sampled at.
-   */
-  const COUNT: number = 512;
-
-  /*
-   * The ring at a height at uniform phases.
-   * Parameter neck: The neck chain.
-   * Parameter y: Height, mm.
-   * Returns: The ring's points.
-   */
-  function ringAt(
-    neck: IAutoMovieLoftChain,
-    y: number,
-  ): [number, number, number][] {
-    return AutoMovieEngineLoftChain.ring(
-      neck,
-      y,
-      Array.from(
-        { length: COUNT },
-        (_: unknown, i: number): number => (2 * Math.PI * i) / COUNT,
-      ),
-    );
+    return implementation.layer(neck);
   }
 }

@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanTrunkRows } from "@automovie/interface";
 
-import { AutoMovieHumanLoftStations } from "../lofting/AutoMovieHumanLoftStations";
+import * as implementation from "../internal/trunk/humanTrunkRows";
 
 /**
  * The sampling rule of a trunk chain's layers: where its rows stand between
@@ -24,10 +24,10 @@ import { AutoMovieHumanLoftStations } from "../lofting/AutoMovieHumanLoftStation
  */
 export namespace AutoMovieHumanTrunkRows {
   /** Maximum trunk row spacing in millimetres, from the body sampling pitch. */
-  export const MAX_GAP: number = AutoMovieHumanLoftStations.BODY_PITCH_MM;
+  export const MAX_GAP = implementation.MAX_GAP;
 
   /** Share of the spacing under which two kept stations are one row. */
-  export const MERGE: number = 0.4;
+  export const MERGE = implementation.MERGE;
 
   /**
    * The rows of a chain from its first station to its last.
@@ -44,30 +44,6 @@ export namespace AutoMovieHumanTrunkRows {
     marks: readonly number[],
     spacing: IAutoMovieHumanTrunkRows.StationsSpacing,
   ): number[] {
-    function gap(y: number): number {
-      return Math.min(MAX_GAP, spacing(y));
-    }
-
-    // The kept stations: the ends, and each landmark clear of the last kept one
-    // and of the chain's top by the merge share of the spacing.
-    const kept: number[] = [from];
-    for (const y of [...marks].sort((a: number, b: number): number => a - b)) {
-      const last: number = kept[kept.length - 1]!;
-      if (y - last > MERGE * gap(last) && to - y > MERGE * gap(y)) kept.push(y);
-    }
-    kept.push(to);
-
-    // Each run between kept stations in equal intervals no wider than the
-    // narrowest spacing the rule allows over it, sampled at its ends and middle.
-    const out: number[] = [from];
-    for (let k: number = 1; k < kept.length; k++) {
-      const a: number = kept[k - 1]!;
-      const b: number = kept[k]!;
-      const h: number = Math.min(gap(a), gap((a + b) / 2), gap(b));
-      const count: number = Math.max(1, Math.ceil((b - a) / h - 1e-9));
-      for (let i: number = 1; i <= count; i++)
-        out.push(a + ((b - a) * i) / count);
-    }
-    return out;
+    return implementation.stations(from, to, marks, spacing);
   }
 }

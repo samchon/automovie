@@ -1,0 +1,225 @@
+import { AutoMovieEngineLoftSectionNative, AutoMovieEngineLoftViewRead, AutoMovieEngineLoftViewSource } from "@automovie/engine";
+import type { IAutoMovieHumanHeadDome, IAutoMovieHumanHeadDomeHost, IAutoMovieLoftSectionFrame, IAutoMovieLoftViewRead, IAutoMovieLoftViewSource, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
+
+import { locate } from "./locate";
+
+export function contact(
+  parent: IAutoMovieViewPart,
+  dome: Omit<IAutoMovieHumanHeadDome.IDome, "host">,
+): IAutoMovieHumanHeadDomeHost.IHost {
+  const admitted: IAutoMovieLoftViewSource.IResult | null =
+    AutoMovieEngineLoftViewSource.create(parent);
+  if (admitted === null || admitted.source === null)
+    throw new Error(
+      `Dome parent ${parent.name} has no admitted original direct field`,
+    );
+  const source: IAutoMovieLoftViewSource.ISource = admitted.source;
+  const first: IAutoMovieLoftSectionFrame = parent.axis.at(source.domain[0]);
+  const normal: [number, number, number] = [
+    first.v[1] * first.u[2] - first.v[2] * first.u[1],
+    first.v[2] * first.u[0] - first.v[0] * first.u[2],
+    first.v[0] * first.u[1] - first.v[1] * first.u[0],
+  ];
+  function dot(value: readonly number[]): number {
+    return normal.reduce(
+      (sum: number, x: number, i: number): number => sum + x * value[i]!,
+      0,
+    );
+  }
+  const rate: number = dot(dome.outward);
+  const fixed: IAutoMovieHumanHeadDomeHost.IHost | null =
+    rate === 0 ? locate(parent, source, dome.origin) : null;
+  const fields: readonly IAutoMovieViewOutline.IOutline[] = [
+    ...source.extents,
+    ...(source.fullness.kind === "top"
+      ? source.fullness.shoulders
+      : [source.fullness.owner, ...(source.fullness.departures ?? [])]),
+  ];
+  const stations: number[] = [
+    ...new Set([
+      ...source.domain,
+      ...parent.stations,
+      ...fields.flatMap((outline: IAutoMovieViewOutline.IOutline): number[] =>
+        outline.knots.map(
+          (knot: IAutoMovieViewPart.IKnot): number => knot.station,
+        ),
+      ),
+      ...source.caps.flatMap(
+        (cap: IAutoMovieLoftViewSource.ISource["caps"][number]): number[] =>
+          cap.near === null ? [cap.pole] : [cap.pole, cap.near],
+      ),
+    ]),
+  ].filter(
+    (station: number): boolean =>
+      station >= source.domain[0] && station <= source.domain[1],
+  );
+  const parameters: Map<number, number> = new Map(
+    rate === 0
+      ? []
+      : stations.map((station: number): [number, number] => [
+          dot(
+            parent.axis
+              .at(station)
+              .origin.map(
+                (value: number, i: number): number => value - dome.origin[i]!,
+              ),
+          ) / rate,
+          station,
+        ]),
+  );
+  const ends: number[] =
+    rate === 0
+      ? [0, dome.height]
+      : source.domain.map(
+          (station: number): number =>
+            dot(
+              parent.axis
+                .at(station)
+                .origin.map(
+                  (value: number, i: number): number =>
+                    value - dome.origin[i]!,
+                ),
+            ) / rate,
+        );
+  const low: number = Math.max(0, Math.min(...ends));
+  const high: number = Math.min(dome.height, Math.max(...ends));
+  if (high <= low)
+    throw new Error(
+      `Dome ${dome.name} has no nominal-axis interval in original parent ${parent.name}`,
+    );
+  const sites: number[] = [
+    ...new Set([
+      low,
+      ...(rate === 0 ? [dome.height / 2] : [...parameters.keys()]).filter(
+        (value: number): boolean => value > low && value < high,
+      ),
+      high,
+    ]),
+  ].sort((a: number, b: number): number => a - b);
+  function readValues(station: number): IAutoMovieLoftViewRead.IValues {
+    const reading = AutoMovieEngineLoftViewRead.values(source, station);
+    if (!reading.success)
+      throw new Error(`Dome parent ${parent.name}: ${reading.reason}`);
+    return reading.value;
+  }
+  const values: IAutoMovieLoftViewRead.IValues | null =
+    fixed === null ? null : readValues(fixed.station);
+  const phase: ReturnType<typeof AutoMovieEngineLoftSectionNative.phase> | null =
+    values === null ||
+    values.extents.some((extent: number): boolean => extent === 0)
+      ? null
+      : AutoMovieEngineLoftSectionNative.phase(values);
+  function read(parameter: number): IContactReadResult {
+    const point: [number, number, number] = dome.origin.map(
+      (value: number, i: number): number =>
+        value + parameter * dome.outward[i]!,
+    ) as [number, number, number];
+    const known: number | undefined = parameters.get(parameter);
+    const host: IAutoMovieHumanHeadDomeHost.IHost =
+      fixed !== null
+        ? { ...fixed, point, parameter }
+        : known === undefined
+          ? { ...locate(parent, source, point), parameter }
+          : {
+              part: parent,
+              source,
+              point,
+              station: known,
+              frame: parent.axis.at(known),
+              parameter,
+            };
+    if (
+      Math.hypot(
+        ...host.frame.u.map(
+          (value: number, i: number): number => value - first.u[i]!,
+        ),
+        ...host.frame.v.map(
+          (value: number, i: number): number => value - first.v[i]!,
+        ),
+      ) > 1e-9
+    )
+      throw new Error(
+        `Dome parent ${parent.name} has nonparallel contact planes`,
+      );
+    if (
+      Math.abs(
+        dot(
+          point.map(
+            (value: number, i: number): number =>
+              value - host.frame.origin[i]!,
+          ),
+        ),
+      ) > 1e-8
+    )
+      throw new Error(
+        `Dome ${dome.name} contact has no resolved original parent plane`,
+      );
+    const inputs: IAutoMovieLoftViewRead.IValues =
+      values ?? readValues(host.station);
+    const local: [number, number] = [host.frame.u, host.frame.v].map(
+      (axis: [number, number, number]): number =>
+        axis.reduce(
+          (sum: number, x: number, i: number): number =>
+            sum + x * (point[i]! - host.frame.origin[i]!),
+          0,
+        ),
+    ) as [number, number];
+    if (inputs.extents.every((extent: number): boolean => extent === 0))
+      return { host, residual: Math.hypot(...local), regular: false };
+    if (inputs.extents.some((extent: number): boolean => extent === 0))
+      throw new Error(`Dome ${dome.name} reached a singular parent section`);
+    const native: ReturnType<
+      ReturnType<typeof AutoMovieEngineLoftSectionNative.phase>
+    > = (phase ?? AutoMovieEngineLoftSectionNative.phase(inputs))(
+      Math.atan2(local[1], local[0]),
+    );
+    return {
+      host,
+      residual: Math.hypot(...local) - Math.hypot(...native.p),
+      regular: true,
+    };
+  }
+  for (let index: number = 1; index < sites.length; index++) {
+    let a: number = sites[index - 1]!;
+    let b: number = sites[index]!;
+    const start: ReturnType<typeof read> = read(a);
+    const end: ReturnType<typeof read> = read(b);
+    if (start.regular && start.residual === 0) return start.host;
+    if (end.regular && end.residual === 0) return end.host;
+    if (
+      (!start.regular && start.residual === 0) ||
+      (!end.regular && end.residual === 0)
+    )
+      throw new Error(
+        `Dome ${dome.name} contact bracket reaches a point pole`,
+      );
+    if (start.residual > 0 === end.residual > 0) continue;
+    for (let iteration: number = 0; iteration < 48; iteration++) {
+      const middle: number = (a + b) / 2;
+      const value: ReturnType<typeof read> = read(middle);
+      if (!value.regular)
+        throw new Error(`Dome ${dome.name} contact reached a point pole`);
+      if (value.residual > 0 === start.residual > 0) a = middle;
+      else b = middle;
+    }
+    const selected: ReturnType<typeof read> = read((a + b) / 2);
+    if (
+      selected.regular &&
+      Math.abs(selected.residual) !== Infinity &&
+      Math.abs(selected.residual) <= 1e-8
+    )
+      return selected.host;
+    throw new Error(
+      `Dome ${dome.name} regular contact residual did not resolve within 1e-8 mm`,
+    );
+  }
+  throw new Error(
+    `Dome ${dome.name} has no bracketed regular contact with original parent ${parent.name}`,
+  );
+}
+
+interface IContactReadResult {
+  host: IAutoMovieHumanHeadDomeHost.IHost;
+  residual: number;
+  regular: boolean;
+}

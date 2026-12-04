@@ -1,5 +1,7 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
+import * as implementation from "../internal/calibration/humanNativeSiteReaches";
+
 /**
  * A measurement site's four reaches about a stated centre, and how tissue and bone move them.
  *
@@ -56,15 +58,7 @@ export namespace AutoMovieHumanNativeSiteReaches {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function split(depth: number, breadth: number, shares: IShares): IReaches {
-    positive("the depth", depth);
-    positive("the breadth", breadth);
-    for (const share of [shares.front, shares.lateral]) if (share <= 0 || share >= 1) throw new Error("site reaches: a share must lie inside (0, 1)");
-    return {
-      front: depth * shares.front,
-      back: depth * (1 - shares.front),
-      lateral: breadth * shares.lateral,
-      medial: breadth * (1 - shares.lateral),
-    };
+    return implementation.split(depth, breadth, shares);
   }
 
   /**
@@ -83,18 +77,7 @@ export namespace AutoMovieHumanNativeSiteReaches {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function tissue(reaches: IReaches, bone: IReaches, ratio: number): IReaches {
-    positive("the tissue's ratio", ratio);
-    function one(name: keyof IReaches): number {
-      positive("the " + name + " reach", reaches[name]);
-      if (bone[name] < 0 || bone[name] > reaches[name]) throw new Error("site reaches: the " + name + " reach's bony part must lie between zero and the reach");
-      return bone[name] + ratio * (reaches[name] - bone[name]);
-    }
-    return {
-      front: one("front"),
-      back: one("back"),
-      lateral: one("lateral"),
-      medial: one("medial"),
-    };
+    return implementation.tissue(reaches, bone, ratio);
   }
 
   /**
@@ -115,23 +98,6 @@ export namespace AutoMovieHumanNativeSiteReaches {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one point.
    */
   export function extreme(point: AutoMovieVector2Tuple, kind: "u" | "v", centre: AutoMovieVector2Tuple, from: IReaches, to: IReaches): AutoMovieVector2Tuple {
-    for (const reaches of [from, to]) for (const name of ["front", "back", "lateral", "medial"] as const) positive("the " + name + " reach", reaches[name]);
-    const [du, dv]: [number, number] = [
-      point[0] - centre[0],
-      point[1] - centre[1],
-    ];
-    const along: number = du >= 0 ? to.front / from.front : to.back / from.back;
-    const across: number = dv >= 0
-      ? to.lateral / from.lateral
-      : to.medial / from.medial;
-    const meanAlong: number = (to.front / from.front + to.back / from.back) / 2;
-    const meanAcross: number = (to.lateral / from.lateral + to.medial / from.medial) / 2;
-    return kind === "u"
-      ? [centre[0] + du * along, centre[1] + dv * meanAcross]
-      : [centre[0] + du * meanAlong, centre[1] + dv * across];
-  }
-
-  function positive(what: string, x: number): void {
-    if (x <= 0) throw new Error("site reaches: " + what + " must be positive");
+    return implementation.extreme(point, kind, centre, from, to);
   }
 }

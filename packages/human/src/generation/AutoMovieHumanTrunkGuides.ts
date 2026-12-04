@@ -5,7 +5,7 @@ import type {
   IAutoMovieHumanTrunkSection,
 } from "@automovie/interface";
 
-import { AutoMovieHumanTrunkQuadrant } from "./AutoMovieHumanTrunkQuadrant";
+import * as implementation from "../internal/trunk/humanTrunkGuides";
 
 /**
  * The trunk section's seven guides of the canonical left side and the six
@@ -63,45 +63,17 @@ import { AutoMovieHumanTrunkQuadrant } from "./AutoMovieHumanTrunkQuadrant";
  */
 export namespace AutoMovieHumanTrunkGuides {
   /** The guides in knot order, front midline to back midline. */
-  export const ORDER: readonly IAutoMovieHumanTrunkGuides.Guide[] = [
-    "frontMidline",
-    "bustLine",
-    "anteriorAxillary",
-    "midAxillary",
-    "posteriorAxillary",
-    "scapular",
-    "backMidline",
-  ];
+  export const ORDER = implementation.ORDER;
 
   /** Each guide's knot of the 256-control section, on the canonical left side. */
-  export const KNOT: Readonly<
-    Record<IAutoMovieHumanTrunkGuides.Guide, number>
-  > = {
-    frontMidline: 0,
-    bustLine: 24,
-    anteriorAxillary: 46,
-    midAxillary: 70,
-    posteriorAxillary: 94,
-    scapular: 108,
-    backMidline: 128,
-  };
+  export const KNOT = implementation.KNOT;
 
   /**
    * The lateral share of the half width a quadrant guide stands at: the bust
    * line's and the scapular line's always, the anterior axillary line's away
    * from the axilla, the posterior axillary line's where the section gives none.
    */
-  export const SHARE: Readonly<
-    Record<
-      "bustLine" | "anteriorAxillary" | "posteriorAxillary" | "scapular",
-      number
-    >
-  > = {
-    bustLine: 0.65,
-    anteriorAxillary: 0.9,
-    posteriorAxillary: 0.9,
-    scapular: 0.55,
-  };
+  export const SHARE = implementation.SHARE;
 
   /**
    * A guide's jet in a section, by arclength in the direction of rising phase.
@@ -114,117 +86,13 @@ export namespace AutoMovieHumanTrunkGuides {
   export function jet(
     guide: IAutoMovieHumanTrunkGuides.Guide,
     s: IAutoMovieHumanTrunkSection,
-    folded: boolean = true,
+    folded?: boolean,
   ): IAutoMovieArcLengthJet {
-    switch (guide) {
-      case "frontMidline":
-        return AutoMovieHumanTrunkQuadrant.onMidline(
-          s,
-          "front",
-          SHARE.bustLine,
-          folded,
-        );
-      case "bustLine":
-        return AutoMovieHumanTrunkQuadrant.onQuadrant(
-          s,
-          "front",
-          SHARE.bustLine,
-          folded,
-        );
-      case "anteriorAxillary":
-        return AutoMovieHumanTrunkQuadrant.onQuadrant(
-          s,
-          "front",
-          s.anterior,
-          folded,
-        );
-      case "midAxillary":
-        return AutoMovieHumanTrunkQuadrant.onWidest(
-          s,
-          s.anterior,
-          SHARE.posteriorAxillary,
-        );
-      case "posteriorAxillary":
-        return AutoMovieHumanTrunkQuadrant.onQuadrant(
-          s,
-          "back",
-          s.posterior ?? SHARE.posteriorAxillary,
-          folded,
-        );
-      case "scapular":
-        return AutoMovieHumanTrunkQuadrant.onQuadrant(
-          s,
-          "back",
-          SHARE.scapular,
-          folded,
-        );
-      case "backMidline":
-        return AutoMovieHumanTrunkQuadrant.onMidline(
-          s,
-          "back",
-          SHARE.scapular,
-          folded,
-        );
-    }
+    return implementation.jet(guide, s, folded);
   }
 
   /** The left side's sectors, each after the guide of the same index. */
-  export const SECTORS: readonly IAutoMovieHumanTrunkGuides.ISector[] = [
-    {
-      name: "trunk.sternal",
-      side: "front",
-      guides: ["frontMidline", "bustLine"],
-      folded: true,
-      shares: (): [number, number] => [0, SHARE.bustLine],
-    },
-    {
-      name: "trunk.pectoral",
-      side: "front",
-      guides: ["bustLine", "anteriorAxillary"],
-      folded: true,
-      shares: (s: IAutoMovieHumanTrunkSection): [number, number] => [
-        SHARE.bustLine,
-        s.anterior,
-      ],
-    },
-    {
-      name: "trunk.anteriorFlank",
-      side: "front",
-      guides: ["anteriorAxillary", "midAxillary"],
-      folded: false,
-      shares: (s: IAutoMovieHumanTrunkSection): [number, number] => [
-        s.anterior,
-        1,
-      ],
-    },
-    {
-      name: "trunk.posteriorFlank",
-      side: "back",
-      guides: ["midAxillary", "posteriorAxillary"],
-      folded: false,
-      shares: (s: IAutoMovieHumanTrunkSection): [number, number] => [
-        1,
-        s.posterior ?? SHARE.posteriorAxillary,
-      ],
-    },
-    {
-      name: "trunk.scapular",
-      side: "back",
-      guides: ["posteriorAxillary", "scapular"],
-      folded: true,
-      shares: (s: IAutoMovieHumanTrunkSection): [number, number] => [
-        s.posterior ?? SHARE.posteriorAxillary,
-        SHARE.scapular,
-      ],
-    },
-    {
-      name: "trunk.erector",
-      side: "back",
-      guides: ["scapular", "backMidline"],
-      folded: true,
-      shares: (): [number, number] => [SHARE.scapular, 0],
-    },
-  ];
+  export const SECTORS = implementation.SECTORS;
 
   /**
    * A sector of a section: its jet at a phase between its guides' knots, per
@@ -241,19 +109,6 @@ export namespace AutoMovieHumanTrunkGuides {
     s: IAutoMovieHumanTrunkSection,
     speeds: IAutoMovieHumanTrunkGuides.SectorSpeeds,
   ): IAutoMovieHumanTrunkAssembly.Sector {
-    const [a, b]: readonly [
-      IAutoMovieHumanTrunkGuides.Guide,
-      IAutoMovieHumanTrunkGuides.Guide,
-    ] = sector.guides;
-
-    return AutoMovieHumanTrunkQuadrant.between(
-      s,
-      sector.side,
-      jet(a, s, false),
-      jet(b, s, false),
-      [KNOT[a], KNOT[b]],
-      speeds,
-      sector.folded,
-    );
+    return implementation.sector(sector, s, speeds);
   }
 }

@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanSiteControls,
 } from "@automovie/interface";
 
-import { AutoMovieHumanFootSource } from "./AutoMovieHumanFootSource";
+import * as implementation from "../internal/leg/humanLegRegion";
 
 /** Build a bounded Human leg-region reader from controls. */
 export namespace AutoMovieHumanLegRegion {
@@ -11,32 +11,6 @@ export namespace AutoMovieHumanLegRegion {
   export function fromControls(
     prepared: IAutoMovieHumanSiteControls.IOutput,
   ): IAutoMovieHumanFootSource.IRegion {
-    const controls: IAutoMovieHumanSiteControls.IControls | null =
-      prepared.controls;
-    if (controls === null)
-      throw new Error(
-        "The actual distal leg controls are unavailable: " +
-          JSON.stringify(prepared.diagnostics),
-      );
-    const original: IAutoMovieHumanFootSource.ISource =
-      AutoMovieHumanFootSource.fromControls(prepared);
-    const domain: readonly [number, number] = [
-      controls.scalars.stations[0]!,
-      controls.scalars.stations.at(-1)!,
-    ];
-    return {
-      name: controls.input.name,
-      axis: controls.axis,
-      domain,
-      at(station: number): IAutoMovieHumanFootSource.IStation {
-        if (
-          station < domain[0] || station > domain[1]
-        )
-          throw new Error(
-            `${controls.input.name}: query outside retained distal authority [${domain.join(", ")}] mm`,
-          );
-        return AutoMovieHumanFootSource.at(original, station);
-      },
-    };
+    return implementation.fromControls(prepared);
   }
 }

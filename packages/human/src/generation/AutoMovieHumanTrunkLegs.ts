@@ -6,9 +6,7 @@ import type {
   IAutoMovieHumanTrunkViews,
 } from "@automovie/interface";
 
-import { AutoMovieHumanGlutealCut } from "./AutoMovieHumanGlutealCut";
-import { AutoMovieHumanTrunkTape } from "./AutoMovieHumanTrunkTape";
-import { AutoMovieHumanTrunkViewPart } from "./AutoMovieHumanTrunkViewPart";
+import * as implementation from "../internal/trunk/humanTrunkLegs";
 
 /** Couple the unmeasured proximal legs to each actual trial/final trunk original before reading their common-plane tape cuts. */
 export namespace AutoMovieHumanTrunkLegs {
@@ -17,19 +15,7 @@ export namespace AutoMovieHumanTrunkLegs {
     input: IAutoMovieHumanTrunkLegs.IInput,
     parent: IAutoMovieHumanSourceDefinition,
   ): IAutoMovieHumanTrunkLegs.IInput["legs"] {
-    if (input.bindLeg === undefined) return input.legs;
-    const station: number | undefined = input.views.sites.find(
-      (site: IAutoMovieHumanTrunkViews.ISite): boolean =>
-        site.site === "buttock",
-    )?.y;
-    if (station === undefined)
-      throw new Error(
-        "Coupled proximal legs require the actual named buttock station",
-      );
-    return {
-      left: input.bindLeg("left", parent, station),
-      right: input.bindLeg("right", parent, station),
-    };
+    return implementation.pair(input, parent);
   }
 
   /** One shoulder trial prepares its actual whole trunk source and the legs that consume it. No raw loft, public-width clamp or alternate hip section supplies the cuts. */
@@ -39,42 +25,6 @@ export namespace AutoMovieHumanTrunkLegs {
     shoulder: number,
     sections: ReadonlyMap<string, IAutoMovieHumanTrunkSectionFamily.IPlane>,
   ): NonNullable<IAutoMovieHumanTrunkTape.IInput["parents"]> {
-    const parent: IAutoMovieHumanSourceDefinition =
-      AutoMovieHumanTrunkViewPart.define(
-        {
-          ...input.views,
-          sites: input.views.sites.map(
-            (
-              row: IAutoMovieHumanTrunkViews.ISite,
-            ): IAutoMovieHumanTrunkViews.ISite =>
-              row.site === site.site
-                ? { ...row, fullness: { type: "shoulder", shoulder } }
-                : row,
-          ),
-        },
-        input.top,
-        sections,
-      );
-    const legs: IAutoMovieHumanTrunkLegs.IInput["legs"] = pair(input, parent);
-    return (["left", "right"] as const).map(
-      (
-        side: "left" | "right",
-      ): NonNullable<IAutoMovieHumanTrunkTape.IInput["parents"]>[number] => {
-        const leg: IAutoMovieHumanSourceDefinition | undefined = legs?.[side];
-        return AutoMovieHumanTrunkTape.parent(
-          leg?.part?.name ?? `leg.${side}`,
-          leg?.part === undefined || leg.part === null
-            ? {
-                success: false,
-                reason: `The coupled leg original is unavailable: ${JSON.stringify(leg?.diagnostics ?? [])}`,
-              }
-            : AutoMovieHumanGlutealCut.records(
-                leg.part,
-                site.y,
-                AutoMovieHumanTrunkTape.PHASES,
-              ),
-        );
-      },
-    );
+    return implementation.trial(input, site, shoulder, sections);
   }
 }

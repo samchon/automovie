@@ -1,0 +1,29 @@
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import type { IAutoMovieRigidTransform } from "@automovie/interface";
+
+import type { IHumanPhysicalSoleVertex } from "./IHumanPhysicalSoleVertex";
+import type { Poses } from "./Poses";
+
+/*
+ * Choose one actual lowest vertex in the given anatomical region.
+ */
+export function findLowestHumanPhysicalSoleVertex(
+  points: readonly IHumanPhysicalSoleVertex[],
+  poses: Poses,
+  region: NonNullable<IHumanPhysicalSoleVertex["region"]>,
+): IHumanPhysicalSoleVertex | undefined {
+  let result: IHumanPhysicalSoleVertex | undefined;
+  let height: number = Infinity;
+  for (const point of points) {
+    if (point.region !== region) continue;
+    const pose: IAutoMovieRigidTransform = poses[point.bone]!;
+    const y: number =
+      pose.position.y +
+      AutoMovieEngineQuaternion.rotateVectorY(pose.rotation, point.local);
+    if (y < height) {
+      result = point;
+      height = y;
+    }
+  }
+  return result;
+}

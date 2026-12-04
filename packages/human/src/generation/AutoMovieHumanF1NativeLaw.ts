@@ -1,13 +1,10 @@
 import type {
   IAutoMovieHumanF1,
   IAutoMovieHumanF1NativeLaw,
-  IAutoMovieHumanF1NativeRoot,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanF1BreastProjection } from "./AutoMovieHumanF1BreastProjection";
-import { AutoMovieHumanF1NativeCalibration } from "./AutoMovieHumanF1NativeCalibration";
-import { AutoMovieHumanF1NativeBuild } from "../internal/native-body/AutoMovieHumanF1NativeBuild";
+import * as implementation from "../internal/native-body/humanF1NativeLaw";
 
 /** Public qualified F1 field/calibration/native-source entries, sharing one original invocation. */
 export namespace AutoMovieHumanF1NativeLaw {
@@ -26,70 +23,7 @@ export namespace AutoMovieHumanF1NativeLaw {
     original: IAutoMovieHumanF1.IAssembly,
     originals: ReadonlyMap<string, IAutoMovieViewPart>,
   ): IAutoMovieHumanF1NativeLaw.IPrepared {
-    const began: number = performance.now();
-    let nativeSourceReadAttempts: number = 0;
-    const {
-      fields,
-      projectionOwner,
-    }: AutoMovieHumanF1NativeCalibration.IReference =
-      AutoMovieHumanF1NativeCalibration.readReference(
-        original,
-        originals,
-        (): void => {
-          nativeSourceReadAttempts++;
-        },
-      );
-    const breastProjection: AutoMovieHumanF1BreastProjection.IPrepared =
-      AutoMovieHumanF1BreastProjection.prepare(original, originals);
-    const rootCalibrations: Map<
-      string,
-      IAutoMovieHumanF1NativeRoot.ICalibration
-    > = new Map();
-    return {
-      fields,
-      calibration: {
-        nativeSourceReadAttempts,
-        originalProjection: projectionOwner.calibration,
-        milliseconds: performance.now() - began,
-      },
-      apply: (
-        next: IAutoMovieHumanF1NativeLaw.IFields,
-        bone: IAutoMovieHumanF1.IAssembly,
-      ): IAutoMovieHumanF1.IAssembly => {
-        const result: AutoMovieHumanF1NativeBuild.Result =
-          AutoMovieHumanF1NativeBuild.create(
-            { scope: "all", fields: next },
-            original,
-            bone,
-            originals,
-            fields,
-            rootCalibrations,
-            projectionOwner,
-            breastProjection,
-          );
-        if (result.scope !== "all")
-          throw new Error("complete native builder returned another scope");
-        return result.assembly;
-      },
-      tapeFamilies: (
-        next: IAutoMovieHumanF1NativeLaw.ITapeFields,
-      ): IAutoMovieHumanF1NativeLaw.ITapeFamilies => {
-        const result: AutoMovieHumanF1NativeBuild.Result =
-          AutoMovieHumanF1NativeBuild.create(
-            { scope: "tapes", fields: next },
-            original,
-            original,
-            originals,
-            fields,
-            rootCalibrations,
-            projectionOwner,
-            breastProjection,
-          );
-        if (result.scope !== "tapes")
-          throw new Error("tape native builder returned another scope");
-        return { trunk: result.trunk, breast: result.breast };
-      },
-    };
+    return implementation.prepare(original, originals);
   }
 
   /**
@@ -109,7 +43,7 @@ export namespace AutoMovieHumanF1NativeLaw {
     bone: IAutoMovieHumanF1.IAssembly,
     originals: ReadonlyMap<string, IAutoMovieViewPart>,
   ): IAutoMovieHumanF1.IAssembly {
-    return prepare(original, originals).apply(fields, bone);
+    return implementation.apply(fields, original, bone, originals);
   }
 
   /**
@@ -128,6 +62,6 @@ export namespace AutoMovieHumanF1NativeLaw {
     original: IAutoMovieHumanF1.IAssembly,
     originals: ReadonlyMap<string, IAutoMovieViewPart>,
   ): IAutoMovieHumanF1NativeLaw.ITapeFamilies {
-    return prepare(original, originals).tapeFamilies(fields);
+    return implementation.tapeFamilies(fields, original, originals);
   }
 }

@@ -1,13 +1,12 @@
-import { AutoMovieEngineViewOutline } from "@automovie/engine";
 import type {
   IAutoMovieConstructionAxis,
-  IAutoMovieConstructionFullness,
   IAutoMovieConstructionOutline,
-  IAutoMovieConstructionOutlinePair,
   IAutoMovieConstructionView,
   IAutoMovieVector3,
   IAutoMovieViewPart,
 } from "@automovie/interface";
+
+import * as implementation from "../internal/construction/humanConstructionView";
 
 /**
  * A body part's view record in the construction tree (`IAutoMovieConstructionView`)
@@ -19,7 +18,7 @@ import type {
  */
 export namespace AutoMovieHumanConstructionView {
   /** Metres per millimetre: the tree's unit over the kernel's. */
-  export const METRES: number = 1 / 1000;
+  export const METRES = implementation.METRES;
 
   /**
    * The view record.
@@ -32,18 +31,7 @@ export namespace AutoMovieHumanConstructionView {
     part: IAutoMovieViewPart,
     axis: IAutoMovieConstructionAxis,
   ): IAutoMovieConstructionView {
-    return {
-      type: "view",
-      name: part.name,
-      axis,
-      stations: part.stations.map((s: number): number => s * METRES),
-      front: pair(part.front),
-      side: pair(part.side),
-      fullness: fullness(part.fullness),
-      pole: part.pole ?? "open",
-      order: part.order,
-      samples: part.samples,
-    };
+    return implementation.of(part, axis);
   }
 
   /**
@@ -53,7 +41,7 @@ export namespace AutoMovieHumanConstructionView {
    * @returns The point, metres.
    */
   export function point(p: readonly number[]): IAutoMovieVector3 {
-    return { x: p[0]! * METRES, y: p[1]! * METRES, z: p[2]! * METRES };
+    return implementation.point(p);
   }
 
   /**
@@ -63,7 +51,7 @@ export namespace AutoMovieHumanConstructionView {
    * @returns The same direction as a record.
    */
   export function direction(d: readonly number[]): IAutoMovieVector3 {
-    return { x: d[0]!, y: d[1]!, z: d[2]! };
+    return implementation.direction(d);
   }
 
   /**
@@ -77,64 +65,6 @@ export namespace AutoMovieHumanConstructionView {
   export function length(
     outline: IAutoMovieViewPart.IOutline,
   ): IAutoMovieConstructionOutline {
-    return AutoMovieEngineViewOutline.scale(outline, METRES, METRES);
-  }
-
-  /*
-   * A complete share-valued curve: station/parameter lengths change units; values, normalized-parameter jets and ranges keep theirs.
-   */
-  function share(
-    outline: IAutoMovieViewPart.IOutline,
-  ): IAutoMovieConstructionOutline {
-    return AutoMovieEngineViewOutline.scale(outline, METRES, 1);
-  }
-
-  /*
-   * A view's two edges in metres.
-   */
-  function pair(
-    p: IAutoMovieViewPart.IPair,
-  ): IAutoMovieConstructionOutlinePair {
-    return { positive: length(p.positive), negative: length(p.negative) };
-  }
-
-  /*
-   * Four quarters' share curves.
-   */
-  function quarters(
-    q: IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline>,
-  ): [
-    IAutoMovieConstructionOutline,
-    IAutoMovieConstructionOutline,
-    IAutoMovieConstructionOutline,
-    IAutoMovieConstructionOutline,
-  ] {
-    return [share(q[0]), share(q[1]), share(q[2]), share(q[3])];
-  }
-
-  /*
-   * The fullness owner as the tree's record.
-   */
-  function fullness(
-    f: IAutoMovieViewPart.IFullness,
-  ): IAutoMovieConstructionFullness {
-    switch (f.kind) {
-      case "girth":
-        return {
-          type: "girth",
-          girth: length(f.girth),
-          departures:
-            f.departures === undefined ? null : quarters(f.departures),
-        };
-      case "shoulder":
-        return {
-          type: "shoulder",
-          shoulder: share(f.shoulder),
-          departures:
-            f.departures === undefined ? null : quarters(f.departures),
-        };
-      case "top":
-        return { type: "top", shoulders: quarters(f.shoulders) };
-    }
+    return implementation.length(outline);
   }
 }

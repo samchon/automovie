@@ -1,10 +1,9 @@
-import { AutoMovieEnginePolarSector } from "@automovie/engine";
 import type {
   IAutoMovieArcLengthJet,
   IAutoMoviePolarSector,
 } from "@automovie/interface";
 
-import { AutoMovieHumanSeam } from "./AutoMovieHumanSeam";
+import * as implementation from "../internal/loft-sampling/humanGuidePublish";
 
 /**
  * A polar guide's jet published by arclength in its section's chart (rule
@@ -22,12 +21,8 @@ export namespace AutoMovieHumanGuidePublish {
    */
   export function publish(
     guide: IAutoMoviePolarSector.IGuide,
-    scale: number = 1,
+    scale?: number,
   ): IAutoMovieArcLengthJet {
-    const [p, d1, d2] = AutoMovieEnginePolarSector.point(
-      [scale * guide.value, scale * guide.slope, scale * guide.curvature],
-      guide.angle,
-    );
-    return AutoMovieHumanSeam.publish(p, d1, d2);
+    return implementation.publish(guide, scale);
   }
 }

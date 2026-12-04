@@ -1,22 +1,13 @@
-import { AutoMovieEngineConstruction } from "@automovie/engine";
 import type {
-  IAutoMovieConstructionDiagnostic,
   IAutoMovieConstructionJoin,
   IAutoMovieConstructionNode,
-  IAutoMovieConstructionRealization,
-  IAutoMovieConstructionSplit,
   IAutoMovieHumanBodyTree,
-  IAutoMovieHumanMassSource,
   IAutoMovieHumanNamedSource,
-  IAutoMovieHumanSourceRealization,
-  IAutoMovieLoftChain,
   IAutoMovieLoftContract,
-  IAutoMovieResult,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanConstructionView } from "./AutoMovieHumanConstructionView";
-import { AutoMovieHumanMassSource } from "./AutoMovieHumanMassSource";
+import * as implementation from "../internal/body-anatomy/humanBodyTree";
 
 /**
  * The body's construction tree (#3044, construction step 2; #3047 to #3051)
@@ -49,53 +40,7 @@ export namespace AutoMovieHumanBodyTree {
     fold: IAutoMovieHumanBodyTree.IFold,
     limits: IAutoMovieHumanBodyTree.ILimits,
   ): IAutoMovieConstructionJoin {
-    const width: IAutoMovieConstructionJoin["partWidth"] = {
-      type: "fold",
-      radius: fold.radius * AutoMovieHumanConstructionView.METRES,
-      cap: fold.cap * AutoMovieHumanConstructionView.METRES,
-    };
-    return {
-      type: "join",
-      kind: "merge",
-      name: `blend.${fold.partFace}.${fold.hostFace}`,
-      host,
-      part: fold.part,
-      seed:
-        fold.sourceSeed === undefined
-          ? {
-              type: "search",
-              partFace: fold.partFace,
-              hostFace: fold.hostFace,
-              phase: fold.search.phase,
-              from: fold.search.from,
-              to: fold.search.to,
-            }
-          : {
-              type: "point",
-              partFace: fold.partFace,
-              hostFace: fold.sourceSeed.owner,
-              part: {
-                station:
-                  fold.sourceSeed.part.station *
-                  AutoMovieHumanConstructionView.METRES,
-                phase: fold.sourceSeed.part.phase,
-              },
-              host: {
-                station:
-                  fold.sourceSeed.host.station *
-                  AutoMovieHumanConstructionView.METRES,
-                phase: fold.sourceSeed.host.phase,
-              },
-            },
-      parameter: { type: "phase" },
-      partWidth: width,
-      hostWidth: width,
-      continuity: "G2",
-      count: limits.count,
-      rows: Math.max(1, Math.ceil((2 * fold.cap) / limits.gap)),
-      tolerance: limits.tolerance * AutoMovieHumanConstructionView.METRES,
-      grazing: limits.grazing,
-    };
+    return implementation.join(host, fold, limits);
   }
 
   /**
@@ -113,42 +58,7 @@ export namespace AutoMovieHumanBodyTree {
     sources: readonly IAutoMovieHumanNamedSource[],
     diagnostics: IAutoMovieLoftContract.IDiagnostic[],
   ): IAutoMovieHumanBodyTree.IFold | null {
-    const source: IAutoMovieHumanSourceRealization | undefined = sources
-      .filter(
-        (source: IAutoMovieHumanNamedSource): boolean =>
-          source.name === fold.partFace,
-      )
-      .at(-1)?.result;
-    let detail: string;
-    try {
-      if (
-        source?.part === undefined ||
-        source.part === null ||
-        source.massConnection === undefined
-      )
-        detail =
-          "The actual mass original or its consumed parent connection is unavailable";
-      else {
-        const seed: IAutoMovieResult<IAutoMovieHumanMassSource.ISeed> =
-          AutoMovieHumanMassSource.seed(source.part, source.massConnection);
-        if (seed.success)
-          return {
-            ...fold,
-            hostFace: seed.value.owner,
-            sourceSeed: seed.value,
-          };
-        detail = seed.reason;
-      }
-    } catch (error: unknown) {
-      detail = error instanceof Error ? error.message : String(error);
-    }
-    diagnostics.push({
-      producer: `fold.${fold.partFace}`,
-      level: 3,
-      contract: "parent source seed",
-      detail,
-    });
-    return null;
+    return implementation.massFold(fold, sources, diagnostics);
   }
 
   /**
@@ -161,18 +71,7 @@ export namespace AutoMovieHumanBodyTree {
     parts: ReadonlyMap<string, IAutoMovieViewPart>,
     diagnostics: IAutoMovieLoftContract.IDiagnostic[],
   ): IAutoMovieConstructionNode | null {
-    if (root === null) return null;
-    try {
-      return sourceNode(root, parts);
-    } catch (error: unknown) {
-      diagnostics.push({
-        producer: "lane.sources",
-        level: 2,
-        contract: "original context",
-        detail: error instanceof Error ? error.message : String(error),
-      });
-      return null;
-    }
+    return implementation.sources(root, parts, diagnostics);
   }
 
   /** Retain only each builder's last actual original, including failed replacements. */
@@ -180,11 +79,7 @@ export namespace AutoMovieHumanBodyTree {
     head: ReadonlyMap<string, IAutoMovieViewPart> | undefined,
     records: IAutoMovieHumanBodyTree.ContextRecords,
   ): ReadonlyMap<string, IAutoMovieViewPart> {
-    const parts: Map<string, IAutoMovieViewPart> = new Map(head);
-    for (const record of records)
-      if (record.result.part === null) parts.delete(record.name);
-      else parts.set(record.name, record.result.part);
-    return parts;
+    return implementation.context(head, records);
   }
 
   /**
@@ -211,81 +106,6 @@ export namespace AutoMovieHumanBodyTree {
     diagnostics: IAutoMovieLoftContract.IDiagnostic[],
     sources?: ReadonlyMap<string, IAutoMovieViewPart>,
   ): IAutoMovieHumanBodyTree.IOutput {
-    const result: IAutoMovieConstructionRealization.IWithoutSkin =
-      AutoMovieEngineConstruction.realize(
-        { name, root },
-        {
-          chord: limits.gap * AutoMovieHumanConstructionView.METRES,
-          skin: false,
-          sources,
-        },
-      );
-    diagnostics.push(
-      ...result.diagnostics.map(
-        (
-          d: IAutoMovieConstructionDiagnostic,
-        ): IAutoMovieLoftContract.IDiagnostic => ({
-          producer: `tree.${d.node}`,
-          level: 3,
-          contract: d.contract,
-          detail: d.detail,
-        }),
-      ),
-    );
-    // Each join's blend as the realization built it, named as its node, a
-    // face of the realized body beside the parts' faces.
-    return {
-      chains: [
-        ...result.chains,
-        ...result.joins.map(
-          (j: IAutoMovieConstructionRealization.IJoin): IAutoMovieLoftChain =>
-            j.blend.chain,
-        ),
-      ],
-      body: result.body,
-    };
-  }
-
-  /*
-   * Resolve the original leaves without changing unchanged operator or head subtree identities.
-   */
-  function sourceNode(
-    root: IAutoMovieConstructionNode,
-    parts: ReadonlyMap<string, IAutoMovieViewPart>,
-  ): IAutoMovieConstructionNode {
-    // Profiles resolve their own original functions through the engine's
-    // separate profiles context; they are not native view declarations.
-    if (root.type === "profile") return root;
-    if (root.type === "source") {
-      if (!parts.has(root.source))
-        throw new Error(
-          `Construction source ${root.name} has no original owner ${root.source}`,
-        );
-      return root;
-    }
-    if (root.type === "view") {
-      if (!parts.has(root.name))
-        throw new Error(`Construction view ${root.name} has no original owner`);
-      return { type: "source", name: root.name, source: root.name };
-    }
-    const host: IAutoMovieConstructionNode = sourceNode(root.host, parts);
-    if (root.type === "trim")
-      return host === root.host ? root : { ...root, host };
-    // A split's two children resolve like a join's part, each keeping its identity when unchanged.
-    if (root.type === "split") {
-      const children: IAutoMovieConstructionSplit["children"] = [
-        { ...root.children[0], part: sourceNode(root.children[0].part, parts) },
-        { ...root.children[1], part: sourceNode(root.children[1].part, parts) },
-      ];
-      return host === root.host &&
-        children[0].part === root.children[0].part &&
-        children[1].part === root.children[1].part
-        ? root
-        : { ...root, host, children };
-    }
-    const part: IAutoMovieConstructionNode = sourceNode(root.part, parts);
-    return host === root.host && part === root.part
-      ? root
-      : { ...root, host, part };
+    return implementation.realize(name, root, limits, diagnostics, sources);
   }
 }

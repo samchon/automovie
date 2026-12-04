@@ -1,0 +1,91 @@
+import { AutoMovieEngineIllinois, AutoMovieEngineLoftSectionNative, AutoMovieEngineLoftViewRead } from "@automovie/engine";
+import type { IAutoMovieHumanGlutealParent, IAutoMovieResult, IAutoMovieViewPart } from "@automovie/interface";
+
+import { TOLERANCE } from "./TOLERANCE";
+import { fail } from "./fail";
+import { boundary } from "./boundary";
+import type { Field } from "./Field";
+
+/*
+ * Read the actual level trunk's value-only native point, retaining its local
+ * values in an explicit rejection.
+ */
+export function trunkChord(
+  field: Field,
+  y: number,
+  z: number,
+): IAutoMovieResult<IAutoMovieHumanGlutealParent.IChord[]> {
+  const [first, last]: readonly [number, number] = field.source.domain;
+  if (y < first || y > last) return { success: true, value: [] };
+  const frame: ReturnType<IAutoMovieViewPart["axis"]["at"]> =
+    field.part.axis.at(y);
+  if (
+    Math.abs(frame.origin[1] - y) > TOLERANCE ||
+    frame.u.some(
+      (value: number, axis: number): boolean => value !== [1, 0, 0][axis],
+    ) ||
+    frame.v.some(
+      (value: number, axis: number): boolean => value !== [0, 0, 1][axis],
+    )
+  )
+    return fail(
+      `${field.part.name}: contact needs its actual level +X/+Z frame.`,
+    );
+  const valuesResult: ReturnType<typeof AutoMovieEngineLoftViewRead.values> =
+    AutoMovieEngineLoftViewRead.values(field.source, y);
+  if (!valuesResult.success) return valuesResult;
+  const values: typeof valuesResult.value = valuesResult.value;
+  const across: number = z - frame.origin[2];
+  if (values.extents.every((value: number): boolean => value === 0))
+    return {
+      success: true,
+      value:
+        Math.abs(across) <= TOLERANCE
+          ? [
+              {
+                back: boundary(field, frame.origin[0], y, 0),
+                front: boundary(field, frame.origin[0], y, 0),
+              },
+            ]
+          : [],
+    };
+  if (across > values.extents[1]! || across < -values.extents[3]!)
+    return { success: true, value: [] };
+  try {
+    const read: ReturnType<typeof AutoMovieEngineLoftSectionNative.point> =
+      AutoMovieEngineLoftSectionNative.point(values);
+    function at(
+      a: number,
+      b: number,
+    ): IAutoMovieResult<IAutoMovieHumanGlutealParent.IBoundary> {
+      const phase: number | null = AutoMovieEngineIllinois.root(
+        (phi: number): number => read(phi)[1] - across,
+        a,
+        b,
+        TOLERANCE,
+        100,
+      );
+      if (phase === null || Math.abs(read(phase)[1] - across) > TOLERANCE)
+        return fail(`${field.part.name}: no admitted local AP chord root.`);
+      return {
+        success: true,
+        value: boundary(field, frame.origin[0] + read(phase)[0], y, phase),
+      };
+    }
+    const back: IAutoMovieResult<IAutoMovieHumanGlutealParent.IBoundary> = at(
+      Math.PI / 2,
+      (3 * Math.PI) / 2,
+    );
+    if (!back.success) return back;
+    const front: IAutoMovieResult<IAutoMovieHumanGlutealParent.IBoundary> = at(
+      -Math.PI / 2,
+      Math.PI / 2,
+    );
+    if (!front.success) return front;
+    return { success: true, value: [{ back: back.value, front: front.value }] };
+  } catch (error: unknown) {
+    return fail(
+      `${field.part.name}: local AP chord at world Y/Z [${y}, ${z}] mm, source station ${y} mm, extents [${values.extents.join(", ")}] mm, shoulders [${values.shoulders.join(", ")}]: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+}

@@ -1,12 +1,10 @@
-import {
-  AutoMovieEngineLoftChain,
-  AutoMovieEngineLoftTopology,
-} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanLoftMesh,
   IAutoMovieLoftChain,
 } from "@automovie/interface";
+
+import * as implementation from "../internal/loft-sampling/humanLoftMesh";
 
 /**
  * Indexed triangle emission for lofted rings.
@@ -29,7 +27,7 @@ import type {
 export namespace AutoMovieHumanLoftMesh {
   /** Empty buffers. */
   export function create(): IAutoMovieHumanLoftMesh.IContext {
-    return { positions: [], indices: [], groups: [] };
+    return implementation.create();
   }
 
   /**
@@ -42,28 +40,7 @@ export namespace AutoMovieHumanLoftMesh {
     stations: readonly number[],
     phases: number,
   ): IAutoMovieHumanLoftMesh.IContext {
-    const mesh: IAutoMovieHumanLoftMesh.IContext = create();
-    const around: number[] = Array.from(
-      { length: phases },
-      (_: unknown, k: number): number => (2 * Math.PI * k) / phases,
-    );
-    for (const station of stations)
-      for (const p of AutoMovieEngineLoftChain.ring(chain, station, around))
-        mesh.positions.push(p[0]!, p[1]!, p[2]!);
-    for (let i: number = 0; i + 1 < stations.length; ++i)
-      for (let k: number = 0; k < phases; ++k) {
-        const a: number = i * phases + k;
-        const c: number = i * phases + ((k + 1) % phases);
-        mesh.indices.push(a, a + phases, c + phases, a, c + phases, c);
-      }
-    fans(
-      [chain.pole, chain.opposite],
-      stations.length,
-      phases,
-      mesh.positions,
-      mesh.indices,
-    );
-    return mesh;
+    return implementation.sampled(chain, stations, phases);
   }
 
   /** Append the original station-grid pole fans to the supplied mesh buffers. */
@@ -74,14 +51,7 @@ export namespace AutoMovieHumanLoftMesh {
     positions: number[],
     indices: number[],
   ): void {
-    for (const terminal of caps) {
-      if (terminal === undefined) continue;
-      const row: number = terminal.end === "bottom" ? 0 : rows - 1;
-      const apex: number = positions.length / 3;
-      positions.push(...terminal.point);
-      for (let k: number = 0; k < phases; ++k)
-        indices.push(apex, row * phases + k, row * phases + ((k + 1) % phases));
-    }
+    return implementation.fans(caps, rows, phases, positions, indices);
   }
 
   /**
@@ -94,14 +64,7 @@ export namespace AutoMovieHumanLoftMesh {
     context: IAutoMovieHumanLoftMesh.IContext,
     name: string,
   ): void {
-    const last: IGroupLast | undefined =
-      context.groups[context.groups.length - 1];
-
-    // An empty previous range is replaced rather than kept.
-    if (last !== undefined && last.start === context.indices.length)
-      context.groups.pop();
-    if (context.groups[context.groups.length - 1]?.name !== name)
-      context.groups.push({ name, start: context.indices.length });
+    return implementation.group(context, name);
   }
 
   /**
@@ -120,66 +83,7 @@ export namespace AutoMovieHumanLoftMesh {
     normals: readonly number[],
     coordinates: readonly number[],
   ): IAutoMovieHumanLoftMesh.IPiece[] {
-    const pieces: Map<
-      string,
-      ISplitPiecesEntry
-    > = new Map();
-
-    context.groups.forEach(
-      (g: { name: string; start: number }, k: number): void => {
-        const end: number =
-          context.groups[k + 1]?.start ?? context.indices.length;
-
-        let entry:
-          | ISplitEntry
-          | undefined = pieces.get(g.name);
-        if (entry === undefined) {
-          entry = {
-            piece: {
-              name: g.name,
-              positions: [],
-              normals: [],
-              indices: [],
-              coordinates: [],
-            },
-            remap: new Map(),
-          };
-          pieces.set(g.name, entry);
-        }
-
-        // Copy each referenced vertex once per piece and reindex.
-        for (let t: number = g.start; t < end; t++) {
-          const v: number = context.indices[t]!;
-          let local: number | undefined = entry.remap.get(v);
-          if (local === undefined) {
-            local = entry.piece.positions.length / 3;
-            entry.remap.set(v, local);
-            entry.piece.positions.push(
-              context.positions[3 * v]!,
-              context.positions[3 * v + 1]!,
-              context.positions[3 * v + 2]!,
-            );
-            entry.piece.normals.push(
-              normals[3 * v]!,
-              normals[3 * v + 1]!,
-              normals[3 * v + 2]!,
-            );
-            entry.piece.coordinates.push(
-              coordinates[3 * v] ?? Infinity,
-              coordinates[3 * v + 1] ?? Infinity,
-              coordinates[3 * v + 2] ?? Infinity,
-            );
-          }
-          entry.piece.indices.push(local);
-        }
-      },
-    );
-    return [...pieces.values()].map(
-      (e: {
-        piece: IAutoMovieHumanLoftMesh.IPiece;
-        remap: Map<number, number>;
-      }): IAutoMovieHumanLoftMesh.IPiece => e.piece,
-    );
+    return implementation.split(context, normals, coordinates);
   }
 
   /**
@@ -192,9 +96,7 @@ export namespace AutoMovieHumanLoftMesh {
     context: IAutoMovieHumanLoftMesh.IContext,
     points: IAutoMovieHumanLoftMesh.VerticesPoints,
   ): number[] {
-    const first: number = context.positions.length / 3;
-    for (const p of points) context.positions.push(p[0], p[1], p[2]);
-    return points.map((_: unknown, i: number): number => first + i);
+    return implementation.vertices(context, points);
   }
 
   /** World position of one vertex. */
@@ -202,11 +104,7 @@ export namespace AutoMovieHumanLoftMesh {
     context: IAutoMovieHumanLoftMesh.IContext,
     index: number,
   ): AutoMovieVector3Tuple {
-    return [
-      context.positions[3 * index]!,
-      context.positions[3 * index + 1]!,
-      context.positions[3 * index + 2]!,
-    ];
+    return implementation.position(context, index);
   }
 
   /**
@@ -221,17 +119,7 @@ export namespace AutoMovieHumanLoftMesh {
     lower: readonly number[],
     upper: readonly number[],
   ): void {
-    if (lower.length !== upper.length)
-      throw new Error("A band needs rings with one shared phase set");
-
-    const n: number = lower.length;
-    for (let i: number = 0; i < n; i++) {
-      const j: number = (i + 1) % n;
-
-      // Two counter-clockwise triangles per quad; see the module note.
-      context.indices.push(lower[i]!, upper[i]!, lower[j]!);
-      context.indices.push(lower[j]!, upper[i]!, upper[j]!);
-    }
+    return implementation.band(context, lower, upper);
   }
 
   /**
@@ -260,13 +148,7 @@ export namespace AutoMovieHumanLoftMesh {
     upper: readonly number[],
     upperPhases: readonly number[],
   ): void {
-    AutoMovieEngineLoftTopology.zipper(
-      context.indices,
-      lower,
-      lowerPhases,
-      upper,
-      upperPhases,
-    );
+    return implementation.zipper(context, lower, lowerPhases, upper, upperPhases);
   }
 
   /**
@@ -286,7 +168,7 @@ export namespace AutoMovieHumanLoftMesh {
     apex: number,
     top: boolean,
   ): void {
-    AutoMovieEngineLoftTopology.cap(context.indices, ring, apex, top);
+    return implementation.cap(context, ring, apex, top);
   }
 
   /**
@@ -298,57 +180,6 @@ export namespace AutoMovieHumanLoftMesh {
    * instead of showing a shading seam.
    */
   export function normals(context: IAutoMovieHumanLoftMesh.IContext): number[] {
-    const out: number[] = new Array<number>(context.positions.length).fill(0);
-    const p: number[] = context.positions;
-
-    for (let t: number = 0; t < context.indices.length; t += 3) {
-      const a: number = 3 * context.indices[t]!;
-      const b: number = 3 * context.indices[t + 1]!;
-      const c: number = 3 * context.indices[t + 2]!;
-
-      const ux: number = p[b]! - p[a]!;
-      const uy: number = p[b + 1]! - p[a + 1]!;
-      const uz: number = p[b + 2]! - p[a + 2]!;
-      const vx: number = p[c]! - p[a]!;
-      const vy: number = p[c + 1]! - p[a + 1]!;
-      const vz: number = p[c + 2]! - p[a + 2]!;
-
-      const nx: number = uy * vz - uz * vy;
-      const ny: number = uz * vx - ux * vz;
-      const nz: number = ux * vy - uy * vx;
-
-      for (const v of [a, b, c]) {
-        out[v]! += nx;
-        out[v + 1]! += ny;
-        out[v + 2]! += nz;
-      }
-    }
-
-    // Normalize; an isolated vertex keeps a zero normal.
-    for (let v: number = 0; v < out.length; v += 3) {
-      const length: number = Math.hypot(out[v]!, out[v + 1]!, out[v + 2]!);
-      if (length > 0) {
-        out[v]! /= length;
-        out[v + 1]! /= length;
-        out[v + 2]! /= length;
-      }
-    }
-    return out;
+    return implementation.normals(context);
   }
-
-  interface IGroupLast {
-    name: string;
-    start: number;
-  }
-
-  interface ISplitPiecesEntry {
-    piece: IAutoMovieHumanLoftMesh.IPiece;
-    remap: Map<number, number>;
-  }
-
-  interface ISplitEntry {
-    piece: IAutoMovieHumanLoftMesh.IPiece;
-    remap: Map<number, number>;
-  }
-
 }

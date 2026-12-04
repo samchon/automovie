@@ -1,8 +1,5 @@
-import { AutoMovieHumanBodySurfacePhases } from "../../generation/AutoMovieHumanBodySurfacePhases";
-import { AutoMovieHumanBodySurfaceRead } from "../../generation/AutoMovieHumanBodySurfaceRead";
-
-export namespace AutoMovieHumanBodySurfaceContactData {
-  export const { chain, endHeight, ringVertices } = AutoMovieHumanBodySurfaceRead;
-
-  export const { arcVertices, ownPhases } = AutoMovieHumanBodySurfacePhases;
-}
+export { readHumanContactChain } from "./AutoMovieHumanBodySurfaceContactData/readHumanContactChain";
+export { readHumanContactEndHeight } from "./AutoMovieHumanBodySurfaceContactData/readHumanContactEndHeight";
+export { sampleHumanContactRingVertices } from "./AutoMovieHumanBodySurfaceContactData/sampleHumanContactRingVertices";
+export { sampleHumanContactArcVertices } from "./AutoMovieHumanBodySurfaceContactData/sampleHumanContactArcVertices";
+export { collectHumanContactOwnedPhases } from "./AutoMovieHumanBodySurfaceContactData/collectHumanContactOwnedPhases";

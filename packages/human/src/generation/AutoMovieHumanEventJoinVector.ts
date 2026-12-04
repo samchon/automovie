@@ -1,5 +1,7 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import * as implementation from "../internal/root-attachment/humanEventJoinVector";
+
 /**
  * The vector arithmetic of the event join: points and directions as triples of
  * millimetres, and the clamped smoothstep its fades use.
@@ -10,7 +12,7 @@ export namespace AutoMovieHumanEventJoinVector {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    return implementation.sub(a, b);
   }
 
   /** Sum. */
@@ -18,7 +20,7 @@ export namespace AutoMovieHumanEventJoinVector {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+    return implementation.add(a, b);
   }
 
   /** Scalar multiple. */
@@ -26,7 +28,7 @@ export namespace AutoMovieHumanEventJoinVector {
     a: AutoMovieVector3Tuple,
     s: number,
   ): AutoMovieVector3Tuple {
-    return [a[0] * s, a[1] * s, a[2] * s];
+    return implementation.scale(a, s);
   }
 
   /** Dot product. */
@@ -34,7 +36,7 @@ export namespace AutoMovieHumanEventJoinVector {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): number {
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    return implementation.dot(a, b);
   }
 
   /** Cross product. */
@@ -42,20 +44,16 @@ export namespace AutoMovieHumanEventJoinVector {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return [
-      a[1] * b[2] - a[2] * b[1],
-      a[2] * b[0] - a[0] * b[2],
-      a[0] * b[1] - a[1] * b[0],
-    ];
+    return implementation.cross(a, b);
   }
 
   /** Euclidean length. */
   export function norm(a: AutoMovieVector3Tuple): number {
-    return Math.hypot(a[0], a[1], a[2]);
+    return implementation.norm(a);
   }
 
   /** Unit vector. */
   export function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-    return scale(a, 1 / (norm(a) || 1));
+    return implementation.unit(a);
   }
 }

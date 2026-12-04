@@ -1,5 +1,7 @@
 import type { IAutoMovieHumanEyeGlobe } from "@automovie/interface";
 
+import * as implementation from "../internal/head/humanEyeGlobe";
+
 /**
  * Biometric eye globe shape: the dimensions every eye shares and the
  * anterior surface the lids rest on.
@@ -41,15 +43,7 @@ export namespace AutoMovieHumanEyeGlobe {
    *   pupillary margin (the iris is a shallow cone over the lens);
    *   conventional.
    */
-  export const dimensions: IAutoMovieHumanEyeGlobe.IDimensions = {
-    radial: 12.0,
-    axialLength: 23.48,
-    cornealRadius: 7.64,
-    limbusRadius: 5.85,
-    anteriorChamberDepth: 3.03,
-    pupilRadius: 2.0,
-    irisRecession: 0.5,
-  };
+  export const dimensions = implementation.dimensions;
 
   /**
    * Evaluate {@link IDerived} from {@link dimensions}.
@@ -57,23 +51,7 @@ export namespace AutoMovieHumanEyeGlobe {
    * @returns Derived axial positions in millimetres
    */
   export function derive(): IAutoMovieHumanEyeGlobe.IDerived {
-    const k: number = Math.sqrt(
-      1 - (dimensions.limbusRadius / dimensions.radial) ** 2,
-    );
-    const capOffset: number = Math.sqrt(
-      dimensions.cornealRadius ** 2 - dimensions.limbusRadius ** 2,
-    );
-    const sag: number = dimensions.cornealRadius - capOffset;
-    const axial: number = (dimensions.axialLength - sag) / (1 + k);
-    const limbus: number = axial * k;
-    const apex: number = limbus + sag;
-    return {
-      axial,
-      limbus,
-      cornealCentre: limbus - capOffset,
-      apex,
-      pupil: apex - dimensions.anteriorChamberDepth,
-    };
+    return implementation.derive();
   }
 
   /**
@@ -85,13 +63,7 @@ export namespace AutoMovieHumanEyeGlobe {
    *   beyond the globe's radial semi-axis, where no anterior surface stands
    */
   export function anterior(rho: number): number | null {
-    const g: IAutoMovieHumanEyeGlobe.IDerived = derive();
-    if (rho <= dimensions.limbusRadius)
-      return (
-        g.cornealCentre + Math.sqrt(dimensions.cornealRadius ** 2 - rho ** 2)
-      );
-    if (rho >= dimensions.radial) return null;
-    return g.axial * Math.sqrt(1 - (rho / dimensions.radial) ** 2);
+    return implementation.anterior(rho);
   }
 
   /**
@@ -111,15 +83,6 @@ export namespace AutoMovieHumanEyeGlobe {
    *   the globe's centre
    */
   export function seat(radius: number): number {
-    const reach: number = Math.min(10, 0.95 * radius, 0.95 * dimensions.radial);
-    let sum: number = 0;
-    let weight: number = 0;
-    for (let i: number = 0; i < 100; ++i) {
-      const rho: number = ((i + 0.5) / 100) * reach;
-      // The band stays below the radial semi-axis, so the surface stands.
-      sum += rho * (Math.sqrt(radius ** 2 - rho ** 2) - anterior(rho)!);
-      weight += rho;
-    }
-    return sum / weight;
+    return implementation.seat(radius);
   }
 }

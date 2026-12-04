@@ -1,13 +1,11 @@
-import { AutoMovieEngineStationHermite } from "@automovie/engine";
 import type {
   AutoMovieScalarJet2,
   IAutoMovieArcLengthJet,
-  IAutoMovieHumanSeam,
   IAutoMovieHumanTrunkQuadrant,
   IAutoMovieHumanTrunkSection,
 } from "@automovie/interface";
 
-import { AutoMovieHumanSeam } from "../lofting/AutoMovieHumanSeam";
+import * as implementation from "../internal/trunk/humanTrunkQuadrant";
 
 /**
  * The shared mathematics of the trunk's section pieces: the quadrant rule the
@@ -28,7 +26,7 @@ import { AutoMovieHumanSeam } from "../lofting/AutoMovieHumanSeam";
  */
 export namespace AutoMovieHumanTrunkQuadrant {
   /** Control points of the trunk's sections. */
-  export const ORDER: number = 256;
+  export const ORDER = implementation.ORDER;
 
   /**
    * The normalised quadrant `xi(zeta) = (1 - zeta^n)^(1/n)` with its first
@@ -39,13 +37,7 @@ export namespace AutoMovieHumanTrunkQuadrant {
    * @returns `[xi, d xi / d zeta, d2 xi / d zeta2]`.
    */
   export function quadrant(zeta: number, n: number): AutoMovieScalarJet2 {
-    const z: number = Math.min(1 - 1e-9, Math.max(0, zeta));
-    const u: number = 1 - z ** n;
-    const xi: number = u ** (1 / n);
-    const d1: number = -(z ** (n - 1)) * u ** (1 / n - 1);
-    const d2: number = -(n - 1) * z ** (n - 2) * u ** (1 / n - 2);
-
-    return [xi, d1, d2];
+    return implementation.quadrant(zeta, n);
   }
 
   /**
@@ -59,7 +51,7 @@ export namespace AutoMovieHumanTrunkQuadrant {
     s: IAutoMovieHumanTrunkSection,
     side: IAutoMovieHumanTrunkQuadrant.Side,
   ): number {
-    return side === "front" ? s.front - s.middle : s.middle - s.back;
+    return implementation.depth(s, side);
   }
 
   /**
@@ -73,7 +65,7 @@ export namespace AutoMovieHumanTrunkQuadrant {
     s: IAutoMovieHumanTrunkSection,
     side: IAutoMovieHumanTrunkQuadrant.Side,
   ): number {
-    return side === "front" ? s.squareFront : s.squareBack;
+    return implementation.square(s, side);
   }
 
   /**
@@ -89,10 +81,7 @@ export namespace AutoMovieHumanTrunkQuadrant {
     side: IAutoMovieHumanTrunkQuadrant.Side,
     zeta: number,
   ): IAutoMovieHumanTrunkQuadrant.BaseResult {
-    const xi: number = quadrant(zeta, square(s, side))[0];
-    const sign: number = side === "front" ? 1 : -1;
-
-    return [s.middle + sign * depth(s, side) * xi, s.width * zeta];
+    return implementation.base(s, side, zeta);
   }
 
   /**
@@ -108,7 +97,7 @@ export namespace AutoMovieHumanTrunkQuadrant {
     side: IAutoMovieHumanTrunkQuadrant.Side,
     z: number,
   ): AutoMovieScalarJet2 {
-    return side === "front" ? s.foldFront(z) : s.foldBack(z);
+    return implementation.fold(s, side, z);
   }
 
   /**
@@ -126,28 +115,9 @@ export namespace AutoMovieHumanTrunkQuadrant {
     s: IAutoMovieHumanTrunkSection,
     side: IAutoMovieHumanTrunkQuadrant.Side,
     zeta: number,
-    folded: boolean = true,
+    folded?: boolean,
   ): IAutoMovieArcLengthJet {
-    const [xi, x1, x2]: [number, number, number] = quadrant(
-      zeta,
-      square(s, side),
-    );
-    const d: number = depth(s, side);
-    const sign: number = side === "front" ? 1 : -1;
-    const z: number = s.width * zeta;
-    const [f0, f1, f2]: [number, number, number] = folded
-      ? fold(s, side, z)
-      : [0, 0, 0];
-
-    // With x(z) = middle + sign (d xi(z / w) - fold(z)), its derivatives in z
-    // follow by the chain rule; the front runs with z rising and the back
-    // against it, which changes the sign of the first derivative only.
-    const point: number[] = [s.middle + sign * (d * xi - f0), z];
-    const dx: number = sign * ((d * x1) / s.width - f1);
-    const ddx: number = sign * ((d * x2) / (s.width * s.width) - f2);
-    const run: number = side === "front" ? 1 : -1;
-
-    return AutoMovieHumanSeam.publish(point, [run * dx, run], [ddx, 0]);
+    return implementation.onQuadrant(s, side, zeta, folded);
   }
 
   /**
@@ -165,26 +135,9 @@ export namespace AutoMovieHumanTrunkQuadrant {
     s: IAutoMovieHumanTrunkSection,
     side: IAutoMovieHumanTrunkQuadrant.Side,
     next: number,
-    folded: boolean = true,
+    folded?: boolean,
   ): IAutoMovieArcLengthJet {
-    const d: number = depth(s, side);
-    const xiNext: number = quadrant(next, square(s, side))[0];
-    const sign: number = side === "front" ? 1 : -1;
-    const [f0, , f2]: [number, number, number] = folded
-      ? fold(s, side, 0)
-      : [0, 0, 0];
-
-    // Through the next guide the midline's own parabola is
-    // x = middle + sign d (1 - c zeta^2 / 2) with c = 2 (1 - xi) / zeta^2,
-    // whose curvature is d c / w^2; the displacement's second derivative adds.
-    const c: number = (2 * (1 - xiNext)) / (next * next);
-    const kappa: number = (d * c) / (s.width * s.width) + f2;
-
-    return {
-      point: [s.middle + sign * (d - f0), 0],
-      tangent: side === "front" ? [0, 1] : [0, -1],
-      curvature: [-sign * kappa, 0],
-    };
+    return implementation.onMidline(s, side, next, folded);
   }
 
   /**
@@ -202,27 +155,7 @@ export namespace AutoMovieHumanTrunkQuadrant {
     before: number,
     after: number,
   ): IAutoMovieArcLengthJet {
-    function parabola(
-      side: IAutoMovieHumanTrunkQuadrant.Side,
-      share: number,
-    ): number {
-      const d: number = depth(s, side);
-      const xi: number = quadrant(share, square(s, side))[0];
-
-      // Near the widest point zeta = 1 - c xi^2 / 2, so z = w - w c xi^2 / 2
-      // and the curvature is w c / d^2.
-      const c: number = (2 * (1 - share)) / (xi * xi);
-
-      return (s.width * c) / (d * d);
-    }
-    const kappa: number =
-      (parabola("front", before) + parabola("back", after)) / 2;
-
-    return {
-      point: [s.middle, s.width],
-      tangent: [-1, 0],
-      curvature: [0, -kappa],
-    };
+    return implementation.onWidest(s, before, after);
   }
 
   /**
@@ -242,23 +175,7 @@ export namespace AutoMovieHumanTrunkQuadrant {
     from: number,
     to: number,
   ): number {
-    const lo: number = Math.min(from, to);
-    const hi: number = Math.max(from, to);
-    const count: number = 128;
-    let sum: number = 0;
-    let last: [number, number] = base(s, side, lo);
-
-    for (let i: number = 1; i <= count; i++) {
-      const u: number = i / count;
-      const p: [number, number] = base(
-        s,
-        side,
-        lo + (hi - lo) * (1 - (1 - u) ** 2),
-      );
-      sum += Math.hypot(p[0] - last[0], p[1] - last[1]);
-      last = p;
-    }
-    return sum;
+    return implementation.arclength(s, side, from, to);
   }
 
   /**
@@ -268,7 +185,7 @@ export namespace AutoMovieHumanTrunkQuadrant {
    * @returns The phase, radians.
    */
   export function phase(knot: number): number {
-    return (2 * Math.PI * knot) / ORDER;
+    return implementation.phase(knot);
   }
 
   /**
@@ -294,46 +211,7 @@ export namespace AutoMovieHumanTrunkQuadrant {
     t: number,
     shift: IAutoMovieHumanTrunkQuadrant.SectorShift,
   ): IAutoMovieHumanTrunkQuadrant.SectorResult {
-    const H: number = t1 - t0;
-    const [pa, va, aa]: [number[], number[], number[]] =
-      AutoMovieHumanSeam.adopt(a, speeds[0] * H);
-    const [pb, vb, ab]: [number[], number[], number[]] =
-      AutoMovieHumanSeam.adopt(b, speeds[1] * H);
-    const u: number = (t - t0) / H;
-
-    // The station rule's quintic weights over a unit interval, ordered
-    // [f_a, f'_a, f''_a, f''_b, f'_b, f_b].
-    function value(order: 0 | 1 | 2): number[] {
-      const w: number[] = AutoMovieEngineStationHermite.weights(
-        u,
-        1,
-        order,
-        true,
-      );
-
-      return [0, 1].map(
-        (k: number): number =>
-          w[0]! * pa[k]! +
-          w[1]! * va[k]! +
-          w[2]! * aa[k]! +
-          w[3]! * ab[k]! +
-          w[4]! * vb[k]! +
-          w[5]! * pb[k]!,
-      );
-    }
-    const p: number[] = value(0);
-    const d1: number[] = value(1).map((v: number): number => v / H);
-    const d2: number[] = value(2).map((v: number): number => v / (H * H));
-    if (shift === null) return [p, d1, d2];
-
-    // x + f(z(t)) by the chain rule through z(t).
-    const [f0, f1, f2]: [number, number, number] = shift(p[1]!);
-
-    return [
-      [p[0]! + f0, p[1]!],
-      [d1[0]! + f1 * d1[1]!, d1[1]!],
-      [d2[0]! + f2 * d1[1]! * d1[1]! + f1 * d2[1]!, d2[1]!],
-    ];
+    return implementation.sector(a, b, t0, t1, speeds, t, shift);
   }
 
   /**
@@ -359,17 +237,7 @@ export namespace AutoMovieHumanTrunkQuadrant {
     speeds: IAutoMovieHumanTrunkQuadrant.BetweenSpeeds,
     folded: boolean,
   ): IAutoMovieHumanTrunkQuadrant.BetweenResult {
-    // The front stands back and the back forward by the displacement.
-    const sign: number = side === "front" ? -1 : 1;
-    const shift: ((z: number) => [number, number, number]) | null = folded
-      ? (z: number): [number, number, number] => {
-          const f: [number, number, number] = fold(s, side, z);
-          return [sign * f[0], sign * f[1], sign * f[2]];
-        }
-      : null;
-
-    return (t: number): [number[], number[], number[]] =>
-      sector(a, b, phase(knots[0]), phase(knots[1]), speeds, t, shift);
+    return implementation.between(s, side, a, b, knots, speeds, folded);
   }
 
   /**
@@ -381,23 +249,6 @@ export namespace AutoMovieHumanTrunkQuadrant {
    * @returns The right guide's jet.
    */
   export function reflect(jet: IAutoMovieArcLengthJet): IAutoMovieArcLengthJet {
-    const mirrored: IAutoMovieHumanSeam.ISurfaceJet =
-      AutoMovieHumanSeam.reflect(
-        {
-          point: jet.point,
-          along: jet.tangent,
-          alongSecond: jet.curvature,
-          across: [0, 0],
-          acrossSecond: [0, 0],
-          twist: [0, 0],
-        },
-        1,
-      );
-
-    return {
-      point: mirrored.point,
-      tangent: mirrored.along,
-      curvature: mirrored.alongSecond,
-    };
+    return implementation.reflect(jet);
   }
 }

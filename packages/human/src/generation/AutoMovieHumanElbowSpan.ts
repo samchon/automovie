@@ -3,8 +3,7 @@ import type {
   IAutoMovieHumanArmSpanEnd,
 } from "@automovie/interface";
 
-import { AutoMovieHumanArmRows } from "./AutoMovieHumanArmRows";
-import { AutoMovieHumanUpperArmCompartments } from "./AutoMovieHumanUpperArmCompartments";
+import * as implementation from "../internal/arm/humanElbowSpan";
 
 /**
  * The elbow span: from the supracondylar ridge above the joint, over the elbow
@@ -26,7 +25,7 @@ import { AutoMovieHumanUpperArmCompartments } from "./AutoMovieHumanUpperArmComp
  */
 export namespace AutoMovieHumanElbowSpan {
   /** The distal edge, share of the elbow centre to stylion: conventional, a tenth. */
-  export const EDGE: number = 0.1;
+  export const EDGE = implementation.EDGE;
 
   /**
    * The row and girth knot at the distal edge, which this span owns and the
@@ -40,12 +39,7 @@ export namespace AutoMovieHumanElbowSpan {
   export function end(
     inputs: IAutoMovieHumanArmPiece.IInputs,
   ): IAutoMovieHumanArmSpanEnd {
-    const s: number = inputs.axis.fore(EDGE * inputs.stylion);
-
-    return {
-      row: AutoMovieHumanArmRows.row("f0.1", s),
-      knot: [s, Math.min(inputs.tapes.elbow, inputs.tapes.forearm)],
-    };
+    return implementation.end(inputs);
   }
 
   /**
@@ -56,32 +50,6 @@ export namespace AutoMovieHumanElbowSpan {
   export function piece(
     inputs: IAutoMovieHumanArmPiece.IInputs,
   ): IAutoMovieHumanArmPiece {
-    const near: IPieceNear =
-      AutoMovieHumanUpperArmCompartments.end(inputs);
-    const far: IPieceFar =
-      end(inputs);
-
-    return {
-      name: "elbow",
-      from: "supracondylar ridge",
-      to: "elbow distal edge",
-      walk: [near.row.s, far.row.s],
-      rows: [
-        near.row,
-        AutoMovieHumanArmRows.row("elbow", inputs.axis.elbow),
-        far.row,
-      ],
-      knots: [near.knot, [inputs.axis.elbow, inputs.tapes.elbow], far.knot],
-    };
-  }
-
-  interface IPieceNear {
-    row: IAutoMovieHumanArmPiece.IRow;
-    knot: [number, number];
-  }
-
-  interface IPieceFar {
-    row: IAutoMovieHumanArmPiece.IRow;
-    knot: [number, number];
+    return implementation.piece(inputs);
   }
 }

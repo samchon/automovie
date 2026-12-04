@@ -1,14 +1,11 @@
 import type {
   IAutoMovieHumanBodyMeasures,
-  IAutoMovieHumanReferenceOutlineTypes,
   IAutoMovieHumanTrunkBuild,
   IAutoMovieHumanTrunkSolution,
   IAutoMovieHumanTrunkViewLaws,
 } from "@automovie/interface";
 
-import { AutoMovieHumanSex } from "../typings/AutoMovieHumanSex";
-import { AutoMovieHumanGlutealDome } from "./AutoMovieHumanGlutealDome";
-import { AutoMovieHumanReferenceOutlines } from "./AutoMovieHumanReferenceOutlines";
+import * as implementation from "../internal/body-anatomy/humanMassInterim";
 
 /**
  * The trunk masses' laws: the left breast and gluteal mass, their footprints
@@ -37,12 +34,7 @@ export namespace AutoMovieHumanMassInterim {
     measures: IAutoMovieHumanBodyMeasures,
     scale: number,
   ): number {
-    if (measures.sex !== AutoMovieHumanSex.Female) return 0;
-    return (
-      AutoMovieHumanReferenceOutlines.BREAST_FOOTPRINT.values.amplitude *
-      measures.stature *
-      scale
-    );
+    return implementation.breastAmplitude(measures, scale);
   }
 
   /**
@@ -59,7 +51,7 @@ export namespace AutoMovieHumanMassInterim {
     measures: IAutoMovieHumanBodyMeasures,
     scale: number,
   ): number {
-    return glutealTable(measures).values.amplitude * measures.stature * scale;
+    return implementation.glutealAmplitude(measures, scale);
   }
 
   /**
@@ -83,23 +75,7 @@ export namespace AutoMovieHumanMassInterim {
     laws: IAutoMovieHumanTrunkViewLaws.ILaws,
     fold: number,
   ): IAutoMovieHumanTrunkBuild.IMassLaw | null {
-    if (measures.sex !== AutoMovieHumanSex.Female) return null;
-    const v: IAutoMovieHumanReferenceOutlineTypes.IFootprint["values"] =
-      AutoMovieHumanReferenceOutlines.BREAST_FOOTPRINT.values;
-    const s: number = measures.stature * scale;
-    const y: number = laws.chest;
-    return {
-      target: [
-        laws.back(y) + measures.chestDepth * scale,
-        y,
-        (measures.bustPointWidth * scale) / 2,
-      ],
-      up: [0, 1, 0],
-      footprint: [v.up * s, v.lateral * s, v.down * s, v.medial * s],
-      profile: DOME,
-      shoulder: Math.SQRT2 - 1,
-      fold,
-    };
+    return implementation.breast(measures, scale, laws, fold);
   }
 
   /**
@@ -126,56 +102,6 @@ export namespace AutoMovieHumanMassInterim {
     laws: IAutoMovieHumanTrunkViewLaws.ILaws,
     fold: number,
   ): IAutoMovieHumanTrunkBuild.IMassLaw | null {
-    if (glutealAmplitude(measures, scale) <= 0) return null;
-    const l: IAutoMovieHumanTrunkSolution["landmarks"] = solution.landmarks;
-    const v: IAutoMovieHumanReferenceOutlineTypes.IFootprint["values"] =
-      glutealTable(measures).values;
-    const s: number = measures.stature * scale;
-    const width: number = (measures.hipBreadth * scale) / 2;
-    return {
-      target: [
-        laws.back(l.buttock),
-        l.buttock,
-        AutoMovieHumanGlutealDome.LATERAL * width,
-      ],
-      up: [0, 1, 0],
-      footprint: [
-        v.up * s,
-        v.lateral * s,
-        Math.min(v.down * s, l.buttock - l.crotch),
-        v.medial * s,
-      ],
-      profile: DOME,
-      shoulder: Math.SQRT2 - 1,
-      fold,
-    };
-  }
-
-  /*
-   * The profile of today's trunk masses as the mass part's knots: today's
-   * domes rise as the bump `h = A (1 - rho^2)^3` over their footprint
-   * (`AutoMovieHumanTrunkFeatureProfile.bump`), so at the share `a` of the
-   * amplitude the footprint's radius has shrunk to `rho = sqrt(1 - a^(1/3))`,
-   * the same share on every edge. These named samples are the current source
-   * constraints. MassPart's bounded C2 interpolation is not exact analytic
-   * bump replay: the inverse radius has an infinite AP derivative at a=0,
-   * whereas this finite regular-wall construction holds its internal section.
-   */
-  const DOME: IAutoMovieHumanTrunkBuild.IMassLaw["profile"] = [
-    0.25, 0.5, 0.75, 0.95,
-  ].map((a: number): IAutoMovieHumanTrunkBuild.IMassLaw["profile"][number] => {
-    const rho: number = Math.sqrt(1 - a ** (1 / 3));
-    return { at: a, shares: [rho, rho, rho, rho] };
-  });
-
-  /*
-   * The gluteal footprint for the person's sex.
-   */
-  function glutealTable(
-    measures: IAutoMovieHumanBodyMeasures,
-  ): IAutoMovieHumanReferenceOutlineTypes.IFootprint {
-    return measures.sex === AutoMovieHumanSex.Female
-      ? AutoMovieHumanReferenceOutlines.GLUTEAL_FOOTPRINT.female
-      : AutoMovieHumanReferenceOutlines.GLUTEAL_FOOTPRINT.male;
+    return implementation.gluteal(solution, measures, scale, laws, fold);
   }
 }

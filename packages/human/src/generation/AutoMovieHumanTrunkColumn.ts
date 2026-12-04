@@ -1,17 +1,9 @@
-import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
 import type {
   IAutoMovieHumanTrunkColumn,
   IAutoMovieHumanTrunkKey,
-  IAutoMovieHumanTrunkSection,
-  IAutoMovieNaturalCubicSpline,
 } from "@automovie/interface";
 
-import { AutoMovieHumanMonotoneCubic } from "../lofting/AutoMovieHumanMonotoneCubic";
-import { AutoMovieHumanTrunkGlutealCleft } from "./AutoMovieHumanTrunkGlutealCleft";
-import { AutoMovieHumanTrunkGuides } from "./AutoMovieHumanTrunkGuides";
-import { AutoMovieHumanTrunkInguinalFold } from "./AutoMovieHumanTrunkInguinalFold";
-import { AutoMovieHumanTrunkProfileBack } from "./AutoMovieHumanTrunkProfileBack";
-import { AutoMovieHumanTrunkProfileFront } from "./AutoMovieHumanTrunkProfileFront";
+import * as implementation from "../internal/trunk/humanTrunkColumn";
 
 /**
  * The trunk's column: the section at any height between its landmark keys.
@@ -37,81 +29,6 @@ export namespace AutoMovieHumanTrunkColumn {
     crotch: number,
     soft: number,
   ): IAutoMovieHumanTrunkColumn.IColumn {
-    function spline(
-      pick: (k: IAutoMovieHumanTrunkKey) => number | null,
-    ): ((y: number) => number) {
-      const used: IAutoMovieHumanTrunkKey[] = keys.filter(
-        (k: IAutoMovieHumanTrunkKey): boolean => pick(k) !== null,
-      );
-      const s: IAutoMovieNaturalCubicSpline = AutoMovieEngineNaturalSpline.create(
-        used.map((k: IAutoMovieHumanTrunkKey): number => k.y),
-        used.map((k: IAutoMovieHumanTrunkKey): number => pick(k)!),
-      );
-
-      return (y: number): number => AutoMovieEngineNaturalSpline.evaluate(s, y);
-    }
-    const widthKnots: [number, number][] = keys.map(
-      (k: IAutoMovieHumanTrunkKey): [number, number] => [k.y, k.width],
-    );
-    const width: (y: number) => number =
-      AutoMovieHumanMonotoneCubic.prepareInterpolate(widthKnots);
-    const middle: (y: number) => number = spline(
-      (k: IAutoMovieHumanTrunkKey): number => k.middle,
-    );
-    const front: (y: number) => number =
-      AutoMovieHumanTrunkProfileFront.create(keys).at;
-    const back: (y: number) => number =
-      AutoMovieHumanTrunkProfileBack.create(keys).at;
-    const squareFront: (y: number) => number = spline(
-      (k: IAutoMovieHumanTrunkKey): number => k.squareFront,
-    );
-    const squareBack: (y: number) => number = spline(
-      (k: IAutoMovieHumanTrunkKey): number => k.squareBack,
-    );
-    const anterior: (y: number) => number = spline(
-      (k: IAutoMovieHumanTrunkKey): number => k.anterior,
-    );
-    const lo: number = keys[0]!.y;
-    const hi: number = keys[keys.length - 1]!.y;
-
-    return {
-      keys,
-      at: (raw: number): IAutoMovieHumanTrunkSection => {
-        const y: number = Math.min(hi, Math.max(lo, raw));
-        const w: number = width(y);
-        const m: number = middle(y);
-        const f: number = Math.max(m + 1, front(y));
-        const b: number = Math.min(m - 1, back(y));
-
-        // The anterior guide stays clear of the bust line and of the widest point.
-        const a: number = Math.min(
-          0.97,
-          Math.max(
-            AutoMovieHumanTrunkGuides.SHARE.bustLine + 0.05,
-            anterior(y),
-          ),
-        );
-        const rise: number = y - crotch;
-
-        return {
-          y: raw,
-          width: w,
-          middle: m,
-          front: f,
-          back: b,
-          squareFront: Math.max(1.2, squareFront(y)),
-          squareBack: Math.max(1.2, squareBack(y)),
-          anterior: a,
-          foldFront: AutoMovieHumanTrunkInguinalFold.at(rise, f - m, soft, [
-            AutoMovieHumanTrunkGuides.SHARE.bustLine * w,
-            a * w,
-          ]),
-          foldBack: AutoMovieHumanTrunkGlutealCleft.at(rise, m - b, [
-            AutoMovieHumanTrunkGuides.SHARE.scapular * w,
-            AutoMovieHumanTrunkGuides.SHARE.posteriorAxillary * w,
-          ]),
-        };
-      },
-    };
+    return implementation.create(keys, crotch, soft);
   }
 }

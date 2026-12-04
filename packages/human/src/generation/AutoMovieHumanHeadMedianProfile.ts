@@ -1,7 +1,6 @@
-import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
 import type { IAutoMovieHumanHeadLayout } from "@automovie/interface";
 
-import { AutoMovieHumanHeadMath } from "./AutoMovieHumanHeadMath";
+import * as implementation from "../internal/head/humanHeadMedianProfile";
 
 /**
  * The median front profile P as one curve: the vault's ellipse about the
@@ -19,12 +18,6 @@ export namespace AutoMovieHumanHeadMedianProfile {
     plan: IAutoMovieHumanHeadLayout,
     y: number,
   ): number {
-    const g: number = plan.landmarks.glabella[1];
-    return (
-      plan.centre +
-      (plan.length / 2) *
-        AutoMovieHumanHeadMath.crownShare(y, g, plan.vertex - g) +
-      AutoMovieEngineNaturalSpline.evaluate(plan.profile, y)
-    );
+    return implementation.profileAt(plan, y);
   }
 }

@@ -1,0 +1,34 @@
+import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import type { IAutoMovieHumanBodyCalibration } from "@automovie/interface";
+
+export function height(
+  calibration: IAutoMovieHumanBodyCalibration,
+  scale: number,
+): number {
+  const trunk: IAutoMovieHumanBodyCalibration["chains"][number] | undefined =
+    calibration.chains.find(
+      (c: IAutoMovieHumanBodyCalibration["chains"][number]): boolean =>
+        c.name === "trunk",
+    );
+  let low: number = Infinity;
+  if (trunk !== undefined)
+    for (const layer of trunk.layers)
+      for (const p of AutoMovieEngineLoftChain.ring(trunk, layer.y, PHASES))
+        if (Math.abs(p[2]) < BAND) low = Math.min(low, p[1]);
+  return low * scale;
+}
+
+/*
+ * Phases sampling the trunk's sections for its midline, finely enough to land
+ * on it (convention: 96, under 4 degrees apart, so a symmetric ring lands on
+ * the median plane at its front and back).
+ */
+const PHASES: number[] = Array.from(
+  { length: 96 },
+  (_: unknown, i: number): number => (2 * Math.PI * i) / 96,
+);
+
+/*
+ * Distance from the median plane within which a section's point is on the midline, calibration mm (convention).
+ */
+const BAND: number = 1;

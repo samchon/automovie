@@ -1,0 +1,59 @@
+import type { AutoMovieVector2Tuple, IAutoMovieArcLengthJet, IAutoMovieHumanFootArc } from "@automovie/interface";
+import { AutoMovieHumanSeam } from "../../../lofting/AutoMovieHumanSeam";
+
+export function quintic(
+  j0: IAutoMovieHumanFootArc.IJet,
+  j1: IAutoMovieHumanFootArc.IJet,
+  count: number,
+): AutoMovieVector2Tuple[] {
+  const d: AutoMovieVector2Tuple = [
+    j1.point[0] - j0.point[0],
+    j1.point[1] - j0.point[1],
+  ];
+  const speed: number =
+    (Math.PI / 4) *
+    (Math.abs(d[0] * j0.tangent[0] + d[1] * j0.tangent[1]) +
+      Math.abs(d[0] * j1.tangent[0] + d[1] * j1.tangent[1]));
+  function arcJet(
+    j: IAutoMovieHumanFootArc.IJet,
+  ): IAutoMovieArcLengthJet {
+    return ({
+      point: [...j.point],
+      tangent: [...j.tangent],
+      curvature: [j.curvature * j.tangent[1], -j.curvature * j.tangent[0]],
+    });
+  }
+  const first: ReturnType<typeof AutoMovieHumanSeam.adopt> =
+    AutoMovieHumanSeam.adopt(arcJet(j0), speed);
+  const last: ReturnType<typeof AutoMovieHumanSeam.adopt> =
+    AutoMovieHumanSeam.adopt(arcJet(j1), speed);
+  const v0: number[] = first[1];
+  const a0: number[] = first[2];
+  const v1: number[] = last[1];
+  const a1: number[] = last[2];
+  return Array.from(
+    { length: count + 1 },
+    (_: unknown, i: number): AutoMovieVector2Tuple => {
+      const s: number = i / count;
+      const s2: number = s * s;
+      const s3: number = s2 * s;
+      const s4: number = s3 * s;
+      const s5: number = s4 * s;
+      const h0: number = 1 - 10 * s3 + 15 * s4 - 6 * s5;
+      const h1: number = s - 6 * s3 + 8 * s4 - 3 * s5;
+      const h2: number = 0.5 * (s2 - 3 * s3 + 3 * s4 - s5);
+      const h3: number = 0.5 * (s3 - 2 * s4 + s5);
+      const h4: number = -4 * s3 + 7 * s4 - 3 * s5;
+      const h5: number = 10 * s3 - 15 * s4 + 6 * s5;
+      return [0, 1].map(
+        (c: number): number =>
+          h0 * j0.point[c]! +
+          h1 * v0[c]! +
+          h2 * a0[c]! +
+          h3 * a1[c]! +
+          h4 * v1[c]! +
+          h5 * j1.point[c]!,
+      ) as AutoMovieVector2Tuple;
+    },
+  );
+}

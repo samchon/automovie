@@ -1,14 +1,10 @@
-import {
-  AutoMovieEngineLoftSectionNative,
-  AutoMovieEngineLoftViewRead,
-  AutoMovieEngineLoftViewSource,
-} from "@automovie/engine";
 import type {
   IAutoMovieHumanFootSource,
   IAutoMovieHumanSiteControls,
-  IAutoMovieLoftViewSource,
   IAutoMovieViewPart,
 } from "@automovie/interface";
+
+import * as implementation from "../internal/foot/humanFootSource";
 
 /**
  * A retained original view and its full native section owner, before lofting.
@@ -30,19 +26,7 @@ export namespace AutoMovieHumanFootSource {
   export function fromControls(
     prepared: IAutoMovieHumanSiteControls.IOutput,
   ): IAutoMovieHumanFootSource.ISource {
-    const controls: IAutoMovieHumanSiteControls.IControls | null =
-      prepared.controls;
-    if (controls === null)
-      throw new Error(
-        "A foot contact needs admitted original controls: " +
-          JSON.stringify(prepared.diagnostics),
-      );
-    return {
-      part: { name: controls.input.name, axis: controls.axis },
-      name: controls.input.name,
-      axis: controls.axis,
-      field: controls.field(),
-    };
+    return implementation.fromControls(prepared);
   }
 
   /**
@@ -60,13 +44,7 @@ export namespace AutoMovieHumanFootSource {
   export function prepare(
     part: IAutoMovieViewPart,
   ): IAutoMovieHumanFootSource.IComplete {
-    const prepared: IAutoMovieLoftViewSource.IResult | null =
-      AutoMovieEngineLoftViewSource.create(part);
-    if (prepared === null)
-      throw new Error(`${part.name}: direct original fullness is unavailable`);
-    if (prepared.source === null)
-      throw new Error(`${part.name}: ${JSON.stringify(prepared.diagnostics)}`);
-    return { part, field: prepared.source };
+    return implementation.prepare(part);
   }
 
   /**
@@ -85,22 +63,7 @@ export namespace AutoMovieHumanFootSource {
     owner: IAutoMovieHumanFootSource.ISource,
     station: number,
   ): IAutoMovieHumanFootSource.IStation {
-    if (owner.region !== undefined) return owner.region.at(station);
-    if (owner.field === undefined)
-      throw new Error("A direct original contact has no prepared native field");
-    const valuesResult = AutoMovieEngineLoftViewRead.values(
-      owner.field,
-      station,
-    );
-    if (!valuesResult.success) throw new Error(valuesResult.reason);
-    const values = valuesResult.value;
-    const jets = AutoMovieEngineLoftViewRead.jets(owner.field, station);
-    return {
-      phase: AutoMovieEngineLoftSectionNative.phase(values),
-      jet:
-        !jets.success ? null : AutoMovieEngineLoftSectionNative.jet(jets.value),
-      unavailable: !jets.success ? jets.reason : null,
-    };
+    return implementation.at(owner, station);
   }
 
   /**
@@ -119,13 +82,6 @@ export namespace AutoMovieHumanFootSource {
     region: IAutoMovieHumanFootSource.IRegion,
     resolve: IAutoMovieHumanFootSource.FromRegionResolve,
   ): IAutoMovieHumanFootSource.IRegional {
-    const owner: IAutoMovieHumanFootSource.IRegional = {
-      name: region.name,
-      axis: region.axis,
-      region,
-      part: { name: region.name, axis: region.axis },
-      complete: (): IAutoMovieHumanFootSource.IComplete => prepare(resolve()),
-    };
-    return owner;
+    return implementation.fromRegion(region, resolve);
   }
 }

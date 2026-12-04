@@ -1,0 +1,10 @@
+export { phaseAt } from "./humanTrunkFeatures/phaseAt";
+export { baseSurface } from "./humanTrunkFeatures/baseSurface";
+export { breastDome } from "./humanTrunkFeatures/breastDome";
+export { breasts } from "./humanTrunkFeatures/breasts";
+export { glutealDome } from "./humanTrunkFeatures/glutealDome";
+export { buttocks } from "./humanTrunkFeatures/buttocks";
+export { scapulae } from "./humanTrunkFeatures/scapulae";
+export { midline } from "./humanTrunkFeatures/midline";
+export { all } from "./humanTrunkFeatures/all";
+export { guarded } from "./humanTrunkFeatures/guarded";

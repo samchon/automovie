@@ -1,21 +1,6 @@
-import type {
-  IAutoMovieHumanDigitCrease,
-  IAutoMovieHumanDigitJointRelief,
-  IAutoMovieHumanDigitProfile,
-  IAutoMovieHumanDigitSection,
-  IAutoMovieHumanDigitSpan,
-  IAutoMovieHumanHandWindow,
-  IAutoMovieHumanNailPlate,
-} from "@automovie/interface";
+import type { IAutoMovieHumanDigitProfile } from "@automovie/interface";
 
-import { AutoMovieHumanSeamCarve } from "../lofting/AutoMovieHumanSeamCarve";
-import { AutoMovieHumanSeamUnion } from "../lofting/AutoMovieHumanSeamUnion";
-import { AutoMovieHumanDigitCrease } from "./AutoMovieHumanDigitCrease";
-import { AutoMovieHumanDigitJointRelief } from "./AutoMovieHumanDigitJointRelief";
-import { AutoMovieHumanDigitSpan } from "./AutoMovieHumanDigitSpan";
-import { AutoMovieHumanHandWindow } from "./AutoMovieHumanHandWindow";
-import { AutoMovieHumanNailFold } from "./AutoMovieHumanNailFold";
-import { AutoMovieHumanNailPlate } from "./AutoMovieHumanNailPlate";
+import * as implementation from "../internal/digit/humanDigitProfile";
 
 /**
  * A digit's section shape along its centre line, composed from the digit's
@@ -50,33 +35,7 @@ export namespace AutoMovieHumanDigitProfile {
     root: IAutoMovieHumanDigitProfile.SpanRoot,
     stations: IAutoMovieHumanDigitProfile.SpanStations,
   ): IAutoMovieHumanDigitProfile.SpanResult {
-    const first: IAutoMovieHumanDigitSpan.IKnot =
-      AutoMovieHumanDigitSpan.KNOTS[0]!;
-
-    // The span law's shares are of the root half width; its depths keep the
-    // root's own depth, so the hand's through scale still reaches the finger.
-    const depth: number =
-      (2 * root[1]) / (root[0] * (first.palmar + first.dorsal));
-
-    return (s: number): [number, number, number] => {
-      const [r, pip, dip, cap] = stations;
-      const phalanx: IAutoMovieHumanDigitSpan.Phalanx =
-        s < pip ? "proximal" : s < dip ? "middle" : "distal";
-      const sigma: number =
-        phalanx === "proximal"
-          ? (s - r) / (pip - r)
-          : phalanx === "middle"
-            ? (s - pip) / (dip - pip)
-            : (s - dip) / Math.max(1e-6, cap - dip);
-      const shape: IAutoMovieHumanDigitSection.IShape =
-        AutoMovieHumanDigitSpan.shape(
-          { root: root[0], apex: 1 },
-          phalanx,
-          sigma,
-        );
-
-      return [shape.width, shape.palmar * depth, shape.dorsal * depth];
-    };
+    return implementation.span(root, stations);
   }
 
   /**
@@ -90,24 +49,7 @@ export namespace AutoMovieHumanDigitProfile {
   export function windows(
     input: IAutoMovieHumanDigitProfile.IInput,
   ): IAutoMovieHumanDigitProfile.IWindow[] {
-    const plate: IAutoMovieHumanNailPlate.ISize = plateOf(input);
-    const plateRoot: number = input.cap - plate.length;
-
-    return [
-      ...creasesOf(input).map(
-        (
-          c: IAutoMovieHumanDigitCrease.IInput,
-        ): IAutoMovieHumanDigitProfile.IWindow => ({
-          at: c.at,
-          half: AutoMovieHumanDigitCrease.WIDTH_SHARE * c.radius,
-        }),
-      ),
-      {
-        at: plateRoot - AutoMovieHumanNailFold.BAND / 2,
-        half: AutoMovieHumanNailFold.BAND / 2,
-      },
-      { at: plateRoot + plate.length / 2, half: plate.length / 2 },
-    ];
+    return implementation.windows(input);
   }
 
   /**
@@ -120,13 +62,7 @@ export namespace AutoMovieHumanDigitProfile {
   export function nail(
     input: IAutoMovieHumanDigitProfile.IInput,
   ): IAutoMovieHumanDigitProfile.INailResult {
-    const plate: IAutoMovieHumanNailPlate.ISize = plateOf(input);
-
-    return {
-      root: input.cap - plate.length,
-      edge: input.cap,
-      width: plate.width,
-    };
+    return implementation.nail(input);
   }
 
   /**
@@ -137,175 +73,6 @@ export namespace AutoMovieHumanDigitProfile {
   export function of(
     input: IAutoMovieHumanDigitProfile.IInput,
   ): IAutoMovieHumanDigitProfile.OfResult {
-    const j1: number = input.joints[1];
-    function radiusAt(s: number): number {
-      const [w, p, d] = input.base(s);
-
-      return (w + (p + d) / 2) / 2;
-    }
-
-    // Joint windows: centred on each joint, half a turn's length either side.
-    const reliefs: IAutoMovieHumanDigitJointRelief.IInput[] = input.joints.map(
-      (at: number): IAutoMovieHumanDigitJointRelief.IInput => ({
-        at,
-        half: Math.max(1, input.softness * radiusAt(at)),
-        radius: radiusAt(at),
-      }),
-    );
-
-    const creases: IAutoMovieHumanDigitCrease.IInput[] = creasesOf(input);
-
-    // The pulp's middle halfway from the distal joint to the apex.
-    const distal: number = input.length - j1;
-    const middle: number = j1 + distal / 2;
-    const pad: IAutoMovieHumanHandWindow.IMassSize = {
-      length: distal,
-      width: input.base(middle)[0],
-      depth: input.base(middle)[1],
-    };
-
-    const plate: IAutoMovieHumanNailPlate.ISize = plateOf(input);
-    const plateRoot: number = input.cap - plate.length;
-
-    // The plate's transverse arch, a parabola of rise `sag` over half width
-    // W / 2, curves by 8 sag / W^2 at its midline.
-    const plateCurvature: number =
-      (8 * plate.sag) / (plate.width * plate.width);
-
-    return (s: number): IAutoMovieHumanDigitSection.IShape => {
-      const at: number = Math.min(s, input.cap);
-      const [w0, p0, d0] = input.base(at);
-      const swell: number = reliefs.reduce(
-        (sum: number, r: IAutoMovieHumanDigitJointRelief.IInput): number =>
-          sum + AutoMovieHumanDigitJointRelief.height(r, at),
-        0,
-      );
-      const groove: number = creases.reduce(
-        (sum: number, c: IAutoMovieHumanDigitCrease.IInput): number =>
-          sum + AutoMovieHumanDigitCrease.depth(c, at),
-        0,
-      );
-      const u: number = (at - plateRoot) / plate.length;
-
-      // Volume only grows by the bumps (swelling, pulp, fold) and only the
-      // declared recess (the creases) carves it (`AutoMovieHumanSeamUnion`,
-      // `AutoMovieHumanSeamCarve`).
-      const w: number = AutoMovieHumanSeamUnion.bump(w0, swell);
-      const palmar: number = AutoMovieHumanSeamUnion.bump(
-        AutoMovieHumanSeamCarve.dent(
-          AutoMovieHumanSeamUnion.bump(p0, swell),
-          -groove,
-        ),
-        AutoMovieHumanHandWindow.mass(
-          AutoMovieHumanHandWindow.PULP,
-          pad,
-          at - middle,
-          0,
-        ),
-      );
-      const dorsal: number = AutoMovieHumanSeamUnion.bump(
-        AutoMovieHumanSeamUnion.bump(d0, swell),
-        AutoMovieHumanNailFold.height(plate, u, 0),
-      );
-
-      // Over the plate the dorsal midline takes the plate's arch: its apex
-      // share is the plate's curvature over the half ellipse's, d / w^2,
-      // weighed in by a window over the plate's length.
-      const weight: number =
-        Math.abs(u - 0.5) < 0.5
-          ? AutoMovieHumanHandWindow.bump((u - 0.5) / 0.5).value
-          : 0;
-      const plateApex: number = Math.min(
-        APEX_MAX,
-        Math.max(APEX_MIN, (plateCurvature * w * w) / dorsal),
-      );
-
-      return {
-        width: w,
-        palmar,
-        dorsal,
-        side: (w * w) / (palmar * dorsal),
-        palmarApex: 1,
-        dorsalApex: 1 + (plateApex - 1) * weight,
-      };
-    };
-  }
-
-  /*
-   * The creases: Bridgman's four loci for a finger (the line starts at the
-   * MCP), the two joints' for the thumb, each as wide as its nearest joint's
-   * radius allows.
-   * Parameter input: The digit's base and loci.
-   */
-  function creasesOf(
-    input: IAutoMovieHumanDigitProfile.IInput,
-  ): IAutoMovieHumanDigitCrease.IInput[] {
-    const [j0, j1] = input.joints;
-    function radiusAt(s: number): number {
-      const [w, p, d] = input.base(s);
-
-      return (w + (p + d) / 2) / 2;
-    }
-    const loci: readonly number[] = input.thumb
-      ? [j1, j0]
-      : AutoMovieHumanDigitCrease.loci([0, j0, j1]);
-    function nearest(at: number): number {
-      return radiusAt(Math.abs(at - j0) < Math.abs(at - j1) ? j0 : j1);
-    }
-
-    return loci
-      .filter((at: number): boolean => at > input.root)
-      .map(
-        (at: number): IAutoMovieHumanDigitCrease.IInput => ({
-          at,
-          palmar: input.base(at)[1],
-          radius: nearest(at),
-        }),
-      );
-  }
-
-  /*
-   * The nail plate: its free edge at the cap's start, its root a plate length
-   * back. Its size reads only the distal phalanx's length and the section's
-   * width; the frame vectors are the plate chart's own axes.
-   * Parameter input: The digit's base and loci.
-   */
-  function plateOf(
-    input: IAutoMovieHumanDigitProfile.IInput,
-  ): IAutoMovieHumanNailPlate.ISize {
-    return AutoMovieHumanNailPlate.size(plateInput(input));
-  }
-
-  /*
-   * The plate's inputs in its own chart: only the distal phalanx's length and
-   * the section's width at the root are read.
-   * Parameter input: The digit's base and loci.
-   */
-  function plateInput(
-    input: IAutoMovieHumanDigitProfile.IInput,
-  ): IAutoMovieHumanNailPlate.IInput {
-    const distal: number = input.length - input.joints[1];
-
-    return {
-      origin: [0, 0, 0],
-      along: [1, 0, 0],
-      normal: [0, 0, 1],
-      phalanx: distal,
-      width:
-        2 *
-        input.base(
-          input.cap - AutoMovieHumanNailPlate.LENGTH_SHARE * distal,
-        )[0],
-    };
+    return implementation.of(input);
   }
 }
-
-/*
- * Least apex share a section half keeps convex with (`AutoMovieHumanDigitSection`'s domain is (0, 1.5]).
- */
-const APEX_MIN: number = 0.3;
-
-/*
- * Greatest apex share, the section half's domain end.
- */
-const APEX_MAX: number = 1.5;

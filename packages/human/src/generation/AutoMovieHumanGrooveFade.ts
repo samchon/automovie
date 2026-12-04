@@ -1,5 +1,7 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
+import * as implementation from "../internal/conic/humanGrooveFade";
+
 /**
  * How a groove on a section's median ends along the path: by narrowing, its depth and its inflection's turn going down with its
  * width, so that every section on the way is a chain of conics.
@@ -63,13 +65,7 @@ export namespace AutoMovieHumanGrooveFade {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function narrowed(groove: IGroove, q: number): IGroove {
-    admit(groove);
-    if (q <= 0 || q > 1) throw new Error("groove fade: a width share lies in (0, 1]");
-    return {
-      half: groove.half * q,
-      depth: groove.depth * q * q,
-      turn: groove.turn * q,
-    };
+    return implementation.narrowed(groove, q);
   }
 
   /**
@@ -86,8 +82,7 @@ export namespace AutoMovieHumanGrooveFade {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
    */
   export function admitted(groove: IGroove): boolean {
-    admit(groove);
-    return groove.depth < groove.half * Math.tan(groove.turn);
+    return implementation.admitted(groove);
   }
 
   /**
@@ -104,8 +99,7 @@ export namespace AutoMovieHumanGrooveFade {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
    */
   export function holds(groove: IGroove): boolean {
-    admit(groove);
-    return groove.depth <= groove.half * groove.turn;
+    return implementation.holds(groove);
   }
 
   /**
@@ -123,14 +117,7 @@ export namespace AutoMovieHumanGrooveFade {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function anchors(groove: IGroove, back: number): IAnchors {
-    admit(groove);
-    if (back <= groove.depth) throw new Error("groove fade: the groove is deeper than its section's reach");
-    return {
-      crest: [-back, groove.half],
-      inflection: [-back + groove.depth / 2, groove.half / 2],
-      heading: -Math.PI / 2 + groove.turn,
-      floor: [-back + groove.depth, 0],
-    };
+    return implementation.anchors(groove, back);
   }
 
   /**
@@ -150,13 +137,6 @@ export namespace AutoMovieHumanGrooveFade {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
    */
   export function share(station: number, from: number, to: number, least: number): number {
-    if (to <= from) throw new Error("groove fade: the narrowing needs a stretch to run over");
-    if (least <= 0 || least > 1) throw new Error("groove fade: the remainder's width share lies in (0, 1]");
-    const t: number = Math.min(1, Math.max(0, (station - from) / (to - from)));
-    return 1 - (1 - least) * (10 * t ** 3 - 15 * t ** 4 + 6 * t ** 5);
-  }
-
-  function admit(groove: IGroove): void {
-    if (groove.half <= 0 || groove.depth <= 0 || groove.turn <= 0 || groove.turn >= Math.PI / 2) throw new Error("groove fade: a groove needs a positive half width and depth and a turn inside (0, pi / 2)");
+    return implementation.share(station, from, to, least);
   }
 }

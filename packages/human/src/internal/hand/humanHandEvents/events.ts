@@ -1,0 +1,46 @@
+import type { IAutoMovieHumanBranchEvent, IAutoMovieHumanBranchSplit, IAutoMovieHumanHandForm } from "@automovie/interface";
+import { AutoMovieHumanHandForm } from "../../../generation/AutoMovieHumanHandForm";
+import { AutoMovieHumanHandVector } from "../../../generation/AutoMovieHumanHandVector";
+
+export function events(
+  form: IAutoMovieHumanHandForm = AutoMovieHumanHandForm.form(),
+): IAutoMovieHumanBranchEvent[] {
+  return form.events.flatMap(
+    (e: IAutoMovieHumanHandForm.IEvent): IAutoMovieHumanBranchEvent[] => [
+      {
+        parent: e.parent.replace("{side}", "left"),
+        direction: "down",
+        web: true,
+        splits: e.splits.map(
+          (
+            s: IAutoMovieHumanHandForm.ISplit,
+          ): IAutoMovieHumanBranchSplit => ({
+            child: s.child.replace("{side}", "left"),
+            arcs: s.arcs.map((a: [number, number]): [number, number] => [
+              a[0],
+              a[1],
+            ]),
+          }),
+        ),
+      },
+      {
+        parent: e.parent.replace("{side}", "right"),
+        direction: "down",
+        web: true,
+        splits: [...e.splits].reverse().map(
+          (
+            s: IAutoMovieHumanHandForm.ISplit,
+          ): IAutoMovieHumanBranchSplit => ({
+            child: s.child.replace("{side}", "right"),
+            arcs: [...s.arcs]
+              .reverse()
+              .map((a: [number, number]): [number, number] => [
+                AutoMovieHumanHandVector.TWO_PI - a[1],
+                AutoMovieHumanHandVector.TWO_PI - a[0],
+              ]),
+          }),
+        ),
+      },
+    ],
+  );
+}

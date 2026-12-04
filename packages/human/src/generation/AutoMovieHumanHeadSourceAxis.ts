@@ -1,13 +1,10 @@
-import {
-  AutoMovieEngineViewOutline,
-  AutoMovieEngineViewParallelAxis,
-} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieConstructionParallelAxis,
   IAutoMovieViewAxis,
   IAutoMovieViewParallelAxis,
 } from "@automovie/interface";
+
+import * as implementation from "../internal/head/humanHeadSourceAxis";
 
 /**
  * Author a head part's parallel planes from their original coordinate curves.
@@ -39,18 +36,6 @@ export namespace AutoMovieHumanHeadSourceAxis {
     u: AutoMovieVector3Tuple,
     v: AutoMovieVector3Tuple,
   ): IAutoMovieViewAxis.IAxis {
-    const declaration: IAutoMovieConstructionParallelAxis = {
-      type: "parallel",
-      origin: {
-        x: AutoMovieEngineViewOutline.scale(origin.x, 0.001, 0.001),
-        y: AutoMovieEngineViewOutline.scale(origin.y, 0.001, 0.001),
-        z: AutoMovieEngineViewOutline.scale(origin.z, 0.001, 0.001),
-      },
-      u: { x: u[0], y: u[1], z: u[2] },
-      v: { x: v[0], y: v[1], z: v[2] },
-    };
-    const axisResult = AutoMovieEngineViewParallelAxis.from(declaration);
-    if (!axisResult.success) throw new Error(`Head source axis: ${axisResult.reason}`);
-    return axisResult.value;
+    return implementation.of(origin, u, v);
   }
 }

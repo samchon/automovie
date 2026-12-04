@@ -1,13 +1,10 @@
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyCalibration,
   IAutoMovieHumanLegAnkleSeam,
-  IAutoMovieLoftChain,
 } from "@automovie/interface";
 
-import { AutoMovieHumanPolarSection } from "../lofting/AutoMovieHumanPolarSection";
-import { AutoMovieHumanLegSampling } from "./AutoMovieHumanLegSampling";
+import * as implementation from "../internal/foot/humanLegAnkleSeam";
 
 /**
  * The seam at the ankle: the foot owns the ring the leg starts from, and the
@@ -30,14 +27,7 @@ export namespace AutoMovieHumanLegAnkleSeam {
     calibration: IAutoMovieHumanBodyCalibration,
     side: "left" | "right",
   ): AutoMovieVector3Tuple[] {
-    const foot: IAutoMovieLoftChain = calibration.chains.find(
-      (c: IAutoMovieLoftChain): boolean => c.name === `foot.${side}`,
-    )!;
-    return AutoMovieEngineLoftChain.ring(
-      foot,
-      foot.layers[foot.layers.length - 1]!.y,
-      AutoMovieHumanLegSampling.PHASES,
-    );
+    return implementation.ring(calibration, side);
   }
 
   /**
@@ -53,10 +43,7 @@ export namespace AutoMovieHumanLegAnkleSeam {
     centre: IAutoMovieHumanLegAnkleSeam.ResidualCentre,
     radii: readonly number[],
   ): number[] {
-    return AutoMovieHumanLegSampling.PHASES.map(
-      (t: number, j: number): number =>
-        AutoMovieHumanPolarSection.radius(ring, centre, t) - radii[j]!,
-    );
+    return implementation.residual(ring, centre, radii);
   }
 
   /**
@@ -74,31 +61,6 @@ export namespace AutoMovieHumanLegAnkleSeam {
     world: readonly AutoMovieVector3Tuple[],
     level: number,
   ): number[] {
-    return AutoMovieHumanLegSampling.PHASES.map((t: number): number => {
-      const r: number = AutoMovieHumanPolarSection.radius(ring, centre, t);
-      const x: number = centre[0] + r * Math.cos(t);
-      const z: number = centre[1] + r * Math.sin(t);
-      let best: number = Infinity;
-      let height: number = level;
-      ring.forEach((p: readonly [number, number], i: number): void => {
-        const k: number = (i + 1) % ring.length;
-        const q: readonly [number, number] = ring[k]!;
-        const ex: number = q[0] - p[0];
-        const ez: number = q[1] - p[1];
-        const f: number = Math.min(
-          1,
-          Math.max(
-            0,
-            ((x - p[0]) * ex + (z - p[1]) * ez) / (ex * ex + ez * ez || 1),
-          ),
-        );
-        const d: number = (p[0] + f * ex - x) ** 2 + (p[1] + f * ez - z) ** 2;
-        if (d < best) {
-          best = d;
-          height = world[i]![1] + f * (world[k]![1] - world[i]![1]);
-        }
-      });
-      return height - level;
-    });
+    return implementation.lift(ring, centre, world, level);
   }
 }

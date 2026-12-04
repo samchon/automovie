@@ -1,8 +1,6 @@
-import { AutoMovieEngineViewJointedPath } from "@automovie/engine";
-import type {
-  IAutoMovieViewAxis,
-  IAutoMovieViewJointedPath,
-} from "@automovie/interface";
+import type { IAutoMovieViewAxis } from "@automovie/interface";
+
+import * as implementation from "../internal/kinematics/humanPathRuns";
 
 /**
  * The runs of a family's path and the material map that carries a station from one person's path to another's by its run.
@@ -60,22 +58,7 @@ export namespace AutoMovieHumanPathRuns {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one array.
    */
   export function joints(centres: readonly V3[], halves: readonly number[]): number[] {
-    const pathResult = AutoMovieEngineViewJointedPath.prepare(
-      centres.map((c: V3): [number, number, number] => [c[0]!, c[1]!, c[2]!]),
-      halves,
-    );
-    if (!pathResult.success) throw new Error("path runs: " + pathResult.reason);
-    const path = pathResult.value;
-    const turns: IAutoMovieViewJointedPath.ITurn[] = path.turns;
-    const last: IAutoMovieViewJointedPath.ITurn | undefined = turns.at(-1);
-    const end: number = last === undefined
-      ? path.lengths[0]!
-      : last.start + 2 * last.half + path.lengths.at(-1)! - last.setback;
-    return [
-      0,
-      ...turns.map((turn: IAutoMovieViewJointedPath.ITurn): number => turn.start + turn.half),
-      end,
-    ];
+    return implementation.joints(centres, halves);
   }
 
   /**
@@ -99,65 +82,7 @@ export namespace AutoMovieHumanPathRuns {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The closure retains the two run arrays, the halves and the ratios.
    */
   export function smooth(from: IRuns, to: IRuns, halves: readonly number[]): IMap {
-    const n: number = from.length - 1;
-    if (n < 1 || from.length !== to.length || halves.length !== n - 1) throw new Error("smooth material map needs matching run ends and one window per interior end");
-    for (const runs of [from, to])
-      if (!runs.every((s: number, k: number): boolean => k === 0 || s > runs[k - 1]!))
-        throw new Error("smooth material map run ends must be increasing");
-    if (!halves.every((h: number): boolean => h >= 0)) throw new Error("smooth material map windows must be nonnegative");
-    if (from.every((s: number, k: number): boolean => Object.is(s, to[k]))) return identity;
-
-    // The window of interior end i (between runs i - 1 and i) has half length h[i]; h[0] and h[n] are the path's ends, without one.
-    const h: number[] = [0, ...halves, 0];
-    const L: number[] = from.slice(1).map(
-      (s: number, i: number): number => s - from[i]!,
-    );
-    for (let i: number = 0; i < n; ++i) if (h[i]! + h[i + 1]! > L[i]!) throw new Error("smooth material map windows overlap in run " + i);
-
-    // Tridiagonal rows: lower k_(i-1), diagonal k_i, upper k_(i+1) = the person's run length.
-    const lower: number[] = L.map(
-      (_: number, i: number): number => SHARE * h[i]!,
-    );
-    const upper: number[] = L.map(
-      (_: number, i: number): number => SHARE * h[i + 1]!,
-    );
-    const diagonal: number[] = L.map(
-      (length: number, i: number): number => length - lower[i]! - upper[i]!,
-    );
-    const k: number[] = to.slice(1).map(
-      (s: number, i: number): number => s - to[i]!,
-    );
-    for (let i: number = 1; i < n; ++i) {
-      const f: number = lower[i]! / diagonal[i - 1]!;
-      diagonal[i] = diagonal[i]! - f * upper[i - 1]!;
-      k[i] = k[i]! - f * k[i - 1]!;
-    }
-    for (let i: number = n - 1; i >= 0; --i) k[i] = (k[i]! - (i + 1 < n ? upper[i]! * k[i + 1]! : 0)) / diagonal[i]!;
-    if (!k.every((ratio: number): boolean => Math.abs(ratio) !== Infinity && ratio > 0)) throw new Error("smooth material map is not monotone: a run's solved ratio is not positive");
-    const a: number[] = [...from];
-    const b: number[] = [...to];
-    function jet(s: number): [number, number, number] {
-      let run: number = 0;
-      while (run < n - 1 && s > a[run + 1]!) ++run;
-
-      // The window at this run's start or end, when the station lies in one.
-      const end: number = s - a[run]! < h[run]!
-        ? run
-        : a[run + 1]! - s < h[run + 1]!
-          ? run + 1
-          : -1;
-      if (end < 1 || end > n - 1) return [b[run]! + k[run]! * (s - a[run]!) + (run > 0 ? SHARE * h[run]! * (k[run - 1]! - k[run]!) : 0), k[run]!, 0];
-      const w: number = h[end]!;
-      const t: number = (s - a[end]! + w) / (2 * w);
-      const [before, after]: [number, number] = [k[end - 1]!, k[end]!];
-      const blend: number = t * t * t * (10 + t * (-15 + 6 * t));
-      return [
-        b[end]! + before * (s - a[end]!) + (after - before) * 2 * w * (lift(t) - lift(0.5)),
-        before + (after - before) * blend,
-        ((after - before) * 30 * t * t * (1 - t) * (1 - t)) / (2 * w),
-      ];
-    }
-    return Object.assign((s: number): number => jet(s)[0], { jet });
+    return implementation.smooth(from, to, halves);
   }
 
   /**
@@ -171,16 +96,7 @@ export namespace AutoMovieHumanPathRuns {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one number and retains nothing.
    */
   export function length(centres: readonly V3[]): number {
-    if (centres.length < 2) throw new Error("a path needs at least two centres");
-    let total: number = 0;
-    for (let k: number = 1; k < centres.length; ++k)
-      total += Math.hypot(
-        centres[k]![0]! - centres[k - 1]![0]!,
-        centres[k]![1]! - centres[k - 1]![1]!,
-        centres[k]![2]! - centres[k - 1]![2]!,
-      );
-    if (total <= 0) throw new Error("path length is not positive");
-    return total;
+    return implementation.length(centres);
   }
 
   /**
@@ -195,21 +111,7 @@ export namespace AutoMovieHumanPathRuns {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Retains nothing beyond its scalar result.
    */
   export function nearest(axis: IAutoMovieViewAxis.IAxis, to: number, p: V3): number {
-    function d(s: number): number {
-      const o: readonly number[] = axis.at(s).origin;
-      return Math.hypot(o[0]! - p[0]!, o[1]! - p[1]!, o[2]! - p[2]!);
-    }
-    let best: number = 0;
-    for (let s: number = 0; s <= to; s += 1) if (d(s) < d(best)) best = s;
-    let a: number = Math.max(0, best - 1);
-    let b: number = Math.min(to, best + 1);
-    for (let i: number = 0; i < 60; ++i) {
-      const m1: number = a + (b - a) * 0.382;
-      const m2: number = a + (b - a) * 0.618;
-      if (d(m1) < d(m2)) b = m2;
-      else a = m1;
-    }
-    return (a + b) / 2;
+    return implementation.nearest(axis, to, p);
   }
 
   /**
@@ -223,13 +125,7 @@ export namespace AutoMovieHumanPathRuns {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one bounded array.
    */
   export function ends(axis: IAutoMovieViewAxis.IAxis, centres: readonly V3[]): number[] {
-    const total: number = length(centres);
-    const out: number[] = centres.map((c: V3, k: number): number =>
-      k === 0 ? 0 : k === centres.length - 1 ? total : nearest(axis, total, c),
-    );
-    if (!out.every((s: number, k: number): boolean => k === 0 || s > out[k - 1]!))
-      throw new Error("path run ends must increase");
-    return out;
+    return implementation.ends(axis, centres);
   }
 
   /**
@@ -244,10 +140,7 @@ export namespace AutoMovieHumanPathRuns {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns two numbers.
    */
   export function place(s: number, runs: IRuns): IPlace {
-    if (runs.length < 2) throw new Error("a run place needs two run ends");
-    let run: number = 0;
-    while (run < runs.length - 2 && s > runs[run + 1]!) ++run;
-    return { run, tau: (s - runs[run]!) / (runs[run + 1]! - runs[run]!) };
+    return implementation.place(s, runs);
   }
 
   /**
@@ -262,18 +155,7 @@ export namespace AutoMovieHumanPathRuns {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The closure retains copies of the two run arrays only.
    */
   export function map(from: IRuns, to: IRuns): (s: number) => number {
-    if (from.length < 2 || from.length !== to.length)
-      throw new Error("material map needs matching run ends");
-    for (const runs of [from, to])
-      if (!runs.every((s: number, k: number): boolean => k === 0 || s > runs[k - 1]!))
-        throw new Error("material map run ends must be increasing");
-    if (from.every((s: number, k: number): boolean => Object.is(s, to[k]))) return identity;
-    const a: number[] = [...from];
-    const b: number[] = [...to];
-    return (s: number): number => {
-      const { run, tau } = place(s, a);
-      return b[run]! + tau * (b[run + 1]! - b[run]!);
-    };
+    return implementation.map(from, to);
   }
 
   /**
@@ -287,15 +169,7 @@ export namespace AutoMovieHumanPathRuns {
    * @returns `[value, first derivative, second derivative]`.
    */
   export function rounded(s: number, c: number, w: number): [number, number, number] {
-    if (w === 0) return s <= c ? [0, 0, 0] : [s - c, 1, 0];
-    const x: number = (s - c + w) / (2 * w);
-    if (x <= 0) return [0, 0, 0];
-    if (x >= 1) return [s - c, 1, 0];
-    return [
-      2 * w * x * x * x * x * (2.5 + x * (-3 + x)),
-      x * x * x * (10 + x * (-15 + 6 * x)),
-      (30 * x * x * (1 - x) * (1 - x)) / (2 * w),
-    ];
+    return implementation.rounded(s, c, w);
   }
 
   /**
@@ -310,39 +184,11 @@ export namespace AutoMovieHumanPathRuns {
    * @returns The map.
    */
   export function cornered(from: IRuns, to: IRuns, halves: readonly number[]): IMap {
-    const n: number = from.length - 1;
-    if (n < 1 || from.length !== to.length || halves.length !== n - 1) throw new Error("cornered material map needs matching run ends and one window per interior end");
-    if (from.every((s: number, k: number): boolean => Object.is(s, to[k]))) return identity;
-    const moves: number[] = from.slice(1).map(
-      (s: number, i: number): number => (to[i + 1]! - to[i]!) / (s - from[i]!) - 1,
-    );
-    if (!moves.every((g: number): boolean => g > -1)) throw new Error("cornered material map is not monotone: a run's ratio is not positive");
-    function jet(s: number): [number, number, number] {
-      const out: [number, number, number] = [
-        s + to[0]! - from[0]! + moves[0]! * (s - from[0]!),
-        1 + moves[0]!,
-        0,
-      ];
-      for (let i: number = 1; i < n; ++i) {
-        const r: [number, number, number] = rounded(
-          s,
-          from[i]!,
-          halves[i - 1]!,
-        );
-        const g: number = moves[i]! - moves[i - 1]!;
-        out[0] += g * r[0];
-        out[1] += g * r[1];
-        out[2] += g * r[2];
-      }
-      return out;
-    }
-    return Object.assign((s: number): number => jet(s)[0], { jet });
+    return implementation.cornered(from, to, halves);
   }
 
   /** The identity station map, shared by every unchanged path: its input bit for bit, slope one, no bend. */
-  export const identity: IMap = Object.assign((s: number): number => s, {
-    jet: (s: number): [number, number, number] => [s, 1, 0],
-  });
+  export const identity = implementation.identity;
 
   /**
    * The first station of `from + k step` (k = 0, 1, ...) not past `to` at which `read` is greatest (`pick` 1) or least (`pick` -1); a
@@ -356,31 +202,6 @@ export namespace AutoMovieHumanPathRuns {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Retains nothing beyond its scalar result.
    */
   export function extreme(read: (s: number) => number | null, from: number, to: number, step: number, pick: 1 | -1): number {
-    if (step <= 0 || to < from)
-      throw new Error("extreme needs an ordered window and a positive step");
-    let best: number | null = null;
-    let value: number = 0;
-    for (let s: number = from; s <= to; s += step) {
-      const v: number | null = read(s);
-      if (v === null) continue;
-      if (best === null || pick * v > pick * value) {
-        best = s;
-        value = v;
-      }
-    }
-    if (best === null) throw new Error("extreme found no reading in its window");
-    return best;
+    return implementation.extreme(read, from, to, step, pick);
   }
-
-  /*
-   * The quintic smoothstep's integral from 0: `5 t^4 / 2 - 3 t^5 + t^6`, which is 5/64 at a half and 1/2 at one.
-   */
-  function lift(t: number): number {
-    return t * t * t * t * (2.5 + t * (-3 + t));
-  }
-
-  /*
-   * Half of a turn window's blend that falls on the far side of its joint, as a share of the window's half length: 5/32.
-   */
-  const SHARE: number = 5 / 32;
 }

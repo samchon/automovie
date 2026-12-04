@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanDigitJointRelief } from "@automovie/interface";
 
-import { AutoMovieHumanHandWindow } from "./AutoMovieHumanHandWindow";
+import * as implementation from "../internal/digit/humanDigitJointRelief";
 
 /**
  * The swelling of a digit's section at an interphalangeal or
@@ -25,7 +25,7 @@ import { AutoMovieHumanHandWindow } from "./AutoMovieHumanHandWindow";
  */
 export namespace AutoMovieHumanDigitJointRelief {
   /** Amplitude as a share of the joint's radius: upper bound read on f1's relaxed capture, a convention. */
-  export const SHARE: number = 0.04;
+  export const SHARE = implementation.SHARE;
 
   /**
    * The outward displacement of the skin at arc length `s`, mm.
@@ -37,11 +37,7 @@ export namespace AutoMovieHumanDigitJointRelief {
     input: IAutoMovieHumanDigitJointRelief.IInput,
     s: number,
   ): number {
-    return (
-      SHARE *
-      input.radius *
-      AutoMovieHumanHandWindow.bump((s - input.at) / input.half).value
-    );
+    return implementation.height(input, s);
   }
 
   /**
@@ -54,11 +50,6 @@ export namespace AutoMovieHumanDigitJointRelief {
     input: IAutoMovieHumanDigitJointRelief.IInput,
     s: number,
   ): number {
-    return (
-      (SHARE *
-        input.radius *
-        AutoMovieHumanHandWindow.bump((s - input.at) / input.half).slope) /
-      input.half
-    );
+    return implementation.slope(input, s);
   }
 }

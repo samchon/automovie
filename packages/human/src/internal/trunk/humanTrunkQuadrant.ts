@@ -1,0 +1,14 @@
+export { ORDER } from "./humanTrunkQuadrant/ORDER";
+export { quadrant } from "./humanTrunkQuadrant/quadrant";
+export { depth } from "./humanTrunkQuadrant/depth";
+export { square } from "./humanTrunkQuadrant/square";
+export { base } from "./humanTrunkQuadrant/base";
+export { fold } from "./humanTrunkQuadrant/fold";
+export { onQuadrant } from "./humanTrunkQuadrant/onQuadrant";
+export { onMidline } from "./humanTrunkQuadrant/onMidline";
+export { onWidest } from "./humanTrunkQuadrant/onWidest";
+export { arclength } from "./humanTrunkQuadrant/arclength";
+export { phase } from "./humanTrunkQuadrant/phase";
+export { sector } from "./humanTrunkQuadrant/sector";
+export { between } from "./humanTrunkQuadrant/between";
+export { reflect } from "./humanTrunkQuadrant/reflect";

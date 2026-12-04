@@ -3,6 +3,8 @@ import type {
   IAutoMovieHumanHeadPrior,
 } from "@automovie/interface";
 
+import * as implementation from "../internal/head/humanHeadNoseBase";
+
 /**
  * The nose's base: the surface the nose stands on, rising forward from the lip
  * at the columella's angle. It trims the tip's lobule and the alae by a
@@ -37,12 +39,7 @@ export namespace AutoMovieHumanHeadNoseBase {
     face: Pick<IAutoMovieHumanHeadPrior.IFace, "underside">,
     a: number,
   ): IAutoMovieHumanHeadNoseBase.LineResult {
-    const u: number = Math.min(1, a / plan.noseWidth);
-    const rise: number = (plan.nasion - plan.tip) * face.underside[0]!;
-    return [
-      plan.subnasale + rise * u * u * (3 - 2 * u),
-      (rise * 6 * u * (1 - u)) / plan.noseWidth,
-    ];
+    return implementation.line(plan, face, a);
   }
 
   /**
@@ -61,12 +58,7 @@ export namespace AutoMovieHumanHeadNoseBase {
     y: number,
     a: number,
   ): number {
-    const [base, fall] = line(plan, face, a);
-    return filleted(
-      (y - base) / Math.hypot(1, fall),
-      plan.columella,
-      plan.round,
-    );
+    return implementation.floor(plan, face, y, a);
   }
 
   /**
@@ -85,9 +77,6 @@ export namespace AutoMovieHumanHeadNoseBase {
     angle: number,
     radius: number,
   ): number {
-    const reach: number = radius / Math.tan(Math.PI / 4 + angle / 2);
-    if (above <= -reach) return 0;
-    if (above >= reach * Math.sin(angle)) return above / Math.tan(angle);
-    return radius - Math.sqrt(Math.max(0, radius ** 2 - (above + reach) ** 2));
+    return implementation.filleted(above, angle, radius);
   }
 }

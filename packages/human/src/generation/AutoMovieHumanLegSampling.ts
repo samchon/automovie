@@ -1,3 +1,5 @@
+import * as implementation from "../internal/leg/humanLegSampling";
+
 /**
  * How finely the leg's sections are sampled, shared by every piece that reads
  * or writes a leg ring: the number of control points of a section, the
@@ -5,17 +7,14 @@
  */
 export namespace AutoMovieHumanLegSampling {
   /** Control points of a leg section: the tube's eight sectors of 33 knot spans. */
-  export const ORDER: number = 264;
+  export const ORDER = implementation.ORDER;
 
   /** Uniform phases of a leg ring. */
-  export const SAMPLES: number = 264;
+  export const SAMPLES = implementation.SAMPLES;
 
   /** Samples of a neighbour's ring arc. */
-  export const RING: number = 512;
+  export const RING = implementation.RING;
 
   /** Uniform phases of the radial tables, radians, one per control point. */
-  export const PHASES: number[] = Array.from(
-    { length: ORDER },
-    (_: unknown, j: number): number => (2 * Math.PI * j) / ORDER,
-  );
+  export const PHASES = implementation.PHASES;
 }

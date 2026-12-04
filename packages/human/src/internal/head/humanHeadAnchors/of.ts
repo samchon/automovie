@@ -1,0 +1,103 @@
+import type { IAutoMovieHumanEyeSeat, IAutoMovieHumanHeadAttachmentLandmarks, IAutoMovieHumanHeadLayout, IAutoMovieHumanLoftAperture } from "@automovie/interface";
+import { AutoMovieHumanLoftAperture } from "../../../lofting/AutoMovieHumanLoftAperture";
+import { AutoMovieHumanHeadEyeMargin } from "../../../generation/AutoMovieHumanHeadEyeMargin";
+import { AutoMovieHumanHeadMedianProfile } from "../../../generation/AutoMovieHumanHeadMedianProfile";
+import { AutoMovieHumanHeadPrior } from "../../../generation/AutoMovieHumanHeadPrior";
+
+export function of(
+  plan: IAutoMovieHumanHeadLayout,
+  eyes: readonly IAutoMovieHumanEyeSeat[],
+): IAutoMovieHumanHeadAttachmentLandmarks {
+  if (
+    plan.scale <= 0
+  )
+    throw new Error(
+      "Head attachment observation needs a positive scale",
+    );
+  if (plan.eye + PITCH * plan.scale <= plan.eye)
+    throw new Error(
+      "Head attachment profile has no representable sampling height above the eye",
+    );
+  const points: [number, number, number][] = [];
+  // Iterate in world offsets: an extreme scale cannot make the loop's
+  // increment disappear through floating-point rounding at a tall eye.
+  for (let offset: number = -6; offset <= 45; offset += PITCH) {
+    const y: number = plan.eye + offset * plan.scale;
+    const x: number = AutoMovieHumanHeadMedianProfile.profileAt(plan, y);
+    if (Math.abs(x) === Infinity || Math.abs(y) === Infinity)
+      throw new Error(
+        `Head attachment profile overflows at eye offset ${offset} mm`,
+      );
+    points.push([x, y, 0]);
+  }
+  // The fixed offset window includes the eye line, so the forehead
+  // search is nonempty. Its sampling limitation is independent of n.
+  const forehead: [number, number, number][] = points.filter(
+    (p: [number, number, number]): boolean => p[1] >= plan.eye,
+  );
+  const glabella: [number, number, number] = forehead.reduce(
+    (
+      a: [number, number, number],
+      b: [number, number, number],
+    ): [number, number, number] => (b[0] > a[0] ? b : a),
+  );
+  const nasion: [number, number, number] = [
+    plan.landmarks.nasion[0],
+    plan.landmarks.nasion[1],
+    0,
+  ];
+
+  /*
+   * The lateral extreme of one side's planned margin, not an emitted lid
+   * vertex.
+   */
+  function exocanthion(
+    side: "left" | "right",
+    sign: 1 | -1,
+  ): [number, number, number] {
+    const eye: IAutoMovieHumanEyeSeat | undefined = eyes.find(
+      (item: IAutoMovieHumanEyeSeat): boolean => item.side === side,
+    );
+    if (eye === undefined)
+      throw new Error(
+        `Head attachment observation has no ${side} globe frame`,
+      );
+    const margin: IAutoMovieHumanLoftAperture =
+      AutoMovieHumanHeadEyeMargin.margin(
+        plan,
+        AutoMovieHumanHeadPrior.PRIOR.face,
+        eye,
+        plan[side],
+        sign,
+      );
+    let best: [number, number, number] = [0, 0, 0];
+    for (let i: number = 0; i < PHASES; i++) {
+      const p: number[] = AutoMovieHumanLoftAperture.evaluate(
+        margin,
+        (2 * Math.PI * i) / PHASES,
+      );
+      if (Math.abs(p[2]!) > Math.abs(best[2])) best = [p[0]!, p[1]!, p[2]!];
+    }
+    return best;
+  }
+  return {
+    vertex: [plan.centre, plan.vertex, 0],
+    glabella,
+    nasion,
+    exocanthion: {
+      left: exocanthion("left", 1),
+      right: exocanthion("right", -1),
+    },
+  };
+}
+
+/*
+ * Profile pitch in world mm, converted once per offset to calibration mm.
+ */
+const PITCH: number = 0.25;
+
+/*
+ * Phases per complete planned margin, preserving its existing observation
+ * convention.
+ */
+const PHASES: number = 720;

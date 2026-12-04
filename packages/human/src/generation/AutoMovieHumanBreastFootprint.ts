@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanBreastFootprint } from "@automovie/interface";
 
-import { AutoMovieHumanTrunkFeatureProfile } from "./AutoMovieHumanTrunkFeatureProfile";
+import * as implementation from "../internal/chest/humanBreastFootprint";
 
 /**
  * The breast's footprint on the chest wall, in the breast's frame about the
@@ -16,10 +16,10 @@ import { AutoMovieHumanTrunkFeatureProfile } from "./AutoMovieHumanTrunkFeatureP
  */
 export namespace AutoMovieHumanBreastFootprint {
   /** Upper reach over lower reach. Conventional, flagged: to be read on f1 and f2's sagittal profile. */
-  export const UPPER: number = 1.6;
+  export const UPPER = implementation.UPPER;
 
   /** Lateral half width over the bust point's place off the midline. Conventional, flagged. */
-  export const REACH: number = 0.8;
+  export const REACH = implementation.REACH;
 
   /**
    * The footprint.
@@ -32,16 +32,6 @@ export namespace AutoMovieHumanBreastFootprint {
     lateral: number,
     lower: number,
   ): IAutoMovieHumanBreastFootprint.IFootprint {
-    const half: number = REACH * lateral;
-    const l: number = Math.max(1, lower);
-    const upper: number = UPPER * l;
-
-    return {
-      half,
-      lower: l,
-      upper,
-      rho: (u: number, v: number): number =>
-        AutoMovieHumanTrunkFeatureProfile.rho(u, v, half, l, upper),
-    };
+    return implementation.create(lateral, lower);
   }
 }

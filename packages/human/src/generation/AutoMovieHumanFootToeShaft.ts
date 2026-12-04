@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanFootFrame } from "@automovie/interface";
 
-import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
+import * as implementation from "../internal/digit/humanFootToeShaft";
 
 /**
  * A toe's shaft: the half breadth of the proximal and middle phalanges' tube,
@@ -20,6 +20,6 @@ export namespace AutoMovieHumanFootToeShaft {
     frame: IAutoMovieHumanFootFrame.IFrame,
     index: number,
   ): number {
-    return 0.5 * AutoMovieHumanFootPrior.PRIOR.toes[index]!.breadth * frame.B;
+    return implementation.half(frame, index);
   }
 }

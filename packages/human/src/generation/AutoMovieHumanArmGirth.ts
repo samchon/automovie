@@ -3,6 +3,8 @@ import type {
   IAutoMovieHumanArmPiece,
 } from "@automovie/interface";
 
+import * as implementation from "../internal/arm/humanArmGirth";
+
 /**
  * The girth the arm asks for along its walk: the spans' knots laid end to end,
  * read by a monotone cubic (Fritsch and Carlson).
@@ -24,34 +26,7 @@ export namespace AutoMovieHumanArmGirth {
   export function prepareKnots(
     pieces: readonly IAutoMovieHumanArmPiece[],
   ): IPreparedKnots {
-    let first: number | undefined;
-    let previous: number | undefined;
-    const owned = pieces.map((piece: IAutoMovieHumanArmPiece) => {
-      const indices: number[] = [];
-      piece.knots.forEach(([s], index: number): void => {
-        // The distal span's first knot is the proximal span's last.
-        if (previous === undefined || s - previous > MERGE) {
-          first ??= s;
-          previous = s;
-          indices.push(index);
-        }
-      });
-      return { indices, knots: piece.knots, girthsAtWrist: piece.girthsAtWrist };
-    });
-    return {
-      start: first!,
-      end: previous!,
-      atWrist: (wrist: number): IAutoMovieHumanArmGirth.KnotsResult =>
-        owned.flatMap(
-          ({ indices, knots, girthsAtWrist }): [number, number][] => {
-            const girths: readonly number[] | undefined = girthsAtWrist?.(wrist);
-            return indices.map((index: number): [number, number] => [
-              knots[index]![0],
-              girths === undefined ? knots[index]![1] : girths[index]!,
-            ]);
-          },
-        ),
-    };
+    return implementation.prepareKnots(pieces);
   }
 
   /** The same ordered knot stations for every wrist tape. */
@@ -66,8 +41,3 @@ export namespace AutoMovieHumanArmGirth {
     atWrist: (wrist: number) => IAutoMovieHumanArmGirth.KnotsResult;
   }
 }
-
-/*
- * Walk lengths closer than this are one knot, mm: a copied boundary knot is exact to rounding.
- */
-const MERGE: number = 1e-6;
