@@ -13,12 +13,12 @@ import { nclose } from "../../internal/nclose";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
 
 /**
- * Bind one evaluator per needed overlay set and share its unoverlaid reader.
+ * Bind independent writers once and keep all the branches a fade reads.
  *
  * Scenarios:
  * 1. Two overlays with separate hands fade in together. Both, either, and
- *    neither are read in the recursive fade. Each leaf binds the carrier
- *    track once, each overlay appears in two leaves, and sampling binds none.
+ *    neither are read in the recursive fade. Each writer binds once. The
+ *    carrier is read four times and each overlay twice, with no new bindings.
  * 2. Both hands reach full weight. At the first release, an entering read
  *    observes the departing hand and an ordinary read leaves it to the carrier.
  * 3. Reading the carrier alone and revisiting the mixed fade in reverse order
@@ -38,6 +38,7 @@ export async function test_motions_perform_overlay_preparation(): Promise<void> 
     },
   };
   const bindings: Record<Track, number> = { base: 0, left: 0, right: 0 };
+  const reads: Record<Track, number> = { base: 0, left: 0, right: 0 };
   const start: number = 0.5;
   const leftEnd: number = 1.5;
   const rightEnd: number = 1.75;
@@ -57,8 +58,8 @@ export async function test_motions_perform_overlay_preparation(): Promise<void> 
     },
     carrier,
   );
-  const expected: typeof bindings = { base: 4, left: 2, right: 2 };
-  TestValidator.equals("one sampler per overlay set", bindings, expected);
+  const expected: typeof bindings = { base: 1, left: 1, right: 1 };
+  TestValidator.equals("one sampler per independent writer", bindings, expected);
 
   const fade: number = 0.2;
   const middle: number = start + fade / 2;
@@ -68,6 +69,11 @@ export async function test_motions_perform_overlay_preparation(): Promise<void> 
     20,
     15,
   );
+  TestValidator.equals("all four branches are read", reads, {
+    base: 4,
+    left: 2,
+    right: 2,
+  });
   check("both hands at full weight", composed.read(1).posture, 40, 30);
   check(
     "the outgoing hand at an entering read",
@@ -133,7 +139,10 @@ export async function test_motions_perform_overlay_preparation(): Promise<void> 
           start: 0,
           end,
           weight,
-          read: () => ({ ...base, joints }),
+          read: (): IAutoMovieMotionHumanPosture => {
+            ++reads[name];
+            return { ...base, joints };
+          },
         },
       ]),
       end,

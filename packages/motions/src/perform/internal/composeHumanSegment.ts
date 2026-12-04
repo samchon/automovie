@@ -50,6 +50,7 @@ import { findHumanContactLimb } from "../../compose/prepared/findHumanContactLim
 import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
 import { orderHumanTracks } from "../../compose/prepared/orderHumanTracks";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { rankHumanTrack } from "../../compose/prepared/rankHumanTrack";
 import { retimeHumanPart } from "../../compose/prepared/retimeHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
@@ -69,8 +70,11 @@ import { prepareBearPreparedToes } from "./prepareBearPreparedToes";
 import { prepareBearingFootPlants } from "./prepareBearingFootPlants";
 import { prepareHumanCarry } from "./prepareHumanCarry";
 import { prepareHumanLaunchBeneath } from "./prepareHumanLaunchBeneath";
+import { prepareLayPreparedPosture } from "./prepareLayPreparedPosture";
 import { preparePlantPreparedPosture } from "./preparePlantPreparedPosture";
 import { preparePosedHumanFrame } from "./preparePosedHumanFrame";
+import { prepareReadsPreparedTrack } from "./prepareReadsPreparedTrack";
+import { prepareWritePreparedJoint } from "./prepareWritePreparedJoint";
 import { readsOwnFrame } from "./readsOwnFrame";
 
 /*
@@ -117,18 +121,20 @@ export function composeHumanSegment(
       ),
     });
   }
+  const source: IDisplaySource = {
+    person,
+    segment,
+    base,
+    layers,
+    motion,
+    overlays,
+    borne: prepareHumanCarry(person.holds, segment),
+    beneath: prepareHumanLaunchBeneath(segment),
+  };
   const pieces: readonly IPiece[] = limited(body, segment).map(
     ({ time, body: narrowed }: ILimited): IPiece => ({
       time,
-      ...prepareDisplay(
-        person,
-        segment,
-        narrowed,
-        base,
-        layers,
-        motion,
-        overlays,
-      ),
+      ...prepareDisplay(source, narrowed),
     }),
   );
   const times: readonly number[] = pieces.map(
@@ -315,13 +321,17 @@ function both(
  * The display of an action on one body.
  */
 function prepareDisplay(
-  person: composeHumanSegment.IPerson,
-  segment: composeHumanSegment.ISegment,
+  {
+    person,
+    segment,
+    base,
+    layers,
+    motion,
+    overlays: placedOverlays,
+    borne,
+    beneath,
+  }: IDisplaySource,
   body: IAutoMovieMotionHumanBody,
-  base: IAutoMovieMotionHumanPreparedPart,
-  layers: readonly IAutoMovieMotionHumanPreparedPart[],
-  motion: IAutoMovieMotionHumanPrepared,
-  placedOverlays: readonly IPlacedOverlay[],
 ): Pick<IAutoMovieMotionHumanComposed, "read" | "leaf" | "own"> {
   const overlays: readonly IDisplayOverlay[] = placedOverlays.map(
     (prior: IPlacedOverlay): IDisplayOverlay => ({
@@ -329,16 +339,10 @@ function prepareDisplay(
       build: prepareOverlay(person, body, prior),
     }),
   );
-  const borne: ReturnType<typeof prepareHumanCarry> = prepareHumanCarry(
-    person.holds,
-    segment,
-  );
   const refit: ReturnType<typeof prepareRefitHumanPosture> =
     prepareRefitHumanPosture(body, { ownedPairJoints: true });
   const { single }: ReturnType<typeof prepareRefitHumanPosture> = refit;
   const admitCarry: CarryAdmission = prepareCarryAdmission(body);
-  const beneath: IAutoMovieMotionHumanPosture | undefined =
-    prepareHumanLaunchBeneath(segment);
   const posed: ReturnType<typeof preparePosedHumanFrame> =
     preparePosedHumanFrame(body);
   const evaluate: Evaluate = prepareEvaluation(
@@ -348,24 +352,22 @@ function prepareDisplay(
     motion,
     beneath,
   );
-  const build: Build = prepareBuild(
-    {
-      person,
-      segment,
-      body,
-      base,
-      layers,
-      end: motion.end,
-      overlays,
-      single,
-      admitCarry,
-      evaluate,
-      posed,
-      beneath,
-    },
-    0,
-    [],
-  );
+  const display: IDisplay = {
+    person,
+    segment,
+    body,
+    base,
+    layers,
+    end: motion.end,
+    overlays,
+    single,
+    admitCarry,
+    evaluate,
+    posed,
+    beneath,
+  };
+  const build: Build =
+    prepareIndependentBuild(display) ?? prepareBuild(display, 0, []);
   const slots: number = base.tracks.reduce(
     (count, track): number => count + Number(track.type === "posture"),
     0,
@@ -623,8 +625,8 @@ function prepareBuild(
   if (
     used.some(
       ({ overlay: prior }): boolean =>
-        prior.end < overlay.entryTime - 1e-12 ||
-        overlay.end < prior.entryTime - 1e-12,
+        prior.end < overlay.entryTime - OVERLAP_SLACK ||
+        overlay.end < prior.entryTime - OVERLAP_SLACK,
     )
   )
     return without;
@@ -635,11 +637,138 @@ function prepareBuild(
   return current.build(over, without);
 }
 
+/*
+ * Append joint writers in the same order as the joined evaluator. Prepare
+ * each writer once. A fade still reads its original branches, carrying the
+ * selected writers, fits and anchors through each read independently.
+ */
+function prepareIndependentBuild(props: IDisplay): Build | undefined {
+  const tracks: readonly (readonly OverlayTrack[])[] | undefined =
+    independentTracks(props);
+  if (tracks === undefined) return undefined;
+  let build: Build = prepareLeaf(props, []);
+  for (let i: number = tracks.length - 1; i >= 0; --i) {
+    const current: IDisplayOverlay = props.overlays[i]!;
+    const next: Build = build;
+    const write: OverlayWrite = prepareOverlayWrite(props.body, tracks[i]!);
+    const start: number = current.overlay.entryTime - OVERLAP_SLACK;
+    const end: number = current.overlay.end;
+    const over: Build = (t, carried, near, entering, anchors, path) =>
+      next(t, carried, near, entering, anchors, {
+        previous: path,
+        write,
+        start: Math.max(start, path?.start ?? -Infinity),
+        end: Math.min(end, path?.end ?? Infinity),
+      });
+    const branch: Build = current.build(over, next);
+    build = (t, carried, near, entering, anchors, path): IBuilt =>
+      path !== undefined && (path.end < start || end < path.start)
+        ? next(t, carried, near, entering, anchors, path)
+        : branch(t, carried, near, entering, anchors, path);
+  }
+  return build;
+}
+
+/*
+ * An appended writer can use the carrier's already prepared evaluator if it
+ * has no fit, frame or hold of its own, writes only its disjoint claim, and
+ * stays after every earlier track in the evaluator's ranked order. Live frame
+ * readers and later layers can depend on the entire joined posture.
+ */
+function independentTracks({
+  person,
+  base,
+  layers,
+  overlays,
+}: IDisplay): readonly (readonly OverlayTrack[])[] | undefined {
+  if (
+    overlays.length === 0 ||
+    base.inputs.length !== 0 ||
+    layers.length !== 0 ||
+    person.holds.length !== 0
+  )
+    return undefined;
+  let rank: number = base.tracks.reduce(
+    (last: number, track: IAutoMovieMotionHumanPreparedTrack): number =>
+      Math.max(last, rankHumanTrack(track)),
+    0,
+  );
+  const independent: OverlayTrack[][] = [];
+  const earlier: IAutoMovieMotionHumanSegment.IOverlay[] = [];
+  for (const { part, overlay } of overlays) {
+    if (
+      part.inputs.length !== 0 ||
+      overlay.motion.contacts.length !== 0 ||
+      earlier.some((prior): boolean => shares(prior, overlay))
+    )
+      return undefined;
+    const writers: OverlayTrack[] = [];
+    for (const track of orderHumanTracks(part.tracks, [])) {
+      if (track.type !== "joint" && track.type !== "posture") return undefined;
+      if (
+        track.type === "joint"
+          ? !humanChannelCovers(overlay.channels, track.bone)
+          : track.channels.some(
+              (channel): boolean =>
+                channel === "root" ||
+                !humanChannelClaims(overlay.channels, channel),
+            )
+      )
+        return undefined;
+      const next: number = rankHumanTrack(track);
+      if (next < rank) return undefined;
+      rank = next;
+      writers.push(track);
+    }
+    earlier.push(overlay);
+    independent.push(writers);
+  }
+  return independent;
+}
+
+/* Prepare the same writers as the evaluator, with no intermediate goals. */
+function prepareOverlayWrite(
+  body: IAutoMovieMotionHumanBody,
+  tracks: readonly OverlayTrack[],
+): OverlayWrite {
+  const writes: readonly OverlayWrite[] = tracks.map((track): OverlayWrite => {
+    const reads: ReturnType<typeof prepareReadsPreparedTrack> =
+      prepareReadsPreparedTrack(track);
+    if (track.type === "posture") {
+      const lay: ReturnType<typeof prepareLayPreparedPosture> =
+        prepareLayPreparedPosture(body, track);
+      return (t, posture): IAutoMovieMotionHumanPosture =>
+        reads(t, undefined) ? lay(t, posture).posture : posture;
+    }
+    const write: ReturnType<typeof prepareWritePreparedJoint> =
+      prepareWritePreparedJoint(body, track);
+    return (t, posture): IAutoMovieMotionHumanPosture => {
+      if (reads(t, undefined)) write(t, posture.joints);
+      return posture;
+    };
+  });
+  return (t, posture): IAutoMovieMotionHumanPosture => {
+    for (const write of writes) posture = write(t, posture);
+    return posture;
+  };
+}
+
+/* Apply a read's selected, already bound writers in their placement order. */
+function writeOverlays(
+  path: IOverlayPath | undefined,
+  t: number,
+  posture: IAutoMovieMotionHumanPosture,
+): IAutoMovieMotionHumanPosture {
+  return path === undefined
+    ? posture
+    : path.write(t, writeOverlays(path.previous, t, posture));
+}
+
 /* Bind the same overlay controls for every branch that includes it. */
 function prepareOverlay(
   person: composeHumanSegment.IPerson,
   body: IAutoMovieMotionHumanBody,
-  { overlay, runs, entered }: IPlacedOverlay,
+  { overlay, runs, drives, entered }: IPlacedOverlay,
 ): IDisplayOverlay["build"] {
   const contactsAt: ReturnType<typeof prepareContacts> = prepareContacts(
     body,
@@ -652,8 +781,8 @@ function prepareOverlay(
   const handed: readonly (readonly [number, number, number] | undefined)[] =
     handedIn(person.overlays, overlay);
   const holding: ISided<boolean> = {
-    left: holdsOn(person.holds, overlay, "left"),
-    right: holdsOn(person.holds, overlay, "right"),
+    left: drives.left && holdsOn(person.holds, overlay.end, "left"),
+    right: drives.right && holdsOn(person.holds, overlay.end, "right"),
   };
   const mixJoint: ReturnType<typeof prepareBlendHumanJoint> =
     prepareBlendHumanJoint(body);
@@ -694,8 +823,10 @@ function prepareOverlay(
     near: IAutoMovieMotionHumanComposed.INear | undefined,
     entering: number | undefined,
     anchors: IAutoMovieMotionHumanComposed.IAnchors | undefined,
+    path?: IOverlayPath,
   ): IBuilt => {
-    if (!runs(t, entering)) return without(t, carried, near, entering, anchors);
+    if (!runs(t, entering))
+      return without(t, carried, near, entering, anchors, path);
     const coming: number = share(
       Math.min(1, Math.max(0, (t - overlay.entryTime) / HumanSegmentClock.FADE)),
     );
@@ -707,6 +838,7 @@ function prepareOverlay(
       inner(near, "over"),
       entering,
       anchors?.over,
+      path,
     );
     const contacts: IAutoMovieMotionHumanPosture["limbs"] = {
       ...contactsAt(t, shown, weight),
@@ -724,6 +856,7 @@ function prepareOverlay(
       inner(near, "without"),
       entering,
       anchors?.without,
+      path,
     );
     const joined: number =
       coming < 1 && handed.length !== 0
@@ -816,16 +949,22 @@ function prepareLeaf(props: IDisplay, used: readonly IDisplayOverlay[]): Build {
     near: IAutoMovieMotionHumanComposed.INear | undefined,
     _entering: number | undefined,
     anchors: IAutoMovieMotionHumanComposed.IAnchors | undefined,
+    path?: IOverlayPath,
   ): IBuilt => {
     const evaluated: ReturnType<Evaluate> = evaluate(t, undefined, near);
+    const laid: IAutoMovieMotionHumanPosture = writeOverlays(
+      path,
+      t,
+      evaluated.posture,
+    );
     const own: readonly IAutoMovieMotionHumanSegment.IHeld[] = carried.filter(
       ({ side }: IAutoMovieMotionHumanSegment.IHeld): boolean => free[side],
     );
     let posture: IAutoMovieMotionHumanPosture = {
-      ...evaluated.posture,
+      ...laid,
       // A carrying hand keeps the grasp it took hold with.
       joints: Object.assign(
-        { ...evaluated.posture.joints },
+        { ...laid.joints },
         ...own.map(
           ({
             fingers,
@@ -1551,17 +1690,14 @@ function handedIn(
  */
 function holdsOn(
   holds: readonly IAutoMovieMotionHumanSegment.IHeld[],
-  overlay: IAutoMovieMotionHumanSegment.IOverlay,
+  end: number,
   side: AutoMovieHumanSide,
 ): boolean {
-  return (
-    humanMotionDrives(overlay.motion, side) &&
-    holds.some(
-      (held: IAutoMovieMotionHumanSegment.IHeld): boolean =>
-        held.side === side &&
-        held.start <= overlay.end + HANDOFF &&
-        held.end > overlay.end + HANDOFF,
-    )
+  return holds.some(
+    (held: IAutoMovieMotionHumanSegment.IHeld): boolean =>
+      held.side === side &&
+      held.start <= end + HANDOFF &&
+      held.end > end + HANDOFF,
   );
 }
 
@@ -1609,6 +1745,9 @@ function prepareFadeOut(): (remaining: number, duration: number) => number {
  * Seconds two instants of one handoff may differ by.
  */
 const HANDOFF: number = 1e-9;
+
+/* Seconds of slack when checking whether overlays can be written together. */
+const OVERLAP_SLACK: number = 1e-12;
 
 /*
  * Both arms are placed beside a later stage's fit.
@@ -1671,6 +1810,19 @@ interface IPiece extends Pick<
 > {
   /* The action second. */
   time: number;
+}
+
+/* The segment inputs shared by all of its narrowed display bodies. */
+interface IDisplaySource
+  extends Pick<IDisplay, "person" | "segment" | "base" | "layers" | "beneath"> {
+  /* The placed carrier and layer tracks. */
+  motion: IAutoMovieMotionHumanPrepared;
+
+  /* The placed overlays. */
+  overlays: readonly IPlacedOverlay[];
+
+  /* The holds riding the segment. */
+  borne: ReturnType<typeof prepareHumanCarry>;
 }
 
 /*
@@ -1772,7 +1924,35 @@ type Build = (
   near: IAutoMovieMotionHumanComposed.INear | undefined,
   entering: number | undefined,
   anchors: IAutoMovieMotionHumanComposed.IAnchors | undefined,
+  path?: IOverlayPath,
 ) => IBuilt;
+
+/* A track that can write after the carrier without solving body goals. */
+type OverlayTrack = Extract<
+  IAutoMovieMotionHumanPreparedTrack,
+  { type: "joint" | "posture" }
+>;
+
+/* Writes one overlay over the posture built so far. */
+type OverlayWrite = (
+  t: number,
+  posture: IAutoMovieMotionHumanPosture,
+) => IAutoMovieMotionHumanPosture;
+
+/* The independent overlays already selected in this branch of one read. */
+interface IOverlayPath {
+  /* The last included overlay's predecessor. */
+  previous: IOverlayPath | undefined;
+
+  /* The included overlay's writer. */
+  write: OverlayWrite;
+
+  /* The latest of the selected overlays' entries, with overlap slack. */
+  start: number;
+
+  /* The earliest of the selected overlays' ends. */
+  end: number;
+}
 
 /*
  * Evaluates a motion at a film second.
