@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderFilmAlpha } from "../../scene/AutoMovieRenderFilmAlpha";
+import type { AutoMovieRenderFilmResponseStage as FilmResponseStageContract } from "../../scene/AutoMovieRenderFilmResponseStage";
 import { AutoMovieRenderFilmResponseShaders } from "../../scene/AutoMovieRenderFilmResponseShaders";
 import type { IAutoMovieRenderFilmGlareKernel } from "../../scene/IAutoMovieRenderFilmGlareKernel";
 import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/IAutoMovieRenderFilmResponseRenderer";
@@ -254,7 +254,7 @@ export class AutoMovieRenderFilmResponseStage {
    * by `height` pixels, with the response of `optics`, or plainly when it is
    * absent.
    */
-  public draw(props: AutoMovieRenderFilmResponseStage.IDrawProps): void {
+  public draw(props: FilmResponseStageContract.IDrawProps): void {
     const { renderer, scene, camera, optics }: typeof props = props;
     if (optics === undefined) {
       if (readSceneMedium(scene) !== null)
@@ -334,7 +334,7 @@ export class AutoMovieRenderFilmResponseStage {
       Parameters<AutoMovieRenderFilmResponseStage["draw"]>[0],
       "optics" | "accumulated"
     > &
-      AutoMovieRenderFilmResponseStage.IAccumulationSample,
+      FilmResponseStageContract.IAccumulationSample,
   ): void {
     const linear: THREE.WebGLRenderTarget = this.prepare(
       props.width,
@@ -474,49 +474,6 @@ export class AutoMovieRenderFilmResponseStage {
       kernel.output.dispose();
     }
     this.targets_ = null;
-  }
-}
-
-export namespace AutoMovieRenderFilmResponseStage {
-  /** Inputs for drawing a scene with the film's response. */
-  export interface IDrawProps {
-    /** The renderer, whose current target receives the picture. */
-    renderer: IAutoMovieRenderFilmResponseRenderer;
-    /** The scene drawn. */
-    scene: THREE.Scene;
-    /** The camera drawn through. */
-    camera: THREE.Camera;
-    /** The film's response at the drawn second; absent draws plainly. */
-    optics: IAutoMovieFilmOptics | undefined;
-    /** The drawn second, which a refusal of `optics` names. */
-    seconds: number;
-    /** Drawn raster width in pixels. */
-    width: number;
-    /** Drawn raster height in pixels. */
-    height: number;
-    /**
-     * True when `accumulate` has just averaged this second's sub-frame samples
-     * into the linear target: step 1 is skipped and the response is given to
-     * that average, whose depth is the last sample's. Absent or false renders
-     * the scene once.
-     */
-    accumulated?: boolean;
-    /**
-     * How the picture's alpha is kept, for a picture drawn over a transparent
-     * clear; absent writes an opaque picture, alpha 1, as before alpha was
-     * carried.
-     */
-    alpha?: AutoMovieRenderFilmAlpha;
-  }
-
-  /** Which sub-frame sample of one second `accumulate` renders. */
-  export interface IAccumulationSample {
-    /** The film's response at the frame's second. */
-    optics: IAutoMovieFilmOptics;
-    /** This sample's index, from 0. */
-    index: number;
-    /** The number of samples of the second, at least 2. */
-    count: number;
   }
 }
 

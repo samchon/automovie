@@ -1,19 +1,15 @@
 import type {
-  AutoMovieInspectionShade,
   IAutoMovieFilmOptics,
   IAutoMoviePlanFilmSamples,
   IAutoMoviePlaybackLayer,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { AutoMovieRenderFilmAlpha } from "../../scene/AutoMovieRenderFilmAlpha";
-import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/IAutoMovieRenderFilmResponseRenderer";
+import type { AutoMovieRenderDrawFilm as DrawFilmContract } from "../../draw/AutoMovieRenderDrawFilm";
 import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
 import { applyRenderMode } from "../render-modes/applyRenderMode";
 import { AutoMovieRenderDraw } from "../../draw/AutoMovieRenderDraw";
 import type { IAutoMovieRenderAccumulateFilmSamplesProps } from "../../draw/IAutoMovieRenderAccumulateFilmSamplesProps";
-import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
-import type { AutoMovieDrawBeauty } from "../film-compositing/AutoMovieDrawBeauty";
 import { accumulateFilmSamples } from "../film-compositing/accumulateFilmSamples";
 
 /**
@@ -54,7 +50,7 @@ import { accumulateFilmSamples } from "../film-compositing/accumulateFilmSamples
  * picture is drawn as one placement.
  */
 export class AutoMovieRenderDrawFilm<
-  TRenderer extends AutoMovieRenderDrawFilm.IRenderer = THREE.WebGLRenderer,
+  TRenderer extends DrawFilmContract.IRenderer = THREE.WebGLRenderer,
 > {
   /** The layers a film picture composites, or null for one placement. */
   public readonly layers: IAutoMoviePlaybackLayer[] | null;
@@ -75,7 +71,7 @@ export class AutoMovieRenderDrawFilm<
 
   /** Plan the picture at the drawn second; a refused plan throws. */
   public constructor(
-    private readonly props: AutoMovieRenderDrawFilm.IProps<TRenderer>,
+    private readonly props: DrawFilmContract.IProps<TRenderer>,
   ) {
     const plan: ReturnType<typeof AutoMovieRenderDraw.planPicture> =
       AutoMovieRenderDraw.planPicture(props.name, props.scene, props.seconds);
@@ -158,7 +154,7 @@ export class AutoMovieRenderDrawFilm<
   private async hold(
     drawing: AutoMovieRenderDraw.ICompositeLayer,
   ): Promise<void> {
-    const props: AutoMovieRenderDrawFilm.IProps<TRenderer> = this.props;
+    const props: DrawFilmContract.IProps<TRenderer> = this.props;
     props.restore();
     props.configureRaster();
     if (props.shade === "graphics") {
@@ -191,7 +187,7 @@ export class AutoMovieRenderDrawFilm<
   private sample(
     layer: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null,
   ): Promise<IAutoMovieFilmOptics | undefined> {
-    const props: AutoMovieRenderDrawFilm.IProps<TRenderer> = this.props;
+    const props: DrawFilmContract.IProps<TRenderer> = this.props;
     return props.beauty.sample({
       scene: props.scene,
       seconds: props.seconds,
@@ -210,7 +206,7 @@ export class AutoMovieRenderDrawFilm<
   private place(
     layer: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null,
   ): (seconds: number) => Promise<void> {
-    const props: AutoMovieRenderDrawFilm.IProps<TRenderer> = this.props;
+    const props: DrawFilmContract.IProps<TRenderer> = this.props;
     return async (at: number): Promise<void> => {
       await AutoMovieRenderDraw.placeAutoMovieDrawLayer(
         props.name,
@@ -229,7 +225,7 @@ export class AutoMovieRenderDrawFilm<
     camera: THREE.Camera,
     sampled: IAutoMovieFilmOptics | undefined,
   ): void {
-    const props: AutoMovieRenderDrawFilm.IProps<TRenderer> = this.props;
+    const props: DrawFilmContract.IProps<TRenderer> = this.props;
     if (props.shade === "graphics")
       props.beauty.plate({
         scene: props.scene,
@@ -248,73 +244,5 @@ export class AutoMovieRenderDrawFilm<
         sampled,
         ...(props.alpha === undefined ? {} : { alpha: props.alpha }),
       });
-  }
-}
-
-/** Types of `AutoMovieRenderDrawFilm`. */
-export namespace AutoMovieRenderDrawFilm {
-  /**
-   * What a picture needs of its renderer: the film response's drawing, a render
-   * target and clearing.
-   */
-  export type IRenderer = IAutoMovieRenderFilmResponseRenderer &
-    Pick<THREE.WebGLRenderer, "clear">;
-
-  /** What one draw call's picture is drawn with. */
-  export interface IProps<TRenderer extends IRenderer = THREE.WebGLRenderer> {
-    /** The subject's name, which a refusal names. */
-    name: string;
-
-    /** The created subject. */
-    scene: IAutoMovieRenderDrawScene<TRenderer>;
-
-    /** The page's renderer, which `beforeDraw` and a cleared picture use. */
-    renderer: TRenderer;
-
-    /** The beauty stages, the graphics plate and the held layers. */
-    beauty: Pick<
-      AutoMovieDrawBeauty,
-      "sample" | "draw" | "plate" | "hold" | "composite"
-    >;
-
-    /**
-     * The call's shade; `beauty` and `graphics` are drawn by `draw`, every
-     * other pass by the host.
-     */
-    shade: AutoMovieInspectionShade;
-
-    /** The drawn second. */
-    seconds: number;
-
-    /** Drawn raster width in pixels. */
-    width: number;
-
-    /** Drawn raster height in pixels. */
-    height: number;
-
-    /** How a beauty picture's alpha is kept; absent draws it opaque. */
-    alpha?: AutoMovieRenderFilmAlpha;
-
-    /**
-     * Whether the composite falls toward alpha 0: a transparent picture or the
-     * graphics plate.
-     */
-    transparent: boolean;
-
-    /**
-     * Whether the picture is the film picture: a delivered or plain `beauty`
-     * picture or `graphics` plate, which composites transitions and, in
-     * `beauty`, accumulates samples.
-     */
-    film: boolean;
-
-    /** The drawing camera at an output second, after its placement. */
-    camera: (seconds: number) => THREE.Camera;
-
-    /** Size the canvas to the drawn raster and set its clear alpha. */
-    configureRaster: () => void;
-
-    /** End the current inspection before the picture places the subject. */
-    restore: () => void;
   }
 }

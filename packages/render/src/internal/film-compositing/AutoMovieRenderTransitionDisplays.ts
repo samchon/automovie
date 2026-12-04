@@ -1,9 +1,7 @@
-import type {
-  IAutoMovieFilmBeautyLayer,
-  IAutoMovieFilmDisplayTextureResidency,
-} from "@automovie/interface";
+import type { IAutoMovieFilmDisplayTextureResidency } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { AutoMovieRenderTransitionDisplays as TransitionDisplaysContract } from "../../scene/AutoMovieRenderTransitionDisplays";
 import { AutoMovieRenderFilmResponseShaders } from "../../scene/AutoMovieRenderFilmResponseShaders";
 import { AutoMovieDisplayCompositor } from "./AutoMovieDisplayCompositor";
 import { mixStraightAlpha } from "./mixStraightAlpha";
@@ -155,7 +153,7 @@ export class AutoMovieRenderTransitionDisplays {
    */
   public composite(
     renderer: THREE.WebGLRenderer,
-    layers: readonly AutoMovieRenderTransitionDisplays.IHeldLayer[],
+    layers: readonly TransitionDisplaysContract.IHeldLayer[],
     transparent: boolean,
   ): void {
     renderFilmFrame(
@@ -219,13 +217,5 @@ export class AutoMovieRenderTransitionDisplays {
       throw new Error(`No transition layer is held in slot ${slot}`);
     this.material_.uniforms.tSource!.value = copy;
     renderer.render(this.frame_, this.camera_);
-  }
-}
-
-export namespace AutoMovieRenderTransitionDisplays {
-  /** A beauty layer whose picture was held in one copy slot. */
-  export interface IHeldLayer extends IAutoMovieFilmBeautyLayer {
-    /** The copy slot the layer's picture was held in. */
-    slot: number;
   }
 }

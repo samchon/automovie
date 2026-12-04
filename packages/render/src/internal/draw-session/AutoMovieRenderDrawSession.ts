@@ -13,6 +13,7 @@ import type {
   IAutoMovieInspectionRequest,
 } from "@automovie/interface";
 
+import type { AutoMovieRenderDrawSession as DrawSessionContract } from "../../draw/AutoMovieRenderDrawSession";
 import { AutoMovieRenderInspectionRequest } from "../../scene/AutoMovieRenderInspectionRequest";
 import { formatInspectionCameraView } from "../camera-inspection/formatInspectionCameraView";
 import { AutoMovieRenderDraw } from "../../draw/AutoMovieRenderDraw";
@@ -20,7 +21,6 @@ import { AutoMovieRenderDrawGlobals } from "../../draw/AutoMovieRenderDrawGlobal
 import type { IAutoMovieRenderDrawActivity } from "../../draw/IAutoMovieRenderDrawActivity";
 import type { IAutoMovieRenderDrawPage } from "../../draw/IAutoMovieRenderDrawPage";
 import type { IAutoMovieRenderDrawPageRequest } from "../../draw/IAutoMovieRenderDrawPageRequest";
-import type { IAutoMovieRenderDrawProps } from "../../draw/IAutoMovieRenderDrawProps";
 import { decodeDrawPixels } from "../raster-processing/decodeDrawPixels";
 import { observeDrawActivity } from "./observeDrawActivity";
 import { stampDrawLegend } from "../raster-processing/stampDrawLegend";
@@ -110,7 +110,7 @@ export class AutoMovieRenderDrawSession {
    * rejected open leaves page cleanup with the caller.
    */
   public static async open(
-    props: AutoMovieRenderDrawSession.IOpenProps,
+    props: DrawSessionContract.IOpenProps,
   ): Promise<AutoMovieRenderDrawSession> {
     const { page, timeout, observe } = props;
     await page.addInitScript({
@@ -317,29 +317,6 @@ export class AutoMovieRenderDrawSession {
   /** Close the page. */
   public async close(): Promise<void> {
     await this.page.close();
-  }
-}
-
-export namespace AutoMovieRenderDrawSession {
-  /** The page and browser operations needed to open a draw session. */
-  export interface IOpenProps {
-    /** A fresh page. The caller retains it until `open` resolves. */
-    page: IAutoMovieRenderDrawPage;
-
-    /** Address of the page that installs the draw function. */
-    url: string;
-
-    /** Subject selection and data given to the page. */
-    props: IAutoMovieRenderDrawProps;
-
-    /** The host's selected backend and browser description. */
-    backend: string;
-
-    /** Per-call budget in milliseconds. */
-    timeout: number;
-
-    /** Receive requests and acknowledged completions during the session. */
-    observe?: (activity: IAutoMovieRenderDrawActivity) => void;
   }
 }
 
