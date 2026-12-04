@@ -26,6 +26,7 @@ import { prepareHumanMountRiderHeld } from "./prepareHumanMountRiderHeld";
  * support's own colliders.
  * Parameter body: The body.
  * Parameter side: The hand.
+ * Parameter elbowClearance: Extra lateral room beside the limb that can rise under the forearm, metres.
  * Parameter posture: The rider's posture at the instant.
  * Parameter grip: The held point and its outward unit normal, world, the unit
  * axis the grip runs along when it has one, its radius, metres, when the
@@ -42,13 +43,14 @@ import { prepareHumanMountRiderHeld } from "./prepareHumanMountRiderHeld";
 export function prepareHumanMountRiderHold(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
+  elbowClearance: number = 0,
 ): (
   posture: IAutoMovieMotionHumanPosture,
   grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
   ratio: number,
   closed: IAutoMovieMotionHumanPosture["joints"],
 ) => IAutoMovieMotionHumanMountRider.IHoldResult {
-  const hold = prepareHumanMountRiderHeld(body, side);
+  const hold = prepareHumanMountRiderHeld(body, side, elbowClearance);
   const free = prepareHumanMountRiderFreeHands(
     body,
     side === "left" ? ["leftHand"] : ["rightHand"],

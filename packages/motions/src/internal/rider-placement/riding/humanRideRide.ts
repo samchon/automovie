@@ -305,9 +305,28 @@ function prepareHumanRideSeatedRide(
       sat === undefined || saddle === undefined
         ? undefined
         : prepareStrayed(saddle, sat);
-  const taking = prepareHumanMountRiderTaking(context.body);
-  const leftHold = prepareHumanMountRiderHold(context.body, "left");
-  const rightHold = prepareHumanMountRiderHold(context.body, "right");
+  // A rising thigh can reach the forearm even though the palm stays on the
+  // bar. Guide the elbow by the sum of the two limb radii on a pedaling side.
+  const elbowClearance: Partial<Record<AutoMovieHumanSide, number>> = {};
+  const { thighRadius, forearmRadius } = context.body.measure;
+  for (const side of ["left", "right"] as const)
+    if (
+      support.prop.affordances?.some(
+        ({ id, kind }) => kind === "pedal" && id === context.params.feet?.[side],
+      )
+    )
+      elbowClearance[side] = thighRadius + forearmRadius;
+  const taking = prepareHumanMountRiderTaking(context.body, elbowClearance);
+  const leftHold = prepareHumanMountRiderHold(
+    context.body,
+    "left",
+    elbowClearance.left,
+  );
+  const rightHold = prepareHumanMountRiderHold(
+    context.body,
+    "right",
+    elbowClearance.right,
+  );
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const carrying: ReturnType<typeof prepareCarryHumanPosture> =

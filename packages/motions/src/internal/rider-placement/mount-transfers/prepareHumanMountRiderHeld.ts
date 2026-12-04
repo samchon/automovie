@@ -12,11 +12,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 import type { IHumanMountRiderFree } from "./IHumanMountRiderFree";
 import { prepareHumanMountRiderWrist } from "./prepareHumanMountRiderWrist";
 import type { IHumanMountRiderWrist } from "./IHumanMountRiderWrist";
+import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
 
 /*
  * A held grip requires its free origin only before acquisition finishes.
@@ -24,6 +24,7 @@ import type { IHumanMountRiderWrist } from "./IHumanMountRiderWrist";
 export function prepareHumanMountRiderHeld(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
+  elbowClearance: number = 0,
 ): (
   posture: IAutoMovieMotionHumanPosture,
   grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
@@ -32,10 +33,14 @@ export function prepareHumanMountRiderHeld(
   free: () => IHumanMountRiderFree,
 ) => IAutoMovieMotionHumanMountRider.IHoldResult {
   const wrist = prepareHumanMountRiderWrist(body);
-  const rotationOf: ReturnType<typeof HumanHand.prepareRotation> =
-    HumanHand.prepareRotation(side);
+  const rotationOf: ReturnType<typeof prepareRotation> =
+    prepareRotation(side);
   const hangOf: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
-    AutoMovieMotionHumanBend.prepareHang(body, side, 0.2);
+    AutoMovieMotionHumanBend.prepareHang(
+      body,
+      side,
+      0.2 + elbowClearance / body.measure.upperArm,
+    );
   const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
     side,
     "relaxed",

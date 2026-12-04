@@ -10,6 +10,7 @@ const privateImports: Readonly<Record<string, readonly string[]>> = {
   "build/checkEverydayScenes.ts": ["internal/foot-support/HUMAN_FOOT_BEARING"],
   "build/checkFarewellScene.ts": ["internal/collider-audit/measureHumanAuditPartnerContact"],
   "build/checkVehicleScenes.ts": [
+    "internal/collider-audit/auto-movie-motion-human-audit-tangle/preparePose",
     "internal/foot-support/HUMAN_FOOT_BEARING",
     "internal/seated-placement/seated/point",
   ],

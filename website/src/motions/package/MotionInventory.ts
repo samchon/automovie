@@ -1,9 +1,11 @@
 import type {
   IAutoMovieMotionHumanAidWalk,
+  IAutoMovieMotionHumanBikeTransfer,
   IAutoMovieMotionHumanCloseStrike,
   IAutoMovieMotionHumanFootStrike,
   IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanObject,
+  IAutoMovieMotionHumanRide,
   IAutoMovieMotionHumanStageProp,
   IAutoMovieRigidTransform,
   IAutoMovieMotionHumanPlaying,
@@ -50,6 +52,9 @@ import { prepareAssistedTransferRole } from "../../../../packages/motions/src/in
 import { humanCarriedBorne } from "../../../../packages/motions/src/internal/assisted-transitions/humanCarriedBorne";
 import { humanCarriedBearing } from "../../../../packages/motions/src/internal/assisted-transitions/humanCarriedBearing";
 import { HumanCarrierCustody } from "../../../../packages/motions/src/internal/vehicle-transfers/HumanCarrierCustody";
+import { HumanBikeTransfer } from "../../../../packages/motions/src/internal/bicycle-transfers/HumanBikeTransfer";
+import { prepareMobilityPlan } from "../../../../packages/motions/src/internal/door-traversal/scene-mobility/prepareMobilityPlan";
+import { humanRideRide } from "../../../../packages/motions/src/internal/rider-placement/riding/humanRideRide";
 import { humanCoupledGrappling } from "../../../../packages/motions/src/internal/coupled-choreography/humanCoupledGrappling";
 import { humanCoupledCarry } from "../../../../packages/motions/src/internal/coupled-choreography/humanCoupledCarry";
 import { humanCoupledHelpUp } from "../../../../packages/motions/src/internal/coupled-choreography/humanCoupledHelpUp";
@@ -451,6 +456,8 @@ export namespace MotionInventory {
     action("affordance", "openDoor", humanTravelLeafOpenDoor, "HumanTravelLeaf.openDoor"),
     action("affordance", "pour", pour, "pour"),
     action("affordance", "takeFromCarrier", HumanCarrierCustody, "HumanCarrierCustody"),
+    action<IAutoMovieMotionHumanBikeTransfer>("ride", "bikeTransfer", (context) => prepareMobilityPlan(context, HumanBikeTransfer), "HumanBikeTransfer"),
+    action<IAutoMovieMotionHumanRide.IParams>("ride", "ride", (context) => prepareMobilityPlan(context, humanRideRide), "humanRideRide"),
     action("handling", "putDownAperture", AutoMovieMotionHumanHandling.putDown, "AutoMovieMotionHumanHandling.putDown", undefined, AutoMovieMotionHumanHandling.putDownPlaying, "AutoMovieMotionHumanHandling.putDownPlaying"),
     action("handling", "fasten", AutoMovieMotionHumanHandling.fasten, "AutoMovieMotionHumanHandling.fasten"),
     action("handling", "play", AutoMovieMotionHumanHandling.play, "AutoMovieMotionHumanHandling.play"),
