@@ -1,0 +1,124 @@
+import { AutoMovieEngineMeshExtract } from "@automovie/engine";
+import type {
+  IAutoMovieMeshSectionCut,
+  IAutoMovieMillimeterMesh,
+} from "@automovie/interface";
+
+import { nclose } from "../../../../test/src/features/internal/nclose";
+import { assert, test } from "../../../../tooling/test-runner/src/support/unit.ts";
+
+test("AutoMovieEngineMeshExtract traces closed and open sections and keeps only significant profile points", (): void => {
+  const positions: number[] = [];
+  for (let c: number = 0; c < 8; c++)
+    positions.push((c & 1) * 10, ((c >> 1) & 1) * 10, ((c >> 2) & 1) * 10);
+  const cube: IAutoMovieMillimeterMesh = {
+    positions,
+    indices: [
+      0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0,
+      4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5,
+    ],
+  };
+  const world: Parameters<typeof AutoMovieEngineMeshExtract.outline>[1] = {
+    origin: [0, 0, 0],
+    axes: [
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1],
+    ],
+  };
+  const cuts: IAutoMovieMeshSectionCut[] = AutoMovieEngineMeshExtract.outline(
+    cube,
+    world,
+    [5],
+    2,
+  );
+  assert.deepStrictEqual(cuts.length, 1, "stations");
+  const cut: IAutoMovieMeshSectionCut = cuts[0]!;
+  assert.deepStrictEqual(cut.station, 5, "station");
+  assert.deepStrictEqual(cut.count, 8, "crossings");
+  assert.deepStrictEqual(cut.loops.length, 1, "one loop");
+  assert.deepStrictEqual(cut.loops[0]!.points.length, 8, "loop points");
+  assert.deepStrictEqual(cut.loops[0]!.closed, true, "closed");
+  assert.deepStrictEqual(cut.outer, cut.loops, "outer boundary");
+  assert.deepStrictEqual(cut.flags, [], "no flags");
+  assert.deepStrictEqual(cut.extremes!["+a"].reach, 10, "+a");
+  assert.deepStrictEqual(cut.extremes!["+b"].reach, 10, "+b");
+  // Opposite directions can project precisely onto either signed zero.
+  assert.ok(cut.extremes!["-a"].reach === 0, "-a");
+  assert.ok(cut.extremes!["-b"].reach === 0, "-b");
+  assert(nclose(cut.extremes!["+a+b"].reach, 10 * Math.SQRT2, 1e-12), "+a+b");
+
+  const triangle: IAutoMovieMillimeterMesh = {
+    positions: [0, 0, 0, 10, 0, 0, 0, 10, 10],
+    indices: [0, 1, 2],
+  };
+  const open: IAutoMovieMeshSectionCut[] = AutoMovieEngineMeshExtract.outline(
+    triangle,
+    world,
+    [5],
+    2,
+  );
+  assert.deepStrictEqual(
+    open[0]!.flags.some((flag: string): boolean => flag.startsWith("open:")),
+    true,
+    "open flag",
+  );
+
+  const line = AutoMovieEngineMeshExtract.reduce(
+    [
+      [0, 0],
+      [1, 1],
+      [2, 2],
+      [3, 3],
+      [4, 4],
+    ],
+    0.01,
+  );
+  assert.deepStrictEqual(
+    line.knots.map((knot) => knot.index),
+    [0, 4],
+    "line knots",
+  );
+  assert.deepStrictEqual(
+    line.knots.map((knot) => knot.slope),
+    [1, 1],
+    "line slopes",
+  );
+  assert.deepStrictEqual(line.error, 0, "line error");
+  const tent = AutoMovieEngineMeshExtract.reduce(
+    [
+      [0, 0],
+      [1, 1],
+      [2, 2],
+      [3, 1],
+      [4, 0],
+    ],
+    0.01,
+  );
+  assert.deepStrictEqual(
+    tent.knots.map((knot) => knot.index),
+    [0, 2, 4],
+    "tent knots",
+  );
+
+  const prepared: ReturnType<typeof AutoMovieEngineMeshExtract.prepareOutline> =
+    AutoMovieEngineMeshExtract.prepareOutline(triangle, world, 2);
+  const batch: IAutoMovieMeshSectionCut[] = prepared([1, 2, 9], 0.5, 0);
+  const isolated: IAutoMovieMeshSectionCut = prepared([2], 0.5, 0)[0]!;
+  assert.deepStrictEqual(
+    isolated.flags,
+    [
+      "open: 2 dangling crossings in 1 broken chains",
+      "unclosed: 1 chains left open past the 0 mm bridge",
+    ],
+    "triangle cut flags",
+  );
+  assert.deepStrictEqual(
+    batch[1]!.flags.filter(
+      (flag: string): boolean => !flag.startsWith("jump "),
+    ),
+    isolated.flags,
+    "batched cut flags",
+  );
+  assert(batch[1]!.flags.includes("jump +b: -3.000 mm"), "batched jump");
+});
