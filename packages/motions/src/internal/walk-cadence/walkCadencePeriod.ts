@@ -1,7 +1,8 @@
-/*
- * A beat track's period: the median interval between its beats, seconds.
- * Parameter beats: The beats, at least two, in order.
- * Returns: The period.
+/**
+ * Read the median interval in seconds between consecutive beats.
+ *
+ * With an even number of intervals, choose the upper middle one in sorted order.
+ * The input contains at least two beats in increasing order.
  */
 export function walkCadencePeriod(beats: readonly number[]): number {
   const intervals: number[] = beats

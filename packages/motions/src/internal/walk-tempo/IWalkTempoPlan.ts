@@ -1,5 +1,5 @@
-import type { IWalkStationPlan } from "./IWalkStationPlan";
-import type { WalkStationHorizontalPoint } from "./WalkStationHorizontalPoint";
+import type { IWalkStationPlan } from "../../compose/locomotion/IWalkStationPlan";
+import type { WalkStationHorizontalPoint } from "../../compose/locomotion/WalkStationHorizontalPoint";
 import type { WalkTempoRead } from "./WalkTempoRead";
 
 /** A nominal stepping plan whose station can read the paired film second. */

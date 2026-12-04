@@ -6,14 +6,14 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { type IWalkStationPlan } from "./IWalkStationPlan";
+import { type IWalkStationPlan } from "../../compose/locomotion/IWalkStationPlan";
 import { type IWalkTempoClock } from "./IWalkTempoClock";
 import { type IWalkTempoPlan } from "./IWalkTempoPlan";
-import { prepareWalkStation } from "./prepareWalkStation";
-import { prepareWalkStationPoint } from "./prepareWalkStationPoint";
+import { prepareWalkStation } from "../../compose/locomotion/prepareWalkStation";
+import { prepareWalkStationPoint } from "../../compose/locomotion/prepareWalkStationPoint";
 import { retimeWalk } from "./retimeWalk";
 import { walkClockEntrainment } from "./walkClockEntrainment";
-import { walkStationRests } from "./walkStationRests";
+import { walkStationRests } from "../../compose/locomotion/walkStationRests";
 import { walkTempo } from "./walkTempo";
 
 /*

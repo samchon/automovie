@@ -5,12 +5,12 @@ import type {
   IAutoMovieMotionHumanWalkSteps,
 } from "@automovie/interface";
 
-import { type IWalkStepsOpening } from "./IWalkStepsOpening";
-import { type IWalkStepsPlanResult } from "./IWalkStepsPlanResult";
+import { type IWalkStepsOpening } from "../../compose/locomotion/IWalkStepsOpening";
+import { type IWalkStepsPlanResult } from "../../compose/locomotion/IWalkStepsPlanResult";
 import { type IWalkTempoClock } from "./IWalkTempoClock";
-import { planWalkSteps } from "./planWalkSteps";
+import { planWalkSteps } from "../../compose/locomotion/planWalkSteps";
 import { walkClockEntrainment } from "./walkClockEntrainment";
-import { walkWindowsEvents } from "./walkWindowsEvents";
+import { walkWindowsEvents } from "../walk-cadence/walkWindowsEvents";
 
 /*
  * Fit a designated station's film-time travel to the same clock used by the

@@ -6,7 +6,7 @@ import type {
 
 import { type IWalkTempoClock } from "./IWalkTempoClock";
 import { type IWalkTempoStrike } from "./IWalkTempoStrike";
-import { walkCadenceStrikes } from "./walkCadenceStrikes";
+import { walkCadenceStrikes } from "../walk-cadence/walkCadenceStrikes";
 import { walkTempoEntrainment } from "./walkTempoEntrainment";
 import { walkTempoStrikes } from "./walkTempoStrikes";
 

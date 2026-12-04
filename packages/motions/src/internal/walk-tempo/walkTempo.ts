@@ -1,6 +1,6 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
-import type { IWalkStationPlan } from "./IWalkStationPlan";
+import type { IWalkStationPlan } from "../../compose/locomotion/IWalkStationPlan";
 import type { IWalkTempoClock } from "./IWalkTempoClock";
 import { WALK_TEMPO_HOLD } from "./WALK_TEMPO_HOLD";
 import { makeWalkTempoClock as makeClock } from "./makeWalkTempoClock";

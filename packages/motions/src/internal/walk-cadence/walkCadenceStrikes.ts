@@ -8,7 +8,7 @@ import { HumanAttribute } from "../../ensemble/internal/HumanAttribute";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import type { IWalkCadenceContext } from "./IWalkCadenceContext";
-import { WALK_TEMPO_HOLD } from "./WALK_TEMPO_HOLD";
+import { WALK_TEMPO_HOLD } from "../walk-tempo/WALK_TEMPO_HOLD";
 import { walkCadenceBeats } from "./walkCadenceBeats";
 import { walkCadencePeriod } from "./walkCadencePeriod";
 

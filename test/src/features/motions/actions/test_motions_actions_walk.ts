@@ -31,7 +31,7 @@ import type {
 } from "../../../../../packages/motions/src/compose/locomotion/IWalkStationPlan";
 import type {
   IWalkTempoClock,
-} from "../../../../../packages/motions/src/compose/locomotion/IWalkTempoClock";
+} from "../../../../../packages/motions/src/internal/walk-tempo/IWalkTempoClock";
 import { WalkTurn } from "../../../../../packages/motions/src/compose/locomotion/WalkTurn";
 import {
   prepareWalkHeadingAbout,
@@ -53,13 +53,13 @@ import {
 } from "../../../../../packages/motions/src/compose/locomotion/prepareWalkHeadingUncrossed";
 import {
   walkTempo,
-} from "../../../../../packages/motions/src/compose/locomotion/walkTempo";
+} from "../../../../../packages/motions/src/internal/walk-tempo/walkTempo";
 import {
   walkTempoEntrainment,
-} from "../../../../../packages/motions/src/compose/locomotion/walkTempoEntrainment";
+} from "../../../../../packages/motions/src/internal/walk-tempo/walkTempoEntrainment";
 import {
   walkTempoStrikes,
-} from "../../../../../packages/motions/src/compose/locomotion/walkTempoStrikes";
+} from "../../../../../packages/motions/src/internal/walk-tempo/walkTempoStrikes";
 import { prepareReadPreparedVector } from "../../../../../packages/motions/src/perform/internal/prepareReadPreparedVector";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";

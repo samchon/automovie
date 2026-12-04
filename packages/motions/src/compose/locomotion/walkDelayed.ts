@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
 
-import { prepareWalkClockPosture } from "./prepareWalkClockPosture";
+import { prepareWalkClockPosture } from "../../internal/walk-tempo/prepareWalkClockPosture";
 
 /*
  * A stepping plan begun after a wait in its own first posture, as a follower

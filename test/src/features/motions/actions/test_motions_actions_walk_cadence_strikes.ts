@@ -8,10 +8,10 @@ import { TestValidator } from "@nestia/e2e";
 
 import type {
   IWalkCadenceContext,
-} from "../../../../../packages/motions/src/compose/locomotion/IWalkCadenceContext";
+} from "../../../../../packages/motions/src/internal/walk-cadence/IWalkCadenceContext";
 import {
   walkCadenceStrikes,
-} from "../../../../../packages/motions/src/compose/locomotion/walkCadenceStrikes";
+} from "../../../../../packages/motions/src/internal/walk-cadence/walkCadenceStrikes";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";

@@ -25,7 +25,7 @@ import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import type { WalkStationHorizontalPoint } from "../../compose/locomotion/WalkStationHorizontalPoint";
 import type { WalkStationHorizontalRoot } from "../../compose/locomotion/WalkStationHorizontalRoot";
 import { planHumanGait } from "../gait-admission/planHumanGait";
-import { prepareWalkPaced } from "../../compose/locomotion/prepareWalkPaced";
+import { prepareWalkPaced } from "../walk-tempo/prepareWalkPaced";
 import { walkLongestStep } from "../../compose/locomotion/walkLongestStep";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

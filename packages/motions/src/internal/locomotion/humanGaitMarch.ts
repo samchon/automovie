@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
-import { walkCadenceBeats } from "../../compose/locomotion/walkCadenceBeats";
-import { walkCadencePeriod } from "../../compose/locomotion/walkCadencePeriod";
+import { walkCadenceBeats } from "../walk-cadence/walkCadenceBeats";
+import { walkCadencePeriod } from "../walk-cadence/walkCadencePeriod";
 import { walkStationResolve } from "../../compose/locomotion/walkStationResolve";
 import { walkStationRests } from "../../compose/locomotion/walkStationRests";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
