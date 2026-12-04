@@ -1,12 +1,15 @@
 import { AutoMovieEngineLoftPoint } from "@automovie/engine";
-import { AutoMovieHumanConicLoft } from "@automovie/human";
+import {
+  AutoMovieHumanConicLoft,
+  AutoMovieHumanConicSection,
+} from "@automovie/human";
 import type {
   IAutoMovieHumanConicLoft,
+  IAutoMovieHumanConicSection,
+  IAutoMovieViewChain,
   IAutoMovieViewLoft,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { FamilyConicSection } from "../../reference-conics/FamilyConicSection";
 
 /**
  * A groove of a section layout cannot end between two stations, so a family
@@ -17,16 +20,14 @@ import { FamilyConicSection } from "../../reference-conics/FamilyConicSection";
  * section, the groove with it, to the pole, so that no remainder of the line is
  * drawn past the corner and nothing in the cap refuses the groove.
  *
- * Fixture: a straight path along +Z, its chart's u along +X; one section on
- * the limb layout of median depth 1 with a groove after its first u extreme
- * (`FamilyConicSection.inflected(1, [0])`), seeded from an ellipse of semi-axes
- * 12 and 8 mm with a groove 1.2 mm deep at 0.4 rad, held at knots 0, 20 and 30
- * mm, and a tip at 36 mm from the section at 30 mm (`from`).
+ * Fixture: a straight +Z path with a +X chart u direction. One section has
+ * 12 mm and 8 mm extreme radii and a concave run after its first u extreme.
+ * The same section is held at 0, 20 and 30 mm and tapers to a tip at 36 mm.
  *
  * Scenarios:
  *
- * 1. The seeded section is an admitted chain, and the family is realized with no
- *    diagnostic.
+ * 1. The section is admitted with a concave run between convex walls, and the
+ *    family is realized with no diagnostic.
  * 2. At 31, 33 and 35 mm the radius at every one of 72 phases, the groove's floor
  *    among them, is the radius there at `from` times one scale for the station,
  *    within 1e-6 mm: the section is its last one scaled about the path. The
@@ -38,21 +39,14 @@ import { FamilyConicSection } from "../../reference-conics/FamilyConicSection";
  * @evidence contracts/development/common.md#meaningful-documentation The comment states the contract, the fixture and each scenario's expectation.
  */
 export function test_human_conic_groove_tip(): void {
-  const layout: FamilyConicSection.ILayout = FamilyConicSection.inflected(
-    1,
-    [0],
-  );
-  const points: FamilyConicSection.P[] = Array.from(
-    { length: 360 },
-    (_: unknown, k: number): FamilyConicSection.P => {
-      const phi: number = (2 * Math.PI * k) / 360;
-      const r: number =
-        1 / Math.hypot(Math.cos(phi) / 12, Math.sin(phi) / 8) -
-        1.2 * Math.exp(-(((phi - 0.4) / 0.08) ** 2));
-      return [r * Math.cos(phi), r * Math.sin(phi)];
-    },
-  );
-  const values: number[] = FamilyConicSection.seed(points, layout);
+  const layout: IAutoMovieHumanConicSection.ILayout =
+    AutoMovieHumanConicSection.inflected(1, [0]);
+  const values: number[] = [
+    12, 0, // first u extreme
+    0.55, 0.65, 0.6, 0.8, -0.07, // groove entry, floor, and exit
+    0.4, 0, 8, 0.4, -12, 0, 0.4, 0, -8, 0.4, // remaining extremes and medians
+    0.6, ...new Array<number>(10).fill(0.5), // arc shoulders
+  ];
   const family: IAutoMovieHumanConicLoft.IFamily = {
     name: "made.groove",
     centres: [
@@ -75,11 +69,16 @@ export function test_human_conic_groove_tip(): void {
     stations,
   );
 
-  // 1.
-  TestValidator.equals(
-    "seeded chain",
-    FamilyConicSection.chain(values, layout).fault,
-    null,
+  const section: IAutoMovieViewChain.ISection =
+    AutoMovieHumanConicSection.chain(values, layout);
+  TestValidator.equals("admitted section", section.fault, null);
+  TestValidator.predicate(
+    "the groove lies between convex walls",
+    section.arcs.slice(0, 4).length === 4 &&
+      section.arcs[0]!.curvature.every((value) => value > 0) &&
+      section.arcs[1]!.curvature.every((value) => value < 0) &&
+      section.arcs[2]!.curvature.every((value) => value < 0) &&
+      section.arcs[3]!.curvature.every((value) => value > 0),
   );
   TestValidator.equals("no diagnostic", loft.diagnostics, []);
   if (loft.chain === null) throw new Error("the family was not realized");
@@ -98,7 +97,6 @@ export function test_human_conic_groove_tip(): void {
     at(30, t),
   );
 
-  // 2.
   const scales: number[] = [31, 33, 35].map((s: number): number => {
     const g: number = Math.hypot(...at(s, 0)) / Math.hypot(...last[0]!);
     const one: boolean = phases.every(

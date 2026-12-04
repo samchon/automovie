@@ -6,12 +6,10 @@ import {
 } from "@automovie/human";
 import { TestValidator } from "@nestia/e2e";
 
-import { FamilyConicBodyCaseResolve } from "../../reference-conics/FamilyConicBodyCaseResolve";
-import { FamilyConicBodyCases } from "../../reference-conics/FamilyConicBodyCases";
-
 /**
- * The expanded F1 case publishes both changed mammary attachments on their
- * actual sampled sources and keeps the original skeletal courses.
+ * Expanding the bust and underbust wall and the breast root by 20% publishes
+ * both mammary attachments on their actual sources and keeps the original
+ * skeletal courses.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the expanded case and its material publication contract.
  * @evidence contracts/development/testing.md#behavioral-verification Exercises native assembly and native family sampling, and re-reads both ports at four columns on their actual sources.
@@ -26,19 +24,17 @@ export function test_human_f1_mammary_attachment(): void {
     original,
     baseline.sources,
   );
-  const expanded = FamilyConicBodyCases.CASES.find(
-    ({ id }) => id === "tissue-1.2",
-  )!;
-  const scenario = FamilyConicBodyCaseResolve.resolve(
-    expanded,
-    prepared.fields,
-  );
-  if (!("resolved" in scenario)) throw new Error(scenario.unresolved);
+  const fields = structuredClone(prepared.fields);
+  for (const size of [
+    fields.wall.underbustWall,
+    fields.wall.bustWall,
+    fields.roots.breast,
+  ]) {
+    size.depth *= 1.2;
+    size.breadth *= 1.2;
+  }
 
-  const placed = AutoMovieHumanF1.nativeFrom(
-    scenario.resolved.fields,
-    prepared,
-  );
+  const placed = AutoMovieHumanF1.nativeFrom(fields, prepared);
   const chest = AutoMovieEngineLoftViewFullSource.create(
     Loft.source(placed.body.trunk),
   );

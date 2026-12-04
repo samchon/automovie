@@ -2,6 +2,8 @@
 
 f1's arm now leaves the trunk by a [root merge](root-merge.md). This note keeps the investigation of the port and its loop that came before it.
 
+The replay and measurement commands below refer to the [archived research tools](https://github.com/samchon/automovie/tree/7288a717cf92e4125bc1f78421e30a421c7cb13e/test/src/reference-conics).
+
 What f1's trunk and arm sources are at the shoulder, measured against every premise the shared-loop join admits on, and the order of work that follows. [Joint logic](joint-logic.md) gives the joint's anatomy and kind; this note holds the numbers.
 
 ## Restart from the original surfaces
@@ -26,7 +28,7 @@ Use the front and back folds as separate landmarks. The shared curve should come
 
 ## Previous shared-loop investigation
 
-Measured 2026-11-17 by `test/src/reference-conics/FamilyConicArmscyeJoin.ts` on the two complete native sources (reliefs included, no loft and no mesh). From `test/`: `pnpm conic:build`, then `node .shots/esbuild/FamilyConicArmscyeJoin.cjs`.
+Measured 2026-11-17 on the two complete native sources with reliefs and without loft or mesh. [Archived measurement tool](https://github.com/samchon/automovie/blob/7288a717cf92e4125bc1f78421e30a421c7cb13e/test/src/reference-conics/FamilyConicArmscyeJoin.ts).
 
 ## Today's construction
 

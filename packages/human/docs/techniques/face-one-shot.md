@@ -391,7 +391,7 @@ One at a time, after the joints queue; costs scaled from the joints note's one t
 
 The fit tool needs each part declared with its clip. `FamilyConicBody.ts` is held by the joints worker; the head's declarations are `FamilyConicHeadParts.build` (paths, domains, layout kinds, complementary clips), adapted to the tool's `IPart` once the joints worker exports it.
 
-The queue, in order, to start when the joints queue is idle (`joints-batch-20261117/queue.log`), each run named in the progress log before it starts. From `test/`, after `pnpm conic:build`; the part names are those of `FamilyConicHeadParts`, and the exact flags of a head part stand on the exported `IPart` and are completed then:
+The historical queue below was planned to start after the joints queue was idle (`joints-batch-20261117/queue.log`). The plan names each run in the progress log before it starts. Part names and flags came from `FamilyConicHeadParts` and its `IPart`. [Archived research tools](https://github.com/samchon/automovie/tree/7288a717cf92e4125bc1f78421e30a421c7cb13e/test/src/reference-conics).
 
 | # | Command | What it answers |
 | --- | --- | --- |
@@ -588,7 +588,7 @@ What exists in new files, and the edits to shared files this note asks for in th
 | --- | --- | --- |
 | `src/generation/AutoMovieHumanF1FacePriors.ts` | Nine published measures, each with its source and read status | `AutoMovieHumanF1FaceCentres` |
 | `src/generation/AutoMovieHumanF1FaceCentres.ts` | The eye's frame, the mouth's line, the ring's plane, the orbit's cylinder, the lips' wedge and the nose's two planes as functions of landmarks | `FamilyConicHeadParts`; `FamilyConicFace.ts --divides` |
-| `test/src/features/recovery/fitting/test_recovery_fitting_even_family.ts` | The half-fitted symmetric family | - |
+| [Archived symmetric family scenario](https://github.com/samchon/automovie/blob/7288a717cf92e4125bc1f78421e30a421c7cb13e/test/src/features/recovery/fitting/test_recovery_fitting_even_family.ts) | The half-fitted symmetric family | - |
 | `test/src/features/human/test_human_conic_groove_tip.ts` | A groove on a section closing in a tip | - |
 
 The paused session also wrote `test_human_f1_face_centres` (the six definitions on made points) and `test_construction_operator_pointed_cut` (the opening on a declared loop); neither file is in the repository.
