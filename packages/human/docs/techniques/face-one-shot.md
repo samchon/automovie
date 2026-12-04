@@ -343,7 +343,7 @@ How many of those sections are admitted chains in the layout is the fit tool's p
 | Dorsum, columella, the nose's breadth | Outlines, no groove | - |
 | Philtrum; cupid's bow | Not lines along the path | The upper lip's radius and the upper edge's phase as functions of the station |
 
-The made case on the lips' own layout is `test_human_conic_groove_tip`: a groove after the first extreme of `inflected(1, [0])` held to a tip, whose cap scales the whole last section, groove included, about the path (one scale a station round 72 phases within 1e-6 mm, falling toward the tip). It passed on its first run; a cap gathering about a chart point off the path (`ITip.centre`) fails it.
+The made case on the lips' own layout is preserved in [the adjacent groove-tip suite](../../src/internal/conic/humanConicLoft/create.test.ts): a groove after the first extreme of `inflected(1, [0])` held to a tip, whose cap scales the whole last section, groove included, about the path (one scale a station round 72 phases within 1e-6 mm, falling toward the tip). It passed on its first run; a cap gathering about a chart point off the path (`ITip.centre`) fails it.
 
 ### Each declaration's premises against today's values
 
@@ -589,7 +589,7 @@ What exists in new files, and the edits to shared files this note asks for in th
 | `src/generation/AutoMovieHumanF1FacePriors.ts` | Nine published measures, each with its source and read status | `AutoMovieHumanF1FaceCentres` |
 | `src/generation/AutoMovieHumanF1FaceCentres.ts` | The eye's frame, the mouth's line, the ring's plane, the orbit's cylinder, the lips' wedge and the nose's two planes as functions of landmarks | `FamilyConicHeadParts`; `FamilyConicFace.ts --divides` |
 | [Archived symmetric family scenario](https://github.com/samchon/automovie/blob/7288a717cf92e4125bc1f78421e30a421c7cb13e/test/src/features/recovery/fitting/test_recovery_fitting_even_family.ts) | The half-fitted symmetric family | - |
-| `test/src/features/human/test_human_conic_groove_tip.ts` | A groove on a section closing in a tip | - |
+| [src/internal/conic/humanConicLoft/create.test.ts](../../src/internal/conic/humanConicLoft/create.test.ts) | A groove on a section closing in a tip | - |
 
 The paused session also wrote `test_human_f1_face_centres` (the six definitions on made points) and `test_construction_operator_pointed_cut` (the opening on a declared loop); neither file is in the repository.
 
