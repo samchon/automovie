@@ -17,7 +17,9 @@ import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFrame
 
 /** Read the sill on both sides of the opening through the obstacle footprint. */
 export function readHumanFrameDoorway(
-  context: IAutoMovieMotionHumanActionContext,
+  context: Pick<IAutoMovieMotionHumanActionContext, "obstacles" | "offset"> & {
+    entry: { posture: { root: IAutoMovieVector3 } };
+  },
   props: IAutoMovieMotionHumanFrame.IDoorwayProps,
 ): IAutoMovieMotionHumanFrame.IDoorwayResult {
   const obstacles: readonly IAutoMovieMotionHumanObstacle[] = context.obstacles();
