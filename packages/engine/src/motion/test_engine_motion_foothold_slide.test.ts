@@ -1,0 +1,118 @@
+import { AutoMovieEngineMotionFoothold } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+import { assert } from "../../../../test/src/support/unit";
+
+import { vclose } from "../../../../test/src/features/internal/vclose";
+
+/**
+ * A slipping foothold reads Coulomb motion on the prepared contact plane.
+ *
+ * Scenarios:
+ *
+ * 1. From rest on a 3-4-5 grade with coefficient 1/4, acceleration
+ *    downhill is 0.4g. The reader clamps outside the slip window.
+ * 2. An uphill slide with unit friction stops before lift and holds there.
+ * 3. A rooted foothold holds its position. A separating velocity, negative
+ *    friction, and an empty slip duration each refuse.
+ */
+export function test_engine_motion_foothold_slide(): void {
+  const normal: IAutoMovieVector3 = { x: -0.6, y: 0.8, z: 0 };
+  const slip: ReturnType<typeof AutoMovieEngineMotionFoothold.find> =
+    AutoMovieEngineMotionFoothold.find({
+      near: { x: 0, y: 7, z: 0 },
+      heading: 90,
+      sole: [
+        { x: 0, y: 0, z: 0.1 },
+        { x: 0.1, y: 0, z: 0 },
+        { x: -0.1, y: 0, z: 0 },
+      ],
+      ground: {
+        height: (x: number): number => 0.75 * x + 2,
+        normal: (): IAutoMovieVector3 => normal,
+      },
+      friction: 0.5,
+      radius: 0,
+    });
+  if (!slip.success) throw new Error(slip.fix);
+  const input: AutoMovieEngineMotionFoothold.ISlide = {
+    foothold: slip.value,
+    friction: 0.25,
+    velocity: { x: 0, y: 0, z: 0 },
+    duration: 0.5,
+  };
+  const prepared: ReturnType<
+    typeof AutoMovieEngineMotionFoothold.prepareSlide
+  > = AutoMovieEngineMotionFoothold.prepareSlide(input);
+  if (!prepared.success) throw new Error(prepared.fix);
+
+  const travel: number = 0.2 * 9.80665 * 0.5 ** 2;
+  const terminal: IAutoMovieVector3 = {
+    x: -0.8 * travel,
+    y: 2 - 0.6 * travel,
+    z: 0,
+  };
+  const halfway: IAutoMovieVector3 = {
+    x: -0.2 * travel,
+    y: 2 - 0.15 * travel,
+    z: 0,
+  };
+  assert.ok(
+    vclose(prepared.value(1), terminal) &&
+    vclose(prepared.value(-0.1), { x: 0, y: 2, z: 0 }) &&
+    vclose(prepared.value(0.25), halfway) &&
+    vclose(prepared.value(0.5), terminal) &&
+    vclose(prepared.value(0.25), halfway),
+    "downhill motion with elapsed seconds and both clamped endpoints",
+  );
+  const uphill: ReturnType<typeof AutoMovieEngineMotionFoothold.prepareSlide> =
+    AutoMovieEngineMotionFoothold.prepareSlide({
+      ...input,
+      friction: 1,
+      velocity: { x: 1.6, y: 1.2, z: 0 },
+    });
+  if (!uphill.success) throw new Error(uphill.fix);
+  const braking: number = 1.4 * 9.80665;
+  const beforeRest: number = 2 * 0.1 - 0.5 * braking * 0.1 ** 2;
+  const stop: number = 2 / braking;
+  const stopped: IAutoMovieVector3 = {
+    x: 0.8 * stop,
+    y: 2 + 0.6 * stop,
+    z: 0,
+  };
+  assert.ok(
+    vclose(uphill.value(0.1), {
+    x: 0.8 * beforeRest,
+    y: 2 + 0.6 * beforeRest,
+    z: 0,
+}) &&
+    vclose(uphill.value(0.25), stopped) &&
+    vclose(uphill.value(1), stopped),
+    "uphill contact holds its stop before and after lift",
+  );
+  const held: ReturnType<typeof AutoMovieEngineMotionFoothold.prepareSlide> =
+    AutoMovieEngineMotionFoothold.prepareSlide({
+      ...input,
+      foothold: { ...slip.value, slips: false },
+    });
+  const offPlane: ReturnType<
+    typeof AutoMovieEngineMotionFoothold.prepareSlide
+  > = AutoMovieEngineMotionFoothold.prepareSlide({
+    ...input,
+    velocity: normal,
+  });
+  const invalid: ReturnType<typeof AutoMovieEngineMotionFoothold.prepareSlide> =
+    AutoMovieEngineMotionFoothold.prepareSlide({ ...input, duration: 0 });
+  const negative: ReturnType<
+    typeof AutoMovieEngineMotionFoothold.prepareSlide
+  > = AutoMovieEngineMotionFoothold.prepareSlide({ ...input, friction: -0.1 });
+  assert.ok(
+    held.success && vclose(held.value(1), { x: 0, y: 2, z: 0 }),
+    "static contact stays at the terrain origin",
+  );
+  assert.ok(
+    !offPlane.success && offPlane.type === "leaving",
+    "normal velocity leaves the slide plane",
+  );
+  assert.ok(!negative.success && negative.type === "surface", "invalid sliding friction refuses");
+  assert.ok(!invalid.success && invalid.type === "duration", "empty duration refuses");
+}

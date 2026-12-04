@@ -1,16 +1,4 @@
-import type {
-  IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanGait,
-} from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { humanGaitMarch } from "../../../../../packages/motions/src/internal/locomotion/HumanGait";
-import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../internal/motionActionContext";
-import { nclose } from "../../internal/nclose";
-import { vclose } from "../../internal/vclose";
+import { test_motions_authoring_step_called_gait as verify } from "../../../../../packages/motions/src/internal/locomotion/test_motions_authoring_step_called_gait.test";
 
 /**
  * A called march keeps its drill count across independent take seeds.
@@ -23,59 +11,6 @@ import { vclose } from "../../internal/vclose";
  *    unchanged. The equal-seed replay gives the same result under shuffled root
  *    reads.
  */
-export async function test_motions_authoring_step_called_gait(): Promise<void> {
-  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const params: IAutoMovieMotionHumanGait.IMarch = {
-    to: { x: 0, y: 0, z: 3.048 },
-  };
-  const first: IAutoMovieMotionHumanActionPlan = march("quick-a");
-  const second: IAutoMovieMotionHumanActionPlan = march("quick-b");
-  const firstStrikes: number[] = strikes(first);
-  const secondStrikes: number[] = strikes(second);
-  TestValidator.predicate(
-    "the drill's half-second intervals",
-    firstStrikes.length >= 3 &&
-      firstStrikes
-        .slice(1)
-        .every((second: number, i: number): boolean =>
-          nclose(second - firstStrikes[i]!, 0.5, 1e-9),
-        ),
-  );
-  TestValidator.predicate(
-    "seed does not move the called strikes or final root",
-    firstStrikes.length === secondStrikes.length &&
-      firstStrikes.every((second: number, i: number): boolean =>
-        nclose(second, secondStrikes[i]!, 1e-9),
-      ) &&
-      nclose(first.end, second.end, 1e-9) &&
-      vclose(
-        first.posture(first.end).root,
-        second.posture(second.end).root,
-        1e-9,
-      ),
-  );
-  const replay: IAutoMovieMotionHumanActionPlan = march("quick-a");
-  TestValidator.predicate(
-    "a shuffled read does not shift the gait",
-    [0.75, 0.25, 0.5, 0.25].every((share: number): boolean =>
-      vclose(
-        first.posture(first.end * share).root,
-        replay.posture(replay.end * share).root,
-        1e-9,
-      ),
-    ),
-  );
-
-  function march(seed: string): IAutoMovieMotionHumanActionPlan {
-    return humanGaitMarch.plan(motionActionContext(body, params, { seed }));
-  }
-}
-
-function strikes(plan: IAutoMovieMotionHumanActionPlan): number[] {
-  return plan.events
-    .filter((event: IAutoMovieMotionEvent): boolean =>
-      /HeelStrike\d+$/.test(event.name),
-    )
-    .map((event: IAutoMovieMotionEvent): number => event.time)
-    .sort((a: number, b: number): number => a - b);
+export function test_motions_authoring_step_called_gait(): Promise<void> {
+  return verify();
 }

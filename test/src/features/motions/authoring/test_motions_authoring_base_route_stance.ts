@@ -1,17 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type {
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-} from "@automovie/interface";
-import { AutoMovieMotionHumanBase } from "@automovie/motions";
-import { TestValidator } from "@nestia/e2e";
-
-import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../internal/motionActionContext";
-import { nclose } from "../../internal/nclose";
+import { test_motions_authoring_base_route_stance as verify } from "../../../../../packages/motions/src/authoring/test_motions_authoring_base_route_stance.test";
 
 /**
  * `AutoMovieMotionHumanBase.route` measured from a stated `stance` is the walk
@@ -32,55 +19,6 @@ import { nclose } from "../../internal/nclose";
  * 2. The entry no longer matters: measured from the stance by a performer entered
  *    3 m away facing the other way, the route measures the same.
  */
-export async function test_motions_authoring_base_route_stance(): Promise<void> {
-  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const stance: IAutoMovieMotionHumanPosture = motionActionContext(
-    body,
-    {},
-    {
-      at: { x: 1.2, y: 0, z: 0 },
-      yaw: 90,
-    },
-  ).entry.posture;
-  const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-  const target: IAutoMovieMotionFrameTarget = {
-    type: "world",
-    transform: {
-      // At 90 degrees, 1.47 m forward is +X and 0.3 m left is -Z.
-      position: { x: 2.67, y: 0, z: -0.3 },
-      rotation: turn(130),
-    },
-  };
-  const reference: IAutoMovieMotionHumanBase.IRouted =
-    AutoMovieMotionHumanBase.route(
-      motionActionContext(body, {}, { posture: stance }),
-      { target },
-    );
-  function measured(
-    context: IAutoMovieMotionHumanActionContext,
-  ): IAutoMovieMotionHumanBase.IRouted {
-    return AutoMovieMotionHumanBase.route(context, { target, stance });
-  }
-  function same(
-    title: string,
-    routed: IAutoMovieMotionHumanBase.IRouted,
-  ): void {
-    TestValidator.predicate(
-      `${title}: ${routed.duration} s and ${routed.steps} steps against ${reference.duration} s and ${reference.steps}`,
-      nclose(routed.duration, reference.duration, 1e-9) &&
-        routed.steps === reference.steps &&
-        nclose(routed.lastFootfall, reference.lastFootfall, 1e-9),
-    );
-  }
-
-  // 1. Entered standing at the origin facing +Z.
-  same("entered at the origin", measured(motionActionContext(body, {})));
-
-  // 2. Entered 3 m away facing the other way.
-  same(
-    "entered elsewhere",
-    measured(
-      motionActionContext(body, {}, { at: { x: -3, y: 0, z: 1 }, yaw: 180 }),
-    ),
-  );
+export function test_motions_authoring_base_route_stance(): Promise<void> {
+  return verify();
 }

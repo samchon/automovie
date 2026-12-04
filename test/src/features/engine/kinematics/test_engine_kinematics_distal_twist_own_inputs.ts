@@ -1,15 +1,4 @@
-import {
-  AutoMovieEngineMotionDistalTwist,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
-import type {
-  IAutoMovieJointAxes,
-  IAutoMovieJointPose,
-  IAutoMovieQuaternion,
-} from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { nclose } from "../../internal/nclose";
+import { test_engine_kinematics_distal_twist_own_inputs as verify } from "../../../../../packages/engine/src/kinematics/test_engine_kinematics_distal_twist_own_inputs.test";
 
 /**
  * A distal-twist solve with no continued twist (`reference`), a fit at a key,
@@ -34,85 +23,5 @@ import { nclose } from "../../internal/nclose";
  * bound its error.
  */
 export function test_engine_kinematics_distal_twist_own_inputs(): void {
-  const degrees: number = 180 / Math.PI;
-  const tilt: number = 0.277 * degrees;
-  const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-  const axes: IAutoMovieJointAxes = {
-    flexion: { x: 1, y: 0, z: 0 },
-    abduction: { x: 0, y: 1, z: 0 },
-    twist: { x: 0, y: 0, z: 1 },
-  };
-  const hand: IAutoMovieJointPose = {
-    bone: "rightHand",
-    flexion: 0,
-    abduction: 0,
-    twist: 0,
-  };
-  const fit: (
-    request: AutoMovieEngineMotionDistalTwist.IRequest,
-  ) => IAutoMovieJointPose = AutoMovieEngineMotionDistalTwist.prepareSolve({
-    lower: "rightLowerArm",
-    effector: "rightHand",
-    lowerBasis: { ...axes, twistPlacement: "distal" },
-    lowerFrame: undefined,
-    effectorRest: identity,
-    effectorBasis: axes,
-    effectorFrame: undefined,
-    skeleton: { id: "fixed-wrist", bones: [] },
-    clamps: {
-      lower: (joint: IAutoMovieJointPose): IAutoMovieJointPose => ({
-        ...joint,
-        twist: Math.max(-90, Math.min(90, joint.twist ?? 0)),
-      }),
-      effector: (): IAutoMovieJointPose => hand,
-    },
-    projectEffector: (): IAutoMovieJointPose => hand,
-  });
-  const turn: (angle: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(axes.twist);
-  const bend: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(axes.abduction)(tilt);
-  function solve(a: number, from: number): number {
-    return (
-      fit({
-        joint: {
-          bone: "rightLowerArm",
-          flexion: 0,
-          abduction: 0,
-          twist: from,
-        },
-        effector: hand,
-        above: identity,
-        rotation: AutoMovieEngineQuaternion.multiply(turn(a), bend),
-      }).twist ?? NaN
-    );
-  }
-  const roundoff: number = 64 * Number.EPSILON * degrees;
-  const starts: number[] = [0, 45, -70];
-
-  // 1.
-  const inside: number[] = starts.map((from: number): number =>
-    solve(30, from),
-  );
-  TestValidator.predicate(
-    "a reachable axial share is taken from every start",
-    inside.every((t: number): boolean => nclose(t, 30, roundoff)),
-  );
-
-  // 2.
-  const beyond: number[] = starts.map((from: number): number =>
-    solve(120, from),
-  );
-  TestValidator.predicate(
-    "a share beyond the range stops at its nearer end from every start",
-    beyond.every((t: number): boolean => t === 90),
-  );
-
-  // 3.
-  for (let index: number = starts.length - 1; index >= 0; --index)
-    TestValidator.predicate(
-      "solving again in reverse order returns the same twists",
-      Object.is(solve(120, starts[index]!), beyond[index]) &&
-        Object.is(solve(30, starts[index]!), inside[index]),
-    );
+  verify();
 }
