@@ -1,3 +1,5 @@
+import { encodeDrawBase64 } from "./encodeDrawBase64";
+
 /*
  * Turn the bytes WebGL read from a drawn target into the base64 text a draw
  * page returns: rows flipped to start at the top, and a supersampled target
@@ -86,15 +88,5 @@ export function encodeDrawPixels(
         out[at + 3] = Math.round(alpha / area);
       }
 
-  // Base64 in chunks under the argument limit.
-  let text: string = "";
-  for (let offset: number = 0; offset < out.length; offset += CHUNK)
-    text += String.fromCharCode(...out.subarray(offset, offset + CHUNK));
-  return btoa(text);
+  return encodeDrawBase64(out);
 }
-
-/*
- * Bytes turned into one string at a time, kept under the argument limit of
- * `String.fromCharCode`.
- */
-const CHUNK: number = 0x8000;
