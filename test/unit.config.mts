@@ -8,11 +8,16 @@ import { run } from "node:test";
 import { spec } from "node:test/reporters";
 import { parseArgs } from "node:util";
 
-import { workspaceSourcePlugins } from "./src/esbuildWorkspacePlugins.mjs";
-import { registerTestModule } from "./src/registerTestModule.mjs";
+import { registerTestModule } from "./src/registerTestModule.mts";
+import { workspaceSourcePlugins } from "./src/workspaceSourcePlugins.mts";
+
+interface ICoverageSelection {
+  unitRoots: readonly string[] | null;
+  scenarios: readonly string[] | null;
+}
 
 const root = path.resolve(import.meta.dirname, "..");
-const coverage =
+const coverage: ICoverageSelection | undefined =
   process.send !== undefined && process.env.AUTOMOVIE_TEST_COVERAGE_REQUEST
     ? JSON.parse(process.env.AUTOMOVIE_TEST_COVERAGE_REQUEST)
     : undefined;
@@ -33,7 +38,7 @@ const owner =
 if (
   owner !== undefined &&
   (!/^(?:packages\/[^/]+|config|test|website)$/u.test(owner) ||
-    !fs.existsSync(path.join(packageRoot, "package.json")))
+    !fs.existsSync(path.join(packageRoot!, "package.json")))
 )
   throw new Error("Run --package from a workspace package directory.");
 
@@ -45,7 +50,7 @@ if (patterns !== undefined) {
     [
       ...process.execArgv,
       ...patterns.map((pattern) => `--test-name-pattern=${pattern}`),
-      process.argv[1],
+      process.argv[1]!,
       ...(values.package ? ["--package"] : []),
       ...(values.shard === undefined ? [] : [`--shard=${values.shard}`]),
       "--",
@@ -107,7 +112,7 @@ if (values.shard !== undefined) {
   files = files.sort().filter((_file, position) => position % count === index);
 }
 
-const scenarios = new Map();
+const scenarios = new Map<string, string>();
 if (coverage?.scenarios != null) {
   const [{ parseScenarioSelection }, { selectScenarioNames }] = await Promise.all([
     import("#scenario-selection/parseScenarioSelection"),
@@ -126,11 +131,11 @@ if (coverage?.scenarios != null) {
       .map((file) => path.basename(path.dirname(file))),
   );
   for (const name of selectScenarioNames(request, [...legacy.keys()], (id) => {
-    const parts = path.relative(root, legacy.get(id)).split(path.sep);
-    const owner = parts[3];
+    const parts = path.relative(root, legacy.get(id)!).split(path.sep);
+    const owner = parts[3]!;
     return parts.length === 6 && packages.has(owner) && id.startsWith(`test_${owner}_`);
   }))
-    scenarios.set(name, legacy.get(name));
+    scenarios.set(name, legacy.get(name)!);
 }
 
 if (files.length === 0 && scenarios.size === 0) {
@@ -182,7 +187,7 @@ if (files.length === 0 && scenarios.size === 0) {
 
   // A virtual entry lets Node load the shared graph through its test runner.
   const entry = path.join(root, ".unit-selection.mjs");
-  const source = outputFiles[0].text;
+  const source = outputFiles[0]!.text;
   const module = registerTestModule(entry, source);
   const session = coverage === undefined ? undefined : new Session();
   try {
@@ -212,8 +217,8 @@ if (files.length === 0 && scenarios.size === 0) {
       const { result } = await session.post("Profiler.takePreciseCoverage");
       const script = result.find((entry) => entry.url === module.url);
       if (script === undefined) throw new Error("V8 did not record the unit bundle.");
-      await new Promise((resolve, reject) =>
-        process.send({ source, functions: script.functions }, (error) =>
+      await new Promise<void>((resolve, reject) =>
+        process.send!({ source, functions: script.functions }, (error) =>
           error === null ? resolve() : reject(error),
         ),
       );

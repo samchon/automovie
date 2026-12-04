@@ -12,6 +12,7 @@
   },
   "include": [
     "src",
+    "../tooling/benchmarks/motion/*.cts",
     "../tooling/benchmarks/motion/StagedCrowdBrowser.ts",
     "../tooling/benchmarks/motion/StagedCrowdScenario.ts",
     "../tooling/**/*.test.ts",

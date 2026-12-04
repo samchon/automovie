@@ -13,7 +13,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { getHeapStatistics } from "node:v8";
 
-import { workspaceSourcePlugins } from "./src/esbuildWorkspacePlugins.mjs";
+import { workspaceSourcePlugins } from "./src/workspaceSourcePlugins.mts";
 
 /**
  * Builds the test program and runs it: `src/index.ts` and the test files the

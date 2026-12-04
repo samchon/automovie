@@ -1,8 +1,17 @@
 import { registerHooks } from "node:module";
 import { pathToFileURL } from "node:url";
 
+interface IRegisteredTestModule {
+  url: string;
+  deregister(): void;
+}
+
 /** Make esbuild output available to Node without emitting it to disk. */
-export function registerTestModule(file, source, format = "module") {
+export function registerTestModule(
+  file: string,
+  source: string,
+  format: "module" | "commonjs" = "module",
+): IRegisteredTestModule {
   const url = pathToFileURL(file).href;
   const hooks = registerHooks({
     resolve(specifier, context, next) {
@@ -16,5 +25,5 @@ export function registerTestModule(file, source, format = "module") {
         : next(resolved, context);
     },
   });
-  return { url, deregister: () => hooks.deregister() };
+  return { url, deregister: (): void => hooks.deregister() };
 }

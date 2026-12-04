@@ -71,7 +71,7 @@ function runCoverage(
   tests: string,
 ): Promise<{ status: number; reading?: IUnitReading }> {
   return new Promise((resolve, reject): void => {
-    const child = fork(path.join(tests, "unit.config.mjs"), options.units, {
+    const child = fork(path.join(tests, "unit.config.mts"), options.units, {
       cwd: tests,
       execArgv: [],
       stdio: ["ignore", "inherit", "inherit", "ipc"],

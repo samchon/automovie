@@ -1,10 +1,11 @@
+import type { Plugin, PluginBuild } from "esbuild";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-const installed = {
+const installed: Plugin = {
   name: "installed-packages",
-  setup(setup) {
+  setup(setup: PluginBuild): void {
     const resolving = Symbol("resolving");
     setup.onResolve({ filter: /^[^./]/ }, async (args) => {
       if (args.pluginData === resolving) return undefined;
@@ -23,9 +24,9 @@ const installed = {
   },
 };
 
-const packageLocation = {
+const packageLocation: Plugin = {
   name: "package-location",
-  setup(setup) {
+  setup(setup: PluginBuild): void {
     setup.onLoad({ filter: /[\\/]packages[\\/].*\.tsx?$/ }, async (args) => {
       if (args.path.split(/[\\/]/).includes("node_modules")) return undefined;
       const source = await fs.promises.readFile(args.path, "utf8");
@@ -45,5 +46,5 @@ const packageLocation = {
   },
 };
 
-/** Bundle workspace sources, and retain installed and source-relative assets. */
-export const workspaceSourcePlugins = [installed, packageLocation];
+/** Bundle workspace sources while retaining installed and source-relative assets. */
+export const workspaceSourcePlugins: Plugin[] = [installed, packageLocation];
