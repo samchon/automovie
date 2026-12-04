@@ -3,7 +3,7 @@ import type {
   IAutoMovieRetainedWorldRootComparison,
 } from "@automovie/interface";
 
-/*
+/**
  * Decode a capture record's retained world root from parsed JSON text read from
  * disk. The fields are untyped until each is narrowed here; JSON numbers are
  * never NaN or infinite, so only their domain (positive rates, nonnegative

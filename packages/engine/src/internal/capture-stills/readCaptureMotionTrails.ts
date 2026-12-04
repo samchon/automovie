@@ -3,9 +3,9 @@ import type {
   IAutoMovieInspectionTrail,
 } from "@automovie/interface";
 
-import { readCaptureValues } from "./readCaptureValues";
+import { readCaptureValues } from "../capture-journal/readCaptureValues";
 
-/* Admit only complete source-backed numeric traces from a stored still row. */
+/** Admit only complete source-backed numeric traces from a stored still row. */
 export function readCaptureMotionTrails(
   value: unknown,
   readTime: (value: unknown) => IAutoMovieInspectionDiagnostics.ITime | null,
@@ -86,7 +86,7 @@ export function readCaptureMotionTrails(
   });
 }
 
-/*
+/**
  * Draw samples at most 1,201 times across 64 selected paths. A remount can
  * split a path into many segments without increasing that total.
  */
