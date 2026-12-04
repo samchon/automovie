@@ -22,7 +22,9 @@ const LENGTH_AXIS: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 const FACE_AXIS: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 /** Intersect a named bar's finite run with a world height. */
 export function readHumanFrameBar(
-  context: IAutoMovieMotionHumanActionContext,
+  context: Pick<IAutoMovieMotionHumanActionContext, "offset" | "prop"> & {
+    entry: { posture: { root: IAutoMovieVector3 } };
+  },
   props: IAutoMovieMotionHumanFrame.IBarProps,
 ): IAutoMovieMotionHumanFrame.IPlaceResult {
   const { target, height } = props;
