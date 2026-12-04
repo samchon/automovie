@@ -4,15 +4,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IMotionTrajectoryDenseBuilder } from "./IMotionTrajectoryDenseBuilder";
+import type { IMotionTrajectoryDenseProps } from "./IMotionTrajectoryDenseProps";
+import type { IMotionTrajectoryDenseResult } from "./IMotionTrajectoryDenseResult";
+import { fitMotionTrajectoryPolynomial } from "../polynomial/fitMotionTrajectoryPolynomial";
+import { MOTION_TRAJECTORY_DEFECT_NODES } from "../polynomial/MOTION_TRAJECTORY_DEFECT_NODES";
+import { prepareMotionTrajectoryPolynomialValue } from "../polynomial/prepareMotionTrajectoryPolynomialValue";
+import { prepareMotionTrajectoryRotationCurve } from "../rotation/prepareMotionTrajectoryRotationCurve";
+import { prepareMotionTrajectoryRotationCurveDerivative } from "../rotation/prepareMotionTrajectoryRotationCurveDerivative";
+import { turnMotionTrajectoryQuaternion } from "../rotation/turnMotionTrajectoryQuaternion";
+import type { IMotionTrajectoryDenseStep } from "../sampling/IMotionTrajectoryDenseStep";
+import { applyRotationVectorJacobian } from "../../rotation/applyRotationVectorJacobian";
+import { inverseRotationVectorJacobian } from "../../rotation/inverseRotationVectorJacobian";
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
-import { applyRotationVectorJacobian } from "../../../internal/rotation/applyRotationVectorJacobian";
-import { inverseRotationVectorJacobian } from "../../../internal/rotation/inverseRotationVectorJacobian";
-import type { AutoMovieEngineMotionTrajectoryFailure } from "../../AutoMovieEngineMotionTrajectoryFailure";
-import { MotionTrajectoryPolynomial } from "./MotionTrajectoryPolynomial";
-import type { MotionTrajectoryRead } from "./MotionTrajectoryRead";
-import { MotionTrajectoryRotation } from "./MotionTrajectoryRotation";
 
-/*
+/**
  * Build a C1 dense step, optionally controlled by a paired physical defect.
  *
  * With rotationDefect, Enright and Hayes (2007), section 2.2, supply two
@@ -30,10 +36,10 @@ export function prepareMotionTrajectoryDense({
   empty,
   rate,
   defect,
-}: IMotionTrajectoryDenseFixed): prepareMotionTrajectoryDense.IMotionTrajectoryDenseBuilder {
+}: IMotionTrajectoryDenseFixed): IMotionTrajectoryDenseBuilder {
   return (
     props: IMotionTrajectoryDenseProps,
-  ): prepareMotionTrajectoryDense.IMotionTrajectoryDenseResult | null => {
+  ): IMotionTrajectoryDenseResult | null => {
     const { t, h, x, q, end, stages }: IMotionTrajectoryDenseProps = props;
     const terms: number[][] =
       empty ??
@@ -84,7 +90,7 @@ export function prepareMotionTrajectoryDense({
         { x: h * last.x, y: h * last.y, z: h * last.z },
       );
     }
-    const base: MotionTrajectoryRead.IDenseStep = {
+    const base: IMotionTrajectoryDenseStep = {
       time: t,
       h,
       x,
@@ -95,13 +101,13 @@ export function prepareMotionTrajectoryDense({
     if (defect === undefined) return { step: base, error: 0 };
 
     function prepareSample(
-      step: MotionTrajectoryRead.IDenseStep,
+      step: IMotionTrajectoryDenseStep,
     ): (u: number) => ISample | null {
       const curve: (u: number) => IAutoMovieVector3 =
-        MotionTrajectoryRotation.prepareCurve(step.turns);
+        prepareMotionTrajectoryRotationCurve(step.turns);
       const values: readonly ((u: number) => number)[] = step.terms.map(
         (c: number[]): ((u: number) => number) =>
-          MotionTrajectoryPolynomial.prepareValue(
+          prepareMotionTrajectoryPolynomialValue(
             c[0]!,
             c[1]!,
             c[2]!,
@@ -111,7 +117,7 @@ export function prepareMotionTrajectoryDense({
       );
       return (u: number): ISample | null => {
         const r: IAutoMovieVector3 = curve(u);
-        const orientation: IAutoMovieQuaternion = MotionTrajectoryRotation.turn(
+        const orientation: IAutoMovieQuaternion = turnMotionTrajectoryQuaternion(
           q,
           r,
         )!;
@@ -134,12 +140,12 @@ export function prepareMotionTrajectoryDense({
         return algebra === null ? null : { rate: read, algebra };
       };
     }
-    function fit(left: ISample, right: ISample): MotionTrajectoryRead.IDenseStep {
+    function fit(left: ISample, right: ISample): IMotionTrajectoryDenseStep {
       const vector: number[][] =
         x.length === 0
           ? terms
           : terms.map((c: number[], i: number): number[] =>
-              MotionTrajectoryPolynomial.fit(
+              fitMotionTrajectoryPolynomial(
                 c[0]!,
                 c[1]!,
                 c[2]!,
@@ -148,7 +154,7 @@ export function prepareMotionTrajectoryDense({
               ),
             );
       const columns: number[][] = AXES.map((axis: "x" | "y" | "z"): number[] =>
-        MotionTrajectoryPolynomial.fit(
+        fitMotionTrajectoryPolynomial(
           turns[0]![axis],
           turns[1]![axis],
           turns[2]![axis],
@@ -173,19 +179,19 @@ export function prepareMotionTrajectoryDense({
       };
     }
     const quartic: (u: number) => ISample | null = prepareSample(base);
-    const left: ISample | null = quartic(MotionTrajectoryPolynomial.NODES[0]);
-    const right: ISample | null = quartic(MotionTrajectoryPolynomial.NODES[1]);
+    const left: ISample | null = quartic(MOTION_TRAJECTORY_DEFECT_NODES[0]);
+    const right: ISample | null = quartic(MOTION_TRAJECTORY_DEFECT_NODES[1]);
     if (left === null || right === null) return null;
-    const u: MotionTrajectoryRead.IDenseStep = fit(left, right);
+    const u: IMotionTrajectoryDenseStep = fit(left, right);
     const quintic: (u: number) => ISample | null = prepareSample(u);
     const refinedLeft: ISample | null = quintic(
-      MotionTrajectoryPolynomial.NODES[0],
+      MOTION_TRAJECTORY_DEFECT_NODES[0],
     );
     const refinedRight: ISample | null = quintic(
-      MotionTrajectoryPolynomial.NODES[1],
+      MOTION_TRAJECTORY_DEFECT_NODES[1],
     );
     if (refinedLeft === null || refinedRight === null) return null;
-    const v: MotionTrajectoryRead.IDenseStep = fit(refinedLeft, refinedRight);
+    const v: IMotionTrajectoryDenseStep = fit(refinedLeft, refinedRight);
 
     // The extrema belong to the actual paired polynomials, not a time grid.
     const roots: number[] = METHOD_NODES.slice();
@@ -220,9 +226,9 @@ export function prepareMotionTrajectoryDense({
           index === 0 || node !== sorted[index - 1],
       );
     const extensions: readonly IExtension[] = [u, v].map(
-      (step: MotionTrajectoryRead.IDenseStep): IExtension => ({
-        curve: MotionTrajectoryRotation.prepareCurve(step.turns),
-        derivative: MotionTrajectoryRotation.prepareCurveDerivative(
+      (step: IMotionTrajectoryDenseStep): IExtension => ({
+        curve: prepareMotionTrajectoryRotationCurve(step.turns),
+        derivative: prepareMotionTrajectoryRotationCurveDerivative(
           step.turns,
           h,
         ),
@@ -235,7 +241,7 @@ export function prepareMotionTrajectoryDense({
       let previousError: number = 0;
       for (const { curve, derivative } of extensions) {
         const r: IAutoMovieVector3 = curve(node);
-        const orientation: IAutoMovieQuaternion = MotionTrajectoryRotation.turn(
+        const orientation: IAutoMovieQuaternion = turnMotionTrajectoryQuaternion(
           q,
           r,
         )!;
@@ -285,22 +291,22 @@ export function prepareMotionTrajectoryDense({
   };
 }
 
-/*
+/**
  * One fresh RHS reading and its exact algebra derivative at a probe.
  */
 interface ISample {
-  /*
+  /**
    * Vector/body rate from the actual RHS.
    */
   rate: IAutoMovieIntegrateMotionTrajectory.IRate;
 
-  /*
+  /**
    * Exact coordinate derivative of the probe's body rate.
    */
   algebra: IAutoMovieVector3;
 }
 
-/*
+/**
  * DOPRI5's original continuous-extension weights, from Hairer/Wanner CDOPRI.
  */
 const D: readonly number[] = [
@@ -313,12 +319,12 @@ const D: readonly number[] = [
   69997945 / 29380423,
 ];
 
-/*
+/**
  * Numeric coordinate names of a body-frame rotation vector.
  */
 const AXES: readonly ("x" | "y" | "z")[] = ["x", "y", "z"];
 
-/*
+/**
  * The method's stage fractions, its endpoints and the two derivative nodes,
  * ascending.
  */
@@ -329,100 +335,35 @@ const METHOD_NODES: readonly number[] = [
   4 / 5,
   8 / 9,
   1,
-  ...MotionTrajectoryPolynomial.NODES,
+  ...MOTION_TRAJECTORY_DEFECT_NODES,
 ].sort((a: number, b: number): number => a - b);
 
-export namespace prepareMotionTrajectoryDense {
-  /*
-   * The builder of one integration's dense steps.
-   */
-  export interface IMotionTrajectoryDenseBuilder {
-    /*
-     * Build the step of one attempt.
-     */
-    (props: IMotionTrajectoryDenseProps): prepareMotionTrajectoryDense.IMotionTrajectoryDenseResult | null;
-  }
-
-  export interface IMotionTrajectoryDenseResult {
-    /*
-     * Numeric continuous extension with no callbacks.
-     */
-    step: MotionTrajectoryRead.IDenseStep;
-    /*
-     * Largest checked normalized defect, or the first value that rejects.
-     */
-    error: number;
-    /*
-     * Owned first failing physical probe; absent on acceptance or numeric
-     * rejection.
-     */
-    probe?: NonNullable<
-      AutoMovieEngineMotionTrajectoryFailure["rejection"]
-    >["probe"];
-  }
-}
-
-/*
+/**
  * One continuous extension's readers.
  */
 interface IExtension {
-  /*
+  /**
    * Its rotation vector.
    */
   curve: (u: number) => IAutoMovieVector3;
 
-  /*
+  /**
    * The vector's rate, per second.
    */
   derivative: (u: number) => IAutoMovieVector3;
 }
 
 interface IMotionTrajectoryDenseFixed {
-  /*
+  /**
    * Optional shared empty coefficients for a zero-dimensional vector.
    */
   empty?: number[][];
-  /*
+  /**
    * The admitted pure RHS, used for four paired-extension probes.
    */
   rate: IAutoMovieIntegrateMotionTrajectory.IProps["f"];
-  /*
+  /**
    * Optional caller-owned normalized physical rotation defect.
    */
   defect: IAutoMovieIntegrateMotionTrajectory.IProps["rotationDefect"];
-}
-
-interface IMotionTrajectoryDenseProps {
-  /*
-   * Step start, seconds.
-   */
-  t: number;
-  /*
-   * Step duration, seconds.
-   */
-  h: number;
-  /*
-   * Owned start vector, borrowed without mutation.
-   */
-  x: number[];
-  /*
-   * Start unit orientation, or null.
-   */
-  q: IAutoMovieQuaternion | null;
-  /*
-   * The already computed DP5 endpoint vector.
-   */
-  end: number[];
-  /*
-   * Endpoint algebra vector, absent without orientation.
-   */
-  rotation: IAutoMovieVector3 | undefined;
-  /*
-   * The seven original RHS stages.
-   */
-  stages: readonly IAutoMovieIntegrateMotionTrajectory.IRate[];
-  /*
-   * Their algebra derivatives, absent without orientation.
-   */
-  algebra: readonly (IAutoMovieVector3 | undefined)[] | undefined;
 }

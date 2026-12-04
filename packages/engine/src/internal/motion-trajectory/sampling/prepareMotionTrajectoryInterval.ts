@@ -1,7 +1,8 @@
+import type { IMotionTrajectoryDenseStep } from "./IMotionTrajectoryDenseStep";
+import type { IMotionTrajectoryIntervalResult } from "./IMotionTrajectoryIntervalResult";
 import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
-import type { MotionTrajectoryRead } from "./MotionTrajectoryRead";
 
-/*
+/**
  * Locate one completed dense interval for the full and quaternion-only readers.
  * Parameter t0: The held left endpoint, seconds.
  * Parameter t1: The held right endpoint, seconds.
@@ -12,8 +13,8 @@ import type { MotionTrajectoryRead } from "./MotionTrajectoryRead";
 export function prepareMotionTrajectoryInterval(
   t0: number,
   t1: number,
-  steps: readonly MotionTrajectoryRead.IDenseStep[],
-): (t: number) => prepareMotionTrajectoryInterval.IMotionTrajectoryIntervalResult | undefined {
+  steps: readonly IMotionTrajectoryDenseStep[],
+): (t: number) => IMotionTrajectoryIntervalResult | undefined {
   // A segment per step: the last key is only its end.
   const locate: (t: number) => number =
     AutoMovieEngineKeyframeSearch.prepareSegment(
@@ -21,24 +22,11 @@ export function prepareMotionTrajectoryInterval(
       (index: number): number => steps[index]!.time,
       "next",
     );
-  return (t: number): prepareMotionTrajectoryInterval.IMotionTrajectoryIntervalResult | undefined => {
+  return (t: number): IMotionTrajectoryIntervalResult | undefined => {
     if (!(t < t1)) return undefined;
     const held: number = Math.max(t0, t);
     const index: number = locate(held);
-    const step: MotionTrajectoryRead.IDenseStep = steps[index]!;
+    const step: IMotionTrajectoryDenseStep = steps[index]!;
     return { index, u: (held - step.time) / step.h };
   };
-}
-
-export namespace prepareMotionTrajectoryInterval {
-  export interface IMotionTrajectoryIntervalResult {
-    /*
-     * The index of the accepted step.
-     */
-    index: number;
-    /*
-     * The requested time inside that step, from 0 at its start to 1 at its end.
-     */
-    u: number;
-  }
 }

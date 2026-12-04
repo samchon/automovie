@@ -8,7 +8,9 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMotionAirborneRotation } from "../../AutoMovieEngineMotionAirborneRotation";
 import { AutoMovieEngineMotionAirborneTakeoff } from "../../AutoMovieEngineMotionAirborneTakeoff";
-import { MotionTrajectoryPartition } from "../trajectory/MotionTrajectoryPartition";
+import type { IAutoMovieMotionTrajectoryPartition } from "@automovie/interface";
+
+import { prepareMotionTrajectoryPartition } from "../../../internal/motion-trajectory/partition/prepareMotionTrajectoryPartition";
 import { isNativeAirborneHistory } from "./isNativeAirborneHistory";
 import { prepareAirborneTakeoffJacobian } from "./prepareAirborneTakeoffJacobian";
 
@@ -101,9 +103,9 @@ export namespace AirborneTakeoffTrial {
     axes: IAutoMovieQuaternion,
     frame: IAutoMovieQuaternion,
   ): AirborneTakeoffTrial.IOperation {
-    const partition: MotionTrajectoryPartition.IPartition | undefined =
+    const partition: IAutoMovieMotionTrajectoryPartition.IPartition | undefined =
       props.integration !== undefined && isNativeAirborneHistory(props.history)
-        ? MotionTrajectoryPartition.prepareMotionTrajectoryPartition(
+        ? prepareMotionTrajectoryPartition(
             props.start,
             props.end,
           )

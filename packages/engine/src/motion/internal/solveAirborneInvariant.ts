@@ -9,7 +9,7 @@ import type { physicalInertiaFactor } from "../../physics/internal/physicalInert
 import { AutoMovieEngineMotionTrajectory } from "../AutoMovieEngineMotionTrajectory";
 import { AirborneMomentumDefect } from "./airborne/AirborneMomentumDefect";
 import { constantAirborneFactor } from "./airborne/constantAirborneFactor";
-import { MotionTrajectoryRotation } from "./trajectory/MotionTrajectoryRotation";
+import { turnMotionTrajectoryQuaternion } from "../../internal/motion-trajectory/rotation/turnMotionTrajectoryQuaternion";
 
 /*
  * Solve a constructor-proven fixed shape's commuting torque-free rotation.
@@ -134,7 +134,7 @@ function prepareFlight(
     knots: 2,
     orientation: (t: number): IAutoMovieQuaternion => {
       const span: number = Math.max(t0, Math.min(t1, t)) - t0;
-      const result: IAutoMovieQuaternion = MotionTrajectoryRotation.turn(q0, {
+      const result: IAutoMovieQuaternion = turnMotionTrajectoryQuaternion(q0, {
         x: span * w.x,
         y: span * w.y,
         z: span * w.z,

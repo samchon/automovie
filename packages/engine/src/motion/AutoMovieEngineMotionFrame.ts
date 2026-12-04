@@ -15,7 +15,7 @@ import { AutoMovieEngineRigidTransform } from "../math/AutoMovieEngineRigidTrans
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { motionFrameSurfacePatch } from "./internal/motionFrameSurfacePatch";
-import { MOTION_TRAJECTORY_INTEGRATION_STEP } from "./internal/trajectory/MOTION_TRAJECTORY_INTEGRATION_STEP";
+import { MOTION_TRAJECTORY_INTEGRATION_STEP } from "../internal/motion-trajectory/integration/MOTION_TRAJECTORY_INTEGRATION_STEP";
 
 /**
  * Frames named by what carries them, read at film seconds with their motion:
