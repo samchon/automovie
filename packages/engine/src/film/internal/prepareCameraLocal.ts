@@ -3,17 +3,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { prepareLocalPoint } from "../../internal/rigid-transforms/rigidTransform/prepareLocalPoint";
 
-/* Bring world positions into one resolved camera's frame. */
+/** Prepare a reader of world positions in the resolved camera's frame. */
 export function prepareCameraLocal(
   camera: IAutoMovieResolvedCamera,
 ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
-  const inverse = AutoMovieEngineQuaternion.inverse(camera.rotation);
-  return (point): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(point, camera.position),
-    );
+  return prepareLocalPoint(camera);
 }
