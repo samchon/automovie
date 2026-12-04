@@ -58,13 +58,13 @@ export namespace AutoMovieHumanCanonicalSolids {
     };
     // Each candidate run owns its hull. Read every ring edge midpoint on that
     // same surface, which can bury an edge even when both of its ends lie on it.
-    function convex(
+    function surfaceHull(
       run: IAutoMovieVector3[][],
       points: IAutoMovieVector3[],
-    ): boolean {
+    ): IAutoMoviePhysicalHullFaces.IHull | undefined {
       const hull: IAutoMoviePhysicalHullFaces.IHull =
         AutoMovieEnginePhysicalHullFaces.build(points);
-      if (hull.buried > hull.tolerance) return false;
+      if (hull.buried > hull.tolerance) return undefined;
       const distance: AutoMovieEnginePhysics.ISegmentDistance =
         AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance({
           id: "ring",
@@ -74,7 +74,7 @@ export namespace AutoMovieHumanCanonicalSolids {
           hull,
           transform: frame,
         })(frame);
-      return run.every((ring: IAutoMovieVector3[]): boolean =>
+      const surface: boolean = run.every((ring: IAutoMovieVector3[]): boolean =>
         ring.every((p: IAutoMovieVector3, index: number): boolean => {
           const midpoint: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
             p,
@@ -83,6 +83,7 @@ export namespace AutoMovieHumanCanonicalSolids {
           return distance(midpoint, midpoint) >= -hull.tolerance;
         }),
       );
+      return surface ? hull : undefined;
     }
     const solids: IAutoMovieHumanCanonicalSolids.ISolid[] = [];
     for (const module of AutoMovieEngineKinematics.resolveAutoMovieHumanoidRingModules(
@@ -107,26 +108,30 @@ export namespace AutoMovieHumanCanonicalSolids {
         ),
         ...(module.pole === null ? [] : [[reflect(module.pole)]]),
       ];
-      const runs: IAutoMovieVector3[][] = [];
+      const runs: IRun[] = [];
       let start: number = 0;
       while (start + 1 < layers.length) {
         let end: number = start + 1;
 
         // Keep the widest run whose points and edges meet its hull surface.
-        let accepted: IAutoMovieVector3[] | null = null;
+        let accepted: IRun | undefined;
         while (end + 1 < layers.length) {
           const run: IAutoMovieVector3[][] = layers.slice(start, end + 2);
           const points: IAutoMovieVector3[] = run.flat();
-          if (!convex(run, points)) break;
-          accepted = points;
+          const hull: IAutoMoviePhysicalHullFaces.IHull | undefined =
+            surfaceHull(run, points);
+          if (hull === undefined) break;
+          accepted = { points, hull };
           end++;
         }
-        runs.push(accepted ?? layers.slice(start, end + 1).flat());
+        runs.push(accepted ?? { points: layers.slice(start, end + 1).flat() });
         start = end;
       }
-      runs.forEach((points: IAutoMovieVector3[], index: number): void => {
-        const solid: ReturnType<typeof AutoMovieEnginePhysics.hullMass> =
-          AutoMovieEnginePhysics.hullMass(points);
+      runs.forEach(({ points, hull }: IRun, index: number): void => {
+        const solid: ReturnType<typeof AutoMovieEnginePhysics.hullFacesMass> =
+          AutoMovieEnginePhysics.hullFacesMass(
+            hull ?? AutoMovieEnginePhysicalHullFaces.build(points),
+          );
         solids.push({
           id: runs.length === 1 ? module.bone : `${module.bone}.${index}`,
           carrier,
@@ -144,6 +149,14 @@ export namespace AutoMovieHumanCanonicalSolids {
     }
     return solids;
   }
+}
+
+/*
+ * The points of a ring run and its hull when the surface test built it.
+ */
+interface IRun {
+  points: IAutoMovieVector3[];
+  hull?: IAutoMoviePhysicalHullFaces.IHull;
 }
 
 /*

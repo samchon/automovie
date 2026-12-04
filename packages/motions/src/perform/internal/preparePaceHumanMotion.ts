@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
+import { StationarySeatAdmission } from "../../compose/locomotion/StationarySeatAdmission";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -28,22 +29,22 @@ export function preparePaceHumanMotion<Motion>(
   prepare: (context: IAutoMovieMotionHumanActionContext) => Motion,
 ): (
   context: IAutoMovieMotionHumanActionContext,
-  warm?: readonly IAutoMovieMotionHumanArmPlanned.IWarm[],
+  previous?: preparePaceHumanMotion.IResults,
 ) => preparePaceHumanMotion.IPaced<Motion> {
   return (
     context: IAutoMovieMotionHumanActionContext,
-    warm: readonly IAutoMovieMotionHumanArmPlanned.IWarm[] = [],
+    previous?: preparePaceHumanMotion.IResults,
   ): preparePaceHumanMotion.IPaced<Motion> => {
     const first: number = context.tempo ?? 1;
     function attempt(
       tempo: number,
       sources: readonly ISource[],
-      earlier: readonly IAutoMovieMotionHumanArmPlanned.IWarm[],
+      earlier: preparePaceHumanMotion.IResults | undefined,
     ): preparePaceHumanMotion.IPaced<Motion> {
       const paced: IAutoMovieMotionHumanActionContext =
         tempo === first ? context : { ...context, tempo };
       let refused: IRefusedGroup | undefined;
-      const handover: IAutoMovieMotionHumanActionContext.IHandover =
+      const handover: preparePaceHumanMotion.IHandover =
         preparePaceHumanMotion.handover(
           earlier,
           (group: string, error: unknown): void => {
@@ -54,7 +55,7 @@ export function preparePaceHumanMotion<Motion>(
         return {
           context: paced,
           motion: prepare({ ...paced, handover }),
-          arms: handover.last,
+          results: preparePaceHumanMotion.results(handover),
         };
       } catch (error: unknown) {
         const read: ISpan | undefined = span(error);
@@ -91,11 +92,11 @@ export function preparePaceHumanMotion<Motion>(
             ...sources.filter((source: ISource): boolean => source !== last),
             { group, replans: replans + 1, tempo, had: read.had },
           ],
-          handover.last,
+          preparePaceHumanMotion.results(handover),
         );
       }
     }
-    return attempt(first, [], warm);
+    return attempt(first, [], previous);
   };
 }
 
@@ -108,17 +109,36 @@ export namespace preparePaceHumanMotion {
     /* The motion. */
     motion: Motion;
 
-    /* Arm solutions for another preparation of this occurrence. */
+    /* Prepared results for another preparation of this occurrence. */
+    results: IResults;
+  }
+
+  export interface IResults {
     arms: readonly IAutoMovieMotionHumanArmPlanned.IWarm[];
+    seats: StationarySeatAdmission.Results | undefined;
+  }
+
+  export interface IHandover
+    extends IAutoMovieMotionHumanActionContext.IHandover,
+      StationarySeatAdmission.IHandover {}
+
+  export function results(handover: IHandover): IResults {
+    return {
+      arms: handover.last,
+      seats: StationarySeatAdmission.results(handover),
+    };
   }
 
   /* One preparation borrows the previous solutions and owns its writes. */
   export function handover(
-    warm: readonly IAutoMovieMotionHumanArmPlanned.IWarm[],
+    previous: IResults | undefined,
     refuse?: IAutoMovieMotionHumanActionContext.IHandover["refuse"],
-  ): IAutoMovieMotionHumanActionContext.IHandover {
+  ): IHandover {
     let ordinal: number = 0;
+    const warm: readonly IAutoMovieMotionHumanArmPlanned.IWarm[] =
+      previous?.arms ?? [];
     return {
+      ...StationarySeatAdmission.handover(previous?.seats),
       warm,
       last: [...warm],
       next: (): number => ordinal++,

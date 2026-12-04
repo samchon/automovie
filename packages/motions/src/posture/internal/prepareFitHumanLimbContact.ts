@@ -7,7 +7,6 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieChainBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieJointPose,
   IAutoMovieQuaternion,
@@ -17,6 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanFootPitch } from "./humanFootPitch";
+import { refineHumanLimbSocketContact } from "./refineHumanLimbSocketContact";
 
 /*
  * Fit the ankle/wrist and preserve its actual authored offset contact through
@@ -185,7 +185,8 @@ function prepareContacted(
     let nearestPoint: IAutoMovieVector3 = point;
 
   // A current orientation changes the offset point; keep its best actual contact if mixing does not close.
-    for (let i: number = 0; i < REAIM_PASSES; ++i) {
+    const { PASSES, TOLERANCE } = refineHumanLimbSocketContact;
+    for (let i: number = 0; i < PASSES; ++i) {
       const reached: IAutoMovieQuaternion =
       frame?.rotation ?? fitter.rotation(fitted.pose);
       const aim: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -204,49 +205,27 @@ function prepareContacted(
         nearestMiss = missSize;
         if (leg) nearestRotation = reached;
       }
-      if (missSize < REAIM_TOLERANCE || i === REAIM_PASSES - 1) break;
+      if (missSize < TOLERANCE || i === PASSES - 1) break;
       const next: IAutoMovieVector3 = mixed(aim, miss, history);
       history.unshift({ image: aim, miss });
       if (history.length > REAIM_DEPTH) history.pop();
       point = next;
       ({ fitted, frame } = captured(fit, point, seed));
     }
-    if (!leg) {
-    // A projected wrist can miss the requested centre even when its orientation
-    // has converged. Close the residual in the actual socket frame.
-      fitted = nearest;
-      point = nearestPoint;
-      frame = chosen;
-      nearestMiss = Infinity;
-      for (let i: number = 0; i < REAIM_PASSES; ++i) {
-        const achieved: IAutoMovieChainBone =
-        frame === undefined
-          ? fitter.effector(fitted.pose)
-          : {
-              worldPosition: frame.position(),
-              worldRotation: frame.rotation,
-            };
-        const touching: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          achieved.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(
-            achieved.worldRotation,
-            contact,
-          ),
-        );
-        const residual: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          anchor,
-          touching,
-        );
-        const error: number = AutoMovieEngineVector3.length(residual);
-        if (error >= nearestMiss) break;
-        nearest = fitted;
-        nearestMiss = error;
-        if (error < REAIM_TOLERANCE || i === REAIM_PASSES - 1) break;
-        point = AutoMovieEngineVector3.add(point, residual);
-        ({ fitted, frame } = captured(fit, point, seed));
-      }
-      return nearest;
-    }
+    if (!leg)
+      return refineHumanLimbSocketContact(
+        anchor,
+        contact,
+        nearestPoint,
+        { fitted: nearest, frame: chosen },
+        (at): ICaptured => captured(fit, at, seed),
+        ({ fitted, frame }) => {
+          if (frame !== undefined)
+            return { position: frame.position(), rotation: frame.rotation };
+          const { worldPosition, worldRotation } = fitter.effector(fitted.pose);
+          return { position: worldPosition, rotation: worldRotation };
+        },
+      ).value.fitted;
   // The kept fit's aimed point, in the goal rotation's frame, for a fit that
   // continues this one (`IAutoMovieSwivelSeed.aim`).
     fitted =
@@ -390,18 +369,6 @@ const REAIM_DEPTH: number = 3;
  * kept (provisional).
  */
 const MIXING: number = 20;
-
-/*
- * Original provisional 20-micrometre re-aim resolution, finer than every
- * contact verdict.
- */
-const REAIM_TOLERANCE: number = 2e-5;
-
-/*
- * Maximum fits per correction phase. Prior measured near-limit heel-off needs
- * up to eleven orientation fits.
- */
-const REAIM_PASSES: number = 16;
 
 /*
  * A preceding target image and its fixed-point residual for Anderson mixing.

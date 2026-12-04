@@ -1,10 +1,13 @@
 import {
   AutoMovieEngineAffordanceArticulation,
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineMotionSampling,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
+  AutoMovieEngineRomTolerance,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -77,7 +80,9 @@ import { HumanPrehension } from "../handling/internal/HumanPrehension";
 import { HumanPreshape } from "../handling/internal/HumanPreshape";
 import { preparePickUp as preparePickupMotion } from "../handling/internal/preparePickUp";
 import { preparePickUpDigitTrajectory } from "../handling/internal/preparePickUpDigitTrajectory";
+import { prepareSelectiveSetDownGrip } from "../handling/internal/prepareSelectiveSetDownGrip";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { humanOutgoingTrackSecond } from "../perform/internal/humanOutgoingTrackSecond";
 import { prepareReadPreparedRotation } from "../perform/internal/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../perform/internal/prepareReadPreparedVector";
 import { HumanHand } from "../posture/internal/HumanHand";
@@ -85,6 +90,7 @@ import { HumanHandShape } from "../posture/internal/HumanHandShape";
 import {
   prepareAlignHumanHandSurface,
 } from "../posture/internal/prepareAlignHumanHandSurface";
+import { prepareAssembleHumanPosture } from "../posture/internal/prepareAssembleHumanPosture";
 import { prepareHumanHandAlignment } from "../posture/internal/prepareHumanHandAlignment";
 import { prepareHumanShapeBlend } from "../posture/internal/prepareHumanShapeBlend";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
@@ -97,6 +103,7 @@ import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { alongGrip } from "./internal/alongGrip";
 import { atGripPoint } from "./internal/atGripPoint";
 import { gripSlide } from "./internal/gripSlide";
+import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 import { prepareHumanGripBodyGoal } from "./internal/prepareHumanGripBodyGoal";
 import { prepareHumanGripFixedHingeDriveProfile } from "./internal/prepareHumanGripFixedHingeDriveProfile";
 import { readGripArrival } from "./internal/readGripArrival";
@@ -243,7 +250,9 @@ export namespace AutoMovieMotionHumanGrip {
   export function preparePickUp(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
   ): IAutoMovieMotionHumanAuthoring.IPrepare {
-    return preparePickupMotion(context, width, on);
+    return preparePickupMotion(context, width, (entry, props) =>
+      planGrip(entry, props, context.params.use === undefined),
+    );
   }
 
   /**
@@ -476,6 +485,15 @@ export namespace AutoMovieMotionHumanGrip {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.IOn<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
+    return planGrip(context, props, false);
+  }
+
+  /* Static pickup owns a verified material receipt before taking custody. */
+  function planGrip<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanGrip.IOn<Instant>,
+    verifyAcquisition: boolean,
+  ): IAutoMovieMotionHumanPreparedPart {
     const duration: number = props.phases.end;
     const start: number =
       props.start === undefined ? 0 : props.phases.time(props.start);
@@ -591,10 +609,10 @@ export namespace AutoMovieMotionHumanGrip {
       context,
       "grip.preshapePeak",
     );
-    const grasp: IGrasp =
+    let grasp: IGrasp =
       prop === undefined
         ? body(context, props, closed)
-        : prepareAffordance(context, props, reader!, start)(closed);
+        : prepareAffordance(context, props, reader!, start, take)(closed);
     const bones: readonly AutoMovieHumanoidBone[] | undefined =
       gripDigitBones(props.side, grasp.kind, props.digits?.close);
     // A placement lays the prop on its destination as the last stage, at the
@@ -730,8 +748,11 @@ export namespace AutoMovieMotionHumanGrip {
       if (next.type === "goal")
         stages[index] = { ...next, touch: true, goal: { ...next.goal, setback: 0 } };
     }
-    const fitted: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanReach.arm(context, {
+    const arm = (
+      stages: readonly IAutoMovieMotionHumanReach.IStage<Instant>[],
+      under: IAutoMovieMotionHumanActionContext = context,
+    ): ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> =>
+      AutoMovieMotionHumanReach.prepareArm(under, {
         phases: props.phases,
         side: props.side,
         stages,
@@ -741,6 +762,94 @@ export namespace AutoMovieMotionHumanGrip {
         ...(props.recourse === undefined ? {} : { recourse: props.recourse }),
         ...(props.beneath === undefined ? {} : { beneath: props.beneath }),
       });
+    const approach = arm(stages);
+    const joined = ({
+      base,
+      part,
+    }: typeof approach): IAutoMovieMotionHumanPreparedPart =>
+      joinHumanParts([...base, part]);
+    let fitted = joined(approach);
+    if (
+      verifyAcquisition &&
+      attached &&
+      velocity === undefined &&
+      grasp.goal.freedom?.type === "fixed" &&
+      grasp.colliders?.length
+    ) {
+      const candidate = prepareAcquisition(context, props, grasp, closed);
+      const reached = candidate(fitted);
+      const bind = (chosen: IGrasp): IAutoMovieMotionHumanReach.IStage<Instant>[] =>
+        stages.map(
+          (stage, index): IAutoMovieMotionHumanReach.IStage<Instant> => {
+            if (index === before.length && stage.type === "goal")
+              return { ...stage, goal: chosen.goal, fixedWrist: true };
+            const original = later[index - before.length - 1];
+            return original?.type === "goal" && moves(original)
+              ? {
+                  ...original,
+                  goal: prepareRigid(context, chosen, original.goal, index)(closed),
+                }
+              : stage;
+          },
+        );
+      if (reached === undefined) {
+        const pinches = prepareBoxAcquisitions(
+          context,
+          props,
+          prop!,
+          grasp,
+          closed,
+        );
+        let placed: IGrasp | undefined;
+        for (const pinch of pinches) {
+          try {
+            const trial = joined(arm(bind(pinch)));
+            placed = prepareAcquisition(context, props, pinch, closed)(trial);
+            if (placed === undefined) continue;
+            fitted = trial;
+            break;
+          } catch (error) {
+            if (
+              !(error instanceof AutoMovieMotionHumanRefusal) ||
+              error.kind !== "reach"
+            )
+              throw error;
+          }
+        }
+        if (placed === undefined) {
+          fitted = joined(arm(bind(grasp)));
+          placed = candidate(fitted) ?? refuseAcquisition(props.target.site);
+        }
+        grasp = placed;
+      } else {
+        const planned = grasp.socket!;
+        grasp = reached;
+        const displayed = reached.socket!;
+        if (
+          later.some(moves) &&
+          (AutoMovieEngineVector3.distance(planned.position, displayed.position) >
+            AutoMovieEngineFilmTolerance.REFINEMENT ||
+            (AutoMovieEngineQuaternion.angle(planned.rotation, displayed.rotation) * 180) /
+              Math.PI > AutoMovieEngineRomTolerance)
+        ) {
+          // Keep the body that admitted the receipt while binding the carry.
+          const acquired: IGrasp = {
+            ...grasp,
+            goal: { ...grasp.goal, margin: { type: "share", share: 1 } },
+          };
+          const carried = arm(
+            bind(acquired),
+            AutoMovieMotionHumanAuthoring.over(context, approach.base),
+          );
+          fitted = joinHumanParts([
+            ...approach.base,
+            ...carried.base,
+            carried.part,
+          ]);
+          grasp = candidate(fitted) ?? refuseAcquisition(props.target.site);
+        }
+      }
+    }
     const gripFit: IAutoMovieMotionHumanActionContext =
       velocity === undefined || props.beneath === undefined
         ? context
@@ -892,6 +1001,11 @@ export namespace AutoMovieMotionHumanGrip {
                 side: props.side,
                 prop: prop!,
                 start: closed / duration,
+                site,
+                grip: grasp.kind,
+                ...(grasp.axialRoll === undefined
+                  ? {}
+                  : { axialRoll: grasp.axialRoll }),
                 ...(grasp.fingers === undefined
                   ? {}
                   : {
@@ -1788,6 +1902,9 @@ const IDENTITY: IAutoMovieRigidTransform = {
 interface IGrasp {
   side: AutoMovieHumanSide;
   kind: AutoMovieGripKind;
+  axialRoll?: boolean;
+  opposedPads?: true;
+  aperture?: number;
   goal: IAutoMovieMotionHumanEffectorGoal;
   hand: IAutoMovieQuaternion | undefined;
   socket: IAutoMovieRigidTransform | undefined;
@@ -1803,6 +1920,222 @@ interface IGrasp {
   defaults?: readonly IAutoMovieMotionHumanDefault.IUse[];
   /* The skill readings the grasp made (the preshape's aperture margin). */
   variations?: readonly IAutoMovieMotionHumanVariation.IUse[];
+}
+
+/* Verify the material digits on the wrist the prepared arm displays. */
+function prepareAcquisition<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanGrip.IOn<Instant>,
+  grasp: IGrasp,
+  closed: number,
+): (part: IAutoMovieMotionHumanPreparedPart) => IGrasp | undefined {
+  const { body } = context;
+  const hand = `${props.side}Hand` as const;
+  const index = AutoMovieEngineBoneIndex[hand];
+  const read = body.poseResolution.prepareBones([hand]);
+  const assemble = prepareAssembleHumanPosture(body);
+  const close = prepareCloseHumanGrip(body, props.side, grasp.kind);
+  const digits = props.digits?.close ?? HUMAN_GRIP_CLOSING[grasp.kind];
+  const local = AutoMovieEngineRigidTransform.prepareRelative(
+    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target })(closed),
+  );
+  const rest = readGripSocket(body, props.side);
+  const colliders = grasp.colliders ?? [];
+  const box =
+    grasp.opposedPads === true && colliders[0]?.shape.kind === "box"
+      ? colliders[0]
+      : undefined;
+  const measure =
+    box === undefined
+      ? undefined
+      : prepareSelectiveSetDownGrip.prepareMeasure(body, props.side);
+  return (part) => {
+    const posed = prepareHumanBeneath(
+      AutoMovieMotionHumanAuthoring.over(context, [part]),
+    )(humanOutgoingTrackSecond(closed, props.phases.end));
+    const pose = assemble(posed).pose;
+    const bone = read.map(pose)[index]!;
+    const wrist = { point: bone.worldPosition, rotation: bone.worldRotation };
+    let held: IGrasp["fingers"];
+    if (box?.shape.kind === "box" && measure !== undefined) {
+      const fingers = grasp.fingers ?? {};
+      const bones = body.poseResolution.resolveMap({
+        ...pose,
+        joints: [
+          ...pose.joints.filter(({ bone }) => fingers[bone] === undefined),
+          ...Object.entries(fingers).map(([bone, angles]) =>
+            body.projection.values(
+              bone as AutoMovieHumanoidBone,
+              angles[0],
+              angles[1],
+              angles[2],
+            ),
+          ),
+        ],
+      });
+      const received = measure(bones);
+      if (
+        !received.selected(box.shape, box.frame) ||
+        !received.clear(box.shape, box.frame)
+      )
+        return undefined;
+      held = fingers;
+    } else {
+      const fingers = close(wrist, colliders);
+      const touches = (digit: IAutoMovieMotionHumanGrip.Digit): boolean =>
+        (fingers.gaps[digit] ?? Infinity) <= AutoMovieEngineFilmTolerance.SITE;
+      if (
+        digits.some((digit) =>
+          (fingers.gaps[digit] ?? -Infinity) < -AutoMovieEngineFilmTolerance.RIGID,
+        )
+      )
+        return undefined;
+      if (digits.includes("Thumb") && !touches("Thumb")) return undefined;
+      if (
+        digits.some((digit) => digit !== "Thumb") &&
+        !digits.some((digit) => digit !== "Thumb" && touches(digit))
+      )
+        return undefined;
+      held = fingers.joints;
+    }
+    return acquiredGrip(grasp, props.target, local, rest, wrist, held);
+  };
+}
+
+/* A rigid box offers opposed faces at the material grip's declared aperture. */
+function prepareBoxAcquisitions<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanGrip.IOn<Instant>,
+  subject: string,
+  grasp: IGrasp,
+  closed: number,
+): IGrasp[] {
+  const [collider, extra] = grasp.colliders ?? [];
+  if (
+    grasp.kind !== "precision" ||
+    collider?.shape.kind !== "box" ||
+    extra !== undefined ||
+    grasp.aperture === undefined ||
+    Math.abs(2 * collider.shape.halfExtents.x - grasp.aperture) >
+      AutoMovieEngineFilmTolerance.REFINEMENT
+  )
+    return [];
+  const shape = collider.shape;
+  let pinch: ReturnType<typeof prepareSelectiveSetDownGrip.pinch>;
+  try {
+    pinch = prepareSelectiveSetDownGrip.pinch(context.body, props.side, shape);
+  } catch (error) {
+    if (
+      error instanceof AutoMovieMotionHumanRefusal &&
+      error.kind === "affordance" &&
+      error.axis === "item"
+    )
+      return [];
+    throw error;
+  }
+  if (pinch?.item === undefined) return [];
+  const wristAt = AutoMovieEngineRigidTransform.prepareParent(pinch.item);
+  const local = AutoMovieEngineRigidTransform.prepareRelative(
+    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target })(closed),
+  );
+  const rest = readGripSocket(context.body, props.side);
+  const symmetry = context.prop(subject).prop.affordances?.find(
+    ({ id }) => id === props.target.site,
+  )?.symmetry;
+  const frames = [collider.frame];
+  if (symmetry === "round" || symmetry === "half") {
+    const world = AutoMovieEngineRigidTransform.prepareCompose(collider.frame)(
+      shape.transform,
+    );
+    frames.push(
+      AutoMovieEngineRigidTransform.prepareParent(shape.transform)({
+        position: world.position,
+        rotation: AutoMovieEngineQuaternion.multiply(
+          world.rotation,
+          prepareHandBackTurn(180),
+        ),
+      }),
+    );
+  }
+  return frames.map((frame) => {
+    const wrist = wristAt(frame);
+    return acquiredGrip(
+      { ...grasp, opposedPads: true },
+      props.target,
+      local,
+      rest,
+      { point: wrist.position, rotation: wrist.rotation },
+      pinch.joints,
+    );
+  });
+}
+
+/* Bind an acquisition's whole displayed wrist frame to its prop site. */
+function acquiredGrip(
+  grasp: IGrasp,
+  site: IAutoMovieMotionFrameTargetSite,
+  local: (frame: IAutoMovieRigidTransform) => IAutoMovieRigidTransform,
+  rest: ReturnType<typeof readGripSocket>,
+  wrist: IAutoMovieMotionHumanHand.IWrist,
+  fingers: IGrasp["fingers"],
+): IGrasp {
+  const socket: IAutoMovieRigidTransform = {
+    position: AutoMovieEngineVector3.add(
+      wrist.point,
+      AutoMovieEngineQuaternion.rotateVector(wrist.rotation, rest.point),
+    ),
+    rotation: AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(wrist.rotation, rest.aligned),
+    ),
+  };
+  const approach = grasp.goal.approach;
+  return {
+    ...grasp,
+    hand: wrist.rotation,
+    fingers,
+    socket,
+    goal: {
+      ...grasp.goal,
+      target: { type: "offset", of: site, transform: local(socket) },
+      ...(approach === undefined || grasp.socket === undefined
+        ? {}
+        : {
+            approach: AutoMovieEngineQuaternion.rotateVector(
+              AutoMovieEngineQuaternion.multiply(
+                AutoMovieEngineQuaternion.inverse(socket.rotation),
+                grasp.socket.rotation,
+              ),
+              approach,
+            ),
+          }),
+    },
+  };
+}
+
+/* A reached hand still needs a material grasp before it can take custody. */
+function refuseAcquisition(site: string): never {
+  throw new AutoMovieMotionHumanRefusal({
+    kind: "reach",
+    axis: "affordance",
+    value: site,
+    feasible: null,
+    reason: "the displayed fingers cannot take the selected grip",
+    fix: "bring the body within reach or choose another grasp",
+  });
+}
+
+/* The grip socket and its normal-and-forward turn in the hand's rest frame. */
+function readGripSocket(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+): { point: IAutoMovieVector3; aligned: IAutoMovieQuaternion } {
+  const socket = HumanHand.prepareOffset(body, side, "grip")();
+  return {
+    point: socket.point,
+    aligned: prepareAlignHumanHandSurface({ normal: UP, forward: AHEAD })(
+      socket,
+    ),
+  };
 }
 
 /*
@@ -1841,6 +2174,7 @@ function prepareAffordance<Instant extends string>(
   props: IAutoMovieMotionHumanGrip.IOn<Instant>,
   reader: IAutoMovieMotionHumanPropReader,
   start: number,
+  take: boolean,
 ): (t: number) => IGrasp {
   const prop: string = reader.prop.subject;
   const declared: IAutoMovieAffordance | undefined = (
@@ -1874,20 +2208,7 @@ function prepareAffordance<Instant extends string>(
     });
   // The grip socket in the hand, and its turn whose +Y and +Z are the socket's
   // normal and forward, the alignment the reach reads a hand surface's goal by.
-  const gripSocket: () => {
-    point: IAutoMovieVector3;
-    aligned: IAutoMovieQuaternion;
-  } = prepareHeld(() => {
-    const socketRest: IAutoMovieMotionHumanHand.IFrame =
-      HumanHand.prepareOffset(context.body, props.side, "grip")();
-    return {
-      point: socketRest.point,
-      aligned: prepareAlignHumanHandSurface({ normal: UP, forward: AHEAD })({
-        normal: socketRest.normal,
-        forward: socketRest.forward,
-      }),
-    };
-  });
+  const gripSocket = prepareHeld(() => readGripSocket(context.body, props.side));
   const siteFrame: (t: number) => IAutoMovieRigidTransform =
     AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target });
   const propFrame: (t: number) => IAutoMovieRigidTransform =
@@ -1980,9 +2301,21 @@ function prepareAffordance<Instant extends string>(
       AutoMovieEngineRigidTransform.prepareRelative(site)(socket);
     const freedom: IAutoMovieMotionContactFreedom | undefined =
       gripSlide(props.freedom ?? held.freedom, shift, rotation, site);
+    const axialRoll: boolean | undefined = take
+      ? freedom?.type === "cylinder" &&
+        held.freedom?.type === "cylinder" &&
+        Math.abs(
+          AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.normalize(freedom.axis),
+            held.freedom.axis,
+          ),
+        ) >= Math.cos((AutoMovieEngineRomTolerance * Math.PI) / 180)
+      : undefined;
     return {
       side: props.side,
       kind: chosen.grip,
+      aperture: held.aperture,
+      ...(axialRoll === undefined ? {} : { axialRoll }),
       goal: {
         effector: { type: "hand", side: props.side, surface: "grip" },
         target: { type: "offset", of: props.target, transform: offset },

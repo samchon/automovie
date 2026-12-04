@@ -83,9 +83,13 @@ export function motionHumanHeld(
   if (rotation === undefined) throw handless();
   const inverse: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.inverse(rotation);
+  const { site, grip, axialRoll } = context.entry.holdSites?.[side] ?? {};
   return {
     prop,
     side,
+    ...(site === undefined ? {} : { site }),
+    ...(grip === undefined ? {} : { grip }),
+    ...(axialRoll === undefined ? {} : { axialRoll }),
     frame: {
       position: AutoMovieEngineQuaternion.rotateVector(
         inverse,

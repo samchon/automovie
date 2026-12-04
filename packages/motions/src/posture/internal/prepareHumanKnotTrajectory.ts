@@ -55,9 +55,11 @@ export function prepareHumanKnotTrajectory(
   function find(t: number): ISpan {
     return spans[Math.max(0, after(t) - 1)]!;
   }
+  const quintics = spans.length === 1 ? spans[0]!.quintics : undefined;
   return {
     start,
     end,
+    ...(quintics === undefined ? {} : { quintics }),
     position: (t: number): number[] =>
       spans.length === 0 || t <= start
         ? first.position()
@@ -179,6 +181,7 @@ function prepareFixed(
   );
   return {
     start: times[0]!,
+    quintics: segments,
     position: (t: number): number[] => {
       const j: number = find(t);
       return placed[j]!(t - times[j]!);
@@ -224,6 +227,9 @@ interface ITimeline {
  * knots at given seconds, or a piece timed by TOPP-RA.
  */
 interface ISpan {
+  /* The exact segments of a fixed timing piece. */
+  quintics?: readonly IHumanQuinticSegmentSegment[];
+
   /*
    * Its first second.
    */

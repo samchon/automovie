@@ -1,6 +1,7 @@
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieGripKind } from "../model/AutoMovieGripKind";
 import type { IAutoMovieAffordance } from "../model/IAutoMovieAffordance";
 import type { IAutoMovieMotionHumanTouchEffector } from "./IAutoMovieMotionHumanTouchEffector";
 
@@ -29,6 +30,15 @@ export namespace IAutoMovieMotionHumanHeld {
 
     /** The holding hand. */
     side: "left" | "right";
+
+    /** The prop's affordance this hand holds, when named at acquisition. */
+    site?: string;
+
+    /** The grip kind used at the attachment, when declared. */
+    grip?: AutoMovieGripKind;
+
+    /** Whether the acquired grip permits rotation about the named site's axis. */
+    axialRoll?: boolean;
 
     /**
      * The prop's frame in the hand's grip frame: its origin from the grip

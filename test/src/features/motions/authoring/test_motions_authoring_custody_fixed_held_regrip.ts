@@ -81,7 +81,7 @@ export async function test_motions_authoring_custody_fixed_held_regrip(): Promis
       }),
     ],
   };
-  const fixture: IAutoMovieMotionHumanActionContext = motionActionContext(
+  const attached: IAutoMovieMotionHumanActionContext = motionActionContext(
     body,
     {},
     {
@@ -98,6 +98,10 @@ export async function test_motions_authoring_custody_fixed_held_regrip(): Promis
       offset: 3,
     },
   );
+  const fixture: IAutoMovieMotionHumanActionContext = {
+    ...attached,
+    entry: { ...attached.entry, holdSites: { right: { site: "near", grip: "power" } } },
+  };
   const producer: IAutoMovieMotionHumanPropReader = fixture.prop(
     cylinder.subject,
   );
@@ -140,6 +144,7 @@ export async function test_motions_authoring_custody_fixed_held_regrip(): Promis
     shifted.holds.map(({ prop, side, start }) => ({ prop, side, start })),
     [{ prop: cylinder.subject, side: "right", start: 0 }],
   );
+  assert.equal(shifted.holds[0]?.site, undefined);
 
   assert.equal(shifted.contacts.length, 1);
   const [grip] = shifted.contacts;
@@ -224,6 +229,8 @@ export async function test_motions_authoring_custody_fixed_held_regrip(): Promis
     ),
   );
   assert.equal(twisted.holds[0]?.prop, cylinder.subject);
+  assert.equal(twisted.holds[0]?.site, "near");
+  assert.equal(twisted.holds[0]?.grip, "power");
   const twist = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanCustody.regrip(fixture, {
       ...props,
@@ -262,6 +269,7 @@ function checkDisplayedShift(
       name: "shift-cylinder",
       params: {},
       template(context): IAutoMovieMotionHumanPrepared {
+        assert.deepEqual(context.entry.holdSites?.right, { site: "near", grip: "power", axialRoll: false });
         const phases = AutoMovieMotionHumanPhases.sequence(context, {
           phases: [
             { name: "lead", length: 0.25, fixed: true },
@@ -290,6 +298,7 @@ function checkDisplayedShift(
       params: {},
       template(context): IAutoMovieMotionHumanPrepared {
         assert.equal(context.entry.holds.right, cylinder.subject);
+        assert.deepEqual(context.entry.holdSites?.right, {});
         const { translation, rotation } = context.entry.pose.root!;
         return preparedMotion.of([
           {

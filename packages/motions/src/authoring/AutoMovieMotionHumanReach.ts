@@ -104,9 +104,11 @@ import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { HumanHandShape } from "../posture/internal/HumanHandShape";
+import { humanOutgoingTrackSecond } from "../perform/internal/humanOutgoingTrackSecond";
 import {
   prepareAssembleHumanPosture,
 } from "../posture/internal/prepareAssembleHumanPosture";
+import { prepareFitHumanFixedWrist } from "../posture/internal/prepareFitHumanFixedWrist";
 import { prepareHumanFrameLocal } from "../posture/internal/prepareHumanFrameLocal";
 import { preparePoseBones } from "../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanBend } from "./AutoMovieMotionHumanBend";
@@ -125,6 +127,7 @@ import type { IHumanThreadMeasure } from "./internal/IHumanThreadMeasure";
 import { measureHumanReachOverHead } from "./internal/measureHumanReachOverHead";
 import { measureHumanReachThread } from "./internal/measureHumanReachThread";
 import { measureHumanThreadOpening } from "./internal/measureHumanThreadOpening";
+import { prepareFixedHumanReachLower } from "./internal/prepareFixedHumanReachLower";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 import { prepareHumanKeptReach } from "./internal/prepareHumanKeptReach";
@@ -435,7 +438,9 @@ export namespace AutoMovieMotionHumanReach {
    * Use the jacket's matching `leftSleeveOpening` or `rightSleeveOpening`
    * aperture and exit socket. The jacket is already on the collar or held in
    * the opposite hand at the named handle. Seated footwear uses `opening`
-   * with the opposite foot planted. Donning takes the `hold` handle.
+   * with the opposite foot planted. Donning keeps the grip that took the
+   * footwear. For static entries without a recorded grip, give `held.site`
+   * or use the rear `hold` handle by default.
    * Footwear removal selects a heel-counter grip. `off` reverses a sleeve pass.
    * Call once per opening and use `measureThread` to size the phases.
    *
@@ -977,6 +982,18 @@ export namespace AutoMovieMotionHumanReach {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IArm<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
+    const { base, part } = prepareArm(context, props);
+    return joinHumanParts([...base, part]);
+  }
+
+  /** Bind the body recourse and the arm separately for an acquiring caller. */
+  export function prepareArm<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanReach.IArm<Instant>,
+  ): {
+    base: readonly IAutoMovieMotionHumanPreparedPart[];
+    part: IAutoMovieMotionHumanPreparedPart;
+  } {
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
     const variations: IAutoMovieMotionHumanVariation.IUse[] = [];
     const limb: IAutoMovieMotionHumanReach.Limb =
@@ -1100,9 +1117,9 @@ export namespace AutoMovieMotionHumanReach {
             },
           ),
         };
-    return joinHumanParts([
-      ...recruits,
-      prepareHumanPart({
+    return {
+      base: recruits,
+      part: prepareHumanPart({
         tracks: shapedPlan ? [keyed.track] : [keyed.track, ...fingers],
         inputs: keyed.inputs,
         events: trajectory.events ?? [],
@@ -1110,7 +1127,7 @@ export namespace AutoMovieMotionHumanReach {
         defaults: uses,
         variations,
       }),
-    ]);
+    };
   }
 
   /**
@@ -1907,6 +1924,7 @@ interface ITrajectory {
 
   /* Exact stage keys whose wrist placement comes from the contact fit. */
   contactKeys?: ReadonlySet<number>;
+  fixedWristKeys?: ReadonlySet<number>;
 
   /*
    * The progress of the move from the entry onto the trajectory; minimum-jerk
@@ -2003,6 +2021,7 @@ function stages(
   const back: number | undefined =
     props.back === undefined ? undefined : phases.time(props.back);
   let contactKeys: Set<number> | undefined;
+  let fixedWristKeys: Set<number> | undefined;
   // Each stage leaves the second it ends at, the effector it moved and what it
   // adds to the trajectory to the next.
   const { holds, events, contacts, traces, rests }: IStageLeft = props.stages.reduce(
@@ -2287,6 +2306,21 @@ function stages(
       // (`IAutoMovieHumanLimbGoal.touch`), so two hands meeting at one shared
       // contact meet each other, not each its own region of it.
       const touch: boolean = stage.touch === true;
+      if (stage.fixedWrist === true) {
+        if (
+          !touch ||
+          stage.goal.effector.type !== "hand" ||
+          stage.goal.freedom?.type !== "fixed"
+        )
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "parameter",
+            axis: `stages[${i}].fixedWrist`,
+            value: true,
+            reason: "an assigned wrist pose requires a fixed hand touch",
+            fix: "give the hand touch fixed freedom",
+          });
+        (fixedWristKeys ??= new Set()).add(reachTime);
+      }
       if (touch) {
         (contactKeys ??= new Set()).add(reachTime);
         if (stage.goal.effector.type === "hand") contactKeys.add(leaveTime);
@@ -2397,6 +2431,7 @@ function stages(
       .map((time: number): ITrajectoryKey => ({ time, type: "stop" })),
     followsPath: rests.length !== 0,
     ...(contactKeys === undefined ? {} : { contactKeys }),
+    ...(fixedWristKeys === undefined ? {} : { fixedWristKeys }),
     relax: back === undefined ? phases.end : holds[holds.length - 1]!.end,
     ...(back === undefined ? {} : { end: back }),
     ...(first.progress === undefined ? {} : { rise: first.progress }),
@@ -2517,11 +2552,12 @@ function recourse(
     prepareHumanBeneath(context);
   const check: ReturnType<typeof prepareCheckHumanReach> =
     prepareCheckHumanReach(context.body, arm);
+  let fixedFit: ReturnType<typeof prepareFitHumanFixedWrist> | undefined;
+  let assemble: ReturnType<typeof prepareAssembleHumanPosture> | undefined;
+  let lowerFixed: ReturnType<typeof prepareFixedHumanReachLower> | undefined;
   const rising: (gap: IGap) => number | null = prepareRising(context);
   const turning: (gap: IGap) => number | null = prepareTurning(context);
-  // A rung that reads the defaults' ladder for the first time reports it.
   function climbed(so: IClimb): IClimb {
-    if (!so.climbed && valued !== undefined) uses.push(valued.use);
     return { ...so, climbed: true };
   }
   // The trunk has one owner per act, so each rung recruits it once: as deep
@@ -2656,15 +2692,34 @@ function recourse(
         humanReachTrajectoryPartner(context, goal.target) === undefined;
       if (!own && stated && ladder[0] === "lean")
         return { ...passed, leans: [...passed.leans, leaning] };
-      const posture: IAutoMovieMotionHumanPosture = beneath(reachTime);
-      const frame: IAutoMovieRigidTransform = prepareHumanFrame(
-        context,
-        goal.target,
-      )(() => posture).at(reachTime);
-      const target: IAutoMovieVector3 =
-        goal.offset === undefined
-          ? frame.position
-          : AutoMovieEngineRigidTransform.preparePoint(frame)(goal.offset.position);
+      // A fixed touch lies at a wrist with an assigned turn. Its grip offset
+      // extends the limb only in the direction that turn gives it.
+      const fixedWrist: boolean = stage.fixedWrist === true;
+      const baseTime: number = fixedWrist
+        ? humanOutgoingTrackSecond(reachTime, props.phases.end)
+        : reachTime;
+      const posture: IAutoMovieMotionHumanPosture = (
+        so.fixedLower === undefined
+          ? beneath
+          : prepareHumanBeneath(withParts(context, [so.fixedLower]))
+      )(baseTime);
+      const fixed: IAutoMovieHumanLimbGoal | undefined = fixedWrist
+        ? trajectory.read(posture, reachTime)
+        : undefined;
+      let target: IAutoMovieVector3;
+      if (fixed !== undefined) target = fixed.point;
+      else {
+        const frame: IAutoMovieRigidTransform = prepareHumanFrame(
+          context,
+          goal.target,
+        )(() => posture).at(reachTime);
+        target =
+          goal.offset === undefined
+            ? frame.position
+            : AutoMovieEngineRigidTransform.preparePoint(frame)(
+                goal.offset.position,
+              );
+      }
       const { root: shoulder, distance }: IAutoMovieMotionHumanReach.ICheck =
         check(posture, target);
       const reach: number = admittedReach(
@@ -2672,12 +2727,23 @@ function recourse(
         {
           limb: arm,
           side: props.side,
-          effector: goal.effector,
+          effector: fixedWrist
+            ? { type: "hand", side: props.side, surface: "wrist" }
+            : goal.effector,
           ...(goal.margin === undefined ? {} : { margin: goal.margin }),
         },
         uses,
       );
-      if (distance <= reach) return passed;
+      if (
+        distance <= reach &&
+        (fixed === undefined ||
+          (fixedFit ??= prepareFitHumanFixedWrist(context.body, props.side))(
+            (assemble ??= prepareAssembleHumanPosture(context.body))(posture).pose,
+            fixed,
+            [],
+          ).held)
+      )
+        return passed;
       const on: IClimb = own ? passed : climbed(passed);
       const gap: IGap = { shoulder, target, reach, pivot: posture.root };
       const above: boolean = gap.target.y > gap.shoulder.y;
@@ -2688,6 +2754,29 @@ function recourse(
             leans: [...on.leans, leaning],
           };
         if (rung === "lower") {
+          if (on.fixedLower !== undefined) continue;
+          if (fixed !== undefined) {
+            const part = (lowerFixed ??= prepareFixedHumanReachLower(
+              context,
+              props.side,
+              (fixedFit ??= prepareFitHumanFixedWrist(context.body, props.side)),
+            ))(
+              {
+                phases: props.phases,
+                start: so.openedName,
+                end: uprightName,
+                rise: reachTime - so.opened,
+                fall: Math.max(0, upright - Math.max(leaveTime, reachTime)),
+              },
+              reachTime,
+              baseTime,
+              reach,
+              trajectory.read,
+            );
+            if (part !== undefined)
+              return { ...on, lower: undefined, fixedLower: part };
+            continue;
+          }
           const drop: number | null = above
             ? null
             : prepareHumanTrunkReachLower(reach)(gap);
@@ -2750,18 +2839,20 @@ function recourse(
           };
         }
       }
+      const attitude: boolean = fixed !== undefined && distance <= reach;
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: `stages[${i}].goal.target`,
-        value: distance,
-        feasible: {
-          kind: "range",
-          minimum: 0,
-          maximum: reach,
-          unit: "m",
-        },
-        reason: `at ${reachTime} s the ${props.side} arm reaches ${mm(reach)} mm from the displayed shoulder within its margin, and the target lies ${mm(distance)} mm away with no recourse left to close the gap`,
-        fix: "bring the target nearer, widen the margin, or add a rung such as lean to the recourse",
+        value: attitude ? undefined : distance,
+        feasible: attitude
+          ? null
+          : { kind: "range", minimum: 0, maximum: reach, unit: "m" },
+        reason: attitude
+          ? `at ${reachTime} s no available recourse places the ${props.side} wrist at the fixed contact's attitude`
+          : `at ${reachTime} s the ${props.side} arm reaches ${mm(reach)} mm from the displayed shoulder within its margin, and the target lies ${mm(distance)} mm away with no recourse left to close the gap`,
+        fix: attitude
+          ? "allow a supporting body adjustment or choose another contact"
+          : "bring the target nearer, widen the margin, or add a rung such as lean to the recourse",
       });
     },
     {
@@ -2773,8 +2864,9 @@ function recourse(
     },
   );
   const parts: IAutoMovieMotionHumanPreparedPart[] = [];
-  const { lower, turn, risen, stepped } = climb;
-  if (lower !== undefined)
+  const { lower, fixedLower, turn, risen, stepped } = climb;
+  if (fixedLower !== undefined) parts.push(fixedLower);
+  else if (lower !== undefined)
     parts.push(
       AutoMovieMotionHumanTrunk.crouch(context, {
         phases: props.phases,
@@ -2826,6 +2918,10 @@ function recourse(
         leans: climb.leans,
       }),
     );
+  // The prepared body owns the ladder it used, including when a caller rebinds the arm.
+  const first = parts[0];
+  if (climb.climbed && valued !== undefined && first !== undefined)
+    parts[0] = { ...first, defaults: [...first.defaults, valued.use] };
   return parts;
 }
 
@@ -2841,7 +2937,8 @@ interface IClimb {
   traces: number;
   climbed: boolean;
   leans: readonly IAutoMovieMotionHumanTrunk.IWithinLean[];
-  lower?: IRecruit;
+  lower?: IRecruit | undefined;
+  fixedLower?: IAutoMovieMotionHumanPreparedPart;
   turn?: IRecruit;
   risen?: IRisen;
   stepped?: IStepped;
@@ -3207,18 +3304,17 @@ function keyedLimb(
     return { ...goal, rotation: goal.rotation ?? entry.rotation };
   }
   function keyAt(key: ITrajectoryKey): IHumanLimbKey {
-    // The base stops writing at the action end. Fit the closing key against
-    // its outgoing pose, while still reading the goal at its authored second.
     const posture: IAutoMovieMotionHumanPosture = under(
-      key.time === props.end
-        ? AutoMovieEngineMath.adjacentFloat64(key.time, false)
-        : key.time,
+      humanOutgoingTrackSecond(key.time, props.end),
     );
     const goal: IHumanLimbKey["goal"] = goalAt(posture, key.time);
     const placed: IHumanLimbKey = {
       ...key,
       goal,
       pose: context.beneath?.length ? assemble(posture).pose : context.entry.pose,
+      ...(trajectory.fixedWristKeys?.has(key.time) === true
+        ? { fixedWrist: true }
+        : {}),
       ...(props.observation === undefined &&
       goal.contact !== undefined &&
       trajectory.contactKeys?.has(key.time) === true

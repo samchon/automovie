@@ -33,12 +33,14 @@ function preparePhysicalShapePairDistance(
 ): (
   poseA: IAutoMovieRigidTransform,
   poseB: IAutoMovieRigidTransform,
+  best?: number,
 ) => number {
   const solidA: IAutoMoviePhysicalShape = bind(shapeA);
   const solidB: IAutoMoviePhysicalShape = bind(shapeB);
   const a: IShapeDistance = prepareShapeDistance(solidA);
   const b: IShapeDistance = prepareShapeDistance(solidB);
-  return (poseA, poseB) => readShapePairDistance(a, b, poseA, poseB);
+  return (poseA, poseB, best = Infinity) =>
+    readShapePairDistance(a, b, poseA, poseB, best);
 }
 
 /*
@@ -85,12 +87,18 @@ function prepareShapeDistance(shape: IAutoMoviePhysicalShape): IShapeDistance {
   };
 }
 
-/** Read signed distance using geometry prepared for each shape. */
+/*
+ * Carry one minimum through the geometry, as FCL's dynamic AABB tree passes
+ * min_dist through distanceRecurse (df2702ca5e703dec, BSD-3-Clause,
+ * include/fcl/broadphase/broadphase_dynamic_AABB_tree-inl.h).
+ * The signed wire bound below still applies after a pair penetrates.
+ */
 function readShapePairDistance(
   a: IShapeDistance,
   b: IShapeDistance,
   poseA: IAutoMovieRigidTransform,
   poseB: IAutoMovieRigidTransform,
+  best: number,
 ): number {
   const frameA: physicalShapeFrame.IFrame = a.frame(poseA);
   const frameB: physicalShapeFrame.IFrame = b.frame(poseB);
@@ -99,7 +107,7 @@ function readShapePairDistance(
     a,
     frameB,
     frameA,
-    readSide(a, b, frameA, frameB, Infinity),
+    readSide(a, b, frameA, frameB, best),
   );
 }
 

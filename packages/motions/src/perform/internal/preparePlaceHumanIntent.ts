@@ -17,6 +17,7 @@ import type {
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
+import { StationarySeatAdmission } from "../../compose/locomotion/StationarySeatAdmission";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
 import { HumanPerformanceOverlays } from "./HumanPerformanceOverlays";
@@ -83,7 +84,7 @@ export function preparePlaceHumanIntent(
     admit(start);
     function prepared(
       blend: number | undefined,
-      warm?: preparePaceHumanMotion.IPaced["arms"],
+      results?: preparePaceHumanMotion.IResults,
     ): IPreparedPlacement {
       const entered: IAutoMovieMotionHumanEntryState = entry(start, blend);
       const { context, rebase, settle }: prepareHumanContext.IResult = prepareHumanContext(
@@ -100,7 +101,7 @@ export function preparePlaceHumanIntent(
           over,
         },
       );
-      return { ...pace(context, warm), rebase, settle };
+      return { ...pace(context, results), rebase, settle };
     }
     function entering({
       accepts,
@@ -145,7 +146,7 @@ export function preparePlaceHumanIntent(
     function again(): IPreparedPlacement {
       self.meetings.length = meetings;
       self.timings.length = timings;
-      return prepared(blend, guess.arms);
+      return prepared(blend, guess.results);
     }
     const first: IPreparedPlacement =
       blend === asked ? guess : again();
@@ -153,9 +154,9 @@ export function preparePlaceHumanIntent(
       cut === undefined ? 0 : HumanSegmentCut.entry(first.motion, cut);
     // A cut that enters within the action puts its time zero before the cut, and
     // the action is prepared again there.
-    const { context, motion, arms }: preparePaceHumanMotion.IPaced =
+    const { context, motion, results }: preparePaceHumanMotion.IPaced =
       firstEntry > 0
-        ? pace(first.rebase(first.context, start - firstEntry), first.arms)
+        ? pace(first.rebase(first.context, start - firstEntry), first.results)
         : first;
     admitHumanEvents(name, motion);
     const entrySecond: number =
@@ -197,7 +198,7 @@ export function preparePlaceHumanIntent(
         placedContext,
         motion,
         located,
-        arms,
+        results,
       ),
     };
     placeHumanDrivenProps(self, bare);
@@ -378,15 +379,17 @@ function prepareAgain(
   context: IAutoMovieMotionHumanActionContext,
   { end, events, decisive, launches }: IAutoMovieMotionHumanPrepared,
   located: ReturnType<ReturnType<typeof prepareLocate>>,
-  arms: preparePaceHumanMotion.IPaced["arms"],
+  { arms, seats }: preparePaceHumanMotion.IResults,
 ): NonNullable<IAutoMovieMotionHumanSegment["prepare"]> {
   return (
     stops: readonly IAutoMovieMotionWeaponContact[],
-  ): IAutoMovieMotionHumanPrepared =>
-    located({
+  ): IAutoMovieMotionHumanPrepared => {
+    const handover: preparePaceHumanMotion.IHandover =
+      preparePaceHumanMotion.handover({ arms, seats });
+    const motion: IAutoMovieMotionHumanPrepared = located({
       ...template({
         ...settle(context),
-        handover: preparePaceHumanMotion.handover(arms),
+        handover,
         ...(stops.length === 0 ? {} : { stops }),
       }),
       end,
@@ -395,6 +398,10 @@ function prepareAgain(
       launches,
       ...(decisive === undefined ? {} : { decisive }),
     });
+    seats = undefined;
+    StationarySeatAdmission.release(handover);
+    return motion;
+  };
 }
 /*
  * The action an intent performed over one rides at its start.

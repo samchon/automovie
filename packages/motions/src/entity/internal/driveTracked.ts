@@ -166,7 +166,7 @@ export function driveTracked<Link extends string>(
     belt.right = along + belt.right;
     return belt;
   }
-  const rolls: readonly vehicleRoll.IPreparedBelt[] = vehicleRoll.prepareBelts(
+  const rolls: vehicleRoll.IPreparedBelts = vehicleRoll.prepareBelts(
     grid,
     factors,
   );
@@ -178,9 +178,7 @@ export function driveTracked<Link extends string>(
     ): IAutoMovieMotionPose<Link> => {
       const travels: Partial<Record<Link, number>> = {};
       const sample: vehicleRoll.IRollSample = grid.sample(t, state);
-      const displacement: number[] = rolls.map(
-        (belt: vehicleRoll.IPreparedBelt): number => belt.roll.atSample(sample),
-      );
+      const displacement: readonly [number, number] = rolls.rollAtSample(sample);
       for (const [i, shoes] of beltShoes.entries())
         for (const shoe of shoes) shoe.write(displacement[i]!, travels);
       for (const spin of spins)
@@ -197,7 +195,7 @@ export function driveTracked<Link extends string>(
       };
     },
     cycles: spins.map((spin: ISpin<Link>): IAutoMovieMotionCycle => {
-      const covered: vehicleRoll.IPrepared = rolls[spin.side]!.covered;
+      const covered: vehicleRoll.IPreparedDistance = rolls.covered[spin.side];
       return AutoMovieEngineMotionCycle.prepareFromTurns({
         name: "spin:" + spin.link,
         turns: (t: number): number => covered.at(t) / spin.circumference,

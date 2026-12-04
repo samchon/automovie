@@ -375,6 +375,35 @@ export function prepareSelectiveSetDownGrip(
 export namespace prepareSelectiveSetDownGrip {
   export type IBox = IAutoMoviePhysicalShapeBox;
 
+  /** A box held between the actual opposed pads, in the wrist's frame. */
+  export function pinch(
+    body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+    shape: IBox,
+  ): Pick<IAutoMovieMotionHumanHand.IPinched, "joints" | "item"> | undefined {
+    const fit = opposedPads(body, side, shape, {
+      skeleton: body.skeleton.id,
+      root: null,
+      joints: joints(HumanHandShape(side, "flat")),
+    });
+    if (fit === undefined) return undefined;
+    const wrist = `${side}Hand` as const;
+    const shown = preparePoseBones(body, [wrist])(fit.pose)[
+      AutoMovieEngineBoneIndex[wrist]
+    ]!;
+    const item = AutoMovieEngineRigidTransform.prepareRelative(
+      AutoMovieEngineRigidTransform.bone(shown),
+    )(fit.frame);
+    const shaped: IAutoMovieMotionHumanPosture["joints"] = {};
+    for (const joint of fit.pose.joints)
+      shaped[joint.bone] = [
+        joint.flexion ?? 0,
+        joint.abduction ?? 0,
+        joint.twist ?? 0,
+      ];
+    return { item, joints: shaped };
+  }
+
   export interface IGrip {
     selected: IAutoMovieRigidTransform;
     retained: IAutoMovieRigidTransform;

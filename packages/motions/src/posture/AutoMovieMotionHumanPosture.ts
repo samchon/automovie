@@ -1,10 +1,15 @@
 import type {
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareDisplayHumanPosture } from "./internal/prepareDisplayHumanPosture";
+import { prepareHumanColliderDistanceBody } from "./internal/prepareHumanColliderDistanceBody";
+import { prepareHumanColliderPlacement } from "./internal/prepareHumanColliderPlacement";
 
 /**
  * Read the pose a posture shows on a body, outside a performance.
@@ -62,5 +67,38 @@ export namespace AutoMovieMotionHumanPosture {
     base?: IAutoMoviePose,
   ): (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose {
     return prepareDisplayHumanPosture(body, base);
+  }
+
+  /**
+   * Place the body's colliders on displayed bones without fitting a pose.
+   *
+   * Absent bones leave out their segments. The result keeps profile order
+   * and borrows the existing shape records.
+   *
+   * @param body The performer whose collider profile will be placed.
+   * @returns The reader of collider frames in world metres.
+   */
+  export function prepareColliderPlacement(
+    body: IAutoMovieMotionHumanBody,
+  ): (bones: IAutoMovieResolvedBones) => IAutoMovieMotionHumanColliders.IPlaced[] {
+    return prepareHumanColliderPlacement(body);
+  }
+
+  /**
+   * Bind signed segment distances to a displayed body.
+   *
+   * The first call prepares the neutral shapes. Each reading places the
+   * shapes on the supplied bones and shares that placement across queries.
+   * Absent bones leave out their segments. Coincident endpoints query a point.
+   *
+   * @param body The performer whose collider profile will be measured.
+   * @returns The reader from bones to signed distances in world metres.
+   */
+  export function prepareColliderDistance(
+    body: IAutoMovieMotionHumanBody,
+  ): (
+    bones: IAutoMovieResolvedBones,
+  ) => (a: IAutoMovieVector3, b: IAutoMovieVector3) => IAutoMovieMotionHumanColliders.IDistance {
+    return prepareHumanColliderDistanceBody(body);
   }
 }

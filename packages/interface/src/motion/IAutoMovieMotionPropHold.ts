@@ -1,5 +1,6 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { AutoMovieGripKind } from "../model/AutoMovieGripKind";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanGraspUse } from "./IAutoMovieMotionHumanGraspUse";
 import type { IAutoMovieMotionPropLaunch } from "./IAutoMovieMotionPropLaunch";
@@ -18,6 +19,15 @@ export interface IAutoMovieMotionPropHold {
 
   /** Share of this action from which the prop is held. */
   start: number;
+
+  /** The prop affordance the closing hand took, when the grasp named one. */
+  site?: string;
+
+  /** The grip kind used at the attachment, when declared. */
+  grip?: AutoMovieGripKind;
+
+  /** Whether the acquired grip permits rotation about the named site's axis. */
+  axialRoll?: boolean;
 
   /** The staged interception this grip requires. Absent for ordinary holds. */
   capture?: IAutoMovieMotionPropHold.ICapture;

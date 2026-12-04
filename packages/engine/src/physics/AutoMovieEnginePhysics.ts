@@ -249,6 +249,8 @@ export namespace AutoMovieEnginePhysics {
    * opposite solid, less the wire's radius, in metres. A negative result
    * measures wire penetration. A sphere uses its centre and a capsule its
    * axis with their respective radii. Box and hull edges use zero radius.
+   * Supply the best distance from preceding pairs to read only a lower
+   * minimum. The reader returns that distance if neither shape reduces it.
    */
   export function preparePhysicalShapePairDistance(
     shapeA: IAutoMoviePhysicalShape,
@@ -256,6 +258,7 @@ export namespace AutoMovieEnginePhysics {
   ): (
     poseA: IAutoMovieRigidTransform,
     poseB: IAutoMovieRigidTransform,
+    best?: number,
   ) => number {
     return physicalShapePairDistanceImplementation.preparePhysicalShapePairDistance(
       shapeA,

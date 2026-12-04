@@ -11,6 +11,7 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import type { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajectoryLaid";
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
+import { mirrorHumanArmRefusal } from "../../posture/internal/mirrorHumanArmRefusal";
 import { prepareCertifyHumanArmTracks } from "../../posture/internal/prepareCertifyHumanArmTracks";
 import type { IHumanArmPlannedInstant } from "./IHumanArmPlannedInstant";
 import type { IHumanArmPlannedReadEntry } from "./IHumanArmPlannedReadEntry";
@@ -84,7 +85,7 @@ export function motionHumanArmPlannedSolve(
           ? evaluation.placement
           : evaluation?.worst;
       const duration: boolean = worst?.axis === "duration";
-      reject(
+      const failure: AutoMovieMotionHumanRefusal =
         new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: worst?.axis ?? "target",
@@ -93,7 +94,12 @@ export function motionHumanArmPlannedSolve(
           fix: duration
             ? "give the action more time"
             : "place the hand on a site its arm reaches with the body clear",
-        }),
+        });
+      // Lay and solve share the right-first image. Report the displayed side.
+      reject(
+        worst !== undefined && carries[0]?.side === "left"
+          ? mirrorHumanArmRefusal(failure)
+          : failure,
       );
     }
     function keep(state: IAutoMovieMotionHumanArmTrajectory.IState): void {

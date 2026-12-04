@@ -24,6 +24,9 @@ export interface IHumanLimbKey {
   /* Retain the fitted wrist that holds this material contact. */
   retainFittedWrist?: true;
 
+  /* The grasp owning this key requires the assigned wrist frame. */
+  fixedWrist?: true;
+
   /* A velocity key's rate arriving, metres per second in the goal's frame. */
   velocity?: IAutoMovieVector3;
 

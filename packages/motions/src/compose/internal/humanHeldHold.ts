@@ -23,6 +23,9 @@ export function humanHeldHold(
     side: held.side,
     prop: held.prop,
     start: 0,
+    ...(held.site === undefined ? {} : { site: held.site }),
+    ...(held.grip === undefined ? {} : { grip: held.grip }),
+    ...(held.axialRoll === undefined ? {} : { axialRoll: held.axialRoll }),
     fingers: prepareHumanGripFingers(held.side)(context.entry.pose),
     ...(use === undefined ? {} : { use }),
   };

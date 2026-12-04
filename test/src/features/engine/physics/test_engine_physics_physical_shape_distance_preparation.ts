@@ -30,6 +30,8 @@ import { TestValidator } from "@nestia/e2e";
  *    X axis. The face at X = 1e-200 m leaves a gap in [0.999e-200, 1.001e-200] m.
  *    Preparation reads the X extent at most once per corner and once for
  *    the solid query's copy.
+ * 8. A signed minimum across unit spheres and a box keeps the cutoff for a
+ *    separated pair, reads a touching pair and keeps the deepest penetration.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describes the fixed capsule placement, reused hull geometry and pair distance at extreme scales.
  * @evidence contracts/development/testing.md#behavioral-verification Prepares a capsule reader before mutating its parent. Counts hull reads during preparation and across shuffled queries, and box extent reads while preparing a pair. Reads pairs where squared distances overflow or underflow.
@@ -162,6 +164,30 @@ export function test_engine_physics_physical_shape_distance_preparation(): void 
     position: { x: 1e200, y: 0, z: 0 },
     rotation: identity.rotation,
   });
+  const sphereBox = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+    sphere,
+    {
+      kind: "box",
+      id: "unit-box",
+      material: "solid",
+      transform: identity,
+      halfExtents: { x: 1, y: 1, z: 1 },
+    },
+  );
+  const alongX = (x: number): IAutoMovieRigidTransform => ({
+    position: { x, y: 0, z: 0 },
+    rotation: identity.rotation,
+  });
+  const separated: number = sphereBox(identity, alongX(4), 0.5);
+  const touching: number = sphereBox(identity, alongX(2), separated);
+  const shallow: number = spherePair(identity, alongX(1.75), touching);
+  const deep: number = sphereBox(identity, alongX(0.75), shallow);
+  const kept: number = spherePair(identity, alongX(1.75), deep);
+  TestValidator.equals(
+    "the minimum includes touching and keeps the deeper signed distance",
+    [0.5, 0, -0.25, -1.25, -1.25],
+    [separated, touching, shallow, deep, kept],
+  );
 
   let tinyXReads: number = 0;
   const tinyBox: IAutoMoviePhysicalShape = {

@@ -2,6 +2,9 @@ import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
@@ -11,12 +14,16 @@ import type {
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanSeated,
   IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanRefusal,
@@ -38,6 +45,8 @@ import { nclose } from "../../internal/nclose";
  *    Standing and perched entries refuse on base. Missing armrests refuse
  *    on push.
  * 3. A scoot moves right by 5 cm while the seat bears across both events.
+ * 4. A chair whose target changes at settlement uses the newly admitted arm
+ *    and seat paths.
  *    Reversed events and excess planted reach are refused.
  *
  */
@@ -238,6 +247,80 @@ export async function test_motions_authoring_base_seat_transitions(): Promise<vo
       by: body.measure.thigh,
     }),
   );
+
+  const correction: number = 0.015;
+  const moved: IAutoMovieMotionHumanSeated.ISeat = {
+    ...seat,
+    at: { ...seat.at, z: seat.at.z + correction },
+  };
+  const stationary: AutoMovieMotionHumanPerformance = placed(moved);
+  const corrected: AutoMovieMotionHumanPerformance = placed(seat);
+  const settledBones: (t: number) => IAutoMovieResolvedBones =
+    corrected.bones("sitter");
+  const expectedBones: (t: number) => IAutoMovieResolvedBones =
+    stationary.bones("sitter");
+  assert.ok(nclose(corrected.end, stationary.end));
+  const angleTolerance: number = (AutoMovieEngineRomTolerance * Math.PI) / 180;
+  for (const t of [corrected.end, 0, measured.times.contact, corrected.end]) {
+    const shown: IAutoMovieResolvedBones = settledBones(t);
+    const expected: IAutoMovieResolvedBones = expectedBones(t);
+    assert.equal(shown.length, expected.length);
+    for (const [index, bone] of shown.entries()) {
+      const target: IAutoMovieResolvedBone | undefined = expected[index];
+      assert.equal(bone?.bone, target?.bone);
+      if (bone === undefined || target === undefined) continue;
+      assert.ok(
+        AutoMovieEngineVector3.distance(bone.worldPosition, target.worldPosition) <=
+          AutoMovieEngineFilmTolerance.REFINEMENT,
+      );
+      assert.ok(
+        AutoMovieEngineQuaternion.angle(bone.worldRotation, target.worldRotation) <=
+          angleTolerance,
+      );
+      assert.ok(
+        AutoMovieEngineQuaternion.angle(bone.localRotation, target.localRotation) <=
+          angleTolerance,
+      );
+    }
+  }
+  assert.ok(
+    nclose(
+      project(settledBones(corrected.end)[AutoMovieEngineBoneIndex[seatFrame.bone]]!).z,
+      socket(measured.read(measured.end)).z + correction,
+      AutoMovieEngineFilmTolerance.SITE,
+    ),
+  );
+
+  function placed(
+    provisional: IAutoMovieMotionHumanSeated.ISeat,
+  ): AutoMovieMotionHumanPerformance {
+    return new AutoMovieMotionHumanPerformance({
+      seed: "seat settlement",
+      performers: [{
+        subject: "sitter",
+        body,
+        at: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        proficiency: { type: "level", level: "trained" },
+      }],
+      composition: AutoMovieMotionHumanChain.subject("sitter").play({
+        name: "seat",
+        params: {},
+        template(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared {
+          const prepared = AutoMovieMotionHumanBase.prepareSeating(context, {
+            seat: context.settled === true ? moved : provisional,
+          });
+          return AutoMovieMotionHumanAuthoring.prepare(context, {
+            phases: AutoMovieMotionHumanPhases.sequence(context, {
+              phases: [{ name: "sit", length: prepared.end, fixed: true, event: false }],
+            }),
+            base: prepared.part,
+            parts: [],
+          });
+        },
+      }).node,
+    });
+  }
 
   function socket(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
     const pose: IAutoMoviePose = display(posture);
