@@ -25,12 +25,13 @@ import { prepareSolveHumanLimbFit } from "./prepareSolveHumanLimbFit";
 /*
  * The fit of one limb by the engine's two-bone solver; with a contact, the
  * end joint is re-aimed until the contact stays put, within
- * `REAIM_TOLERANCE`, under the rotation the limb actually reached
+ * `refineHumanLimbSocketContact.TOLERANCE`, under the rotation the limb actually reached
  * (`HumanFoot.heelOff`), and a foot's toes take back the pitch that fit lost.
- * The re-aim is a fixed-point iteration with Anderson's mixing of depth one
+ * The re-aim is a fixed-point iteration with Anderson's mixing of depth three
  * (Anderson 1965, "Iterative procedures for nonlinear integral equations", J.
  * ACM 12; Walker and Ni 2011, SIAM J. Numer. Anal. 49), at most
- * `REAIM_PASSES` fits. A goal attached to a bone (`on`) is first carried into
+ * `refineHumanLimbSocketContact.PASSES` fits per phase. A goal attached to a
+ * bone (`on`) is first carried into
  * the world by that bone as the pose being fitted places it, so whatever
  * moved the bone before the fit (a trunk joint, a layer, a transition offset)
  * moves the goal with it. An arm fitted after the other arm (one whose goal

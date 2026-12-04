@@ -1,3 +1,4 @@
+import type { IHumanQuinticSegmentSegment } from "./IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "./IHumanQuinticSegmentState";
 
 /*
@@ -14,6 +15,9 @@ export interface IPrepareHumanKnotTrajectoryTrajectory {
    * The `t` its last hold ends at.
    */
   end: number;
+
+  /* The exact normalised coefficients of a single fixed-time piece without holds. */
+  quintics?: readonly IHumanQuinticSegmentSegment[];
 
   /*
    * The position at `t`, the first knot's before the start and the last's

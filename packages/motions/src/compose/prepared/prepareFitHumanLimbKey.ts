@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineRigidTransform,
+  AutoMovieEngineRomTolerance,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -12,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareFitHumanFixedWrist } from "../../posture/internal/prepareFitHumanFixedWrist";
 import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
@@ -33,6 +35,7 @@ export function prepareFitHumanLimbKey(
 ): (key: IHumanLimbKey, index: number) => FittedHumanLimbKey {
   const { input, limb, body, command }: typeof props = props;
   let fit: ReturnType<typeof prepareFitHumanLimb> | undefined;
+  let fixed: ReturnType<typeof prepareFitHumanFixedWrist> | undefined;
   let wrist: ReturnType<typeof prepareFrameHumanBone> | undefined;
   let close: ReturnType<typeof prepareFitHumanLimbKeyContact> | undefined;
   return (key: IHumanLimbKey, index: number): FittedHumanLimbKey => {
@@ -51,6 +54,51 @@ export function prepareFitHumanLimbKey(
         : worldHumanLimbGoal(key.frame, key.goal);
     props.work?.({ kind: "fit", operation: "fitHumanLimb", command });
     try {
+      if (
+        (limb === "leftArm" || limb === "rightArm") &&
+        goal.freedom?.type === "fixed" &&
+        goal.touch === true
+      ) {
+        const shown = (fixed ??= prepareFitHumanFixedWrist(
+          body,
+          limb === "leftArm" ? "left" : "right",
+        ))(key.pose, goal, key.placed ?? []);
+        if (!shown.held) {
+          const bound =
+            shown.miss > AutoMovieEngineFilmTolerance.REFINEMENT
+              ? {
+                  value: shown.miss,
+                  maximum: AutoMovieEngineFilmTolerance.REFINEMENT,
+                  unit: "m",
+                }
+              : shown.degrees > AutoMovieEngineRomTolerance
+                ? {
+                    value: shown.degrees,
+                    maximum: AutoMovieEngineRomTolerance,
+                    unit: "deg",
+                  }
+                : undefined;
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "reach",
+            axis: "goal",
+            value: bound?.value,
+            feasible:
+              bound === undefined
+                ? null
+                : {
+                    kind: "range",
+                    minimum: 0,
+                    maximum: bound.maximum,
+                    unit: bound.unit,
+                  },
+            reason: `the ${limb} has no legal fixed wrist on the displayed base; the fitted wrist misses by ${(1000 * shown.miss).toFixed(1)} mm and ${shown.degrees.toFixed(2)} degrees`,
+            fix: "bring the body closer while keeping its supports or select another grip",
+          });
+        }
+        return props.wristAngles === true
+          ? { ...shown.fitted.seed!, wristAngles: readWristAngles(shown.fitted) }
+          : shown.fitted.seed!;
+      }
       let fitted: IAutoMovieSeededChainFit = (fit ??= prepareFitHumanLimb(
         body,
         limb,
