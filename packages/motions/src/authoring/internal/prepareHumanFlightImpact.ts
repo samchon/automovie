@@ -12,7 +12,7 @@ import type {
 
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFlightTakeoffLanding } from "./prepareHumanFlightTakeoffLanding";
+import { prepareHumanFlightLanding } from "../../internal/jump/prepareHumanFlightLanding";
 
 /** Compose the neutral feet-first animated launch and its fixed-plane landing. */
 export function prepareHumanFlightImpact<Instant extends string>(
@@ -51,7 +51,7 @@ export function prepareHumanFlightImpact<Instant extends string>(
     end: props.time,
     velocity: launch.velocity,
   });
-  const grounded: IAutoMovieMotionHumanPreparedPart = prepareHumanFlightTakeoffLanding.prepareHumanFlightLanding(
+  const grounded: IAutoMovieMotionHumanPreparedPart = prepareHumanFlightLanding(
     {
       ...context,
       beneath: [

@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { JUMP_JOINTS_SHOULDER_PER_ELBOW } from "../../internal/jump/JUMP_JOINTS_SHOULDER_PER_ELBOW";
-import { JUMP_JOINTS_TAKEOFF } from "../../internal/jump/JUMP_JOINTS_TAKEOFF";
+import { JUMP_JOINTS_SHOULDER_PER_ELBOW } from "./JUMP_JOINTS_SHOULDER_PER_ELBOW";
+import { JUMP_JOINTS_TAKEOFF } from "./JUMP_JOINTS_TAKEOFF";
 import { STAND_ELBOW } from "../../compose/locomotion/STAND_ELBOW";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 

@@ -45,13 +45,15 @@ import { prepareHumanFlightBouncePart } from "./internal/prepareHumanFlightBounc
 import { prepareHumanFlightDiveLineup } from "./internal/prepareHumanFlightDiveLineup";
 import { prepareHumanFlightFeetFirstImmersion } from "./internal/prepareHumanFlightFeetFirstImmersion";
 import { prepareHumanFlightImpact } from "./internal/prepareHumanFlightImpact";
-import { prepareHumanFlightLeap } from "./internal/prepareHumanFlightLeap";
+import { measureHumanFlightLeap } from "../internal/jump/measureHumanFlightLeap";
+import { prepareHumanFlightLeap } from "../internal/jump/prepareHumanFlightLeap";
 import { prepareHumanFlightMatArrival } from "./internal/prepareHumanFlightMatArrival";
-import { prepareHumanFlightOneFootSupport } from "./internal/prepareHumanFlightOneFootSupport";
+import { prepareHumanFlightRebound } from "../internal/jump/prepareHumanFlightRebound";
 import { prepareHumanFlightRotation } from "./internal/prepareHumanFlightRotation";
 import { prepareHumanFlightSwing } from "./internal/prepareHumanFlightSwing";
 import { prepareHumanFlightSwingPart } from "./internal/prepareHumanFlightSwingPart";
-import { prepareHumanFlightTakeoffLanding } from "./internal/prepareHumanFlightTakeoffLanding";
+import { prepareHumanFlightLanding } from "../internal/jump/prepareHumanFlightLanding";
+import { prepareHumanFlightTakeoff } from "../internal/jump/prepareHumanFlightTakeoff";
 import { prepareHumanFlightTether } from "./internal/prepareHumanFlightTether";
 import { prepareHumanFlightWaterImmersion } from "./internal/prepareHumanFlightWaterImmersion";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
@@ -719,10 +721,7 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.ITakeoff<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanFlightTakeoffLanding.prepareHumanFlightTakeoff(
-      context,
-      props,
-    );
+    return prepareHumanFlightTakeoff(context, props);
   }
 
   /**
@@ -747,10 +746,7 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.ILand<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanFlightTakeoffLanding.prepareHumanFlightLanding(
-      context,
-      props,
-    );
+    return prepareHumanFlightLanding(context, props);
   }
 
   /**
@@ -771,19 +767,7 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IOneFootSupport<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const { phases, side, depth, heel, velocity, height = 0 } = props;
-    return prepareHumanFlightOneFootSupport(context, {
-      type: "rebound",
-      start: phases.time(props.start),
-      pivot: phases.time(props.pivot),
-      end: phases.time(props.end),
-      clockEnd: phases.end,
-      side,
-      depth,
-      heel,
-      velocity,
-      height,
-    });
+    return prepareHumanFlightRebound(context, props);
   }
 
   /**
@@ -1138,7 +1122,7 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.ILeap<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanFlightLeap.prepare(context, props);
+    return prepareHumanFlightLeap(context, props);
   }
 
   /**
@@ -1157,13 +1141,7 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IMeasureLeap,
   ): IAutoMovieMotionHumanFlight.ILeapMeasure {
-    try {
-      return prepareHumanFlightLeap.measureHumanFlightLeap(context, props);
-    } catch (error) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-      const { kind, axis, value, feasible, reason, fix } = error;
-      return { success: false, kind, axis, value, feasible, reason, fix };
-    }
+    return measureHumanFlightLeap(context, props);
   }
 
   /**

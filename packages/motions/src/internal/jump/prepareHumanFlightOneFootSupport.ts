@@ -1,41 +1,19 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanLimb,
-  AutoMovieHumanoidBone,
-  AutoMovieHumanoidSocket,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMoviePose,
-  IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { prepareJumpPath } from "../../internal/jump/prepareJumpPath";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanLimb, AutoMovieHumanoidBone, AutoMovieHumanoidSocket, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPart, IAutoMoviePose, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import { prepareJumpPath } from "./prepareJumpPath";
 import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_FOOT_ROTATION_PITCH } from "../../posture/internal/HUMAN_FOOT_ROTATION_PITCH";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import {
-  prepareAssembleHumanPosture,
-} from "../../posture/internal/prepareAssembleHumanPosture";
+import { prepareAssembleHumanPosture } from "../../posture/internal/prepareAssembleHumanPosture";
 import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareHumanBeneath } from "./prepareHumanBeneath";
-import { prepareHumanFlightIncoming } from "./prepareHumanFlightIncoming";
+import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
+import { prepareHumanFlightIncoming } from "../../authoring/internal/prepareHumanFlightIncoming";
 import { prepareHumanFlightPushArms } from "./prepareHumanFlightPushArms";
 
 /** Prepare a single displayed support through absorption or ball-pivot push. */
@@ -501,6 +479,7 @@ function refuse(axis: string, value: unknown, reason: string): AutoMovieMotionHu
 }
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+
 const UP_LIMIT: number = Math.cos(
   AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI / 180,
 );
