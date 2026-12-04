@@ -23,7 +23,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanHandForm } from "../../compose/internal/humanHandForm";
-import { motionClock } from "../../compose/internal/motionClock";
+import { motionClock } from "../../internal/phase-clock/motionClock";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
 import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";

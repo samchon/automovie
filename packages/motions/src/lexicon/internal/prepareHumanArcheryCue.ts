@@ -18,7 +18,7 @@ import type {
 import { HUMAN_TIMING_PAUSES } from "../../compose/internal/HUMAN_TIMING_PAUSES";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { motionClock } from "../../compose/internal/motionClock";
+import { motionClock } from "../../internal/phase-clock/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*

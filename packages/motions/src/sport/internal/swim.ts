@@ -10,7 +10,7 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { motionClock } from "../../compose/internal/motionClock";
+import { motionClock } from "../../internal/phase-clock/motionClock";
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { SURFACE_SWIM_CYCLE_CLEAR } from "../../compose/swim/SURFACE_SWIM_CYCLE_CLEAR";

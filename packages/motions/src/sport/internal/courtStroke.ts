@@ -22,9 +22,9 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
-import { motionClock } from "../../compose/internal/motionClock";
+import { motionClock } from "../../internal/phase-clock/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
-import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { motionMannerTime } from "../../internal/phase-clock/motionMannerTime";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
 import { prepareHumanPlacedShoulders } from "../../compose/internal/prepareHumanPlacedShoulders";

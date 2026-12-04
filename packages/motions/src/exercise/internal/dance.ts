@@ -26,7 +26,7 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { humanBasePlants } from "../../compose/internal/humanBasePlants";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
-import { motionClock } from "../../compose/internal/motionClock";
+import { motionClock } from "../../internal/phase-clock/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import {

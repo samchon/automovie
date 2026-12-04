@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { nclose } from "../../../../../test/src/features/internal/nclose";
 import type { IMotionIntervalPrepared } from "./IMotionIntervalPrepared";
-import { motionClock } from "./motionClock";
+import { motionClock } from "../../internal/phase-clock/motionClock";
 import { prepareMotionClock } from "./prepareMotionClock";
 
 test("binds interval progress to the named instants? seconds", () => {

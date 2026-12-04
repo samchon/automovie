@@ -8,7 +8,7 @@ import { test } from "node:test";
 
 import { nclose } from "../../../../../test/src/features/internal/nclose";
 import { humanJointsPulse } from "./humanJointsPulse";
-import { motionClock } from "./motionClock";
+import { motionClock } from "../../internal/phase-clock/motionClock";
 
 test(
   "applies a signed excursion only on the owned axis while the pulse rises and releases",

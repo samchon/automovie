@@ -8,7 +8,7 @@ import { test } from "node:test";
 
 import { nclose } from "../../../../../test/src/features/internal/nclose";
 import { humanHandForm } from "./humanHandForm";
-import { motionClock } from "./motionClock";
+import { motionClock } from "../../internal/phase-clock/motionClock";
 
 test(
   "writes the requested hand form during the hold and releases to the original posture",

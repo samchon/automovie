@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionPhraseDurations,
 } from "@automovie/interface";
 
-import { motionClock } from "./motionClock";
+import { motionClock } from "../../internal/phase-clock/motionClock";
 
 /*
  * A clock with the standard instants of a phrase in time order: `start`,

@@ -25,7 +25,7 @@ import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { humanLegPlant } from "../../compose/internal/humanLegPlant";
-import { motionClock } from "../../compose/internal/motionClock";
+import { motionClock } from "../../internal/phase-clock/motionClock";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { placeHumanRoot } from "../../compose/internal/placeHumanRoot";
 import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";

@@ -16,7 +16,7 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
+import { motionClock } from "../../../../../packages/motions/src/internal/phase-clock/motionClock";
 import { planHumanAction } from "../../../../../packages/motions/src/compose/prepared/planHumanAction";
 import { prepareHumanPart } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPart";
 import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";

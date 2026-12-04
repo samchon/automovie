@@ -22,7 +22,7 @@ import { MOTION_CLOCK_START } from "../compose/internal/MOTION_CLOCK_START";
 import { motionClockPhrase } from "../compose/internal/motionClockPhrase";
 import { motionClockSequence } from "../compose/internal/motionClockSequence";
 import { motionManner } from "../compose/internal/motionManner";
-import { motionMannerTime } from "../compose/internal/motionMannerTime";
+import { motionMannerTime } from "../internal/phase-clock/motionMannerTime";
 import {
   type IPhaseTimingAxis,
   admitPhaseDuration,

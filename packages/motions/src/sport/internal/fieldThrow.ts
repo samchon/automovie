@@ -32,7 +32,7 @@ import type {
 
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { motionClock } from "../../compose/internal/motionClock";
+import { motionClock } from "../../internal/phase-clock/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";

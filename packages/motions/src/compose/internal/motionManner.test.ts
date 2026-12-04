@@ -10,9 +10,9 @@ import { test } from "node:test";
 import { nclose } from "../../../../../test/src/features/internal/nclose";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { MOTION_MANNER_PRESETS } from "./MOTION_MANNER_PRESETS";
-import { motionClock } from "./motionClock";
+import { motionClock } from "../../internal/phase-clock/motionClock";
 import { motionManner } from "./motionManner";
-import { motionMannerTime } from "./motionMannerTime";
+import { motionMannerTime } from "../../internal/phase-clock/motionMannerTime";
 
 test(
   "derives pace and hold factors from the manner and performer settings",

@@ -23,7 +23,7 @@ import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionManner } from "../../compose/internal/motionManner";
-import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { motionMannerTime } from "../../internal/phase-clock/motionMannerTime";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

@@ -23,7 +23,7 @@ import type { TrajectoryArmGoalBone } from "./TrajectoryArmGoalBone";
 import { composeMotionHumanAction } from "./composeMotionHumanAction";
 import { humanArmCarryCarried } from "./humanArmCarryCarried";
 import { humanArmPlannedTogether } from "./humanArmPlannedTogether";
-import { motionClock } from "./motionClock";
+import { motionClock } from "../../internal/phase-clock/motionClock";
 import { motionHumanArmPlannedChoice } from "./motionHumanArmPlannedChoice";
 import { placeHumanArmFamily } from "./placeHumanArmFamily";
 import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";

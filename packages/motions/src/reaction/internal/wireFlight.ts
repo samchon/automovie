@@ -28,7 +28,7 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { humanJointsAdd } from "../../compose/internal/humanJointsAdd";
 import { humanTrunkPoseTilt } from "../../compose/internal/humanTrunkPoseTilt";
-import { motionClock } from "../../compose/internal/motionClock";
+import { motionClock } from "../../internal/phase-clock/motionClock";
 import { placeHumanRoot } from "../../compose/internal/placeHumanRoot";
 import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
 import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";

@@ -37,7 +37,7 @@ import {
 } from "../../posture/internal/prepareLowerHumanPosture";
 import { composeMotionHumanAction } from "../internal/composeMotionHumanAction";
 import { humanBaseStill } from "../internal/humanBaseStill";
-import { motionClock } from "../internal/motionClock";
+import { motionClock } from "../../internal/phase-clock/motionClock";
 import {
   prepareHumanTrunkPoseIncline,
 } from "../internal/prepareHumanTrunkPoseIncline";

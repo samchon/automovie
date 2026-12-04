@@ -23,7 +23,7 @@ import type {
 
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { motionClock } from "../../compose/internal/motionClock";
+import { motionClock } from "../../internal/phase-clock/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

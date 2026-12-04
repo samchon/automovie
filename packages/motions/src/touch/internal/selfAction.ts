@@ -34,7 +34,7 @@ import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionManner } from "../../compose/internal/motionManner";
-import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { motionMannerTime } from "../../internal/phase-clock/motionMannerTime";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import {
   prepareHumanArmObservationReaching,

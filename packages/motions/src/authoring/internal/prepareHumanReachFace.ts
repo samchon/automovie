@@ -19,7 +19,7 @@ import type {
 
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanJointsPulse } from "../../compose/internal/humanJointsPulse";
-import { motionClock } from "../../compose/internal/motionClock";
+import { motionClock } from "../../internal/phase-clock/motionClock";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanHeadShare } from "../../compose/internal/prepareHumanHeadShare";
 import { touchPrimitive } from "../../compose/internal/touchPrimitive";

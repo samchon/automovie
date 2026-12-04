@@ -11,7 +11,7 @@ import type {
 
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionManner } from "../../compose/internal/motionManner";
-import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { motionMannerTime } from "../../internal/phase-clock/motionMannerTime";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";

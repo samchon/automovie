@@ -35,10 +35,10 @@ import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedT
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
 import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
-import { motionClock } from "../../compose/internal/motionClock";
+import { motionClock } from "../../internal/phase-clock/motionClock";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionManner } from "../../compose/internal/motionManner";
-import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { motionMannerTime } from "../../internal/phase-clock/motionMannerTime";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";

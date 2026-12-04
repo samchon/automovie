@@ -29,7 +29,7 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { motionClockSequence } from "../../compose/internal/motionClockSequence";
 import { motionManner } from "../../compose/internal/motionManner";
-import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { motionMannerTime } from "../../internal/phase-clock/motionMannerTime";
 import { prepareStandKeys } from "../../compose/locomotion/prepareStandKeys";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";

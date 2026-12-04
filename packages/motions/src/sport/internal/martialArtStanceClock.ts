@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
-import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { motionMannerTime } from "../../internal/phase-clock/motionMannerTime";
 import type { MartialArtStanceForms } from "./MartialArtStanceForms";
 
 /*

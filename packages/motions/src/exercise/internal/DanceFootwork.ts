@@ -21,7 +21,7 @@ import type {
 
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { motionClock } from "../../compose/internal/motionClock";
+import { motionClock } from "../../internal/phase-clock/motionClock";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
 import { prepareHumanFootRelax } from "../../compose/internal/prepareHumanFootRelax";

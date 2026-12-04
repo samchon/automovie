@@ -1,6 +1,6 @@
 import { assert, test } from "../../../../../test/src/support/unit";
 
-import { motionClock } from "../../compose/internal/motionClock";
+import { motionClock } from "./motionClock";
 
 test("queries ordered instants with ordinary or prototype-like names", () => {
   const clock = motionClock(4, [

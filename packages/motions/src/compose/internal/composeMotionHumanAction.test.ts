@@ -20,7 +20,7 @@ import {
 } from "../../../../../test/src/features/internal/throwsError";
 import { composeMotionHumanAction } from "./composeMotionHumanAction";
 import { humanBaseStill } from "./humanBaseStill";
-import { motionClock } from "./motionClock";
+import { motionClock } from "../../internal/phase-clock/motionClock";
 
 describe("composeMotionHumanAction", () => {
   test("shares a prepared prefix within each evaluation scope", () => {

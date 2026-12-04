@@ -35,7 +35,7 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { motionClockSequence } from "../../compose/internal/motionClockSequence";
 import { motionManner } from "../../compose/internal/motionManner";
-import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { motionMannerTime } from "../../internal/phase-clock/motionMannerTime";
 import { prepareHumanArmTargetFromWrist } from "../../compose/internal/prepareHumanArmTargetFromWrist";
 import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
 import { prepareHumanArmTargetPoint } from "../../compose/internal/prepareHumanArmTargetPoint";

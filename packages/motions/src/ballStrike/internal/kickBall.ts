@@ -30,7 +30,7 @@ import { humanJointsPulse } from "../../compose/internal/humanJointsPulse";
 import { humanLegPhraseSwing } from "../../compose/internal/humanLegPhraseSwing";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionManner } from "../../compose/internal/motionManner";
-import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { motionMannerTime } from "../../internal/phase-clock/motionMannerTime";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { prepareMotionClockThrough } from "../../compose/internal/prepareMotionClockThrough";
 import { planStand } from "../../compose/locomotion/planStand";

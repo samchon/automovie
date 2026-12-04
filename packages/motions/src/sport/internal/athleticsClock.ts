@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
+import { motionClock } from "../../internal/phase-clock/motionClock";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
-import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { motionMannerTime } from "../../internal/phase-clock/motionMannerTime";
 
 /*
  * The sprint start's timetable: the crouch into the set position over

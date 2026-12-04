@@ -32,7 +32,7 @@ import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
 import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouch";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionManner } from "../../compose/internal/motionManner";
-import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { motionMannerTime } from "../../internal/phase-clock/motionMannerTime";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";

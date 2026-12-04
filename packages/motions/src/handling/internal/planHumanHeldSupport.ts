@@ -41,7 +41,7 @@ import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanArmPlannedPlanned } from "../../compose/internal/humanArmPlannedPlanned";
 import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
-import { motionClock } from "../../compose/internal/motionClock";
+import { motionClock } from "../../internal/phase-clock/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanGrip";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";

@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionClockSequence } from "../internal/motionClockSequence";
-import { motionMannerTime } from "../internal/motionMannerTime";
+import { motionMannerTime } from "../../internal/phase-clock/motionMannerTime";
 import type { HumanToolWork } from "./HumanToolWork";
 import { TOOL_PERIODS } from "./TOOL_PERIODS";
 import { TOOL_STROKE_SPEED } from "./TOOL_STROKE_SPEED";

@@ -26,7 +26,7 @@ import { prepareHumanBall } from "../../ballStrike/internal/prepareHumanBall";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanBasePlants } from "../../compose/internal/humanBasePlants";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { motionClock } from "../../compose/internal/motionClock";
+import { motionClock } from "../../internal/phase-clock/motionClock";
 import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
 import { prepareHumanElbowPlace } from "../../compose/internal/prepareHumanElbowPlace";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

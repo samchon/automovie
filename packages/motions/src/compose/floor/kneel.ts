@@ -19,10 +19,10 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { composeMotionHumanAction } from "../internal/composeMotionHumanAction";
-import { motionClock } from "../internal/motionClock";
+import { motionClock } from "../../internal/phase-clock/motionClock";
 import { motionClockSequence } from "../internal/motionClockSequence";
 import { motionManner } from "../internal/motionManner";
-import { motionMannerTime } from "../internal/motionMannerTime";
+import { motionMannerTime } from "../../internal/phase-clock/motionMannerTime";
 import { prepareStand } from "../locomotion/prepareStand";
 import { kneelContacts } from "./kneelContacts";
 import { kneelHands } from "./kneelHands";

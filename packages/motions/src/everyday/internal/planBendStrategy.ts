@@ -28,7 +28,7 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
 import { humanHandShape } from "../../compose/internal/humanHandShape";
-import { motionClock } from "../../compose/internal/motionClock";
+import { motionClock } from "../../internal/phase-clock/motionClock";
 import { prepareBendLowerLateralTilt } from "../../compose/internal/prepareBendLowerLateralTilt";
 import { prepareBendLowerLower } from "../../compose/internal/prepareBendLowerLower";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
