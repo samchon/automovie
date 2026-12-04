@@ -5,7 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanFloorRestHeight } from "../../../posture/internal/prepareHumanFloorRestHeight";
-import { ExerciseKey } from "../../internal/ExerciseKey";
+import { exerciseKeyPosed } from "../../../internal/exercise-keys/exerciseKeyPosed";
+import { prepareExerciseKeyFrom } from "../../../internal/exercise-keys/prepareExerciseKeyFrom";
+import { prepareExerciseKeyMean } from "../../../internal/exercise-keys/prepareExerciseKeyMean";
 
 export namespace WorkoutEquipmentData {
   /*
@@ -20,8 +22,8 @@ export namespace WorkoutEquipmentData {
   export function flat(
     body: IAutoMovieMotionHumanBody,
   ): IAutoMovieMotionHumanPosture {
-    return ExerciseKey.posed(
-      ExerciseKey.prepareFrom(body)({ pitch: -90 }, {}),
+    return exerciseKeyPosed(
+      prepareExerciseKeyFrom(body)({ pitch: -90 }, {}),
       0,
     );
   }
@@ -33,7 +35,7 @@ export namespace WorkoutEquipmentData {
     const lying: IAutoMovieMotionHumanPosture = flat(body);
     return (
       prepareHumanFloorRestHeight(body)(lying) +
-      ExerciseKey.prepareMean(body, BACK)(lying).y
+      prepareExerciseKeyMean(body, BACK)(lying).y
     );
   }
 }

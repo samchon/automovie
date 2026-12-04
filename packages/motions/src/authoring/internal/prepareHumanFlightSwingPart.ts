@@ -28,7 +28,7 @@ import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER"
 import { prepareHumanLegGoal } from "../../compose/internal/prepareHumanLegGoal";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { exerciseKeyShown } from "../../internal/exercise-keys/exerciseKeyShown";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -128,7 +128,7 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
   const legs: IAutoMovieMotionHumanPosture["limbs"] = swing.standing.limbs;
   const left: ReturnType<typeof prepareHumanLegGoal> = prepareFoot("left");
   const right: ReturnType<typeof prepareHumanLegGoal> = prepareFoot("right");
-  const standingJoints: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.shown(
+  const standingJoints: IAutoMovieMotionHumanPosture["joints"] = exerciseKeyShown(
     prepareResolveHumanPosture(body)(swing.standing).pose,
   ).joints;
   const jointBlend: ReturnType<typeof prepareHumanShapeBlend> =

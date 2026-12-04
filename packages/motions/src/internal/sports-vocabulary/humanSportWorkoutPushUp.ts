@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
-import { workout } from "../../exercise/internal/workout";
+import { WORKOUT_LAW } from "../workout-planning/WORKOUT_LAW";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 
 /*
@@ -28,6 +28,6 @@ import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanAct
  */
 export const humanSportWorkoutPushUp: IAutoMovieMotionHumanActionLaw<
   IAutoMovieMotionHumanLexiconParams["sportWorkout"]["pushUp"]
-> = AutoMovieMotionHumanActionRow.of("pushUp", workout, {
+> = AutoMovieMotionHumanActionRow.of("pushUp", WORKOUT_LAW, {
   kind: "pushUp",
 });

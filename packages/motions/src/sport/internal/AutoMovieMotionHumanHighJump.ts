@@ -22,7 +22,7 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { LIE_DOWN_POSES } from "../../internal/floor-support/recovery/LIE_DOWN_POSES";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
 import { AthleticsRunUp } from "./AthleticsRunUp";
@@ -136,7 +136,7 @@ export namespace AutoMovieMotionHumanHighJump {
   export function arched(
     body: IAutoMovieMotionHumanBody,
   ): IAutoMovieMotionHumanExerciseKey.IKey {
-    return ExerciseKey.prepareFrom(body)(
+    return prepareExerciseKeyFrom(body)(
       { spine: [-25, 0, 0], chest: [-20, 0, 0], neck: -30 },
       { hip: -20, knee: 80, ankle: -20, shoulder: 10, raise: 15, elbow: 20 },
     );
@@ -150,7 +150,7 @@ export namespace AutoMovieMotionHumanHighJump {
   export function piked(
     body: IAutoMovieMotionHumanBody,
   ): IAutoMovieMotionHumanExerciseKey.IKey {
-    return ExerciseKey.prepareFrom(body)(
+    return prepareExerciseKeyFrom(body)(
       { spine: [10, 0, 0], neck: 30 },
       { hip: 80, knee: 10, ankle: -20, shoulder: 10, raise: 15, elbow: 20 },
     );

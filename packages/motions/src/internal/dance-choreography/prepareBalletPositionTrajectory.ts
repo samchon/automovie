@@ -17,7 +17,7 @@ import { danceGrooveSetupEnd } from "./danceGrooveSetupEnd";
 import { prepareBalletPositionsRisen } from "./prepareBalletPositionsRisen";
 import { balletPositionsHips } from "./balletPositionsHips";
 import { balletPositionsDrop } from "./balletPositionsDrop";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
 
 /**
  * The trajectory of a position: into it before the first beat, then the movement
@@ -113,7 +113,7 @@ export function prepareBalletPositionTrajectory(
   )(0.5);
   const crossing: (moved: number) => IAutoMovieVector3 =
     AutoMovieEngineVector3.prepareLerp(entered, ankles);
-  const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.prepareFrom(
+  const arms: IAutoMovieMotionHumanPosture["joints"] = prepareExerciseKeyFrom(
     body,
   )({}, { shoulder: 25, raise: 20, elbow: 35 }).joints;
   const frontKeys: IAutoMovieMotionHumanDanceFootKey[] = [

@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
+import { prepareExerciseKeyBlend } from "../../internal/exercise-keys/prepareExerciseKeyBlend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { GymnasticsFlight } from "./GymnasticsFlight";
 import type { IPreparedGymnasticsFrame } from "./IPreparedGymnasticsFrame";

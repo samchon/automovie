@@ -19,8 +19,11 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { standEntry } from "../../compose/locomotion/standEntry";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
-import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
+import { exerciseKeyShown } from "../../internal/exercise-keys/exerciseKeyShown";
+import { exerciseKeyStanding } from "../../internal/exercise-keys/exerciseKeyStanding";
+import { exerciseKeyPosed } from "../../internal/exercise-keys/exerciseKeyPosed";
+import { prepareExerciseKeyBlend } from "../../internal/exercise-keys/prepareExerciseKeyBlend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -99,7 +102,7 @@ export namespace cartwheel {
   export function wheel(
     body: IAutoMovieMotionHumanBody,
   ): IAutoMovieMotionHumanExerciseKey.IKey {
-    return ExerciseKey.prepareFrom(body)(
+    return prepareExerciseKeyFrom(body)(
       {},
       { spread: 35, raise: 150, elbow: 3 },
     );
@@ -128,14 +131,14 @@ export namespace cartwheel {
     const wheeled: IAutoMovieMotionHumanExerciseKey.IKey = wheel(body);
     const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const entering: ReturnType<typeof prepareExerciseKeyBlend> =
-      prepareExerciseKeyBlend(ExerciseKey.shown(context.entry.pose), wheeled);
+      prepareExerciseKeyBlend(exerciseKeyShown(context.entry.pose), wheeled);
     const leaving: ReturnType<typeof prepareExerciseKeyBlend> =
-      prepareExerciseKeyBlend(ExerciseKey.standing(body), wheeled);
+      prepareExerciseKeyBlend(exerciseKeyStanding(body), wheeled);
 
     // The body at an angle of the turn, its root at the origin.
     function shaped(angle: number): IAutoMovieMotionHumanPosture {
       return {
-        ...ExerciseKey.posed(
+        ...exerciseKeyPosed(
           angle <= 180
             ? entering(share(angle / SHAPE))
             : leaving(share((360 - angle) / SHAPE)),

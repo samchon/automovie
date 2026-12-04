@@ -16,8 +16,8 @@ import type {
 import { JUMP_ABSORB } from "../../internal/jump/JUMP_ABSORB";
 import { JUMP_RISE } from "../../internal/jump/JUMP_RISE";
 import { STAND_TOE_OUT } from "../../internal/foot-support/STAND_TOE_OUT";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
-import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
+import { exerciseKeyPosed } from "../../internal/exercise-keys/exerciseKeyPosed";
+import { prepareExerciseKeyBlend } from "../../internal/exercise-keys/prepareExerciseKeyBlend";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
@@ -117,7 +117,7 @@ export function handspringLanding(
       AutoMovieEngineVector3.scale(rootSpeed, carried(t)),
     );
     return lower({
-      ...ExerciseKey.posed(rising(u), yaw),
+      ...exerciseKeyPosed(rising(u), yaw),
       // The same tip as the flight's, written below a whole turn so the
       // landing ends at 0 and the next action does not unwind a turn.
       pitch: (land - 360) * (1 - u),

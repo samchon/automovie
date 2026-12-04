@@ -15,7 +15,7 @@ import type {
   IAutoMovieMotionHumanWorkoutKind,
 } from "@automovie/interface";
 
-import "../internal/ExerciseKey";
+import "../../internal/exercise-keys";
 import { WorkoutKind } from "./WorkoutKind";
 import { WorkoutStance } from "./WorkoutStance";
 import { WorkoutGymData } from "./internal/WorkoutGymData";

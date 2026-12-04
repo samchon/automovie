@@ -1,6 +1,6 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
@@ -10,9 +10,9 @@ import type {
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { ExerciseKey } from "./ExerciseKey";
+import { exerciseKeyPosed } from "../exercise-keys/exerciseKeyPosed";
 
-/*
+/**
  * Own actual key-to-frame observations within one synchronous workout geometry
  * search. A key's posed representation has no limb/digit/rotation goals, but
  * arbitrary key producers may change clinical joints at every trial, so every
@@ -36,13 +36,13 @@ export function prepareWorkoutKeyFrames(
   return (
     key: IAutoMovieMotionHumanExerciseKey.IKey,
   ): IPrepareWorkoutKeyFramesResult2 => {
-    const posture: IAutoMovieMotionHumanPosture = ExerciseKey.posed(key, 0);
+    const posture: IAutoMovieMotionHumanPosture = exerciseKeyPosed(key, 0);
     const pose: IAutoMoviePose = resolve(posture).pose;
     return { posture, bones: frames(pose) };
   };
 }
 
-/*
+/**
  * The record of `IPrepareWorkoutKeyFramesResult2`'s site.
  */
 type IPrepareWorkoutKeyFramesResult2 = {

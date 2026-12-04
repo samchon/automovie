@@ -41,7 +41,7 @@ import { BALLET_PIROUETTE_TOUCH } from "./BALLET_PIROUETTE_TOUCH";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { BALLET_PIROUETTE_TURNOUT } from "./BALLET_PIROUETTE_TURNOUT";
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
 
 /**
  * The trajectory of a pirouette.
@@ -342,7 +342,7 @@ export function prepareBalletPirouetteTrajectory(
       ),
     };
   }
-  const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.prepareFrom(
+  const arms: IAutoMovieMotionHumanPosture["joints"] = prepareExerciseKeyFrom(
     body,
   )({}, { shoulder: 60, raise: 15, elbow: 50 }).joints;
   const clearance: number = 0.03 * body.measure.stature;

@@ -6,7 +6,8 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { exerciseKeyShown } from "../../internal/exercise-keys/exerciseKeyShown";
+import { exerciseKeyPosed } from "../../internal/exercise-keys/exerciseKeyPosed";
 
 /** Place unbraced exercise shapes over the entry root before fitting curves. */
 export function prepareHumanExerciseKeys<Instant extends string>(
@@ -15,7 +16,7 @@ export function prepareHumanExerciseKeys<Instant extends string>(
 ): readonly IAutoMovieMotionHumanPose.IKey<Instant>[] {
   const { entry, body }: IAutoMovieMotionHumanActionContext = context;
   const entryJoints: IAutoMovieMotionHumanPosture["joints"] =
-    ExerciseKey.shown(entry.pose).joints;
+    exerciseKeyShown(entry.pose).joints;
   const fallback: IAutoMovieMotionHumanPosture["joints"] = {};
   for (const { posture } of keys)
     for (const bone of Object.keys(posture.joints) as AutoMovieHumanoidBone[])
@@ -28,7 +29,7 @@ export function prepareHumanExerciseKeys<Instant extends string>(
       time,
       ...(stop === undefined ? {} : { stop }),
       posture: {
-        ...ExerciseKey.posed(posture, yaw),
+        ...exerciseKeyPosed(posture, yaw),
         root: { ...root, y: root.y + posture.lift * stature },
         joints: { ...fallback, ...posture.joints },
       },

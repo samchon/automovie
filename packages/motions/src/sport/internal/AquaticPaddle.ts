@@ -18,7 +18,8 @@ import type {
 
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
+import { exerciseKeyStanding } from "../../internal/exercise-keys/exerciseKeyStanding";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -69,7 +70,7 @@ export namespace AquaticPaddle {
       : undefined;
     const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
       AquaticPosture.prepareKey(entry.posture);
-    const exercise = ExerciseKey.prepareFrom(body);
+    const exercise = prepareExerciseKeyFrom(body);
     const { share: jerk } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const switching: ReturnType<typeof AquaticCrew.prepareSpan> =
       AquaticCrew.prepareSpan(0.76, 1);
@@ -283,7 +284,7 @@ export namespace AquaticPaddle {
     const { body, entry } = context;
     const upright: IAutoMovieMotionHumanPosture = AquaticPosture.prepareKey(
       entry.posture,
-    )(ExerciseKey.standing(body));
+    )(exerciseKeyStanding(body));
     const at: IAutoMovieResolvedBones = preparePoseBones(body, ["hips"])(
       entry.pose,
     );

@@ -12,8 +12,9 @@ import type {
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
-import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
+import { prepareExerciseKeyPinned } from "../../internal/exercise-keys/prepareExerciseKeyPinned";
+import { prepareExerciseKeyBlend } from "../../internal/exercise-keys/prepareExerciseKeyBlend";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { BUTTERFLY_CUES } from "./BUTTERFLY_CUES";
 import { butterflyPeriod } from "./butterflyPeriod";
@@ -89,8 +90,8 @@ export namespace SwimStroke {
       IAutoMovieMotionHumanSwimStroke.IStroke
     >
   > {
-    const key: ReturnType<typeof ExerciseKey.prepareFrom> =
-      ExerciseKey.prepareFrom(body);
+    const key: ReturnType<typeof prepareExerciseKeyFrom> =
+      prepareExerciseKeyFrom(body);
     return {
       breaststroke: keyed(key, "breaststroke"),
       backstroke: keyed(key, "backstroke"),
@@ -114,8 +115,8 @@ export namespace SwimStroke {
     supineClearance?: number,
   ): IAutoMovieMotionHumanActionPlan {
     const seconds: number = period(props.stroke, props.tempo);
-    const key: ReturnType<typeof ExerciseKey.prepareFrom> =
-      ExerciseKey.prepareFrom(props.body);
+    const key: ReturnType<typeof prepareExerciseKeyFrom> =
+      prepareExerciseKeyFrom(props.body);
     const stroke: IAutoMovieMotionHumanSwimStroke.IStroke =
       props.stroke === "butterfly"
         ? butterflyStroke(props.body, key)
@@ -153,8 +154,8 @@ export namespace SwimStroke {
       yaw: props.entry.yaw,
     })({ x: 0, y: 0, z: stroke.supine ? -1 : 1 });
     const usualDepth: number = props.body.measure.chestDepth / 2;
-    const pin: ReturnType<typeof ExerciseKey.preparePinned> =
-      ExerciseKey.preparePinned(props.body, props.entry.yaw, HIPS, HIPS);
+    const pin: ReturnType<typeof prepareExerciseKeyPinned> =
+      prepareExerciseKeyPinned(props.body, props.entry.yaw, HIPS, HIPS);
     let depth: number = usualDepth;
     if (stroke.supine && supineClearance !== undefined) {
       // Head and hip heights relative to the pin stay fixed across these keys.
@@ -240,7 +241,7 @@ export namespace SwimStroke {
    * and which leg is up.
    */
   function back(
-    key: ReturnType<typeof ExerciseKey.prepareFrom>,
+    key: ReturnType<typeof prepareExerciseKeyFrom>,
     right: readonly [number, number],
     left: readonly [number, number],
     kick: number,
@@ -258,7 +259,7 @@ export namespace SwimStroke {
    * explicitly.
    */
   function keyed(
-    key: ReturnType<typeof ExerciseKey.prepareFrom>,
+    key: ReturnType<typeof prepareExerciseKeyFrom>,
     name: Exclude<IAutoMovieMotionHumanSwimStroke.Name, "butterfly">,
   ): IAutoMovieMotionHumanSwimStroke.IStroke {
     const seconds: readonly number[] = KEY_SECONDS[name];

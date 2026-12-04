@@ -23,7 +23,7 @@ import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../../compose/internal/prepareLiveHumanLegGoal";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
@@ -90,7 +90,7 @@ export namespace AquaticEdgeExit {
     ]!.worldPosition;
     const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
       AquaticPosture.prepareKey(entry.posture);
-    const exercise = ExerciseKey.prepareFrom(body);
+    const exercise = prepareExerciseKeyFrom(body);
     const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const press: IAutoMovieMotionHumanPosture = keyed(
       exercise(

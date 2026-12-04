@@ -1,11 +1,11 @@
 import type {
-  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanStretch,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieHumanLimbGoal,
 } from "@automovie/interface";
 
-/*
+/**
  * Whether the law's own standing entry admits the compact hold: standing on the
  * ground alone, nothing held or used, and a posture without digits, a rotation
  * or a limb goal that touches, clears or rests on anything.
@@ -36,7 +36,7 @@ export function stretchHoldInputs(
   );
 }
 
-/*
+/**
  * One support the entry stands on.
  */
 type Support = IAutoMovieMotionHumanEntryState["supports"][number];

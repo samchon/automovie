@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanWorkoutKind,
 } from "@automovie/interface";
 
-import { ExerciseKey } from "../internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { WorkoutKind } from "./WorkoutKind";
 import { WorkoutBodyweightData } from "./internal/WorkoutBodyweightData";
 
@@ -56,7 +56,7 @@ export namespace WorkoutBodyweight {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: 140, neck: 10 },
             { hip: 105, ankle: 35, shoulder: 175, elbow: 3, wrist: -50 },
           ),
@@ -65,7 +65,7 @@ export namespace WorkoutBodyweight {
           "top",
         ),
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: 150, neck: 10 },
             { hip: 115, ankle: 35, shoulder: 150, elbow: 95, wrist: -50 },
           ),
@@ -88,7 +88,7 @@ export namespace WorkoutBodyweight {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: 88 },
             { ankle: -45, shoulder: 170, raise: 10, elbow: 5 },
           ),
@@ -97,7 +97,7 @@ export namespace WorkoutBodyweight {
           "down",
         ),
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: 88, spine: [-12, 0, 0], chest: [-12, 0, 0], neck: -15 },
             { hip: -15, ankle: -45, shoulder: 185, raise: 10, elbow: 5 },
           ),
@@ -134,7 +134,7 @@ export namespace WorkoutBodyweight {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: 85, neck: -30 },
             { hip: 85, knee: 95, ankle: -40, shoulder: 85, elbow: 3 },
           ),
@@ -143,7 +143,7 @@ export namespace WorkoutBodyweight {
           "kneeling",
         ),
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: 85, neck: -30 },
             { hip: 85, knee: 95, ankle: -40, shoulder: 85, elbow: 3 },
             { hip: 0, knee: 5 },
@@ -170,7 +170,7 @@ export namespace WorkoutBodyweight {
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(WorkoutBodyweightData.supine(body), 1.5, "lower", "down"),
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: -90 },
             { hip: 88, ankle: -20, elbow: 5 },
           ),
@@ -193,7 +193,7 @@ export namespace WorkoutBodyweight {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: -90, chest: [15, 0, 0], neck: 15 },
             { hip: 40, knee: 20, shoulder: 60, raise: 60, elbow: 140 },
           ),
@@ -202,7 +202,7 @@ export namespace WorkoutBodyweight {
           "extended",
         ),
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: -90, spine: [15, 0, 25], chest: [20, 0, 20], neck: 15 },
             { hip: 40, knee: 20, shoulder: 60, raise: 60, elbow: 140 },
             {},
@@ -228,7 +228,7 @@ export namespace WorkoutBodyweight {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: -35 },
             { hip: 85, knee: 80, ankle: -10, shoulder: 45, elbow: 90 },
           ),
@@ -237,7 +237,7 @@ export namespace WorkoutBodyweight {
           "middle",
         ),
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: -35, spine: [0, 0, 25], chest: [0, 0, 20] },
             { hip: 85, knee: 80, ankle: -10, shoulder: 45, elbow: 90 },
           ),
@@ -261,7 +261,7 @@ export namespace WorkoutBodyweight {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: -90 },
             { hip: 90, knee: 90, shoulder: 90, raise: 0, elbow: 3 },
           ),
@@ -270,7 +270,7 @@ export namespace WorkoutBodyweight {
           "square",
         ),
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: -90 },
             { hip: 90, knee: 90, shoulder: 90, raise: 0, elbow: 3 },
             { hip: 10, knee: 5 },
@@ -304,13 +304,13 @@ export namespace WorkoutBodyweight {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)({}, { knee: 70, raise: 8, elbow: 3 }),
+          prepareExerciseKeyFrom(body)({}, { knee: 70, raise: 8, elbow: 3 }),
           1,
           "press",
           "top",
         ),
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: 15 },
             { hip: 15, knee: 70, shoulder: -60, raise: 8, elbow: 95 },
           ),

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AquaticPosture } from "./AquaticPosture";
 
@@ -45,8 +45,8 @@ export namespace AquaticDistress {
     const end: number = struggle + SINK;
     const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
       AquaticPosture.prepareKey(entry.posture);
-    const from: ReturnType<typeof ExerciseKey.prepareFrom> =
-      ExerciseKey.prepareFrom(body);
+    const from: ReturnType<typeof prepareExerciseKeyFrom> =
+      prepareExerciseKeyFrom(body);
     function key(raise: number): IAutoMovieMotionHumanPosture {
       return keyed(
         from(

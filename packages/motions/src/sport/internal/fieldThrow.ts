@@ -35,7 +35,7 @@ import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { motionClock } from "../../internal/phase-clock/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
+import { prepareExerciseKeyBlend } from "../../internal/exercise-keys/prepareExerciseKeyBlend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";

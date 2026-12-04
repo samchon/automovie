@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanSwimStroke,
 } from "@automovie/interface";
 
-import type { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { BUTTERFLY_V50_SPEED } from "./BUTTERFLY_V50_SPEED";
 import { KEYS } from "./KEYS";
 import { PERIOD } from "./PERIOD";
@@ -12,7 +12,7 @@ import { PERIOD } from "./PERIOD";
 /** Retarget the fixed bilateral keys to the supplied body. */
 export function butterflyStroke(
   body: IAutoMovieMotionHumanBody,
-  key: ReturnType<typeof ExerciseKey.prepareFrom>,
+  key: ReturnType<typeof prepareExerciseKeyFrom>,
 ): IAutoMovieMotionHumanSwimStroke.IStroke {
   return {
     supine: false,

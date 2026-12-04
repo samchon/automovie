@@ -23,7 +23,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -252,7 +252,7 @@ export function prepareHumanFlightRotation(
 
   function prepareJoints(): (time: number) => IAutoMovieMotionHumanPosture["joints"] {
     if (props.shape === "straight") return () => ({ ...entry.joints });
-    const key: ReturnType<typeof ExerciseKey.prepareFrom> = ExerciseKey.prepareFrom(
+    const key: ReturnType<typeof prepareExerciseKeyFrom> = prepareExerciseKeyFrom(
       body,
     );
     const shape: IAutoMovieMotionHumanExerciseKey.IKey = props.shape === "arch"

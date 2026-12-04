@@ -41,7 +41,7 @@ import { prepareHumanFootRelaxLoad } from "../../compose/internal/prepareHumanFo
 import { prepareHumanFootRelax } from "../../compose/internal/prepareHumanFootRelax";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { prepareHumanToesOnFloorRow } from "../../compose/internal/prepareHumanToesOnFloorRow";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
 import { LINE_WALK_SWAY } from "./LINE_WALK_SWAY";
 import { LINE_WALK_CROUCH } from "./LINE_WALK_CROUCH";
 import { lineWalkPole } from "./lineWalkPole";
@@ -354,7 +354,7 @@ export function planLineWalk(
     body.rest[AutoMovieEngineBoneIndex.hips]!;
   const across: IAutoMovieVector3 = { x: along.z, y: 0, z: -along.x };
   const arms: IAutoMovieMotionHumanExerciseKey.IKey["joints"] =
-    ExerciseKey.prepareFrom(body)({}, { shoulder: 0, raise: 80, elbow: 10 })
+    prepareExerciseKeyFrom(body)({}, { shoulder: 0, raise: 80, elbow: 10 })
       .joints;
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();

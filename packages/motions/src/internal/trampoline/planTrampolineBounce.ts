@@ -31,7 +31,7 @@ import { TRAMPOLINE_BOUNCE_SINK } from "./TRAMPOLINE_BOUNCE_SINK";
 import { trampolineBounceDeflection } from "./trampolineBounceDeflection";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { TRAMPOLINE_BOUNCE_SHAPES } from "./TRAMPOLINE_BOUNCE_SHAPES";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
 import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../../compose/internal/prepareLiveHumanLegGoal";
 import { TRAMPOLINE_BOUNCE_GIVE } from "./TRAMPOLINE_BOUNCE_GIVE";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
@@ -194,8 +194,8 @@ export function planTrampolineBounce(
           end: (ph.kind === "kill" ? duration : ph.end) / duration,
           support: { kind: "prop", subject: p.on },
         });
-  const keyed: ReturnType<typeof ExerciseKey.prepareFrom> =
-    ExerciseKey.prepareFrom(body);
+  const keyed: ReturnType<typeof prepareExerciseKeyFrom> =
+    prepareExerciseKeyFrom(body);
   const towards: Record<
     AutoMovieHumanSide,
     ReturnType<typeof prepareToward>

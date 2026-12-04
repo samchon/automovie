@@ -27,7 +27,7 @@ import type {
 
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanWater } from "../../perform/internal/HumanWater";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -138,8 +138,8 @@ function planHumanFloatBeside(
   // The float shape at a fixed root, its legs at a share of their flutter.
   const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
     AquaticPosture.prepareKey(entry);
-  const keyOf: ReturnType<typeof ExerciseKey.prepareFrom> =
-    ExerciseKey.prepareFrom(body);
+  const keyOf: ReturnType<typeof prepareExerciseKeyFrom> =
+    prepareExerciseKeyFrom(body);
   function shape(swing: number): IAutoMovieMotionHumanPosture {
     return {
       ...keyed(

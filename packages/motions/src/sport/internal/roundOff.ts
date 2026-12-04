@@ -20,8 +20,11 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { standEntry } from "../../compose/locomotion/standEntry";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
-import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
+import { exerciseKeyStood } from "../../internal/exercise-keys/exerciseKeyStood";
+import { exerciseKeyShown } from "../../internal/exercise-keys/exerciseKeyShown";
+import { exerciseKeyPosed } from "../../internal/exercise-keys/exerciseKeyPosed";
+import { prepareExerciseKeyBlend } from "../../internal/exercise-keys/prepareExerciseKeyBlend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -102,9 +105,9 @@ export namespace roundOff {
   export function landed(
     body: IAutoMovieMotionHumanBody,
   ): IAutoMovieMotionHumanExerciseKey.IKey {
-    return ExerciseKey.prepareFrom(body)(
+    return prepareExerciseKeyFrom(body)(
       {},
-      { ...ExerciseKey.stood(0, 30, 15), shoulder: 150, elbow: 5 },
+      { ...exerciseKeyStood(0, 30, 15), shoulder: 150, elbow: 5 },
     );
   }
 
@@ -143,7 +146,7 @@ export namespace roundOff {
     // The wheel leaves the body as the entry shows it, its stance and feet.
     const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const entering: ReturnType<typeof prepareExerciseKeyBlend> =
-      prepareExerciseKeyBlend(ExerciseKey.shown(context.entry.pose), wheeled);
+      prepareExerciseKeyBlend(exerciseKeyShown(context.entry.pose), wheeled);
     const closing: ReturnType<typeof prepareExerciseKeyBlend> =
       prepareExerciseKeyBlend(wheeled, landed(body));
 
@@ -156,7 +159,7 @@ export namespace roundOff {
     // to the landing shape past the handstand.
     function shaped(angle: number): IAutoMovieMotionHumanPosture {
       return {
-        ...ExerciseKey.posed(
+        ...exerciseKeyPosed(
           angle <= 180
             ? entering(share(angle / cartwheel.SHAPE))
             : closing(share((angle - 180) / SNAP)),

@@ -21,7 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { AquaticPosture } from "./AquaticPosture";
@@ -61,7 +61,7 @@ export namespace AquaticTeam {
     const base: boolean = params.role === "base";
     const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
       AquaticPosture.prepareKey(entry.posture);
-    const exercise = ExerciseKey.prepareFrom(body);
+    const exercise = prepareExerciseKeyFrom(body);
     const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const measured: IAutoMovieMotionHumanPosture = keyed(
       exercise(

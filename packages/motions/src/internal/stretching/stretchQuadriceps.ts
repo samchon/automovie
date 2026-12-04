@@ -1,13 +1,13 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
+  IAutoMovieMotionHumanBody,
+  AutoMovieHumanSide,
 } from "@automovie/interface";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { prepareHumanRangeLimit } from "../../internal/reach-range/prepareHumanRangeLimit";
+import { prepareHumanRangeLimit } from "../reach-range/prepareHumanRangeLimit";
 
-/*
+/**
  * Where the lifted ankle is held in the standing quadriceps stretch: the least
  * fold of the leg that brings the ankle within the same-side arm's length of
  * its shoulder.
@@ -75,7 +75,7 @@ export function stretchQuadriceps(
   return ankle(knee, hip);
 }
 
-/*
+/**
  * The record of `IStretchQuadricepsProps`'s site.
  */
 type IStretchQuadricepsProps = {

@@ -20,7 +20,7 @@ import { motionClock } from "../../../../../packages/motions/src/internal/phase-
 import { planHumanAction } from "../../../../../packages/motions/src/compose/prepared/planHumanAction";
 import { prepareHumanPart } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPart";
 import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
-import { stretchHoldClock } from "../../../../../packages/motions/src/exercise/internal/stretchHoldClock";
+import { planStretchHoldClock } from "../../../../../packages/motions/src/internal/stretching/planStretchHoldClock";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -258,7 +258,7 @@ export async function test_motions_perform_prepared_playback(): Promise<void> {
   const stretchContext = motionActionContext(body, {
     kind: "crossBody" as const,
   });
-  const stretch = stretchHoldClock.plan(
+  const stretch = planStretchHoldClock(
     stretchContext,
     motionClock(4, [
       { name: "reachEnd", time: 1 },

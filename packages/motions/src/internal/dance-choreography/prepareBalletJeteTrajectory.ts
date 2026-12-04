@@ -33,7 +33,7 @@ import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { BALLET_JETE_POINT } from "./BALLET_JETE_POINT";
 import { BALLET_POSITIONS_FOURTH } from "./BALLET_POSITIONS_FOURTH";
 import { prepareBalletPositionsRisen } from "./prepareBalletPositionsRisen";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
 
 /**
  * The trajectory of a grand jeté.
@@ -244,7 +244,7 @@ export function prepareBalletJeteTrajectory(
     };
   }
   const blend: number = 0.15 * flight;
-  const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.prepareFrom(
+  const arms: IAutoMovieMotionHumanPosture["joints"] = prepareExerciseKeyFrom(
     body,
   )(
     { pitch: -5 },

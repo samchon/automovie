@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanWorkoutPoses,
 } from "@automovie/interface";
 
-import { ExerciseKey } from "../internal/ExerciseKey";
-import { karateBlockChamber } from "../internal/karateBlockChamber";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
+import { karateBlockChamber } from "../../internal/workout-planning/karateBlockChamber";
 import { WorkoutKind } from "./WorkoutKind";
 import { WorkoutStance } from "./WorkoutStance";
 import { workoutTurn } from "./workoutTurn";
@@ -77,7 +77,7 @@ export namespace WorkoutPoses {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.pose(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { chest: [-10, 0, 0] },
             { shoulder: -15, raise: 90, elbow: 3 },
           ),
@@ -100,7 +100,7 @@ export namespace WorkoutPoses {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.pose(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             {},
             {},
             { shoulder: 150, raise: 0, elbow: 100 },
@@ -176,7 +176,7 @@ export namespace WorkoutPoses {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.pose(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { spine: [0, 25, 0], chest: [0, 20, 0] },
             { spread: 30, raise: 90, elbow: 3 },
           ),
@@ -202,7 +202,7 @@ export namespace WorkoutPoses {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.pose(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             {},
             { raise: 90, elbow: 3 },
             { spread: WorkoutStance.straight(body, 60) },
@@ -232,7 +232,7 @@ export namespace WorkoutPoses {
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutStance.prepareRest(body)(1.5),
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { neck: -15 },
             { shoulder: 175, raise: 0, elbow: 3 },
           ),
@@ -242,7 +242,7 @@ export namespace WorkoutPoses {
           0.5,
         ),
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: 100, neck: 20 },
             { hip: 100, shoulder: 100, raise: 0, elbow: 3 },
           ),
@@ -252,7 +252,7 @@ export namespace WorkoutPoses {
           1,
         ),
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: 70, neck: -20 },
             { hip: 70, shoulder: 45, raise: 0, elbow: 3 },
           ),
@@ -262,7 +262,7 @@ export namespace WorkoutPoses {
           0.5,
         ),
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: 100, neck: 20 },
             { hip: 100, shoulder: 100, raise: 0, elbow: 3 },
           ),
@@ -309,7 +309,7 @@ export namespace WorkoutPoses {
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(karateBlockChamber(body), 0.3, "chamber", "chambered"),
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             {},
             { shoulder: -10, elbow: 90 },
             {},
@@ -336,7 +336,7 @@ export namespace WorkoutPoses {
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(karateBlockChamber(body), 0.3, "chamber", "chambered"),
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             {},
             { shoulder: -10, elbow: 90 },
             {},
@@ -364,7 +364,7 @@ export namespace WorkoutPoses {
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutStance.prepareRest(body)(0.3),
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: -12, neck: -10 },
             { hip: -12, raise: 25, elbow: 40 },
           ),
@@ -373,7 +373,7 @@ export namespace WorkoutPoses {
           "loaded",
         ),
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: 15, neck: 15 },
             { hip: 15, raise: 25, elbow: 40 },
           ),
@@ -397,7 +397,7 @@ export namespace WorkoutPoses {
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutStance.prepareRest(body)(0.4),
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: -12, chest: [-8, 0, 0] },
             { hip: -12, raise: 50, elbow: 30 },
           ),
@@ -423,7 +423,7 @@ export namespace WorkoutPoses {
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutStance.prepareRest(body)(0.4),
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)({}, { raise: 30 }, {}, { hip: 70, knee: 80 }),
+          prepareExerciseKeyFrom(body)({}, { raise: 30 }, {}, { hip: 70, knee: 80 }),
           0.3,
           "lift",
           "contact",
@@ -461,7 +461,7 @@ export namespace WorkoutPoses {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.pose(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             {},
             {},
             { shoulder: 60, raise: 70, elbow: 80 },

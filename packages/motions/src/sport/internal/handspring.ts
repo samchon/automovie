@@ -25,8 +25,12 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { JUMP_ABSORB } from "../../internal/jump/JUMP_ABSORB";
 import { JUMP_RISE } from "../../internal/jump/JUMP_RISE";
 import { standEntry } from "../../compose/locomotion/standEntry";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
-import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
+import { exerciseKeyMirror } from "../../internal/exercise-keys/exerciseKeyMirror";
+import { exerciseKeyStanding } from "../../internal/exercise-keys/exerciseKeyStanding";
+import { exerciseKeyPosed } from "../../internal/exercise-keys/exerciseKeyPosed";
+import { prepareExerciseKeyMean } from "../../internal/exercise-keys/prepareExerciseKeyMean";
+import { prepareExerciseKeyBlend } from "../../internal/exercise-keys/prepareExerciseKeyBlend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
@@ -151,16 +155,16 @@ export namespace handspring {
     const left: boolean = context.params.lead !== "right";
     const standing: IAutoMovieMotionHumanPosture = standEntry(context);
     const yaw: number = standing.yaw;
-    const makeKey = ExerciseKey.prepareFrom(body);
+    const makeKey = prepareExerciseKeyFrom(body);
     const lunge: IAutoMovieMotionHumanExerciseKey.IKey =
       handspringKeys.lunged(makeKey);
     const reached: IAutoMovieMotionHumanExerciseKey.IKey = left
       ? lunge
-      : ExerciseKey.mirror(lunge);
+      : exerciseKeyMirror(lunge);
     const line: IAutoMovieMotionHumanExerciseKey.IKey =
       handspringKeys.arched(makeKey);
     const stood: IAutoMovieMotionHumanExerciseKey.IKey =
-      ExerciseKey.standing(body);
+      exerciseKeyStanding(body);
     const entering = prepareExerciseKeyBlend(stood, reached);
     const arching = prepareExerciseKeyBlend(reached, line);
     const rising = prepareExerciseKeyBlend(line, stood);
@@ -169,7 +173,7 @@ export namespace handspring {
     // The shape at an angle of forward tip.
     function shaped(angle: number): IAutoMovieMotionHumanPosture {
       return {
-        ...ExerciseKey.posed(
+        ...exerciseKeyPosed(
           angle <= REACH
             ? entering(share(angle / REACH))
             : arching(share((angle - REACH) / (RELEASE - REACH))),
@@ -270,10 +274,10 @@ export namespace handspring {
     // The landing's centre height: the arched body at `LAND` stood on its
     // ankles.
     const landing: IAutoMovieMotionHumanPosture = {
-      ...ExerciseKey.posed(line, yaw),
+      ...exerciseKeyPosed(line, yaw),
       pitch: LAND,
     };
-    const feet: IAutoMovieVector3 = ExerciseKey.prepareMean(
+    const feet: IAutoMovieVector3 = prepareExerciseKeyMean(
       body,
       footBones,
     )(landing);
@@ -350,7 +354,7 @@ export namespace handspring {
 
     // The flight posture at the seconds since the release.
     const placeFlight: ReturnType<typeof prepareGymnasticsPlacement> =
-      prepareGymnasticsPlacement(body, model, ExerciseKey.posed(line, yaw));
+      prepareGymnasticsPlacement(body, model, exerciseKeyPosed(line, yaw));
     const flightAt = GymnasticsFlight.prepareAt(cr, velocity);
     function flying(t: number): IAutoMovieMotionHumanPosture {
       return placeFlight(

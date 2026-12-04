@@ -12,7 +12,9 @@ import type {
 
 import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
-import { ExerciseKey } from "../../internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../../../internal/exercise-keys/prepareExerciseKeyFrom";
+import { prepareExerciseKeyAt } from "../../../internal/exercise-keys/prepareExerciseKeyAt";
+import { exerciseKeyPosed } from "../../../internal/exercise-keys/exerciseKeyPosed";
 
 export namespace WorkoutHangingData {
   /*
@@ -48,7 +50,7 @@ export namespace WorkoutHangingData {
   export function hang(
     body: IAutoMovieMotionHumanBody,
   ): IAutoMovieMotionHumanExerciseKey.IKey {
-    return ExerciseKey.prepareFrom(body)(
+    return prepareExerciseKeyFrom(body)(
       {},
       { shoulder: SHOULDER, raise: grip(body), elbow: ELBOW },
     );
@@ -119,16 +121,16 @@ export namespace WorkoutHangingData {
       preparePoseBones(body);
     const resolve: ReturnType<typeof prepareResolveHumanPosture> =
       prepareResolveHumanPosture(body);
-    const keyed: ReturnType<typeof ExerciseKey.prepareFrom> =
-      ExerciseKey.prepareFrom(body);
-    const left: ReturnType<typeof ExerciseKey.prepareAt> =
-      ExerciseKey.prepareAt(body, "gripLeft");
-    const right: ReturnType<typeof ExerciseKey.prepareAt> =
-      ExerciseKey.prepareAt(body, "gripRight");
+    const keyed: ReturnType<typeof prepareExerciseKeyFrom> =
+      prepareExerciseKeyFrom(body);
+    const left: ReturnType<typeof prepareExerciseKeyAt> =
+      prepareExerciseKeyAt(body, "gripLeft");
+    const right: ReturnType<typeof prepareExerciseKeyAt> =
+      prepareExerciseKeyAt(body, "gripRight");
     return (raise: number): boolean => {
       const bones: IAutoMovieResolvedBones = readBones(
         resolve(
-          ExerciseKey.posed(keyed({}, { shoulder, raise, elbow: ELBOW }), 0),
+          exerciseKeyPosed(keyed({}, { shoulder, raise, elbow: ELBOW }), 0),
         ).pose,
       );
       const hands: number = AutoMovieEngineVector3.distance(

@@ -4,7 +4,8 @@ import type {
   IAutoMovieMotionHumanWorkoutKind,
 } from "@automovie/interface";
 
-import { ExerciseKey } from "../../internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../../../internal/exercise-keys/prepareExerciseKeyFrom";
+import { exerciseKeyStood } from "../../../internal/exercise-keys/exerciseKeyStood";
 import { WorkoutKind } from "../WorkoutKind";
 import { WorkoutStance } from "../WorkoutStance";
 
@@ -15,7 +16,7 @@ export namespace WorkoutGymData {
    */
   export function key(trunk: IAutoMovieMotionHumanExerciseKey.ITrunk, both: IAutoMovieMotionHumanExerciseKey.ILimb): Keyed {
     return (body: IAutoMovieMotionHumanBody): IAutoMovieMotionHumanExerciseKey.IKey =>
-      ExerciseKey.prepareFrom(body)(trunk, both);
+      prepareExerciseKeyFrom(body)(trunk, both);
   }
 
   /*
@@ -30,7 +31,7 @@ export namespace WorkoutGymData {
   ): Keyed {
     return key(
       { pitch, neck: -10 },
-      { ...ExerciseKey.stood(pitch, knee, shank), ...arms },
+      { ...exerciseKeyStood(pitch, knee, shank), ...arms },
     );
   }
 

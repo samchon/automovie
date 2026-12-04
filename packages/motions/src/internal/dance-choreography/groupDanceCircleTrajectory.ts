@@ -23,7 +23,7 @@ import { GROUP_DANCE_CIRCLE_HAND } from "./GROUP_DANCE_CIRCLE_HAND";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { GROUP_DANCE_CIRCLE_TRAVEL } from "./GROUP_DANCE_CIRCLE_TRAVEL";
 import { GROUP_DANCE_CIRCLE_LIFT } from "./GROUP_DANCE_CIRCLE_LIFT";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
 
 /**
  * The circle dance's trajectory.
@@ -221,7 +221,7 @@ export function groupDanceCircleTrajectory(
       bend: { ...point, y: point.y - 0.3 },
     };
   }
-  const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.prepareFrom(
+  const arms: IAutoMovieMotionHumanPosture["joints"] = prepareExerciseKeyFrom(
     body,
   )({}, {}).joints;
   return {

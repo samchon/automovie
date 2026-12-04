@@ -24,7 +24,7 @@ import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../../compose/internal/prepareLiveHumanLegGoal";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
@@ -66,7 +66,7 @@ export namespace AquaticLiftOut {
     );
     const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
       AquaticPosture.prepareKey(entry.posture);
-    const exercise = ExerciseKey.prepareFrom(body);
+    const exercise = prepareExerciseKeyFrom(body);
     function shape(
       trunk: IAutoMovieMotionHumanExerciseKey.ITrunk,
       limb: IAutoMovieMotionHumanExerciseKey.ILimb,
@@ -215,7 +215,7 @@ export namespace AquaticLiftOut {
     })({ x: 1, y: 0, z: 0 });
     const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
       AquaticPosture.prepareKey(entry.posture);
-    const exercise = ExerciseKey.prepareFrom(body);
+    const exercise = prepareExerciseKeyFrom(body);
     const squat: IAutoMovieMotionHumanPosture = keyed(
       exercise(
         { pitch: 40, neck: -15 },

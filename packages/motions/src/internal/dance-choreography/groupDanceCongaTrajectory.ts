@@ -29,7 +29,7 @@ import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
 import { GROUP_DANCE_CONGA_ON } from "./GROUP_DANCE_CONGA_ON";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
 
 /**
  * The conga's trajectory.
@@ -229,7 +229,7 @@ export function groupDanceCongaTrajectory(
       bend: { ...point, y: point.y - 0.3 },
     };
   }
-  const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.prepareFrom(
+  const arms: IAutoMovieMotionHumanPosture["joints"] = prepareExerciseKeyFrom(
     body,
   )({}, { shoulder: 30, raise: 20, elbow: 70 }).joints;
   return {

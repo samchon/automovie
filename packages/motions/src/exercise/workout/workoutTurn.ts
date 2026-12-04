@@ -4,7 +4,8 @@ import type {
   IAutoMovieMotionHumanWorkoutKind,
 } from "@automovie/interface";
 
-import { ExerciseKey } from "../internal/ExerciseKey";
+import { exerciseKeyStanding } from "../../internal/exercise-keys/exerciseKeyStanding";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { WorkoutKind } from "./WorkoutKind";
 import { WorkoutStance } from "./WorkoutStance";
 
@@ -27,9 +28,9 @@ export function workoutTurn(
     (
       body: IAutoMovieMotionHumanBody,
     ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
-      WorkoutKind.step(ExerciseKey.standing(body), 0, "reset", "stood"),
+      WorkoutKind.step(exerciseKeyStanding(body), 0, "reset", "stood"),
       WorkoutKind.step(
-        ExerciseKey.prepareFrom(body)(
+        prepareExerciseKeyFrom(body)(
           { yaw: 180 },
           arms,
           {},
@@ -40,7 +41,7 @@ export function workoutTurn(
         "half",
       ),
       WorkoutKind.step(
-        { ...ExerciseKey.standing(body), yaw: 360 },
+        { ...exerciseKeyStanding(body), yaw: 360 },
         duration,
         "close",
         "full",

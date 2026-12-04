@@ -35,7 +35,7 @@ import {
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePrecisionStrokeSpeed } from "../../internal/precision-strokes/precisionStrokePeak";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
@@ -267,8 +267,8 @@ export namespace AquaticScull {
       left: AutoMovieEngineQuaternion.multiply(reverse, roll(-120)),
       right: AutoMovieEngineQuaternion.multiply(reverse, roll(120)),
     };
-    const exercise: ReturnType<typeof ExerciseKey.prepareFrom> =
-      ExerciseKey.prepareFrom(body);
+    const exercise: ReturnType<typeof prepareExerciseKeyFrom> =
+      prepareExerciseKeyFrom(body);
     const trunkAt: ReturnType<typeof prepareHumanBendTrunk> =
       prepareHumanBendTrunk(body);
     const legGoals: Record<

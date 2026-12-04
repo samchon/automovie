@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanExerciseKey } from "@automovie/interface";
 
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 
 /*
  * The handspring's two body-dependent key shapes, shared by its wheel and
@@ -15,7 +15,7 @@ export namespace handspringKeys {
    * Returns: The key.
    */
   export function lunged(
-    key: ReturnType<typeof ExerciseKey.prepareFrom>,
+    key: ReturnType<typeof prepareExerciseKeyFrom>,
   ): IAutoMovieMotionHumanExerciseKey.IKey {
     return key(
       { neck: -15 },
@@ -32,7 +32,7 @@ export namespace handspringKeys {
    * Returns: The key.
    */
   export function arched(
-    key: ReturnType<typeof ExerciseKey.prepareFrom>,
+    key: ReturnType<typeof prepareExerciseKeyFrom>,
   ): IAutoMovieMotionHumanExerciseKey.IKey {
     return key(
       { spine: [-10, 0, 0], chest: [-10, 0, 0] },

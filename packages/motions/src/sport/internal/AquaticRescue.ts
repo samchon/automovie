@@ -24,7 +24,7 @@ import type {
 
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
@@ -116,7 +116,7 @@ export namespace AquaticRescue {
     const arrive: number = approach / AquaticRescueBounds.SWIM;
     const hold: number = arrive + AquaticRescueBounds.GRIP;
     const end: number = hold + tow.end;
-    const exercise = ExerciseKey.prepareFrom(body);
+    const exercise = prepareExerciseKeyFrom(body);
     const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     // The approach is a front crawl: the arms recover over the water in turn.
     // The crawl's strokes shorten over the last `NEAR` seconds of the
@@ -546,7 +546,7 @@ export namespace AquaticRescue {
     const back: IAutoMovieMotionHumanPosture = AquaticPosture.prepareKey(
       entry.posture,
     )(
-      ExerciseKey.prepareFrom(body)(
+      prepareExerciseKeyFrom(body)(
         { pitch: -60, neck: 10 },
         { hip: 20, knee: 20, shoulder: 14, raise: 8, elbow: 70 },
       ),

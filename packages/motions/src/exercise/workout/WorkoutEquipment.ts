@@ -12,7 +12,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
 import { GymnasticsWheel } from "../../sport/internal/GymnasticsWheel";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { ExerciseKey } from "../internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
+import { prepareExerciseKeyMean } from "../../internal/exercise-keys/prepareExerciseKeyMean";
 import { WorkoutFloor } from "./WorkoutFloor";
 import { WorkoutKind } from "./WorkoutKind";
 import { WorkoutEquipmentData } from "./internal/WorkoutEquipmentData";
@@ -129,8 +130,8 @@ export namespace WorkoutEquipment {
           });
         const bent: number =
           (Math.acos(1 - height / body.measure.thigh) * 180) / Math.PI;
-        const keyed: ReturnType<typeof ExerciseKey.prepareFrom> =
-          ExerciseKey.prepareFrom(body);
+        const keyed: ReturnType<typeof prepareExerciseKeyFrom> =
+          prepareExerciseKeyFrom(body);
         return [
           WorkoutKind.step(
             keyed({}, { elbow: 20 }, {}, { hip: bent, knee: bent }),
@@ -289,8 +290,8 @@ export namespace WorkoutEquipment {
    * hands.
    */
   function prone(body: IAutoMovieMotionHumanBody, elbow: number, drop: number) {
-    const keyed: ReturnType<typeof ExerciseKey.prepareFrom> =
-      ExerciseKey.prepareFrom(body);
+    const keyed: ReturnType<typeof prepareExerciseKeyFrom> =
+      prepareExerciseKeyFrom(body);
     return (pitch: number): IAutoMovieMotionHumanExerciseKey.IKey =>
       keyed(
         { pitch, neck: -20 },
@@ -347,11 +348,11 @@ export namespace WorkoutEquipment {
           ): boolean => list.indexOf(value) === at,
         ),
       )(lying);
-    const pivot: IAutoMovieVector3 = ExerciseKey.prepareMean(
+    const pivot: IAutoMovieVector3 = prepareExerciseKeyMean(
       body,
       WorkoutEquipmentData.BACK,
     )(lying, bones);
-    const hip: IAutoMovieVector3 = ExerciseKey.prepareMean(body, HIPS)(
+    const hip: IAutoMovieVector3 = prepareExerciseKeyMean(body, HIPS)(
       lying,
       bones,
     );
@@ -430,8 +431,8 @@ export namespace WorkoutEquipment {
           (thigh * thigh + shank * shank - reach * reach) / (2 * thigh * shank),
         ),
       );
-    const keyed: ReturnType<typeof ExerciseKey.prepareFrom> =
-      ExerciseKey.prepareFrom(body);
+    const keyed: ReturnType<typeof prepareExerciseKeyFrom> =
+      prepareExerciseKeyFrom(body);
     return [
       keyed(
         { pitch: -90 + sunk },

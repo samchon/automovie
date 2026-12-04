@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionHumanExerciseKey,
 } from "@automovie/interface";
 
-import { ExerciseKey } from "./ExerciseKey";
+import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
 
-/*
+/**
  * A karate block's chamber: the fists at the hips, the blocking arm folded
  * across.
  * Parameter body: The body.
@@ -14,7 +14,7 @@ import { ExerciseKey } from "./ExerciseKey";
 export function karateBlockChamber(
   body: IAutoMovieMotionHumanBody,
 ): IAutoMovieMotionHumanExerciseKey.IKey {
-  return ExerciseKey.prepareFrom(body)(
+  return prepareExerciseKeyFrom(body)(
     {},
     { shoulder: -10, elbow: 90 },
     {},

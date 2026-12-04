@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareUnloadedFoot } from "../../carrier/internal/prepareUnloadedFoot";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
@@ -95,7 +95,7 @@ export function AquaticSailPosture(
     );
   const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
     AquaticPosture.prepareKey(upright);
-  const exercise = ExerciseKey.prepareFrom(body);
+  const exercise = prepareExerciseKeyFrom(body);
   const turnFoot = prepareUnloadedFoot(body);
   const lowerPosture = prepareLowerHumanPosture(body)();
   const apply: ReturnType<typeof AquaticCrew.prepareApply> =

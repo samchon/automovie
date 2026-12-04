@@ -21,7 +21,10 @@ import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHuman
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { GymnasticsWheel } from "../../sport/internal/GymnasticsWheel";
-import { ExerciseKey } from "../internal/ExerciseKey";
+import { exerciseKeyPosed } from "../../internal/exercise-keys/exerciseKeyPosed";
+import { prepareExerciseKeyAt } from "../../internal/exercise-keys/prepareExerciseKeyAt";
+import { prepareExerciseKeyMean } from "../../internal/exercise-keys/prepareExerciseKeyMean";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 
 /*
  * The place the bearing bones keep.
@@ -53,7 +56,7 @@ export function WorkoutPlace(
   const standing: IAutoMovieMotionHumanPosture = props.standing;
   const borne: IAutoMovieVector3 | null = props.borne;
   const yaw: number = standing.yaw;
-  const based: IAutoMovieMotionHumanPosture = ExerciseKey.posed(
+  const based: IAutoMovieMotionHumanPosture = exerciseKeyPosed(
     props.first,
     yaw,
   );
@@ -91,25 +94,25 @@ export function WorkoutPlace(
   );
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
-  const at: ReturnType<typeof ExerciseKey.prepareAt>[] = kind.pin.map(
+  const at: ReturnType<typeof prepareExerciseKeyAt>[] = kind.pin.map(
     (
       pin: IAutoMovieMotionHumanExerciseKey.Pin,
-    ): ReturnType<typeof ExerciseKey.prepareAt> =>
-      ExerciseKey.prepareAt(body, pin),
+    ): ReturnType<typeof prepareExerciseKeyAt> =>
+      prepareExerciseKeyAt(body, pin),
   );
-  const meanHips: ReturnType<typeof ExerciseKey.prepareMean> =
-    ExerciseKey.prepareMean(body, HIPS);
-  const meanPins: ReturnType<typeof ExerciseKey.prepareMean> =
-    ExerciseKey.prepareMean(body, kind.pin);
-  const keyFrom: ReturnType<typeof ExerciseKey.prepareFrom> =
-    ExerciseKey.prepareFrom(body);
+  const meanHips: ReturnType<typeof prepareExerciseKeyMean> =
+    prepareExerciseKeyMean(body, HIPS);
+  const meanPins: ReturnType<typeof prepareExerciseKeyMean> =
+    prepareExerciseKeyMean(body, kind.pin);
+  const keyFrom: ReturnType<typeof prepareExerciseKeyFrom> =
+    prepareExerciseKeyFrom(body);
   function shown(): IAutoMovieVector3 {
     const entered: IAutoMovieResolvedBones = readPins(context.entry.pose);
     return AutoMovieEngineVector3.scale(
       at.reduce(
         (
           sum: IAutoMovieVector3,
-          read: ReturnType<typeof ExerciseKey.prepareAt>,
+          read: ReturnType<typeof prepareExerciseKeyAt>,
         ): IAutoMovieVector3 => AutoMovieEngineVector3.add(sum, read(entered)),
         { x: 0, y: 0, z: 0 },
       ),
@@ -158,7 +161,7 @@ export function WorkoutPlace(
     prepareHumanFloorRestHeight(body);
   const under: IAutoMovieVector3 = pelvis(based);
   function lain(): number {
-    const flat: IAutoMovieMotionHumanPosture = ExerciseKey.posed(
+    const flat: IAutoMovieMotionHumanPosture = exerciseKeyPosed(
       keyFrom({ pitch: -90 }, {}),
       yaw,
     );

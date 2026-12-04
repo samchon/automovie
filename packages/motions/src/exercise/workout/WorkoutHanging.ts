@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanWorkoutKind,
 } from "@automovie/interface";
 
-import { ExerciseKey } from "../internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { WorkoutKind } from "./WorkoutKind";
 import { WorkoutHangingData } from "./internal/WorkoutHangingData";
 
@@ -56,7 +56,7 @@ export namespace WorkoutHanging {
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(WorkoutHangingData.hang(body), 1.5, "lower", "hang"),
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             {},
             { shoulder: 60, raise: 60, elbow: 140 },
           ),
@@ -77,7 +77,7 @@ export namespace WorkoutHanging {
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(WorkoutHangingData.hang(body), 1.5, "lower", "hang"),
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             {},
             { shoulder: 100, raise: 5, elbow: 145 },
           ),
@@ -98,7 +98,7 @@ export namespace WorkoutHanging {
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(WorkoutHangingData.hang(body), 1, "lower", "hang"),
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             {},
             {
               hip: 90,
@@ -126,7 +126,7 @@ export namespace WorkoutHanging {
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(WorkoutHangingData.hang(body), 0.5, "pass", "under"),
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: -25 },
             {
               hip: -15,
@@ -140,7 +140,7 @@ export namespace WorkoutHanging {
           "behind",
         ),
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: 25 },
             {
               hip: 30,

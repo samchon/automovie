@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanWorkoutKind,
 } from "@automovie/interface";
 
-import { ExerciseKey } from "../internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { BALLET_STEP_TURNOUT } from "../../internal/dance-choreography/BALLET_STEP_TURNOUT";
 import { WorkoutKind } from "./WorkoutKind";
 import { WorkoutStance } from "./WorkoutStance";
@@ -50,7 +50,7 @@ export namespace WorkoutDance {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.pose(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: 15 },
             { shoulder: 60, raise: 70, elbow: 10 },
             { turn: TURNOUT / 2, hip: 15, knee: 0 },
@@ -81,7 +81,7 @@ export namespace WorkoutDance {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.pose(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: 75, neck: 20 },
             {
               hip: 110,
@@ -111,7 +111,7 @@ export namespace WorkoutDance {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { chest: [5, 0, 15], spine: [5, 0, 5], neck: 10 },
             {
               hip: 15,
@@ -127,7 +127,7 @@ export namespace WorkoutDance {
           "down",
         ),
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { chest: [0, 0, -15], spine: [0, 0, -5], neck: -5 },
             { hip: 5, knee: 8, ankle: 4, shoulder: 20, raise: 15, elbow: 70 },
           ),

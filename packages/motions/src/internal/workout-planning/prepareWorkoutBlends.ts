@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanExerciseKey } from "@automovie/interface";
 
-import { prepareExerciseKeyBlend } from "./prepareExerciseKeyBlend";
+import { prepareExerciseKeyBlend } from "../exercise-keys/prepareExerciseKeyBlend";
 
-/*
+/**
  * Prepare one key interpolation per distinct endpoint pair in a workout.
  * Repetitions retain their own spans and clock; repeated authored key pairs
  * share only their ordered joint union and endpoint values.
@@ -29,7 +29,7 @@ export function prepareWorkoutBlends(
   });
 }
 
-/*
+/**
  * One existing workout interval's immutable authored endpoint keys.
  */
 interface IPair {

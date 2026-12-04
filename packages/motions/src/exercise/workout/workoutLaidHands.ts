@@ -17,7 +17,8 @@ import { prepareHumanPlacedWrist } from "../../compose/internal/prepareHumanPlac
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { ExerciseKey } from "../internal/ExerciseKey";
+import { prepareExerciseKeyPinned } from "../../internal/exercise-keys/prepareExerciseKeyPinned";
+import { prepareExerciseKeyAt } from "../../internal/exercise-keys/prepareExerciseKeyAt";
 
 /*
  * Build the placed arms that lay the palms.
@@ -44,7 +45,7 @@ export function workoutLaidHands(
           body,
           handBones,
         )(
-          ExerciseKey.preparePinned(
+          prepareExerciseKeyPinned(
             body,
             props.yaw,
             props.kind.pin,
@@ -53,7 +54,7 @@ export function workoutLaidHands(
         );
   const restored: IAutoMoviePose | undefined = props.restored;
   for (const side of ["left", "right"] as const) {
-    const wrist: IAutoMovieVector3 = ExerciseKey.prepareAt(
+    const wrist: IAutoMovieVector3 = prepareExerciseKeyAt(
       body,
       `${side}Hand`,
     )(hands);

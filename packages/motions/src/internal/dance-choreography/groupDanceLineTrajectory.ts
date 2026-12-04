@@ -21,7 +21,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { GROUP_DANCE_LINE_PIVOT } from "./GROUP_DANCE_LINE_PIVOT";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
 
 /**
  * The line dance's trajectory.
@@ -162,7 +162,7 @@ export function groupDanceLineTrajectory(
     AutoMovieHumanSide,
     IAutoMovieMotionHumanDanceFootKey[]
   > = { left: sealed(asked.left), right: sealed(asked.right) };
-  const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.prepareFrom(
+  const arms: IAutoMovieMotionHumanPosture["joints"] = prepareExerciseKeyFrom(
     body,
   )({}, { shoulder: 10, raise: 15, elbow: 40 }).joints;
   return {

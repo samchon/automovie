@@ -5,7 +5,8 @@ import type {
   IAutoMovieMotionHumanFieldThrow,
 } from "@automovie/interface";
 
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
+import { exerciseKeyStanding } from "../../internal/exercise-keys/exerciseKeyStanding";
 
 /*
  * Build an event's keys on a body.
@@ -28,8 +29,8 @@ export function fieldThrowKeys(
   ] {
     return side === "left" ? [throwing, free] : [free, throwing];
   }
-  const from: ReturnType<typeof ExerciseKey.prepareFrom> =
-    ExerciseKey.prepareFrom(body);
+  const from: ReturnType<typeof prepareExerciseKeyFrom> =
+    prepareExerciseKeyFrom(body);
   const wind: IAutoMovieMotionHumanExerciseKey.IKey =
     event === "shot"
       ? from(
@@ -71,7 +72,7 @@ export function fieldThrowKeys(
       { shoulder: 20, raise: 30, elbow: 30 },
     ),
   );
-  return { wind, release, stand: ExerciseKey.standing(body) };
+  return { wind, release, stand: exerciseKeyStanding(body) };
 }
 
 /*

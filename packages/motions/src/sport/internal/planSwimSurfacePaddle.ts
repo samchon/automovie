@@ -11,8 +11,10 @@ import type {
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
-import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
+import { exerciseKeyMirror } from "../../internal/exercise-keys/exerciseKeyMirror";
+import { prepareExerciseKeyPinnedHeading } from "../../internal/exercise-keys/prepareExerciseKeyPinnedHeading";
+import { prepareExerciseKeyBlend } from "../../internal/exercise-keys/prepareExerciseKeyBlend";
 
 /*
  * Front paddle travels on the surface with short alternating submerged
@@ -28,8 +30,8 @@ export function planSwimSurfacePaddle(
   props: IProps,
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, water, tempo, turn } = props;
-  const makeKey: ReturnType<typeof ExerciseKey.prepareFrom> =
-    ExerciseKey.prepareFrom(body);
+  const makeKey: ReturnType<typeof prepareExerciseKeyFrom> =
+    prepareExerciseKeyFrom(body);
   const reach: IAutoMovieMotionHumanExerciseKey.IKey = makeKey(
     { pitch: 67, neck: -37 },
     { ankle: -25, raise: 20 },
@@ -56,14 +58,14 @@ export function planSwimSurfacePaddle(
           ),
           air: -0.025,
         },
-        { ratio: 0.8, key: ExerciseKey.mirror(reach), air: 0.025 },
-        { ratio: 1, key: ExerciseKey.mirror(pull), air: 0.035 },
+        { ratio: 0.8, key: exerciseKeyMirror(reach), air: 0.025 },
+        { ratio: 1, key: exerciseKeyMirror(pull), air: 0.035 },
       ]
     : [
         { ratio: 0, key: reach, air: 0.025 },
         { ratio: 0.25, key: pull, air: 0.03 },
-        { ratio: 0.5, key: ExerciseKey.mirror(reach), air: 0.025 },
-        { ratio: 0.75, key: ExerciseKey.mirror(pull), air: 0.03 },
+        { ratio: 0.5, key: exerciseKeyMirror(reach), air: 0.025 },
+        { ratio: 0.75, key: exerciseKeyMirror(pull), air: 0.03 },
         { ratio: 1, key: reach, air: 0.025 },
       ];
   const spans: ISpan[] = phases
@@ -95,8 +97,8 @@ export function planSwimSurfacePaddle(
   const heading: number = (entry.yaw * Math.PI) / 180;
   const mouth: ReturnType<typeof prepareHumanTrunkRegion> =
     prepareHumanTrunkRegion({ body, region: "mouth" });
-  const pin: ReturnType<typeof ExerciseKey.preparePinnedHeading> =
-    ExerciseKey.preparePinnedHeading(body, HIPS, HIPS);
+  const pin: ReturnType<typeof prepareExerciseKeyPinnedHeading> =
+    prepareExerciseKeyPinnedHeading(body, HIPS, HIPS);
   function posture(
     t: number,
     projection?: IAutoMovieMotionHumanPosture.Projection,

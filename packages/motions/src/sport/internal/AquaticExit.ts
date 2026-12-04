@@ -16,7 +16,7 @@ import type {
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../../compose/internal/prepareLiveHumanLegGoal";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AquaticPosture } from "./AquaticPosture";
 
@@ -59,7 +59,7 @@ export namespace AquaticExit {
     )(AHEAD * body.measure.stature, 0);
     const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
       AquaticPosture.prepareKey(entry.posture);
-    const exercise = ExerciseKey.prepareFrom(body);
+    const exercise = prepareExerciseKeyFrom(body);
     const stand: IAutoMovieMotionHumanPosture = keyed(exercise({}, {}), ground);
     const crouch: IAutoMovieMotionHumanPosture = keyed(
       exercise(

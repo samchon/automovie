@@ -5,7 +5,7 @@ import type {
 
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 
-/*
+/**
  * Prepare the blend of two fixed exercise keys: linear in joint space, the
  * joints through the one joint-map blend owner (`prepareHumanShapeBlend`, a
  * joint one key leaves out read as zero there) and the tilt, the turn and the

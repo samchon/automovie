@@ -18,7 +18,7 @@ import type {
 import type { HumanSupportStepPlants } from "../../carrier/internal/HumanSupportStepPlants";
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import { prepareSurfaceStroke } from "../../internal/surface-swim/prepareSurfaceStroke";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
@@ -88,7 +88,7 @@ export namespace AquaticPool {
     }
     const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
       AquaticPosture.prepareKey(entry.posture);
-    const exercise = ExerciseKey.prepareFrom(body);
+    const exercise = prepareExerciseKeyFrom(body);
     const tuck: IAutoMovieMotionHumanPosture = keyed(
       exercise(
         { pitch: breast ? 47 : 160, spine: [22, 0, 0] },

@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanWorkoutKind,
 } from "@automovie/interface";
 
-import { ExerciseKey } from "../internal/ExerciseKey";
+import { exerciseKeyMirror } from "../../internal/exercise-keys/exerciseKeyMirror";
 
 /*
  * Build the spans.
@@ -37,7 +37,7 @@ export function workoutSpans(
         mirrored: alternates
           ? next === 0
             ? step.key
-            : ExerciseKey.mirror(step.key)
+            : exerciseKeyMirror(step.key)
           : undefined,
       };
     },

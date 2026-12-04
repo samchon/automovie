@@ -1,18 +1,18 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPlaced,
   IAutoMovieMotionHumanPosture,
+  AutoMovieHumanSide,
   IAutoMovieVector3,
+  IAutoMovieMotionHumanPlaced,
 } from "@automovie/interface";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { prepareHumanPlacedCarried } from "../../compose/internal/prepareHumanPlacedCarried";
 import { prepareHumanPlacedCarryFrom } from "../../compose/internal/prepareHumanPlacedCarryFrom";
-import { prepareHumanPlacedGrid } from "../../compose/internal/prepareHumanPlacedGrid";
+import { prepareHumanPlacedCarried } from "../../compose/internal/prepareHumanPlacedCarried";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanPlacedGrid } from "../../compose/internal/prepareHumanPlacedGrid";
 
-/*
+/**
  * Prepare the two overhead places carried along the chest in a side stretch.
  * The admitted motion keeps its entry chest and source grid fixed through reach
  * and return. The ordinary reader observes its borrowed entry anew. The change
@@ -75,7 +75,7 @@ export function stretchOverheadPlace(
   };
 }
 
-/*
+/**
  * A placed arm reads its world point and facing from the current posture.
  */
 type Place = IAutoMovieMotionHumanPlaced.IArm["place"];

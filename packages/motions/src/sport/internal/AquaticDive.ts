@@ -17,7 +17,8 @@ import { AutoMovieMotionHumanFlight } from "../../authoring/AutoMovieMotionHuman
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../../compose/internal/prepareLiveHumanLegGoal";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
+import { exerciseKeyStood } from "../../internal/exercise-keys/exerciseKeyStood";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { AquaticPosture } from "./AquaticPosture";
 
@@ -37,7 +38,7 @@ export namespace AquaticDive {
     const open: IAutoMovieMotionHumanPosture = AquaticPosture.prepareKey(
       context.entry.posture,
     )(
-      ExerciseKey.prepareFrom(context.body)(
+      prepareExerciseKeyFrom(context.body)(
         { pitch: 116, neck: -7 },
         {
           shoulder: 165,
@@ -146,14 +147,14 @@ export namespace AquaticDive {
     const release: number = tuck ? 0.52 : 0.48;
     const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
       AquaticPosture.prepareKey(original);
-    const exercise = ExerciseKey.prepareFrom(body);
+    const exercise = prepareExerciseKeyFrom(body);
     const low: IAutoMovieMotionHumanPosture = keyed(
       exercise(
         {
           pitch: 26,
           spine: [18, 0, 0],
         },
-        { ...ExerciseKey.stood(26, 65, 25), shoulder: -18, elbow: 15 },
+        { ...exerciseKeyStood(26, 65, 25), shoulder: -18, elbow: 15 },
       ),
       {
         ...original.root,

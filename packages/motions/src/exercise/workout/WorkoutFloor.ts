@@ -8,8 +8,9 @@ import type {
 
 import { standAbduction } from "../../compose/locomotion/standAbduction";
 import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
-import { ExerciseKey } from "../internal/ExerciseKey";
-import { prepareWorkoutKeyFrames } from "../internal/prepareWorkoutKeyFrames";
+import { prepareExerciseKeyMean } from "../../internal/exercise-keys/prepareExerciseKeyMean";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
+import { prepareWorkoutKeyFrames } from "../../internal/workout-planning/prepareWorkoutKeyFrames";
 import { WorkoutKind } from "./WorkoutKind";
 import { WorkoutFloorData } from "./internal/WorkoutFloorData";
 
@@ -65,10 +66,10 @@ export namespace WorkoutFloor {
   ): IAutoMovieMotionHumanExerciseKey.IKey {
     const read: ReturnType<typeof prepareWorkoutKeyFrames> =
       prepareWorkoutKeyFrames(body, WorkoutFloorData.PITCHED);
-    const arms: ReturnType<typeof ExerciseKey.prepareMean> =
-      ExerciseKey.prepareMean(body, ["leftUpperArm", "rightUpperArm"]);
-    const toes: ReturnType<typeof ExerciseKey.prepareMean> =
-      ExerciseKey.prepareMean(body, ["leftToes", "rightToes"]);
+    const arms: ReturnType<typeof prepareExerciseKeyMean> =
+      prepareExerciseKeyMean(body, ["leftUpperArm", "rightUpperArm"]);
+    const toes: ReturnType<typeof prepareExerciseKeyMean> =
+      prepareExerciseKeyMean(body, ["leftToes", "rightToes"]);
     function above(pitch: number): number {
       const {
         posture: posed,
@@ -234,7 +235,7 @@ export namespace WorkoutFloor {
         return [
           WorkoutKind.step(up, 0.3, "back", "extended"),
           WorkoutKind.step(
-            ExerciseKey.prepareFrom(body)(
+            prepareExerciseKeyFrom(body)(
               { pitch: up.pitch, neck: -20 },
               { toes: 70, shoulder: up.pitch, elbow: 5, wrist: -90 },
               {},
@@ -273,7 +274,7 @@ export namespace WorkoutFloor {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: 60, neck: -30 },
             {
               hip: 150,
@@ -309,7 +310,7 @@ export namespace WorkoutFloor {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.pose(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: 140, neck: 10 },
             { hip: 105, ankle: 35, shoulder: 175, elbow: 3, wrist: -50 },
           ),
@@ -338,7 +339,7 @@ export namespace WorkoutFloor {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: 88, neck: -10 },
             { ankle: -45, shoulder: -10, raise: 20, elbow: 140, wrist: -80 },
           ),
@@ -347,7 +348,7 @@ export namespace WorkoutFloor {
           "prone",
         ),
         WorkoutKind.pose(
-          ExerciseKey.prepareFrom(body)(
+          prepareExerciseKeyFrom(body)(
             { pitch: 78, spine: [-20, 0, 0], chest: [-20, 0, 0], neck: -25 },
             {
               hip: -10,
@@ -374,8 +375,8 @@ export namespace WorkoutFloor {
     body: IAutoMovieMotionHumanBody,
     raise: number = standAbduction(body),
   ): IAutoMovieMotionHumanExerciseKey.IKey {
-    const keyed: ReturnType<typeof ExerciseKey.prepareFrom> =
-      ExerciseKey.prepareFrom(body);
+    const keyed: ReturnType<typeof prepareExerciseKeyFrom> =
+      prepareExerciseKeyFrom(body);
     return pitched(
       body,
       REACH * (body.measure.upperArm + body.measure.forearm),
@@ -397,8 +398,8 @@ export namespace WorkoutFloor {
     body: IAutoMovieMotionHumanBody,
     raise: number = standAbduction(body),
   ): IAutoMovieMotionHumanExerciseKey.IKey {
-    const keyed: ReturnType<typeof ExerciseKey.prepareFrom> =
-      ExerciseKey.prepareFrom(body);
+    const keyed: ReturnType<typeof prepareExerciseKeyFrom> =
+      prepareExerciseKeyFrom(body);
     return pitched(
       body,
       body.measure.forearm,

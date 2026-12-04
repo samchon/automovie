@@ -32,7 +32,7 @@ import { danceFootworkFoot } from "./danceFootworkFoot";
 import type { ITapDanceFlightsFlight } from "./ITapDanceFlightsFlight";
 import { tapDanceFlights } from "./tapDanceFlights";
 import { TAP_DANCE_CROUCH } from "./TAP_DANCE_CROUCH";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
 import { prepareTapDanceFlightsHop } from "./prepareTapDanceFlightsHop";
 import { danceFootworkCompose } from "./danceFootworkCompose";
 import { WALK_LEG_ANKLE } from "../../compose/locomotion/WALK_LEG_ANKLE";
@@ -223,7 +223,7 @@ export function planTapDance(
   const floor: number =
     (context.entry.feet.left.ankle.y + context.entry.feet.right.ankle.y) / 2 -
     ankle;
-  const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.prepareFrom(
+  const arms: IAutoMovieMotionHumanPosture["joints"] = prepareExerciseKeyFrom(
     body,
   )({}, { shoulder: 10, raise: 25, elbow: 35 }).joints;
   const hop: (t: number) => number = prepareTapDanceFlightsHop(flights);

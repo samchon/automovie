@@ -15,7 +15,7 @@ import type {
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { exerciseKeyShown } from "../../internal/exercise-keys/exerciseKeyShown";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import {
   prepareMixHumanPostureShapeFrom,
@@ -83,7 +83,7 @@ export function prepareSurfaceSwimTransfer(
   const start: IAutoMovieMotionHumanPosture = {
     ...state.posture,
     limbs: {},
-    joints: ExerciseKey.shown(state.pose).joints,
+    joints: exerciseKeyShown(state.pose).joints,
   };
   const mix: ReturnType<typeof prepareMixHumanPostureShapeFrom> =
     prepareMixHumanPostureShapeFrom(start);

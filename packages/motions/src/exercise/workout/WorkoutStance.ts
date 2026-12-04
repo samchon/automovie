@@ -5,7 +5,8 @@ import type {
   IAutoMovieMotionHumanWorkoutKind,
 } from "@automovie/interface";
 
-import { ExerciseKey } from "../internal/ExerciseKey";
+import { exerciseKeyStanding } from "../../internal/exercise-keys/exerciseKeyStanding";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { WorkoutKind } from "./WorkoutKind";
 
 /*
@@ -86,7 +87,7 @@ export namespace WorkoutStance {
     body: IAutoMovieMotionHumanBody,
   ): (duration: number) => IAutoMovieMotionHumanWorkoutKind.IStep {
     const standing: IAutoMovieMotionHumanExerciseKey.IKey =
-      ExerciseKey.standing(body);
+      exerciseKeyStanding(body);
     return (duration: number): IAutoMovieMotionHumanWorkoutKind.IStep =>
       WorkoutKind.step(standing, duration, "recover", "stood");
   }
@@ -149,7 +150,7 @@ export namespace WorkoutStance {
   ): IAutoMovieMotionHumanExerciseKey.IKey {
     const front: number = split(body, back);
     const pitch: number = trunk.pitch ?? 0;
-    return ExerciseKey.prepareFrom(body)(
+    return prepareExerciseKeyFrom(body)(
       trunk,
       arms,
       { hip: pitch - back, ankle: back },

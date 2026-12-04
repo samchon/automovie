@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanWater } from "../../perform/internal/HumanWater";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -43,7 +43,7 @@ export namespace AquaticFin {
     const area: number = blade(context);
     const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
       AquaticPosture.prepareKey(entry.posture);
-    const exercise = ExerciseKey.prepareFrom(body);
+    const exercise = prepareExerciseKeyFrom(body);
     const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const prone: IAutoMovieMotionHumanPosture = keyed(
       exercise({ pitch: 90, neck: -30 }, { shoulder: 0, raise: 10, elbow: 5 }),

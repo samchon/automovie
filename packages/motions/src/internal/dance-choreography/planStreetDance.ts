@@ -27,7 +27,7 @@ import { danceFootworkCompose } from "./danceFootworkCompose";
 import { balletPositionsHips } from "./balletPositionsHips";
 import { STREET_DANCE_RISE } from "./STREET_DANCE_RISE";
 import { prepareDanceBeatProgress } from "./prepareDanceBeatProgress";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
 import { STREET_DANCE_BOUNCE } from "./STREET_DANCE_BOUNCE";
 import { STREET_DANCE_CHEST } from "./STREET_DANCE_CHEST";
 import { STREET_DANCE_HEAD } from "./STREET_DANCE_HEAD";
@@ -180,8 +180,8 @@ export function planStreetDance(
       }
       return best;
     }
-    const keyed: ReturnType<typeof ExerciseKey.prepareFrom> =
-      ExerciseKey.prepareFrom(body);
+    const keyed: ReturnType<typeof prepareExerciseKeyFrom> =
+      prepareExerciseKeyFrom(body);
     const loose: IAutoMovieMotionHumanPosture["joints"] = keyed(
       {},
       { shoulder: 15, raise: 20, elbow: 60 },
@@ -388,7 +388,7 @@ export function planStreetDance(
     end,
     { kind: "ground" },
   );
-  const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.prepareFrom(
+  const arms: IAutoMovieMotionHumanPosture["joints"] = prepareExerciseKeyFrom(
     body,
   )({}, { shoulder: 10, raise: 15, elbow: 50 }).joints;
   const start: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
