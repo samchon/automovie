@@ -30,7 +30,7 @@
 export function selectMotionKnots(
   count: number,
   fixed: readonly number[],
-  measure: selectMotionKnots.IMeasure,
+  measure: MotionKnotMeasure,
 ): number[] {
   const knots: Uint8Array = new Uint8Array(count);
   knots[0] = 1;
@@ -47,7 +47,7 @@ export function selectMotionKnots(
     const to: number = pending.pop()!;
     const from: number = pending.pop()!;
     if (to - from < 2) continue;
-    const excess: selectMotionKnots.ISegment = measure(from, to);
+    const excess: MotionKnotSegment = measure(from, to);
     let worst: number = -1;
     let largest: number = 1;
     for (let sample: number = from + 1; sample < to; ++sample) {
@@ -68,18 +68,13 @@ export function selectMotionKnots(
 }
 
 /*
- * The measure the knot selection reads.
+ * One interior sample's excess for the segment it was made for: its error
+ * divided by its bound.
  */
-export namespace selectMotionKnots {
-  /*
-   * One interior sample's excess for the segment it was made for: its error
-   * divided by its bound.
-   */
-  export type ISegment = (sample: number) => number;
+export type MotionKnotSegment = (sample: number) => number;
 
-  /*
-   * Prepare the excess of the interpolation between the knots `from` and
-   * `to`, read for each of their interior samples.
-   */
-  export type IMeasure = (from: number, to: number) => ISegment;
-}
+/*
+ * Prepare the excess of the interpolation between the knots `from` and
+ * `to`, read for each of their interior samples.
+ */
+export type MotionKnotMeasure = (from: number, to: number) => MotionKnotSegment;

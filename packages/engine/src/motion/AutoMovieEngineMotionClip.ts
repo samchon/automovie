@@ -52,14 +52,19 @@ import { AutoMovieEnginePhysics } from "../physics/AutoMovieEnginePhysics";
 import { AutoMovieEngineMotionRootNodeId } from "../resolve/AutoMovieEngineMotionRootNodeId";
 import { AutoMovieEngineResolve } from "../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
-import { lerpChannelValues } from "../resolve/internal/lerpChannelValues";
-import { prepareSlerpChannelValues } from "../resolve/internal/prepareSlerpChannelValues";
+import {
+  prepareLerpChannelValues,
+} from "../internal/animation-channels/lerpChannelValues";
+import { prepareSlerpChannelValues } from "../internal/animation-channels/prepareSlerpChannelValues";
 import { AutoMovieEngineHumanoidRestFrame } from "../rom/AutoMovieEngineHumanoidRestFrame";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineMotionSampling } from "./AutoMovieEngineMotionSampling";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { selectMotionKnots } from "./internal/selectMotionKnots";
+import {
+  type MotionKnotSegment,
+  selectMotionKnots,
+} from "../internal/keyframes/selectMotionKnots";
 
 /** Public operations for Auto Movie Engine Motion Clip. */
 export namespace AutoMovieEngineMotionClip {
@@ -588,7 +593,7 @@ export namespace AutoMovieEngineMotionClip {
     const knots: number[] = selectMotionKnots(
       grid.length,
       branches,
-      (from: number, to: number): selectMotionKnots.ISegment => {
+      (from: number, to: number): MotionKnotSegment => {
         const poseAt: (t: number) => IAutoMoviePose =
           AutoMovieEngineMotionSampling.prepareSamplePose({
             ...motion,
@@ -1410,14 +1415,14 @@ function reduceTrack(
   const knots: number[] = selectMotionKnots(
     times.length,
     branches,
-    (from: number, to: number): selectMotionKnots.ISegment => {
+    (from: number, to: number): MotionKnotSegment => {
       const left: number[] = rows[from]!;
       const right: number[] = rows[to]!;
       const start: number = times[from]!;
       const span: number = times[to]! - start;
       const read = rotation
         ? prepareSlerpChannelValues(left, right)
-        : lerpChannelValues.prepareLerpChannelValues(left, right);
+        : prepareLerpChannelValues(left, right);
       return (sample: number): number => {
         const u: number = (times[sample]! - start) / span;
         const source: number[] = rows[sample]!;

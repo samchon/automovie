@@ -14,8 +14,8 @@ import { normalizeClipTime } from "../math/internal/normalizeClipTime";
 import { AutoMovieEngineMotionValidation } from "../validation/AutoMovieEngineMotionValidation";
 import { clipDurationFault } from "../validation/internal/clipDurationFault";
 import { AutoMovieEngineResolve } from "./AutoMovieEngineResolve";
-import { lerpChannelValues } from "./internal/lerpChannelValues";
-import { prepareSlerpChannelValues } from "./internal/prepareSlerpChannelValues";
+import { prepareLerpChannelValues } from "../internal/animation-channels/lerpChannelValues";
+import { prepareSlerpChannelValues } from "../internal/animation-channels/prepareSlerpChannelValues";
 
 /** Public operations for Auto Movie Engine Sequence. */
 export namespace AutoMovieEngineSequence {
@@ -291,7 +291,7 @@ export namespace AutoMovieEngineSequence {
           ? prepareCubicHermite(values, rotation, lo, hi, span, width, stride)
           : rotation
             ? prepareSlerpChannelValues(left, right)
-            : lerpChannelValues.prepareLerpChannelValues(left, right);
+            : prepareLerpChannelValues(left, right);
       return (t: number): number[] => interpolate((t - start) / span);
     });
     const last: number = times.length - 1;

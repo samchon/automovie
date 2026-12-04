@@ -246,18 +246,6 @@ export function test_resolve_world_drivers(): void {
     ),
   );
 
-  // childrenIndex: a root is skipped; a second child of one parent appends
-  const idx: Map<string, string[]> = AutoMovieEngineResolve.childrenIndex([
-    { ...node("root"), parent: null },
-    { ...node("a"), parent: "root" },
-    { ...node("b"), parent: "root" },
-  ]);
-  TestValidator.equals(
-    "two children indexed under one parent",
-    idx.get("root"),
-    ["a", "b"],
-  );
-  TestValidator.equals("root has no parent entry", idx.has("nope"), false);
   TestValidator.predicate(
     "missing aim owner rejects incomplete world map",
     throwsError(

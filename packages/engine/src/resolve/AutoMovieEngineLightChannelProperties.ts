@@ -3,7 +3,7 @@ import type {
   IAutoMovieLightChannelProperty,
 } from "@automovie/interface";
 
-import { LightChannelPropertiesData } from "./internal/LightChannelPropertiesData";
+import { readLightQuaternionFault } from "../internal/animation-channels/readLightQuaternionFault";
 
 /**
  * Every animatable light property, keyed by the pointer's last segment.
@@ -78,7 +78,7 @@ export const AutoMovieEngineLightChannelProperties: Readonly<
     // middle and dip off the unit sphere, and the same declaration would then
     // aim differently depending on how far apart its keys sat.
     bounds: { min: -1, max: 1, inclusiveMin: true },
-    valueFault: LightChannelPropertiesData.unitQuaternionFault,
+    valueFault: readLightQuaternionFault,
     carries: (kind) => kind !== "point",
     write: (override, value) => {
       override.rotation = {

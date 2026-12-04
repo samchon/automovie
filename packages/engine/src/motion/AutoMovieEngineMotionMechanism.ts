@@ -11,7 +11,10 @@ import { AutoMovieEngineFilmTolerance } from "../constants/AutoMovieEngineFilmTo
 import type { AutoMovieEngineMotionPath } from "./AutoMovieEngineMotionPath";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { refuseKernel } from "./internal/refuseKernel";
-import { selectMotionKnots } from "./internal/selectMotionKnots";
+import {
+  type MotionKnotSegment,
+  selectMotionKnots,
+} from "../internal/keyframes/selectMotionKnots";
 
 /**
  * Gears, racks, pulleys, belts, cranks and cams that tie a prop's joints
@@ -375,7 +378,7 @@ export namespace AutoMovieEngineMotionMechanism {
     const knots: number[] = selectMotionKnots(
       count,
       [],
-      (from: number, to: number): selectMotionKnots.ISegment => {
+      (from: number, to: number): MotionKnotSegment => {
         const span: number = to - from;
         const base: number = values[from]!;
         const rise: number = values[to]! - base;

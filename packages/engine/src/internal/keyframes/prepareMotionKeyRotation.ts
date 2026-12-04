@@ -6,11 +6,20 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineQuaternionNlerpDotThreshold } from "../../math/AutoMovieEngineQuaternionNlerpDotThreshold";
 import { MotionKeyFraction as F } from "../../math/internal/MotionKeyFraction";
-import type { AutoMovieEngineMotionKeyCurve as Curve } from "../AutoMovieEngineMotionKeyCurve";
-import type { IAutoMovieEngineMotionKeyChannelRotation as Rotation } from "../IAutoMovieEngineMotionKeyChannelRotation";
-import type { IAutoMovieEngineRefusal } from "../IAutoMovieEngineRefusal";
-import { prepareMotionKeyClock } from "./prepareMotionKeyClock";
-import { prepareMotionKeySegments } from "./prepareMotionKeySegments";
+import type { AutoMovieEngineMotionKeyCurve as Curve } from "../../motion/AutoMovieEngineMotionKeyCurve";
+import type { IAutoMovieEngineMotionKeyChannelRotation as Rotation } from "../../motion/IAutoMovieEngineMotionKeyChannelRotation";
+import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import {
+  bindMotionKeyMeasure,
+  type IMotionKeyClock,
+  type IMotionKeyLocation,
+  type IMotionKeyMeasure,
+} from "./prepareMotionKeyClock";
+import {
+  type ICompiledMotionKeyChannel,
+  type IMotionKeySourcePaths,
+  minimumJerkShare,
+} from "./prepareMotionKeySegments";
 
 /**
  * Bind an aligned rotation curve to the shared clock.
@@ -20,9 +29,9 @@ import { prepareMotionKeySegments } from "./prepareMotionKeySegments";
  * The moving Godot cubic preserves the value across log-chart choices.
  */
 export function prepareMotionKeyRotation(
-  clock: prepareMotionKeyClock.IMotionKeyClock,
+  clock: IMotionKeyClock,
   channel: Rotation,
-  paths: prepareMotionKeySegments.IMotionKeySourcePaths,
+  paths: IMotionKeySourcePaths,
 ): Compiled | IAutoMovieEngineRefusal<"domain"> {
   const values: IAutoMovieQuaternion[] = [];
   for (const [i, value] of channel.values.entries()) {
@@ -95,16 +104,16 @@ export function prepareMotionKeyRotation(
         : span,
     );
   }
-  const measure: prepareMotionKeyClock.IMotionKeyMeasure<
+  const measure: IMotionKeyMeasure<
     IAutoMovieQuaternion,
     IAutoMovieVector3 | undefined
   > = {
-    value: (at: prepareMotionKeyClock.IMotionKeyLocation): IAutoMovieQuaternion =>
+    value: (at: IMotionKeyLocation): IAutoMovieQuaternion =>
       at.type === "inside"
         ? spans[at.segment]!.at(at.share)
         : { ...values[at.key]! },
     rate: (
-      at: prepareMotionKeyClock.IMotionKeyLocation,
+      at: IMotionKeyLocation,
       incoming: boolean,
     ): IAutoMovieVector3 | undefined => {
       if (at.type === "inside") return spans[at.segment]!.rate?.(at.share);
@@ -131,7 +140,7 @@ export function prepareMotionKeyRotation(
       times: clock.times,
       segments,
       peak: (index: number): number | undefined => spans[index]?.peak,
-      ...prepareMotionKeyClock.bindMotionKeyMeasure(clock, measure),
+      ...bindMotionKeyMeasure(clock, measure),
     }),
   };
 }
@@ -144,7 +153,7 @@ interface IRotationSpan {
   readonly peak: number | undefined;
 }
 
-type Compiled = prepareMotionKeySegments.ICompiledMotionKeyChannel<
+type Compiled = ICompiledMotionKeyChannel<
   IAutoMovieQuaternion,
   IAutoMovieVector3 | undefined,
   Curve.IPreparedRotation
@@ -259,7 +268,7 @@ function prepareStop(
   const arc: (u: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareSlerp(a, b);
   const at = (u: number): IAutoMovieQuaternion => arc(
-    prepareMotionKeySegments.minimumJerkShare(u),
+    minimumJerkShare(u),
   );
   const cosine: number = AutoMovieEngineQuaternion.dot(a, b);
   const chord: boolean = cosine > AutoMovieEngineQuaternionNlerpDotThreshold;
@@ -322,7 +331,7 @@ function prepareStop(
     speedBound !== undefined && [x!, y!, z!].every(Number.isFinite)
       ? (u: number): IAutoMovieVector3 => {
           const w: number = u * (1 - u);
-          const factor: number = (16 * w * w) / norm(prepareMotionKeySegments.minimumJerkShare(u));
+          const factor: number = (16 * w * w) / norm(minimumJerkShare(u));
           return { x: x! * factor, y: y! * factor, z: z! * factor };
         }
       : undefined;

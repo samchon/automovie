@@ -9,9 +9,18 @@ import type { IAutoMovieEngineMotionKeyChannelRotation } from "./IAutoMovieEngin
 import type { IAutoMovieEngineMotionKeyChannelScalar } from "./IAutoMovieEngineMotionKeyChannelScalar";
 import type { IAutoMovieEngineMotionKeyChannelVector } from "./IAutoMovieEngineMotionKeyChannelVector";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { prepareMotionKeyClock } from "./internal/prepareMotionKeyClock";
-import { prepareMotionKeyRotation } from "./internal/prepareMotionKeyRotation";
-import { prepareMotionKeySegments } from "./internal/prepareMotionKeySegments";
+import {
+  type IMotionKeyClock,
+  type IMotionKeyLocation,
+  prepareMotionKeyClock,
+} from "../internal/keyframes/prepareMotionKeyClock";
+import { prepareMotionKeyRotation } from "../internal/keyframes/prepareMotionKeyRotation";
+import {
+  type ICompiledMotionKeyChannel,
+  type IMotionKeySourcePaths,
+  prepareMotionKeyScalar,
+  prepareMotionKeyVector,
+} from "../internal/keyframes/prepareMotionKeySegments";
 
 /** Prepare aligned scalar, vector and rotation channels on one clock. */
 export namespace AutoMovieEngineMotionKeyChannels {
@@ -120,20 +129,20 @@ export namespace AutoMovieEngineMotionKeyChannels {
             fix: "Supply one entry per key second.",
           };
       }
-      const paths: prepareMotionKeySegments.IMotionKeySourcePaths = {
+      const paths: IMotionKeySourcePaths = {
         value: (k: number): string => `${prefix}.values[${k}]`,
         interpolation: (k: number): string => `${prefix}.interpolation[${k}]`,
       };
       const compiled: Compiled | IAutoMovieEngineRefusal<Curve.RefusalKind> =
         channel.type === "scalar"
-          ? prepareMotionKeySegments.prepareMotionKeyScalar(
+          ? prepareMotionKeyScalar(
               clock.value,
               channel,
               paths,
               estimatePeak,
             )
           : channel.type === "vector"
-            ? prepareMotionKeySegments.prepareMotionKeyVector(
+            ? prepareMotionKeyVector(
                 clock.value,
                 channel,
                 paths,
@@ -143,7 +152,7 @@ export namespace AutoMovieEngineMotionKeyChannels {
       if ("success" in compiled) return compiled;
       channels.push(compiled);
     }
-    const { times, locate }: prepareMotionKeyClock.IMotionKeyClock = clock.value;
+    const { times, locate }: IMotionKeyClock = clock.value;
     const prepared: IPrepared<Channels> = {
       times,
       channels: Object.freeze(
@@ -175,13 +184,13 @@ export namespace AutoMovieEngineMotionKeyChannels {
   }
 
   type Compiled =
-    | prepareMotionKeySegments.ICompiledMotionKeyChannel<number, number, Curve.IPrepared>
-    | prepareMotionKeySegments.ICompiledMotionKeyChannel<
+    | ICompiledMotionKeyChannel<number, number, Curve.IPrepared>
+    | ICompiledMotionKeyChannel<
         IAutoMovieVector3,
         IAutoMovieVector3,
         Curve.IPreparedVector
       >
-    | prepareMotionKeySegments.ICompiledMotionKeyChannel<
+    | ICompiledMotionKeyChannel<
         IAutoMovieQuaternion,
         IAutoMovieVector3 | undefined,
         Curve.IPreparedRotation
@@ -208,7 +217,7 @@ export namespace AutoMovieEngineMotionKeyChannels {
   }
 
   function bind(
-    locate: prepareMotionKeyClock.IMotionKeyClock["locate"],
+    locate: IMotionKeyClock["locate"],
     channels: readonly Compiled[],
     selections: readonly IReadSelection[],
   ):
@@ -263,7 +272,7 @@ export namespace AutoMovieEngineMotionKeyChannels {
     return {
       success: true,
       value: (t: number): readonly unknown[] => {
-        const at: prepareMotionKeyClock.IMotionKeyLocation = locate(t);
+        const at: IMotionKeyLocation = locate(t);
         const reads: IMeasures[] = plan.map(
           (entry: IChannelDemand): IMeasures => {
             const shared: boolean = at.type !== "key";

@@ -24,7 +24,6 @@ import {
   type AutoMovieLightProperty,
   type IAutoMovieBoundProfile,
   type IAutoMovieClampOutcome,
-  type IAutoMovieClampViolation,
   type IAutoMovieClip,
   type IAutoMovieLightChannelProperty,
   type IAutoMovieLightOverride,
@@ -41,6 +40,14 @@ import {
   type IAutoMovieValueDriver,
 } from "@automovie/interface";
 
+import { applyKeyedChannelLimit } from "../internal/animation-channels/applyKeyedChannelLimit";
+import { blendVector } from "../internal/animation-channels/blendVector";
+import { indexNodeChildren } from "../internal/scene-graph/indexNodeChildren";
+import {
+  formatAnimationLightPointer,
+  isAnimatedLightProperty,
+  parseAnimationLightPointer,
+} from "../internal/animation-channels/lightPointer";
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
@@ -51,9 +58,9 @@ import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineLightChannelProperties } from "./AutoMovieEngineLightChannelProperties";
 import { AutoMovieEngineMotionRootNodeId } from "./AutoMovieEngineMotionRootNodeId";
 import { AutoMovieEngineSequence } from "./AutoMovieEngineSequence";
-import { admitChannel } from "./internal/admitChannel";
-import { lerpChannelValues } from "./internal/lerpChannelValues";
-import { prepareSlerpChannelValues } from "./internal/prepareSlerpChannelValues";
+import { admitChannel } from "../internal/animation-channels/admitChannel";
+import { lerpChannelValues } from "../internal/animation-channels/lerpChannelValues";
+import { prepareSlerpChannelValues } from "../internal/animation-channels/prepareSlerpChannelValues";
 
 /** Public operations for Auto Movie Engine Resolve. */
 export namespace AutoMovieEngineResolve {
@@ -635,17 +642,7 @@ export namespace AutoMovieEngineResolve {
     b: IAutoMovieVector3,
     t: number,
   ): IAutoMovieVector3 {
-    const difference: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a);
-    const result: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      a,
-      AutoMovieEngineVector3.scale(difference, t),
-    );
-    if (t < 0 || t > 1) return result;
-    return {
-      x: recoverBlend(a.x, b.x, difference.x, result.x, t),
-      y: recoverBlend(a.y, b.y, difference.y, result.y, t),
-      z: recoverBlend(a.z, b.z, difference.z, result.z, t),
-    };
+    return blendVector(a, b, t);
   }
 
   /**
@@ -684,14 +681,7 @@ export namespace AutoMovieEngineResolve {
   export function childrenIndex(
     nodes: IAutoMovieNode[],
   ): Map<string, string[]> {
-    const map: Map<string, string[]> = new Map<string, string[]>();
-    for (const n of nodes)
-      if (n.parent !== null) {
-        const siblings: string[] | undefined = map.get(n.parent);
-        if (siblings !== undefined) siblings.push(n.id);
-        else map.set(n.parent, [n.id]);
-      }
-    return map;
+    return indexNodeChildren(nodes);
   }
 
   /**
@@ -754,14 +744,14 @@ export namespace AutoMovieEngineResolve {
     light: string,
     property: AutoMovieLightProperty,
   ): string {
-    return `/lights/${escapePointerSegment(light)}/${property}`;
+    return formatAnimationLightPointer(light, property);
   }
 
   /** Check whether a string is a declared animatable light property. */
   export function isLightProperty(
     property: string,
   ): property is AutoMovieLightProperty {
-    return Object.hasOwn(AutoMovieEngineLightChannelProperties, property);
+    return isAnimatedLightProperty(property);
   }
 
   /**
@@ -817,15 +807,7 @@ export namespace AutoMovieEngineResolve {
   export function parseLightPointer(
     pointer: string,
   ): IAutoMovieLightPointer | null {
-    const segments: string[] = pointer.split("/");
-    if (segments.length !== 4) return null;
-    if (segments[0] !== "" || segments[1] !== "lights") return null;
-    const property: string = segments[3]!;
-    if (!isLightProperty(property)) return null;
-    const light: string = unescapePointerSegment(segments[2]!);
-    if (light.length === 0) return null;
-    if (formatLightPointer(light, property) !== pointer) return null;
-    return { light, property };
+    return parseAnimationLightPointer(pointer);
   }
 
   /**
@@ -1065,44 +1047,6 @@ export namespace AutoMovieEngineResolve {
       for (const drive of read) drive(world, local);
       return [...deferred];
     };
-  }
-
-  function applyKeyedChannelLimit(
-    value: number[],
-    limit: IAutoMovieChannelLimit,
-    key: string,
-  ): IAutoMovieClampOutcome {
-    validateBoundWidth(limit.min, key, "min", value.length);
-    validateBoundWidth(limit.max, key, "max", value.length);
-    validateOrderedBounds(limit.min, limit.max, key);
-
-    const out: number[] = value.slice();
-    const violations: IAutoMovieClampViolation[] = [];
-    for (let i: number = 0; i < out.length; ++i) {
-      const lo: number | null =
-        limit.min === null ? null : (limit.min[i] ?? null);
-      if (lo !== null && out[i]! < lo) {
-        violations.push({
-          component: i,
-          bound: "min",
-          limit: lo,
-          actual: out[i]!,
-        });
-        out[i] = lo;
-      }
-      const hi: number | null =
-        limit.max === null ? null : (limit.max[i] ?? null);
-      if (hi !== null && out[i]! > hi) {
-        violations.push({
-          component: i,
-          bound: "max",
-          limit: hi,
-          actual: out[i]!,
-        });
-        out[i] = hi;
-      }
-    }
-    return { value: out, violations };
   }
 
   /*
@@ -2019,40 +1963,6 @@ export namespace AutoMovieEngineResolve {
     );
   }
 
-  function validateBoundWidth(
-    bounds: (number | null)[] | null,
-    key: string,
-    side: "min" | "max",
-    width: number,
-  ): void {
-    if (bounds === null) return;
-    for (let i: number = 0; i < bounds.length; ++i) {
-      const bound: number | null | undefined = bounds[i];
-      if (bound === null) continue;
-      if (i >= width)
-        throw new Error(
-          `channel limit "${key}" ${side}[${i}] is outside value width ${width}, but was ${bound}`,
-        );
-    }
-  }
-
-  function validateOrderedBounds(
-    min: (number | null)[] | null,
-    max: (number | null)[] | null,
-    key: string,
-  ): void {
-    if (min === null || max === null) return;
-    const length: number = Math.max(min.length, max.length);
-    for (let i: number = 0; i < length; ++i) {
-      const lo: number | null = min[i] ?? null;
-      const hi: number | null = max[i] ?? null;
-      if (lo !== null && hi !== null && lo > hi)
-        throw new Error(
-          `channel limit "${key}" min[${i}] must be <= max[${i}], but was ${lo} > ${hi}`,
-        );
-    }
-  }
-
   /*
    * The light's placement at this instant: the staged transform with whichever of
    * its translation and rotation a track wrote.
@@ -2148,26 +2058,6 @@ export namespace AutoMovieEngineResolve {
     type?: unknown;
   }
 
-  /*
-   * The weighted form for one coordinate whose own subtraction overflowed while
-   * both endpoints are representable; the endpoints then have opposite signs, so
-   * weighting before adding keeps the convex blend in range. Infinite endpoints
-   * keep the usual IEEE result.
-   */
-  function recoverBlend(
-    from: number,
-    to: number,
-    difference: number,
-    result: number,
-    t: number,
-  ): number {
-    return Math.abs(difference) === Infinity &&
-      Math.abs(from) !== Infinity &&
-      Math.abs(to) !== Infinity
-      ? (1 - t) * from + t * to
-      : result;
-  }
-
   function validateDrivenCurve(curve: IAutoMovieDrivenCurve): void {
     if (curve.points.length === 0)
       throw new Error(
@@ -2183,13 +2073,6 @@ export namespace AutoMovieEngineResolve {
         );
       previousSource = point.source;
     }
-  }
-
-  /*
-   * RFC-6901: `~` becomes `~0` and `/` becomes `~1`, in that order.
-   */
-  function escapePointerSegment(segment: string): string {
-    return segment.replaceAll("~", "~0").replaceAll("/", "~1");
   }
 
   function trsKeys(node: string, flags: ITrsKeysFlags): string[] {
@@ -2216,13 +2099,6 @@ export namespace AutoMovieEngineResolve {
     translation: boolean;
     rotation: boolean;
     scale: boolean;
-  }
-
-  /*
-   * RFC-6901: `~1` becomes `/` and `~0` becomes `~`, in that order.
-   */
-  function unescapePointerSegment(segment: string): string {
-    return segment.replaceAll("~1", "/").replaceAll("~0", "~");
   }
 
   interface IProfileSemanticKeysUnknown {

@@ -3,163 +3,171 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { MotionKeyFraction as F } from "../../math/internal/MotionKeyFraction";
 import { solveUnitPolynomialRoots } from "../../math/internal/solveUnitPolynomialRoots";
-import type { AutoMovieEngineMotionKeyCurve as Curve } from "../AutoMovieEngineMotionKeyCurve";
-import type { IAutoMovieEngineMotionKeyChannelScalar as Scalar } from "../IAutoMovieEngineMotionKeyChannelScalar";
-import type { IAutoMovieEngineMotionKeyChannelVector as Vector } from "../IAutoMovieEngineMotionKeyChannelVector";
-import type { IAutoMovieEngineRefusal } from "../IAutoMovieEngineRefusal";
-import { prepareMotionKeyBounds } from "./prepareMotionKeyBounds";
-import { prepareMotionKeyClock } from "./prepareMotionKeyClock";
+import type { AutoMovieEngineMotionKeyCurve as Curve } from "../../motion/AutoMovieEngineMotionKeyCurve";
+import type { IAutoMovieEngineMotionKeyChannelScalar as Scalar } from "../../motion/IAutoMovieEngineMotionKeyChannelScalar";
+import type { IAutoMovieEngineMotionKeyChannelVector as Vector } from "../../motion/IAutoMovieEngineMotionKeyChannelVector";
+import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import {
+  type IMotionKeyHull,
+  motionKeyBox,
+  motionKeyWithin,
+  prepareMotionKeyBounds,
+} from "./prepareMotionKeyBounds";
+import {
+  bindMotionKeyMeasure,
+  type IMotionKeyClock,
+  type IMotionKeyLocation,
+  type IMotionKeyMeasure,
+} from "./prepareMotionKeyClock";
 
 type Interpolation = Scalar["interpolation"][number];
 type Axis = "x" | "y" | "z";
 type Refusal = IAutoMovieEngineRefusal<"domain" | "velocity">;
 
-export namespace prepareMotionKeySegments {
-  export interface IMotionKeySourcePaths {
-    value(key: number): string;
-    interpolation(key: number): string;
-  }
+export interface IMotionKeySourcePaths {
+  value(key: number): string;
+  interpolation(key: number): string;
+}
 
-  export interface ICompiledMotionKeyChannel<
-    Value,
-    Rate,
-    Prepared,
-  > extends prepareMotionKeyClock.IMotionKeyMeasure<Value, Rate> {
-    readonly prepared: Prepared;
-  }
+export interface ICompiledMotionKeyChannel<
+  Value,
+  Rate,
+  Prepared,
+> extends IMotionKeyMeasure<Value, Rate> {
+  readonly prepared: Prepared;
+}
 
-  /** Prepare scalar playback and its independent range and speed proofs. */
-  export function prepareMotionKeyScalar(
-    clock: prepareMotionKeyClock.IMotionKeyClock,
-    channel: Scalar,
-    paths: prepareMotionKeySegments.IMotionKeySourcePaths,
-    estimatePeak: boolean = true,
-  ): prepareMotionKeySegments.ICompiledMotionKeyChannel<number, number, Curve.IPrepared> | Refusal {
-    const values: number[] = [...channel.values];
-    if (channel.angle === true)
-      for (const [k, value] of channel.values.entries()) {
-        if (!Number.isFinite(value)) return domain(paths.value(k), value);
-        if (k === 0) continue;
-        // Use the ordinary difference where it preserves the angular remainder.
-        const diff: number = value - channel.values[k - 1]!;
-        const difference: number =
-          Math.abs(diff) <= 360
-            ? diff
-            : (value % 360) - (channel.values[k - 1]! % 360);
-        values[k] =
-          values[k - 1]! + AutoMovieEngineMath.shortestDegrees(difference);
-      }
-    const result = compile(
-      clock,
-      [{ values, interpolation: channel.interpolation }],
-      paths,
-      estimatePeak,
-    );
-    if (!result.success) return result;
-    const { lanes, spans } = result;
-    const measure: prepareMotionKeyClock.IMotionKeyMeasure<number, number> = bindLanes(
+/** Prepare scalar playback and its independent range and speed proofs. */
+export function prepareMotionKeyScalar(
+  clock: IMotionKeyClock,
+  channel: Scalar,
+  paths: IMotionKeySourcePaths,
+  estimatePeak: boolean = true,
+): ICompiledMotionKeyChannel<number, number, Curve.IPrepared> | Refusal {
+  const values: number[] = [...channel.values];
+  if (channel.angle === true)
+    for (const [k, value] of channel.values.entries()) {
+      if (!Number.isFinite(value)) return domain(paths.value(k), value);
+      if (k === 0) continue;
+      // Use the ordinary difference where it preserves the angular remainder.
+      const diff: number = value - channel.values[k - 1]!;
+      const difference: number =
+        Math.abs(diff) <= 360
+          ? diff
+          : (value % 360) - (channel.values[k - 1]! % 360);
+      values[k] =
+        values[k - 1]! + AutoMovieEngineMath.shortestDegrees(difference);
+    }
+  const result = compile(
+    clock,
+    [{ values, interpolation: channel.interpolation }],
+    paths,
+    estimatePeak,
+  );
+  if (!result.success) return result;
+  const { lanes, spans } = result;
+  const measure: IMotionKeyMeasure<number, number> = bindLanes(
+    lanes,
+    spans,
+    (read: (axis: number) => number): number => read(0),
+  );
+  const segments: readonly Curve.IScalarSegment[] = Object.freeze(
+    spans.map((span: ISpan, i: number): Curve.IScalarSegment =>
+      Object.freeze({
+        start: clock.times[i]!,
+        end: clock.times[i + 1]!,
+        range: span.hulls[0]!.range,
+        speedBound: span.speedBound,
+      }),
+    ),
+  );
+  const hulls: IMotionKeyHull[] = spans.map(
+    (span: ISpan): IMotionKeyHull => span.hulls[0]!,
+  );
+  return {
+    ...measure,
+    prepared: Object.freeze({
+      type: "scalar",
+      times: clock.times,
+      segments,
+      peak: readPeaks(spans),
+      within: (range: Curve.IRange): Curve.IWithin =>
+        motionKeyWithin(values, hulls, range),
+      ...bindMotionKeyMeasure(clock, measure),
+    }),
+  };
+}
+
+/** Prepare a vector through the same component compiler and joint speed proof. */
+export function prepareMotionKeyVector(
+  clock: IMotionKeyClock,
+  channel: Vector,
+  paths: IMotionKeySourcePaths,
+  estimatePeak: boolean = true,
+):
+  | ICompiledMotionKeyChannel<
+      IAutoMovieVector3,
+      IAutoMovieVector3,
+      Curve.IPreparedVector
+    >
+  | Refusal {
+  const inputs: ILaneInput[] = (["x", "y", "z"] as const).map(
+    (axis: Axis): ILaneInput => ({
+      axis,
+      values: channel.values.map(
+        (value: IAutoMovieVector3): number => value[axis],
+      ),
+      interpolation: channel.interpolation.map(
+        (key: Vector["interpolation"][number]): Interpolation =>
+          key.type === "velocity"
+            ? {
+                type: "velocity",
+                velocity: key.velocity[axis],
+                ...(key.after === undefined ? {} : { after: key.after[axis] }),
+              }
+            : { type: key.type },
+      ),
+    }),
+  );
+  const result = compile(clock, inputs, paths, estimatePeak);
+  if (!result.success) return result;
+  const { lanes, spans } = result;
+  const measure: IMotionKeyMeasure<IAutoMovieVector3, IAutoMovieVector3> =
+    bindLanes(
       lanes,
       spans,
-      (read: (axis: number) => number): number => read(0),
-    );
-    const segments: readonly Curve.IScalarSegment[] = Object.freeze(
-      spans.map((span: ISpan, i: number): Curve.IScalarSegment =>
-        Object.freeze({
-          start: clock.times[i]!,
-          end: clock.times[i + 1]!,
-          range: span.hulls[0]!.range,
-          speedBound: span.speedBound,
-        }),
-      ),
-    );
-    const hulls: prepareMotionKeyBounds.IMotionKeyHull[] = spans.map(
-      (span: ISpan): prepareMotionKeyBounds.IMotionKeyHull => span.hulls[0]!,
-    );
-    return {
-      ...measure,
-      prepared: Object.freeze({
-        type: "scalar",
-        times: clock.times,
-        segments,
-        peak: readPeaks(spans),
-        within: (range: Curve.IRange): Curve.IWithin =>
-          prepareMotionKeyBounds.motionKeyWithin(values, hulls, range),
-        ...prepareMotionKeyClock.bindMotionKeyMeasure(clock, measure),
+      (read: (axis: number) => number): IAutoMovieVector3 => ({
+        x: read(0),
+        y: read(1),
+        z: read(2),
       }),
-    };
-  }
+    );
+  const segments: readonly Curve.IVectorSegment[] = Object.freeze(
+    spans.map((span: ISpan, i: number): Curve.IVectorSegment =>
+      Object.freeze({
+        start: clock.times[i]!,
+        end: clock.times[i + 1]!,
+        box: motionKeyBox(span.hulls),
+        speedBound: span.speedBound,
+      }),
+    ),
+  );
+  return {
+    ...measure,
+    prepared: Object.freeze({
+      type: "vector",
+      times: clock.times,
+      segments,
+      peak: readPeaks(spans),
+      ...bindMotionKeyMeasure(clock, measure),
+    }),
+  };
+}
 
-  /** Prepare a vector through the same component compiler and joint speed proof. */
-  export function prepareMotionKeyVector(
-    clock: prepareMotionKeyClock.IMotionKeyClock,
-    channel: Vector,
-    paths: prepareMotionKeySegments.IMotionKeySourcePaths,
-    estimatePeak: boolean = true,
-  ):
-    | prepareMotionKeySegments.ICompiledMotionKeyChannel<
-        IAutoMovieVector3,
-        IAutoMovieVector3,
-        Curve.IPreparedVector
-      >
-    | Refusal {
-    const inputs: ILaneInput[] = (["x", "y", "z"] as const).map(
-      (axis: Axis): ILaneInput => ({
-        axis,
-        values: channel.values.map(
-          (value: IAutoMovieVector3): number => value[axis],
-        ),
-        interpolation: channel.interpolation.map(
-          (key: Vector["interpolation"][number]): Interpolation =>
-            key.type === "velocity"
-              ? {
-                  type: "velocity",
-                  velocity: key.velocity[axis],
-                  ...(key.after === undefined ? {} : { after: key.after[axis] }),
-                }
-              : { type: key.type },
-        ),
-      }),
-    );
-    const result = compile(clock, inputs, paths, estimatePeak);
-    if (!result.success) return result;
-    const { lanes, spans } = result;
-    const measure: prepareMotionKeyClock.IMotionKeyMeasure<IAutoMovieVector3, IAutoMovieVector3> =
-      bindLanes(
-        lanes,
-        spans,
-        (read: (axis: number) => number): IAutoMovieVector3 => ({
-          x: read(0),
-          y: read(1),
-          z: read(2),
-        }),
-      );
-    const segments: readonly Curve.IVectorSegment[] = Object.freeze(
-      spans.map((span: ISpan, i: number): Curve.IVectorSegment =>
-        Object.freeze({
-          start: clock.times[i]!,
-          end: clock.times[i + 1]!,
-          box: prepareMotionKeyBounds.motionKeyBox(span.hulls),
-          speedBound: span.speedBound,
-        }),
-      ),
-    );
-    return {
-      ...measure,
-      prepared: Object.freeze({
-        type: "vector",
-        times: clock.times,
-        segments,
-        peak: readPeaks(spans),
-        ...prepareMotionKeyClock.bindMotionKeyMeasure(clock, measure),
-      }),
-    };
-  }
-
-  export function minimumJerkShare(u: number): number {
-    return u > 0.5
-      ? 1 - prepareMotionKeySegments.minimumJerkShare(1 - u)
-      : u * u * u * (10 + u * (-15 + 6 * u));
-  }
+export function minimumJerkShare(u: number): number {
+  return u > 0.5
+    ? 1 - minimumJerkShare(1 - u)
+    : u * u * u * (10 + u * (-15 + 6 * u));
 }
 
 interface ILaneInput {
@@ -198,7 +206,7 @@ interface ILaneSpan extends ILiveLaneSpan {
 interface ISpan {
   readonly stop: boolean;
   readonly lanes: readonly ILaneSpan[];
-  readonly hulls: readonly prepareMotionKeyBounds.IMotionKeyHull[];
+  readonly hulls: readonly IMotionKeyHull[];
   readonly speedBound: number;
   readonly peak: number | undefined;
 }
@@ -210,9 +218,9 @@ interface ICompilation {
 }
 
 function compile(
-  clock: prepareMotionKeyClock.IMotionKeyClock,
+  clock: IMotionKeyClock,
   inputs: readonly ILaneInput[],
-  paths: prepareMotionKeySegments.IMotionKeySourcePaths,
+  paths: IMotionKeySourcePaths,
   estimatePeak: boolean,
 ): ICompilation | Refusal {
   const n: number = clock.times.length;
@@ -339,7 +347,7 @@ function domain(axis: string, value: number): Refusal {
 }
 
 function field(
-  paths: prepareMotionKeySegments.IMotionKeySourcePaths,
+  paths: IMotionKeySourcePaths,
   axis: Axis | undefined,
   key: number,
   field: string,
@@ -599,7 +607,7 @@ function bindLanes<T>(
   lanes: readonly ILane[],
   spans: readonly ISpan[],
   collect: (read: (axis: number) => number) => T,
-): prepareMotionKeyClock.IMotionKeyMeasure<T, T> {
+): IMotionKeyMeasure<T, T> {
   const keys: ILiveLane[] = lanes.map(
     ({ values, incoming, outgoing }: ILane): ILiveLane => ({
       values,
@@ -617,16 +625,16 @@ function bindLanes<T>(
   const stops: boolean[] = spans.map((span: ISpan): boolean => span.stop);
   const last: number = spans.length;
   return {
-    value: (at: prepareMotionKeyClock.IMotionKeyLocation): T => {
+    value: (at: IMotionKeyLocation): T => {
       if (at.type !== "inside")
         return collect((axis: number): number => keys[axis]!.values[at.key]!);
       const u: number = at.share;
-      const share: number = stops[at.segment] ? prepareMotionKeySegments.minimumJerkShare(u) : u;
+      const share: number = stops[at.segment] ? minimumJerkShare(u) : u;
       return collect((axis: number): number =>
         playback[at.segment]![axis]!.at(share),
       );
     },
-    rate: (at: prepareMotionKeyClock.IMotionKeyLocation, incoming: boolean): T => {
+    rate: (at: IMotionKeyLocation, incoming: boolean): T => {
       if (at.type === "inside") {
         const u: number = at.share;
         const share: number = stops[at.segment] ? minimumJerkRateScale(u) : u;
