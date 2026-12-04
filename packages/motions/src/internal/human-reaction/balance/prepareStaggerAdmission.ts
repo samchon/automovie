@@ -47,7 +47,7 @@ import type { IStaggerRecoveryStep } from "./stagger-recover/IStaggerRecoverySte
 import type { IStaggerRecoveryFoot } from "./stagger-recover/IStaggerRecoveryFoot";
 import { prepareStaggerRecoveryFoot } from "./stagger-recover/prepareStaggerRecoveryFoot";
 
-/*
+/**
  * Prepare whether a stagger's legs hold its recovery at the given instants
  * (`staggerRecover`): at each, the pelvis carried by the centre of mass's
  * trajectory less the trunk's shift of it (`staggerLean`; the hips read upright,
