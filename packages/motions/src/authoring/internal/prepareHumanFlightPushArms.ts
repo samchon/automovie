@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { jumpJoints } from "../../compose/airborne/jumpJoints";
+import { JUMP_JOINTS_SHOULDER_PER_ELBOW } from "../../internal/jump/JUMP_JOINTS_SHOULDER_PER_ELBOW";
+import { JUMP_JOINTS_TAKEOFF } from "../../internal/jump/JUMP_JOINTS_TAKEOFF";
 import { STAND_ELBOW } from "../../compose/locomotion/STAND_ELBOW";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 
@@ -11,9 +12,9 @@ export function prepareHumanFlightPushArms(
 ): (weight: number) => IAutoMovieMotionHumanPosture["joints"] {
   if (!arms) return (): IAutoMovieMotionHumanPosture["joints"] => entry;
   const target: IAutoMovieMotionHumanPosture["joints"] = { ...entry };
-  const shoulder: number = jumpJoints.JUMP_JOINTS_TAKEOFF;
+  const shoulder: number = JUMP_JOINTS_TAKEOFF;
   const elbow: number =
-    STAND_ELBOW + shoulder / jumpJoints.JUMP_JOINTS_SHOULDER_PER_ELBOW;
+    STAND_ELBOW + shoulder / JUMP_JOINTS_SHOULDER_PER_ELBOW;
   for (const side of ["left", "right"] as const) {
     const [, a, b] = entry[`${side}UpperArm`] ?? [0, 0, 0];
     const [, c, d] = entry[`${side}LowerArm`] ?? [0, 0, 0];

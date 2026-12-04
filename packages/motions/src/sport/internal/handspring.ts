@@ -22,8 +22,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { JUMP_ABSORB } from "../../compose/airborne/JUMP_ABSORB";
-import { JUMP_RISE } from "../../compose/airborne/JUMP_RISE";
+import { JUMP_ABSORB } from "../../internal/jump/JUMP_ABSORB";
+import { JUMP_RISE } from "../../internal/jump/JUMP_RISE";
 import { standEntry } from "../../compose/locomotion/standEntry";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";

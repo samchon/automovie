@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { planJump } from "../../compose/airborne/planJump";
+import { planJump } from "../../internal/jump/planJump";
 import { stepOver } from "../../everyday/internal/stepOver";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";

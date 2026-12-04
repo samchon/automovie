@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { planJump } from "../../compose/airborne/planJump";
+import { planJump } from "../../internal/jump/planJump";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { GymnasticsFlight } from "./GymnasticsFlight";
 import { GymnasticsTakeoffData } from "./GymnasticsTakeoffData";

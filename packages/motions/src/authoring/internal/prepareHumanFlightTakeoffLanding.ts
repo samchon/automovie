@@ -22,8 +22,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { jumpPath } from "../../compose/airborne/jumpPath";
-import { jumpPush } from "../../compose/airborne/jumpPush";
+import { prepareJumpPath } from "../../internal/jump/prepareJumpPath";
+import { JUMP_PUSH_HEEL } from "../../internal/jump/JUMP_PUSH_HEEL";
 import { prepareHumanLegGoal } from "../../compose/internal/prepareHumanLegGoal";
 import { prepareHumanLegReader } from "../../compose/internal/prepareHumanLegReader";
 import { prepareStandRoot } from "../../compose/locomotion/prepareStandRoot";
@@ -98,7 +98,7 @@ export namespace prepareHumanFlightTakeoffLanding {
         clockEnd: phases.end,
         side: feet,
         depth,
-        heel: jumpPush.JUMP_PUSH_HEEL,
+        heel: JUMP_PUSH_HEEL,
         velocity,
         arms,
         height: support.support.height ?? 0,
@@ -142,14 +142,14 @@ export namespace prepareHumanFlightTakeoffLanding {
       "m/s",
       "minimum",
     );
-    const lower: (t: number) => IAutoMovieVector3 = jumpPath.prepareJumpPath(
+    const lower: (t: number) => IAutoMovieVector3 = prepareJumpPath(
       entry.root,
       ZERO,
       down,
       ZERO,
       half,
     );
-    const push: (t: number) => IAutoMovieVector3 = jumpPath.prepareJumpPath(
+    const push: (t: number) => IAutoMovieVector3 = prepareJumpPath(
       down,
       ZERO,
       release,
@@ -274,11 +274,11 @@ export namespace prepareHumanFlightTakeoffLanding {
       );
       return {
         flat,
-        lift: turn(-jumpPush.JUMP_PUSH_HEEL).ankle.y - flat.ankle.y,
+        lift: turn(-JUMP_PUSH_HEEL).ankle.y - flat.ankle.y,
         read: (posture: IAutoMovieMotionHumanPosture, weight: number): ReturnType<typeof planted> => {
           const placed: IAutoMovieMotionHumanFoot.IPlacement = weight === 0
             ? flat
-            : turn(-jumpPush.JUMP_PUSH_HEEL * weight);
+            : turn(-JUMP_PUSH_HEEL * weight);
           return {
             ...planted(posture, placed.ankle, placed.rotation, true),
             contact: offset,

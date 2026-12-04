@@ -5,11 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import { kickBall } from "../../ballStrike/internal/kickBall";
-import { JUMP_INTERRUPTS } from "../../compose/airborne/JUMP_INTERRUPTS";
-import { JUMP_PHYSICAL } from "../../compose/airborne/JUMP_PHYSICAL";
-import { JUMP_YIELDS } from "../../compose/airborne/JUMP_YIELDS";
-import { planJump } from "../../compose/airborne/planJump";
-import { catchObject } from "../../compose/intercept/catchObject";
+import { JUMP_INTERRUPTS } from "../../internal/jump/JUMP_INTERRUPTS";
+import { JUMP_PHYSICAL } from "../../internal/jump/JUMP_PHYSICAL";
+import { JUMP_YIELDS } from "../../internal/jump/JUMP_YIELDS";
+import { planJump } from "../../internal/jump/planJump";
+import { catchObject } from "../../internal/prop-interception/catchObject";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import {
   bowlingSlideHumanSportThrow,

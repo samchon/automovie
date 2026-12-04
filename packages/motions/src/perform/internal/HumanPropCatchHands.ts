@@ -15,7 +15,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { catchObjectSphereHands } from "../../compose/intercept/catchObjectSphereHands";
+import { catchSphereHandPart } from "../../internal/prop-interception/catchSphereHandPart";
+import { catchSphereHandParts } from "../../internal/prop-interception/catchSphereHandParts";
+import { prepareInspectCatchSphereHand } from "../../internal/prop-interception/prepareInspectCatchSphereHand";
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOUCH";
 import { prepareHumanCollidersDistance } from "../../posture/internal/prepareHumanCollidersDistance";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
@@ -86,7 +88,7 @@ export namespace HumanPropCatchHands {
         end,
         parts: AutoMovieEngineBoneNames.map(
           (bone: AutoMovieHumanoidBone): boolean =>
-            catchObjectSphereHands.part(bone, side),
+            catchSphereHandPart(bone, side),
         ),
       }),
     );
@@ -139,10 +141,10 @@ export namespace HumanPropCatchHands {
     const bones: IAutoMovieResolvedBones = HumanPerformanceRead.prepareBones(
       self,
       subject,
-      catchObjectSphereHands.parts(body, side),
+      catchSphereHandParts(body.colliders.bones, side),
     )(time);
-    const inspect: ReturnType<typeof catchObjectSphereHands.prepareInspect> =
-      catchObjectSphereHands.prepareInspect(body, side);
+    const inspect: ReturnType<typeof prepareInspectCatchSphereHand> =
+      prepareInspectCatchSphereHand(body, side);
     return (frame: IAutoMovieRigidTransform): boolean =>
       inspect(
         AutoMovieEngineVector3.add(

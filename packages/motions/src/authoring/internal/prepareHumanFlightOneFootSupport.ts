@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { jumpPath } from "../../compose/airborne/jumpPath";
+import { prepareJumpPath } from "../../internal/jump/prepareJumpPath";
 import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -392,14 +392,14 @@ function preparePushCourse(
     ...AutoMovieEngineVector3.addScaled(lowest, AutoMovieEngineVector3.add(mid, velocity), pushing / 2),
     y: root.y + rise,
   };
-  const compress: (t: number) => IAutoMovieVector3 = jumpPath.prepareJumpPath(
+  const compress: (t: number) => IAutoMovieVector3 = prepareJumpPath(
     root,
     v0,
     lowest,
     mid,
     bearing,
   );
-  const push: (t: number) => IAutoMovieVector3 = jumpPath.prepareJumpPath(
+  const push: (t: number) => IAutoMovieVector3 = prepareJumpPath(
     lowest,
     mid,
     release,

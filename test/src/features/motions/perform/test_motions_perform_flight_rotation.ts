@@ -26,7 +26,7 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { jumpLandingHeading } from "../../../../../packages/motions/src/compose/airborne/jumpLandingHeading";
+import { jumpLandingHeading } from "../../../../../packages/motions/src/internal/jump/jumpLandingHeading";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";

@@ -35,7 +35,7 @@ import {
   AutoMovieMotionHumanWardrobe,
 } from "@automovie/motions";
 
-import { catchObject } from "../../../../packages/motions/src/compose/intercept/catchObject";
+import { catchObject } from "../../../../packages/motions/src/internal/prop-interception/catchObject";
 import { planHumanAction } from "../../../../packages/motions/src/compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
 import { handOver } from "../../../../packages/motions/src/handling/internal/handOver";

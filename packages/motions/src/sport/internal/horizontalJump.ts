@@ -16,9 +16,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { JUMP_INTERRUPTS } from "../../compose/airborne/JUMP_INTERRUPTS";
-import { JUMP_PHYSICAL } from "../../compose/airborne/JUMP_PHYSICAL";
-import { planJump } from "../../compose/airborne/planJump";
+import { JUMP_INTERRUPTS } from "../../internal/jump/JUMP_INTERRUPTS";
+import { JUMP_PHYSICAL } from "../../internal/jump/JUMP_PHYSICAL";
+import { planJump } from "../../internal/jump/planJump";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { AthleticsRunUp } from "./AthleticsRunUp";

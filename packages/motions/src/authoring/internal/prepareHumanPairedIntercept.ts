@@ -10,7 +10,7 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
-import { prepareStageCatch } from "../../compose/intercept/prepareStageCatch";
+import { prepareStageCatch } from "../../internal/prop-interception/prepareStageCatch";
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";

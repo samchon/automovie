@@ -21,7 +21,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { jumpLanding } from "../../compose/airborne/jumpLanding";
+import { prepareJumpLanding } from "../../internal/jump/prepareJumpLanding";
 import { prepareHumanLegGoal } from "../../compose/internal/prepareHumanLegGoal";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -201,7 +201,7 @@ export namespace prepareHumanFlightLeap {
     measure: IAutoMovieMotionHumanFlightLeapt;
     entry: IAutoMovieMotionHumanPosture;
     approach: IAutoMovieMotionHumanPosture;
-    geometry: ReturnType<ReturnType<typeof jumpLanding.prepareJumpLanding>>;
+    geometry: ReturnType<ReturnType<typeof prepareJumpLanding>>;
     flight: ReturnType<typeof AutoMovieEngineAir.prepareProjectile>;
     carry?: ICarry;
   }
@@ -273,7 +273,7 @@ export namespace prepareHumanFlightLeap {
           carried,
           AutoMovieEngineQuaternion.rotateVector(basis.rotation, push),
         );
-    const geometry: ILeap["geometry"] = jumpLanding.prepareJumpLanding(context.body, ZERO, entry.yaw, 0, context.body.upright.lean, false)(
+    const geometry: ILeap["geometry"] = prepareJumpLanding(context.body, ZERO, entry.yaw, 0, context.body.upright.lean, false)(
       0,
     );
     const drop: number = entry.root.y - geometry.touched.y;

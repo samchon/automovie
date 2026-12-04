@@ -7,8 +7,8 @@ import type {
   IAutoMovieMotionHumanSalto,
 } from "@automovie/interface";
 
-import { JUMP_INTERRUPTS } from "../../compose/airborne/JUMP_INTERRUPTS";
-import { planJump } from "../../compose/airborne/planJump";
+import { JUMP_INTERRUPTS } from "../../internal/jump/JUMP_INTERRUPTS";
+import { planJump } from "../../internal/jump/planJump";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*

@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareStageCatch } from "../../compose/intercept/prepareStageCatch";
+import { prepareStageCatch } from "../../internal/prop-interception/prepareStageCatch";
 import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { stageCatch } from "./stageCatch";
