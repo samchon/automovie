@@ -36,10 +36,10 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { bindPreviousActorSynthesis } from "../internal/actor-synthesis/bindPreviousActorSynthesis";
 import { AutoMovieEngineSkeletonPose } from "../kinematics/AutoMovieEngineSkeletonPose";
 import { AutoMovieEnginePositionalTargetShape } from "../perform/AutoMovieEnginePositionalTargetShape";
 import { positionalTargetFault } from "../perform/internal/positionalTargetFault";
-import { bindPreviousActorSynthesis } from "../perform/internal/resumeActorSynthesisRuntime";
 import { AutoMovieEnginePopulationFormation } from "../populationRuntime/AutoMovieEnginePopulationFormation";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineProductionValidation } from "../validation/AutoMovieEngineProductionValidation";

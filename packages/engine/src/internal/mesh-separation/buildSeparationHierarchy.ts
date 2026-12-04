@@ -1,39 +1,9 @@
-import type { IAutoMovieMeshQueryHierarchy, IAutoMovieVector3 } from "@automovie/interface";
-
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import { partitionMeshOrdinals } from "../spatial-search/partitionMeshOrdinals";
+import type { IPreparedSeparationNode } from "./IPreparedSeparationNode";
+import type { IResidentTriangle } from "./IResidentTriangle";
 
-/*
- * One resident triangle in the snapshot.
- */
-export interface IResidentTriangle extends IAutoMovieMeshQueryHierarchy.IEntry {
-  /*
-   * Original triangle ordinal.
-   */
-  id: number;
-
-  /*
-   * Corners in the measured representation.
-   */
-  vertices: IAutoMovieVector3[];
-
-  /*
-   * Corners as binary64 source coordinates, for attachment seats.
-   */
-  reference: IAutoMovieVector3[];
-}
-
-export type IPreparedSeparationNode = {
-  corners: readonly [IAutoMovieVector3, IAutoMovieVector3];
-} & (
-  | { type: "leaf"; triangles: readonly IResidentTriangle[] }
-  | {
-      type: "branch";
-      left: IPreparedSeparationNode;
-      right: IPreparedSeparationNode;
-    }
-);
-
-/* Use the same median and stable ordering as the public box builder. */
+/** Partition by box extent while preserving the public builder's stable leaf order. */
 export function buildSeparationHierarchy(
   triangles: readonly IResidentTriangle[],
 ): IPreparedSeparationNode {

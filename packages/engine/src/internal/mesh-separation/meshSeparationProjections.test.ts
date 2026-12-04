@@ -1,7 +1,8 @@
 import type { IAutoMovieProjectionIntervals, IAutoMovieVector3 } from "@automovie/interface";
 
 import { assert, test } from "../../../../../test/src/support/unit.ts";
-import { boundProjectionSeparation, measureProjectionIntervals } from "./meshSeparationProjections";
+import { boundProjectionSeparation } from "./boundProjectionSeparation";
+import { measureProjectionIntervals } from "./measureProjectionIntervals";
 
 test("directed intervals enclose signed projections in the supplied frame", () => {
   const points: IAutoMovieVector3[] = [{ x: 3, y: 5, z: 11 }, { x: 0, y: 9, z: 13 }];

@@ -98,18 +98,12 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMeshWeldGrid } from "../constants/AutoMovieEngineMeshWeldGrid";
-import {
-  boundConvexSeparation as proveConvexSeparation,
-  boundTriangleAttachmentContact as proveTriangleAttachmentContact,
-} from "../internal/mesh-separation/boundMeshSeparation";
-import {
-  boundProjectionSeparation as proveProjectionSeparation,
-  measureProjectionIntervals as readProjectionIntervals,
-} from "../internal/mesh-separation/meshSeparationProjections";
-import {
-  createMeshSeparationQuery as buildMeshSeparation,
-  prepareMeshSeparationQuery as bindMeshSeparation,
-} from "../internal/mesh-separation/prepareMeshSeparationQuery";
+import { boundConvexSeparation as proveConvexSeparation } from "../internal/mesh-separation/boundConvexSeparation";
+import { boundProjectionSeparation as proveProjectionSeparation } from "../internal/mesh-separation/boundProjectionSeparation";
+import { boundTriangleAttachmentContact as proveTriangleAttachmentContact } from "../internal/mesh-separation/boundTriangleAttachmentContact";
+import { createMeshSeparationQuery as buildMeshSeparation } from "../internal/mesh-separation/createMeshSeparationQuery";
+import { measureProjectionIntervals as readProjectionIntervals } from "../internal/mesh-separation/measureProjectionIntervals";
+import { prepareMeshSeparationQuery as bindMeshSeparation } from "../internal/mesh-separation/prepareMeshSeparationQuery";
 import { triangleIndicesOf as readTriangleIndices } from "../internal/mesh-topology/triangleIndicesOf";
 import { partitionMeshOrdinals } from "../internal/spatial-search/partitionMeshOrdinals";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";

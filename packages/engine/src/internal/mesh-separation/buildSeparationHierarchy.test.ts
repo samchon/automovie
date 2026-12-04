@@ -1,7 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { assert, test } from "../../../../../test/src/support/unit.ts";
-import { buildSeparationHierarchy, type IResidentTriangle } from "./buildSeparationHierarchy";
+import type { IResidentTriangle } from "./IResidentTriangle";
+import { buildSeparationHierarchy } from "./buildSeparationHierarchy";
 
 test("mesh separation keeps stable leaf order when the triangle centres tie", () => {
   const triangles: IResidentTriangle[] = Array.from({ length: 25 }, (_, id) => {

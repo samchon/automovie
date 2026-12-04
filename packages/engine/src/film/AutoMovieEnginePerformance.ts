@@ -29,6 +29,9 @@ import {
   type IAutoMovieYawPitch,
 } from "@automovie/interface";
 
+import { PREPARE_PREVIOUS_ACTOR_SYNTHESIS } from "../internal/actor-synthesis/PREPARE_PREVIOUS_ACTOR_SYNTHESIS";
+import { indexPreviousActorSynthesis } from "../internal/actor-synthesis/indexPreviousActorSynthesis";
+import { resumeActorSynthesisRuntime } from "../internal/actor-synthesis/resumeActorSynthesisRuntime";
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
@@ -37,11 +40,6 @@ import { AutoMovieEngineMotionTrajectory } from "../motion/AutoMovieEngineMotion
 import { actorAimPoint } from "../perform/internal/actorAimPoint";
 import { actorContextWorldFrame } from "../perform/internal/actorContextWorldFrame";
 import { prepareActorPointInModelSpace } from "../perform/internal/prepareActorPointInModelSpace";
-import {
-  PREPARE_PREVIOUS_ACTOR_SYNTHESIS,
-  indexPreviousActorSynthesis,
-  resumeActorSynthesisRuntime,
-} from "../perform/internal/resumeActorSynthesisRuntime";
 import { synthesizeActorReach } from "../perform/internal/synthesizeActorReach";
 import { AutoMovieEngineAir } from "../physics/AutoMovieEngineAir";
 import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
