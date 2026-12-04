@@ -10,9 +10,9 @@ import type {
 import { Document, Node as GLTFNode } from "@gltf-transform/core";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { test12MotionFixture } from "../../../../test/src/features/internal/test12Motion/test12MotionFixture";
-import { test12MotionInspect } from "../../../../test/src/features/internal/test12Motion/test12MotionInspect";
-import { test12MotionSkeleton } from "../../../../test/src/features/internal/test12Motion/test12MotionSkeleton";
+import { test12MotionFixture } from "../../test/fixtures/test12Motion/test12MotionFixture";
+import { test12MotionInspect } from "../../test/fixtures/test12Motion/test12MotionInspect";
+import { test12MotionSkeleton } from "../../test/fixtures/test12Motion/test12MotionSkeleton";
 
 /**
  * A walk to a bone's nearest mapped ancestor ends at a parent cycle: a glTF

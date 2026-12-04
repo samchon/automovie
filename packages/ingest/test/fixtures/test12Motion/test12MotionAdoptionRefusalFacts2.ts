@@ -4,7 +4,7 @@ import type {
   IAutoMovieExternalMotionAdoptionReceipt,
 } from "@automovie/interface";
 
-import { throwsError } from "../predicates";
+import { throwsError } from "../../../../../test/src/features/internal/predicates";
 import type { ITest12MotionAdoptionContext } from "./ITest12MotionAdoptionContext";
 import type { ITest12MotionDocument } from "./ITest12MotionDocument";
 import { test12MotionRejectsMutation } from "./test12MotionRejectsMutation";

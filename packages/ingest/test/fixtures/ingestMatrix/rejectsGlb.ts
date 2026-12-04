@@ -1,6 +1,6 @@
 import type { IAutoMovieExternalModelInspection } from "@automovie/interface";
 
-import { throwsError } from "../predicates";
+import { throwsError } from "../../../../../test/src/features/internal/predicates";
 import { inspectGlb } from "./inspectGlb";
 
 /** Assert a GLB field-specific refusal using independent container bytes. */
