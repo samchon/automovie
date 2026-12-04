@@ -1,10 +1,11 @@
-import { assert, describe, test } from "../../../../test/src/support/unit.ts";
-import { AutoMovieViewerAudio } from "../index";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import type { AutoMovieViewerAudio } from "../../audio/AutoMovieViewerAudio";
+import { planAudioPlayback } from "./planAudioPlayback";
 
-describe("AutoMovieViewerAudio.planPlayback", (): void => {
+describe("planAudioPlayback", (): void => {
   test("resumes sounding cues, schedules future cues and omits expired cues", (): void => {
     const starts: AutoMovieViewerAudio.IStart[] =
-      AutoMovieViewerAudio.planPlayback({
+      planAudioPlayback({
         cues: [
           { asset: "a", seconds: 0, gain: 0.5, offsetSeconds: 1 },
           {
@@ -67,7 +68,7 @@ describe("AutoMovieViewerAudio.planPlayback", (): void => {
 
   test("omits a cue at its exact exclusive end and preserves source order", (): void => {
     assert.deepEqual(
-      AutoMovieViewerAudio.planPlayback({
+      planAudioPlayback({
         cues: [
           { asset: "later", seconds: 3, gain: 1, durationSeconds: 1 },
           { asset: "ended", seconds: 1, gain: 1, durationSeconds: 1 },
@@ -86,7 +87,7 @@ describe("AutoMovieViewerAudio.planPlayback", (): void => {
 
   test("refuses zero transport speed without any cues", (): void => {
     assert.throws(
-      () => AutoMovieViewerAudio.planPlayback({
+      () => planAudioPlayback({
         cues: [], seconds: 0, rate: 0, lengths: {},
       }),
       /Invalid audio playback instant or rate/,
@@ -95,7 +96,7 @@ describe("AutoMovieViewerAudio.planPlayback", (): void => {
 
   test("refuses cues for unknown assets", (): void => {
     assert.throws(
-      () => AutoMovieViewerAudio.planPlayback({
+      () => planAudioPlayback({
         cues: [{ asset: "x", seconds: 0, gain: 1 }],
         seconds: 0,
         rate: 1,
@@ -108,13 +109,13 @@ describe("AutoMovieViewerAudio.planPlayback", (): void => {
   test("uses only authored asset lengths, including a deliberately named prototype key", (): void => {
     const cues = [{ asset: "toString", seconds: 0, gain: 1 }];
     assert.throws(
-      () => AutoMovieViewerAudio.planPlayback({
+      () => planAudioPlayback({
         cues, seconds: 0, rate: 1, lengths: {},
       }),
       /Unknown audio asset toString/,
     );
     assert.deepEqual(
-      AutoMovieViewerAudio.planPlayback({
+      planAudioPlayback({
         cues, seconds: 0, rate: 1, lengths: { toString: 2 },
       }),
       [{
@@ -122,5 +123,27 @@ describe("AutoMovieViewerAudio.planPlayback", (): void => {
         pan: 0, playbackRate: 1,
       }],
     );
+  });
+
+  test("keeps source-clock offsets independent of transport rate and prior plans", () => {
+    const request: AutoMovieViewerAudio.IPlanPlaybackRequest = {
+      cues: [{ asset: "slow", seconds: 0, offsetSeconds: 1, rate: 0.5, gain: 0.3 }],
+      seconds: 2,
+      rate: 1.5,
+      lengths: { slow: 5 },
+    };
+    const first = planAudioPlayback(request);
+    assert.deepEqual(first, [{
+      asset: "slow",
+      delay: 0,
+      offset: 2,
+      duration: 4,
+      gain: 0.3,
+      pan: 0,
+      playbackRate: 0.75,
+    }]);
+    first[0]!.offset = 20;
+    assert.equal(planAudioPlayback(request)[0]?.offset, 2);
+    assert.equal(request.cues[0]?.offsetSeconds, 1);
   });
 });

@@ -32,3 +32,29 @@ test("chooses the closest drawn paths once in finding order", (): void => {
     label: [],
   });
 });
+
+test("does not match partial siblings or a delimiter without a drawn ancestor", () => {
+  const paths = ["stage/rig.L", "stage/rig.R", "crowd", "stage"];
+  const observation: IAutoMovieInspectionDiagnostics.IObservation = {
+    time: { filmTime: 0, outputFrame: 0 },
+    finding: {
+      check: "collision",
+      key: "bounds",
+      code: "penetration",
+      paths: ["stage/rig.L#4.matrixWorld", "crowded/slot/2", "/anonymous", "stage/rig.La"],
+      category: "error",
+      confidence: "confirmed",
+      message: "Overlap.",
+      witness: {},
+    },
+  };
+  const located = locateInspectorFinding({ observation, paths });
+  assert.deepEqual(located, {
+    type: "locate",
+    seconds: 0,
+    label: ["stage/rig.L", "stage"],
+  });
+  located.label.push("extra");
+  assert.deepEqual(paths, ["stage/rig.L", "stage/rig.R", "crowd", "stage"]);
+  assert.deepEqual(locateInspectorFinding({ observation, paths }).label, ["stage/rig.L", "stage"]);
+});
