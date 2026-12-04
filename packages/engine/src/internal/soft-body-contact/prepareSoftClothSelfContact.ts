@@ -1,16 +1,27 @@
 import type { IAutoMovieProjectSoftClothSelfContact as Cloth } from "@automovie/interface";
 
+import { AutoMovieEngineSoftMaxParticles } from "../../soft/AutoMovieEngineSoftMaxParticles";
 import { prepareIndexedClothSelfContact } from "./prepareIndexedClothSelfContact";
 
 /** Prepare cloth self-contact on the indexed features of a rectangular grid. */
-export function prepareSoftClothSelfContact({
-  columns,
-  rows,
-  thickness,
-  friction,
-}: Pick<Cloth.IProps, "columns" | "rows" | "thickness" | "friction">): ReturnType<
-  typeof prepareIndexedClothSelfContact
-> {
+export function prepareSoftClothSelfContact(
+  props: Pick<Cloth.IProps, "columns" | "rows" | "thickness" | "friction">,
+): ReturnType<typeof prepareIndexedClothSelfContact> {
+  if (
+    !Number.isInteger(props.columns) ||
+    !Number.isInteger(props.rows) ||
+    props.columns < 2 ||
+    props.rows < 2 ||
+    props.columns * props.rows > AutoMovieEngineSoftMaxParticles
+  )
+    throw new RangeError(
+      `Cloth self-contact needs at least two rows and columns and at most ${AutoMovieEngineSoftMaxParticles} particles.`,
+    );
+  if (props.thickness <= 0 || props.friction < 0)
+    throw new RangeError(
+      "Cloth self-contact needs a positive half thickness and nonnegative friction.",
+    );
+  const { columns, rows, thickness, friction } = props;
   const triangles: [number, number, number][] = [];
   const edges: [number, number][] = [];
   for (let row: number = 0; row < rows; ++row)

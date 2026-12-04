@@ -29,12 +29,16 @@ import type { ISoftBodySkinProjection } from "./ISoftBodySkinProjection";
  */
 export function prepareProjectSoftBodySkin(
   skin: IAutoMovieSoftSkin,
-): () => ISoftBodySkinProjection {
-  const prepareParticles = skin.particles.map((entry, index) => ({
-    particle: entry.particle,
-    open: prepareProjectSoftBodySkinParticle(entry, index),
-  }));
-  return () => {
+): IPreparedSkinProjection {
+  const normalSlots: number[] = [];
+  const prepareParticles = skin.particles.map((entry, index) => {
+    const { backStop, open } = prepareProjectSoftBodySkinParticle(entry, index);
+    if (backStop) normalSlots.push(index);
+    return { particle: entry.particle, open };
+  });
+  return { normalSlots, open };
+
+  function open(): ISoftBodySkinProjection {
     const particles = prepareParticles.map(({ particle, open }) => ({
       particle,
       ...open(),
@@ -53,5 +57,11 @@ export function prepareProjectSoftBodySkin(
           if (inverseMass[particle] !== 0) project(predicted, target);
       },
     };
-  };
+  }
+}
+
+/** Skin indices needing normals and an independent integration's projections. */
+interface IPreparedSkinProjection {
+  normalSlots: readonly number[];
+  open(): ISoftBodySkinProjection;
 }

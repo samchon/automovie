@@ -376,10 +376,12 @@ export namespace AutoMovieEngineSoftBody {
       const candidates: number[] = [];
       let contacts: number = 0;
       for (let a: number = 0; a + 2 < segments; ++a) {
+        const minimum: number = a + 2;
         cordCellNeighbours(cellIndex(predicted, cell, a, 0, originX), xs);
         cordCellNeighbours(cellIndex(predicted, cell, a, 1, originY), ys);
         cordCellNeighbours(cellIndex(predicted, cell, a, 2, originZ), zs);
         candidates.length = 0;
+        let first: readonly number[] | undefined;
         for (const x of xs) {
           const rows: Map<number, Map<number, number[]>> | undefined =
             grid.get(x);
@@ -389,14 +391,27 @@ export namespace AutoMovieEngineSoftBody {
             if (slices === undefined) continue;
             for (const z of zs) {
               const bucket: number[] | undefined = slices.get(z);
-              if (bucket === undefined) continue;
-              for (let i: number = bucket.length - 1; i >= 0; --i) {
-                const b: number = bucket[i]!;
-                if (b < a + 2) break;
-                candidates.push(b);
+              if (bucket === undefined || bucket[bucket.length - 1]! < minimum)
+                continue;
+              if (first === undefined) {
+                first = bucket;
+                continue;
               }
+              if (candidates.length === 0)
+                appendCordCandidates(first, minimum, candidates);
+              appendCordCandidates(bucket, minimum, candidates);
             }
           }
+        }
+        if (first === undefined) continue;
+        if (candidates.length === 0) {
+          // The only contributing bucket already stores the eligible suffix
+          // in the required segment order.
+          let start: number = first.length - 1;
+          while (start > 0 && first[start - 1]! >= minimum) --start;
+          for (let i: number = start; i < first.length; ++i)
+            if (separate(moment, a, first[i]!)) ++contacts;
+          continue;
         }
         candidates.sort((a: number, b: number): number => a - b);
         for (const b of candidates) if (separate(moment, a, b)) ++contacts;
@@ -428,21 +443,7 @@ export namespace AutoMovieEngineSoftBody {
       "position" | "predicted" | "inverseMass"
     >,
   ) => IAutoMovieProjectSoftClothSelfContact.IResult {
-    if (
-      !Number.isInteger(props.columns) ||
-      !Number.isInteger(props.rows) ||
-      props.columns < 2 ||
-      props.rows < 2 ||
-      props.columns * props.rows > AutoMovieEngineSoftMaxParticles
-    )
-      throw new RangeError(
-        `Cloth self-contact needs at least two rows and columns and at most ${AutoMovieEngineSoftMaxParticles} particles.`,
-      );
-    if (props.thickness <= 0 || props.friction < 0)
-      throw new RangeError(
-        "Cloth self-contact needs a positive half thickness and nonnegative friction.",
-      );
-    return prepareSoftClothSelfContact(props);
+    return prepareSoftClothSelfContact(props)();
   }
 
   /**
@@ -2396,45 +2397,57 @@ export namespace AutoMovieEngineSoftBody {
     if (skin !== null)
       for (const [index, entry] of skin.particles.entries())
         skinSlot![entry.particle] = index;
-    const skinned: ISoftBodySkinned | null =
-      skin === null
-        ? null
-        : {
-            offsets: prepareSoftBodySkinOffsets(domain.rest, skin),
-            targets: prepareSoftBodySkinTargets(columns, rows, skin, skinSlot!),
-            projection: prepareProjectSoftBodySkin(skin),
-          };
+    let skinned: ISoftBodySkinned | null = null;
+    if (skin !== null) {
+      const projection = prepareProjectSoftBodySkin(skin);
+      skinned = {
+        offsets: prepareSoftBodySkinOffsets(domain.rest, skin),
+        targets: prepareSoftBodySkinTargets(
+          columns,
+          rows,
+          skin,
+          skinSlot!,
+          projection.normalSlots,
+        ),
+        projection: projection.open,
+      };
+    }
     const contact: IAutoMovieSoftContact | null = domain.contact ?? null;
     const friction: number = contact?.friction ?? 0;
     const applyFriction: (
       moment: Omit<IAutoMovieApplySoftBodyFriction.IProps, "friction">,
     ) => void = prepareApplySoftBodyFriction(friction);
-    const projectSelfContact:
-      | ReturnType<typeof prepareProjectSoftCordSelfContact>
-      | ReturnType<typeof prepareProjectSoftClothSelfContact>
-      | null =
-      contact === null || !domain.selfCollision
-        ? null
-        : topology !== null
-          ? prepareIndexedClothSelfContact({
-              count,
-              triangles: topology.triangles,
-              edges: topology.edges.map(({ vertices }) => vertices),
-              thickness: contact.thickness,
-              friction,
-            })
-          : columns === 1 || rows === 1
-            ? prepareProjectSoftCordSelfContact({
-                count,
-                radius: contact.thickness,
-                friction,
-              })
-            : prepareProjectSoftClothSelfContact({
-                columns,
-                rows,
-                thickness: contact.thickness,
-                friction,
-              });
+    const openSelfContact: ReturnType<typeof prepareSelfContact> =
+      prepareSelfContact();
+    function prepareSelfContact():
+      | ReturnType<typeof prepareIndexedClothSelfContact>
+      | (() => ReturnType<typeof prepareProjectSoftCordSelfContact>)
+      | null {
+      if (contact === null || !domain.selfCollision) return null;
+      if (topology !== null)
+        return prepareIndexedClothSelfContact({
+          count,
+          triangles: topology.triangles,
+          edges: topology.edges.map(({ vertices }) => vertices),
+          thickness: contact.thickness,
+          friction,
+        });
+      if (columns === 1 || rows === 1) {
+        const project: ReturnType<typeof prepareProjectSoftCordSelfContact> =
+          prepareProjectSoftCordSelfContact({
+            count,
+            radius: contact.thickness,
+            friction,
+          });
+        return () => project;
+      }
+      return prepareSoftClothSelfContact({
+        columns,
+        rows,
+        thickness: contact.thickness,
+        friction,
+      });
+    }
     const projectContacts: ReturnType<typeof prepareSoftBodyContactProjection> =
       prepareSoftBodyContactProjection(domain.colliders);
     const fixedContacts: SoftBodyContactProjection | undefined =
@@ -2511,6 +2524,10 @@ export namespace AutoMovieEngineSoftBody {
         `soft body "${domain.id}" needs resolved moving boundaries for its skin`,
       );
 
+      const projectSelfContact:
+        | ReturnType<typeof prepareProjectSoftCordSelfContact>
+        | ReturnType<typeof prepareProjectSoftClothSelfContact>
+        | undefined = openSelfContact?.();
       const position: Float64Array<ArrayBuffer> = Float64Array.from(initial);
       if (first !== null) applyResolvedAnchors(position, first.anchors);
       const velocity: Float64Array<ArrayBuffer> = new Float64Array(count * 3);
@@ -2679,11 +2696,8 @@ export namespace AutoMovieEngineSoftBody {
         lambda.fill(0);
         bendLambda.fill(0);
         tetherLambda.fill(0);
-        skinProjection?.placeBackStops(
-          inverseMass,
-          posed!.target,
-          posed!.normal,
-        );
+        if (posed?.normal !== undefined)
+          skinProjection?.placeBackStops(inverseMass, posed.target, posed.normal);
         for (let sweep: number = 0; sweep < domain.solver.iterations; ++sweep) {
           if (sweepBends !== null) sweepBends(predicted, inverseMass, bendLambda);
           if (compliant !== null)
@@ -2700,8 +2714,7 @@ export namespace AutoMovieEngineSoftBody {
           }
           if (tethered !== null)
           tethered.project(predicted, inverseMass, tetherLambda);
-          if (projectSelfContact !== null)
-          projectSelfContact({ position, predicted, inverseMass });
+          projectSelfContact?.({ position, predicted, inverseMass });
           skinProjection?.project(predicted, inverseMass, posed!.target);
         }
 
@@ -3273,6 +3286,19 @@ function cordCellNeighbours(centre: number, cells: number[]): void {
   if (magnitude <= CORD_GRID_CELL_LIMIT + 3)
     for (let offset: number = -3; offset <= 3; ++offset)
       cells.push(centre + offset);
+}
+
+/** Append the eligible suffix of one bucket for a combined sort. */
+function appendCordCandidates(
+  bucket: readonly number[],
+  minimum: number,
+  candidates: number[],
+): void {
+  for (let i: number = bucket.length - 1; i >= 0; --i) {
+    const segment: number = bucket[i]!;
+    if (segment < minimum) break;
+    candidates.push(segment);
+  }
 }
 
 /*

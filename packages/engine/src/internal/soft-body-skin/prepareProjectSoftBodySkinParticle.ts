@@ -15,7 +15,7 @@ import type { ISoftBodySkinParticleProjection } from "./ISoftBodySkinParticlePro
 export function prepareProjectSoftBodySkinParticle(
   entry: IAutoMovieSoftSkin.IParticle,
   index: number,
-): () => ISoftBodySkinParticleProjection {
+): IPreparedParticleProjection {
   const x: number = entry.particle * 3;
   const y: number = x + 1;
   const z: number = x + 2;
@@ -23,13 +23,16 @@ export function prepareProjectSoftBodySkinParticle(
   const syAt: number = sxAt + 1;
   const szAt: number = sxAt + 2;
   if (entry.maxDistance === 0)
-    return () => ({
-      project: (predicted, target): void => {
-        predicted[x] = target[sxAt];
-        predicted[y] = target[syAt];
-        predicted[z] = target[szAt];
-      },
-    });
+    return {
+      backStop: false,
+      open: () => ({
+        project: (predicted, target): void => {
+          predicted[x] = target[sxAt];
+          predicted[y] = target[syAt];
+          predicted[z] = target[szAt];
+        },
+      }),
+    };
   // An unbounded `maxDistance` squares to infinity, which no offset exceeds,
   // so only the back stop acts.
   const limit: number = entry.maxDistance * entry.maxDistance;
@@ -61,9 +64,12 @@ export function prepareProjectSoftBodySkinParticle(
     }
   }
 
-  if (backStop === null) return () => ({ project: clamp });
+  if (backStop === null)
+    return { backStop: false, open: () => ({ project: clamp }) };
   const { reach, radius, squared: radiusSquared } = backStop;
-  return () => {
+  return { backStop: true, open: openBackStop };
+
+  function openBackStop(): ISoftBodySkinParticleProjection {
     let active: boolean = false;
     let nx: number = 0;
     let ny: number = 0;
@@ -97,5 +103,11 @@ export function prepareProjectSoftBodySkinParticle(
         predicted[z] = cz + (length > 0 ? dz * scale : nz * radius);
       },
     };
-  };
+  }
+}
+
+/** Static normal demand and an independent particle projection. */
+interface IPreparedParticleProjection {
+  backStop: boolean;
+  open(): ISoftBodySkinParticleProjection;
 }

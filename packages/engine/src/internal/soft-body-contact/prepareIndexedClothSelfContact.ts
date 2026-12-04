@@ -21,25 +21,32 @@ export function prepareIndexedClothSelfContact({
   edges,
   thickness,
   friction,
-}: IIndexedContact): (moment: Moment) => Cloth.IResult {
+}: IIndexedContact): () => ProjectClothContact {
   const points: Feature[] = Array.from(
     { length: count },
     (_: unknown, index: number): Feature => [index],
   );
   const gap: number = 2 * thickness;
   const tolerance: number = AutoMovieEngineFilmTolerance.REFINEMENT;
-  const prepareFaces: (moment: Moment) => SweptQuery = prepareSweptTree(
-    triangles,
-    gap,
-  );
-  const prepareEdges: (moment: Moment) => SweptQuery = prepareSweptTree(
-    edges,
-    gap,
-  );
+  const prepareFaces: ReturnType<typeof prepareSweptTree> =
+    prepareSweptTree(triangles, gap);
+  const prepareEdges: ReturnType<typeof prepareSweptTree> =
+    prepareSweptTree(edges, gap);
 
-  return (moment: Moment): Cloth.IResult => {
-    const queryFaces: SweptQuery = prepareFaces(moment);
-    const queryEdges: SweptQuery = prepareEdges(moment);
+  function preparePass(): ProjectClothContact {
+    const refitFaces: RefitSweptTree = prepareFaces();
+    const refitEdges: RefitSweptTree = prepareEdges();
+    return (moment: Moment): Cloth.IResult =>
+      projectPass(moment, refitFaces, refitEdges);
+  }
+
+  function projectPass(
+    moment: Moment,
+    refitFaces: RefitSweptTree,
+    refitEdges: RefitSweptTree,
+  ): Cloth.IResult {
+    const queryFaces: SweptQuery = refitFaces(moment);
+    const queryEdges: SweptQuery = refitEdges(moment);
     const result: Cloth.IResult = { faces: 0, edges: 0, swept: 0 };
 
     function project(ids: Stencil, split: 1 | 2): void {
@@ -131,10 +138,29 @@ export function prepareIndexedClothSelfContact({
       });
     }
     return result;
+  }
+
+  return (): ProjectClothContact => {
+    let project: ProjectClothContact | undefined;
+    let active: boolean = false;
+    return (moment: Moment): Cloth.IResult => {
+      // Each run owns its buffers. A nested read needs its own live bounds.
+      if (active) return preparePass()(moment);
+      project ??= preparePass();
+      active = true;
+      try {
+        return project(moment);
+      } finally {
+        active = false;
+      }
+    };
   };
 }
+
 type Feature = readonly number[];
 type Moment = Pick<Cloth.IProps, "position" | "predicted" | "inverseMass">;
+
+type ProjectClothContact = (moment: Moment) => Cloth.IResult;
 
 type Stencil = readonly [number, number, number, number];
 
@@ -146,35 +172,27 @@ interface IIndexedContact {
   friction: number;
 }
 
+type RefitSweptTree = (moment: Moment) => SweptQuery;
+
 type SweptQuery = (
   feature: Feature,
   firstSlot: number,
   visit: (slot: number) => void,
 ) => void;
 
-/** Refit each feature hierarchy at the start of a projection pass. */
+/**
+ * Refit fixed storage at the start of each projection pass.
+ *
+ * FCL ae86ecde, `BVHModel::refitTree_bottomup` (BSD-3-Clause). The leaf
+ * bounds snapshot the pass start, while the query box follows corrections.
+ */
 function prepareSweptTree(
   features: readonly Feature[],
   gap: number,
-): (moment: Moment) => SweptQuery {
+): () => RefitSweptTree {
   const leaves: number = 2 ** Math.ceil(Math.log2(features.length));
-  return (moment: Moment): SweptQuery => {
+  return (): RefitSweptTree => {
     const bounds: Float64Array<ArrayBuffer> = new Float64Array(12 * leaves);
-    for (let slot: number = 0; slot < leaves; ++slot)
-      readBounds(features[slot] ?? [], moment, bounds, 6 * (leaves + slot));
-    for (let node: number = leaves - 1; node > 0; --node) {
-      const base: number = 6 * node;
-      for (let axis: number = 0; axis < 3; ++axis) {
-        bounds[base + axis] = Math.min(
-          bounds[2 * base + axis]!,
-          bounds[2 * base + 6 + axis]!,
-        );
-        bounds[base + 3 + axis] = Math.max(
-          bounds[2 * base + 3 + axis]!,
-          bounds[2 * base + 9 + axis]!,
-        );
-      }
-    }
     const candidate: Float64Array<ArrayBuffer> = new Float64Array(6);
     function overlaps(node: number): boolean {
       const base: number = 6 * node;
@@ -203,24 +221,43 @@ function prepareSweptTree(
       } else if (first === half) search(right);
       else searchFrom(right, half, first - half, search);
     }
-    return (
-      feature: Feature,
-      firstSlot: number,
-      visit: (slot: number) => void,
-    ): void => {
-      readBounds(feature, moment, candidate, 0);
-      function search(node: number): void {
-        if (!overlaps(node)) return;
-        if (node >= leaves) {
-          const slot: number = node - leaves;
-          if (slot < features.length) visit(slot);
-        } else {
-          search(2 * node);
-          search(2 * node + 1);
+
+    return (moment: Moment): SweptQuery => {
+      for (let slot: number = 0; slot < leaves; ++slot)
+        readBounds(features[slot] ?? [], moment, bounds, 6 * (leaves + slot));
+      for (let node: number = leaves - 1; node > 0; --node) {
+        const base: number = 6 * node;
+        for (let axis: number = 0; axis < 3; ++axis) {
+          bounds[base + axis] = Math.min(
+            bounds[2 * base + axis]!,
+            bounds[2 * base + 6 + axis]!,
+          );
+          bounds[base + 3 + axis] = Math.max(
+            bounds[2 * base + 3 + axis]!,
+            bounds[2 * base + 9 + axis]!,
+          );
         }
       }
-      if (firstSlot === 0) search(1);
-      else searchFrom(1, leaves, firstSlot, search);
+
+      return (
+        feature: Feature,
+        firstSlot: number,
+        visit: (slot: number) => void,
+      ): void => {
+        readBounds(feature, moment, candidate, 0);
+        function search(node: number): void {
+          if (!overlaps(node)) return;
+          if (node >= leaves) {
+            const slot: number = node - leaves;
+            if (slot < features.length) visit(slot);
+          } else {
+            search(2 * node);
+            search(2 * node + 1);
+          }
+        }
+        if (firstSlot === 0) search(1);
+        else searchFrom(1, leaves, firstSlot, search);
+      };
     };
   };
 }

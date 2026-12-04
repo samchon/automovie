@@ -11,7 +11,7 @@ import type { ISoftBodySkinTargets } from "./ISoftBodySkinTargets";
 
 /**
  * Prepare a skin's positions: every skinned particle skinned to one step's
- * bones, with its surface normal, both in skin order, three coordinates each.
+ * bones, with a surface normal where a back stop needs one.
  *
  * Ported from Jolt Physics (MIT), `SoftBodyMotionProperties::SkinVertices`.
  * The skinned position is the linear blend sum_j w_j (q_j o_j + t_j) of the
@@ -32,49 +32,17 @@ export function prepareSoftBodySkinTargets(
   rows: number,
   skin: IAutoMovieSoftSkin,
   slot: Int32Array<ArrayBufferLike>,
+  normalSlots: readonly number[],
 ): (
   offsets: readonly number[],
 ) => (bones: IAutoMovieResolvedBones) => ISoftBodySkinTargets {
-  // Gather only faces touching the skin, even for a sparse skin on a large
-  // lattice. Record every incident particle's normal destination.
-  const facesByOrder: Map<number, IFace> = new Map();
+  const faces: readonly IFace[] | undefined =
+    normalSlots.length === 0
+      ? undefined
+      : prepareDemandedSkinFaces(columns, rows, skin, slot, normalSlots);
   let weightAt = 0;
   const particles = skin.particles.map(
     (entry, index) => {
-      const column: number = entry.particle % columns;
-      const row: number = (entry.particle - column) / columns;
-      for (let r: number = row - 1; r <= row; ++r)
-        for (let c: number = column - 1; c <= column; ++c) {
-          if (r < 0 || c < 0 || r + 1 >= rows || c + 1 >= columns) continue;
-          const p: number = r * columns + c;
-          const triangles: readonly (readonly [number, number, number])[] = [
-            [p, p + 1, p + columns + 1],
-            [p, p + columns + 1, p + columns],
-          ];
-          for (const [side, [a, b, d]] of triangles.entries()) {
-            if (
-              a !== entry.particle &&
-              b !== entry.particle &&
-              d !== entry.particle
-            )
-              continue;
-            const sa: number = slot[a];
-            const sb: number = slot[b];
-            const sd: number = slot[d];
-            if (sa < 0 || sb < 0 || sd < 0) continue;
-            const order: number = p * 2 + side;
-            let face: IFace | undefined = facesByOrder.get(order);
-            if (face === undefined) {
-              face = {
-                order,
-                corners: [sa * 3, sb * 3, sd * 3],
-                normalPlaces: [],
-              };
-              facesByOrder.set(order, face);
-            }
-            face.normalPlaces.push(index * 3);
-          }
-        }
       const weights = entry.weights.map((weight) => {
         const at = weightAt * 3;
         ++weightAt;
@@ -86,9 +54,6 @@ export function prepareSoftBodySkinTargets(
       });
       return { at: index * 3, weights };
     },
-  );
-  const faces: IFace[] = [...facesByOrder.values()].sort(
-    (left: IFace, right: IFace): number => left.order - right.order,
   );
   return (
     offsets: readonly number[],
@@ -114,7 +79,6 @@ export function prepareSoftBodySkinTargets(
       bones: IAutoMovieResolvedBones,
     ): ISoftBodySkinTargets => {
       const target: Float64Array<ArrayBuffer> = new Float64Array(components);
-      const normal: Float64Array<ArrayBuffer> = new Float64Array(target.length);
       for (const { at, blend } of bound) {
         let x: number = 0;
         let y: number = 0;
@@ -135,6 +99,8 @@ export function prepareSoftBodySkinTargets(
         target[at + 2] = z;
       }
 
+      if (faces === undefined) return { target, normal: undefined };
+      const normal: Float64Array<ArrayBuffer> = new Float64Array(components);
       for (const { corners: [sa, sb, sd], normalPlaces } of faces) {
         const ux: number = target[sb] - target[sa];
         const uy: number = target[sb + 1] - target[sa + 1];
@@ -156,7 +122,8 @@ export function prepareSoftBodySkinTargets(
           normal[at + 2] += z;
         }
       }
-      for (const { at } of bound) {
+      for (const index of normalSlots) {
+        const at: number = index * 3;
         const x: number = normal[at];
         const y: number = normal[at + 1];
         const z: number = normal[at + 2];
@@ -168,6 +135,52 @@ export function prepareSoftBodySkinTargets(
       return { target, normal };
     };
   };
+}
+
+/** Gather fully skinned faces incident to a demanded normal. */
+function prepareDemandedSkinFaces(
+  columns: number,
+  rows: number,
+  skin: IAutoMovieSoftSkin,
+  slot: Int32Array<ArrayBufferLike>,
+  normalSlots: readonly number[],
+): IFace[] {
+  const facesByOrder: Map<number, IFace> = new Map();
+  for (const index of normalSlots) {
+    const particle: number = skin.particles[index]!.particle;
+    const column: number = particle % columns;
+    const row: number = (particle - column) / columns;
+    for (let r: number = row - 1; r <= row; ++r)
+      for (let c: number = column - 1; c <= column; ++c) {
+        if (r < 0 || c < 0 || r + 1 >= rows || c + 1 >= columns) continue;
+        const p: number = r * columns + c;
+        const triangles: readonly (readonly [number, number, number])[] = [
+          [p, p + 1, p + columns + 1],
+          [p, p + columns + 1, p + columns],
+        ];
+        for (const [side, [a, b, d]] of triangles.entries()) {
+          if (a !== particle && b !== particle && d !== particle) continue;
+          const sa: number = slot[a];
+          const sb: number = slot[b];
+          const sd: number = slot[d];
+          if (sa < 0 || sb < 0 || sd < 0) continue;
+          const order: number = p * 2 + side;
+          let face: IFace | undefined = facesByOrder.get(order);
+          if (face === undefined) {
+            face = {
+              order,
+              corners: [sa * 3, sb * 3, sd * 3],
+              normalPlaces: [],
+            };
+            facesByOrder.set(order, face);
+          }
+          face.normalPlaces.push(index * 3);
+        }
+      }
+  }
+  return [...facesByOrder.values()].sort(
+    (left: IFace, right: IFace): number => left.order - right.order,
+  );
 }
 
 

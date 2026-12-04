@@ -1,4 +1,4 @@
-/** Positions and surface normals for one step in skin order. */
+/** Positions and any demanded surface normals for one skin step. */
 export interface ISoftBodySkinTargets {
   /**
    * Each skinned particle's position, in skin order, metres.
@@ -6,8 +6,8 @@ export interface ISoftBodySkinTargets {
   target: Float64Array<ArrayBufferLike>;
 
   /**
-   * Each skinned particle's unit surface normal, in skin order; zero without
-   * one.
+   * Unit normals for enabled back stops, indexed in skin order. A slot without
+   * a normal is zero. The buffer is absent when no back stop needs a normal.
    */
-  normal: Float64Array<ArrayBufferLike>;
+  normal: Float64Array<ArrayBufferLike> | undefined;
 }
