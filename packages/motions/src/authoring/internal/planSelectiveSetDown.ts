@@ -32,6 +32,7 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieMotionHumanSelectiveSetDown,
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBox,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
@@ -57,8 +58,14 @@ import { HumanPreshape } from "../../handling/internal/HumanPreshape";
 import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
 import { pickUpLift } from "../../handling/internal/pickUpLift";
 import type { pickUpPosture } from "../../handling/internal/pickUpPosture";
-import { prepareSelectiveSetDownGrip } from "../../handling/internal/prepareSelectiveSetDownGrip";
 import { putDown } from "../../handling/internal/putDown";
+import {
+  type ISelectiveSetDownGrip,
+  type ISelectiveSetDownGripMeasure,
+  SELECTIVE_SET_DOWN_CONTACT,
+  prepareSelectiveSetDownGrip,
+  prepareSelectiveSetDownGripMeasure,
+} from "../../internal/grasp/prepareSelectiveSetDownGrip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
@@ -169,7 +176,7 @@ export function planSelectiveSetDown(
     keeper.shape,
   );
   if (
-    itemDistance(chosen.frame, keeper.frame) <= prepareSelectiveSetDownGrip.CONTACT
+    itemDistance(chosen.frame, keeper.frame) <= SELECTIVE_SET_DOWN_CONTACT
   )
     throw refusal(
       "items",
@@ -180,22 +187,22 @@ export function planSelectiveSetDown(
   // retained one is stored in the palm by the ulnar digits (`grip`), and the
   // retained item's own pinch before it is stored (`storing`, the same fit with
   // the items' roles swapped: its `selected` is the retained item's pinch).
-  const both: prepareSelectiveSetDownGrip.IGrip | undefined =
+  const both: ISelectiveSetDownGrip | undefined =
     prepareSelectiveSetDownGrip(body, hand, chosen.shape, keeper.shape);
   if (both === undefined)
     throw refusal(
       "grip",
       "use items that fit an opposed pinch and a separate palm grip on this hand",
     );
-  const swapped: prepareSelectiveSetDownGrip.IGrip | undefined =
+  const swapped: ISelectiveSetDownGrip | undefined =
     prepareSelectiveSetDownGrip(body, hand, keeper.shape, chosen.shape);
   if (swapped === undefined)
     throw refusal(
       "retained.grip",
       "use a retained item that fits an opposed pinch on this hand",
     );
-  const grip: prepareSelectiveSetDownGrip.IGrip = both;
-  const storing: prepareSelectiveSetDownGrip.IGrip = swapped;
+  const grip: ISelectiveSetDownGrip = both;
+  const storing: ISelectiveSetDownGrip = swapped;
 
   const wristName: "leftHand" | "rightHand" = `${hand}Hand`;
   const socket = body.surfaces.sockets[hand === "left"
@@ -218,7 +225,7 @@ export function planSelectiveSetDown(
         keeper.shape.halfExtents.y,
         keeper.shape.halfExtents.z,
       ) +
-    prepareSelectiveSetDownGrip.CONTACT;
+    SELECTIVE_SET_DOWN_CONTACT;
   function raised(frame: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
     return {
       position: AutoMovieEngineVector3.addScaled(frame.position, normal, lift),
@@ -361,7 +368,7 @@ export function planSelectiveSetDown(
       ...CENTRES[phase].map(
         (contact: IAutoMovieVector3): IAutoMovieHumanEffectorPointLimit => ({
           contact,
-          bound: prepareSelectiveSetDownGrip.CONTACT,
+          bound: SELECTIVE_SET_DOWN_CONTACT,
         }),
       ),
       { contact: WRIST, bound: AutoMovieEngineFilmTolerance.SELF },
@@ -476,7 +483,7 @@ export function planSelectiveSetDown(
   // turn moves nothing the camera sees, and each value the planner reads is a
   // whole trajectory.
   function prepareSpun(
-    shape: prepareSelectiveSetDownGrip.IBox,
+    shape: IAutoMoviePhysicalShapeBox,
   ): (axis: IAxisEntry, degrees: number) => IAutoMovieRigidTransform {
     const back: IAutoMovieRigidTransform =
       AutoMovieEngineRigidTransform.prepareRelative(shape.transform)({
@@ -539,7 +546,7 @@ export function planSelectiveSetDown(
   // checks, beyond touching (`pressing`).
   const bearing: IHumanGripPressed = {
     bones: touching,
-    by: prepareSelectiveSetDownGrip.CONTACT + HUMAN_GRIP_PAD,
+    by: SELECTIVE_SET_DOWN_CONTACT + HUMAN_GRIP_PAD,
   };
   const pressing: IHumanGripPressed = { bones: touching, by: HUMAN_GRIP_PAD };
   const solids: IAutoMovieCurlChainUntilContact.ICollider[] = tableShapes.map(
@@ -607,8 +614,8 @@ export function planSelectiveSetDown(
               point: candidate.wrist.position,
               rotation: candidate.wrist.rotation,
             },
-            prepareSelectiveSetDownGrip.CONTACT,
-          ) < prepareSelectiveSetDownGrip.CONTACT
+            SELECTIVE_SET_DOWN_CONTACT,
+          ) < SELECTIVE_SET_DOWN_CONTACT
         )
           continue;
         fitted.push(degrees);
@@ -626,7 +633,7 @@ export function planSelectiveSetDown(
         axis,
         clearTurns === 0
           ? `no ${what} clears the table beside the item with the hand and what it holds`
-          : `no ${what} clear of the table is a hand frame the arm holds there, with the trunk turned and inclined toward it: the nearest of ${clearTurns} clear turns holds the hand ${nearest.toFixed(1)} mm past its limits (the pinch and each held centre within ${(1000 * prepareSelectiveSetDownGrip.CONTACT).toFixed(1)} mm, the wrist within ${(1000 * AutoMovieEngineFilmTolerance.SELF).toFixed(1)} mm), beyond the planner's ${tolerance.toFixed(1)} mm`,
+          : `no ${what} clear of the table is a hand frame the arm holds there, with the trunk turned and inclined toward it: the nearest of ${clearTurns} clear turns holds the hand ${nearest.toFixed(1)} mm past its limits (the pinch and each held centre within ${(1000 * SELECTIVE_SET_DOWN_CONTACT).toFixed(1)} mm, the wrist within ${(1000 * AutoMovieEngineFilmTolerance.SELF).toFixed(1)} mm), beyond the planner's ${tolerance.toFixed(1)} mm`,
       );
     return kept;
   }
@@ -774,12 +781,12 @@ export function planSelectiveSetDown(
     (way: IWay): boolean =>
       keeperGap(
         AutoMovieEngineRigidTransform.prepareCompose(way.wrist)(grip.retained),
-      ) > prepareSelectiveSetDownGrip.CONTACT &&
+      ) > SELECTIVE_SET_DOWN_CONTACT &&
       keeperGap(
         AutoMovieEngineRigidTransform.prepareCompose(
           landing(way.offset, way.axis, way.wrist, 0, grip.retained),
         )(grip.retained),
-      ) > prepareSelectiveSetDownGrip.CONTACT,
+      ) > SELECTIVE_SET_DOWN_CONTACT,
     (way: IWay): number => {
       const raised: pickUpLift.IRaise | null = pickUpLift.raise(
         context,
@@ -898,7 +905,7 @@ export function planSelectiveSetDown(
           const at: IAutoMovieRigidTransform = wrist(laid);
           if (
             keeperGap(AutoMovieEngineRigidTransform.prepareCompose(at)(kept)) >
-            prepareSelectiveSetDownGrip.CONTACT
+            SELECTIVE_SET_DOWN_CONTACT
           )
             return at;
         }
@@ -1569,8 +1576,8 @@ export function planSelectiveSetDown(
   }
   const localOnFace: ReturnType<typeof prepareHumanMaterialContactLocal> =
     prepareHumanMaterialContactLocal(tabletop);
-  const measure: ReturnType<typeof prepareSelectiveSetDownGrip.prepareMeasure> =
-    prepareSelectiveSetDownGrip.prepareMeasure(body, hand);
+  const measure: ReturnType<typeof prepareSelectiveSetDownGripMeasure> =
+    prepareSelectiveSetDownGripMeasure(body, hand);
   const metadata: Pick<IAutoMovieMotionHumanActionPlan, "end" | "events" | "holds" | "mounts"> = {
     end: duration,
     events: [
@@ -1744,7 +1751,7 @@ export function planSelectiveSetDown(
             : AutoMovieEngineRigidTransform.prepareCompose(wrist)(
                 secondOffset(t),
               );
-        const actual: prepareSelectiveSetDownGrip.IMeasure = measure(bones);
+        const actual: ISelectiveSetDownGripMeasure = measure(bones);
         if (
           !actual.clear(chosen.shape, primary, pressing) ||
           !actual.clear(keeper.shape, secondary, pressing) ||
@@ -1752,7 +1759,7 @@ export function planSelectiveSetDown(
             (shape: IAutoMoviePhysicalShape): boolean =>
               !actual.clear(shape, tableFrame, pressing),
           ) ||
-          itemDistance(primary, secondary) <= prepareSelectiveSetDownGrip.CONTACT
+          itemDistance(primary, secondary) <= SELECTIVE_SET_DOWN_CONTACT
         ) {
           const conflicts: string[] = [];
           function describe(
@@ -1772,9 +1779,9 @@ export function planSelectiveSetDown(
           for (const shape of tableShapes)
             describe(stage.table.prop, shape, tableFrame);
           const separation: number = itemDistance(primary, secondary);
-          if (separation <= prepareSelectiveSetDownGrip.CONTACT)
+          if (separation <= SELECTIVE_SET_DOWN_CONTACT)
             conflicts.push(
-              `the items are ${(1000 * separation).toFixed(3)} mm apart, requiring more than ${(1000 * prepareSelectiveSetDownGrip.CONTACT).toFixed(3)} mm`,
+              `the items are ${(1000 * separation).toFixed(3)} mm apart, requiring more than ${(1000 * SELECTIVE_SET_DOWN_CONTACT).toFixed(3)} mm`,
             );
           throw refusal(
             "clearance",
@@ -1808,10 +1815,10 @@ export function planSelectiveSetDown(
             "keep opposed displayed thumb and index contacts until settlement",
           );
         if (
-          chosenGap(primary) < -prepareSelectiveSetDownGrip.CONTACT ||
-          keeperGap(secondary) < -prepareSelectiveSetDownGrip.CONTACT ||
+          chosenGap(primary) < -SELECTIVE_SET_DOWN_CONTACT ||
+          keeperGap(secondary) < -SELECTIVE_SET_DOWN_CONTACT ||
           (t >= settled &&
-            keeperGap(secondary) <= prepareSelectiveSetDownGrip.CONTACT)
+            keeperGap(secondary) <= SELECTIVE_SET_DOWN_CONTACT)
         )
           throw refusal(
             "table",
@@ -1888,7 +1895,7 @@ export function planSelectiveSetDown(
 
 interface ILoose {
   id: string;
-  shape: prepareSelectiveSetDownGrip.IBox;
+  shape: IAutoMoviePhysicalShapeBox;
   frame: IAutoMovieRigidTransform;
 }
 
@@ -1932,7 +1939,7 @@ interface IBoxTurn {
  * in the item's frame: of the 24 turns of a cube, those that take each axis
  * to one of equal half extent. Identity comes first.
  */
-function turnsOnto(shape: prepareSelectiveSetDownGrip.IBox): IBoxTurn[] {
+function turnsOnto(shape: IAutoMoviePhysicalShapeBox): IBoxTurn[] {
   const extents: readonly number[] = [
     shape.halfExtents.x,
     shape.halfExtents.y,
@@ -2015,7 +2022,7 @@ function item(
   requested: IAutoMovieMotionHumanSelectiveSetDown.IItem,
 ): ILoose {
   const reader: IAutoMovieMotionHumanPropReader = context.prop(requested.prop);
-  const shape: prepareSelectiveSetDownGrip.IBox | undefined =
+  const shape: IAutoMoviePhysicalShapeBox | undefined =
     reader.prop.shapes?.length === 1 && reader.prop.shapes[0]?.kind === "box"
       ? reader.prop.shapes[0]
       : undefined;
@@ -2061,7 +2068,7 @@ function preparePlaneGap(
 }
 
 function supported(
-  shape: prepareSelectiveSetDownGrip.IBox,
+  shape: IAutoMoviePhysicalShapeBox,
   frame: IAutoMovieRigidTransform,
   face: IHumanMaterialContactFace,
   gap: ReturnType<typeof preparePlaneGap>,
@@ -2080,7 +2087,7 @@ function supported(
             rotation: AutoMovieEngineQuaternion.identity(),
           }).position,
         );
-  if (gap(frame) < -prepareSelectiveSetDownGrip.CONTACT) return false;
+  if (gap(frame) < -SELECTIVE_SET_DOWN_CONTACT) return false;
   const onFace: ReturnType<typeof prepareHumanMaterialContactPoint> =
     prepareHumanMaterialContactPoint(face);
   return (
@@ -2089,7 +2096,7 @@ function supported(
         onFace(point);
       return (
         hit !== undefined &&
-        Math.abs(hit.clearance) <= prepareSelectiveSetDownGrip.CONTACT
+        Math.abs(hit.clearance) <= SELECTIVE_SET_DOWN_CONTACT
       );
     }).length >= 4
   );

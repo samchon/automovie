@@ -80,7 +80,10 @@ import { HumanPrehension } from "../handling/internal/HumanPrehension";
 import { HumanPreshape } from "../handling/internal/HumanPreshape";
 import { preparePickUp as preparePickupMotion } from "../handling/internal/preparePickUp";
 import { preparePickUpDigitTrajectory } from "../handling/internal/preparePickUpDigitTrajectory";
-import { prepareSelectiveSetDownGrip } from "../handling/internal/prepareSelectiveSetDownGrip";
+import {
+  prepareSelectiveSetDownGripMeasure,
+  prepareSelectiveSetDownPinch,
+} from "../internal/grasp/prepareSelectiveSetDownGrip";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { humanOutgoingTrackSecond } from "../perform/internal/humanOutgoingTrackSecond";
 import { prepareReadPreparedRotation } from "../perform/internal/prepareReadPreparedRotation";
@@ -1948,7 +1951,7 @@ function prepareAcquisition<Instant extends string>(
   const measure =
     box === undefined
       ? undefined
-      : prepareSelectiveSetDownGrip.prepareMeasure(body, props.side);
+      : prepareSelectiveSetDownGripMeasure(body, props.side);
   return (part) => {
     const posed = prepareHumanBeneath(
       AutoMovieMotionHumanAuthoring.over(context, [part]),
@@ -2021,9 +2024,9 @@ function prepareBoxAcquisitions<Instant extends string>(
   )
     return [];
   const shape = collider.shape;
-  let pinch: ReturnType<typeof prepareSelectiveSetDownGrip.pinch>;
+  let pinch: ReturnType<typeof prepareSelectiveSetDownPinch>;
   try {
-    pinch = prepareSelectiveSetDownGrip.pinch(context.body, props.side, shape);
+    pinch = prepareSelectiveSetDownPinch(context.body, props.side, shape);
   } catch (error) {
     if (
       error instanceof AutoMovieMotionHumanRefusal &&
