@@ -1,27 +1,17 @@
-import type {
-  IAutoMovieClip,
-  IAutoMovieTrack,
-} from "@automovie/interface";
+import type { IAutoMovieTrack } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../test/src/support/unit";
+import {
+  clip,
+  verifyFiniteClipSampling,
+} from "../../test/fixtures/verifyFiniteClipSampling";
 import { AutoMovieEngineSequence as Sequence } from "../index";
 
 describe("AutoMovieEngineSequence", () => {
-  test("samples finite range crossings at negative loops and authored boundaries", () => {
-    const extent = Number.MAX_VALUE;
-    const track: IAutoMovieTrack = {
-      channel: { kind: "node", node: "slider", path: "translation" },
-      interpolation: "linear",
-      times: [0, 1, 2],
-      values: [-extent, extent, 0, extent, -extent, 4, extent, -extent, 4],
-    };
-    const held = Sequence.prepareSampleClip(clip("held", 2, "none", [track]));
-    const loop = Sequence.prepareSampleClip(clip("loop", 2, "repeat", [track]));
-    assert.deepEqual(held.sample(0.5)[0]!.value, [0, 0, 2]);
-    assert.deepEqual(held.sample(1)[0]!.value, [extent, -extent, 4]);
-    assert.deepEqual(loop.sample(-1.5)[0]!.value, [0, 0, 2]);
-    assert.deepEqual(held.sample(-1.5)[0]!.value, [-extent, extent, 0]);
-  });
+  test(
+    "samples finite range crossings at negative loops and authored boundaries",
+    verifyFiniteClipSampling,
+  );
 
   test("selects the latest started track for each channel in raw shot time", () => {
     const rotation: IAutoMovieTrack = {
@@ -104,15 +94,6 @@ describe("AutoMovieEngineSequence", () => {
     assert.deepEqual(Sequence.prepareSampleClip(input).sample(3)[0]!.value, [7, 0, 0]);
   });
 });
-
-function clip(
-  id: string,
-  duration: number,
-  loop: IAutoMovieClip["loop"],
-  tracks: IAutoMovieTrack[],
-): IAutoMovieClip {
-  return { id, name: null, duration, loop, tracks };
-}
 
 function slide(
   node: string,

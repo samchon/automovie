@@ -8,6 +8,7 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { verifyFiniteClipSampling } from "../../../../packages/engine/test/fixtures/verifyFiniteClipSampling";
 import { namedFacts } from "../internal/namedFacts";
 import { nclose } from "../internal/nclose";
 import { qclose } from "../internal/qclose";
@@ -57,12 +58,16 @@ const PTR: IAutoMovieChannel = {
  *     end.
  * 14. Duplicate track channel keys reject instead of silently overwriting the
  *     earlier sampled value.
+ * 15. A linear segment between finite extremes on opposite sides of zero has a
+ *     finite midpoint and returns its authored interior key exactly. Negative
+ *     queries distinguish wrapping from holding the first key.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Prepares typed clips once per fixture and samples them to observe linear, step and cubic values, rotational norm, endpoint timing and variable weights width.
- * @evidence contracts/development/testing.md#independent-expectations Authored endpoints determine linear means and step holds. Zero-tangent Hermite gives 5 between 0 and 10, and trigonometry supplies the quaternion at half and quarter time.
- * @evidence contracts/development/common.md#meaningful-documentation Interpolation, exact keys, wrap and clamp offsets exercise sampled value and time boundaries. Invalid times, track shapes and duplicate channels exercise refusal.
+ * @evidence contracts/development/testing.md#independent-expectations Authored endpoints determine linear means and step holds. Opposite finite extrema cancel at half-time and the interior key gives its literal vector. Zero-tangent Hermite gives 5 between 0 and 10, and trigonometry supplies the quaternion at half and quarter time.
+ * @evidence contracts/development/common.md#meaningful-documentation Ordinary interpolation, opposing finite extrema, exact keys, wrap and clamp offsets exercise sampled value and time boundaries. Invalid times, track shapes and duplicate channels exercise refusal.
  */
 export function test_resolve_sample_clip(): void {
+  verifyFiniteClipSampling();
   // 1. linear vec3
   const lin = AutoMovieEngineSequence.prepareSampleClip(
     clip(
