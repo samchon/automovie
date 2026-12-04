@@ -2,6 +2,7 @@ import {
   AutoMovieEngineMotionChain,
   type IAutoMovieEngineMotionChainWaveSerpenoid,
 } from "@automovie/engine";
+import { serpentine as serpentineImplementation } from "../internal/nonhuman-propulsion/snake";
 
 /** Action templates for snake bodies. */
 export namespace AutoMovieMotionSnake {
@@ -34,10 +35,6 @@ export namespace AutoMovieMotionSnake {
   export function serpentine(
     props: ISerpentine,
   ): ReturnType<typeof AutoMovieEngineMotionChain.wave> {
-    return AutoMovieEngineMotionChain.wave({
-      ...props,
-      type: "serpenoid",
-      plane: { x: 1, y: 0, z: 0 },
-    });
+    return serpentineImplementation(props);
   }
 }

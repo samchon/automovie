@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineMotionCycle,
   AutoMovieEngineMotionFlight,
   AutoMovieEngineMotionWing,
   type IAutoMovieEngineRefusal,
@@ -7,16 +6,16 @@ import {
 import type {
   IAutoMovieEntity,
   IAutoMovieGaitTable,
-  IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionLegged,
-  IAutoMovieMotionPose,
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
-
-import { AutoMovieMotionLegged } from "../legged";
-import { prepareBirdWingJoints } from "./internal/prepareBirdWingJoints";
+import {
+  walk as walkImplementation,
+  bindWings as bindWingsImplementation,
+  flight as flightImplementation,
+} from "../internal/nonhuman-propulsion/bird";
 
 /** Bird actions on an articulated rig and an authored course. */
 export namespace AutoMovieMotionBird {
@@ -156,21 +155,7 @@ export namespace AutoMovieMotionBird {
   export function walk<Link extends string>(
     props: IWalk<Link>,
   ): IAutoMovieMotionLegged.IMoveResult<"walk", WalkFoot, Link> {
-    const { gait, reference, ...motion }: IWalk<Link> = props;
-    return AutoMovieMotionLegged.move<"walk", WalkFoot, Link>({
-      ...motion,
-      table: {
-        reference,
-        order: ["walk"],
-        limbs: [
-          { effector: "leftFoot", pair: "legs", side: "left" },
-          { effector: "rightFoot", pair: "legs", side: "right" },
-        ],
-        gaits: { walk: { ...gait, phases: { leftFoot: 0, rightFoot: 0.5 } } },
-        follow: { legs: 0 },
-        hysteresis: 0,
-      },
-    });
+    return walkImplementation<Link>(props);
   }
 
   /**
@@ -199,53 +184,7 @@ export namespace AutoMovieMotionBird {
     props: IBindWings<Link>,
     course: AutoMovieEngineMotionFlight.IPlan,
   ): IBindingResult<Link> {
-    const { entity, wings }: IBindWings<Link> = props;
-    const wing: ReturnType<typeof AutoMovieEngineMotionWing.prepare> =
-      AutoMovieEngineMotionWing.prepare(wings);
-    if (!wing.success) return wing;
-    const joints: ReturnType<typeof prepareBirdWingJoints<Link>> =
-      prepareBirdWingJoints(entity, wings);
-    if (!joints.success) return joints;
-    const { start, end }: AutoMovieEngineMotionFlight.IPlan = course;
-    const travels: (t: number) => IAutoMovieMotionPose<Link>["travels"] =
-      wing.value.frequency === 0
-        ? (): IAutoMovieMotionPose<Link>["travels"] => ({})
-        : (t: number): IAutoMovieMotionPose<Link>["travels"] =>
-            joints.value(
-              wing.value.at(Math.max(start, Math.min(t, end)) - start),
-            );
-    const cycles: IAutoMovieMotionCycle[] =
-      wings.mode === "flap"
-        ? [
-            AutoMovieEngineMotionCycle.prepareFromTime({
-              name: "wingbeat",
-              start,
-              end,
-              frequency: wing.value.frequency,
-            }),
-          ]
-        : [];
-    return {
-      success: true,
-      value: {
-        entity,
-        start,
-        end,
-        pose: (t: number): IAutoMovieMotionPose<Link> => ({
-          root: course.at(t).transform,
-          links: {},
-          travels: travels(t),
-        }),
-        rate: course.at,
-        cycles,
-        instants: course.instants.map(
-          ({ label, time }): IAutoMovieMotionEntityPlan.IInstant => ({
-            name: label,
-            time,
-          }),
-        ),
-      },
-    };
+    return bindWingsImplementation<Link>(props, course);
   }
 
   /**
@@ -263,8 +202,6 @@ export namespace AutoMovieMotionBird {
   export function flight<Link extends string>(
     props: IFlight<Link>,
   ): IFlightResult<Link> {
-    const course: ReturnType<typeof AutoMovieEngineMotionFlight.prepare> =
-      AutoMovieEngineMotionFlight.prepare(props.course);
-    return course.success ? bindWings(props, course.value) : course;
+    return flightImplementation<Link>(props);
   }
 }

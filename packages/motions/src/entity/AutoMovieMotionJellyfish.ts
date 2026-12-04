@@ -1,4 +1,5 @@
 import { AutoMovieEngineMotionJet } from "@automovie/engine";
+import { pulse as pulseImplementation } from "../internal/nonhuman-propulsion/jellyfish";
 
 /** Jet swimming for a jellyfish bell. */
 export namespace AutoMovieMotionJellyfish {
@@ -28,6 +29,6 @@ export namespace AutoMovieMotionJellyfish {
   export function pulse(
     props: IPulse,
   ): ReturnType<typeof AutoMovieEngineMotionJet.prepare> {
-    return AutoMovieEngineMotionJet.prepare(props);
+    return pulseImplementation(props);
   }
 }

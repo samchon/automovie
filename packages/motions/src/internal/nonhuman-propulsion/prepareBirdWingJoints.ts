@@ -12,8 +12,7 @@ import type {
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
-
-import type { AutoMovieMotionBird } from "../AutoMovieMotionBird";
+import type { AutoMovieMotionBird } from "../../entity/AutoMovieMotionBird";
 
 /**
  * Prepares independent revolute hinges for the bird's wing channels.

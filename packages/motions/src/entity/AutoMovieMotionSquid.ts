@@ -1,4 +1,5 @@
 import { AutoMovieEngineMotionJet } from "@automovie/engine";
+import { jet as jetImplementation } from "../internal/nonhuman-propulsion/squid";
 
 /** Jet swimming for a squid mantle. */
 export namespace AutoMovieMotionSquid {
@@ -38,6 +39,6 @@ export namespace AutoMovieMotionSquid {
   export function jet(
     props: IJet,
   ): ReturnType<typeof AutoMovieEngineMotionJet.prepare> {
-    return AutoMovieEngineMotionJet.prepare(props, props.reverseAt);
+    return jetImplementation(props);
   }
 }

@@ -2,6 +2,7 @@ import {
   AutoMovieEngineMotionChain,
   type IAutoMovieEngineMotionChainWaveTransverse,
 } from "@automovie/engine";
+import { bodyTail as bodyTailImplementation } from "../internal/nonhuman-propulsion/fish";
 
 /** Body-wave actions for fish and eels. */
 export namespace AutoMovieMotionFish {
@@ -40,10 +41,6 @@ export namespace AutoMovieMotionFish {
   export function bodyTail(
     props: IBodyTail,
   ): ReturnType<typeof AutoMovieEngineMotionChain.wave> {
-    return AutoMovieEngineMotionChain.wave({
-      ...props,
-      type: "transverse",
-      plane: { x: 1, y: 0, z: 0 },
-    });
+    return bodyTailImplementation(props);
   }
 }
