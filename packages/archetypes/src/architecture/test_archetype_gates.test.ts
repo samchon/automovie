@@ -2,7 +2,7 @@ import { AutoMovieArchetypeGate } from "../index";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
 import { archetypeExtent } from "../../../../test/src/features/internal/archetypeExtent";
-import { archetypeModelSweep } from "../../../../test/src/features/internal/archetypeModelSweep";
+import { archetypeModelSweep } from "../../test/fixtures/archetypeModelSweep";
 
 /**
  * A tripod turnstile and a swing speed gate stand at Boon Edam's sizes, their

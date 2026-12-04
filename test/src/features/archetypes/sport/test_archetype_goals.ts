@@ -7,7 +7,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { archetypeBandSweep } from "../../internal/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/archetypeExtent";
-import { archetypeModelSweep } from "../../internal/archetypeModelSweep";
+import { archetypeModelSweep } from "../../../../../packages/archetypes/test/fixtures/archetypeModelSweep";
 
 /**
  * Goals and nets stand at their rule books' sizes, with their bars, openings

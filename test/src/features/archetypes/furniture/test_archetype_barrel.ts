@@ -14,7 +14,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { archetypeBandSweep } from "../../internal/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/archetypeExtent";
-import { archetypeModelSweep } from "../../internal/archetypeModelSweep";
+import { archetypeModelSweep } from "../../../../../packages/archetypes/test/fixtures/archetypeModelSweep";
 
 /**
  * A steel drum and a keg stand at their sources' sizes, taken by two hands at
