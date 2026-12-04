@@ -7,6 +7,7 @@ import type {
 import {
   analyzeRecoveryMultiBoundarySurface,
 } from "./analyzeRecoveryMultiBoundarySurface";
+import { createRecoveryChartDistanceHeap } from "./createRecoveryChartDistanceHeap";
 
 /**
  * Prepare a private disk from an orientable genus-zero component with
@@ -117,54 +118,14 @@ export function analyzeRecoveryMultiBoundaryChart(
     const distance: Float64Array = new Float64Array(count).fill(Infinity),
       previous: Int32Array = new Int32Array(count).fill(-1),
       settled: Uint8Array = new Uint8Array(count);
-    const heap: IRecoveryMultiBoundaryChartHeapItem[] = [];
-    function earlier(
-      a: { vertex: number; distance: number },
-      b: { vertex: number; distance: number },
-    ): boolean {
-      return (
-        a.distance < b.distance ||
-        (a.distance === b.distance && byKey(a.vertex, b.vertex) < 0)
-      );
-    }
-    function push(vertex: number, value: number): void {
-      heap.push({ vertex, distance: value });
-      let i: number = heap.length - 1;
-      while (i > 0) {
-        const parent: number = (i - 1) >> 1;
-        if (!earlier(heap[i]!, heap[parent]!)) break;
-        [heap[i], heap[parent]] = [heap[parent]!, heap[i]!];
-        i = parent;
-      }
-    }
-    function pop(): IRecoveryMultiBoundaryChartPopResult {
-      const result: IRecoveryMultiBoundaryChartResult = heap[0]!,
-        last: IRecoveryMultiBoundaryChartLast = heap.pop()!;
-      if (heap.length) {
-        heap[0] = last;
-        let i: number = 0;
-        for (;;) {
-          let child: number = 2 * i + 1;
-          if (child >= heap.length) break;
-          if (
-            child + 1 < heap.length &&
-            earlier(heap[child + 1]!, heap[child]!)
-          )
-            child++;
-          if (!earlier(heap[child]!, heap[i]!)) break;
-          [heap[i], heap[child]] = [heap[child]!, heap[i]!];
-          i = child;
-        }
-      }
-      return result;
-    }
+    const heap = createRecoveryChartDistanceHeap(input.vertexKeys);
     for (const vertex of connectedVertices) {
       distance[vertex] = 0;
-      push(vertex, 0);
+      heap.push(vertex, 0);
     }
     let target: number = -1;
-    while (heap.length) {
-      const current: IRecoveryMultiBoundaryChartCurrent = pop();
+    while (heap.size()) {
+      const current: ReturnType<typeof heap.pop> = heap.pop();
       if (
         settled[current.vertex] ||
         current.distance !== distance[current.vertex]
@@ -193,7 +154,7 @@ export function analyzeRecoveryMultiBoundaryChart(
         ) {
           distance[next] = candidate;
           previous[next] = current.vertex;
-          push(next, candidate);
+          heap.push(next, candidate);
         }
       }
     }
@@ -338,31 +299,6 @@ interface IRecoveryMultiBoundaryChartRow {
   a: number;
   b: number;
   face: number;
-}
-
-interface IRecoveryMultiBoundaryChartHeapItem {
-  vertex: number;
-  distance: number;
-}
-
-interface IRecoveryMultiBoundaryChartPopResult {
-  vertex: number;
-  distance: number;
-}
-
-interface IRecoveryMultiBoundaryChartResult {
-  vertex: number;
-  distance: number;
-}
-
-interface IRecoveryMultiBoundaryChartLast {
-  vertex: number;
-  distance: number;
-}
-
-interface IRecoveryMultiBoundaryChartCurrent {
-  vertex: number;
-  distance: number;
 }
 
 interface IRecoveryMultiBoundaryChartRowsRow {

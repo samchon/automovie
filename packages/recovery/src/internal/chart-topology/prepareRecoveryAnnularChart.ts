@@ -2,6 +2,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryAnnularChartPreparation,
 } from "@automovie/interface";
+import { createRecoveryChartDistanceHeap } from "./createRecoveryChartDistanceHeap";
 
 /**
  * Cut one admitted genus-zero annular mesh into a private four-sided disk
@@ -95,47 +96,11 @@ export function prepareRecoveryAnnularChart(
       Infinity,
     ),
     previous: Int32Array = new Int32Array(input.verticesMm.length).fill(-1);
-  type Entry = { vertex: number; distance: number };
-  const heap: Entry[] = [];
-  function earlier(a: Entry, b: Entry): boolean {
-    return (
-      a.distance < b.distance ||
-      (a.distance === b.distance &&
-        input.vertexKeys[a.vertex]! < input.vertexKeys[b.vertex]!)
-    );
-  }
-  function push(entry: Entry): void {
-    heap.push(entry);
-    let i: number = heap.length - 1;
-    while (i > 0) {
-      const parent: number = (i - 1) >> 1;
-      if (!earlier(heap[i]!, heap[parent]!)) break;
-      [heap[i], heap[parent]] = [heap[parent]!, heap[i]!];
-      i = parent;
-    }
-  }
-  function pop(): Entry {
-    const result: Entry = heap[0]!,
-      last: Entry = heap.pop()!;
-    if (heap.length) {
-      heap[0] = last;
-      let i: number = 0;
-      for (;;) {
-        let child: number = 2 * i + 1;
-        if (child >= heap.length) break;
-        if (child + 1 < heap.length && earlier(heap[child + 1]!, heap[child]!))
-          child++;
-        if (!earlier(heap[child]!, heap[i]!)) break;
-        [heap[i], heap[child]] = [heap[child]!, heap[i]!];
-        i = child;
-      }
-    }
-    return result;
-  }
+  const heap = createRecoveryChartDistanceHeap(input.vertexKeys);
   distance[start] = 0;
-  push({ vertex: start, distance: 0 });
-  while (heap.length) {
-    const current: Entry = pop();
+  heap.push(start, 0);
+  while (heap.size()) {
+    const current: ReturnType<typeof heap.pop> = heap.pop();
     if (current.distance !== distance[current.vertex]) continue;
     if (current.vertex === target) break;
     for (const [next, length] of adjacency[current.vertex]!) {
@@ -148,7 +113,7 @@ export function prepareRecoveryAnnularChart(
       if (candidate < distance[next]!) {
         distance[next] = candidate;
         previous[next] = current.vertex;
-        push({ vertex: next, distance: candidate });
+        heap.push(next, candidate);
       }
     }
   }
