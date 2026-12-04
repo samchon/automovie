@@ -9,14 +9,13 @@ import type {
   IAutoMovieMotionHumanPunch,
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanWeapon } from "../authoring/AutoMovieMotionHumanWeapon";
 import { prepareHumanStrikeStep } from "../internal/striking-actions/prepareHumanStrikeStep";
 import { prepareHumanStrikeGuard } from "../internal/striking-actions/prepareHumanStrikeGuard";
 import { prepareHumanStrikeKnee } from "../internal/striking-actions/prepareHumanStrikeKnee";
 import { prepareHumanStrikePunch } from "../internal/striking-actions/prepareHumanStrikePunch";
 import { prepareHumanCloseStrike } from "../internal/striking-actions/prepareHumanCloseStrike";
 import { prepareHumanFootStrike } from "../internal/striking-actions/prepareHumanFootStrike";
+import { prepareStagedBladeAction } from "../internal/striking-actions/prepareStagedBladeAction";
 
 /**
  * The striking templates: the fighting stance and the strikes thrown from it.
@@ -32,13 +31,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function stageBladeFootwork(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["stageBladeFootwork"]>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(
-      context,
-      AutoMovieMotionHumanWeapon.stageBlade(context, {
-        type: "stageBladeFootwork",
-        params: context.params,
-      }),
-    );
+    return prepareStagedBladeAction(context, "stageBladeFootwork");
   }
 
   /**
@@ -49,13 +42,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function enGarde(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["enGarde"]>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(
-      context,
-      AutoMovieMotionHumanWeapon.stageBlade(context, {
-        type: "enGarde",
-        params: context.params,
-      }),
-    );
+    return prepareStagedBladeAction(context, "enGarde");
   }
 
   /**
@@ -66,13 +53,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function cut(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["cut"]>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(
-      context,
-      AutoMovieMotionHumanWeapon.stageBlade(context, {
-        type: "cut",
-        params: context.params,
-      }),
-    );
+    return prepareStagedBladeAction(context, "cut");
   }
 
   /**
@@ -83,13 +64,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function lunge(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["lunge"]>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(
-      context,
-      AutoMovieMotionHumanWeapon.stageBlade(context, {
-        type: "lunge",
-        params: context.params,
-      }),
-    );
+    return prepareStagedBladeAction(context, "lunge");
   }
 
   /**
@@ -100,13 +75,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function parry(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["parry"]>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(
-      context,
-      AutoMovieMotionHumanWeapon.stageBlade(context, {
-        type: "parry",
-        params: context.params,
-      }),
-    );
+    return prepareStagedBladeAction(context, "parry");
   }
 
   /**
@@ -117,13 +86,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function bind(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["bind"]>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(
-      context,
-      AutoMovieMotionHumanWeapon.stageBlade(context, {
-        type: "bind",
-        params: context.params,
-      }),
-    );
+    return prepareStagedBladeAction(context, "bind");
   }
 
   /**
@@ -134,13 +97,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function riposte(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["riposte"]>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(
-      context,
-      AutoMovieMotionHumanWeapon.stageBlade(context, {
-        type: "riposte",
-        params: context.params,
-      }),
-    );
+    return prepareStagedBladeAction(context, "riposte");
   }
 
   /**
@@ -151,13 +108,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function taken(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["taken"]>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(
-      context,
-      AutoMovieMotionHumanWeapon.stageBlade(context, {
-        type: "taken",
-        params: context.params,
-      }),
-    );
+    return prepareStagedBladeAction(context, "taken");
   }
 
   /**
