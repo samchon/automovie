@@ -57,6 +57,7 @@ export namespace AutoMovieHumanF1EyeConstruction {
     const { radial, limbusRadius } = AutoMovieHumanEyeGlobe.dimensions;
     const scale: number = GLOBE_DIAMETER_MM / (2 * radial);
     const anterior: (radius: number) => number = globeAnterior(globe);
+    const visibleCap = AutoMovieEngineEnvelope.prepareSmoother();
     const angles: number[] = [
       ...Array.from({ length: 25 }, (_, i): number => (Math.PI * i) / 24),
       ...Array.from({ length: 7 }, (_, i): number =>
@@ -77,8 +78,10 @@ export namespace AutoMovieHumanF1EyeConstruction {
         angle <= Math.PI / 2
           ? 0.237 + (equatorOffset - 0.237) * radiusShare ** 6
           : 1.410 - (1.410 - equatorOffset) * radiusShare ** 2;
+      const depthMm: number = depth * scale - recession;
       return {
-        station: depth * scale - recession,
+        station:
+          depthMm + VISIBLE_CAP_ADVANCE_MM * visibleCap(depthMm / CAP_BLEND_MM),
         upper: reach,
         lower: reach,
         lateral: reach,
@@ -118,9 +121,12 @@ interface Section {
 const GLOBE_DIAMETER_MM: number = 29.955;
 // Topographical transition between the cornea and sclera, in the biometric model.
 const LIMBAL_WIDTH_MM: number = 1.5;
-const LOWER_REACH_MM: number = 9.2;
-// The upper reach seats the rim against the globe on the fitted face wall.
-const UPPER_REACH_MM: number = 2.9;
+// The visible F1 eye surface sits ahead of the buried globe. Advance the
+// anterior cap within the clearance of the fitted lid margins.
+const VISIBLE_CAP_ADVANCE_MM: number = 0.76;
+const CAP_BLEND_MM: number = 5;
+const LOWER_REACH_MM: number = 8.0;
+const UPPER_REACH_MM: number = 3.8;
 // F1 margin apex stations in the canthal frame, measured along its +Z axis.
 const UPPER_APEX_STATION_MM: number = -5;
 const LOWER_APEX_STATION_MM: number = 2;
