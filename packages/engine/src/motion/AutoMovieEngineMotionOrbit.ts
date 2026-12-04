@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionPreparationSuccess,
-  IAutoMovieMotionTrajectory,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -12,8 +11,11 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { finiteBinary64Grid } from "../internal/binary64/finiteBinary64Grid";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { orbitAnomaly } from "./internal/orbitAnomaly";
-import { orbitConic } from "./internal/orbitConic";
+import { prepareKeplerOrbit } from "../internal/orbit/prepareKeplerOrbit";
+import { prepareReadOrbitalElements } from "../internal/orbit/prepareReadOrbitalElements";
+import { holdOrbitalFrame as hold } from "../internal/orbit/holdOrbitalFrame";
+import { copyOrbitalFrame as copyFrame } from "../internal/orbit/copyOrbitalFrame";
+import { DEG2RAD as DEGREE } from "../internal/rotation/quaternion/DEG2RAD";
 import { prepareOrbitAscent } from "./internal/prepareOrbitAscent";
 import { refuseKernel } from "./internal/refuseKernel";
 
@@ -249,139 +251,7 @@ export namespace AutoMovieEngineMotionOrbit {
   ):
     | IAutoMovieMotionPreparationSuccess<IOrbitPlan>
     | IAutoMovieEngineRefusal<RefusalKind> {
-    const shape: IElements = orbit.elements;
-    const mu: number = orbit.mu;
-    const epoch: number = orbit.epoch;
-    const ecc: number = shape.eccentricity;
-    if (!(ecc >= 0) || ecc === 1)
-      return refuseKernel(
-        "eccentricity",
-        "elements.eccentricity",
-        ecc,
-        "use an eccentricity from 0 other than 1",
-        { minimum: 0, unit: "" },
-      );
-    const a: number = shape.semiMajor;
-    if (ecc < 1 ? !(a > 0) : !(a < 0))
-      return refuseKernel(
-        "semiMajor",
-        "elements.semiMajor",
-        a,
-        ecc < 1
-          ? "give an ellipse a positive semi-major axis"
-          : "give a hyperbola a negative semi-major axis",
-        ecc < 1 ? { minimum: 0, unit: "m" } : { maximum: 0, unit: "m" },
-      );
-    const nu0: number = shape.anomaly * DEGREE;
-    const asymptote: number = ecc > 1 ? Math.acos(-1 / ecc) : Math.PI;
-    if (ecc > 1 && !(Math.abs(nu0) < asymptote))
-      return refuseKernel(
-        "eccentricity",
-        "elements.anomaly",
-        shape.anomaly,
-        "give a true anomaly strictly within the hyperbola's asymptotes",
-        {
-          minimum: -asymptote / DEGREE,
-          maximum: asymptote / DEGREE,
-          unit: "°",
-        },
-      );
-    const p: number = a * (1 - ecc) * (1 + ecc);
-    const axes: orbitConic.IPerifocal = orbitConic.perifocal(
-      shape.inclination * DEGREE,
-      shape.node * DEGREE,
-      shape.periapsis * DEGREE,
-    );
-    const motion: number = Math.sqrt(mu / Math.abs(a) ** 3);
-    const mean0: number = orbitAnomaly.prepareMean(ecc)(nu0);
-    const period: number = ecc < 1 ? (2 * Math.PI) / motion : Infinity;
-    const instants: IAutoMovieMotionTrajectory.IPlanInstant[] = [];
-    if (ecc < 1) {
-      instants.push(
-        {
-          time:
-            epoch +
-            AutoMovieEngineMath.positiveModulo(-mean0, 2 * Math.PI) / motion,
-          label: "periapsis1",
-        },
-        {
-          time:
-            epoch +
-            AutoMovieEngineMath.positiveModulo(Math.PI - mean0, 2 * Math.PI) /
-              motion,
-          label: "apoapsis1",
-        },
-      );
-      instants.sort(
-        (
-          x: IAutoMovieMotionTrajectory.IPlanInstant,
-          y: IAutoMovieMotionTrajectory.IPlanInstant,
-        ): number => x.time - y.time,
-      );
-    } else if (mean0 <= 0)
-      instants.push({ time: epoch - mean0 / motion, label: "periapsis1" });
-    const trueAnomaly: (mean: number) => number =
-      ecc === 0
-        ? (mean: number): number => mean
-        : orbitAnomaly.prepareTrueAnomaly(ecc);
-    const localTime: (t: number) => number =
-      ecc < 1
-        ? (t: number): number => (t - epoch) % period
-        : (t: number): number => t - epoch;
-    const stateAt: (nu: number) => orbitConic.IState = orbitConic.prepareState(
-      mu,
-      p,
-      ecc,
-      axes,
-    );
-    const turning: number = mu * Math.sqrt(mu * p);
-    const start: IAutoMovieMotionFrameSample = frame(stateAt(nu0));
-    function frame(state: orbitConic.IState): IAutoMovieMotionFrameSample {
-      const distance: number = AutoMovieEngineVector3.length(state.position);
-      const speed: number = AutoMovieEngineVector3.length(state.velocity);
-      const ahead: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-        state.velocity,
-        1 / speed,
-      );
-      const rotation: IAutoMovieQuaternion =
-        AutoMovieEngineMath.quaternionFromBasis(
-          AutoMovieEngineVector3.cross(axes.normal, ahead),
-          axes.normal,
-          ahead,
-        );
-      // The velocity turns about the orbit's normal at |v × a| / |v|², and
-      // v × a = mu h / r³ with |h| = sqrt(mu p).
-      return {
-        transform: { position: state.position, rotation },
-        velocity: state.velocity,
-        angularVelocity: AutoMovieEngineVector3.scale(
-          axes.normal,
-          turning / (distance ** 3 * speed ** 2),
-        ),
-        acceleration: AutoMovieEngineVector3.scale(
-          state.position,
-          -mu / distance ** 3,
-        ),
-      };
-    }
-    function at(t: number): IAutoMovieMotionFrameSample {
-      if (t < epoch)
-        return hold(start.transform.position, start.transform.rotation);
-      if (t === epoch) return copyFrame(start);
-      return frame(stateAt(trueAnomaly(mean0 + motion * localTime(t))));
-    }
-    return {
-      success: true,
-      value: {
-        start: epoch,
-        end: Infinity,
-        instants,
-        at,
-        period,
-        periapsis: p / (1 + ecc),
-        apoapsis: ecc < 1 ? p / (1 - ecc) : Infinity,
-      },
-    };
+    return prepareKeplerOrbit(orbit);
   }
 
   /**
@@ -406,35 +276,7 @@ export namespace AutoMovieEngineMotionOrbit {
   ) =>
     | IAutoMovieMotionPreparationSuccess<IElements>
     | IAutoMovieEngineRefusal<RefusalKind> {
-    const read: (
-      position: IAutoMovieVector3,
-      velocity: IAutoMovieVector3,
-    ) => orbitConic.IElements = orbitConic.prepareElements(mu);
-    return (
-      state: IState,
-    ):
-      | IAutoMovieMotionPreparationSuccess<IElements>
-      | IAutoMovieEngineRefusal<RefusalKind> => {
-      const coe: orbitConic.IElements = read(state.position, state.velocity);
-      if (Math.abs(coe.ecc - 1) < 1e-8)
-        return refuseKernel(
-          "parabolic",
-          "velocity",
-          coe.ecc,
-          "change the speed so the orbit is an ellipse or a hyperbola",
-        );
-      return {
-        success: true,
-        value: {
-          semiMajor: coe.p / ((1 - coe.ecc) * (1 + coe.ecc)),
-          eccentricity: coe.ecc,
-          inclination: coe.inc / DEGREE,
-          node: coe.raan / DEGREE,
-          periapsis: coe.argp / DEGREE,
-          anomaly: coe.nu / DEGREE,
-        },
-      };
-    };
+    return prepareReadOrbitalElements(mu);
   }
 
   /**
@@ -976,11 +818,6 @@ export namespace AutoMovieEngineMotionOrbit {
   }
 }
 
-/*
- * Radians per degree.
- */
-const DEGREE: number = Math.PI / 180;
-
 /** The extrema of a scalar polynomial on the closed unit interval. */
 interface IRange {
   minimum: number;
@@ -1142,37 +979,6 @@ function normalizedDerivative(
 /** Return a fresh zero vector. */
 function zero(): IAutoMovieVector3 {
   return { x: 0, y: 0, z: 0 };
-}
-
-/** Hold a prepared transform and return fresh channels. */
-function hold(
-  position: IAutoMovieVector3,
-  rotation: IAutoMovieQuaternion,
-): IAutoMovieMotionFrameSample {
-  return {
-    transform: {
-      position: AutoMovieEngineVector3.copy(position),
-      rotation: AutoMovieEngineQuaternion.copy(rotation),
-    },
-    velocity: zero(),
-    angularVelocity: zero(),
-    acceleration: zero(),
-  };
-}
-
-/** Snapshot a boundary sample for its reader. */
-function copyFrame(
-  sample: IAutoMovieMotionFrameSample,
-): IAutoMovieMotionFrameSample {
-  return {
-    transform: {
-      position: AutoMovieEngineVector3.copy(sample.transform.position),
-      rotation: AutoMovieEngineQuaternion.copy(sample.transform.rotation),
-    },
-    velocity: AutoMovieEngineVector3.copy(sample.velocity),
-    angularVelocity: AutoMovieEngineVector3.copy(sample.angularVelocity),
-    acceleration: AutoMovieEngineVector3.copy(sample.acceleration),
-  };
 }
 
 /** Distinct coefficients of the Clohessy–Wiltshire position transition. */
