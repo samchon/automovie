@@ -25,7 +25,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingHeld } from "./StrikingHeld";
 import { StrikingHeldGoal } from "./StrikingHeldGoal";
-import { StrikingStrain } from "./StrikingStrain";
+import { prepareStrikingHandStrain } from "../../internal/striking-blade/prepareStrikingHandStrain";
 
 /*
  * Whether the arm can hold a held tool in a pose, and the turn of the tool
@@ -145,7 +145,7 @@ export namespace StrikingRoll {
       context,
       tool.side,
     );
-    const strain: ReturnType<typeof StrikingStrain> = StrikingStrain(
+    const strain: ReturnType<typeof prepareStrikingHandStrain> = prepareStrikingHandStrain(
       context.body,
       tool.side,
     );

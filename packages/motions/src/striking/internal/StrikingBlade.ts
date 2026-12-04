@@ -35,8 +35,8 @@ import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLi
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingAdvance } from "./StrikingAdvance";
-import { StrikingBladeOnPath } from "./StrikingBladeOnPath";
-import { StrikingBladeTraced } from "./StrikingBladeTraced";
+import { prepareStrikingBladePath } from "../../internal/striking-blade/prepareStrikingBladePath";
+import { prepareTracedStrikingBlade } from "../../internal/striking-blade/prepareTracedStrikingBlade";
 import { StrikingHeld } from "./StrikingHeld";
 import { StrikingHeldGoal } from "./StrikingHeldGoal";
 import { StrikingSupport } from "./StrikingSupport";
@@ -276,7 +276,7 @@ export namespace StrikingBlade {
     // The member of the choice the planner has made, built where it is made.
     let chosen: typeof onPath | undefined;
     function member(values: readonly number[]): typeof onPath {
-      return StrikingBladeOnPath({
+      return prepareStrikingBladePath({
         stroke: { ...stroke, path: family!.path(values) },
         shoulderOf,
         borne: ends,
@@ -324,7 +324,7 @@ export namespace StrikingBlade {
 
     // The tool's frame at a progress along its path at a second, carried
     // with the advance and a followed target.
-    const onPath: ReturnType<typeof StrikingBladeOnPath> = StrikingBladeOnPath({
+    const onPath: ReturnType<typeof prepareStrikingBladePath> = prepareStrikingBladePath({
       stroke,
       shoulderOf,
       borne: ends,
@@ -534,7 +534,7 @@ export namespace StrikingBlade {
         const path: typeof onPath =
           prepareFollow === undefined
             ? onPath
-            : StrikingBladeOnPath({
+            : prepareStrikingBladePath({
                 stroke: { ...stroke, follow: prepareFollow() },
                 shoulderOf,
                 borne: ends,
@@ -563,7 +563,7 @@ export namespace StrikingBlade {
     stroke: IAutoMovieMotionHumanStrikingBlade.IStroke,
     travel: number,
   ): IAutoMovieMotionHumanActionPlan {
-    return StrikingBladeTraced(
+    return prepareTracedStrikingBlade(
       (context, stroke, along) =>
         plan(context, stroke, along, undefined, stroke.support === null),
       context,

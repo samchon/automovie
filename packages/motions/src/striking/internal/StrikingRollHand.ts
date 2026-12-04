@@ -12,7 +12,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { StrikingHeld } from "./StrikingHeld";
 import { StrikingRoll } from "./StrikingRoll";
-import { StrikingStrain } from "./StrikingStrain";
+import { prepareStrikingHandStrain } from "../../internal/striking-blade/prepareStrikingHandStrain";
 
 /*
  * Prepare the unchanged tool and world-axis geometry of a roll search. Every
@@ -35,7 +35,7 @@ export function StrikingRollHand(
   at: IAutoMovieVector3,
   posture: IAutoMovieMotionHumanStrikingRoll.IChoice["posture"],
 ) => IAutoMovieMotionHumanStrikingHeld.IHandFrame {
-  const strain: ReturnType<typeof StrikingStrain> = StrikingStrain(
+  const strain: ReturnType<typeof prepareStrikingHandStrain> = prepareStrikingHandStrain(
     context.body,
     tool.side,
   );
