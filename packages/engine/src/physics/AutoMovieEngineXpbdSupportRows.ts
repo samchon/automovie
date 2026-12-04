@@ -1,21 +1,17 @@
-import type {
-  IAutoMovieQuadraticRow,
-  IAutoMovieSolveQuadraticProgram,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
-import { AutoMovieEngineXpbdArticulation } from "./AutoMovieEngineXpbdArticulation";
+import { prepareCollectXpbdSupportRows } from "../internal/xpbd-support/prepareCollectXpbdSupportRows";
+import { prepareXpbdSupportLevel } from "../internal/xpbd-support/prepareXpbdSupportLevel";
+import { dotXpbdSupportRows } from "../internal/xpbd-support/dotXpbdSupportRows";
+import { readXpbdSupportImpulse } from "../internal/xpbd-support/readXpbdSupportImpulse";
+import { readXpbdSupportTwistCapacity } from "../internal/xpbd-support/readXpbdSupportTwistCapacity";
+import { readXpbdSupportVelocity } from "../internal/xpbd-support/readXpbdSupportVelocity";
+import { selectIndependentXpbdSupportRows } from "../internal/xpbd-support/selectIndependentXpbdSupportRows";
+import { solveXpbdSupportCascade } from "../internal/xpbd-support/solveXpbdSupportCascade";
+import { solveXpbdSupportComplementarity } from "../internal/xpbd-support/solveXpbdSupportComplementarity";
+import type { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
+import type { AutoMovieEngineXpbdArticulation } from "./AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import {
-  readXpbdArticulationSupportRows,
-} from "./internal/readXpbdArticulationSupportRows";
-import { solveXpbdArticulationResponse } from "./internal/solveXpbdArticulationResponse";
-import { solveXpbdSupportCascadeImplementation } from "./internal/solveXpbdSupportCascadeImplementation";
-import { solveXpbdSupportComplementarityImplementation } from "./internal/solveXpbdSupportComplementarityImplementation";
-import { solveXpbdSupportLevels } from "./internal/solveXpbdSupportLevels";
 
 /**
  * The support rows of one articulation: which contacts take part, the rows each
@@ -53,7 +49,7 @@ export namespace AutoMovieEngineXpbdSupportRows {
     tree: AutoMovieEngineXpbdArticulation.ITree,
     patches: AutoMovieEngineXpbdWorld.IPatches,
   ) => AutoMovieEngineXpbdArticulation.ISet {
-    return readXpbdArticulationSupportRows.prepareCollect(h, torsion);
+    return prepareCollectXpbdSupportRows(h, torsion);
   }
 
   /**
@@ -69,9 +65,7 @@ export namespace AutoMovieEngineXpbdSupportRows {
       "moment" | "direction" | "point"
     >,
   ): number[] {
-    return row.moment === true
-      ? [row.direction.x, row.direction.y, row.direction.z, 0, 0, 0]
-      : AutoMovieEngineXpbdArticulation.spatialImpulse(row.point, row.direction);
+    return readXpbdSupportImpulse(row);
   }
 
   /**
@@ -89,17 +83,7 @@ export namespace AutoMovieEngineXpbdSupportRows {
     >,
     response: AutoMovieEngineXpbdArticulation.IResponse,
   ): number {
-    const change: number[] = response.change[row.state]!;
-    if (row.moment === true)
-      return (
-        row.direction.x * change[0]! +
-        row.direction.y * change[1]! +
-        row.direction.z * change[2]!
-      );
-    return AutoMovieEngineVector3.dot(
-      row.direction,
-      solveXpbdArticulationResponse.pointChange(change, row.point),
-    );
+    return readXpbdSupportVelocity(row, response);
   }
 
   /**
@@ -120,14 +104,7 @@ export namespace AutoMovieEngineXpbdSupportRows {
     tangents: readonly IAutoMovieVector3[],
     normals: readonly number[],
   ): number {
-    return levers.reduce(
-      (sum: number, lever: IAutoMovieVector3, i: number): number =>
-        sum +
-        (Math.abs(AutoMovieEngineVector3.dot(lever, tangents[0]!)) +
-          Math.abs(AutoMovieEngineVector3.dot(lever, tangents[1]!))) *
-          Math.max(0, normals[i] ?? 0),
-      0,
-    );
+    return readXpbdSupportTwistCapacity(levers, tangents, normals);
   }
 
   /**
@@ -329,7 +306,7 @@ export namespace AutoMovieEngineXpbdSupportRows {
    *   leave no feasible point.
    */
   export function cascade(input: IInput): number[] | null {
-    return solveXpbdSupportCascadeImplementation(input);
+    return solveXpbdSupportCascade(input);
   }
 
   /**
@@ -344,76 +321,7 @@ export namespace AutoMovieEngineXpbdSupportRows {
     equalities: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[],
     warm: WarmPlace[],
   ) => number[] | null {
-    /*
-     * One level: the warm active-set solve, else the interior-point solve; the warm
-     * keys become the level's active set, or none after the fallback.
-     */
-    const inequalities = bounded.map(({ row }) => row);
-    const byPlace = bounded
-      .map(({ place }, index) => ({ place, index }))
-      .sort((a, b) => compareWarmPlace(a.place, b.place));
-    return (diagonal, linear, equalities, warm) => {
-      const previous: WarmPlace[] = [...warm].sort(compareWarmPlace);
-      const prefer: number[] = [];
-      let next: number = 0;
-      for (const { place, index } of byPlace) {
-        while (
-          next < previous.length &&
-          compareWarmPlace(previous[next]!, place) < 0
-        )
-          ++next;
-        if (
-          next < previous.length &&
-          compareWarmPlace(previous[next]!, place) === 0
-        )
-          prefer.push(index);
-      }
-      prefer.sort((a, b) => a - b);
-      const solved: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetResult | null =
-        AutoMovieEnginePhysics.solveXpbdDualActiveSet({
-          diagonal,
-          linear,
-          equalities,
-          inequalities,
-          prefer,
-        });
-      warm.length = 0;
-      if (solved !== null) {
-        for (const i of solved.active) warm.push(bounded[i]!.place);
-        return solved.primal;
-      }
-      const result: IAutoMovieSolveQuadraticProgram.IResult =
-        AutoMovieEngineMath.solveQuadraticProgram({
-          diagonal,
-          linear,
-          rows: [
-            ...equalities.map(
-              (
-                row: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow,
-              ): IAutoMovieQuadraticRow => ({
-                indices: row.indices,
-                weights: row.weights,
-                lower: row.value,
-                upper: row.value,
-              }),
-            ),
-            ...inequalities.map(
-              (
-                row: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow,
-              ): IAutoMovieQuadraticRow => ({
-                indices: row.indices,
-                weights: row.weights,
-                lower: row.value,
-                upper: null,
-              }),
-            ),
-          ],
-        });
-      return result.status === 1 &&
-        result.maximumViolation <= solveXpbdSupportLevels.ACCEPTANCE
-        ? result.primal
-        : null;
-    };
+    return prepareXpbdSupportLevel(bounded);
   }
 
   /**
@@ -428,57 +336,12 @@ export namespace AutoMovieEngineXpbdSupportRows {
   export function independent(
     set: AutoMovieEngineXpbdSupportRows.ISet,
   ): number[] {
-    /*
-     * The rows whose holds are independent. A row reads its body's velocity change
-     * through its own unit impulse, `(r x d, d)`, so the rows of one patch on one
-     * rigid body are dependent exactly when those functionals are: four coplanar
-     * points span three. Gram-Schmidt over each patch's functionals, normals first,
-     * keeps a row whose functional leaves more than `sqrt(eps)` of itself outside
-     * the ones kept; the others hold with them, and leaving them out keeps the
-     * program's equality rows of full rank.
-     */
-    const result: number[] = [];
-    for (const patch of set.patches) {
-      const basis: number[][] = [];
-      for (const r of [...patch.normals, ...patch.tangents]) {
-        const row: AutoMovieEngineXpbdSupportRows.IRow = set.rows[r]!;
-        const functional: number[] = AutoMovieEngineXpbdSupportRows.impulse(
-          row,
-        );
-        let rest: number[] = functional;
-        for (const unit of basis) {
-          const share: number = AutoMovieEngineXpbdSupportRows.product(
-            rest,
-            unit,
-          );
-          rest = rest.map(
-            (value: number, m: number): number => value - share * unit[m]!,
-          );
-        }
-        const left: number = Math.sqrt(
-          AutoMovieEngineXpbdSupportRows.product(rest, rest),
-        );
-        if (
-          left >
-          solveXpbdSupportLevels.REGULARIZATION * Math.sqrt(AutoMovieEngineXpbdSupportRows.product(functional, functional))
-        ) {
-          basis.push(rest.map((value: number): number => value / left));
-          // A row stands in one patch, once.
-          result.push(r);
-        }
-      }
-    }
-    return result;
+    return selectIndependentXpbdSupportRows(set);
   }
 
   /** The dot product of two equal-length arrays. */
   export function product(a: readonly number[], b: readonly number[]): number {
-    /*
-     * The dot product of two equal-length arrays.
-     */
-    let sum: number = 0;
-    for (let m: number = 0; m < a.length; ++m) sum += a[m]! * b[m]!;
-    return sum;
+    return dotXpbdSupportRows(a, b);
   }
 
   /**
@@ -529,10 +392,6 @@ export namespace AutoMovieEngineXpbdSupportRows {
   export function complementarity(
     input: IComplementarityInput,
   ): number[] | null {
-    return solveXpbdSupportComplementarityImplementation(input);
-  }
-
-  function compareWarmPlace(a: WarmPlace, b: WarmPlace): number {
-    return a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3];
+    return solveXpbdSupportComplementarity(input);
   }
 }

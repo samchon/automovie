@@ -1,8 +1,11 @@
-import type { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
-import { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
-import { solveXpbdSupportLevels } from "./solveXpbdSupportLevels";
+import type { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
+import type { AutoMovieEngineXpbdSupportRows } from "../../physics/AutoMovieEngineXpbdSupportRows";
+import { prepareXpbdSupportLevel } from "./prepareXpbdSupportLevel";
+import { selectIndependentXpbdSupportRows } from "./selectIndependentXpbdSupportRows";
+import { xpbdSupportRegularization } from "./xpbdSupportRegularization";
 
-export function solveXpbdSupportCascadeImplementation(
+/** Solve the support priorities in order, relaxing incompatible holds once. */
+export function solveXpbdSupportCascade(
   input: AutoMovieEngineXpbdSupportRows.IInput,
 ): number[] | null {
   const cascade: (relaxed: boolean) => number[] | null = prepareCascade(input);
@@ -31,7 +34,7 @@ function prepareCascade(
   const rows: number = set.rows.length;
   const size: number = k[0]!.length;
   const unknowns: number[] = k[0]!.map((_: number, s: number): number => s);
-  const holds: number[] = [...AutoMovieEngineXpbdSupportRows.independent(set)].sort(
+  const holds: number[] = [...selectIndependentXpbdSupportRows(set)].sort(
     (a: number, b: number): number => a - b,
   );
 
@@ -150,8 +153,8 @@ function prepareCascade(
         -bound.impulse,
       ),
     );
-  const solveLevel: ReturnType<typeof AutoMovieEngineXpbdSupportRows.prepareLevel> =
-    AutoMovieEngineXpbdSupportRows.prepareLevel(bounded);
+  const solveLevel: ReturnType<typeof prepareXpbdSupportLevel> =
+    prepareXpbdSupportLevel(bounded);
   // The task's residual e = G x - g, one variable per wrench row.
   const residuals: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[] =
     target.map(
@@ -237,7 +240,7 @@ function inequality(
  */
 function weigh(count: number, from: number, to: number): number[] {
   return new Array<number>(count)
-    .fill(solveXpbdSupportLevels.REGULARIZATION)
+    .fill(xpbdSupportRegularization)
     .map((value: number, i: number): number =>
       i >= from && i < to ? 1 : value,
     );

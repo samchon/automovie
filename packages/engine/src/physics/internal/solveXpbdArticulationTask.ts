@@ -4,13 +4,15 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
-import { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
+import { readXpbdSupportImpulse } from "../../internal/xpbd-support/readXpbdSupportImpulse";
+import { readXpbdSupportVelocity } from "../../internal/xpbd-support/readXpbdSupportVelocity";
+import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 import {
   readXpbdArticulationContactResponse,
 } from "./readXpbdArticulationContactResponse";
 import type { solveXpbdArticulationResponse } from "./solveXpbdArticulationResponse";
-import { solveXpbdSupportCascadeImplementation } from "./solveXpbdSupportCascadeImplementation";
+import { solveXpbdSupportCascade } from "../../internal/xpbd-support/solveXpbdSupportCascade";
 
 /*
  * One articulated tree's support task (`solveXpbdArticulationContacts`): the
@@ -66,7 +68,7 @@ export namespace solveXpbdArticulationTask {
           (row: IRow): AutoMovieEngineXpbdArticulation.IResponse =>
             propagate({
               state: row.state,
-              impulse: AutoMovieEngineXpbdSupportRows.impulse(row),
+              impulse: readXpbdSupportImpulse(row),
             }),
         ),
         ...actuators.map(
@@ -94,11 +96,11 @@ export namespace solveXpbdArticulationTask {
       const k: number[][] = set.rows.map((row: IRow): number[] =>
         responses.map(
           (response: AutoMovieEngineXpbdArticulation.IResponse): number =>
-            AutoMovieEngineXpbdSupportRows.along(row, response),
+            readXpbdSupportVelocity(row, response),
         ),
       );
       const u: number[] = set.rows.map((row: IRow): number =>
-        AutoMovieEngineXpbdSupportRows.along(row, free),
+        readXpbdSupportVelocity(row, free),
       );
       // The ground reaction's rows: force, then moment about the task's
       // origin over the longest lever, so both read in newton seconds.
@@ -276,7 +278,7 @@ export namespace solveXpbdArticulationTask {
               }),
             )),
       ];
-      const x: number[] | null = solveXpbdSupportCascadeImplementation({
+      const x: number[] | null = solveXpbdSupportCascade({
         k,
         u,
         columns,

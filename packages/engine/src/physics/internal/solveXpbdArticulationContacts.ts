@@ -1,16 +1,16 @@
 import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
-import { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
+import { readXpbdSupportImpulse } from "../../internal/xpbd-support/readXpbdSupportImpulse";
+import { readXpbdSupportVelocity } from "../../internal/xpbd-support/readXpbdSupportVelocity";
+import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 import {
   readXpbdArticulationContactResponse,
 } from "./readXpbdArticulationContactResponse";
-import {
-  readXpbdArticulationSupportRows,
-} from "./readXpbdArticulationSupportRows";
+import { prepareCollectXpbdSupportRows } from "../../internal/xpbd-support/prepareCollectXpbdSupportRows";
 import { solveXpbdArticulationResponse } from "./solveXpbdArticulationResponse";
 import { solveXpbdArticulationTask } from "./solveXpbdArticulationTask";
-import { solveXpbdSupportComplementarityImplementation } from "./solveXpbdSupportComplementarityImplementation";
+import { solveXpbdSupportComplementarity } from "../../internal/xpbd-support/solveXpbdSupportComplementarity";
 
 /*
  * The pressed supports of an articulation held inside its motors' solve, by
@@ -52,11 +52,11 @@ export namespace solveXpbdArticulationContacts {
     warm?: AutoMovieEngineXpbdSupportRows.IWarm,
   ) => AutoMovieEngineXpbdArticulation.IHeld {
     const collect: ReturnType<
-      typeof readXpbdArticulationSupportRows.prepareCollect
-    > = readXpbdArticulationSupportRows.prepareCollect(h);
+      typeof prepareCollectXpbdSupportRows
+    > = prepareCollectXpbdSupportRows(h);
     const collectTask: ReturnType<
-      typeof readXpbdArticulationSupportRows.prepareCollect
-    > = readXpbdArticulationSupportRows.prepareCollect(h, true);
+      typeof prepareCollectXpbdSupportRows
+    > = prepareCollectXpbdSupportRows(h, true);
     const solveTask: ReturnType<
       typeof solveXpbdArticulationTask.prepareSolveTask
     > = solveXpbdArticulationTask.prepareSolveTask(h);
@@ -99,7 +99,7 @@ export namespace solveXpbdArticulationContacts {
         ): AutoMovieEngineXpbdArticulation.IResponse =>
           propagate({
             state: row.state,
-            impulse: AutoMovieEngineXpbdSupportRows.impulse(row),
+            impulse: readXpbdSupportImpulse(row),
           }),
       );
       const k: number[][] = set.rows.map(
@@ -109,16 +109,16 @@ export namespace solveXpbdArticulationContacts {
               response: AutoMovieEngineXpbdArticulation.IResponse,
               s: number,
             ): number => {
-              const value: number = AutoMovieEngineXpbdSupportRows.along(row, response);
+              const value: number = readXpbdSupportVelocity(row, response);
               return r === s ? value * (1 + REGULARIZATION) : value;
             },
           ),
       );
       const u: number[] = set.rows.map(
         (row: AutoMovieEngineXpbdArticulation.IRow): number =>
-          AutoMovieEngineXpbdSupportRows.along(row, base),
+          readXpbdSupportVelocity(row, base),
       );
-      const lambda: number[] | null = solveXpbdSupportComplementarityImplementation(
+      const lambda: number[] | null = solveXpbdSupportComplementarity(
         {
           k,
           u,

@@ -6,26 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { groupXpbdContactManifolds } from "../internal/xpbd-contact/groupXpbdContactManifolds";
-import {
-  adoptXpbdWorldContacts,
-  adoptXpbdWorldJoint,
-  bindXpbdWorldRuntime,
-  bindXpbdWorldStep,
-  createXpbdWorldBody,
-  createXpbdWorldCollider,
-  createXpbdWorldJoint,
-  readXpbdWorldContacts,
-  readXpbdWorldForest,
-  readXpbdWorldIntersections,
-  readXpbdWorldManifolds,
-  resumeXpbdWorldHandles,
-  type IXpbdWorldRuntime,
-} from "../internal/xpbd-world/bindXpbdWorldRuntime";
+import { XpbdWorldRuntime } from "../internal/xpbd-world/XpbdWorldRuntime";
 import { readXpbdWorldArm } from "../internal/xpbd-world/readXpbdWorldArm";
-import {
-  restoreXpbdWorldSnapshotBytes,
-  writeXpbdWorldSnapshotBytes,
-} from "../internal/xpbd-world/xpbdWorldSnapshotBytes";
+import { restoreXpbdWorldSnapshotBytes } from "../internal/xpbd-world/restoreXpbdWorldSnapshotBytes";
+import { writeXpbdWorldSnapshotBytes } from "../internal/xpbd-world/writeXpbdWorldSnapshotBytes";
 import type { AutoMovieEngineXpbdArticulation } from "./AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdCollider } from "./AutoMovieEngineXpbdCollider";
@@ -77,11 +61,11 @@ export class AutoMovieEngineXpbdWorld {
   /** Natural frequency of the contact spring, hertz. */
   public contactFrequency: number = 30;
 
-  readonly #runtime: IXpbdWorldRuntime;
+  readonly #runtime: XpbdWorldRuntime;
 
   /** The current joint topology, in creation order. */
   public forest(): AutoMovieEngineXpbdArticulation.IForest {
-    return readXpbdWorldForest(this.#runtime);
+    return this.#runtime.forest();
   }
 
   /**
@@ -90,7 +74,7 @@ export class AutoMovieEngineXpbdWorld {
    * @param gravity World gravitational acceleration, metres per second squared.
    */
   public constructor(gravity: IAutoMovieVector3) {
-    this.#runtime = bindXpbdWorldRuntime(this, gravity);
+    this.#runtime = new XpbdWorldRuntime(this, gravity);
     this.gravity = this.#runtime.gravity;
   }
 
@@ -108,7 +92,7 @@ export class AutoMovieEngineXpbdWorld {
     pose: IAutoMovieRigidTransform,
     gravityScale: number = 1,
   ): AutoMovieEngineXpbdBody {
-    return createXpbdWorldBody(this.#runtime, dynamic, pose, gravityScale);
+    return this.#runtime.createBody(dynamic, pose, gravityScale);
   }
 
   /**
@@ -129,8 +113,7 @@ export class AutoMovieEngineXpbdWorld {
     restitution: number,
     sensor: boolean,
   ): AutoMovieEngineXpbdCollider {
-    return createXpbdWorldCollider(
-      this.#runtime,
+    return this.#runtime.createCollider(
       body,
       shape,
       friction,
@@ -153,7 +136,7 @@ export class AutoMovieEngineXpbdWorld {
     parent: AutoMovieEngineXpbdBody,
     child: AutoMovieEngineXpbdBody,
   ): AutoMovieEngineXpbdJoint {
-    return createXpbdWorldJoint(this.#runtime, joint, parent, child);
+    return this.#runtime.createJoint(joint, parent, child);
   }
 
   /**
@@ -163,7 +146,7 @@ export class AutoMovieEngineXpbdWorld {
    * @param joint The joint, its bodies this world's; held, not copied.
    */
   public adoptJoint(joint: AutoMovieEngineXpbdJoint): void {
-    adoptXpbdWorldJoint(this.#runtime, joint);
+    this.#runtime.adoptJoint(joint);
   }
 
   /**
@@ -190,7 +173,7 @@ export class AutoMovieEngineXpbdWorld {
   public prepareStep(
     filter?: AutoMovieEngineXpbdWorld.Filter,
   ): (predicted?: () => void) => void {
-    return bindXpbdWorldStep(this.#runtime, filter);
+    return this.#runtime.prepareStep(filter);
   }
 
   /**
@@ -200,7 +183,7 @@ export class AutoMovieEngineXpbdWorld {
    * @returns Fresh manifolds, in pair order; their colliders are the world's.
    */
   public manifolds(): AutoMovieEngineXpbdWorld.IManifold[] {
-    return readXpbdWorldManifolds(this.#runtime);
+    return this.#runtime.manifolds();
   }
 
   /**
@@ -210,7 +193,7 @@ export class AutoMovieEngineXpbdWorld {
    *   world's colliders.
    */
   public intersections(): AutoMovieEngineXpbdWorld.IIntersection[] {
-    return readXpbdWorldIntersections(this.#runtime);
+    return this.#runtime.intersections();
   }
 
   /**
@@ -244,7 +227,7 @@ export class AutoMovieEngineXpbdWorld {
    * @returns The world's own records, read-only; a snapshot copies them.
    */
   public lastContacts(): readonly AutoMovieEngineXpbdWorld.IContact[] {
-    return readXpbdWorldContacts(this.#runtime);
+    return this.#runtime.lastContacts();
   }
 
   /**
@@ -255,7 +238,7 @@ export class AutoMovieEngineXpbdWorld {
    *   copied.
    */
   public adoptContacts(contacts: AutoMovieEngineXpbdWorld.IContact[]): void {
-    adoptXpbdWorldContacts(this.#runtime, contacts);
+    this.#runtime.adoptContacts(contacts);
   }
 
   /**
@@ -264,7 +247,7 @@ export class AutoMovieEngineXpbdWorld {
    * @param next The next handle to give: one past the largest restored handle.
    */
   public resume(next: number): void {
-    resumeXpbdWorldHandles(this.#runtime, next);
+    this.#runtime.resume(next);
   }
 }
 

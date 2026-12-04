@@ -1,11 +1,22 @@
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
-import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
+import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
 
-export function solveXpbdSupportComplementarityImplementation(
-  input: AutoMovieEngineXpbdSupportRows.IComplementarityInput,
+interface IXpbdSupportComplementarityInput {
+  readonly k: readonly number[][];
+  readonly u: readonly number[];
+  readonly set: IXpbdSupportComplementaritySet;
+}
+
+interface IXpbdSupportComplementaritySet {
+  readonly rows: readonly Pick<AutoMovieEngineXpbdArticulation.IRow, "lower">[];
+  readonly patches: readonly AutoMovieEngineXpbdArticulation.IPatch[];
+}
+
+/** Find the active normal constraints and friction directions of the rows. */
+export function solveXpbdSupportComplementarity(
+  input: IXpbdSupportComplementarityInput,
 ): number[] | null {
-  const { k, u, set }: AutoMovieEngineXpbdSupportRows.IComplementarityInput =
+  const { k, u, set }: IXpbdSupportComplementarityInput =
     input;
   const size: number = set.rows.length;
   const resting: number[] = u.map((value: number): number => -value);

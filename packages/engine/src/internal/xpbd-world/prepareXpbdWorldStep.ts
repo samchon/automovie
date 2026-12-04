@@ -1,7 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";
 import { AutoMovieEngineXpbdIntegration } from "../../physics/AutoMovieEngineXpbdIntegration";
@@ -12,6 +11,7 @@ import { groupXpbdContactManifolds } from "../xpbd-contact/groupXpbdContactManif
 import { prepareDetectXpbdContacts } from "../xpbd-contact/prepareDetectXpbdContacts";
 import { prepareSolveXpbdContactPositions } from "../xpbd-contact/prepareSolveXpbdContactPositions";
 import { prepareSolveXpbdContactVelocities } from "../xpbd-contact/prepareSolveXpbdContactVelocities";
+import type { IXpbdJointTopology } from "./IXpbdJointTopology";
 
 interface IXpbdWorldStep {
   readonly timestep: number;
@@ -28,11 +28,6 @@ interface IXpbdWorldStep {
   ) => void;
 }
 
-export interface IXpbdJointTopology {
-  forest: AutoMovieEngineXpbdArticulation.IForest;
-  positions: ReturnType<typeof solveXpbdJoints.preparePositions>;
-  loopMotors: readonly ReturnType<typeof solveXpbdJoints.prepareLoopMotors>[];
-}
 
 /** Bind the contact, integration and joint kernels of one world substep. */
 export function prepareXpbdWorldStep(

@@ -4,10 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { assert, describe, it } from "../../../../../test/src/support/unit";
-import {
-  readXpbdContactCandidates,
-  type IXpbdContactCandidate,
-} from "./readXpbdContactCandidates";
+import { readXpbdContactCandidates } from "./readXpbdContactCandidates";
+
+type IXpbdContactCandidate = Parameters<typeof readXpbdContactCandidates>[0][number];
 
 describe("readXpbdContactCandidates", () => {
   it("orders closed-boundary pairs by creation and skips ineligible owners", () => {

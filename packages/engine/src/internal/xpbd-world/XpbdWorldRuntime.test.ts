@@ -9,44 +9,34 @@ import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";
 import { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
-import {
-  bindXpbdWorldRuntime,
-  bindXpbdWorldStep,
-  createXpbdWorldBody,
-  createXpbdWorldCollider,
-  readXpbdWorldContacts,
-  resumeXpbdWorldHandles,
-  type IXpbdWorldBindings,
-  type IXpbdWorldRuntime,
-} from "./bindXpbdWorldRuntime";
+import { XpbdWorldRuntime } from "./XpbdWorldRuntime";
 import { readXpbdWorldArm } from "./readXpbdWorldArm";
-import { restoreXpbdWorldSnapshotBytes } from "./xpbdWorldSnapshotBytes";
+import { restoreXpbdWorldSnapshotBytes } from "./restoreXpbdWorldSnapshotBytes";
 
-describe("bindXpbdWorldRuntime", () => {
+type IXpbdWorldBindings = ConstructorParameters<typeof XpbdWorldRuntime>[0];
+
+describe("XpbdWorldRuntime", () => {
   it("owns the captured gravity and continues handles after a restore", () => {
     const input: IAutoMovieVector3 = { x: 1, y: 2, z: 3 };
     const owner: IXpbdWorldBindings = bindings();
-    const runtime: IXpbdWorldRuntime = bindXpbdWorldRuntime(owner, input);
+    const runtime: XpbdWorldRuntime = new XpbdWorldRuntime(owner, input);
     input.y = 8;
     assert.deepEqual(runtime.gravity, { x: 1, y: 2, z: 3 });
 
-    const first: AutoMovieEngineXpbdBody = createXpbdWorldBody(
-      runtime,
+    const first: AutoMovieEngineXpbdBody = runtime.createBody(
       true,
       POSE,
       0.5,
     );
-    resumeXpbdWorldHandles(runtime, 7);
-    const collider: AutoMovieEngineXpbdCollider = createXpbdWorldCollider(
-      runtime,
+    runtime.resume(7);
+    const collider: AutoMovieEngineXpbdCollider = runtime.createCollider(
       first,
       SPHERE,
       0,
       0,
       true,
     );
-    const second: AutoMovieEngineXpbdBody = createXpbdWorldBody(
-      runtime,
+    const second: AutoMovieEngineXpbdBody = runtime.createBody(
       false,
       POSE,
     );
@@ -61,16 +51,15 @@ describe("bindXpbdWorldRuntime", () => {
 
   it("calls prediction on an inactive world after setting the kinematic pose", () => {
     const owner: IXpbdWorldBindings = bindings();
-    const runtime: IXpbdWorldRuntime = bindXpbdWorldRuntime(owner, ORIGIN);
-    const body: AutoMovieEngineXpbdBody = createXpbdWorldBody(
-      runtime,
+    const runtime: XpbdWorldRuntime = new XpbdWorldRuntime(owner, ORIGIN);
+    const body: AutoMovieEngineXpbdBody = runtime.createBody(
       false,
       POSE,
     );
     const next: IAutoMovieVector3 = { x: 1, y: -2, z: 3 };
     body.next = { position: next, rotation: ROTATION };
-    const step: ReturnType<typeof bindXpbdWorldStep> =
-      bindXpbdWorldStep(runtime);
+    const step: ReturnType<XpbdWorldRuntime["prepareStep"]> =
+      runtime.prepareStep();
     let calls: number = 0;
 
     step(() => {
@@ -79,7 +68,7 @@ describe("bindXpbdWorldRuntime", () => {
     });
 
     assert.equal(calls, 1);
-    assert.deepEqual(readXpbdWorldContacts(runtime), []);
+    assert.deepEqual(runtime.lastContacts(), []);
   });
 });
 
