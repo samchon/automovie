@@ -9,6 +9,7 @@ import { AutoMovieHumanFootSource } from "../../../generation/AutoMovieHumanFoot
 import { AutoMovieHumanFootToeSources } from "../../../generation/AutoMovieHumanFootToeSources";
 import { AutoMovieHumanSiteDefinition } from "../../../generation/AutoMovieHumanSiteDefinition";
 
+/** Admit the ankle at its retained leg station before completing the foot. */
 export function prepare(
   name: "left" | "right",
   d: IAutoMovieHumanFootFrame.IDimensions,

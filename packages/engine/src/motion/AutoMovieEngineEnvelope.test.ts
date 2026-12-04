@@ -17,6 +17,18 @@ describe("AutoMovieEngineEnvelope", () => {
       assert.deepEqual([-1, 0.25, 2].map(read), [0, quarter, 1]);
   });
 
+  test("clamps nonfinite extrapolation and approaches the two endpoints smoothly", () => {
+    for (const read of [Envelope.prepareSmooth(), Envelope.prepareSmoother()]) {
+      assert.equal(read(-Infinity), 0);
+      assert.equal(read(-Number.EPSILON), 0);
+      assert.equal(read(0), 0);
+      assert.ok(read(Number.EPSILON) > 0);
+      assert.ok(Math.abs(read(1 - Number.EPSILON) - 1) <= 8 * Number.EPSILON);
+      assert.equal(read(1 + Number.EPSILON), 1);
+      assert.equal(read(Infinity), 1);
+    }
+  });
+
   test("reads ramps, holds and pulses at their authored seconds", () => {
     assert.deepEqual([1, 2, 3, 4].map(Envelope.prepareRamp(2, 4)), [0, 0, 0.5, 1]);
     assert.deepEqual([1.99, 2].map(Envelope.prepareRamp(2, 2)), [0, 1]);

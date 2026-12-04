@@ -2,6 +2,7 @@ import type { IAutoMovieHumanBindBone, IAutoMovieHumanBonePlacement, IAutoMovieH
 
 import { placer } from "./placer";
 
+/** Prepare one body's repeated placements in Human's registered frame. */
 export function prepareDisplay(
   body: IAutoMovieHumanCanonicalBody.IBody,
 ): IAutoMovieHumanCanonicalBody.IDisplay {
