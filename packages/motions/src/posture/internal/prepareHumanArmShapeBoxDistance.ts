@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmShapeBoxExtrema as extrema } from "./humanArmShapeBoxExtrema";
+import { humanArmShapeBoxExtrema as extrema } from "../../internal/arm-shape/humanArmShapeBoxExtrema";
 
 /*
  * The signed distance to the box enclosing the hull in its local frame. Inside

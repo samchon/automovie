@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
-import { humanArmShapeBoxExtrema as extrema } from "./humanArmShapeBoxExtrema";
+import { humanArmShapeBoxExtrema as extrema } from "../../internal/arm-shape/humanArmShapeBoxExtrema";
 
 /*
  * Take a fixed obstacle's axis extrema once when its frame is prepared.

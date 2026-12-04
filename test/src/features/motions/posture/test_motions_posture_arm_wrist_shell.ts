@@ -3,7 +3,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   humanArmWristShellRadius,
-} from "../../../../../packages/motions/src/posture/internal/humanArmWristShellRadius";
+} from "../../../../../packages/motions/src/internal/arm-shape/humanArmWristShellRadius";
 import { nclose } from "../../internal/nclose";
 
 /** Eight rounded operations at the largest squared distance, nine metres². */

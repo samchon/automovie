@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
 
-import { prepareBlendHumanArmClearing } from "./prepareBlendHumanArmClearing";
-import { prepareSolveHumanArmClearingTurn } from "./prepareSolveHumanArmClearingTurn";
+import { prepareBlendHumanArmClearing } from "../../internal/arm-clearance/prepareBlendHumanArmClearing";
+import { prepareSolveHumanArmClearingTurn } from "../../internal/arm-clearance/prepareSolveHumanArmClearingTurn";
 
 /*
  * The arm a carry's clearing trajectory (`prepareHumanArmClearing`) gives at

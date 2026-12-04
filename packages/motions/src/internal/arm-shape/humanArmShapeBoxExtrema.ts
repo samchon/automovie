@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
- * Pack the vertex extrema without changing their order or arithmetic.
- */
-function extrema(points: readonly IAutoMovieVector3[]): Float64Array {
+/** Pack lower and upper vertex bounds in XYZ order. */
+export function humanArmShapeBoxExtrema(
+  points: readonly IAutoMovieVector3[],
+): Float64Array {
   const box: Float64Array = new Float64Array([
     Infinity,
     Infinity,
@@ -22,5 +22,3 @@ function extrema(points: readonly IAutoMovieVector3[]): Float64Array {
   }
   return box;
 }
-
-export { extrema as humanArmShapeBoxExtrema };

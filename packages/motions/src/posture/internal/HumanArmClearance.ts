@@ -17,7 +17,7 @@ import { prepareHumanColliderPlacement } from "./prepareHumanColliderPlacement";
 import { prepareHumanColliderPlacementPlace } from "./prepareHumanColliderPlacementPlace";
 import { prepareHumanJointRom } from "./prepareHumanJointRom";
 import { preparePoseBones } from "./preparePoseBones";
-import { prepareSolveHumanArmClearing } from "./prepareSolveHumanArmClearing";
+import { prepareSolveHumanArmClearing } from "../../internal/arm-clearance/prepareSolveHumanArmClearing";
 import { readHumanArmObstacleBones } from "./readHumanArmObstacleBones";
 
 /*

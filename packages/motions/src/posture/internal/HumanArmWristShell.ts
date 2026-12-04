@@ -9,7 +9,7 @@ import type {
   IAutoMovieMotionHumanArmGeometry,
 } from "@automovie/interface";
 
-import { humanArmWristShellRadius } from "./humanArmWristShellRadius";
+import { humanArmWristShellRadius } from "../../internal/arm-shape/humanArmWristShellRadius";
 import { prepareClampHumanArmJoint } from "./prepareClampHumanArmJoint";
 
 /*
