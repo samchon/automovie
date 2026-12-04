@@ -163,15 +163,8 @@ export function equilibrateHumanQuadraticProgram(
       for (let a: number = start[r]!; a < end; ++a)
         vals[a] = vals[a]! * scale * d[cols[a]!]!;
     }
-  }
-  for (
-    let pass: number = 0;
-    pass < (fixed === undefined ? SCALING : 0);
-    ++pass
-  ) {
-    // Infinity norms of the KKT columns determine variable and row scales.
-    // A diagonal has one column target; its symmetric repeated max is idempotent.
-    curvature.fill(0);
+  } else {
+    // The first Ruiz pass reads the original curvature column norms.
     for (let i: number = 0; i < n; ++i) {
       const row: Float64Array = p[i]!;
       curvature[i] = Math.max(curvature[i]!, Math.abs(row[0]!));
@@ -188,6 +181,12 @@ export function equilibrateHumanQuadraticProgram(
         curvature[i + j] = Math.max(curvature[i + j]!, v);
       }
     }
+  }
+  for (
+    let pass: number = 0;
+    pass < (fixed === undefined ? SCALING : 0);
+    ++pass
+  ) {
     dx.set(curvature);
     for (let r: number = 0; r < m; ++r) {
       let row: number = 0;
@@ -269,6 +268,11 @@ export function equilibrateHumanQuadraticProgram(
       q[i] = q[i]! * gamma;
     }
     c *= gamma;
+    // Every coefficient in the column gets the same positive multiplier,
+    // so scaling its previous maximum gives the exact next maximum.
+    if (pass + 1 < SCALING)
+      for (let i: number = 0; i < n; ++i)
+        curvature[i] = curvature[i]! * gamma;
   }
   let sameMatrices: boolean = admitted.topology && previous!.core.band === band;
   for (let i: number = 0; i < n; ++i) {
