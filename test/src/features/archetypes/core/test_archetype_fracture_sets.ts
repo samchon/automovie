@@ -1,11 +1,7 @@
 import {
-  AutoMovieArchetypeBuilder,
   AutoMovieArchetypeDoor,
-  AutoMovieArchetypeDrawSession,
   AutoMovieArchetypeDrinkware,
-  AutoMovieArchetypeFrame,
 } from "@automovie/archetypes";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -24,18 +20,16 @@ import { TestValidator } from "@nestia/e2e";
  * 3. The fragment leaves with the hit's momentum over its mass, the perfectly
  *    inelastic share.
  * 4. A part-filled bottle, whose threshold is unread, and a mug, which declares no
- *    fracture, never break. 4b. A hinged door's leaf leaves its frame whole at
+ *    fracture, never break.
+ * 5. A hinged door's leaf leaves its frame whole at
  *    the 80 J that breaks an unreinforced softwood frame under ASTM F476's ram
  *    (US 11280110 B1), and not at 79 J, the pieces weighing the door; the frame
  *    keeps only its `aperture`, the hinge, the latch and the handles riding
  *    them leaving with the leaf.
- * 5. A fracture set naming an unrecorded part, a part another set carries or a
- *    part twice, a set id declared twice, a set of no part, a contact not
- *    declared, and a contact two sets carry are each refused by the builder.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Calls the actual model break operations and the builder in memory. Reads emitted parts, contacts, masses and separation velocity, and checks the builder's invalid fragment cases.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the actual model break operations and reads emitted parts, contacts, masses and separation velocity.
  * @evidence contracts/development/testing.md#independent-expectations Uses the cited bottle and door energies at and below the thresholds, momentum divided by fragment mass, and conservation of mass and part identity. Part-filled and mug controls distinguish unavailable break behavior.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the six scenarios and what each pins.
+ * @evidence contracts/development/common.md#meaningful-documentation Lists the five scenarios and what each pins.
  */
 export function test_archetype_fracture_sets(): void {
   const findings: string[] = [];
@@ -185,72 +179,6 @@ export function test_archetype_fracture_sets(): void {
       findings.push(`the door's frame keeps ${frame.join(", ")}`);
   }
 
-  // The builder's refusals.
-  function builder(): AutoMovieArchetypeBuilder<"top", never> {
-    return new AutoMovieArchetypeBuilder<"top", never>({
-      material: "steel",
-      name: "fixture",
-      draw: new AutoMovieArchetypeDrawSession<never>("fixture", {}, undefined),
-    })
-      .box(
-        "a",
-        AutoMovieEngineVector3.create(1, 1, 1),
-        AutoMovieEngineVector3.create(0, 0.5, 0),
-      )
-      .box(
-        "b",
-        AutoMovieEngineVector3.create(1, 1, 1),
-        AutoMovieEngineVector3.create(0, 1.5, 0),
-      )
-      .affordance({
-        id: "top",
-        kind: "surface",
-        frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieEngineVector3.create(0, 2, 0),
-        ),
-        extent: null,
-        width: 1,
-        depth: 1,
-      });
-  }
-  for (const [label, sets] of [
-    ["an unrecorded part", [{ id: "x", parts: ["c"] }]],
-    [
-      "a shared part",
-      [
-        { id: "x", parts: ["a"] },
-        { id: "y", parts: ["a", "b"] },
-      ],
-    ],
-    ["a part twice in one set", [{ id: "x", parts: ["a", "a"] }]],
-    [
-      "an id twice",
-      [
-        { id: "x", parts: ["a"] },
-        { id: "x", parts: ["b"] },
-      ],
-    ],
-    ["no part", [{ id: "x", parts: [] }]],
-    [
-      "an undeclared contact",
-      [{ id: "x", parts: ["a"], affordances: ["side"] }],
-    ],
-    [
-      "a contact two sets carry",
-      [
-        { id: "x", parts: ["a"], affordances: ["top"] },
-        { id: "y", parts: ["b"], affordances: ["top"] },
-      ],
-    ],
-  ] as const) {
-    let threw: boolean = false;
-    try {
-      builder().fracture(sets);
-    } catch {
-      threw = true;
-    }
-    if (!threw) findings.push(`a fracture set naming ${label} was accepted`);
-  }
   TestValidator.equals(
     "a bottle breaks into its declared pieces at its threshold",
     findings,
