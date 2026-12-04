@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoverySlabConnectivityGroup,
   IAutoMovieRecoverySlabGraph,
 } from "@automovie/interface";
-import { findRecoverySlabComponent } from "./findRecoverySlabComponent";
+import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
 import { joinRecoverySlabComponents } from "./joinRecoverySlabComponents";
 
 /**
@@ -110,7 +110,7 @@ export function prepareRecoverySlabGraph(
             "Slab boundary support contains an invalid source face",
           );
         const slot: number | undefined = slots.get(triangle);
-        if (slot !== undefined && parent[slot] !== -1) result.add(findRecoverySlabComponent(parent, slot));
+        if (slot !== undefined && parent[slot] !== -1) result.add(findRecoveryComponentRoot(parent, slot));
       }
       return result;
     }
@@ -174,7 +174,7 @@ export function prepareRecoverySlabGraph(
       }
     for (const triangle of invalid) {
       const group: IAutoMovieRecoverySlabConnectivityGroup = ensure(
-        findRecoverySlabComponent(parent, triangle),
+        findRecoveryComponentRoot(parent, triangle),
       );
       group.supported = false;
       group.reason =
@@ -185,7 +185,7 @@ export function prepareRecoverySlabGraph(
     for (let ti: number = 0; ti < capacity; ti++)
       if (parent[ti] !== -1) {
         const group: IAutoMovieRecoverySlabConnectivityGroup = ensure(
-          findRecoverySlabComponent(parent, ti),
+          findRecoveryComponentRoot(parent, ti),
         );
         if (group.before.length === 0 && group.after.length === 0) {
           group.supported = false;

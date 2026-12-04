@@ -5,7 +5,7 @@ import type {
   IAutoMovieRecoverySlabGraph,
 } from "@automovie/interface";
 import { prepareRecoverySlabGraph } from "./prepareRecoverySlabGraph";
-import { findRecoverySlabComponent } from "./findRecoverySlabComponent";
+import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
 import { joinRecoverySlabComponents } from "./joinRecoverySlabComponents";
 
 /**
@@ -240,7 +240,7 @@ export function prepareRecoveryOpenSlabGraph(
     const components: IPrepareComponent[] = [];
     const ordinal: Map<number, number> = new Map();
     for (let slot: number = 0; slot < active.length; slot++) {
-      const r: number = findRecoverySlabComponent(parent, slot);
+      const r: number = findRecoveryComponentRoot(parent, slot);
       if (!ordinal.has(r)) {
         ordinal.set(r, components.length);
         components.push({
@@ -260,7 +260,7 @@ export function prepareRecoveryOpenSlabGraph(
         component.degrees.set(node, (component.degrees.get(node) ?? 0) + 1);
     }
     for (const end of ends)
-      components[ordinal.get(findRecoverySlabComponent(parent, end.slot))!]![end.side]++;
+      components[ordinal.get(findRecoveryComponentRoot(parent, end.slot))!]![end.side]++;
     const valid: boolean[] = components.map(
       (component: (typeof components)[number]): boolean =>
         component.before === 1 &&
@@ -288,7 +288,7 @@ export function prepareRecoveryOpenSlabGraph(
       const key: string = `${side}:${end.a === end.b ? `v:${end.a}` : `e:${edgeKey(end.a, end.b)}`}`;
       const found: Set<number> = new Set(
         (contacts.get(key) ?? []).map(
-          (slot: number): number => ordinal.get(findRecoverySlabComponent(parent, slot))!,
+          (slot: number): number => ordinal.get(findRecoveryComponentRoot(parent, slot))!,
         ),
       );
       return found.size === 1 ? found.values().next().value : undefined;

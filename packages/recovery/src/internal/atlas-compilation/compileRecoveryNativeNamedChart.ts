@@ -12,6 +12,7 @@ import type {
   IAutoMovieRecoveryNativeCurveOwner,
   IAutoMovieRecoveryNativeEndpoint,
 } from "@automovie/interface";
+import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
 import {
   readRecoveryFullParentControls,
 } from "../event-curves/readRecoveryFullParentControls";
@@ -74,19 +75,9 @@ export function compileRecoveryNativeNamedChart(
     }
   const owners: Map<string, IAutoMovieRecoveryNativeCurveOwner> = new Map();
   const endpoints: Map<string, IAutoMovieRecoveryNativeEndpoint> = new Map();
-  function find(id: number): number {
-    let root: number = id;
-    while (parent[root] !== root) root = parent[root]!;
-    while (parent[id] !== id) {
-      const next: number = parent[id]!;
-      parent[id] = root;
-      id = next;
-    }
-    return root;
-  }
   function join(a: number, b: number): void {
-    a = find(a);
-    b = find(b);
+    a = findRecoveryComponentRoot(parent, a);
+    b = findRecoveryComponentRoot(parent, b);
     if (a === b) return;
     const x: IAutoMovieBicubicAtlasGeometry["controls"][number] =
         recipe.controls[a]!,
@@ -250,7 +241,7 @@ export function compileRecoveryNativeNamedChart(
   const compact: Map<number, number> = new Map(),
     controls: IAutoMovieBicubicAtlasGeometry["controls"] = [];
   function id(value: number): number {
-    const root: number = find(value);
+    const root: number = findRecoveryComponentRoot(parent, value);
     if (!compact.has(root)) {
       compact.set(root, controls.length);
       controls.push(recipe.controls[root]!);

@@ -5,6 +5,7 @@ import type {
   IAutoMovieRecoveryEventRegionTopology,
   IAutoMovieRecoverySourceHalfedge,
 } from "@automovie/interface";
+import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
 import type { IRecoveryEventRegionCell } from "./IRecoveryEventRegionCell";
 import type { IRecoveryEventRegionNode } from "./IRecoveryEventRegionNode";
 
@@ -37,19 +38,9 @@ export function createRecoveryEventRegionTopology(
     (_: IRecoveryEventRegionCell, i: number): number => i,
   );
   const rank: Uint8Array = new Uint8Array(parent.length);
-  function root(id: number): number {
-    let r: number = id;
-    while (parent[r] !== r) r = parent[r];
-    while (parent[id] !== id) {
-      const next: number = parent[id];
-      parent[id] = r;
-      id = next;
-    }
-    return r;
-  }
   function join(a: number, b: number): void {
-    let u: number = root(a),
-      v: number = root(b);
+    let u: number = findRecoveryComponentRoot(parent, a),
+      v: number = findRecoveryComponentRoot(parent, b);
     if (u === v) return;
     if (rank[u] < rank[v] || (rank[u] === rank[v] && u > v)) [u, v] = [v, u];
     parent[v] = u;
@@ -99,7 +90,7 @@ export function createRecoveryEventRegionTopology(
   const components: Map<number, Component> = new Map();
   for (const cell of result.cells)
     if (cell.dimension === 2) {
-      const r: number = root(cell.id);
+      const r: number = findRecoveryComponentRoot(parent, cell.id);
       if (!components.has(r)) {
         const component: Component = {
           id: result.components.length,

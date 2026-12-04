@@ -10,6 +10,7 @@ import type {
   IAutoMovieRecoveryNativeChartCompilation,
   IAutoMovieRecoveryUnsupportedDomain,
 } from "@automovie/interface";
+import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
 import {
   readRecoveryFullParentControls,
 } from "../event-curves/readRecoveryFullParentControls";
@@ -281,19 +282,9 @@ export function assembleRecoveryFieldComplex(
     ids: number[];
   }
   const compiled: ICompiledItem[] = [];
-  function find(id: number): number {
-    let root: number = id;
-    while (parent[root] !== root) root = parent[root]!;
-    while (parent[id] !== id) {
-      const next: number = parent[id]!;
-      parent[id] = root;
-      id = next;
-    }
-    return root;
-  }
   function join(a: number, b: number): void {
-    a = find(a);
-    b = find(b);
+    a = findRecoveryComponentRoot(parent, a);
+    b = findRecoveryComponentRoot(parent, b);
     if (a === b) return;
     if (!equal(controls[a]!, controls[b]!))
       throw new Error(
@@ -339,7 +330,7 @@ export function assembleRecoveryFieldComplex(
   const finalControls: Point[] = [],
     rootIds: Map<number, number> = new Map();
   function finalId(id: number): number {
-    const root: number = find(id);
+    const root: number = findRecoveryComponentRoot(parent, id);
     let result: number | undefined = rootIds.get(root);
     if (result === undefined) {
       result = finalControls.length;

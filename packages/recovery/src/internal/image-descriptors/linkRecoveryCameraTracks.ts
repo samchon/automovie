@@ -5,6 +5,7 @@ import type {
   IAutoMovieRecoveryTrackLinkage,
   IAutoMovieRecoveryTrackPair,
 } from "@automovie/interface";
+import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
 
 /** Link reciprocal appearance matches into tracks in source view order. */
 export function linkRecoveryCameraTracks(
@@ -20,16 +21,6 @@ export function linkRecoveryCameraTracks(
     (_: unknown, at: number): number => at,
   );
   const linked: Set<number> = new Set<number>();
-  function find(at: number): number {
-    let root: number = at;
-    while (parent[root] !== root) root = parent[root]!;
-    while (parent[at] !== at) {
-      const next: number = parent[at]!;
-      parent[at] = root;
-      at = next;
-    }
-    return root;
-  }
   let intersectionMatches: number = 0;
   for (const pair of pairs) {
     const reverse: Set<string> = new Set(
@@ -42,8 +33,8 @@ export function linkRecoveryCameraTracks(
       if (reverse.has(`${match.firstIndex}:${match.secondIndex}`)) {
         const a: number = offsets[pair.first]! + match.firstIndex,
           b: number = offsets[pair.second]! + match.secondIndex;
-        const first: number = find(a),
-          second: number = find(b);
+        const first: number = findRecoveryComponentRoot(parent, a),
+          second: number = findRecoveryComponentRoot(parent, b);
         parent[Math.max(first, second)] = Math.min(first, second);
         linked.add(a);
         linked.add(b);
@@ -56,7 +47,7 @@ export function linkRecoveryCameraTracks(
   for (const node of [...linked].sort(
     (a: number, b: number): number => a - b,
   )) {
-    const root: number = find(node);
+    const root: number = findRecoveryComponentRoot(parent, node);
     let view: number = 0;
     while (node >= offsets[view + 1]!) view++;
     const featureIndex: number = node - offsets[view]!;
