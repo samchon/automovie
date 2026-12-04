@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { createBicubicPlaneRecipe } from "../../../../test/src/features/internal/createBicubicPlaneRecipe";
+import { createBicubicPlaneRecipe } from "../../test/fixtures/createBicubicPlaneRecipe";
 import { throwsError } from "../../../../test/src/features/internal/throwsError";
 
 /**
