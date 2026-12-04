@@ -1,0 +1,44 @@
+import { AutoMovieEngineConstructionSplitEdge } from "@automovie/engine";
+import type { IAutoMovieSolidSurface } from "@automovie/interface";
+
+import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+
+const plane: IAutoMovieSolidSurface = {
+  name: "plane",
+  orientation: 1,
+  jet: (station: number, phase: number): IAutoMovieSolidSurface.IJet => ({
+    p: [station, phase, 0],
+    u: [1, 0, 0],
+    v: [0, 1, 0],
+    uu: [0, 0, 0],
+    uv: [0, 0, 0],
+    vv: [0, 0, 0],
+  }),
+};
+
+describe("AutoMovieEngineConstructionSplitEdge.carried", () => {
+  test("inverts forward and reversed rail phases at and between columns", () => {
+    const turn: number = 2 * Math.PI;
+    for (const phases of [[0, 1.2, 3, 4.4], [0, -1.5, -3.1, -4.6]]) {
+      const result = AutoMovieEngineConstructionSplitEdge.carried(plane, 10, plane, () => [0, 0, 0], phases);
+      if (!result.success) assert.fail(result.reason);
+      const edge = result.value;
+      phases.forEach((phase: number, index: number): void => {
+        const clock: number = index * turn / 4;
+        assert.ok(Math.abs(edge.rail(clock)[1] - phase) <= 1e-9);
+        assert.ok(Math.abs(edge.clock(phase) - clock) <= 1e-9);
+        const between: number = clock + turn / 8;
+        const carried: number = edge.rail(between)[1];
+        for (const lap of [-2, 0, 1])
+          assert.ok(Math.abs(edge.clock(carried + lap * turn) - between) <= 1e-9);
+      });
+      assert.ok(Math.abs(edge.clock(phases[0]! + turn)) <= 1e-9);
+    }
+  });
+
+  test("refuses a rail that does not advance with the clock", () => {
+    const result = AutoMovieEngineConstructionSplitEdge.carried(plane, 10, plane, () => [0, 0, 0], [0, 0, 0, 0]);
+    if (result.success) assert.fail("collapsed phase accepted");
+    assert.match(result.reason, /does not advance with its clock/);
+  });
+});
