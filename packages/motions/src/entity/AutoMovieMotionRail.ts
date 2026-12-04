@@ -1,21 +1,21 @@
-import {
-  AutoMovieEngineMotionChain,
-  AutoMovieEngineMotionMechanism,
-  AutoMovieEngineMotionProfile,
-  AutoMovieEngineRigidTransform,
-  type AutoMovieEngineMotionPath,
-  type IAutoMovieEngineMotionChainAlong,
-  type IAutoMovieEngineRefusal,
+import type {
+  AutoMovieEngineMotionPath,
+  IAutoMovieEngineMotionChainAlong,
+  IAutoMovieEngineRefusal,
 } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
   IAutoMovieMotionPreparationSuccess,
-  IAutoMovieMotionProfile,
   IAutoMovieMotionProfileJerkLimited,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+import {
+  train as trainImplementation,
+  tram as tramImplementation,
+  cableCar as cableCarImplementation,
+} from "../internal/nonhuman-transport/rail";
 
 /** Rail and cable vehicles indexed by distance along a fixed world path. */
 export namespace AutoMovieMotionRail {
@@ -102,43 +102,7 @@ export namespace AutoMovieMotionRail {
   export function train<Link extends string>(
     props: ITrain<Link>,
   ): IAutoMovieMotionPreparationSuccess<IConsist<Link>> | IRailRefusal {
-    const { path, run, cars } = props;
-    const motion: IAutoMovieMotionProfile.IPlan =
-      AutoMovieEngineMotionProfile.prepare({ ...run, type: "jerk-limited" });
-    const laid: ReturnType<typeof AutoMovieEngineMotionChain.alongCurve> =
-      AutoMovieEngineMotionChain.alongCurve({
-        path,
-        links: cars.map(
-          ({ entity, length, gap }): IAutoMovieEngineMotionChainAlong.ILink => ({
-            link: entity.id,
-            length,
-            gap,
-          }),
-        ),
-        head: (t: number): number => motion.at(t).value,
-      });
-    if (!laid.success) return laid;
-    const refused: IAutoMovieEngineRefusal<"head"> | null =
-      tripRange(props, laid.value.length);
-    if (refused !== null) return refused;
-    const entities: IAutoMovieEntity<Link>[] = cars.map(
-      ({ entity }): IAutoMovieEntity<Link> => entity,
-    );
-    const places: ((frame: IAutoMovieRigidTransform) => IAutoMovieMotionPose<Link>)[] =
-      cars.map(({ mount }) => preparePose<Link>(mount));
-    const { start, end } = motion;
-    const { at } = laid.value;
-    return {
-      success: true,
-      value: {
-        entities,
-        start,
-        end,
-        instants: tripInstants(start, end),
-        at: (t: number): IAutoMovieMotionPose<Link>[] =>
-          at(t).map((frame, index) => places[index]!(frame)),
-      },
-    };
+    return trainImplementation<Link>(props);
   }
 
   /**
@@ -157,22 +121,7 @@ export namespace AutoMovieMotionRail {
   ):
     | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionEntityPlan<Link>>
     | IRailRefusal {
-    const { car, path, run } = props;
-    const result = train({ path, run, cars: [car] });
-    if (!result.success) return result;
-    const { start, end, at, instants } = result.value;
-    return {
-      success: true,
-      value: {
-        entity: car.entity,
-        start,
-        end,
-        instants,
-        cycles: [],
-        rate: (): null => null,
-        pose: (t: number): IAutoMovieMotionPose<Link> => at(t)[0]!,
-      },
-    };
+    return tramImplementation<Link>(props);
   }
 
   /**
@@ -195,81 +144,6 @@ export namespace AutoMovieMotionRail {
   ):
     | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionEntityPlan<Link>>
     | IAutoMovieEngineRefusal<"head"> {
-    const refused: IAutoMovieEngineRefusal<"head"> | null = tripRange(props, 0);
-    if (refused !== null) return refused;
-    const { entity, mount, path, run } = props;
-    const motion: IAutoMovieMotionProfile.IPlan =
-      AutoMovieEngineMotionProfile.prepare({ ...run, type: "jerk-limited" });
-    const place = preparePose<Link>(mount);
-    const along: (distance: number) => IAutoMovieRigidTransform =
-      AutoMovieEngineMotionMechanism.prepareAlong({ path, ratio: 1 });
-    const { start, end, at } = motion;
-    return {
-      success: true,
-      value: {
-        entity,
-        start,
-        end,
-        instants: tripInstants(start, end),
-        cycles: [],
-        rate: (): null => null,
-        pose: (t: number): IAutoMovieMotionPose<Link> =>
-          place(along(at(t).value)),
-      },
-    };
+    return cableCarImplementation<Link>(props);
   }
-}
-
-/** Admit both limits of the monotone trip on open track. */
-function tripRange(
-  { path, run }: AutoMovieMotionRail.ITrip,
-  minimum: number,
-): IAutoMovieEngineRefusal<"head"> | null {
-  if (path.closed) return null;
-  const maximum: number = path.length;
-  for (const endpoint of ["from", "to"] as const) {
-    const value: number = run[endpoint];
-    if (value < minimum || value > maximum)
-      return {
-        success: false,
-        type: "head",
-        axis: `run.${endpoint}`,
-        value,
-        feasible: { type: "range", minimum, maximum, unit: "m" },
-        fix: "Set the head's arc distance within the occupied track range.",
-      };
-  }
-  return null;
-}
-
-/** Bind a model origin to its track frame. */
-function preparePose<Link extends string>(
-  mount?: IAutoMovieRigidTransform,
-): (frame: IAutoMovieRigidTransform) => IAutoMovieMotionPose<Link> {
-  if (mount === undefined)
-    return (root: IAutoMovieRigidTransform): IAutoMovieMotionPose<Link> => ({
-      root,
-      links: {},
-      travels: {},
-    });
-  const offset: IAutoMovieRigidTransform = {
-    position: { ...mount.position },
-    rotation: { ...mount.rotation },
-  };
-  return (frame: IAutoMovieRigidTransform): IAutoMovieMotionPose<Link> => ({
-    root: AutoMovieEngineRigidTransform.prepareCompose(frame)(offset),
-    links: {},
-    travels: {},
-  });
-}
-
-/** Name the two standing stops of a rail trip. */
-function tripInstants(
-  start: number,
-  end: number,
-): IAutoMovieMotionEntityPlan.IInstant[] {
-  return [
-    { name: "depart", time: start },
-    { name: "arrive", time: end },
-  ];
 }

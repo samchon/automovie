@@ -10,6 +10,13 @@ import type {
   IAutoMovieMotionCycle,
   IAutoMovieMotionPreparationSuccess,
 } from "@automovie/interface";
+import {
+  insectTripod as insectTripodImplementation,
+  spiderTetrapod as spiderTetrapodImplementation,
+  myriapodTravel as myriapodTravelImplementation,
+  insectWings as insectWingsImplementation,
+  wormUndulation as wormUndulationImplementation,
+} from "../internal/nonhuman-locomotion/invertebrate";
 
 /** Action templates for invertebrate footfalls, body motion and wing poses. */
 export namespace AutoMovieMotionInvertebrate {
@@ -118,7 +125,7 @@ export namespace AutoMovieMotionInvertebrate {
    * @see {@link https://doi.org/10.1242/jeb.078139 | Wosnitza et al. on tripod coordination in Drosophila}
    */
   export function insectTripod(props: ITripod): IStrideResult {
-    return prepareAlternatingStride(props);
+    return insectTripodImplementation(props);
   }
 
   /**
@@ -136,7 +143,7 @@ export namespace AutoMovieMotionInvertebrate {
    * @see {@link https://doi.org/10.1242/jeb.128.1.427 | Shultz on terrestrial spider footfalls}
    */
   export function spiderTetrapod(props: ITetrapod): IStrideResult {
-    return prepareAlternatingStride(props);
+    return spiderTetrapodImplementation(props);
   }
 
   /**
@@ -171,23 +178,7 @@ export namespace AutoMovieMotionInvertebrate {
    * @see {@link https://doi.org/10.1242/jeb.244688 | Diaz et al. on direct and retrograde centipede stepping}
    */
   export function myriapodTravel(props: IMyriapodTravel): IMyriapodResult {
-    const body: ReturnType<typeof AutoMovieEngineMotionChain.alongCurve> =
-      AutoMovieEngineMotionChain.alongCurve({
-        links: props.segments,
-        path: props.path,
-        head: props.head,
-        twist: props.twist,
-      });
-    if (!body.success) return body;
-    const stride: IStrideResult = prepareStride(props.stride, {
-      ...props.stride,
-      pairs: props.segments.flatMap(
-        ({ pairs }: ISegment): readonly AutoMovieEngineMotionCycle.IMetachronalPair[] =>
-          pairs,
-      ),
-    });
-    if (!stride.success) return stride;
-    return { success: true, value: { body: body.value, stride: stride.value } };
+    return myriapodTravelImplementation(props);
   }
 
   /**
@@ -215,10 +206,7 @@ export namespace AutoMovieMotionInvertebrate {
   export function insectWings(
     props: IWings,
   ): ReturnType<typeof AutoMovieEngineMotionWing.prepare> {
-    return AutoMovieEngineMotionWing.prepare({
-      ...props,
-      duty: props.duty ?? 1,
-    });
+    return insectWingsImplementation(props);
   }
 
   /**
@@ -238,44 +226,6 @@ export namespace AutoMovieMotionInvertebrate {
   export function wormUndulation(
     props: IWormUndulation,
   ): ReturnType<typeof AutoMovieEngineMotionChain.wave> {
-    return AutoMovieEngineMotionChain.wave({
-      ...props,
-      type: "serpenoid",
-      plane: { x: 1, y: 0, z: 0 },
-    });
+    return wormUndulationImplementation(props);
   }
-}
-
-/** Use the same half-stride handoff for tripod and tetrapod groups. */
-function prepareAlternatingStride(
-  props:
-    | AutoMovieMotionInvertebrate.ITripod
-    | AutoMovieMotionInvertebrate.ITetrapod,
-): AutoMovieMotionInvertebrate.IStrideResult {
-  return prepareStride(props, {
-    pairs: props.pairs,
-    duty: 0.5,
-    lag: 0.5,
-    opposition: 0.5,
-  });
-}
-
-/** Put prepared footfalls on the authored film clock. */
-function prepareStride(
-  stride: AutoMovieMotionInvertebrate.IStride,
-  gait: AutoMovieEngineMotionCycle.IMetachronal,
-): AutoMovieMotionInvertebrate.IStrideResult {
-  const feet: ReturnType<typeof AutoMovieEngineMotionCycle.metachronal> =
-    AutoMovieEngineMotionCycle.metachronal(gait);
-  if (!feet.success) return feet;
-  return {
-    success: true,
-    value: AutoMovieEngineMotionCycle.prepareFromTime({
-      start: stride.start,
-      end: stride.end,
-      frequency: stride.frequency,
-      name: "stride",
-      footfalls: feet.value,
-    }),
-  };
 }

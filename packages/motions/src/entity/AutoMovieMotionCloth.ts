@@ -1,17 +1,16 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
   IAutoMovieIndexedSoftCloth,
   IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionPose,
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieRigidTransform,
   IAutoMovieSoftBodyResolvedAnchor,
   IAutoMovieValidationFailure,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { prepareClothCapsuleExchange } from "./internal/prepareClothCapsuleExchange";
+import {
+  capsuleExchange as capsuleExchangeImplementation,
+} from "../internal/entity-interaction/cloth";
 
 /** Stage a pinned cloth patch in contact with a rigid scene prop. */
 export namespace AutoMovieMotionCloth {
@@ -109,35 +108,6 @@ export namespace AutoMovieMotionCloth {
   ):
     | IAutoMovieMotionPreparationSuccess<ICapsuleExchangePlan<Link>>
     | IAutoMovieValidationFailure {
-    const prepared: ReturnType<typeof prepareClothCapsuleExchange<Link>> =
-      prepareClothCapsuleExchange(props);
-    if (!prepared.success) return prepared;
-    const { times, frames, rootAt }: typeof prepared.value = prepared.value;
-    const after: (t: number) => number =
-      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-        times.length,
-        (index: number): number => times[index]!,
-      );
-    const keyAt = (t: number): number => Math.max(0, after(t) - 1);
-    return {
-      success: true,
-      value: {
-        prop: {
-          entity: props.prop,
-          start: times[0]!,
-          end: times[times.length - 1]!,
-          cycles: [],
-          instants: [],
-          pose: (t: number): IAutoMovieMotionPose<Link> => ({
-            root: rootAt(keyAt(t), t),
-            links: {},
-            travels: {},
-          }),
-          rate: (): null => null,
-        },
-        indices: Object.freeze([...props.domain.indices]),
-        at: (t: number): ICapsuleExchangeSample => frames[keyAt(t)]!.cloth,
-      },
-    };
+    return capsuleExchangeImplementation<Link>(props);
   }
 }

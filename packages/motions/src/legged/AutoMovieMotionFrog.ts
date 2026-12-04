@@ -1,4 +1,5 @@
 import { AutoMovieEngineMotionHop } from "@automovie/engine";
+import { hop as hopImplementation } from "../internal/nonhuman-locomotion/frog";
 
 /** Action templates for frogs. */
 export namespace AutoMovieMotionFrog {
@@ -30,9 +31,6 @@ export namespace AutoMovieMotionFrog {
   export function hop(
     props: IHop,
   ): ReturnType<typeof AutoMovieEngineMotionHop.prepare> {
-    return AutoMovieEngineMotionHop.prepare({
-      ...props,
-      direction: { x: 0, y: 0, z: 1 },
-    });
+    return hopImplementation(props);
   }
 }
