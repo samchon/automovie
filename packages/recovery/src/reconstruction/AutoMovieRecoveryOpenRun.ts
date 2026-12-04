@@ -18,7 +18,7 @@ import type {
   IAutoMovieRecoveryReconstruction,
 } from "@automovie/interface";
 
-import { reconstructRecovery } from "./internal/reconstructRecovery";
+import { reconstructRecovery } from "../internal/artifact-reconstruction/reconstructRecovery";
 
 /** Describes and reconstructs open runs from saved section authority. */
 export namespace AutoMovieRecoveryOpenRun {

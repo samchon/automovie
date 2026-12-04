@@ -105,13 +105,16 @@ import { AutoMovieRecoveryCameraGeometry } from "../geometry/AutoMovieRecoveryCa
 import { AutoMovieRecoveryFeasibleCapacityError } from "./AutoMovieRecoveryFeasibleCapacityError";
 import { AutoMovieRecoveryObservation } from "./AutoMovieRecoveryObservation";
 import { AutoMovieRecoveryTrackLineage } from "./AutoMovieRecoveryTrackLineage";
-import { assertRecoveryCameraMapControls } from "./internal/assertRecoveryCameraMapControls";
-import { assertRecoveryCameraSeedControls } from "./internal/assertRecoveryCameraSeedControls";
-import { evaluateRecoveryMapProjectionChart } from "./internal/evaluateRecoveryMapProjectionChart";
-import { prepareRecoveryCameraViewSet } from "./internal/prepareRecoveryCameraViewSet";
-import { rotateRecoveryCameraFrame } from "./internal/rotateRecoveryCameraFrame";
-import { transformRecoveryMapPoint } from "./internal/transformRecoveryMapPoint";
-import { validateRecoveryMapMetricScales } from "./internal/validateRecoveryMapMetricScales";
+import { assertRecoveryCameraMapControls } from "../internal/camera-estimation/assertRecoveryCameraMapControls";
+import { assertRecoveryCameraSeedControls } from "../internal/camera-estimation/assertRecoveryCameraSeedControls";
+import { prepareRecoveryCameraViewSet } from "../internal/camera-estimation/prepareRecoveryCameraViewSet";
+import { rotateRecoveryCameraFrame } from "../internal/camera-calibration/rotateRecoveryCameraFrame";
+import { validateRecoveryMapMetricScales } from "../internal/camera-calibration/validateRecoveryMapMetricScales";
+import { isRecoveryCameraArithmeticOverflow } from "../internal/camera-calibration/isRecoveryCameraArithmeticOverflow";
+import type { IRecoveryCameraViewSet } from "../internal/camera-estimation/prepareRecoveryCameraViewSet";
+import { createRecoveryCameraChart } from "../internal/camera-calibration/createRecoveryCameraChart";
+import { projectRecoveryMapPoint } from "../internal/camera-calibration/projectRecoveryMapPoint";
+import { differentiateRecoveryMapProjection } from "../internal/camera-calibration/differentiateRecoveryMapProjection";
 
 /** Public operations for Auto Movie Recovery Camera Map. */
 export namespace AutoMovieRecoveryCameraMap {
@@ -148,7 +151,7 @@ export namespace AutoMovieRecoveryCameraMap {
     if (input.views.length !== 2)
       throw new Error("invalid-camera-input: a two-view pair is required");
     assertRecoveryCameraSeedControls(input.policy, input.budget);
-    const { charts, pixels }: prepareRecoveryCameraViewSet.IViewSet =
+    const { charts, pixels }: IRecoveryCameraViewSet =
       prepareRecoveryCameraViewSet(
         input,
         input.budget.maxPixels,
@@ -206,62 +209,7 @@ export namespace AutoMovieRecoveryCameraMap {
   export function createCameraChart(
     view: IAutoMovieRecoveryCameraPairInput["views"][number],
   ): IAutoMovieRecoveryCameraChartCreation.IResult {
-    const [fx, fy]: [number, number] = view.camera.focalPx;
-    const [cx, cy]: [number, number] = view.camera.principalPointPx;
-    const skew: number = view.camera.skewPx;
-    const sx: number = 1 / fx,
-      sy: number = 1 / fy,
-      skewRatio: number = skew / fy;
-    const matrix: number[] = [fx, skew, cx, 0, fy, cy, 0, 0, 1];
-    const inverse: number[] = [
-      sx,
-      -skewRatio * sx,
-      (skewRatio * cy - cx) * sx,
-      0,
-      sy,
-      -cy * sy,
-      0,
-      0,
-      1,
-    ];
-    if (fx <= 0 || fy <= 0)
-      throw new Error(
-        "camera-chart: pinhole calibration inverse is not representable",
-      );
-    const coordinates: [number, number][] = [
-      [0, 0],
-      [1, 0],
-      [0, 1],
-      [view.width - 1, 0],
-      [view.width - 1, view.height - 1],
-    ];
-    const rays: [number, number, number][] = [];
-    const tolerance: number =
-      256 * Number.EPSILON * Math.max(1, view.width, view.height);
-    for (const point of coordinates) {
-      const ray: [number, number, number] = AutoMovieEngineMatrix3.apply(
-        inverse,
-        [...point, 1],
-      );
-      const back: [number, number, number] = AutoMovieEngineMatrix3.apply(
-        matrix,
-        ray,
-      );
-      if (
-        Math.abs(back[0] - point[0]) > tolerance ||
-        Math.abs(back[1] - point[1]) > tolerance ||
-        back[2] !== 1
-      )
-        throw new Error(
-          "camera-chart: supplied pixel-centre round trip loses image increments",
-        );
-      rays.push(ray);
-    }
-    if (rays[1]![0] <= rays[0]![0] || rays[2]![1] <= rays[0]![1])
-      throw new Error(
-        "camera-chart: distinct image-axis increments are not representable",
-      );
-    return { matrix, inverse };
+    return createRecoveryCameraChart(view);
   }
 
   /**
@@ -1718,46 +1666,7 @@ export namespace AutoMovieRecoveryCameraMap {
     point: Readonly<AutoMovieVector3Tuple>,
     intrinsic: readonly number[],
   ): IAutoMovieRecoveryMapProjection | null {
-    /*
-     * Project a finite world point and differentiate the calibrated pixel chart.
-     * Rotation increments act on R alone on the left, while t has an independent
-     * additive camera-frame increment. Point derivatives are in world coordinates.
-     * Nonpositive depth has no supported projection and returns null.
-     */
-    const { rotated, camera: q }: transformRecoveryMapPoint.ICoordinates =
-      transformRecoveryMapPoint(pose, point);
-    if (q.some(overflowed))
-      throw new Error("camera-map: nonrepresentable camera coordinates");
-    if (q[2]! <= 0) return null;
-    const { pixel, gradient }: evaluateRecoveryMapProjectionChart.IChart =
-      evaluateRecoveryMapProjectionChart(q, intrinsic);
-    const skew: number[] = AutoMovieEngineMatrix3.skew(rotated);
-    const cameraJacobian: number[][] = [],
-      pointJacobian: number[][] = [];
-    for (const row of gradient) {
-      const camera: number[] = new Array<number>(6),
-        world: number[] = new Array<number>(3);
-      for (let column: number = 0; column < 3; column++) {
-        let cameraValue: number = 0,
-          pointValue: number = 0;
-        for (let at: number = 0; at < 3; at++) {
-          cameraValue += row[at]! * skew[3 * at + column]!;
-          pointValue += row[at]! * pose.rotation[3 * at + column]!;
-        }
-        camera[column] = -cameraValue;
-        camera[3 + column] = row[column]!;
-        world[column] = pointValue;
-      }
-      cameraJacobian.push(camera);
-      pointJacobian.push(world);
-    }
-    if (
-      pixel.some(overflowed) ||
-      cameraJacobian.some((row: number[]): boolean => row.some(overflowed)) ||
-      pointJacobian.some((row: number[]): boolean => row.some(overflowed))
-    )
-      throw new Error("camera-map: nonrepresentable projection derivative");
-    return { pixel, depth: q[2]!, cameraJacobian, pointJacobian };
+    return projectRecoveryMapPoint(pose, point, intrinsic);
   }
 
   /**
@@ -3394,14 +3303,14 @@ export namespace AutoMovieRecoveryCameraMap {
         (value: number, at: number): number =>
           (1 - weight) * value + weight * tilted[at]!,
       );
-      if (step.some(overflowed)) return null;
+      if (step.some(isRecoveryCameraArithmeticOverflow)) return null;
       for (let at: number = 0; at < rows.length; at++) {
         const row: IAutoMovieSimplexAtom = rows[at]!;
         let slope: number = 0;
         for (let entry: number = 0; entry < row.indices.length; entry++)
           slope += row.values[entry]! * step[row.indices[entry]!]!;
         if (
-          overflowed(slope) ||
+          isRecoveryCameraArithmeticOverflow(slope) ||
           (at === 0
             ? slope >= 0
             : slope > row.offset || (row.offset === 0 && slope >= 0))
@@ -3440,7 +3349,7 @@ export namespace AutoMovieRecoveryCameraMap {
         true,
       );
       const difference: number = second - first;
-      if ([first, second, margin, difference].some(overflowed) || product >= 1)
+      if ([first, second, margin, difference].some(isRecoveryCameraArithmeticOverflow) || product >= 1)
         return result;
       if (difference < 0) {
         if (first > -margin)
@@ -4370,7 +4279,7 @@ export namespace AutoMovieRecoveryCameraMap {
     }
     function divide(value: number, pivot: number): number {
       const answer: number = value / pivot;
-      if (pivot === 0 || overflowed(answer))
+      if (pivot === 0 || isRecoveryCameraArithmeticOverflow(answer))
         throw new Error("camera-feasible: unresolved triangular metric action");
       return answer;
     }
@@ -4400,7 +4309,7 @@ export namespace AutoMovieRecoveryCameraMap {
           for (let previous: number = 0; previous < axis; previous++)
             value -= triangular[previous]![axis]! * right[previous]!;
           right[axis] = value / triangular[axis]![axis]!;
-          if (triangular[axis]![axis] === 0 || overflowed(right[axis]!))
+          if (triangular[axis]![axis] === 0 || isRecoveryCameraArithmeticOverflow(right[axis]!))
             return null;
         }
         for (let column: number = 0; column < cameraWidth; column++)
@@ -4412,7 +4321,7 @@ export namespace AutoMovieRecoveryCameraMap {
         for (let previous: number = 0; previous < axis; previous++)
           value -= camera[previous]![axis]! * cameraRight[previous]!;
         cameraRight[axis] = value / camera[axis]![axis]!;
-        if (camera[axis]![axis] === 0 || overflowed(cameraRight[axis]!))
+        if (camera[axis]![axis] === 0 || isRecoveryCameraArithmeticOverflow(cameraRight[axis]!))
           return null;
       }
       const indices: number[] = Array.from(
@@ -4466,7 +4375,7 @@ export namespace AutoMovieRecoveryCameraMap {
           for (let axis: number = 0; axis < 3; axis++)
             physical.push(local[axis]! / pointScales[point]![axis]!);
         }
-        if (physical.some(overflowed))
+        if (physical.some(isRecoveryCameraArithmeticOverflow))
           throw new Error("camera-feasible: nonrepresentable physical step");
         return physical;
       },
@@ -4493,7 +4402,7 @@ export namespace AutoMovieRecoveryCameraMap {
         }
         for (let axis: number = 0; axis < cameraWidth; axis++)
           physical[axis]! *= cameraScales[axis]!;
-        if (physical.some(overflowed))
+        if (physical.some(isRecoveryCameraArithmeticOverflow))
           throw new Error("camera-feasible: nonrepresentable physical covector");
         return physical;
       },
@@ -4586,168 +4495,7 @@ export namespace AutoMovieRecoveryCameraMap {
     intrinsic: readonly number[],
     tangent: readonly (readonly [number, number, number])[] | null,
   ): IAutoMovieRecoveryMapLocalCurvature | null {
-    if (
-      pose.rotation.length !== 9 ||
-      pose.translation.length !== 3 ||
-      point.length !== 3 ||
-      intrinsic.length !== 9 ||
-      (tangent !== null && tangent.length !== 0 && tangent.length !== 2)
-    )
-      throw new Error("camera-curvature: owned local chart required");
-    if (tangent !== null)
-      for (let axis: number = 0; axis < tangent.length; axis++) {
-        const row: readonly number[] | undefined = tangent[axis];
-        if (row?.length !== 3)
-          throw new Error("camera-curvature: owned local chart required");
-      }
-    const count: number = tangent === null ? 6 : tangent.length === 0 ? 0 : 5;
-    const width: number = count + 3;
-    const { rotated, camera: q }: transformRecoveryMapPoint.ICoordinates =
-      transformRecoveryMapPoint(pose, point);
-    // The curvature terms divide by the depth twice; a depth whose inverse square
-    // overflows has no representable second derivative.
-    const inverseDepth: number = 1 / q[2]!;
-    // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
-    if (
-      q[2]! <= 0 ||
-      q.some(overflowed) ||
-      inverseDepth * inverseDepth === Infinity
-    )
-      return null;
-    const { pixel, gradient }: evaluateRecoveryMapProjectionChart.IChart =
-      evaluateRecoveryMapProjectionChart(q, intrinsic);
-    const first: number[][] = Array.from({ length: 3 }, (): number[] =>
-      new Array<number>(width).fill(0),
-    );
-    const second: number[][][] = Array.from({ length: 3 }, (): number[][] =>
-      Array.from({ length: width }, (): number[] =>
-        new Array<number>(width).fill(0),
-      ),
-    );
-    function cross(
-      axis: number,
-      value: readonly number[],
-      component: number,
-    ): number {
-      return component === (axis + 1) % 3
-        ? -value[(axis + 2) % 3]!
-        : component === (axis + 2) % 3
-          ? value[(axis + 1) % 3]!
-          : 0;
-    }
-    if (count > 0) {
-      for (let axis: number = 0; axis < 3; axis++)
-        for (let component: number = 0; component < 3; component++) {
-          first[component]![axis] = cross(axis, rotated, component);
-          for (let other: number = 0; other < 3; other++)
-            second[component]![axis]![other] =
-              ((component === other ? rotated[axis]! : 0) +
-                (component === axis ? rotated[other]! : 0)) /
-                2 -
-              (axis === other ? rotated[component]! : 0);
-        }
-      if (tangent === null) {
-        for (let axis: number = 0; axis < 3; axis++) first[axis]![3 + axis] = 1;
-      } else {
-        const norm: number = Math.hypot(...pose.translation);
-        if (norm <= 0) return null;
-        const squared: number = norm * norm,
-          fourth: number = squared * squared;
-        const products: number[] = tangent.map((row: readonly number[]): number =>
-          row.reduce(
-            (sum: number, value: number, axis: number): number =>
-              sum + value * pose.translation[axis]!,
-            0,
-          ),
-        );
-        if ([squared, fourth, ...products].some(overflowed)) return null;
-        const differential: [number, number, number][] | null =
-          AutoMovieRecoveryCameraMap.differentiateMapTangent(
-            pose.translation,
-            tangent,
-          );
-        if (differential === null) return null;
-        for (let axis: number = 0; axis < 2; axis++)
-          for (let component: number = 0; component < 3; component++) {
-            first[component]![3 + axis] = differential[axis]![component]!;
-            for (let other: number = 0; other < 2; other++) {
-              const dot: number = tangent[axis]!.reduce(
-                (sum: number, value: number, at: number): number =>
-                  sum + value * tangent[other]![at]!,
-                0,
-              );
-              second[component]![3 + axis]![3 + other] =
-                -(
-                  tangent[axis]![component]! * products[other]! +
-                  tangent[other]![component]! * products[axis]! +
-                  pose.translation[component]! * dot
-                ) /
-                  squared +
-                (3 *
-                  pose.translation[component]! *
-                  products[axis]! *
-                  products[other]!) /
-                  fourth;
-            }
-          }
-      }
-    }
-    for (let axis: number = 0; axis < 3; axis++) {
-      const column: number[] = [
-        pose.rotation[axis]!,
-        pose.rotation[3 + axis]!,
-        pose.rotation[6 + axis]!,
-      ];
-      for (let component: number = 0; component < 3; component++) {
-        first[component]![count + axis] = column[component]!;
-        if (count > 0)
-          for (let rotation: number = 0; rotation < 3; rotation++) {
-            const mixedDerivative: number = cross(rotation, column, component);
-            second[component]![count + axis]![rotation] = mixedDerivative;
-            second[component]![rotation]![count + axis] = mixedDerivative;
-          }
-      }
-    }
-    const jacobian: number[][] = [],
-      hessians: number[][][] = [];
-    for (let pixelAxis: number = 0; pixelAxis < 2; pixelAxis++) {
-      const local: number[] = new Array<number>(width).fill(0);
-      const hessian: number[][] = Array.from({ length: width }, (): number[] =>
-        new Array<number>(width).fill(0),
-      );
-      for (let axis: number = 0; axis < width; axis++) {
-        for (let component: number = 0; component < 3; component++)
-          local[axis]! +=
-            gradient[pixelAxis]![component]! * first[component]![axis]!;
-        for (let other: number = axis; other < width; other++) {
-          let value: number = 0;
-          for (let component: number = 0; component < 3; component++) {
-            value +=
-              gradient[pixelAxis]![component]! *
-              second[component]![axis]![other]!;
-            for (let next: number = 0; next < 3; next++) {
-              const quotient: number =
-                -(
-                  (next === 2 ? gradient[pixelAxis]![component]! : 0) +
-                  (component === 2 ? gradient[pixelAxis]![next]! : 0)
-                ) / q[2]!;
-              value += first[component]![axis]! * quotient * first[next]![other]!;
-            }
-          }
-          hessian[other]![axis] = value;
-          hessian[axis]![other] = value;
-        }
-      }
-      if (
-        local.some(overflowed) ||
-        hessian.some((row: number[]): boolean => row.some(overflowed))
-      )
-        return null;
-      jacobian.push(local);
-      hessians.push(hessian);
-    }
-    if (pixel.some(overflowed)) return null;
-    return { pixel, jacobian, hessians };
+    return differentiateRecoveryMapProjection(pose, point, intrinsic, tangent);
   }
 
   /**
@@ -6706,14 +6454,6 @@ interface IRecoveryPoseModel {
   matrix: number[];
   derivatives: number[][];
   tangent: [number, number, number][];
-}
-
-/*
- * Whether a projected value overflowed binary64.
- */
-// Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
-function overflowed(value: number): boolean {
-  return Math.abs(value) === Infinity;
 }
 
 type RecoverySceneSeedReportObserver = (

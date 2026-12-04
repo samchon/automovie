@@ -24,19 +24,19 @@ import {
 } from "../../../../test/src/features/internal/throwsError";
 import {
   createRecoveryConflictingSceneFixture,
-} from "../../../../tooling/test-runner/src/support/recovery/createRecoveryConflictingSceneFixture";
+} from "../../../../test/src/support/recovery/createRecoveryConflictingSceneFixture";
 import {
   createRecoverySceneInput,
   createRecoverySceneNumericalFixture,
-} from "../../../../tooling/test-runner/src/support/recovery/createRecoverySceneNumericalFixture";
+} from "../../../../test/src/support/recovery/createRecoverySceneNumericalFixture";
 import {
   recoveryStereoChart as chart,
-} from "../../../../tooling/test-runner/src/support/recovery/recoveryStereoChart";
+} from "../../../../test/src/support/recovery/recoveryStereoChart";
 import {
   assert,
   describe,
   test,
-} from "../../../../tooling/test-runner/src/support/unit";
+} from "../../../../test/src/support/unit";
 import {
   AutoMovieRecoveryCameraMap,
   AutoMovieRecoveryFeasibleCapacityError,

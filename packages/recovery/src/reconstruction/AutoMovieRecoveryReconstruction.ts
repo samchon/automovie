@@ -49,8 +49,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieRecoveryEventCurve } from "../observation/AutoMovieRecoveryEventCurve";
-import { reconstructRecovery as reconstructRecoveryImplementation } from "./internal/reconstructRecovery";
-import { reconstructRecoveryModel } from "./internal/reconstructRecoveryModel";
+import { reconstructRecovery as reconstructRecoveryImplementation } from "../internal/artifact-reconstruction/reconstructRecovery";
+import { reconstructRecoveryModel } from "../internal/artifact-reconstruction/reconstructRecoveryModel";
 
 /**
  * Public operations for compiling coefficient charts and reconstructing saved

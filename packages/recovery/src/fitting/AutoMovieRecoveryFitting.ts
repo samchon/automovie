@@ -8,8 +8,8 @@ import type {
   IAutoMovieRecoverySupportFitPolicy,
 } from "@automovie/interface";
 
-import { fitRecoveryImageLoft } from "./internal/fitRecoveryImageLoft";
-import { fitRecoveryImageSupportLoft } from "./internal/fitRecoveryImageSupportLoft";
+import { fitRecoveryImageLoft } from "../internal/image-loft-fitting/fitRecoveryImageLoft";
+import { fitRecoveryImageSupportLoft } from "../internal/image-loft-fitting/fitRecoveryImageSupportLoft";
 
 /** Fits measured image supports to saved lateral loft recipes. */
 export namespace AutoMovieRecoveryFitting {

@@ -125,27 +125,36 @@ import type {
 
 import { AutoMovieRecoveryCurveConversion } from "../curves/AutoMovieRecoveryCurveConversion";
 import { AutoMovieRecoveryBezierFit } from "../fitting/AutoMovieRecoveryBezierFit";
-import { AutoMovieRecoveryChartFit } from "../fitting/AutoMovieRecoveryChartFit";
 import { AutoMovieRecoveryProfileFitting } from "../fitting/AutoMovieRecoveryProfileFitting";
 import { AutoMovieRecoveryGeometry } from "../geometry/AutoMovieRecoveryGeometry";
 import { AutoMovieRecoveryScalarIndex } from "../geometry/AutoMovieRecoveryScalarIndex";
 import { AutoMovieRecoveryShape } from "../geometry/AutoMovieRecoveryShape";
-import { measureRecoveryChartFace } from "../geometry/internal/measureRecoveryChartFace";
-import { prepareRecoveryChartIncidence } from "../geometry/internal/prepareRecoveryChartIncidence";
+import { measureRecoveryChartFace } from "../internal/chart-topology/measureRecoveryChartFace";
+import { prepareRecoveryChartIncidence } from "../internal/chart-topology/prepareRecoveryChartIncidence";
 import type { IRecoveryCancellation } from "../internal/IRecoveryCancellation";
 import { RecoveryFeatureChartCutsFans } from "../internal/RecoveryFeatureChartCutsFans";
 import { prepareCutExact } from "../internal/mesh-observations/prepareCutExact";
 import { pollRecoveryCancellation } from "../internal/pollRecoveryCancellation";
 import { AutoMovieRecoveryTrackLineage } from "./AutoMovieRecoveryTrackLineage";
-import { RecoveryChartBatch } from "./internal/RecoveryChartBatch";
-import { RecoveryChartFitRows } from "./internal/RecoveryChartFitRows";
-import { countRecoveryImageDescriptorComparisons } from "./internal/countRecoveryImageDescriptorComparisons";
-import { estimateRecoveryCameraMap } from "./internal/estimateRecoveryCameraMap";
-import { estimateRecoveryCameraPair } from "./internal/estimateRecoveryCameraPair";
-import { estimateRecoveryCameraScene } from "./internal/estimateRecoveryCameraScene";
-import { observeRecovery } from "./internal/observeRecovery";
-import { observeRecoveryImages } from "./internal/observeRecoveryImages";
-import { observeRecoverySlabs } from "./internal/observeRecoverySlabs";
+import { assembleRecoveryChartBatch } from "../internal/chart-fitting/assembleRecoveryChartBatch";
+import { streamRecoveryChartFitRows } from "../internal/chart-fitting/streamRecoveryChartFitRows";
+import { countRecoveryImageDescriptorComparisons } from "../internal/image-descriptors/countRecoveryImageDescriptorComparisons";
+import { estimateRecoveryCameraMap } from "../internal/camera-estimation/estimateRecoveryCameraMap";
+import { estimateRecoveryCameraPair } from "../internal/camera-estimation/estimateRecoveryCameraPair";
+import { estimateRecoveryCameraScene } from "../internal/camera-estimation/estimateRecoveryCameraScene";
+import { observeRecovery } from "../internal/mesh-observations/observeRecovery";
+import { observeRecoveryImages } from "../internal/image-observations/observeRecoveryImages";
+import { observeRecoverySlabs } from "../internal/mesh-observations/observeRecoverySlabs";
+import { solveRecoveryChartBox } from "../internal/chart-constraints/solveRecoveryChartBox";
+import { relateRecoveryChartControls } from "../internal/chart-constraints/relateRecoveryChartControls";
+import { computeReachableRecoveryChartBox } from "../internal/chart-constraints/computeReachableRecoveryChartBox";
+import { prepareRecoveryChartFit } from "../internal/chart-fitting/prepareRecoveryChartFit";
+import { createRecoveryChartFitReport } from "../internal/chart-fitting/createRecoveryChartFitReport";
+import { createRecoveryChartFitSystem } from "../internal/chart-fitting/createRecoveryChartFitSystem";
+import { solveRecoveryChartFit } from "../internal/chart-fitting/solveRecoveryChartFit";
+import { fitRecoveryChart } from "../internal/chart-fitting/fitRecoveryChart";
+import type { IRecoveryChartIncidence } from "../internal/chart-topology/prepareRecoveryChartIncidence";
+import type { IRecoveryChartFaceMeasurement } from "../internal/chart-topology/measureRecoveryChartFace";
 
 /** Public camera, mesh, image and contour observation operations. */
 export namespace AutoMovieRecoveryObservation {
@@ -2930,7 +2939,7 @@ export namespace AutoMovieRecoveryObservation {
           ],
         ),
       );
-    const batch: Generator<IAutoMovieRecoveryChartBatch.IResult, void, void> = RecoveryChartBatch({
+    const batch: Generator<IAutoMovieRecoveryChartBatch.IResult, void, void> = assembleRecoveryChartBatch({
       charts: pending.map(
         (prepared: IAutoMovieRecoveryPendingChartObservation): Prepared =>
           prepared.chart,
@@ -3648,7 +3657,7 @@ export namespace AutoMovieRecoveryObservation {
       vertices: readonly Readonly<AutoMovieVector3Tuple>[],
       triangle: readonly [number, number, number],
     ): [number, number, number] {
-      const { normal: n, length }: measureRecoveryChartFace.IMeasured =
+      const { normal: n, length }: IRecoveryChartFaceMeasurement =
         measureRecoveryChartFace(
           vertices,
           triangle,
@@ -3659,7 +3668,7 @@ export namespace AutoMovieRecoveryObservation {
       return [n[0] / length, n[1] / length, n[2] / length];
     }
     const normals: Readonly<AutoMovieVector3Tuple>[] = [];
-    const { edges, links }: prepareRecoveryChartIncidence.IIncidence =
+    const { edges, links }: IRecoveryChartIncidence =
       prepareRecoveryChartIncidence({
         vertices: input.verticesMm,
         triangles: input.triangles,
@@ -3671,7 +3680,7 @@ export namespace AutoMovieRecoveryObservation {
         onFace: (
           _face: number,
           _triangle: readonly [number, number, number],
-          { normal: direction, length }: measureRecoveryChartFace.IMeasured,
+          { normal: direction, length }: IRecoveryChartFaceMeasurement,
         ): void => {
           normals.push([
             direction[0] / length,
@@ -4733,7 +4742,7 @@ export namespace AutoMovieRecoveryObservation {
   export function* assembleChartBatch(
     input: IAutoMovieRecoveryChartBatch.IInput,
   ): Generator<IAutoMovieRecoveryChartBatch.IResult, void, void> {
-    yield* RecoveryChartBatch(input);
+    yield* assembleRecoveryChartBatch(input);
   }
 
   /**
@@ -4745,7 +4754,7 @@ export namespace AutoMovieRecoveryObservation {
   export function* streamChartFitRows(
     sample: IAutoMovieRecoveryChartFitRows.ISample,
   ): Generator<IAutoMovieRecoveryChartFitRows.IRow, void, void> {
-    yield* RecoveryChartFitRows(sample);
+    yield* streamRecoveryChartFitRows(sample);
   }
 
   /**
@@ -6109,294 +6118,7 @@ export namespace AutoMovieRecoveryObservation {
   export function solveChartBox(
     input: IAutoMovieRecoveryChartBoxSolve.IInput,
   ): IAutoMovieRecoveryChartBoxSolve.IResult {
-    /*
-     * Minimize sum_axis(0.5*x' H x - rhs' x) on the supplied original control box.
-     * H is an exactly symmetric sparse positive-semidefinite Gram matrix supplied
-     * by the caller. This helper validates distinct sparse
-     * addresses, reciprocal symmetry and nonnegative diagonals; it does not certify
-     * PSD or rank. An exactly zero diagonal requires an exactly zero row and three
-     * zero RHS entries. Such an unseen coordinate uses scale one and retains its
-     * feasible initial value.
-     *
-     * Dii=1/sqrt(Hii), x=Dy, Hs=DHD and bs=Db give the same real-arithmetic
-     * objective and box after scaling. FISTA projects in y, with objective-based
-     * momentum restarts. Numeric scaling is binary64; failed feasible
-     * transformations throw rather than adding a regularizer or perturbing H.
-     * Active bounds retain original endpoints. Termination uses the original
-     * infinity norm of G_L(x)=L*(x-proj(x-gradient/L)). An equivalent component
-     * formula avoids cancellation of two nearly equal x values. The best finite
-     * feasible original objective is returned, with its own gradient metric;
-     * exhausting the attempt budget is not convergence. Iterations counts all
-     * projected proposals, including rejected momentum attempts. Empty systems
-     * return empty. The attempt budget is a positive safe integer and gradient
-     * tolerance is finite and nonnegative. Reported gradients/objectives are
-     * binary64 evaluations, not exact KKT, uniqueness, eigenvalue or geometric
-     * accuracy certificates. Optional initialValues are copied original normalized
-     * coordinates, interleaved by three axes per control. They must be finite and
-     * feasible without clipping; omission starts at projected zero.
-     * initialObjective records their original Q, and every invocation starts with
-     * fresh momentum and retains that feasible best.
-     */
-    const count: number = input.hessian.length,
-      width: number = 3 * count;
-    if (
-      input.rhs.length !== width ||
-      input.lower.length !== 3 ||
-      input.upper.length !== 3 ||
-      input.maxIterations < 1 ||
-      input.gradientTolerance < 0
-    )
-      throw new Error(
-        "Box solve requires matching dimensions, bounds, RHS and explicit iteration/gradient budgets",
-      );
-    for (let axis: number = 0; axis < 3; axis++)
-      if (input.lower[axis]! > input.upper[axis]!)
-        throw new Error("Box endpoints must be ordered on each axis");
-    if (
-      input.initialValues !== undefined &&
-      (input.initialValues.length !== width ||
-        Array.from(input.initialValues).some(
-          (value: number, i: number): boolean =>
-            value < input.lower[i % 3]! || value > input.upper[i % 3]!,
-        ))
-    )
-      throw new Error(
-        "Initial values require exactly three feasible original coordinates per control",
-      );
-    const rows: Map<number, number>[] = Array.from(
-      input.hessian,
-      (entries: readonly (readonly [number, number])[]): Map<number, number> => {
-        const row: Map<number, number> = new Map();
-        for (const entry of entries) {
-          if (entry[0] < 0 || entry[0] >= count || row.has(entry[0]))
-            throw new Error("Sparse Gram entries need unique valid addresses");
-          row.set(entry[0], entry[1]);
-        }
-        return row;
-      },
-    );
-    const scales: Float64Array = new Float64Array(count);
-    let minimumPositiveDiagonal: number | null = null,
-      maximumDiagonal: number = 0,
-      originalLipschitz: number = 0;
-    for (let i: number = 0; i < count; i++) {
-      const diagonal: number = rows[i]!.get(i) ?? 0;
-      if (diagonal < 0)
-        throw new Error("A PSD Gram premise requires nonnegative diagonals");
-      if (
-        diagonal === 0 &&
-        ([...rows[i]!.values()].some((value: number): boolean => value !== 0) ||
-          [0, 1, 2].some((k: number): boolean => input.rhs[3 * i + k] !== 0))
-      )
-        throw new Error(
-          "A zero Gram diagonal must be an unseen exact zero row with zero RHS",
-        );
-      scales[i] = diagonal > 0 ? 1 / Math.sqrt(diagonal) : 1;
-      if (scales[i]! <= 0)
-        throw new Error("Diagonal congruence scale is unrepresentable");
-      if (diagonal > 0)
-        minimumPositiveDiagonal =
-          minimumPositiveDiagonal === null
-            ? diagonal
-            : Math.min(minimumPositiveDiagonal, diagonal);
-      maximumDiagonal = Math.max(maximumDiagonal, diagonal);
-      let sum: number = 0;
-      for (const [j, value] of rows[i]!) {
-        if ((rows[j]!.get(i) ?? 0) !== value)
-          throw new Error(
-            "Gram reciprocity must be exactly symmetric before scaling",
-          );
-        sum += Math.abs(value);
-      }
-      originalLipschitz = Math.max(originalLipschitz, sum);
-    }
-    const scaled: [number, number][][] = rows.map(
-      (row: Map<number, number>, i: number): [number, number][] =>
-        [...row].map(([j, value]: [number, number]): [number, number] => {
-          // Reciprocal entries use one order; the larger scale first avoids premature
-          // underflow when the two diagonal scales are very different.
-          const coefficient: number =
-            value *
-            Math.max(scales[i]!, scales[j]!) *
-            Math.min(scales[i]!, scales[j]!);
-          // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
-          if (
-            (value !== 0 && coefficient === 0) ||
-            Math.abs(coefficient) === Infinity
-          )
-            throw new Error("Scaled Gram entry is unrepresentable");
-          return [j, coefficient];
-        }),
-    );
-    let scaledLipschitz: number = 0;
-    for (const row of scaled) {
-      let sum: number = 0;
-      for (const [, value] of row) sum += Math.abs(value);
-      scaledLipschitz = Math.max(scaledLipschitz, sum);
-    }
-    const scaledRhs: Float64Array = Float64Array.from(
-      input.rhs,
-      (value: number, i: number): number => value * scales[Math.floor(i / 3)]!,
-    );
-    const lo: Float64Array = Float64Array.from(
-      { length: width },
-      (_: unknown, i: number): number =>
-        input.lower[i % 3]! / scales[Math.floor(i / 3)]!,
-    );
-    const hi: Float64Array = Float64Array.from(
-      { length: width },
-      (_: unknown, i: number): number =>
-        input.upper[i % 3]! / scales[Math.floor(i / 3)]!,
-    );
-    // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
-    if (
-      [scaledRhs, lo, hi].some((vector: Float64Array): boolean =>
-        vector.some((value: number): boolean => Math.abs(value) === Infinity),
-      ) ||
-      scaledRhs.some(
-        (value: number, i: number): boolean => value === 0 && input.rhs[i] !== 0,
-      ) ||
-      lo.some(
-        (value: number, i: number): boolean =>
-          (value === 0 && input.lower[i % 3] !== 0) ||
-          (hi[i] === 0 && input.upper[i % 3] !== 0) ||
-          (value === hi[i] && input.lower[i % 3] !== input.upper[i % 3]),
-      )
-    )
-      throw new Error("Scaled RHS or box is unrepresentable");
-
-    // Original qualification never subtracts nearly equal projected coordinates.
-    function metric(values: Float64Array, gradient: Float64Array): number {
-      let result: number = 0;
-      for (let i: number = 0; i < width; i++) {
-        const g: number = gradient[i]!;
-        if (g === 0) continue;
-        const available: number =
-          g > 0
-            ? values[i]! - input.lower[i % 3]!
-            : input.upper[i % 3]! - values[i]!;
-        result = Math.max(
-          result,
-          Math.min(Math.abs(g), originalLipschitz * available),
-        );
-      }
-      return result;
-    }
-    function evaluate(values: Float64Array, gradient: Float64Array): number {
-      let objective: number = 0;
-      for (let i: number = 0; i < count; i++)
-        for (let k: number = 0; k < 3; k++) {
-          let product: number = 0;
-          for (const [j, coefficient] of rows[i]!)
-            product += coefficient * values[3 * j + k]!;
-          const at: number = 3 * i + k;
-          gradient[at] = product - input.rhs[at]!;
-          objective += values[at]! * (product / 2 - input.rhs[at]!);
-          // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
-          if (
-            [product, gradient[at]!, objective].some(
-              (value: number): boolean => Math.abs(value) === Infinity,
-            )
-          )
-            throw new Error("Original quadratic evaluation is unrepresentable");
-        }
-      return objective;
-    }
-    const current: Float64Array =
-      input.initialValues === undefined
-        ? Float64Array.from(
-            { length: width },
-            (_: unknown, i: number): number =>
-              Math.max(input.lower[i % 3]!, Math.min(input.upper[i % 3]!, 0)),
-          )
-        : Float64Array.from(input.initialValues);
-    const scaledStart: Float64Array = Float64Array.from(
-      current,
-      (value: number, i: number): number => value / scales[Math.floor(i / 3)]!,
-    );
-    let y: Float64Array = scaledStart,
-      search: Float64Array = y.slice(),
-      momentum: number = 1;
-    const originalGradient: Float64Array = new Float64Array(width),
-      scaledGradient: Float64Array = new Float64Array(width);
-    const initialObjective: number = evaluate(current, originalGradient);
-    let objective: number = initialObjective,
-      bestObjective: number = objective,
-      best: Float64Array = current.slice(),
-      bestMetric: number = metric(current, originalGradient);
-    let iterations: number = 0,
-      restarts: number = 0;
-    while (
-      iterations < input.maxIterations &&
-      bestMetric > input.gradientTolerance &&
-      scaledLipschitz > 0
-    ) {
-      for (let i: number = 0; i < count; i++)
-        for (let k: number = 0; k < 3; k++) {
-          let product: number = 0;
-          for (const [j, coefficient] of scaled[i]!)
-            product += coefficient * search[3 * j + k]!;
-          scaledGradient[3 * i + k] = product - scaledRhs[3 * i + k]!;
-        }
-      const next: Float64Array = new Float64Array(width),
-        nextY: Float64Array = new Float64Array(width);
-      for (let i: number = 0; i < width; i++) {
-        const raw: number = search[i]! - scaledGradient[i]! / scaledLipschitz;
-        // Projection onto an active scaled bound publishes the original endpoint.
-        next[i] =
-          raw <= lo[i]!
-            ? input.lower[i % 3]!
-            : raw >= hi[i]!
-              ? input.upper[i % 3]!
-              : raw * scales[Math.floor(i / 3)]!;
-        if (next[i]! < input.lower[i % 3]! || next[i]! > input.upper[i % 3]!)
-          throw new Error(
-            "Scaled proposal cannot represent a feasible original control",
-          );
-        nextY[i] = next[i]! / scales[Math.floor(i / 3)]!;
-      }
-      const nextObjective: number = evaluate(next, originalGradient),
-        nextMetric: number = metric(next, originalGradient);
-      iterations++;
-      if (
-        nextObjective < bestObjective ||
-        (nextObjective === bestObjective && nextMetric < bestMetric)
-      ) {
-        best = next.slice();
-        bestObjective = nextObjective;
-        bestMetric = nextMetric;
-      }
-      if (nextObjective > objective && momentum !== 1) {
-        search = y.slice();
-        momentum = 1;
-        restarts++;
-        continue;
-      }
-      const nextMomentum: number =
-          (1 + Math.sqrt(1 + 4 * momentum * momentum)) / 2,
-        beta: number = (momentum - 1) / nextMomentum;
-      search = Float64Array.from(
-        nextY,
-        (value: number, i: number): number => value + beta * (value - y[i]!),
-      );
-      y = nextY;
-      objective = nextObjective;
-      momentum = nextMomentum;
-    }
-    const returnedObjective: number = evaluate(best, originalGradient),
-      projectedGradient: number = metric(best, originalGradient);
-    return {
-      values: best,
-      iterations,
-      projectedGradient,
-      restarts,
-      objective: returnedObjective,
-      initialObjective,
-      minimumPositiveDiagonal,
-      maximumDiagonal,
-      originalLipschitz,
-      scaledLipschitz,
-    };
+    return solveRecoveryChartBox(input);
   }
 
   /**
@@ -6410,159 +6132,7 @@ export namespace AutoMovieRecoveryObservation {
   export function relateChartControls(
     input: IAutoMovieRecoveryChartControlRelations.IInput,
   ): IAutoMovieRecoveryChartControlRelations.IResult {
-    if (
-      input.controls < 0 ||
-      input.controls > 0xffffffff ||
-      input.maxTerms < 1 ||
-      input.maxDepth < 0
-    )
-      throw new Error(
-        "A representable control count and sparse/depth budgets are required",
-      );
-    const fixed: Map<number, readonly [number, number, number]> = new Map();
-    const relations: Map<
-      number,
-      readonly IRecoveryChartControlRelationsEntryItem[]
-    > = new Map();
-    for (const entry of input.fixed) {
-      if (entry.id < 0 || entry.id >= input.controls || fixed.has(entry.id))
-        throw new Error("Fixed controls require unique valid IDs");
-      fixed.set(entry.id, entry.pointMm);
-    }
-    for (const entry of input.relations) {
-      if (
-        entry.id < 0 ||
-        entry.id >= input.controls ||
-        fixed.has(entry.id) ||
-        relations.has(entry.id)
-      )
-        throw new Error(
-          "A control may have one fixed owner or one valid affine relation",
-        );
-      for (const term of entry.terms)
-        if (term.id < 0 || term.id >= input.controls)
-          throw new Error("Affine terms require valid original control IDs");
-      relations.set(entry.id, entry.terms);
-    }
-    const independent: number[] = [],
-      flattened: Map<number, number>[] = new Array(input.controls);
-    const states: Uint8Array = new Uint8Array(input.controls),
-      depths: Float64Array = new Float64Array(input.controls);
-    for (let id: number = 0; id < input.controls; id++)
-      if (!relations.has(id)) {
-        flattened[id] = new Map([[id, 1]]);
-        states[id] = 2;
-        if (!fixed.has(id)) independent.push(id);
-      }
-    let maximumDepth: number = 0;
-    for (const id of relations.keys()) {
-      if (states[id] === 2) continue;
-      if (input.maxDepth === 0)
-        throw new Error("An affine relation exceeds maxDepth");
-      const stack: IRecoveryChartControlRelationsStackItem[] = [
-        { id, next: 0 },
-      ];
-      states[id] = 1;
-      while (stack.length) {
-        const frame: IRecoveryChartControlRelationsFrame = stack.at(-1)!;
-        const terms: readonly IRecoveryChartControlRelationsTerm[] =
-          relations.get(frame.id)!;
-        if (frame.next < terms.length) {
-          const target: number = terms[frame.next++]!.id;
-          if (states[target] === 1)
-            throw new Error(
-              "Affine control relations contain a dependency cycle",
-            );
-          if (states[target] === 0) {
-            if (stack.length >= input.maxDepth)
-              throw new Error("Affine dependency traversal exceeds maxDepth");
-            states[target] = 1;
-            stack.push({ id: target, next: 0 });
-          }
-          continue;
-        }
-        const result: Map<number, number> = new Map();
-        let depth: number = 1;
-        for (const term of terms) {
-          depth = Math.max(depth, depths[term.id]! + 1);
-          if (depth > input.maxDepth)
-            throw new Error("An affine expression exceeds maxDepth");
-          for (const [source, weight] of flattened[term.id]!) {
-            const product: number = term.weight * weight,
-              combined: number = (result.get(source) ?? 0) + product;
-            // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
-            if (
-              [product, combined].some(
-                (value: number): boolean => Math.abs(value) === Infinity,
-              )
-            )
-              throw new Error("Affine coefficient composition overflowed");
-            if (combined === 0) result.delete(source);
-            else result.set(source, combined);
-            if (result.size > input.maxTerms)
-              throw new Error("Affine provenance composition exceeds maxTerms");
-          }
-        }
-        flattened[frame.id] = result;
-        depths[frame.id] = depth;
-        maximumDepth = Math.max(maximumDepth, depth);
-        states[frame.id] = 2;
-        stack.pop();
-      }
-    }
-    const expressions: IAutoMovieRecoveryChartControlRelations.IResult["expressions"] =
-      [];
-    let maximumTerms: number = 0,
-      minimumWeight: number = Infinity,
-      maximumWeightSumError: number = 0;
-    for (let id: number = 0; id < input.controls; id++) {
-      const sources: [number, number][] = [...flattened[id]!.entries()].sort(
-        (a: [number, number], b: [number, number]): number => a[0] - b[0],
-      );
-      const constant: [number, number, number] = [0, 0, 0],
-        terms: IRecoveryChartControlRelationsTermsTerm[] = [];
-      let weightSum: number = 0;
-      if (!sources.length) minimumWeight = Math.min(minimumWeight, 0);
-      for (const [source, weight] of sources) {
-        minimumWeight = Math.min(minimumWeight, weight);
-        weightSum += weight;
-        // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
-        if (Math.abs(weightSum) === Infinity)
-          throw new Error("An affine source-weight sum overflowed");
-        const point: readonly [number, number, number] | undefined =
-          fixed.get(source);
-        if (point)
-          for (let axis: number = 0; axis < 3; axis++) {
-            const product: number = weight * point[axis]!,
-              sum: number = constant[axis]! + product;
-            // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
-            if (
-              [product, sum].some(
-                (value: number): boolean => Math.abs(value) === Infinity,
-              )
-            )
-              throw new Error("A folded affine position overflowed");
-            constant[axis] = sum;
-          }
-        else terms.push({ id: source, weight });
-      }
-      if (terms.length > input.maxTerms)
-        throw new Error("An independent affine expression exceeds maxTerms");
-      maximumWeightSumError = Math.max(
-        maximumWeightSumError,
-        Math.abs(weightSum - 1),
-      );
-      maximumTerms = Math.max(maximumTerms, terms.length);
-      expressions.push({ constant, terms });
-    }
-    return {
-      independent,
-      expressions,
-      maximumTerms,
-      maximumDepth,
-      minimumWeight: minimumWeight === Infinity ? 0 : minimumWeight,
-      maximumWeightSumError,
-    };
+    return relateRecoveryChartControls(input);
   }
 
   /**
@@ -6574,155 +6144,7 @@ export namespace AutoMovieRecoveryObservation {
   export function prepareChartFit(
     input: IAutoMovieRecoveryChartFit.IInput,
   ): IAutoMovieRecoveryChartFitPrepare.IResult {
-    const lower: Readonly<AutoMovieVector3Tuple> = input.enclosureMm.lower,
-      upper: Readonly<AutoMovieVector3Tuple> = input.enclosureMm.upper;
-    if (
-      lower.some((x: number, k: number): boolean => x > upper[k]!) ||
-      input.toleranceMm <= 0 ||
-      input.gradientTolerance <= 0 ||
-      input.maxIterations < 1 ||
-      !input.controls.length ||
-      !input.patches.length ||
-      !input.observations.length
-    )
-      throw new Error(
-        "An ordered constrained chart and positive fit budgets are required",
-      );
-    const origin: number[] = lower.map(
-      (x: number, k: number): number => x + (upper[k]! - x) / 2,
-    );
-    const extent: number = Math.max(
-      ...upper.map((x: number, k: number): number => x - lower[k]!),
-    );
-    const scale: number = extent || 1;
-    const slots: Int32Array = new Int32Array(input.controls.length).fill(-1);
-    for (const p of input.controls)
-      if (
-        p !== null &&
-        p.some((x: number, k: number): boolean => x < lower[k]! || x > upper[k]!)
-      )
-        throw new Error(
-          "Fixed curve controls must lie in the declared enclosure",
-        );
-    if (input.relations && !input.relationBudget)
-      throw new Error(
-        "Affine coefficient substitution requires explicit term and depth budgets",
-      );
-    const maximumRowBudget: number =
-      input.relationBudget?.maxRowTerms ?? (input.relations ? 128 : 16);
-    if (maximumRowBudget < 1)
-      throw new Error(
-        "An explicit positive reduced observation-stencil budget is required",
-      );
-    if (
-      input.relationBudget &&
-      (input.relationBudget.maxTerms < 1 || input.relationBudget.maxDepth < 0)
-    )
-      throw new Error("Affine coefficient term and depth budgets are invalid");
-    for (const patch of input.patches) {
-      if (patch.controlIds.length !== 16)
-        throw new Error("Bicubic patches need sixteen valid control identities");
-      for (const id of patch.controlIds)
-        if (id < 0 || id >= slots.length)
-          throw new Error(
-            "Bicubic patches need sixteen valid control identities",
-          );
-      const bounds: typeof patch.parameterBounds = patch.parameterBounds;
-      if (bounds !== undefined) {
-        const [uMin, uMax, vMin, vMax] = bounds;
-        if (
-          ![uMin, uMax, vMin, vMax].every(
-            (value: number): boolean => value >= 0 && value <= 1,
-          ) ||
-          uMin > uMax ||
-          vMin > vMax
-        )
-          throw new Error(
-            "Chart patch bounds require ordered normalized U and V intervals",
-          );
-      }
-    }
-    function validSample(
-      sample:
-        | IAutoMovieRecoveryChartFit.IInput["observations"][number]
-        | NonNullable<IAutoMovieRecoveryChartFit.IInput["validation"]>[number],
-    ): boolean {
-      return (
-        sample.patch >= 0 &&
-        sample.patch < input.patches.length &&
-        sample.u >= 0 &&
-        sample.u <= 1 &&
-        sample.v >= 0 &&
-        sample.v <= 1
-      );
-    }
-    let totalWeight: number = 0;
-    for (const sample of input.observations) {
-      if (
-        !validSample(sample) ||
-        sample.weight <= 0 ||
-        sample.pointMm.some(
-          (value: number, axis: number): boolean =>
-            value < lower[axis]! || value > upper[axis]!,
-        )
-      )
-        throw new Error("Chart-local point correspondences are required");
-      totalWeight += sample.weight;
-    }
-    for (const sample of input.validation ?? [])
-      if (!validSample(sample))
-        throw new Error("Chart-local validation correspondences are required");
-    const reduced: IAutoMovieRecoveryChartControlRelations.IResult = AutoMovieRecoveryObservation.relateChartControls({
-      controls: input.controls.length,
-      fixed: input.controls.flatMap(
-        (
-          p: Readonly<AutoMovieVector3Tuple> | null,
-          id: number,
-        ): { id: number; pointMm: Readonly<AutoMovieVector3Tuple> }[] =>
-          p === null ? [] : [{ id, pointMm: p }],
-      ),
-      relations: input.relations ?? [],
-      maxTerms: input.relationBudget?.maxTerms ?? 1,
-      maxDepth: input.relationBudget?.maxDepth ?? 0,
-    });
-    const unknowns: number = reduced.independent.length;
-    reduced.independent.forEach((id: number, slot: number): void => {
-      slots[id] = slot;
-    });
-    const normalizedConstants: Readonly<AutoMovieVector3Tuple>[] =
-      reduced.expressions.map(
-        (
-          expression: (typeof reduced.expressions)[number],
-        ): Readonly<AutoMovieVector3Tuple> => {
-          const mass: number = expression.terms.reduce(
-            (sum: number, term: { id: number; weight: number }): number =>
-              sum + term.weight,
-            0,
-          );
-          return [
-            (expression.constant[0]! + origin[0]! * (mass - 1)) / scale,
-            (expression.constant[1]! + origin[1]! * (mass - 1)) / scale,
-            (expression.constant[2]! + origin[2]! * (mass - 1)) / scale,
-          ];
-        },
-      );
-    function basis(t: number): number[] {
-      return [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t ** 2 * (1 - t), t ** 3];
-    }
-
-    return {
-      lower,
-      upper,
-      origin,
-      scale,
-      slots,
-      maximumRowBudget,
-      reduced,
-      unknowns,
-      normalizedConstants,
-      totalWeight,
-      basis,
-    };
+    return prepareRecoveryChartFit(input);
   }
 
   /**
@@ -6737,361 +6159,7 @@ export namespace AutoMovieRecoveryObservation {
     system: IAutoMovieRecoveryChartFitSystem.IResult,
     solution: IAutoMovieRecoveryChartFitSolve.IResult,
   ): IAutoMovieRecoveryChartFit.IResult {
-    const {
-      lower,
-      upper,
-      origin,
-      scale,
-      slots,
-      reduced,
-      unknowns,
-      maximumRowBudget,
-      totalWeight,
-      basis,
-    }: IAutoMovieRecoveryChartFitPrepare.IResult = prepared;
-    const {
-      hessian,
-      rhs,
-      maximumRowTerms,
-      physicalJetRows,
-      leastSquaresConstant,
-      diagnostics,
-      unseen,
-      dataRowRank,
-      dataQrDiagonalRatio,
-      rankTolerance,
-      observationRank,
-      gramPivotRatio,
-    }: IAutoMovieRecoveryChartFitSystem.IResult = system;
-    const {
-      lo,
-      hi,
-      solved,
-      x,
-      iterations,
-      projectedGradient,
-      controls,
-      dependentEnclosureViolationMm,
-    }: IAutoMovieRecoveryChartFitSolve.IResult = solution;
-    let squared: number = 0,
-      maximumMm: number = 0,
-      fixedSupportMaximumMm: number = 0,
-      freeSupportMaximumMm: number = 0;
-    let maximumLocation: IAutoMovieRecoveryChartFit.IResult["maximumLocation"] =
-      null;
-    let maximumSample:
-      | NonNullable<IAutoMovieRecoveryChartFit.IInput["validation"]>[number]
-      | null = null;
-    const patchMaximumMm: number[] = input.patches.map((): number => 0);
-    const patchMaximumLocations: IAutoMovieRecoveryChartFit.IResult["patchMaximumLocations"] =
-      input.patches.map((): null => null);
-    const patchFreeSupportMaximumMm: number[] = input.patches.map(
-      (): number => 0,
-    );
-    function residual(
-      sample: NonNullable<IAutoMovieRecoveryChartFit.IInput["validation"]>[number],
-    ): number {
-      if (
-        sample.patch < 0 ||
-        sample.patch >= input.patches.length ||
-        sample.u < 0 ||
-        sample.u > 1 ||
-        sample.v < 0 ||
-        sample.v > 1
-      )
-        throw new Error("Chart-local validation correspondences are required");
-      const u: number[] = basis(sample.u),
-        v: number[] = basis(sample.v),
-        point: number[] = [0, 0, 0];
-      let freeSupport: boolean = false;
-      for (let j: number = 0; j < 4; j++)
-        for (let i: number = 0; i < 4; i++) {
-          const id: number = input.patches[sample.patch]!.controlIds[4 * j + i]!,
-            p: Readonly<AutoMovieVector3Tuple> = controls[id]!;
-          if (u[i]! * v[j]! > 0 && reduced.expressions[id]!.terms.length > 0)
-            freeSupport = true;
-          for (let k: number = 0; k < 3; k++)
-            point[k] += u[i]! * v[j]! * (p[k]! - origin[k]!);
-        }
-      const distance: number = Math.hypot(
-        ...point.map(
-          (value: number, k: number): number =>
-            value + origin[k]! - sample.pointMm[k]!,
-        ),
-      );
-      if (distance > patchMaximumMm[sample.patch]!) {
-        patchMaximumMm[sample.patch] = distance;
-        patchMaximumLocations[sample.patch] = [sample.u, sample.v];
-      }
-      if (distance > maximumMm) {
-        maximumMm = distance;
-        maximumLocation = {
-          patch: sample.patch,
-          u: sample.u,
-          v: sample.v,
-          fixedSupport: !freeSupport,
-        };
-        maximumSample = sample;
-      }
-      if (freeSupport) {
-        freeSupportMaximumMm = Math.max(freeSupportMaximumMm, distance);
-        patchFreeSupportMaximumMm[sample.patch] = Math.max(
-          patchFreeSupportMaximumMm[sample.patch]!,
-          distance,
-        );
-      } else fixedSupportMaximumMm = Math.max(fixedSupportMaximumMm, distance);
-      return distance;
-    }
-    let jetSquared: number = 0;
-    for (const sample of input.observations) {
-      const distance: number = residual(sample);
-      squared += (sample.weight / totalWeight) * distance ** 2;
-      if (sample.physicalJet)
-        for (const row of RecoveryChartFitRows(sample))
-          if (row.kind === "physical-gradient") {
-            const value: number[] = origin.map(
-              (coordinate: number): number => coordinate * row.mass,
-            );
-            for (let at: number = 0; at < 16; at++)
-              for (let k: number = 0; k < 3; k++)
-                value[k] +=
-                  row.coefficients[at]! *
-                  (controls[input.patches[sample.patch]!.controlIds[at]!]![k]! -
-                    origin[k]!);
-            jetSquared +=
-              (sample.weight / totalWeight) *
-              value.reduce(
-                (sum: number, coordinate: number, k: number): number =>
-                  sum + (coordinate - row.targetMm[k]!) ** 2,
-                0,
-              );
-          }
-    }
-    for (const sample of input.validation ?? []) residual(sample);
-    if (projectedGradient > input.gradientTolerance)
-      diagnostics.push("Projected-gradient work budget exhausted");
-    if (maximumMm > input.toleranceMm)
-      diagnostics.push(
-        "Supplied chart correspondences exceed the requested residual",
-      );
-    const activeEnclosureControls: number = Array.from(
-      { length: unknowns },
-      (_: unknown, i: number): boolean =>
-        [0, 1, 2].some(
-          (k: number): boolean =>
-            x[3 * i + k] === lo[k] || x[3 * i + k] === hi[k],
-        ),
-    ).filter(Boolean).length;
-    let maximumWitness: IAutoMovieRecoveryChartFit.IResult["maximumWitness"] =
-      null;
-    if (maximumSample) {
-      const sample: NonNullable<
-        IAutoMovieRecoveryChartFit.IInput["validation"]
-      >[number] = maximumSample;
-      const patch: IAutoMovieRecoveryChartFit.IInput["patches"][number] =
-        input.patches[sample.patch]!;
-      const u: number[] = basis(sample.u),
-        v: number[] = basis(sample.v);
-      const coefficients: number[] = Array.from(
-        { length: 16 },
-        (_: unknown, at: number): number => u[at % 4]! * v[Math.floor(at / 4)]!,
-      );
-      const terms: Map<number, number> = new Map(),
-        constantMm: [number, number, number] = [0, 0, 0],
-        fittedPointMm: [number, number, number] = [0, 0, 0];
-      for (let at: number = 0; at < 16; at++) {
-        const id: number = patch.controlIds[at]!,
-          coefficient: number = coefficients[at]!;
-        for (let k: number = 0; k < 3; k++) {
-          constantMm[k] += coefficient * reduced.expressions[id]!.constant[k]!;
-          fittedPointMm[k] += coefficient * controls[id]![k]!;
-        }
-        for (const term of reduced.expressions[id]!.terms)
-          terms.set(
-            term.id,
-            (terms.get(term.id) ?? 0) + coefficient * term.weight,
-          );
-      }
-      const row: IRecoveryChartFitReportRowItem[] = [...terms].map(
-        ([id, weight]: [number, number]): {
-          id: number;
-          weight: number;
-          valueMm: Readonly<AutoMovieVector3Tuple>;
-        } => ({
-          id,
-          weight,
-          valueMm: [
-            origin[0]! + scale * x[3 * slots[id]!]!,
-            origin[1]! + scale * x[3 * slots[id]! + 1]!,
-            origin[2]! + scale * x[3 * slots[id]! + 2]!,
-          ],
-        }),
-      );
-      const bounds: readonly [number, number, number, number] | null =
-        patch.parameterBounds ?? null;
-      const patchRows: IAutoMovieRecoveryChartFit.IInput["observations"][number][] =
-        input.observations.filter(
-          (
-            row: IAutoMovieRecoveryChartFit.IInput["observations"][number],
-          ): boolean => row.patch === sample.patch,
-        );
-      const sampledRows: NonNullable<
-        IAutoMovieRecoveryChartFit.IResult["maximumWitness"]
-      >["sampledRows"] = Array.from(
-        { length: Math.min(17, patchRows.length) },
-        (
-          _: unknown,
-          i: number,
-        ): NonNullable<
-          IAutoMovieRecoveryChartFit.IResult["maximumWitness"]
-        >["sampledRows"][number] => {
-          const row: IAutoMovieRecoveryChartFit.IInput["observations"][number] =
-            patchRows[
-              Math.floor((i * patchRows.length) / Math.min(17, patchRows.length))
-            ]!;
-          return {
-            u: row.u,
-            v: row.v,
-            targetMm: [...row.pointMm],
-            physicalJet: row.physicalJet ?? null,
-          };
-        },
-      );
-      const coefficientExpressions: NonNullable<
-        IAutoMovieRecoveryChartFit.IResult["maximumWitness"]
-      >["coefficientExpressions"] = patch.controlIds.map(
-        (
-          id: number,
-        ): NonNullable<
-          IAutoMovieRecoveryChartFit.IResult["maximumWitness"]
-        >["coefficientExpressions"][number] => ({
-          constant: [...reduced.expressions[id]!.constant],
-          terms: reduced.expressions[id]!.terms.map(
-            (term: {
-              id: number;
-              weight: number;
-            }): { id: number; weight: number } => ({ ...term }),
-          ),
-        }),
-      );
-      maximumWitness = {
-        patch: sample.patch,
-        patchId: patch.id ?? null,
-        localUV: [sample.u, sample.v],
-        globalUV: bounds
-          ? [
-              bounds[0] + sample.u * (bounds[1] - bounds[0]),
-              bounds[2] + sample.v * (bounds[3] - bounds[2]),
-            ]
-          : null,
-        leafBounds: bounds,
-        targetMm: [...sample.pointMm],
-        fittedPointMm,
-        controlIds: [...patch.controlIds],
-        controlsMm: patch.controlIds.map(
-          (id: number): Readonly<AutoMovieVector3Tuple> => [...controls[id]!],
-        ),
-        coefficients,
-        coefficientExpressions,
-        sampledRows,
-        constantMm,
-        terms: row,
-        lowerMm: [...lower],
-        upperMm: [...upper],
-        reachable: AutoMovieRecoveryObservation.computeReachableChartBox({
-          constantMm,
-          terms: row,
-          lowerMm: lower,
-          upperMm: upper,
-          targetMm: sample.pointMm,
-          toleranceMm: input.toleranceMm,
-          maxTerms: maximumRowBudget,
-        }),
-        originalSourceFace: null,
-      };
-    }
-    let boxSupportGap: number = 0,
-      gradientInfinity: number = 0;
-    for (let i: number = 0; i < unknowns; i++)
-      for (let k: number = 0; k < 3; k++) {
-        let product: number = 0;
-        for (const [j, coefficient] of hessian[i]!)
-          product += coefficient * x[3 * j + k]!;
-        const gradient: number = product - rhs[3 * i + k]!,
-          value: number = x[3 * i + k]!;
-        gradientInfinity = Math.max(gradientInfinity, Math.abs(gradient));
-        boxSupportGap -= Math.min(
-          gradient * (lo[k]! - value),
-          gradient * (hi[k]! - value),
-        );
-      }
-    const optimality: IAutoMovieRecoveryChartFit.IResult["optimality"] = {
-      objective: solved.objective,
-      leastSquaresConstant,
-      boxSupportGap,
-      gradientInfinity,
-      physicalObjectiveGapUpperMm2: 2 * scale * scale * boxSupportGap,
-      normalizationScaleMm: scale,
-      normalizationOriginMm: [origin[0]!, origin[1]!, origin[2]!],
-    };
-    const {
-      maximumTerms,
-      maximumDepth,
-      minimumWeight,
-      maximumWeightSumError,
-    }: IAutoMovieRecoveryChartControlRelations.IResult = reduced;
-    return {
-      controls,
-      qualified:
-        dependentEnclosureViolationMm === 0 &&
-        observationRank === unknowns &&
-        dataRowRank === unknowns &&
-        projectedGradient <= input.gradientTolerance &&
-        maximumMm <= input.toleranceMm,
-      iterations,
-      projectedGradient,
-      rmsMm: Math.sqrt(squared),
-      physicalJetRmsMm: Math.sqrt(jetSquared),
-      objectiveRmsMm: Math.sqrt(squared + jetSquared),
-      physicalJetRows,
-      solve: {
-        originalLipschitz: solved.originalLipschitz,
-        scaledLipschitz: solved.scaledLipschitz,
-        minimumPositiveDiagonal: solved.minimumPositiveDiagonal,
-        maximumDiagonal: solved.maximumDiagonal,
-        restarts: solved.restarts,
-      },
-      maximumMm,
-      maximumWitness,
-      optimality,
-      unknownControls: unknowns,
-      observationRank,
-      rankTolerance,
-      gramPivotRatio,
-      dataRowRank,
-      dataQrDiagonalRatio,
-      patchMaximumMm,
-      patchFreeSupportMaximumMm,
-      patchMaximumLocations,
-      unsupportedControls: unseen,
-      fixedSupportMaximumMm,
-      freeSupportMaximumMm,
-      maximumLocation,
-      activeEnclosureControls,
-      dependentEnclosureViolationMm,
-      relationDiagnostics: {
-        maximumTerms,
-        maximumDepth,
-        minimumWeight,
-        maximumWeightSumError,
-      },
-      maximumRowTerms,
-      hessianNonzeros: hessian.reduce(
-        (sum: number, row: Map<number, number>): number => sum + row.size,
-        0,
-      ),
-      diagnostics,
-    };
+    return createRecoveryChartFitReport(input, prepared, system, solution);
   }
 
   /**
@@ -7488,138 +6556,7 @@ export namespace AutoMovieRecoveryObservation {
     prepared: IAutoMovieRecoveryChartFitPrepare.IResult,
     system: IAutoMovieRecoveryChartFitSystem.IResult,
   ): IAutoMovieRecoveryChartFitSolve.IResult {
-    const {
-      lower,
-      upper,
-      origin,
-      scale,
-      slots,
-      reduced,
-    }: IAutoMovieRecoveryChartFitPrepare.IResult = prepared;
-    const {
-      hessian,
-      rhs,
-      diagnostics,
-    }: IAutoMovieRecoveryChartFitSystem.IResult = system;
-    const lo: [number, number, number] = [
-      (lower[0] - origin[0]!) / scale,
-      (lower[1] - origin[1]!) / scale,
-      (lower[2] - origin[2]!) / scale,
-    ];
-    const hi: [number, number, number] = [
-      (upper[0] - origin[0]!) / scale,
-      (upper[1] - origin[1]!) / scale,
-      (upper[2] - origin[2]!) / scale,
-    ];
-    const initialValues: number[] | undefined = input.initialControlsMm
-      ? reduced.independent.flatMap((id: number): number[] => {
-          const point: Readonly<AutoMovieVector3Tuple> | undefined =
-            input.initialControlsMm![id];
-          if (!point)
-            throw new Error(
-              "Prolonged initialization must address every independent coefficient",
-            );
-          return point.map(
-            (value: number, k: number): number => (value - origin[k]!) / scale,
-          );
-        })
-      : undefined;
-    if (input.initialControlsMm) {
-      if (input.initialControlsMm.length !== input.controls.length)
-        throw new Error(
-          "Prolonged initialization must retain the complete coefficient registry",
-        );
-      let maximumDifferenceMm: number = 0;
-      for (let id: number = 0; id < reduced.expressions.length; id++) {
-        const expression: (typeof reduced.expressions)[number] =
-          reduced.expressions[id]!;
-        const point: Readonly<AutoMovieVector3Tuple> | undefined =
-          input.initialControlsMm[id];
-        if (!point)
-          throw new Error("Every prolonged coefficient must be present");
-        const reconstructed: number[] = expression.constant.map(
-          (value: number, k: number): number =>
-            value +
-            expression.terms.reduce(
-              (sum: number, term: (typeof expression.terms)[number]): number =>
-                sum + term.weight * input.initialControlsMm![term.id]![k]!,
-              0,
-            ),
-        );
-        maximumDifferenceMm = Math.max(
-          maximumDifferenceMm,
-          Math.hypot(
-            ...reconstructed.map(
-              (value: number, k: number): number => value - point[k]!,
-            ),
-          ),
-        );
-      }
-      diagnostics.push(
-        `Prolonged initialization affine-relation maximumDifferenceMm=${maximumDifferenceMm}; binary64 measurement, not an exact-arithmetic certificate`,
-      );
-      if (maximumDifferenceMm > input.toleranceMm)
-        throw new Error(
-          "Prolonged field is incompatible with the new coefficient relations at the declared tolerance",
-        );
-    }
-    const solved: IAutoMovieRecoveryChartBoxSolve.IResult = AutoMovieRecoveryObservation.solveChartBox(
-      {
-        hessian: hessian.map((row: Map<number, number>): [number, number][] => [
-          ...row,
-        ]),
-        rhs: [...rhs],
-        lower: lo,
-        upper: hi,
-        maxIterations: input.maxIterations,
-        gradientTolerance: input.gradientTolerance,
-        initialValues,
-      },
-    );
-    const x: Float64Array = solved.values,
-      iterations: number = solved.iterations,
-      projectedGradient: number = solved.projectedGradient;
-    function solveAxis(id: number, k: 0 | 1 | 2): number {
-      return reduced.expressions[id]!.terms.reduce(
-        (sum: number, term: { id: number; weight: number }): number =>
-          sum + term.weight * (origin[k]! + scale * x[3 * slots[term.id]! + k]!),
-        reduced.expressions[id]!.constant[k]!,
-      );
-    }
-    const controls: Readonly<AutoMovieVector3Tuple>[] = input.controls.map(
-      (
-        p: Readonly<AutoMovieVector3Tuple> | null,
-        id: number,
-      ): Readonly<AutoMovieVector3Tuple> =>
-        p === null
-          ? [solveAxis(id, 0), solveAxis(id, 1), solveAxis(id, 2)]
-          : [p[0], p[1], p[2]],
-    );
-    const dependentEnclosureViolationMm: number = controls.reduce(
-      (maximum: number, point: Readonly<AutoMovieVector3Tuple>): number =>
-        Math.max(
-          maximum,
-          ...point.map((value: number, k: number): number =>
-            Math.max(lower[k]! - value, value - upper[k]!, 0),
-          ),
-        ),
-      0,
-    );
-    if (dependentEnclosureViolationMm > 0)
-      diagnostics.push(
-        "Affine dependent controls exceed the declared enclosure; coefficients are retained without clipping",
-      );
-
-    return {
-      lo,
-      hi,
-      solved,
-      x,
-      iterations,
-      projectedGradient,
-      controls,
-      dependentEnclosureViolationMm,
-    };
+    return solveRecoveryChartFit(input, prepared, system);
   }
 
   /**
@@ -7632,234 +6569,7 @@ export namespace AutoMovieRecoveryObservation {
     input: IAutoMovieRecoveryChartFit.IInput,
     prepared: IAutoMovieRecoveryChartFitPrepare.IResult,
   ): IAutoMovieRecoveryChartFitSystem.IResult {
-    const {
-      lower,
-      upper,
-      origin,
-      scale,
-      slots,
-      maximumRowBudget,
-      reduced,
-      unknowns,
-      normalizedConstants,
-      totalWeight,
-    }: IAutoMovieRecoveryChartFitPrepare.IResult = prepared;
-    const diagonal: Float64Array = new Float64Array(unknowns);
-    const hessian: Map<number, number>[] = Array.from(
-      { length: unknowns },
-      (): Map<number, number> => new Map(),
-    );
-    const rhs: Float64Array = new Float64Array(3 * unknowns);
-    let maximumRowTerms: number = 0,
-      physicalJetRows: number = 0,
-      leastSquaresConstant: number = 0;
-    for (const sample of input.observations) {
-      if (
-        sample.patch < 0 ||
-        sample.patch >= input.patches.length ||
-        sample.pointMm.some(
-          (x: number, k: number): boolean => x < lower[k]! || x > upper[k]!,
-        ) ||
-        sample.weight <= 0 ||
-        sample.u < 0 ||
-        sample.u > 1 ||
-        sample.v < 0 ||
-        sample.v > 1
-      )
-        throw new Error("Chart-local point correspondences are required");
-      for (const row of RecoveryChartFitRows(sample)) {
-        if (row.kind === "physical-gradient") physicalJetRows++;
-        const terms: Map<number, number> = new Map();
-        const target: number[] = row.targetMm.map(
-          (value: number, k: number): number =>
-            (value - origin[k]! * row.mass) / scale,
-        );
-        for (let at: number = 0; at < 16; at++) {
-          const id: number = input.patches[sample.patch]!.controlIds[at]!,
-            value: number = row.coefficients[at]!;
-          for (const term of reduced.expressions[id]!.terms) {
-            const slot: number = slots[term.id]!;
-            terms.set(slot, (terms.get(slot) ?? 0) + value * term.weight);
-          }
-          for (let k: number = 0; k < 3; k++)
-            target[k] -= value * normalizedConstants[id]![k]!;
-        }
-        const ids: number[] = [...terms.keys()],
-          values: number[] = [...terms.values()],
-          weight: number = sample.weight / totalWeight;
-        maximumRowTerms = Math.max(maximumRowTerms, ids.length);
-        if (maximumRowTerms > maximumRowBudget)
-          throw new Error(
-            "Reduced observation stencil exceeds its explicit assembly-work budget",
-          );
-        if (weight <= 0)
-          throw new Error(
-            "An observation weight cannot be represented after normalization",
-          );
-        leastSquaresConstant +=
-          0.5 *
-          weight *
-          target.reduce(
-            (sum: number, value: number): number => sum + value * value,
-            0,
-          );
-        for (let i: number = 0; i < ids.length; i++) {
-          const id: number = ids[i]!,
-            value: number = values[i]!;
-          for (let k: number = 0; k < 3; k++)
-            rhs[3 * id + k] += weight * value * target[k]!;
-          // One unordered product supplies both reciprocal Gram entries bit for bit.
-          for (let j: number = i; j < ids.length; j++) {
-            const other: number = ids[j]!,
-              contribution: number = weight * value * values[j]!;
-            const next: number = (hessian[id]!.get(other) ?? 0) + contribution;
-            hessian[id]!.set(other, next);
-            if (other !== id) hessian[other]!.set(id, next);
-          }
-        }
-      }
-    }
-    hessian.forEach((row: Map<number, number>, i: number): void => {
-      diagonal[i] = row.get(i) ?? 0;
-    });
-    const diagnostics: string[] = [
-      "Numerical normal-equation rank is not an exact rank or continuous source-distance certificate; chart injectivity remains separate.",
-    ];
-    const unseen: number = [...diagonal].filter(
-      (x: number): boolean => x === 0,
-    ).length;
-    if (unseen)
-      diagnostics.push(
-        `${unseen} unknown controls have no nonzero observation basis support`,
-      );
-    // A separate data-row calculation avoids inferring data conditioning from H=A^TWA.
-    const orthogonal: Float64Array[] = [];
-    let qrWork: number = 0,
-      qrMaximum: number = 0,
-      qrMinimum: number = Infinity,
-      dataRowRank: number | null = 0;
-    const qrTolerance: number =
-      Number.EPSILON *
-      Math.max(1, unknowns, input.observations.length + physicalJetRows);
-    rankRows: for (const sample of unknowns > 512 ? [] : input.observations)
-      for (const row of RecoveryChartFitRows(sample)) {
-        if (orthogonal.length === unknowns) break rankRows;
-        if (qrWork + 4 * unknowns * orthogonal.length > 50_000_000) {
-          dataRowRank = null;
-          break rankRows;
-        }
-        const vector: Float64Array = new Float64Array(unknowns),
-          weight: number = Math.sqrt(sample.weight / totalWeight);
-        for (let at: number = 0; at < 16; at++) {
-          const id: number = input.patches[sample.patch]!.controlIds[at]!;
-          for (const term of reduced.expressions[id]!.terms) {
-            const slot: number = slots[term.id]!;
-            if (diagonal[slot]! > 0)
-              vector[slot] +=
-                (weight * row.coefficients[at]! * term.weight) /
-                Math.sqrt(diagonal[slot]!);
-          }
-        }
-        const initial: number = Math.hypot(...vector);
-        qrMaximum = Math.max(qrMaximum, initial);
-        for (let pass: number = 0; pass < 2; pass++)
-          for (const q of orthogonal) {
-            let dot: number = 0;
-            for (let i: number = 0; i < unknowns; i++) dot += q[i]! * vector[i]!;
-            for (let i: number = 0; i < unknowns; i++) vector[i] -= dot * q[i]!;
-            qrWork += 2 * unknowns;
-          }
-        const length: number = Math.hypot(...vector);
-        if (length > qrTolerance * qrMaximum) {
-          qrMinimum = Math.min(qrMinimum, length);
-          orthogonal.push(
-            Float64Array.from(vector, (value: number): number => value / length),
-          );
-        }
-        dataRowRank = orthogonal.length;
-      }
-    if (unknowns > 512) dataRowRank = null;
-    const dataQrDiagonalRatio: number | null =
-      dataRowRank === null
-        ? null
-        : unknowns === 0
-          ? 1
-          : qrMaximum > 0 && orthogonal.length > 0
-            ? qrMinimum / qrMaximum
-            : 0;
-    if (dataRowRank === null)
-      diagnostics.push(
-        unknowns > 512
-          ? "Column-scaled data-row QR exceeds its 512-control workspace budget"
-          : "Column-scaled data-row QR exceeded its 50000000 scalar-projection-operation budget",
-      );
-    else if (dataRowRank !== unknowns)
-      diagnostics.push(
-        `Numerical column-scaled data-row rank ${dataRowRank} is below ${unknowns} unknown controls`,
-      );
-    const rankTolerance: number =
-      Number.EPSILON *
-      Math.max(1, unknowns, input.observations.length + physicalJetRows);
-    let observationRank: number | null = unknowns === 0 ? 0 : null,
-      gramPivotRatio: number | null = unknowns === 0 ? 1 : null;
-    if (unknowns > 0 && unknowns <= 512) {
-      const residual: Float64Array = diagonal.slice(),
-        factors: Float64Array[] = Array.from(
-          { length: unknowns },
-          (): Float64Array => new Float64Array(unknowns),
-        ),
-        selected: Set<number> = new Set();
-      const largest: number = Math.max(...diagonal);
-      let smallest: number = largest;
-      observationRank = 0;
-      for (let column: number = 0; column < unknowns; column++) {
-        let pivot: number = -1;
-        for (let i: number = 0; i < unknowns; i++)
-          if (!selected.has(i) && (pivot < 0 || residual[i]! > residual[pivot]!))
-            pivot = i;
-        if (pivot < 0 || residual[pivot]! <= rankTolerance * largest) break;
-        const value: number = residual[pivot]!;
-        smallest = Math.min(smallest, value);
-        selected.add(pivot);
-        observationRank++;
-        factors[pivot]![column] = Math.sqrt(value);
-        for (let i: number = 0; i < unknowns; i++)
-          if (!selected.has(i)) {
-            let entry: number = hessian[i]!.get(pivot) ?? 0;
-            for (let j: number = 0; j < column; j++)
-              entry -= factors[i]![j]! * factors[pivot]![j]!;
-            const factor: number = entry / factors[pivot]![column]!;
-            factors[i]![column] = factor;
-            residual[i] -= factor * factor;
-          }
-      }
-      gramPivotRatio =
-        largest > 0 && observationRank > 0 ? smallest / largest : 0;
-    }
-    if (observationRank === null)
-      diagnostics.push(
-        "Observation rank diagnostic exceeds its 512-control dense workspace budget",
-      );
-    else if (observationRank !== unknowns)
-      diagnostics.push(
-        `Numerical observation rank ${observationRank} is below ${unknowns} unknown controls`,
-      );
-
-    return {
-      diagonal,
-      hessian,
-      rhs,
-      maximumRowTerms,
-      physicalJetRows,
-      leastSquaresConstant,
-      diagnostics,
-      unseen,
-      dataRowRank,
-      dataQrDiagonalRatio,
-      rankTolerance,
-      observationRank,
-      gramPivotRatio,
-    };
+    return createRecoveryChartFitSystem(input, prepared);
   }
 
   /**
@@ -8781,7 +7491,7 @@ export namespace AutoMovieRecoveryObservation {
         } catch (failure: unknown) {
           reason = failure instanceof Error ? failure.message : String(failure);
         }
-        const joint: IAutoMovieRecoveryChartFit.IResult = AutoMovieRecoveryChartFit.fit({
+        const joint: IAutoMovieRecoveryChartFit.IResult = fitRecoveryChart({
           controls,
           patches: patches.map(
             (
@@ -10826,7 +9536,7 @@ export namespace AutoMovieRecoveryObservation {
       const adjacent: number[][] = Array.from(triangles, (): number[] => []);
       const areas: number[] = [],
         normals: Readonly<AutoMovieVector3Tuple>[] = [];
-      const { edges, links }: prepareRecoveryChartIncidence.IIncidence =
+      const { edges, links }: IRecoveryChartIncidence =
         prepareRecoveryChartIncidence({
           vertices,
           triangles,
@@ -10837,7 +9547,7 @@ export namespace AutoMovieRecoveryObservation {
           onFace: (
             face: number,
             triangle: readonly [number, number, number],
-            { normal, length, areaMm2 }: measureRecoveryChartFace.IMeasured,
+            { normal, length, areaMm2 }: IRecoveryChartFaceMeasurement,
           ): void => {
             areas.push(areaMm2);
             normals.push([
@@ -11183,107 +9893,7 @@ export namespace AutoMovieRecoveryObservation {
   export function computeReachableChartBox(
     input: IAutoMovieAffineBoxBound.IInput,
   ): IAutoMovieAffineBoxBound.IResult {
-    if (
-      input.lowerMm.some(
-        (x: number, k: number): boolean => x > input.upperMm[k]!,
-      ) ||
-      input.toleranceMm <= 0 ||
-      input.maxTerms < 1 ||
-      input.terms.length > input.maxTerms
-    )
-      throw new Error(
-        "An ordered box, positive tolerance and bounded terms are required",
-      );
-    type Dyadic = { n: bigint; e: number };
-    function exact(x: number): Dyadic {
-      const value: IAutoMovieBinary64Dyadic =
-        AutoMovieEngineMath.decomposeFiniteBinary64(x);
-      return { n: value.significand, e: value.exponent };
-    }
-    function add(a: Dyadic, b: Dyadic): Dyadic {
-      const e: number = Math.min(a.e, b.e);
-      return { n: (a.n << BigInt(a.e - e)) + (b.n << BigInt(b.e - e)), e };
-    }
-    function product(a: Dyadic, b: Dyadic): Dyadic {
-      return { n: a.n * b.n, e: a.e + b.e };
-    }
-    function difference(a: Dyadic, b: Dyadic): Dyadic {
-      return add(a, { n: -b.n, e: b.e });
-    }
-    function outward(a: Dyadic, direction: -1 | 1): number {
-      if (a.n === 0n) return 0;
-      const negative: boolean = a.n < 0n,
-        magnitude: bigint = negative ? -a.n : a.n;
-      const leading: number = magnitude.toString(2).length - 1 + a.e,
-        quantum: number = Math.max(-1074, leading - 52);
-      const shift: number = a.e - quantum;
-      let units: bigint =
-        shift >= 0 ? magnitude << BigInt(shift) : magnitude >> BigInt(-shift);
-      const remainder: boolean =
-        shift < 0 && magnitude !== units << BigInt(-shift);
-      if (remainder && (negative ? direction < 0 : direction > 0)) units++;
-      return (negative ? -1 : 1) * Number(units) * 2 ** quantum;
-    }
-    const combined: Map<number, number> = new Map();
-    for (const term of input.terms) {
-      if (term.id < 0) throw new Error("Nonnegative control IDs are required");
-      combined.set(term.id, (combined.get(term.id) ?? 0) + term.weight);
-    }
-    let weightSum: number = 0,
-      absoluteWeightSum: number = 0;
-    for (const weight of combined.values()) {
-      weightSum += weight;
-      absoluteWeightSum += Math.abs(weight);
-    }
-    const weights: Dyadic[] = [...combined.values()].map(exact);
-    const lower: Dyadic[] = input.lowerMm.map(exact),
-      upper: Dyadic[] = input.upperMm.map(exact);
-    const lows: Dyadic[] = input.constantMm.map(exact),
-      highs: Dyadic[] = input.constantMm.map(exact);
-    for (const weight of weights)
-      for (let k: number = 0; k < 3; k++) {
-        lows[k] = add(
-          lows[k]!,
-          product(weight, weight.n < 0n ? upper[k]! : lower[k]!),
-        );
-        highs[k] = add(
-          highs[k]!,
-          product(weight, weight.n < 0n ? lower[k]! : upper[k]!),
-        );
-      }
-    let squared: Dyadic = { n: 0n, e: 0 };
-    const gaps: number[] = [];
-    for (let k: number = 0; k < 3; k++) {
-      const target: Dyadic = exact(input.targetMm[k]!),
-        below: Dyadic = difference(lows[k]!, target),
-        above: Dyadic = difference(target, highs[k]!);
-      const gap: Dyadic =
-        below.n > 0n ? below : above.n > 0n ? above : { n: 0n, e: 0 };
-      squared = add(squared, product(gap, gap));
-      gaps.push(outward(gap, -1));
-    }
-    const tolerance: Dyadic = exact(input.toleranceMm),
-      minimumDistanceMm: number = Math.hypot(...gaps);
-    return {
-      lowerMm: [
-        outward(lows[0]!, -1),
-        outward(lows[1]!, -1),
-        outward(lows[2]!, -1),
-      ],
-      upperMm: [
-        outward(highs[0]!, 1),
-        outward(highs[1]!, 1),
-        outward(highs[2]!, 1),
-      ],
-      minimumDistanceMm,
-      infeasibleAtTolerance:
-        difference(squared, product(tolerance, tolerance)).n > 0n,
-      weightSum,
-      absoluteWeightSum,
-      terms: combined.size,
-      diagnostic:
-        "Exact dyadic single-row predicate after binary64 duplicate combination; outward endpoint views and approximate distance do not certify joint fit, source support or closest-surface distance.",
-    };
+    return computeReachableRecoveryChartBox(input);
   }
 }
 
@@ -11545,37 +10155,6 @@ interface IRecoveryChartBoundaryNetworkRegistryOld {
 interface IRecoveryChartBoundaryNetworkRegistryAncestry {
   base: string;
   fraction: number;
-}
-
-interface IRecoveryChartControlRelationsEntryItem {
-  id: number;
-  weight: number;
-}
-
-interface IRecoveryChartControlRelationsStackItem {
-  id: number;
-  next: number;
-}
-
-interface IRecoveryChartControlRelationsFrame {
-  id: number;
-  next: number;
-}
-
-interface IRecoveryChartControlRelationsTerm {
-  id: number;
-  weight: number;
-}
-
-interface IRecoveryChartControlRelationsTermsTerm {
-  id: number;
-  weight: number;
-}
-
-interface IRecoveryChartFitReportRowItem {
-  id: number;
-  weight: number;
-  valueMm: Readonly<AutoMovieVector3Tuple>;
 }
 
 interface IRecoveryChartLeafAssemblyLocalEntry {

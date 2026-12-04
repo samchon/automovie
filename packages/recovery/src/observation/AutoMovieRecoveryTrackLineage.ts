@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieRecoveryCameraMap } from "./AutoMovieRecoveryCameraMap";
-import { countRecoveryImageDescriptorComparisons } from "./internal/countRecoveryImageDescriptorComparisons";
+import { countRecoveryImageDescriptorComparisons } from "../internal/image-descriptors/countRecoveryImageDescriptorComparisons";
 
 /** Public operations for Auto Movie Recovery Track Lineage. */
 export namespace AutoMovieRecoveryTrackLineage {

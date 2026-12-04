@@ -7,12 +7,12 @@ import type {
 import { nclose } from "../../../../test/src/features/internal/nclose";
 import {
   recoveryStereoChart as chart,
-} from "../../../../tooling/test-runner/src/support/recovery/recoveryStereoChart";
+} from "../../../../test/src/support/recovery/recoveryStereoChart";
 import {
   assert,
   describe,
   test,
-} from "../../../../tooling/test-runner/src/support/unit";
+} from "../../../../test/src/support/unit";
 import { AutoMovieRecoveryTrackLineage } from "../index";
 
 describe("AutoMovieRecoveryTrackLineage", (): void => {

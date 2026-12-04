@@ -6,13 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import { nclose } from "../../../../test/src/features/internal/nclose";
-import { createRecoveryMapNumericalFixture } from "../../../../tooling/test-runner/src/support/recovery/createRecoveryMapNumericalFixture";
-import { recoveryStereoChart as chart } from "../../../../tooling/test-runner/src/support/recovery/recoveryStereoChart";
+import { createRecoveryMapNumericalFixture } from "../../../../test/src/support/recovery/createRecoveryMapNumericalFixture";
+import { recoveryStereoChart as chart } from "../../../../test/src/support/recovery/recoveryStereoChart";
 import {
   assert,
   describe,
   test,
-} from "../../../../tooling/test-runner/src/support/unit";
+} from "../../../../test/src/support/unit";
 import {
   AutoMovieRecoveryCameraGeometry,
   AutoMovieRecoveryCameraMap,
@@ -407,45 +407,6 @@ describe("AutoMovieRecoveryCameraGeometry", (): void => {
   );
 
   test(
-    "normalizeImagePoints centers and scales the square and refuses degenerate populations",
-    (): void => {
-      const result: ReturnType<typeof AutoMovieRecoveryCameraGeometry.normalizeImagePoints> =
-        AutoMovieRecoveryCameraGeometry.normalizeImagePoints([
-          [0, 0],
-          [2, 0],
-          [2, 2],
-          [0, 2],
-        ]);
-      assert.ok(
-        result.points.every(
-          (point: readonly [number, number]): boolean =>
-            nclose(Math.abs(point[0]), 1, 1e-15) &&
-            nclose(Math.abs(point[1]), 1, 1e-15),
-        ) &&
-          result.transform.every((value: number, i: number): boolean =>
-            nclose(value, [1, 0, -1, 0, 1, -1, 0, 0, 1][i]!, 1e-15),
-          ),
-        "the normalized square",
-      );
-      assert.throws(
-        (): unknown =>
-          AutoMovieRecoveryCameraGeometry.normalizeImagePoints([
-            [3, 3],
-            [3, 3],
-          ]),
-        /coincident or unrepresentable normalization/,
-        "coincident points",
-      );
-      assert.throws(
-        (): unknown =>
-          AutoMovieRecoveryCameraGeometry.normalizeImagePoints([]),
-        /empty point population/,
-        "no point",
-      );
-    },
-  );
-
-  test(
     "requiredCameraTrials bounds sampling from the finite population",
     (): void => {
       assert.equal(
@@ -604,94 +565,6 @@ describe("AutoMovieRecoveryCameraGeometry", (): void => {
           select([chart.firstPixel], []),
         /nonempty paired pose evidence required/,
         "unpaired data",
-      );
-    },
-  );
-
-  test(
-    "triangulateCameraPoint recovers a finite stereo point and refuses unresolved transfers",
-    (): void => {
-      function solve(
-        first: [number, number],
-        second: [number, number],
-        ratio: number = chart.minimumRatio,
-      ): ReturnType<typeof AutoMovieRecoveryCameraGeometry.triangulateCameraPoint> {
-        return AutoMovieRecoveryCameraGeometry.triangulateCameraPoint(
-          first,
-          second,
-          chart.first,
-          chart.second,
-          chart.pose,
-          ratio,
-          chart.budget.maxSingularSweeps,
-        );
-      }
-      const front: ReturnType<typeof solve> = solve(
-        chart.firstPixel,
-        chart.secondPixel,
-      );
-      const back: ReturnType<typeof solve> = solve([1, -5], [-1, -3]);
-      assert.ok(
-        front !== null &&
-          front.positiveDepth &&
-          [
-            front.point[0],
-            front.point[1],
-            front.point[2],
-            front.firstDepth,
-            front.secondDepth,
-            front.firstReprojectionPx,
-            front.secondReprojectionPx,
-            front.parallaxRadians,
-          ].every((value: number, index: number): boolean =>
-            nclose(
-              value,
-              [1, 2, 4, 4, 4, 0, 0, Math.atan2(Math.sqrt(17), 19)][index]!,
-              chart.projectionTolerance,
-            ),
-          ),
-        "calibrated front point and angle",
-      );
-      assert.ok(
-        back !== null &&
-          !back.positiveDepth &&
-          [
-            back.point[0],
-            back.point[1],
-            back.point[2],
-            back.firstDepth,
-            back.secondDepth,
-          ].every((value: number, index: number): boolean =>
-            nclose(value, [1, 2, -4, -4, -4][index]!, chart.projectionTolerance),
-          ),
-        "finite point behind both cameras",
-      );
-      assert.equal(solve(chart.firstPixel, [-7, 5]), null, "point at infinity");
-      assert.equal(
-        solve(chart.firstPixel, chart.secondPixel, 1),
-        null,
-        "rank below floor",
-      );
-      assert.equal(
-        AutoMovieRecoveryCameraGeometry.triangulateCameraPoint(
-          chart.firstPixel,
-          chart.secondPixel,
-          {
-            ...chart.first,
-            matrix: [
-              Number.MAX_VALUE,
-              0,
-              Number.MAX_VALUE,
-              ...chart.first.matrix.slice(3),
-            ],
-          },
-          chart.second,
-          chart.pose,
-          chart.minimumRatio,
-          chart.budget.maxSingularSweeps,
-        ),
-        null,
-        "forward projection overflow transfers no point",
       );
     },
   );

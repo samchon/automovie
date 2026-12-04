@@ -11,7 +11,7 @@ import type {
   IAutoMovieRecoveryEventCurveSource,
 } from "@automovie/interface";
 
-import { readRecoveryEventCurveControls } from "./internal/readRecoveryEventCurveControls";
+import { readRecoveryEventCurveControls } from "../internal/event-curves/readRecoveryEventCurveControls";
 
 /**
  * Named cubic occurrences retain native coefficient owners and oriented

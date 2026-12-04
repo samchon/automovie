@@ -52,8 +52,9 @@ import { AutoMovieRecoveryObservation } from "../observation/AutoMovieRecoveryOb
 import { AutoMovieRecoveryGeometry } from "./AutoMovieRecoveryGeometry";
 import { AutoMovieRecoveryScalarIndex } from "./AutoMovieRecoveryScalarIndex";
 import { AutoMovieRecoverySlabGraph } from "./AutoMovieRecoverySlabGraph";
-import type { measureRecoveryChartFace } from "./internal/measureRecoveryChartFace";
-import { prepareRecoveryChartIncidence } from "./internal/prepareRecoveryChartIncidence";
+import { prepareRecoveryChartIncidence } from "../internal/chart-topology/prepareRecoveryChartIncidence";
+import type { IRecoveryChartIncidence } from "../internal/chart-topology/prepareRecoveryChartIncidence";
+import type { IRecoveryChartFaceMeasurement } from "../internal/chart-topology/measureRecoveryChartFace";
 
 /** Public operations for Auto Movie Recovery Shape. */
 export namespace AutoMovieRecoveryShape {
@@ -79,7 +80,7 @@ export namespace AutoMovieRecoveryShape {
     const incident: number[][] = Array.from(vertices, (): number[] => []),
       faceAdjacent: number[][] = Array.from(triangles, (): number[] => []);
     let areaMm2: number = 0;
-    const { edges, links }: prepareRecoveryChartIncidence.IIncidence =
+    const { edges, links }: IRecoveryChartIncidence =
       prepareRecoveryChartIncidence({
         vertices,
         triangles,
@@ -90,7 +91,7 @@ export namespace AutoMovieRecoveryShape {
         onFace: (
           face: number,
           triangle: readonly [number, number, number],
-          measured: measureRecoveryChartFace.IMeasured,
+          measured: IRecoveryChartFaceMeasurement,
         ): void => {
           areaMm2 += measured.areaMm2;
           for (const vertex of triangle) incident[vertex]!.push(face);

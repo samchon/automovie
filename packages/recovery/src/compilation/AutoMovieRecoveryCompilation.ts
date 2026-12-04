@@ -18,7 +18,7 @@ import type {
   IAutoMovieRecoverySupportRealization,
 } from "@automovie/interface";
 
-import { scaleRecoveryLoftIntervals } from "./internal/scaleRecoveryLoftIntervals";
+import { scaleRecoveryLoftIntervals } from "../internal/loft-compilation/scaleRecoveryLoftIntervals";
 
 /** Compiles saved lateral loft recipes into AutoMovie models. */
 export namespace AutoMovieRecoveryCompilation {
