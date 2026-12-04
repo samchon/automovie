@@ -64,6 +64,27 @@ void test("restarts at a review interval's beginning and resumes after a held fr
   assert.equal(transport.seconds, 1);
 });
 
+void test("never starts transport that was paused when the frame was held", () => {
+  const { transport } = driveTransport();
+  transport.seek(1.5);
+  const release = transport.freeze();
+  release(true);
+  assert.equal(transport.playing, false);
+  assert.equal(transport.seconds, 1.5);
+});
+
+void test("leaves a held frame paused when the first release cancels resume", async () => {
+  const { transport } = driveTransport();
+  transport.seek(1.5);
+  await transport.play();
+  assert.equal(transport.playing, true);
+  const release = transport.freeze();
+  release(false);
+  release(true);
+  assert.equal(transport.playing, false);
+  assert.equal(transport.seconds, 1.5);
+});
+
 void test("refuses an empty source interval, out-of-range seek and unknown speed", () => {
   assert.throws(() => new AutoMovieViewerTransport({
     place: () => {},
