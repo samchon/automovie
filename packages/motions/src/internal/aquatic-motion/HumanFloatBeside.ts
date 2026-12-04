@@ -35,8 +35,8 @@ import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { AquaticPosture } from "../../sport/internal/AquaticPosture";
 import {
   HUMAN_FLOAT_BESIDE_FORM_PITCH,

@@ -22,8 +22,8 @@ import {
 } from "../../compose/internal/prepareHumanArmPlannedStands";
 import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelSegments";
 import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { IHumanBoardHandoverHold } from "./HumanBoardHandover";
 import { prepareHumanUnseatPoseReach } from "../rider-placement/equestrian/HumanUnseatPose";
 

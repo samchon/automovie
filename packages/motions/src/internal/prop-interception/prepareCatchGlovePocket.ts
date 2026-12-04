@@ -2,7 +2,7 @@ import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVec
 import type { AutoMovieHumanSide, IAutoMovieAffordance, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanPropReader, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
 /*
  * A glove a catching hand wears, as a catch reads it: where its `pocket` stands

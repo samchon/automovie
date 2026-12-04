@@ -18,7 +18,7 @@ import {
 import {
   prepareSupportKeyHeels,
 } from "../../../../../packages/motions/src/compose/locomotion/prepareSupportKeyHeels";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 import { motionHumanBody } from "../../internal/motionHumanBody";
 import { nclose } from "../../internal/nclose";
 

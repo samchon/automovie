@@ -22,7 +22,7 @@ import { HumanSupportFrame } from "../../../carrier/internal/HumanSupportFrame";
 import { humanTimingTransport } from "../../../compose/internal/humanTimingTransport";
 import { rise } from "../../../everyday/internal/rise";
 import { prepareHumanLimbReference } from "../../../posture/internal/prepareHumanLimbReference";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import {
   type ICrutchSitKitKit,
   type ICrutchSitKitOrder,

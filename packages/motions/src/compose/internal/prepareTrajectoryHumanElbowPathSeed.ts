@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import type { TrajectoryHumanElbowPathLimb } from "./TrajectoryHumanElbowPathLimb";
 import { prepareHumanArmPlayedWritten } from "./prepareHumanArmPlayedWritten";
 import { trajectoryHumanElbowPathSide } from "./trajectoryHumanElbowPathSide";

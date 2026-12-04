@@ -30,7 +30,7 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { HumanTypingPassage as typeText } from "../../compose/internal/HumanTypingPassage";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareRefitHumanPosture } from "../../posture/internal/prepareRefitHumanPosture";
 import { PianoScoreData } from "./PianoScoreData";
 import { pianoScoreEvents } from "./pianoScoreEvents";

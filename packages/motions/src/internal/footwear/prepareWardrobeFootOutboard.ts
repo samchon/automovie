@@ -13,8 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 
 /** Read the upper-arm center's lateral clearance from the posed working leg. */
 export function prepareWardrobeFootOutboard(

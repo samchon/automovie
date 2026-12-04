@@ -21,8 +21,8 @@ import { prepareResolveHumanTrunk } from "../../../compose/internal/prepareResol
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../../posture/internal/HumanHand";
 import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareStrikingRollHand } from "../../striking-held/prepareStrikingRollHand";
 import { prepareTurnedStrikingBlade } from "../../striking-blade/prepareTurnedStrikingBlade";
 import { prepareStrikingSupportPosture } from "../../striking-held/prepareStrikingSupportPosture";

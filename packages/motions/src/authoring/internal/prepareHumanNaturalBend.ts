@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 
 /*
  * The elbow's bend hint for a free reach to a wrist: the elbow circle's

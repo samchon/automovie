@@ -28,7 +28,7 @@ import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFrame
 import {
   prepareHumanHandAlignment,
 } from "../../posture/internal/prepareHumanHandAlignment";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
 import {

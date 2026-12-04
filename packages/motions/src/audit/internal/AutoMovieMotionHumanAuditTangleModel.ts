@@ -19,10 +19,10 @@ import type {
 import { prepareStandStance } from "../../internal/foot-support/prepareStandStance";
 import { HumanColliderBound } from "../../internal/collider-placement/bounds/HumanColliderBound";
 import { HumanColliderCorners } from "../../internal/collider-placement/bounds/HumanColliderCorners";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
 import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { prepareMotionHumanAuditDepths } from "./prepareMotionHumanAuditDepths";
 
 /*

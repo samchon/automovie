@@ -7,10 +7,10 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
-import type { IHumanPoseBones } from "../../../posture/internal/IHumanPoseBones";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareRefitHumanPosture } from "../../../posture/internal/prepareRefitHumanPosture";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 
 /*
  * Observe the palm for one synchronous candidate search. A leg with a world

@@ -28,9 +28,9 @@ import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
 import { prepareHumanMaterialContact } from "../../../posture/internal/prepareHumanMaterialContact";
 import { prepareHumanMaterialContactPosture } from "../../../posture/internal/prepareHumanMaterialContactPosture";
 import { prepareHumanMaterialContactWorld } from "../../../posture/internal/prepareHumanMaterialContactWorld";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareReadHumanFoot } from "../../../posture/internal/prepareReadHumanFoot";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { readWorkoutWallSitReaction } from "./readWorkoutWallSitReaction";
 import { WORKOUT_WALL_SIT_TORSO_BONES } from "./WORKOUT_WALL_SIT_TORSO_BONES";
 

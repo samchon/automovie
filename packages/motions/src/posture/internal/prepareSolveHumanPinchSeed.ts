@@ -30,10 +30,10 @@ import { HUMAN_DIGIT_COUPLING } from "./HUMAN_DIGIT_COUPLING";
 import { HUMAN_PINCH_CONTACT } from "./HUMAN_PINCH_CONTACT";
 import { HumanHandShape } from "./HumanHandShape";
 import type { IHumanPinchSeed } from "./IHumanPinchSeed";
-import type { IHumanPoseBones } from "./IHumanPoseBones";
+import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
 import { humanHandEmblem } from "./humanHandEmblem";
 import { prepareHumanPinchJacobian } from "./prepareHumanPinchJacobian";
-import { preparePoseBones } from "./preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { preparePoseHumanJoints } from "./preparePoseHumanJoints";
 
 /*

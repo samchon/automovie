@@ -25,7 +25,7 @@ import type {
   IHumanColliderPlacementPlaced,
 } from "../../internal/collider-placement/IHumanColliderPlacementPlaced";
 import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
-import { preparePoseBones } from "./preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 
 /*
  * A digit's tip or pad frame from the wrist under a hand shape with its

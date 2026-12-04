@@ -24,8 +24,8 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../internal/body-kinematics/readHumanBone";
-import { preparePoseBones } from "./preparePoseBones";
-import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 
 /*
  * An arm's three bones.

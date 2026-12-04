@@ -42,7 +42,7 @@ import {
 import {
   prepareHumanSampledTrajectory,
 } from "../../../posture/internal/prepareHumanSampledTrajectory";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareStuntFallOffset } from "./stunt-fall-pose/prepareStuntFallOffset";
 import { placeStuntFallAt } from "./stunt-fall-pose/placeStuntFallAt";
 import { prepareStuntFallBlend } from "./stunt-fall-pose/prepareStuntFallBlend";

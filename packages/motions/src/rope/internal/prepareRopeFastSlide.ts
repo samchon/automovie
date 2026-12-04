@@ -31,7 +31,7 @@ import { prepareBaseEntryGrip } from "../../authoring/internal/prepareBaseEntryG
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { ropeLine } from "./ropeLine";
 
 /** Move an established four-point rope bearing down one clear span. */

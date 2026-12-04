@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { HUMAN_SAMPLED_GAP } from "../../../../../packages/motions/src/posture/internal/HUMAN_SAMPLED_GAP";
+import { HUMAN_SAMPLED_GAP } from "../../../../../packages/motions/src/internal/posture-curves/sampling/HUMAN_SAMPLED_GAP";
 import { prepareHumanSampledTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanSampledTrajectory";
 
 /**

@@ -19,10 +19,10 @@ import type {
 
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
 import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 
 /*
  * The twist a flat hand's thumb metacarpal turns by so the thumb clears the

@@ -35,7 +35,7 @@ import { HumanArmWristShell } from "../../arm-shape/HumanArmWristShell";
 import { HumanHand } from "../../../posture/internal/HumanHand";
 import { prepareHumanArmSetup } from "../../../posture/internal/prepareHumanArmSetup";
 import { prepareHumanLimbReference } from "../../../posture/internal/prepareHumanLimbReference";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareStrikingTrunkBones } from "../../striking-body/prepareStrikingTrunkBones";
 import {
   type ICrutchSitKitKit,

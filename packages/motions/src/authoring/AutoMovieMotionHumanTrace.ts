@@ -49,7 +49,7 @@ import { HumanHand } from "../posture/internal/HumanHand";
 import {
   prepareAssembleHumanPosture,
 } from "../posture/internal/prepareAssembleHumanPosture";
-import { preparePoseBones } from "../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../internal/body-kinematics/preparePoseBones";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 import { prepareHumanHandTraceTrack } from "./internal/prepareHumanHandTraceTrack";

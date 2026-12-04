@@ -11,8 +11,8 @@ import type { FitClearArmPoseVerdict } from "../../compose/internal/FitClearArmP
 import { prepareFitClearArmPose } from "../../compose/internal/prepareFitClearArmPose";
 import { prepareHumanTrunkPoseFooting } from "../trunk-pose/prepareHumanTrunkPoseFooting";
 import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareStrikingHeldGoal } from "../striking-held/prepareStrikingHeldGoal";
 import { prepareTurnedStrikingBlade } from "../striking-blade/prepareTurnedStrikingBlade";
 import { prepareStrikingSupportGoal } from "../striking-held/prepareStrikingSupportGoal";

@@ -22,7 +22,7 @@ import { prepareSupportStationInterval } from "../../internal/stationing/prepare
 import type { HumanArmSwingAngles } from "../../internal/arm-trajectory/swing/HumanArmSwingAngles";
 import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";
 import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import {
   prepareSwingHumanArmTrajectory,
 } from "../../internal/arm-trajectory/swing/prepareSwingHumanArmTrajectory";

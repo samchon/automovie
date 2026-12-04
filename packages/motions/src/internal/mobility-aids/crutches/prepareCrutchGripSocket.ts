@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanHand } from "../../../posture/internal/HumanHand";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 
 /*
  * A hand's grip socket on a pose, world metres.

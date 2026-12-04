@@ -26,7 +26,7 @@ import { planSupport } from "../../../compose/locomotion/planSupport";
 import { prepareStandPosture } from "../../../compose/locomotion/prepareStandPosture";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFootPoint } from "../../../posture/internal/prepareHumanFootPoint";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 
 /**
  * Brace a hand on a named rail after a lost foot: the hand closes on the bar's

@@ -3,7 +3,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanVariation";
-import { HUMAN_TIMING_PAUSES } from "../../../../../packages/motions/src/compose/internal/HUMAN_TIMING_PAUSES";
+import { HUMAN_TIMING_PAUSES } from "../../../../../packages/motions/src/internal/authored-motion-timing/HUMAN_TIMING_PAUSES";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";

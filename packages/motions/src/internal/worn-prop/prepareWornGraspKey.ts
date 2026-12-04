@@ -22,8 +22,8 @@ import {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanFreedomChoiceChosen } from "../../posture/internal/humanFreedomChoiceChosen";
 import { humanFreedomChoiceTurns } from "../../posture/internal/humanFreedomChoiceTurns";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareWearableSite } from "./prepareWearableSite";
 import { WORN_GRASP_TURN_STEP } from "./WORN_GRASP_TURN_STEP";
 

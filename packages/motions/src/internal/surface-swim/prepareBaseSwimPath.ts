@@ -16,8 +16,8 @@ import { SURFACE_SWIM_CYCLE_CYCLE } from "./SURFACE_SWIM_CYCLE_CYCLE";
 import { prepareSurfaceStroke } from "./prepareSurfaceStroke";
 import { requireSurfaceSwimWater } from "./requireSurfaceSwimWater";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { BUTTERFLY_V50_SPEED } from "../../sport/internal/BUTTERFLY_V50_SPEED";
 import { butterflyPeriod } from "../../sport/internal/butterflyPeriod";
 

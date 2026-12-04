@@ -17,8 +17,8 @@ import type {
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import {
   prepareHumanAimTarget,

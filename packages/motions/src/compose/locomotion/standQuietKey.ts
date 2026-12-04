@@ -6,7 +6,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { prepareStandStance } from "../../internal/foot-support/prepareStandStance";
 
 export function standQuietKey(

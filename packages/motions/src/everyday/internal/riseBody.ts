@@ -24,8 +24,8 @@ import { prepareHumanTrunkPosePelvisLimit } from "../../internal/trunk-pose/prep
 import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
 import type { prepareStandingLegs } from "../../internal/foot-support/prepareStandingLegs";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { easeHumanArms } from "./easeHumanArms";
 import type { prepareRiseFeet } from "./prepareRiseFeet";
 import { prepareRisePalmRoll } from "./prepareRisePalmRoll";

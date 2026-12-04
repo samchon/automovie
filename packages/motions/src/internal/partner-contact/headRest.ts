@@ -41,10 +41,10 @@ import { prepareHumanHeadShare } from "../../compose/internal/prepareHumanHeadSh
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerception } from "../../law/internal/HumanPerception";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { prepareHumanMaterialContactPair } from "../../posture/internal/prepareHumanMaterialContactPair";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareStrikingRegion } from "../striking-body/prepareStrikingRegion";
 import { prepareKissBody } from "../kiss/prepareKissBody";
 import { requireOtherPerformer } from "./requireOtherPerformer";

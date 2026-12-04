@@ -19,7 +19,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanRideRide, HUMAN_RIDE_TAKE } from "../../internal/rider-placement/riding/HumanRide";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { HumanSwingPumpData } from "./HumanSwingPumpData";
 
 /*

@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import {
   prepareHumanPerformanceProp,
 } from "../../internal/human-performance-reading/prepareHumanPerformanceProp";

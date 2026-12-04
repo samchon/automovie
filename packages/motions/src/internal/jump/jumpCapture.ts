@@ -9,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { IJumpCaptureCapture } from "./IJumpCaptureCapture";
 import type { IJumpEndpointsEnds } from "./IJumpEndpointsEnds";
 import { type IJumpFlightFlight } from "./IJumpFlightFlight";

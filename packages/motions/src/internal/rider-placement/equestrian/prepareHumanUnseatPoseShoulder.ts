@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 
 /*
  * A posture's shoulder joint on a side, where its trunk places it.

@@ -19,11 +19,11 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../internal/body-kinematics/readHumanBone";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
 import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
 import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import type { HumanDrinkingArmSelectReference } from "./HumanDrinkingArmSelectReference";
 import type { IHumanDrinkingArmObservation } from "./IHumanDrinkingArmObservation";
 import { prepareDrinkingShoulder } from "./prepareDrinkingShoulder";

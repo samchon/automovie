@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../../posture/internal/HumanHand";
-import type { IHumanPoseBones } from "../../../posture/internal/IHumanPoseBones";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import type { IHumanFrame } from "../../../perform/internal/IHumanFrame";
 import {
   prepareReadHumanBones,

@@ -14,7 +14,7 @@ import { prepareHumanColliderPlacement } from "../collider-placement/prepareHuma
 import {
   prepareHumanLinkCertificateClearance,
 } from "../../posture/internal/prepareHumanLinkCertificateClearance";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import type { IHumanClearance } from "../pose-clearance/IHumanClearance";
 import type { IHumanClearancePair } from "../pose-clearance/IHumanClearancePair";

@@ -18,7 +18,7 @@ import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../../compose/internal/prepareLiveHumanLegGoal";
-import { prepareMotionIntervalLinear } from "../../compose/internal/prepareMotionIntervalLinear";
+import { prepareMotionIntervalLinear } from "../../internal/phase-clock/prepareMotionIntervalLinear";
 import { curtsyCross } from "../../everyday/internal/curtsyCross";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";

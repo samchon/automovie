@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { TrajectoryLimbSwivelsReader } from "../../compose/internal/TrajectoryLimbSwivelsReader";
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { trajectoryLimbSwivelsSwivels } from "../../compose/internal/trajectoryLimbSwivelsSwivels";

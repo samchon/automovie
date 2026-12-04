@@ -8,7 +8,7 @@ import type {
 
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
 import type { IHumanBalanceReadingReading } from "./IHumanBalanceReadingReading";
 import { humanBalanceReadingProjected } from "./humanBalanceReadingProjected";

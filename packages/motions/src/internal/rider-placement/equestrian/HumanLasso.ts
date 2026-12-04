@@ -27,8 +27,8 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 import { HUMAN_BONES_RIGHT_SHOULDER } from "../../body-kinematics/HUMAN_BONES_RIGHT_SHOULDER";
 import { HumanHand } from "../../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareStrikingHeldHand } from "../../striking-held/prepareStrikingHeldHand";
 import { readStrikingHeldGrips } from "../../striking-held/readStrikingHeldGrips";
 import { readStrikingHeldProps } from "../../striking-held/readStrikingHeldProps";

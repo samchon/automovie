@@ -16,8 +16,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import type { IWalkLocomoteSwingPlaces } from "./IWalkLocomoteSwingPlaces";
 import type { IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
 import type { IWalkStepFootFlight } from "../../internal/walk-step-schedule/IWalkStepFootFlight";

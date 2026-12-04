@@ -38,8 +38,8 @@ import { prepareHumanFramePoint } from "../posture/internal/prepareHumanFramePoi
 import {
   preparePlaceHumanHandSurface,
 } from "../posture/internal/preparePlaceHumanHandSurface";
-import { preparePoseBones } from "../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../internal/body-kinematics/prepareResolveHumanPosture";
 import type { IHumanBendFixed as IFixed } from "../internal/bend-search/IHumanBendFixed";
 import type { IHumanBendMoment as IMoment } from "../internal/bend-search/IHumanBendMoment";
 import type { IHumanBendPlaced as IPlaced } from "../internal/bend-search/IHumanBendPlaced";

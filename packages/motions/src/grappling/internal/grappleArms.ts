@@ -34,7 +34,7 @@ import { HumanPerception } from "../../law/internal/HumanPerception";
 import {
   prepareHumanHandMovingTarget,
 } from "../../posture/internal/prepareHumanHandMovingTarget";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 
 import { clinch } from "./clinch";
 

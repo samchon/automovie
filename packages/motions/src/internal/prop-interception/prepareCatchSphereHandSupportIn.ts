@@ -2,7 +2,7 @@ import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVec
 import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieJointPose, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanHand, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { prepareHumanCollidersDistance } from "../collider-distance/prepareHumanCollidersDistance";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { bisectCatchSphereHandOffset } from "./bisectCatchSphereHandOffset";
 import { catchSphereHandPart } from "./catchSphereHandPart";
 import { hasCatchSpherePalmCollider } from "./hasCatchSpherePalmCollider";

@@ -21,8 +21,8 @@ import { humanFitExteriorMiss } from "../../../../../packages/motions/src/postur
 import { humanFitExteriorPrepare } from "../../../../../packages/motions/src/posture/internal/humanFitExteriorPrepare";
 import { prepareHumanBodyFitFit } from "../../../../../packages/motions/src/internal/body-fit/prepareHumanBodyFitFit";
 import { prepareHumanFitExteriorRow } from "../../../../../packages/motions/src/posture/internal/prepareHumanFitExteriorRow";
-import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../../../../packages/motions/src/internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";

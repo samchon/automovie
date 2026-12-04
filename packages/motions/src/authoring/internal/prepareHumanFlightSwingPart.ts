@@ -37,8 +37,8 @@ import {
   prepareAssembleHumanPosture,
 } from "../../posture/internal/prepareAssembleHumanPosture";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanFlightSwing } from "./prepareHumanFlightSwing";
 
 /** Prepare a virtual pivoted rope, the attached performer and the landing. */

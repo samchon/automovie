@@ -13,7 +13,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import { prepareAuthoredHumanTrunkPose } from "../../posture/internal/prepareAuthoredHumanTrunkPose";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
 /** Evaluate one surface point on the prepared trunk posture. */
 export function prepareHumanTrunkTargetPoint(

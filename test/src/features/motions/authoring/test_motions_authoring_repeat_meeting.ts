@@ -26,7 +26,7 @@ import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/a
 import { AutoMovieMotionHumanRepeat } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanRepeat";
 import { humanStrokeArm } from "../../../../../packages/motions/src/internal/repeat-placement/humanStrokeArm";
 import { prepareHumanReachTrajectoryArm } from "../../../../../packages/motions/src/internal/reach-placement/prepareHumanReachTrajectoryArm";
-import { prepareMotionMeeting } from "../../../../../packages/motions/src/compose/internal/prepareMotionMeeting";
+import { prepareMotionMeeting } from "../../../../../packages/motions/src/internal/meeting-timing/prepareMotionMeeting";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";

@@ -33,7 +33,7 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import type { IHeldSupportMaterial } from "./IHeldSupportMaterial";
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
@@ -54,8 +54,8 @@ import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrame
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { motionClock } from "../phase-clock/motionClock";
 import { iterateHeldSupportStations } from "./iterateHeldSupportStations";
 import { readHeldSupportHandMaterial } from "./readHeldSupportHandMaterial";

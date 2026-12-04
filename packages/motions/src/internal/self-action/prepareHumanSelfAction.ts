@@ -18,7 +18,7 @@ import type {
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionHumanArmAngles,
 } from "@automovie/interface";
-import { HUMAN_TIMING_PAUSES } from "../../compose/internal/HUMAN_TIMING_PAUSES";
+import { HUMAN_TIMING_PAUSES } from "../authored-motion-timing/HUMAN_TIMING_PAUSES";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
@@ -40,7 +40,7 @@ import { preparePlaceHumanTargetGrid } from "../../compose/internal/preparePlace
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanHandPlacedTarget } from "../../posture/internal/prepareHumanHandPlacedTarget";
 import { prepareHumanHandTarget } from "../../posture/internal/prepareHumanHandTarget";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { HUMAN_SELF_ACTION_YAWN } from "./HUMAN_SELF_ACTION_YAWN";
 
 /**

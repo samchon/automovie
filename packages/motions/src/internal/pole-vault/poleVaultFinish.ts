@@ -32,7 +32,7 @@ import { prepareHumanMaterialContact } from "../../posture/internal/prepareHuman
 import { prepareHumanMaterialContactArrival } from "../../posture/internal/prepareHumanMaterialContactArrival";
 import { prepareHumanMaterialContactPosture } from "../../posture/internal/prepareHumanMaterialContactPosture";
 import { prepareHumanMaterialContactStill } from "../../posture/internal/prepareHumanMaterialContactStill";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { GymnasticsMat } from "../../sport/internal/GymnasticsMat";
 import { GymnasticsTakeoff } from "../../sport/internal/GymnasticsTakeoff";

@@ -28,7 +28,7 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionManner } from "../../compose/internal/motionManner";
-import { prepareMotionHumanTiming } from "../../compose/internal/prepareMotionHumanTiming";
+import { prepareMotionHumanTiming } from "../authored-motion-timing/prepareMotionHumanTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { HumanHandAxis } from "../../posture/internal/HumanHandAxis";
@@ -39,7 +39,7 @@ import {
 import {
   preparePlaceHumanHandSurface,
 } from "../../posture/internal/preparePlaceHumanHandSurface";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
 import { humanHeldHold } from "../../compose/internal/humanHeldHold";

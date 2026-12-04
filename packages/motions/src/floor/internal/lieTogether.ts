@@ -29,8 +29,8 @@ import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrun
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareCarryHumanPosture } from "../../posture/internal/prepareCarryHumanPosture";
 import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { prepareStrikingRegion } from "../../internal/striking-body/prepareStrikingRegion";
 import { LieTogetherData } from "./LieTogetherData";
 import { lieTogetherCurl } from "./lieTogetherCurl";

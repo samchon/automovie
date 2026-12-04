@@ -25,7 +25,7 @@ import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGras
 import { preparePutDownTarget } from "../../compose/internal/preparePutDownTarget";
 import { pickUpPosture } from "../../handling/internal/pickUpPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { PUT_DOWN_HEADINGS } from "./PUT_DOWN_HEADINGS";
 
 /*

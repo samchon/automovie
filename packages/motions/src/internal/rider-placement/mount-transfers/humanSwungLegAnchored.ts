@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import type { IHumanSwungLegSwing } from "./IHumanSwungLegSwing";
 import type { IHumanSwungLegKeys } from "./IHumanSwungLegKeys";
 import type { IHumanSwungLegLegField } from "./IHumanSwungLegLegField";

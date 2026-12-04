@@ -5,8 +5,8 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { readHandoverUprightAngle } from "./readHandoverUprightAngle";
 
 /*

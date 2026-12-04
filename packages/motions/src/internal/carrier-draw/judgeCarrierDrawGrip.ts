@@ -10,8 +10,8 @@ import type {
 import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { ICarrierDrawPull } from "./ICarrierDrawPull";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { CARRIER_DRAW_GRIP_SAMPLES } from "./CARRIER_DRAW_GRIP_SAMPLES";
 import { CARRIER_DRAW_GRIP_SLACK } from "./CARRIER_DRAW_GRIP_SLACK";
 

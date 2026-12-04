@@ -25,9 +25,9 @@ import { prepareHumanFootPivotPlacement } from "../../../../../packages/motions/
 import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
 import { prepareHumanFootSole } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootSole";
 import { prepareHumanFootTurned } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootTurned";
-import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../../../../packages/motions/src/internal/body-kinematics/preparePoseBones";
 import { prepareReadHumanFoot } from "../../../../../packages/motions/src/posture/internal/prepareReadHumanFoot";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";

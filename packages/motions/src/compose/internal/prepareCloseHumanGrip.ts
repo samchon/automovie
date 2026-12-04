@@ -26,8 +26,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { HUMAN_GRIP_CLOSING } from "./HUMAN_GRIP_CLOSING";
 import { prepareHumanGripBones } from "./prepareHumanGripBones";
 import { prepareHumanGripChain } from "./prepareHumanGripChain";

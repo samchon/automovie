@@ -19,7 +19,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFingering } from "../../posture/internal/HumanFingering";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { readHumanDigitBones } from "../../posture/internal/readHumanDigitBones";
 import { prepareHumanHandVoiceTiming } from "./prepareHumanHandVoiceTiming";
 

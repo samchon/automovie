@@ -14,9 +14,9 @@ import type {
 } from "@automovie/interface";
 
 import { preparePosedHumanArmClearance } from "../../internal/arm-clearance/HumanArmClearance";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
 import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import type { IHumanArmObservationArcsRate } from "./IHumanArmObservationArcsRate";
 import { humanArmObservationArcSamples } from "./humanArmObservationArcSamples";
 

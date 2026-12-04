@@ -9,7 +9,7 @@ import type {
 
 import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
 import { prepareIsHumanArmAlone } from "../../posture/internal/prepareIsHumanArmAlone";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 import { prepareHumanArmObservationLimbs } from "./prepareHumanArmObservationLimbs";
 import { prepareHumanArmObservationReachingPose } from "./prepareHumanArmObservationReachingPose";

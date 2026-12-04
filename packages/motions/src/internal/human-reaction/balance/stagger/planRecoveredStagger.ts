@@ -34,7 +34,7 @@ import {
 } from "../../../../posture/internal/prepareHumanLimbReference";
 import {
   prepareResolveHumanPosture,
-} from "../../../../posture/internal/prepareResolveHumanPosture";
+} from "../../../body-kinematics/prepareResolveHumanPosture";
 import type { StaggerFeet } from "../StaggerFeet";
 import { prepareStaggerFeet } from "../stagger-feet/prepareStaggerFeet";
 import { prepareStaggerArms } from "../prepareStaggerArms";

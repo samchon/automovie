@@ -15,7 +15,7 @@ import type {
 import {
   prepareAssembleHumanPosture,
 } from "../../posture/internal/prepareAssembleHumanPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import type { IHumanLimbBeneath } from "./IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "./IHumanLimbBeneathGoal";
 import { prepareHumanLimbBeneath } from "./prepareHumanLimbBeneath";

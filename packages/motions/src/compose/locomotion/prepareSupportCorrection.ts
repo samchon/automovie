@@ -25,14 +25,14 @@ import type {
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
 import { humanFootBones } from "../../posture/internal/humanFootBones";
 import { humanSupportPatchFrame } from "../../posture/internal/humanSupportPatchFrame";
 import { prepareHumanBodyFitFit } from "../../internal/body-fit/prepareHumanBodyFitFit";
 import { prepareHumanSupportPatch } from "../../posture/internal/prepareHumanSupportPatch";
 import { prepareHumanSupportPatchPoint } from "../../posture/internal/prepareHumanSupportPatchPoint";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 
 /*
  * Fit the requested mass displacement while preserving a support key's active

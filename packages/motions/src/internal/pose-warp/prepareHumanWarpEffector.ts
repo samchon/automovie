@@ -43,7 +43,7 @@ import { prepareReadPosedLimb } from "../../perform/internal/prepareReadPosedLim
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareAssembleHumanPosture } from "../../posture/internal/prepareAssembleHumanPosture";
 import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { admitHumanWarpMask } from "./admitHumanWarpMask";
 import { admitHumanWarpWindow } from "./admitHumanWarpWindow";
 import { HUMAN_WARP_STEP } from "./HUMAN_WARP_STEP";

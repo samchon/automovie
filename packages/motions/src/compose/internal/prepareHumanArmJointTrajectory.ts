@@ -13,7 +13,7 @@ import type {
 
 import type { IPrepareHumanAdaptiveKnotsKnots } from "../../internal/posture-curves/IPrepareHumanAdaptiveKnotsKnots";
 import { prepareHumanAdaptiveKnots } from "../../internal/posture-curves/prepareHumanAdaptiveKnots";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
 import type { HumanArmJointTrajectoryReader } from "./HumanArmJointTrajectoryReader";
 import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryInput";

@@ -1,12 +1,12 @@
 import type {
   IPrepareHumanSampledTrajectoryProps,
-} from "./IPrepareHumanSampledTrajectoryProps";
+} from "../../internal/posture-curves/sampling/IPrepareHumanSampledTrajectoryProps";
 import {
   humanSampledTrajectoryClock as clock,
-} from "./humanSampledTrajectoryClock";
+} from "../../internal/posture-curves/sampling/humanSampledTrajectoryClock";
 import {
   prepareHumanSampledTrajectoryLay as lay,
-} from "./prepareHumanSampledTrajectoryLay";
+} from "../../internal/posture-curves/sampling/prepareHumanSampledTrajectoryLay";
 
 /*
  * Prepare a value solved in preparation as a knot trajectory over an interval, its

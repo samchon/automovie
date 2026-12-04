@@ -12,7 +12,7 @@ import {
 } from "../human-performance-reading/prepareHumanPerformancePoseOf";
 import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
 import { prepareReadHumanBones } from "../../perform/internal/prepareReadHumanFrame";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareShownHumanPlaybackPose } from "./prepareShownHumanPlaybackPose";
 
 /** Project a demand directly unless a bake needs the complete base pose. */

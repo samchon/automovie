@@ -26,7 +26,7 @@ import { prepareLayPreparedJoint } from "../../../../perform/internal/prepareLay
 import {
   prepareReadsPreparedTrack,
 } from "../../../../perform/internal/prepareReadsPreparedTrack";
-import { preparePoseBones } from "../../../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../../body-kinematics/preparePoseBones";
 import { collapse } from "../collapse";
 import { stopDropRollTimeline } from "../stopDropRollTimeline";
 import type { IStopDropRollTimeline } from "../stop-drop-roll-timeline/IStopDropRollTimeline";

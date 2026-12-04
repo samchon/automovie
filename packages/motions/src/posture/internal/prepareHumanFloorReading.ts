@@ -21,8 +21,8 @@ import type { IHumanFloorReadingReading } from "./IHumanFloorReadingReading";
 import {
   prepareHumanColliderPlacementPlace,
 } from "../../internal/collider-placement/prepareHumanColliderPlacementPlace";
-import { preparePoseBones } from "./preparePoseBones";
-import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 
 /*
  * The reading of a posture.

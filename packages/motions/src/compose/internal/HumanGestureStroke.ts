@@ -43,7 +43,7 @@ import { prepareGestureTransport } from "../../internal/human-gesture/prepareGes
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { humanHandEmblem } from "../../posture/internal/humanHandEmblem";
 import { prepareHumanHandDigit } from "../../posture/internal/prepareHumanHandDigit";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { prepareStand } from "../locomotion/prepareStand";
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { humanBaseUnder } from "./humanBaseUnder";

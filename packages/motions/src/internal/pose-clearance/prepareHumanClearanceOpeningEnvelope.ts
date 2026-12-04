@@ -14,8 +14,8 @@ import type { AutoMovieMotionHumanClearance } from "../../authoring/AutoMovieMot
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { prepareFitHumanPlants } from "../../posture/internal/prepareFitHumanPlants";
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 
 /** Bind collider shapes before sampling the crossing posture. */
 export function prepareHumanClearanceOpeningEnvelope(

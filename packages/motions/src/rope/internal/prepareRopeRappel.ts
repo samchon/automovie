@@ -30,7 +30,7 @@ import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { ropeHolds } from "./ropeHolds";
 import { ropeLine } from "./ropeLine";
 

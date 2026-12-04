@@ -17,7 +17,7 @@ import type {
 import { WALK_STEPS_WIDTH } from "../../compose/locomotion/WALK_STEPS_WIDTH";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 
 /** The measured means for one cohort walking at a comfortable pace. */
 interface IProfileRow {

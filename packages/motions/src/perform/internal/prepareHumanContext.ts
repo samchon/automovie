@@ -25,7 +25,7 @@ import type {
 import { prepareHumanFrameScope } from "../../internal/reference-frames/prepareHumanFrameScope";
 import { retimeHumanPart } from "../../internal/prepared-motion-travel/retimeHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { HumanForce } from "./HumanForce";
 import {

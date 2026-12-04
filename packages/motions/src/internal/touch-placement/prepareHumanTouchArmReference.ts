@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanTouchArmReferenceBoundedReference } from "./prepareHumanTouchArmReferenceBoundedReference";
 
 /*

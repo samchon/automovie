@@ -7,10 +7,10 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanMaterialContactSite } from "./IHumanMaterialContactSite";
-import type { IHumanPoseBones } from "./IHumanPoseBones";
+import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
 import { prepareHumanMaterialContactBody } from "./prepareHumanMaterialContactBody";
-import { preparePoseBones } from "./preparePoseBones";
-import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 
 /*
  * Bind the shaped face and the body's collider demand before posing them.

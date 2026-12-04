@@ -159,7 +159,7 @@ import {
 } from "../posture/internal/prepareAssembleHumanPosture";
 import { prepareFitHumanFixedWrist } from "../posture/internal/prepareFitHumanFixedWrist";
 import { prepareHumanFrameLocal } from "../posture/internal/prepareHumanFrameLocal";
-import { preparePoseBones } from "../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../internal/body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanBend } from "./AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFoot } from "./AutoMovieMotionHumanFoot";

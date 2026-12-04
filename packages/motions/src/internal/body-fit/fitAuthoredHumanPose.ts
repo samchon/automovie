@@ -23,7 +23,7 @@ import {
 } from "../../posture/internal/prepareHumanFootOffset";
 import {
   prepareResolveHumanPosture,
-} from "../../posture/internal/prepareResolveHumanPosture";
+} from "../body-kinematics/prepareResolveHumanPosture";
 import {
   AutoMovieMotionHumanVariation,
 } from "../../authoring/AutoMovieMotionHumanVariation";

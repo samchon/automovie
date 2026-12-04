@@ -32,7 +32,7 @@ import {
   prepareAssembleHumanPosture,
 } from "../../posture/internal/prepareAssembleHumanPosture";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 

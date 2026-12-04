@@ -24,7 +24,7 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { readHumanBone } from "../body-kinematics/readHumanBone";
 import { prepareHumanBendTrunk } from "../bend-search/prepareHumanBendTrunk";
 import { prepareHumanTouchLaidRest } from "../touch-placement/prepareHumanTouchLaidRest";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
 /**
  * The touching hand.

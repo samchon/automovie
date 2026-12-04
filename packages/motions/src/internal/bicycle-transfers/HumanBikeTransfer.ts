@@ -17,8 +17,8 @@ import { sit } from "../../everyday/internal/sit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import {
   HUMAN_BIKE_TRANSFER_DATA_INTERVALS,
   HUMAN_BIKE_TRANSFER_DATA_SIDES,

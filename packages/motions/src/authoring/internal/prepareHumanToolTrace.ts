@@ -38,7 +38,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import {
   prepareAssembleHumanPosture,
 } from "../../posture/internal/prepareAssembleHumanPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanBend } from "../AutoMovieMotionHumanBend";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareLiveHumanFrame } from "./prepareLiveHumanFrame";

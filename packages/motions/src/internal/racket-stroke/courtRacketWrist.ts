@@ -16,7 +16,7 @@ import type {
 
 import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareStrikingHeldGoal } from "../striking-held/prepareStrikingHeldGoal";
 import { prepareStrikingHeldHand } from "../striking-held/prepareStrikingHeldHand";
 

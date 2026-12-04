@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareApplyHumanLimbFit } from "./prepareApplyHumanLimbFit";
-import { preparePoseBones } from "./preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareReadHumanLegSwivel } from "./prepareReadHumanLegSwivel";
 
 /*

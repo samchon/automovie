@@ -20,10 +20,10 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../../../posture/internal/humanPostureHeading";
-import { preparePoseBones } from "../../../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../../body-kinematics/preparePoseBones";
 import {
   prepareResolveHumanPosture,
-} from "../../../../posture/internal/prepareResolveHumanPosture";
+} from "../../../body-kinematics/prepareResolveHumanPosture";
 import { WIRE_FLIGHT_ANKLE_HEIGHT } from "./WIRE_FLIGHT_ANKLE_HEIGHT";
 import { WIRE_FLIGHT_PALM_OFFSET } from "./WIRE_FLIGHT_PALM_OFFSET";
 import { WIRE_FLIGHT_SHOULDER_HEIGHT } from "./WIRE_FLIGHT_SHOULDER_HEIGHT";

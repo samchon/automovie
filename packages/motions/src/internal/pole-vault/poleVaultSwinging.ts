@@ -21,7 +21,7 @@ import type { IWalkPoleFrameGoal } from "../../compose/locomotion/IWalkPoleFrame
 import type { IWalkPoleFrameHand } from "../../compose/locomotion/IWalkPoleFrameHand";
 import { walkPoleFrameWrite } from "../../compose/locomotion/walkPoleFrameWrite";
 import { prepareHumanPostureRawTranslated } from "../../posture/internal/prepareHumanPostureRawTranslated";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { poleVaultBend } from "./poleVaultBend";
 import type { IPoleVaultBend } from "./IPoleVaultBend";

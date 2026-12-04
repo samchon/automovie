@@ -6,9 +6,9 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 
 /** Prepare the body's supported wheel and the continuous root over its bearing spokes. */
 export function prepareGymnasticsRollingWheel(

@@ -26,8 +26,8 @@ import { prepareHumanHeldGrasped } from "../../compose/internal/prepareHumanHeld
 import { humanFreedomChoiceChosen } from "../../posture/internal/humanFreedomChoiceChosen";
 import { humanFreedomChoiceTurns } from "../../posture/internal/humanFreedomChoiceTurns";
 import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { readStrikingHeldFrame } from "../striking-held/readStrikingHeldFrame";
 import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
 import { prepareWornGraspKey } from "../worn-prop/prepareWornGraspKey";

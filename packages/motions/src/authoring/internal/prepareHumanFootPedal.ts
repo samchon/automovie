@@ -34,7 +34,7 @@ import { preparePlacePreparedBone } from "../../perform/internal/preparePlacePre
 import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";
 import { HUMAN_FOOT_ROTATION_PITCH } from "../../posture/internal/HUMAN_FOOT_ROTATION_PITCH";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareHumanFootPedalTiming } from "./prepareHumanFootPedalTiming";
 import { prepareHumanFootPedalTransfer } from "./prepareHumanFootPedalTransfer";

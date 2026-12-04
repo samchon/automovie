@@ -18,8 +18,8 @@ import type {
 import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
 import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { poseInitialHoldingArm } from "./poseInitialHoldingArm";
 
 /*

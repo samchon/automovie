@@ -20,8 +20,8 @@ import type {
 import { seated } from "../../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import type { IHumanMountOnFrameFrame } from "./HumanMountOnFrame";
 import { PREPARE_MOUNT_MATERIAL_SEAT_DATA_MODEL } from "./PrepareMountMaterialSeatData";
 import {

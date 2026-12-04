@@ -4,8 +4,8 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import type { IHumanPoseBones } from "./IHumanPoseBones";
-import { preparePoseBones } from "./preparePoseBones";
+import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 
 /*
  * Admit a whole pose in order.

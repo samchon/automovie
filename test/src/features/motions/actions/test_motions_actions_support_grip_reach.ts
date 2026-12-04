@@ -18,7 +18,7 @@ import {
   prepareSupportKeySolved,
 } from "../../../../../packages/motions/src/compose/locomotion/prepareSupportKeySolved";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 import { motionHumanBody } from "../../internal/motionHumanBody";
 
 /**

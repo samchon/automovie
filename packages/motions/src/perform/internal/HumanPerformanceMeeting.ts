@@ -13,7 +13,7 @@ import type {
   IAutoMovieMotionMeetingRole,
 } from "@automovie/interface";
 
-import { prepareMotionMeeting } from "../../compose/internal/prepareMotionMeeting";
+import { prepareMotionMeeting } from "../../internal/meeting-timing/prepareMotionMeeting";
 import {
   readHumanPerformancePerson,
 } from "../../internal/human-performance-reading/readHumanPerformancePerson";

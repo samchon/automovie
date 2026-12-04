@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_TIMING_PAUSES } from "../../../compose/internal/HUMAN_TIMING_PAUSES";
+import { HUMAN_TIMING_PAUSES } from "../../authored-motion-timing/HUMAN_TIMING_PAUSES";
 import { composeMotionHumanAction } from "../../../compose/internal/composeMotionHumanAction";
 import { humanBaseUnder } from "../../../compose/internal/humanBaseUnder";
 import { motionClock } from "../../phase-clock/motionClock";

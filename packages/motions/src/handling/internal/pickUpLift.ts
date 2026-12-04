@@ -23,9 +23,9 @@ import { prepareHumanTrunkResolve } from "../../internal/trunk-pose/prepareHuman
 import { prepareBendLowerSolve } from "../../everyday/internal/prepareBendLowerSolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import type { pickUpPosture } from "./pickUpPosture";
 
 /*

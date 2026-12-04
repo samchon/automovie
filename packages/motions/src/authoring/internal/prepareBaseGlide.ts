@@ -29,7 +29,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { HumanSurfaceGlide } from "../../carrier/internal/HumanSurfaceGlide";
+import { SURFACE_GLIDE_BRAKE } from "../../internal/surface-glide/SURFACE_GLIDE_BRAKE";
+import { SURFACE_GLIDE_ACQUIRE } from "../../internal/surface-glide/SURFACE_GLIDE_ACQUIRE";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../../compose/internal/prepareLiveHumanLegGoal";
@@ -48,7 +49,7 @@ const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 /**
  * Prepare the board or bilateral runner stance from the declared contacts.
  *
- * The carrier posture and runner offsets follow carrier/internal/HumanSurfaceGlide.ts.
+ * The carrier posture and runner offsets follow the shared surface glide.
  * Curvature comes from the engine's arc-length path, and the lean uses its
  * motorcycle balance law (JoltPhysics 7f019b7,
  * Jolt/Physics/Vehicle/MotorcycleController.cpp, MIT).
@@ -235,7 +236,7 @@ export function prepareBaseGlide<Instant extends string>(
       });
     const brake: number = route.stop === true
       ? Math.min(
-          HumanSurfaceGlide.BRAKE * span,
+          SURFACE_GLIDE_BRAKE * span,
           2 * (span - path.value.length / speed),
         )
       : 0;
@@ -283,7 +284,7 @@ export function prepareBaseGlide<Instant extends string>(
     };
     const minJerk: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
-    const acquireRate: number = 1 / (HumanSurfaceGlide.ACQUIRE * span);
+    const acquireRate: number = 1 / (SURFACE_GLIDE_ACQUIRE * span);
     const brakeStart: number = to - brake;
     const brakeRate: number = brake === 0 ? 0 : 1 / brake;
     const lift: number = 0.2 * body.measure.footLength;

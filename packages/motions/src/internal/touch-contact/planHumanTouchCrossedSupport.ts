@@ -14,8 +14,8 @@ import { chooseHumanTouchStance } from "../touch-placement/chooseHumanTouchStanc
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HUMAN_ARM_FRAME_STEP } from "../../posture/internal/HUMAN_ARM_FRAME_STEP";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { IHumanTouchCrossedSupportAttempt } from "./IHumanTouchCrossedSupportAttempt";
 
 /**

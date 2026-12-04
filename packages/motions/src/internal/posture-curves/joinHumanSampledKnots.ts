@@ -1,4 +1,4 @@
-import { HUMAN_SAMPLED_GAP } from "../../posture/internal/HUMAN_SAMPLED_GAP";
+import { HUMAN_SAMPLED_GAP } from "./sampling/HUMAN_SAMPLED_GAP";
 import type { IHumanKnot } from "./IHumanKnot";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";
 import type { IPrepareHumanSampledTrajectoryKnot } from "./IPrepareHumanSampledTrajectoryKnot";

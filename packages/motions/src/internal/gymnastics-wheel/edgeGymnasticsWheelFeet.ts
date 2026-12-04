@@ -16,8 +16,8 @@ import { humanFootRoll } from "../../posture/internal/humanFootRoll";
 import { prepareHumanColliderMinima } from "../collider-placement/bounds/prepareHumanColliderMinima";
 import { prepareHumanFootEdge } from "../../posture/internal/prepareHumanFootEdge";
 import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 
 /** Split wheel support where the ankle rolls over the forefoot edge. */
 export function edgeGymnasticsWheelFeet(

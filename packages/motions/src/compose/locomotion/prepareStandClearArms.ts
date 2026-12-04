@@ -22,9 +22,9 @@ import type {
 import {
   prepareHumanDigitColliders,
 } from "../../posture/internal/prepareHumanDigitColliders";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareReadHumanDigitDepth } from "../../posture/internal/prepareReadHumanDigitDepth";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 
 /*
  * The relaxed hanging arms of a body over the stance it actually stands in: the

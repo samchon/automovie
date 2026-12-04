@@ -73,7 +73,7 @@ import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPar
 import { prepareHumanPlan } from "../internal/action-preparation/prepareHumanPlan";
 import { preparePutDownPlan } from "../internal/put-down/preparePutDownPlan";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../internal/body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";

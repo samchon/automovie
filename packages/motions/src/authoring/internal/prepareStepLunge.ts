@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanFootSwingTiming } from "../../compose/internal/prepareHumanFootSwingTiming";
-import { prepareMotionIntervalLinear } from "../../compose/internal/prepareMotionIntervalLinear";
+import { prepareMotionIntervalLinear } from "../../internal/phase-clock/prepareMotionIntervalLinear";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";

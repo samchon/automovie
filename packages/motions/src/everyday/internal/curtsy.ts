@@ -41,8 +41,8 @@ import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFoot
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { CurtsyData } from "./CurtsyData";
 import { curtsyCross } from "./curtsyCross";
 

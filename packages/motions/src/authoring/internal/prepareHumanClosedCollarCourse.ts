@@ -24,7 +24,7 @@ import { createWardrobeRefusal } from "../../internal/apparel/hands/createWardro
 import { readWardrobeAffordance } from "../../internal/apparel/hands/readWardrobeAffordance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareStrikingRegion } from "../../internal/striking-body/prepareStrikingRegion";
 import type { HumanThreadInput } from "./HumanThreadInput";
 import type { IHumanClosedCollarCourse as ICollarCourse } from "./IHumanClosedCollarCourse";

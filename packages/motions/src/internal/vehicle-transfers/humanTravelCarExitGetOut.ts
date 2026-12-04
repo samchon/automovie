@@ -30,7 +30,7 @@ import { sitPlace } from "../../everyday/internal/sitPlace";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { type IHumanMountFoot, humanMountHeld } from "../rider-placement/mount-transfers/HumanMount";
 import { admitCarExitSill } from "./admitCarExitSill";
 import { prepareCarExitAnkleAt } from "./prepareCarExitAnkleAt";

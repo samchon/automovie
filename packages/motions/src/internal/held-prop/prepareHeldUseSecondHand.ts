@@ -33,7 +33,7 @@ import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGras
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
 /*
  * The other hand on a held tool's other handle: its reach, hold and return

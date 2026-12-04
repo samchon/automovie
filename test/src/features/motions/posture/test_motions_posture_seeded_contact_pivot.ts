@@ -20,9 +20,9 @@ import {
 } from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
 import { prepareHumanFootOffset } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootSockets } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootSockets";
-import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../../../../packages/motions/src/internal/body-kinematics/preparePoseBones";
 import { prepareRefitHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareRefitHumanPosture";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**

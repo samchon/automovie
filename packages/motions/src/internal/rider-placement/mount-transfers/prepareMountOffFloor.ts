@@ -20,11 +20,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
-import type { IHumanPoseBones } from "../../../posture/internal/IHumanPoseBones";
+import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { prepareBlendHumanJointBetween } from "../../../posture/internal/prepareBlendHumanJointBetween";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareReadHumanLimbSeed } from "../../../posture/internal/prepareReadHumanLimbSeed";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import type { IPrepareMountOffFloorRead } from "./IPrepareMountOffFloorRead";
 import type { IPrepareMountOffFloorPlaced } from "./IPrepareMountOffFloorPlaced";
 

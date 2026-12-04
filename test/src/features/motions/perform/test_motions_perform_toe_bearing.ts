@@ -17,7 +17,7 @@ import {
 } from "../../../../../packages/motions/src/perform/internal/prepareBearPreparedToes";
 import { prepareHumanFootOffset } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootSockets } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootSockets";
-import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../../../../packages/motions/src/internal/body-kinematics/preparePoseBones";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**

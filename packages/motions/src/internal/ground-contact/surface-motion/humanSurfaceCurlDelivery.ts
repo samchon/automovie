@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanSurface,
 } from "@automovie/interface";
-import { HumanIceGlide } from "../../../carrier/internal/HumanIceGlide";
+import { prepareHumanCurlDelivery } from "../../surface-glide/prepareHumanCurlDelivery";
 import {
   HUMAN_SURFACE_DATA_AT_END,
   HUMAN_SURFACE_DATA_YIELDS,
@@ -17,5 +17,5 @@ export const humanSurfaceCurlDelivery: IAutoMovieMotionHumanActionLaw<IAutoMovie
     name: "curlDelivery",
     interrupts: HUMAN_SURFACE_DATA_AT_END,
     yields: HUMAN_SURFACE_DATA_YIELDS,
-    plan: HumanIceGlide.curl,
+    plan: prepareHumanCurlDelivery,
   };

@@ -28,7 +28,7 @@ import {
 import {
   preparePlaceHumanHandSurface,
 } from "../../posture/internal/preparePlaceHumanHandSurface";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanBend } from "../AutoMovieMotionHumanBend";
 import { HumanClasp } from "./HumanClasp";
 import { HumanClaspClearance } from "./HumanClaspClearance";

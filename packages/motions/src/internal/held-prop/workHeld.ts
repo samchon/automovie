@@ -44,11 +44,13 @@ import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
 import { pickUpPosture } from "../../handling/internal/pickUpPosture";
-import { writeWith } from "../../handling/internal/writeWith";
+import { prepareHeldStrokeDrives } from "../held-stroke/prepareHeldStrokeDrives";
+import { prepareHeldStrokeMount } from "../held-stroke/prepareHeldStrokeMount";
+import { requireHeldStrokeReach } from "../held-stroke/requireHeldStrokeReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { admitHeldWork } from "./admitHeldWork";
 import { HELD_WORK_LEVEL_RIM } from "./HELD_WORK_LEVEL_RIM";
 import { HELD_WORK_MAXIMUM_TIP } from "./HELD_WORK_MAXIMUM_TIP";
@@ -138,7 +140,7 @@ function plan(
   });
   const ready: number = clock.time("strokeStart");
   const done: number = clock.time("strokeEnd");
-  const toolDrives: IAutoMovieMotionPropDrive[] = writeWith.drives(
+  const toolDrives: IAutoMovieMotionPropDrive[] = prepareHeldStrokeDrives(
     context,
     p.prop,
     p.drive ?? [],
@@ -188,7 +190,7 @@ function plan(
     drives: toolDrives,
     mounts:
       p.type === "take"
-        ? [writeWith.mount(context, p.take, p.prop, done / clock.end)]
+        ? [prepareHeldStrokeMount(context, p.take, p.prop, done / clock.end)]
         : [],
   };
 }
@@ -269,7 +271,7 @@ function place(
       : holding(prop.rotation);
   const rotation: IAutoMovieQuaternion = chosen.rotation;
   const wrist: IAutoMovieVector3 = chosen.point;
-  writeWith.reach(context, side, [wrist], { x: 0, y: 0, z: 0 });
+  requireHeldStrokeReach(context, side, [wrist], { x: 0, y: 0, z: 0 });
   // A level prop's rim is held within LEVEL of the asked attitude as a
   // hard task limit, since a goal's rotation alone gives way where the arm
   // cannot meet it.
@@ -308,7 +310,7 @@ function place(
  * carries the grasping point to the object before the grip closes on it
  * (Jeannerod 1984, "The timing of natural prehension movements", J Mot Behav
  * 16:235), the grasping point here the held prop's socket, which rides the
- * wrist rigidly (`writeWith`: the wrist goal is the point less the lever).
+ * wrist rigidly. The wrist goal is the point minus the lever.
  * Refused where the socket is not on the held prop or the wrist lies beyond the
  * arm.
  */
@@ -360,7 +362,7 @@ function taking(
     target,
     AutoMovieEngineQuaternion.rotateVector(rotation, contact),
   );
-  writeWith.reach(context, side, [wrist], { x: 0, y: 0, z: 0 });
+  requireHeldStrokeReach(context, side, [wrist], { x: 0, y: 0, z: 0 });
   return {
     wrist,
     rotation,

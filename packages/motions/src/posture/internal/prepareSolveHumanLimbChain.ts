@@ -32,7 +32,7 @@ import { prepareFitHumanLimbContact } from "./prepareFitHumanLimbContact";
 import { prepareHumanArmOvershoot } from "./prepareHumanArmOvershoot";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
-import { preparePoseBones } from "./preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 
 /*
  * The fit of a limb's own chain in the pose and frame given, with no mirror

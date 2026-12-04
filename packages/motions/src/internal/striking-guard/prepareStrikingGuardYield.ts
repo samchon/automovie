@@ -19,8 +19,8 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerception } from "../../law/internal/HumanPerception";
 import { prepareHumanCollidersReading } from "../collider-distance/prepareHumanCollidersReading";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { STRIKING_TARGET_LOOK_BACK } from "../striking-target/STRIKING_TARGET_LOOK_BACK";
 import { readStrikingTargetLine } from "../striking-target/readStrikingTargetLine";
 import { resolveHeldStrikingGuard } from "./resolveHeldStrikingGuard";

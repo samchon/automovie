@@ -26,7 +26,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import { prepareHumanPostureRawTranslated } from "../../posture/internal/prepareHumanPostureRawTranslated";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareReadHumanFrame } from "../../perform/internal/prepareReadHumanFrame";
 import { prepareHumanGroupArticulation } from "./prepareHumanGroupArticulation";
 import { prepareHumanGroupTranslation } from "./prepareHumanGroupTranslation";

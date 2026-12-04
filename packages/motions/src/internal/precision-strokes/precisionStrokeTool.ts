@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { createBareStrikingTool } from "../striking-held/createBareStrikingTool";
 import { readStrikingHeldFrame } from "../striking-held/readStrikingHeldFrame";
 import { measureStrikingFistRadius } from "../striking-contact/measureStrikingFistRadius";

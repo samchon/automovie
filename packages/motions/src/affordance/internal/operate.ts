@@ -29,7 +29,7 @@ import { HUMAN_OPERATE_STOOP } from "../../compose/internal/HUMAN_OPERATE_STOOP"
 import { HUMAN_OPERATE_UPRIGHT } from "../../compose/internal/HUMAN_OPERATE_UPRIGHT";
 import { HUMAN_OPERATE_WIDTH } from "../../compose/internal/HUMAN_OPERATE_WIDTH";
 import { HUMAN_REACH_LEAN_LIMIT } from "../../internal/reach-range/HUMAN_REACH_LEAN_LIMIT";
-import { HUMAN_TIMING_PAUSES } from "../../compose/internal/HUMAN_TIMING_PAUSES";
+import { HUMAN_TIMING_PAUSES } from "../../internal/authored-motion-timing/HUMAN_TIMING_PAUSES";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanArmPhraseStroke } from "../../compose/internal/humanArmPhraseStroke";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
@@ -44,7 +44,7 @@ import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimi
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { operateCorrection } from "./operateCorrection";
 import { operateDrive } from "./operateDrive";
 import { operateHand } from "./operateHand";

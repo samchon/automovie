@@ -6,7 +6,7 @@ import type {
 
 import { prepareHumanArmClearanceBaseline } from "../../internal/arm-clearance/HumanArmClearance";
 import type { HumanArmSwingEntered } from "../../internal/arm-trajectory/swing/HumanArmSwingEntered";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanArmCarryHungRested } from "./prepareHumanArmCarryHungRested";
 
 /*

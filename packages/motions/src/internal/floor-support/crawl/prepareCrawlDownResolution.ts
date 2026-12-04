@@ -12,9 +12,9 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_BONES_SHOULDERS } from "../../body-kinematics/HUMAN_BONES_SHOULDERS";
-import type { IHumanPoseBones } from "../../../posture/internal/IHumanPoseBones";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 
 /*
  * Prepare fixed ROM and FK metadata for one crawl-descent state search. The

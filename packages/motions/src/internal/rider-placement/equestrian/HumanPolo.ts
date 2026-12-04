@@ -30,8 +30,8 @@ import { HUMAN_BONES_RIGHT_SHOULDER } from "../../body-kinematics/HUMAN_BONES_RI
 import { HumanHand } from "../../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
 import { prepareMixHumanPosture } from "../../../posture/internal/prepareMixHumanPosture";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareStrikingHeldGoal } from "../../striking-held/prepareStrikingHeldGoal";
 import { readStrikingHeldGrips } from "../../striking-held/readStrikingHeldGrips";
 import { readStrikingHeldProps } from "../../striking-held/readStrikingHeldProps";

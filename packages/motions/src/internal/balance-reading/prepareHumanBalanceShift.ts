@@ -8,9 +8,9 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { humanFootBones } from "../../posture/internal/humanFootBones";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { HUMAN_BALANCE_RANGE } from "../../compose/internal/HUMAN_BALANCE_RANGE";
 import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
 import type { IHumanBalanceReadingReading } from "./IHumanBalanceReadingReading";

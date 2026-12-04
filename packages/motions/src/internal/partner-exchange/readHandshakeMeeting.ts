@@ -12,7 +12,7 @@ import type {
 import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IHandshakeMeetingRead } from "./IHandshakeMeetingRead";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { HUMAN_SEATED_REACH_SPINE } from "../seated-reach/HUMAN_SEATED_REACH_SPINE";
 import { measureHumanSeatedReachNeed } from "../seated-reach/measureHumanSeatedReachNeed";
 import { createHandshakeMeetingKind } from "./createHandshakeMeetingKind";

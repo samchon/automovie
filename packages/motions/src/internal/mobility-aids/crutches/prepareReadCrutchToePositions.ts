@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanContactWindow } from "../../../law/internal/HumanContactWindow";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 
 /*
  * The solved toe joints' world positions for a crutch posture. Stairs and the

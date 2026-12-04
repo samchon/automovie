@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
 import { preparePlanHumanRoute } from "./preparePlanHumanRoute";
 import { prepareRoutedHumanTravel as prepareRouted } from "./prepareRoutedHumanTravel";

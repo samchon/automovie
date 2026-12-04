@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanBendTrunkPlaced } from "../bend-search/prepareHumanBendTrunkPlaced";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 
 /** Read the posed leg profiles the wrist solver treats as obstacles. */
 export function prepareWardrobeFootSupport(

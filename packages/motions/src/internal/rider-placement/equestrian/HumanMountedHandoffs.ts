@@ -9,7 +9,7 @@ import type {
 
 import { HUMAN_POSTURE_LIMBS } from "../../../posture/internal/HUMAN_POSTURE_LIMBS";
 import { humanLimbChain } from "../../../posture/internal/humanLimbChain";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 
 /*
  * Each transfer's limb hand-offs: a limb a goal moves at one end of a transfer

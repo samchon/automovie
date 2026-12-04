@@ -21,8 +21,8 @@ import type { IHumanGripChoiceChosen } from "../../internal/grasp/IHumanGripChoi
 import { motionHumanGripChoice } from "../../internal/grasp/motionHumanGripChoice";
 import { prepareHumanTrunkPoseTip } from "../trunk-pose/prepareHumanTrunkPoseTip";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { IHumanTravelLeafHoldsProps } from "./IHumanTravelLeafHoldsProps";
 import { HUMAN_TRAVEL_LEAF_HOLDS_HOLD } from "./HUMAN_TRAVEL_LEAF_HOLDS_HOLD";
 

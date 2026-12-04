@@ -17,8 +17,8 @@ import type {
 import { prepareHumanTrunkPoseSunk } from "../../internal/trunk-pose/prepareHumanTrunkPoseSunk";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 
 /*
  * The stance a sled push (`pushSled`) takes its handles from: how far the trunk

@@ -10,8 +10,8 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareStrikingHeldGoal } from "./prepareStrikingHeldGoal";
 import { prepareStrikingHeldDeviation } from "./prepareStrikingHeldDeviation";
 

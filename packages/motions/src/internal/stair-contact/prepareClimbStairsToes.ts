@@ -6,7 +6,7 @@ import type {
 
 import {
   prepareHumanSampledTracks,
-} from "../../posture/internal/prepareHumanSampledTracks";
+} from "../posture-curves/sampling/prepareHumanSampledTracks";
 import {
   HUMAN_ARM_TRAJECTORY_STEP,
 } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";

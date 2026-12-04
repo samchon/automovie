@@ -23,8 +23,8 @@ import {
 
 import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
 import { prepareHumanElbowPole } from "../../compose/internal/prepareHumanElbowPole";
 

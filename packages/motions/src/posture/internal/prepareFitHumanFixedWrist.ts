@@ -16,7 +16,7 @@ import type {
 
 import { prepareFitHumanLimb } from "./prepareFitHumanLimb";
 import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
-import { preparePoseBones } from "./preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 
 /*
  * Fit a fixed contact's wrist at its placed frame. The offset point and the

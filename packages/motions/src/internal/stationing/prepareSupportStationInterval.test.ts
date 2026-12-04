@@ -15,7 +15,7 @@ import { assert, test } from "../../../../../test/src/support/unit";
 import type { ISupportContactPlaced } from "../support-contacts/ISupportContactPlaced";
 import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import { prepareDisplayHumanPosture } from "../../posture/internal/prepareDisplayHumanPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareSupportStationInterval } from "./prepareSupportStationInterval";
 
 test("retains both material palm stations through a prepared interval", async () => {

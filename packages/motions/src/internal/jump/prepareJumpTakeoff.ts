@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_BONES_FEET } from "../body-kinematics/HUMAN_BONES_FEET";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
 /*
  * Choose the planted foot leading in the body's own frame for a jump, keeping

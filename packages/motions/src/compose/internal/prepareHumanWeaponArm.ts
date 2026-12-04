@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
 import { HUMAN_WEAPON_ENDS } from "./HUMAN_WEAPON_ENDS";
 import type { HumanWeaponTrajectory } from "./HumanWeaponTrajectory";
 import type { IHumanWeaponBonesRead } from "./IHumanWeaponBonesRead";

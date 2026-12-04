@@ -19,8 +19,8 @@ import {
   prepareHumanArmJointTrajectory,
 } from "../../../../../packages/motions/src/compose/internal/prepareHumanArmJointTrajectory";
 import { prepareHumanArmJointTrajectoryCarrier } from "../../../../../packages/motions/src/compose/internal/prepareHumanArmJointTrajectoryCarrier";
-import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../../../../packages/motions/src/internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 

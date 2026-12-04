@@ -18,8 +18,8 @@ import type {
 
 import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 
 /*
  * When both hands and feet take homologous, fully placed sites, transfer the

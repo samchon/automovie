@@ -26,7 +26,7 @@ import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { motionClock } from "../../internal/phase-clock/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareStrikingFistRotation } from "../../internal/striking-body/prepareStrikingFistRotation";
 
 /*

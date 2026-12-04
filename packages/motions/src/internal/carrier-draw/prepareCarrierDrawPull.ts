@@ -10,7 +10,7 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { ICarrierDrawPull } from "./ICarrierDrawPull";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
 /*
  * The other hand's pull, when the draw asks for one: the hand already holds the

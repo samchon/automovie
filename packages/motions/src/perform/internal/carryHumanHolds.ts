@@ -21,7 +21,7 @@ import type {
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { composeHumanSegment } from "./composeHumanSegment";
 import { humanMotionDrives } from "./humanMotionDrives";
 import { preparePosedHumanFrame } from "./preparePosedHumanFrame";

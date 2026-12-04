@@ -16,8 +16,8 @@ import type {
 } from "@automovie/interface";
 import { prepareAssembleHumanPosture } from "../../posture/internal/prepareAssembleHumanPosture";
 import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { AirborneShapeBlend } from "./AirborneShapeBlend";
 import { AIRBORNE_SHAPE_ANGLES } from "./AIRBORNE_SHAPE_ANGLES";
 

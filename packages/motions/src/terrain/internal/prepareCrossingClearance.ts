@@ -19,7 +19,7 @@ import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanS
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareFitHumanPlants } from "../../posture/internal/prepareFitHumanPlants";
 import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { CrossingClearanceData } from "./CrossingClearanceData";
 import { crossingClearance } from "./crossingClearance";
 

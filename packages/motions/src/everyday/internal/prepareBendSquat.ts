@@ -33,8 +33,8 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
 import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { braceOnThigh } from "./braceOnThigh";
 import { prepareSeatedPairDepth } from "./prepareSeatedPairDepth";
 

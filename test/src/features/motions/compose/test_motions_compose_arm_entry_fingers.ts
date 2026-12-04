@@ -17,8 +17,8 @@ import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/au
 import { composeMotionHumanAction } from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
 import { humanArmCarryCarried } from "../../../../../packages/motions/src/compose/internal/humanArmCarryCarried";
 import { HumanHandShape } from "../../../../../packages/motions/src/posture/internal/HumanHandShape";
-import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../../../../packages/motions/src/internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { linearMotionClock } from "../../internal/synthetic/linearMotionClock";

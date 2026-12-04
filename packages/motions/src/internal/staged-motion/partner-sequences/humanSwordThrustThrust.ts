@@ -16,8 +16,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { planTracedStrikingBlade } from "../../striking-blade/planTracedStrikingBlade";
 import { prepareReachableStrikingRoll } from "../../striking-held/prepareReachableStrikingRoll";
 import { prepareStrikingHeldPoint } from "../../striking-held/prepareStrikingHeldPoint";

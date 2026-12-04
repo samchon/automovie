@@ -20,11 +20,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { GET_UP_POSES } from "../../internal/floor-support/recovery/GET_UP_POSES";
 import { HUMAN_TARGET_DEFAULTS } from "../internal/HUMAN_TARGET_DEFAULTS";
-import { prepareMotionMeetingPlace } from "../internal/prepareMotionMeetingPlace";
+import { prepareMotionMeetingPlace } from "../../internal/meeting-timing/prepareMotionMeetingPlace";
 import { SUPPORT_ASSIST_CONTACTS } from "./SUPPORT_ASSIST_CONTACTS";
 import { SUPPORT_ASSIST_ROLES } from "./SUPPORT_ASSIST_ROLES";
 import { prepareSupportContactOnFloors } from "../../internal/support-contacts/prepareSupportContactOnFloors";

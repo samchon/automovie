@@ -31,8 +31,8 @@ import {
 } from "../../compose/internal/prepareTrajectoryLimbSwivelKnotsRates";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 
 /*
  * Arms that hold a moving control (a tiller, a scull's handle) through a span,

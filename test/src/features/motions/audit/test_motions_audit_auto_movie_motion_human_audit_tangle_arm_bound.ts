@@ -14,8 +14,8 @@ import {
   prepareStandPosture,
 } from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
 import { prepareHumanColliderPlacement } from "../../../../../packages/motions/src/internal/collider-placement/prepareHumanColliderPlacement";
-import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../../../../packages/motions/src/internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 import { readHumanArmObstacleBones } from "../../../../../packages/motions/src/internal/arm-clearance/obstacles/readHumanArmObstacleBones";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 

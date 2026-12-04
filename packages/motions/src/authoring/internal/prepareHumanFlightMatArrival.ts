@@ -33,7 +33,7 @@ import {
 } from "../../posture/internal/prepareHumanMaterialContact";
 import { prepareHumanMaterialContactArrival } from "../../posture/internal/prepareHumanMaterialContactArrival";
 import { prepareHumanMaterialContactPosture } from "../../posture/internal/prepareHumanMaterialContactPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareHumanFlightIncoming } from "./prepareHumanFlightIncoming";
 

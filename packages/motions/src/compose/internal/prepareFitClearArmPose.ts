@@ -13,8 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { FIT_CLEAR_ARM_POSE_STEP } from "./FIT_CLEAR_ARM_POSE_STEP";
 import type { FitClearArmPoseVerdict } from "./FitClearArmPoseVerdict";
 import type { IFitClearArmPoseProps } from "./IFitClearArmPoseProps";

@@ -15,8 +15,8 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_BONES_FEET } from "../../body-kinematics/HUMAN_BONES_FEET";
-import type { IHumanPoseBones } from "../../../posture/internal/IHumanPoseBones";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 
 /* Check the actual ankle and material sole at the rig's angular resolution. */
 export function prepareFixedSeatGrounded(

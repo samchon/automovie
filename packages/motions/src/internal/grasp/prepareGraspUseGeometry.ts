@@ -21,7 +21,7 @@ import type { IPreparedGraspUseGeometry } from "./IPreparedGraspUseGeometry";
 import { graspUseRegion } from "../../handling/internal/graspUseRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { placeGraspUse } from "./placeGraspUse";
 
 /*

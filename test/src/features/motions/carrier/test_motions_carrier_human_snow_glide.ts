@@ -12,7 +12,8 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareGlideSlope } from "../../../../../packages/motions/src/carrier/internal/prepareGlideSlope";
+import { prepareGlideSlope } from "../../../../../packages/motions/src/internal/surface-glide/prepareGlideSlope";
+import type { IGlideSlope } from "../../../../../packages/motions/src/internal/surface-glide/IGlideSlope";
 import { humanSurfaceSnowGlide } from "../../../../../packages/motions/src/internal/ground-contact/surface-motion/HumanSurface";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -157,7 +158,7 @@ function materialContact(): void {
       },
     };
   }
-  const deck: prepareGlideSlope.ISlope = prepareGlideSlope(
+  const deck: IGlideSlope = prepareGlideSlope(
     context(rotation),
     "deck",
     rotation,

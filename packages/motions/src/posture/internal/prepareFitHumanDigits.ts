@@ -24,7 +24,7 @@ import { HUMAN_DIGIT_COUPLING } from "./HUMAN_DIGIT_COUPLING";
 import { HUMAN_POSTURE_DIGITS } from "./HUMAN_POSTURE_DIGITS";
 import type { HumanSideLabel } from "./HumanSideLabel";
 import { prepareCarryHumanDigitGoal } from "./prepareCarryHumanDigitGoal";
-import { preparePoseBones } from "./preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareSelectHumanDigitGoals } from "./prepareSelectHumanDigitGoals";
 import { readHumanDigitBones } from "./readHumanDigitBones";
 

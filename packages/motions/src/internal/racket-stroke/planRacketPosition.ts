@@ -31,7 +31,7 @@ import { motionManner } from "../../compose/internal/motionManner";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanPlacedGrid } from "../../compose/internal/prepareHumanPlacedGrid";
 import { prepareHumanPlacedShoulders } from "../../compose/internal/prepareHumanPlacedShoulders";
-import { prepareMotionClockWave } from "../../compose/internal/prepareMotionClockWave";
+import { prepareMotionClockWave } from "../phase-clock/prepareMotionClockWave";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";

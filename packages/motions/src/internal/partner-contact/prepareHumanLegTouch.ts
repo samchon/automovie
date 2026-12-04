@@ -31,10 +31,10 @@ import { prepareSupportCorrection } from "../../compose/locomotion/prepareSuppor
 import { prepareGroundedBalance } from "../../everyday/internal/prepareGroundedBalance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { HUMAN_LEG_TOUCH_KNEE } from "./HUMAN_LEG_TOUCH_KNEE";
 import { HUMAN_LEG_TOUCH_SHIFT } from "./HUMAN_LEG_TOUCH_SHIFT";
 import { HUMAN_LEG_TOUCH_TOLERANCE } from "./HUMAN_LEG_TOUCH_TOLERANCE";

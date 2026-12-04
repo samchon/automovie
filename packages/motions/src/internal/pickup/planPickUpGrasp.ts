@@ -39,8 +39,8 @@ import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimi
 import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
 import { prepareOpenHandPreshape } from "../grasp/prepareOpenHandPreshape";
 import { preparePrehensionShape } from "../prehension/preparePrehensionShape";

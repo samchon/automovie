@@ -17,12 +17,12 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
 import { humanFootBones } from "../../posture/internal/humanFootBones";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareReadHumanFoot } from "../../posture/internal/prepareReadHumanFoot";
 import { prepareReadHumanJacobian } from "../../posture/internal/prepareReadHumanJacobian";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 
 /*
  * Tilt a supported trunk only enough to put its centre over its actual foot

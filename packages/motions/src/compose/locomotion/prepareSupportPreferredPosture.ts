@@ -13,8 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanCollidersLowest } from "../../internal/collider-placement/bounds/prepareHumanCollidersLowest";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import type { ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
 import type { ISupportContactStance } from "../../internal/support-contacts/ISupportContactStance";
 import type { SupportContactForm } from "../../internal/support-contacts/SupportContactForm";

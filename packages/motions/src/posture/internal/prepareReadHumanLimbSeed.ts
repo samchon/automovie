@@ -21,7 +21,7 @@ import { mirrorHumanPose } from "./mirrorHumanPose";
 import { prepareAdmitHumanLimbPose } from "./prepareAdmitHumanLimbPose";
 import { prepareHumanLimbRequest } from "./prepareHumanLimbRequest";
 import { prepareHumanLimbView } from "./prepareHumanLimbView";
-import { preparePoseBones } from "./preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 
 /*
  * The swivel and branch of a posed limb.

@@ -30,7 +30,7 @@ import type { IHumanColliderPlacementPlaced } from "../../collider-placement/IHu
 import { prepareHumanArmShapeBox } from "../../arm-shape/prepareHumanArmShapeBox";
 import { prepareHumanColliderPlacementPlace } from "../../collider-placement/prepareHumanColliderPlacementPlace";
 import { prepareHumanShapeFramingSphere } from "../../../posture/internal/prepareHumanShapeFramingSphere";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 
 /*
  * The frame of a base: what an arm is read against at one instant

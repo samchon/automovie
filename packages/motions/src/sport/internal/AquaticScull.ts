@@ -39,8 +39,8 @@ import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExer
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePrecisionStrokeSpeed } from "../../internal/precision-strokes/precisionStrokePeak";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { AquaticCrew } from "./AquaticCrew";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticProp } from "./AquaticProp";

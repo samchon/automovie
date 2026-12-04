@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 
 /*
  * The heading a posture turns a foot to, degrees: its posed foot's.

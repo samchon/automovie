@@ -59,7 +59,7 @@ import { selectSteadiestHeldEffector } from "../../internal/held-prop/selectStea
 import { prepareKeptHeldUse } from "../../internal/held-prop/prepareKeptHeldUse";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { handToFaceDrinkable } from "./handToFaceDrinkable";
 import { handToFaceMirrored } from "./handToFaceMirrored";
 import { handToFacePhone } from "./handToFacePhone";

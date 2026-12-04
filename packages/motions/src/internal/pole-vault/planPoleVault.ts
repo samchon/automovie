@@ -32,8 +32,8 @@ import { walkPoleFramePlant } from "../../compose/locomotion/walkPoleFramePlant"
 import { walkPoleFrameWrite } from "../../compose/locomotion/walkPoleFrameWrite";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { planTakeoff } from "../../sport/internal/planTakeoff";
 import { poleVaultFinish } from "./poleVaultFinish";

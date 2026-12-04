@@ -36,7 +36,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { RELAY_PASS_HOLD } from "./RELAY_PASS_HOLD";
 import { RELAY_PASS_REACH } from "./RELAY_PASS_REACH";
 import { RELAY_PASS_RETURN } from "./RELAY_PASS_RETURN";

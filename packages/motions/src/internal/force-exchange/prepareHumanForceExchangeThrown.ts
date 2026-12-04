@@ -23,8 +23,8 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { IHumanForceExchangeAnswer } from "./IHumanForceExchangeAnswer";
 import type { IHumanForceExchangeSwing } from "./IHumanForceExchangeSwing";
 import type { IHumanForceExchangeSwingState } from "./IHumanForceExchangeSwingState";

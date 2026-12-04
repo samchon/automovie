@@ -30,10 +30,10 @@ import {
   prepareHumanFootPoint,
 } from "../../../posture/internal/prepareHumanFootPoint";
 import { prepareHumanFrame } from "../../../posture/internal/prepareHumanFrame";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import {
   prepareResolveHumanPosture,
-} from "../../../posture/internal/prepareResolveHumanPosture";
+} from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanRangeLimit } from "../../reach-range/prepareHumanRangeLimit";
 import { CRAWL_CHAIN_MEASURED } from "./CRAWL_CHAIN_MEASURED";
 import type { ICrawlChain } from "./ICrawlChain";

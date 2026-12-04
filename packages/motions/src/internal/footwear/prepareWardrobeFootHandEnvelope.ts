@@ -18,7 +18,7 @@ import type {
 
 import { HUMAN_ARM_CLEARANCE_DIGITS } from "../arm-clearance/HumanArmClearance";
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
 /** Bind the displayed hand and digits as fixed geometry on their wrist. */
 export function prepareWardrobeFootHandEnvelope(

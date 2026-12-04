@@ -37,7 +37,7 @@ import { mapHumanActionPlan } from "../../action-preparation/mapHumanActionPlan"
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../../posture/internal/HumanHand";
 import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { requireOtherPerformer } from "../../partner-contact/requireOtherPerformer";
 import { prepareWornItemHolding } from "../../worn-prop/prepareWornItemHolding";
 import { prepareWornItemGrasping } from "../../worn-prop/prepareWornItemGrasping";

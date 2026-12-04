@@ -7,7 +7,7 @@ import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPre
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { prepareAssembleHumanPosture } from "../../posture/internal/prepareAssembleHumanPosture";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
 import { prepareHumanFlightOneFootSupport } from "./prepareHumanFlightOneFootSupport";
 import type { IFlightLandingFoot } from "./IFlightLandingFoot";

@@ -11,7 +11,7 @@ import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
 import { prepareHumanFlightOneFootSupport } from "./prepareHumanFlightOneFootSupport";

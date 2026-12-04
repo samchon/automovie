@@ -62,7 +62,7 @@ import { prepareHumanFloorRest } from "../posture/internal/prepareHumanFloorRest
 import { prepareHumanFloorRestHeight } from "../posture/internal/prepareHumanFloorRestHeight";
 import { prepareHumanSampledTrajectory } from "../posture/internal/prepareHumanSampledTrajectory";
 import { prepareLowerHumanPosture } from "../posture/internal/prepareLowerHumanPosture";
-import { prepareResolveHumanPosture } from "../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../internal/body-kinematics/prepareResolveHumanPosture";
 import { turnHumanPosture } from "../posture/internal/turnHumanPosture";
 import { AutoMovieMotionHumanBase } from "./AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "./AutoMovieMotionHumanCustody";

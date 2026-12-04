@@ -21,9 +21,9 @@ import type {
 } from "@automovie/interface";
 import { isHumanTargetTrunk } from "../../compose/internal/isHumanTargetTrunk";
 import { prepareTouchRegionFrame } from "../../compose/internal/prepareTouchRegionFrame";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 
 /**
  * Where the touch law reads a region at a second: on which bones, and moved to

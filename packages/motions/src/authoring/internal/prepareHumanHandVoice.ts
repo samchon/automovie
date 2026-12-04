@@ -44,7 +44,7 @@ import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPre
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { prepareFitHumanDigits } from "../../posture/internal/prepareFitHumanDigits";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { readHumanDigitBones } from "../../posture/internal/readHumanDigitBones";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanHand } from "../AutoMovieMotionHumanHand";

@@ -30,8 +30,8 @@ import { prepareCarryHumanPosture } from "../../posture/internal/prepareCarryHum
 import {
   prepareHumanHandTargetFrame,
 } from "../../posture/internal/prepareHumanHandTargetFrame";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import {
   HUMAN_SITTING_VOLLEY_DATA_SHIFT,
   HUMAN_SITTING_VOLLEY_DATA_ORIGIN,

@@ -46,8 +46,8 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import {
   preparePlaceHumanHandSurface,
 } from "../../posture/internal/preparePlaceHumanHandSurface";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { readHumanArmObstacleBones } from "../arm-clearance/obstacles/readHumanArmObstacleBones";
 import type { IWardrobeFootClock } from "./IWardrobeFootClock";
 import type { IWardrobeFootKeyPose } from "./IWardrobeFootKeyPose";

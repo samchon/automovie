@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
 } from "@automovie/interface";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import type { IPrepareMountMaterialSeatContext } from "./prepareMountMaterialSeat";
 import { tread } from "./tread";
 

@@ -35,7 +35,7 @@ import { readWardrobeAffordance } from "../../internal/apparel/hands/readWardrob
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { requireOtherPerformer } from "../../internal/partner-contact/requireOtherPerformer";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../AutoMovieMotionHumanGrip";

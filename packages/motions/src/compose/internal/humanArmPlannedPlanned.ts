@@ -25,7 +25,7 @@ import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb"
 import {
   prepareHumanArmTrajectoryContext,
 } from "../../posture/internal/prepareHumanArmTrajectoryContext";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { HUMAN_ARM_PLANNED_LEAST } from "./HUMAN_ARM_PLANNED_LEAST";
 import { HUMAN_ARM_PLANNED_SPACING } from "./HUMAN_ARM_PLANNED_SPACING";
 import type { IHumanArmPlannedChoice } from "./IHumanArmPlannedChoice";

@@ -36,7 +36,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareThrowObjectCurve } from "../../throwing/internal/prepareThrowObjectCurve";
 import { stickBallClock } from "./stickBallClock";
 import { stickBallPoint } from "./stickBallPoint";

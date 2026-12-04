@@ -20,11 +20,11 @@ import type { ISupportInterval } from "../../compose/locomotion/ISupportInterval
 import type { SupportContactPlace } from "../support-contacts/SupportContactPlace";
 import { prepareSupportContactForm } from "../support-contacts/prepareSupportContactForm";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_SAMPLED_GAP } from "../../posture/internal/HUMAN_SAMPLED_GAP";
+import { HUMAN_SAMPLED_GAP } from "../posture-curves/sampling/HUMAN_SAMPLED_GAP";
 import { joinHumanSampledKnots } from "../posture-curves/joinHumanSampledKnots";
 import { prepareDisplayHumanPosture } from "../../posture/internal/prepareDisplayHumanPosture";
 import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
 /*
  * Project a stationary support interval onto the points it keeps. Independent

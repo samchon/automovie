@@ -6,7 +6,7 @@ import type {
 
 import {
   prepareMotionIntervalLinear,
-} from "../../compose/internal/prepareMotionIntervalLinear";
+} from "../phase-clock/prepareMotionIntervalLinear";
 import type { IClimbStairsFeetFoot } from "./IClimbStairsFeetFoot";
 import type { IClimbStairsPrintsEntry } from "./IClimbStairsPrintsEntry";
 

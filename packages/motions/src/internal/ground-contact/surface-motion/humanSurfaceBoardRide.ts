@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanSurface,
 } from "@automovie/interface";
-import { HumanSurfaceBoard } from "../../../carrier/internal/HumanSurfaceBoard";
+import { prepareSurfaceBoardRide } from "../../surface-board/prepareSurfaceBoardRide";
 import { prepareSwungArms } from "../../../carrier/internal/prepareSwungArms";
 import {
   HUMAN_SURFACE_DATA_AT_END,
@@ -17,6 +17,6 @@ export const humanSurfaceBoardRide: IAutoMovieMotionHumanActionLaw<IAutoMovieMot
     name: "boardRide",
     interrupts: HUMAN_SURFACE_DATA_AT_END,
     yields: HUMAN_SURFACE_DATA_YIELDS,
-    plan: (context: Parameters<typeof HumanSurfaceBoard>[0]) =>
-      prepareSwungArms(HumanSurfaceBoard(context), context.body),
+    plan: (context: Parameters<typeof prepareSurfaceBoardRide>[0]) =>
+      prepareSwungArms(prepareSurfaceBoardRide(context), context.body),
   };

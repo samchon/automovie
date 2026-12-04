@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_TIMING_PAUSES } from "./HUMAN_TIMING_PAUSES";
+import { HUMAN_TIMING_PAUSES } from "../../internal/authored-motion-timing/HUMAN_TIMING_PAUSES";
 import { humanTimingTransport } from "./humanTimingTransport";
 import { prepareHumanTimingAimed } from "./prepareHumanTimingAimed";
 

@@ -23,10 +23,10 @@ import { HUMAN_BONES_TOES } from "../../body-kinematics/HUMAN_BONES_TOES";
 import {
   humanPostureHeading,
 } from "../../../posture/internal/humanPostureHeading";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import {
   prepareResolveHumanPosture,
-} from "../../../posture/internal/prepareResolveHumanPosture";
+} from "../../body-kinematics/prepareResolveHumanPosture";
 import { planSupport } from "../../../compose/locomotion/planSupport";
 import { standQuietKey } from "../../../compose/locomotion/standQuietKey";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";

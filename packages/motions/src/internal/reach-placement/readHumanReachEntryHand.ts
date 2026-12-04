@@ -6,7 +6,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { readHumanReachEndBone as endBone } from "./readHumanReachEndBone";
 
 /**

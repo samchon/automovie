@@ -7,7 +7,7 @@ import type {
 import type { IHumanPosturePreparationObservation } from "./IHumanPosturePreparationObservation";
 import type { IHumanPosturePreparationPrepared } from "../../posture/internal/IHumanPosturePreparationPrepared";
 import type { IHumanPosturePreparationSource } from "../../posture/internal/IHumanPosturePreparationSource";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
 /*
  * Snapshot a placeable preparation's canonical source facts: its joints'

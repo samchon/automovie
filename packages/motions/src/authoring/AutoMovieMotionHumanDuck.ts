@@ -41,7 +41,7 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../posture/internal/HUMAN_ARM_TR
 import type { IHumanColliderPlacementPlaced } from "../internal/collider-placement/IHumanColliderPlacementPlaced";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { prepareHumanCollidersPlaced } from "../internal/collider-placement/prepareHumanCollidersPlaced";
-import { preparePoseBones } from "../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../internal/body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";

@@ -39,7 +39,7 @@ import { handToFaceMirrored } from "../../daily/internal/handToFaceMirrored";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareAlignHumanHandSurface } from "../../posture/internal/prepareAlignHumanHandSurface";
 import { prepareHumanHandDirection } from "../../posture/internal/prepareHumanHandDirection";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { IArmPhraseArm } from "./IArmPhraseArm";
 import { prepareArmPhraseFacing } from "./prepareArmPhraseFacing";
 import { selectArmPhraseHands } from "./selectArmPhraseHands";

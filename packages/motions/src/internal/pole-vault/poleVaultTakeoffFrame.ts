@@ -11,8 +11,8 @@ import type {
 
 import type { IWalkPoleFrameHand } from "../../compose/locomotion/IWalkPoleFrameHand";
 import type { IWalkPoleFramePole } from "../../compose/locomotion/IWalkPoleFramePole";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { IPoleVaultTakeoffFrame } from "./IPoleVaultTakeoffFrame";
 
 /** Read the take-off shoulders and root before the plant. */

@@ -27,7 +27,7 @@ import { HumanContactWindow } from "../../../law/internal/HumanContactWindow";
 import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
 import { prepareHumanFootPoint } from "../../../posture/internal/prepareHumanFootPoint";
 import { prepareHumanFootSockets } from "../../../posture/internal/prepareHumanFootSockets";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { carryCrutchHands } from "./carryCrutchHands";
 import {
   type ICrutchWalkTrajectoryClock,

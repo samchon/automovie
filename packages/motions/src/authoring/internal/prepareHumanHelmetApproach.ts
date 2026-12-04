@@ -18,7 +18,7 @@ import type {
 
 import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import type { IHelmetHandApproach } from "./IHelmetHandApproach";
 

@@ -30,7 +30,7 @@ import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
 import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
 import { prepareDanceBeats } from "../../internal/dance-choreography/prepareDanceBeats";
-import { writeWith } from "../../handling/internal/writeWith";
+import { requireHeldStrokeReach } from "../../internal/held-stroke/requireHeldStrokeReach";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { ConductData } from "./ConductData";
 import { conductFigure } from "./conductFigure";
@@ -120,7 +120,7 @@ function plan(
   );
   const ictus: IAutoMovieVector3[] = figured.ictus;
   const top: IAutoMovieVector3 = figured.top;
-  writeWith.reach(context, side, [...ictus, top], lever);
+  requireHeldStrokeReach(context, side, [...ictus, top], lever);
   const first: number = beats.at(1);
   const last: number = beats.at(beats.count);
   const clock: IAutoMovieMotionClock = motionClockPhrase({

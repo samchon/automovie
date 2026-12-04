@@ -22,8 +22,8 @@ import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom"
 import { exerciseKeyStanding } from "../exercise-keys/exerciseKeyStanding";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { AquaticCrew } from "../../sport/internal/AquaticCrew";
 import { AquaticPosture } from "../../sport/internal/AquaticPosture";
 import type { IAquaticPaddleCraftStroke } from "./IAquaticPaddleCraftStroke";

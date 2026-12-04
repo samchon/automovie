@@ -24,7 +24,7 @@ import { prepareHumanPlan } from "../../../../../packages/motions/src/internal/a
 import {
   prepareAssembleHumanPosture,
 } from "../../../../../packages/motions/src/posture/internal/prepareAssembleHumanPosture";
-import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../../../../packages/motions/src/internal/body-kinematics/preparePoseBones";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";
 

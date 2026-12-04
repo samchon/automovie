@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IWalkPoleFramePole } from "../../compose/locomotion/IWalkPoleFramePole";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 
 /** Prepared take-off, grip and body inputs to the supported vault swing. */
 export interface IPoleVaultSwingingProps {

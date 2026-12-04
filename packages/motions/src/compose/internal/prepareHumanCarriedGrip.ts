@@ -24,14 +24,14 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
 import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
 import { prepareHumanHandGoal } from "../../posture/internal/prepareHumanHandGoal";
 import {
   prepareHumanHandMovingTarget,
 } from "../../posture/internal/prepareHumanHandMovingTarget";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { humanCarriedWristCircle } from "./humanCarriedWristCircle";
 
 /*

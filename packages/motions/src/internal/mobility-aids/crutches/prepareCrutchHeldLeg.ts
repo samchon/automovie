@@ -28,8 +28,8 @@ import { prepareHumanArmHermite } from "../../../posture/internal/prepareHumanAr
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 import { prepareHumanLimbReference } from "../../../posture/internal/prepareHumanLimbReference";
 import { prepareHumanSequentialConvexMinimise } from "../../sequential-convex/prepareHumanSequentialConvexMinimise";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import {
   CRUTCH_HELD_LEG_DATA_LEG_BONES,
   CRUTCH_HELD_LEG_DATA_WIDTH,

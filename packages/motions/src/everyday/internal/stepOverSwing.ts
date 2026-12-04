@@ -28,7 +28,7 @@ import {
 import { prepareWalkLegLean } from "../../compose/locomotion/prepareWalkLegLean";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
@@ -36,7 +36,7 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
 import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import type { stepOverPath } from "./stepOverPath";
 
 /*

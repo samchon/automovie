@@ -27,7 +27,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { HUMAN_TIMING_PAUSES } from "../../compose/internal/HUMAN_TIMING_PAUSES";
+import { HUMAN_TIMING_PAUSES } from "../../internal/authored-motion-timing/HUMAN_TIMING_PAUSES";
 import { MOTION_CLOCK_START } from "../../internal/phase-clock/MOTION_CLOCK_START";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanArmPhraseVisit } from "../../compose/internal/humanArmPhraseVisit";
@@ -44,7 +44,7 @@ import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/p
 import {
   prepareHumanHandPlacedTarget,
 } from "../../posture/internal/prepareHumanHandPlacedTarget";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 
 /*
  * Taking a clinch grip on a partner standing within reach and holding it: the

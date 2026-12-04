@@ -6,7 +6,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import { HumanHand } from "../../../posture/internal/HumanHand";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 
 /*
  * The blade hand's grip frame as the entry pose holds it, world: where a

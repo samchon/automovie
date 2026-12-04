@@ -6,7 +6,7 @@ import type {
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
-import { humanChannelClaims } from "../../compose/internal/humanChannelClaims";
+import { humanChannelClaims } from "../../internal/action-channels/humanChannelClaims";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
 import { humanMotionChannels } from "./humanMotionChannels";

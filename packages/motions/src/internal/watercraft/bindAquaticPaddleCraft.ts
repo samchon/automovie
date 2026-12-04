@@ -22,7 +22,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { AquaticPosture } from "../../sport/internal/AquaticPosture";
 import { AquaticProp } from "../../sport/internal/AquaticProp";
 import type { IAquaticPaddleCraftStroke } from "./IAquaticPaddleCraftStroke";

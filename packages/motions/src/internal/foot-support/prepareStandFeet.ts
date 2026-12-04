@@ -17,7 +17,7 @@ import { humanFootRoll } from "../../posture/internal/humanFootRoll";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { IHumanStandFeet } from "./IHumanStandFeet";
 import type { IHumanStandFoot } from "./IHumanStandFoot";
 import { STAND_TOE_OUT } from "./STAND_TOE_OUT";

@@ -19,7 +19,7 @@ import { prepareHumanArmReachAttitude } from "../../../compose/internal/prepareH
 import {
   preparePlaceHumanHandSurface,
 } from "../../../posture/internal/preparePlaceHumanHandSurface";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHumanMountRiderWrist } from "../mount-transfers/HumanMountRider";
 import type { IHumanRideHandsShown } from "./IHumanRideHandsShown";
 

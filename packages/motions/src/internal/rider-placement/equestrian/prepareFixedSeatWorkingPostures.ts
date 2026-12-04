@@ -13,11 +13,11 @@ import type {
 
 import { seated } from "../../../everyday/internal/seated";
 import { HUMAN_BONES_SHOULDERS } from "../../body-kinematics/HUMAN_BONES_SHOULDERS";
-import type { IHumanPoseBones } from "../../../posture/internal/IHumanPoseBones";
+import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../../posture/internal/humanPostureHeadingAngles";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import type { IFixedSeatWorkingPosturesFeedback } from "./fixedSeatWorkingPostures";
 import { prepareFixedSeatFootSwing } from "./prepareFixedSeatFootSwing";
 import { prepareFixedSeatTrunk } from "./prepareFixedSeatTrunk";

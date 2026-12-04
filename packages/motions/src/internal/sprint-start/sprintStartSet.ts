@@ -22,8 +22,8 @@ import { prepareHumanTrunkPosePelvisLimit } from "../trunk-pose/prepareHumanTrun
 import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../../compose/internal/prepareLiveHumanLegGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { IPlacedSprintStartBlocks } from "./IPlacedSprintStartBlocks";
 import { prepareScaledSprintBlockFoot } from "./prepareScaledSprintBlockFoot";
 import { SPRINT_FRONT_KNEE } from "./SPRINT_FRONT_KNEE";

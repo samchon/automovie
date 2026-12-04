@@ -35,7 +35,7 @@ import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanP
 import { HUMAN_DIGIT_NAMES } from "../../posture/internal/HUMAN_DIGIT_NAMES";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareFitHumanDigits } from "../../posture/internal/prepareFitHumanDigits";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { readHumanDigitBones } from "../../posture/internal/readHumanDigitBones";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { certifyHumanHandSequence } from "./certifyHumanHandSequence";

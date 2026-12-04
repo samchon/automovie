@@ -19,8 +19,8 @@ import type {
 
 import { LIE_DOWN_POSES } from "../floor-support/recovery/LIE_DOWN_POSES";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import {
   prepareStuntFallLowest,
 } from "../human-reaction/fall/stunt-fall-pose/prepareStuntFallLowest";

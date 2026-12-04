@@ -14,8 +14,8 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
 import { prepareHumanFloorRestHeight } from "../../../posture/internal/prepareHumanFloorRestHeight";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { readGymnasticsWheelLaidHeight } from "../../gymnastics-wheel/readGymnasticsWheelLaidHeight";
 import { exerciseKeyPosed } from "../../exercise-keys/exerciseKeyPosed";
 import { prepareExerciseKeyAt } from "../../exercise-keys/prepareExerciseKeyAt";

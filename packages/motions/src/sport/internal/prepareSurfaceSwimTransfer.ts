@@ -19,7 +19,7 @@ import { exerciseKeyShown } from "../../internal/exercise-keys/exerciseKeyShown"
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import {
   prepareMixHumanPostureShapeFrom,
-} from "../../posture/internal/prepareMixHumanPostureShapeFrom";
+} from "../../internal/pose-shape-blend/prepareMixHumanPostureShapeFrom";
 import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
 
 /*

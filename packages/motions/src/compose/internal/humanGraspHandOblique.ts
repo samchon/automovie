@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import type { IHumanGraspFrame } from "./IHumanGraspFrame";
 import { prepareHumanGraspHand } from "./prepareHumanGraspHand";
 

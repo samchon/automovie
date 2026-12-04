@@ -45,7 +45,7 @@ import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import {
   preparePlaceHumanHandSurface,
 } from "../../posture/internal/preparePlaceHumanHandSurface";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { throwObjectAim } from "../throwObject/throwObjectAim";
 import { throwObjectBalance } from "../throwObject/throwObjectBalance";
 import { throwObjectForm } from "../throwObject/throwObjectForm";

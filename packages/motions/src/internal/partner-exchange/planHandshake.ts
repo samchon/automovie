@@ -29,8 +29,8 @@ import { preparePrehensionTransport } from "../prehension/preparePrehensionTrans
 import { readPrehensionPeak } from "../prehension/readPrehensionPeak";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { HANDSHAKE_AMPLITUDE } from "./HANDSHAKE_AMPLITUDE";
 import { HANDSHAKE_FREQUENCY } from "./HANDSHAKE_FREQUENCY";
 import { handshakePlayback } from "./handshakePlayback";

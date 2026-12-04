@@ -47,7 +47,7 @@ import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPre
 import {
   prepareAssembleHumanPosture,
 } from "../../posture/internal/prepareAssembleHumanPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanAuthoring } from "../AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanContactFreedom } from "../AutoMovieMotionHumanContactFreedom";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";

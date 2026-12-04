@@ -23,8 +23,8 @@ import type {
 } from "@automovie/interface";
 import { LIE_DOWN_POSES } from "../../floor-support/recovery/LIE_DOWN_POSES";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanShapeBlendTo } from "../../../posture/internal/prepareHumanShapeBlendTo";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { prepareHumanShapeBlendTo } from "../../pose-shape-blend/prepareHumanShapeBlendTo";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareStuntFallRest } from "./stunt-fall-pose/prepareStuntFallRest";
 import { prepareStuntFallLiveBlend } from "./stunt-fall-pose/prepareStuntFallLiveBlend";
 

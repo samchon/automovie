@@ -20,10 +20,10 @@ import {
 import {
   prepareHumanShapeBlend,
 } from "../../../posture/internal/prepareHumanShapeBlend";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import {
   prepareResolveHumanPosture,
-} from "../../../posture/internal/prepareResolveHumanPosture";
+} from "../../body-kinematics/prepareResolveHumanPosture";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { HUMAN_ROLL_SAMPLES } from "./HUMAN_ROLL_SAMPLES";
 import { HUMAN_ROLL_TUCK } from "./HUMAN_ROLL_TUCK";

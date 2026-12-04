@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareIsHumanArmAlone } from "../../posture/internal/prepareIsHumanArmAlone";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import type { HumanDrinkingArmSelectReference } from "./HumanDrinkingArmSelectReference";
 import type { IHumanDrinkingArmObservation } from "./IHumanDrinkingArmObservation";
 import { prepareHumanDrinkingArm } from "./prepareHumanDrinkingArm";

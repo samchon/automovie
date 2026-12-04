@@ -20,8 +20,8 @@ import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHuman
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 
 /*
  * The balance arm's primitive.

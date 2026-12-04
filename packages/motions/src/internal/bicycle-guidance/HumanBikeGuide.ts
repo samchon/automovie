@@ -41,8 +41,8 @@ import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import { prepareHumanCollidersCast } from "../collider-distance/prepareHumanCollidersCast";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { AquaticProp } from "../../sport/internal/AquaticProp";
 import {
   BIKE_GUIDE_REACH_SECONDS,

@@ -15,7 +15,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type { IHeldSupportMaterial } from "./IHeldSupportMaterial";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { readHeldSupportHandMaterial } from "./readHeldSupportHandMaterial";
 
 /*

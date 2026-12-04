@@ -14,7 +14,7 @@ import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanTouchLaidBend } from "../touch-placement/prepareHumanTouchLaidBend";
 import { prepareHumanTouchLaidLaid } from "../touch-placement/prepareHumanTouchLaidLaid";
-import { prepareMotionMeetingPlace } from "../../compose/internal/prepareMotionMeetingPlace";
+import { prepareMotionMeetingPlace } from "../meeting-timing/prepareMotionMeetingPlace";
 import { touchPrimitive } from "../../compose/internal/touchPrimitive";
 import { handKissSide } from "./handKissSide";
 

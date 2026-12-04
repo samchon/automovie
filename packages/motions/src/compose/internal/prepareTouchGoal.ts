@@ -22,7 +22,7 @@ import { prepareHumanTouchEffectorPad } from "../../internal/touch-placement/pre
 import { prepareHumanTouchFormTangent } from "../../internal/touch-placement/prepareHumanTouchFormTangent";
 import { prepareHumanTouchLaidLie } from "../../internal/touch-placement/prepareHumanTouchLaidLie";
 import { prepareHumanTouchUprightTip } from "../../internal/touch-placement/prepareHumanTouchUprightTip";
-import { prepareMotionClockWave } from "./prepareMotionClockWave";
+import { prepareMotionClockWave } from "../../internal/phase-clock/prepareMotionClockWave";
 
 /*
  * The goal a touch's arm is carried toward at each second: the effector laid on

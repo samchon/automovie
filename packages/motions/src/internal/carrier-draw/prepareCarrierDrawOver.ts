@@ -19,7 +19,7 @@ import {
 import type { ICarrierDrawOver } from "./ICarrierDrawOver";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
 /*
  * The draw over a carrier: a seated rider drawing from a carrier worn on its

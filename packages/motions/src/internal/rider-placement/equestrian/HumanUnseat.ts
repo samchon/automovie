@@ -25,7 +25,7 @@ import { trajectoryArmGoal } from "../../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import type {
   IKnockdownFloorFold,
 } from "../../human-reaction/fall/knockdown-floor/IKnockdownFloorFold";

@@ -21,8 +21,8 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { HUMAN_LUNGE_GRAB_LONGEST } from "./HUMAN_LUNGE_GRAB_LONGEST";
 import { HUMAN_LUNGE_GRAB_STRIDE } from "./HUMAN_LUNGE_GRAB_STRIDE";
 import { HUMAN_LUNGE_GRAB_SHIFT } from "./HUMAN_LUNGE_GRAB_SHIFT";

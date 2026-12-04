@@ -1,16 +1,16 @@
-import { HumanSurfaceBoard } from "../../../carrier/internal/HumanSurfaceBoard";
+import { skateboardPhraseLaw } from "../../surface-board/skateboardPhraseLaw";
 import { prepareSwungArms } from "../../../carrier/internal/prepareSwungArms";
 
 /*
  * Push, pop, land and recover on an authored skateboard track.
  */
-export const humanSurfaceSkateboardPhrase: typeof HumanSurfaceBoard.skateboardPhrase = {
-  ...HumanSurfaceBoard.skateboardPhrase,
+export const humanSurfaceSkateboardPhrase: typeof skateboardPhraseLaw = {
+  ...skateboardPhraseLaw,
   plan: (
-    context: Parameters<typeof HumanSurfaceBoard.skateboardPhrase.plan>[0],
+    context: Parameters<typeof skateboardPhraseLaw.plan>[0],
   ) =>
     prepareSwungArms(
-      HumanSurfaceBoard.skateboardPhrase.plan(context),
+      skateboardPhraseLaw.plan(context),
       context.body,
     ),
 };

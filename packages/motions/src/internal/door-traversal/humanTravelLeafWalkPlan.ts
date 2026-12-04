@@ -29,7 +29,7 @@ import { prepareWalkPaced } from "../walk-tempo/prepareWalkPaced";
 import { walkLongestStep } from "../../compose/locomotion/walkLongestStep";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { humanTravelLeafHoldsLost } from "./humanTravelLeafHolds";
 import type { IHumanTravelLeafWalkProps } from "./IHumanTravelLeafWalkProps";
 import { HUMAN_TRAVEL_LEAF_WALK_TICK } from "./HUMAN_TRAVEL_LEAF_WALK_TICK";

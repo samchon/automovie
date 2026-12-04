@@ -1,11 +1,11 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { HUMAN_SHAPE_BLEND_ZERO as ZERO } from "./HUMAN_SHAPE_BLEND_ZERO";
+import { HUMAN_SHAPE_BLEND_ZERO as ZERO } from "../../internal/pose-shape-blend/HUMAN_SHAPE_BLEND_ZERO";
 import type {
   IHumanShapeBlendOrigin as IOrigin,
-} from "./IHumanShapeBlendOrigin";
-import { blendHumanShapeDeltas as blend } from "./blendHumanShapeDeltas";
-import { humanShapeBlendBones as bonesOf } from "./humanShapeBlendBones";
+} from "../../internal/pose-shape-blend/IHumanShapeBlendOrigin";
+import { blendHumanShapeDeltas as blend } from "../../internal/pose-shape-blend/blendHumanShapeDeltas";
+import { humanShapeBlendBones as bonesOf } from "../../internal/pose-shape-blend/humanShapeBlendBones";
 
 /*
  * Prepare the linear blend of two clinical joint maps (two hand shapes, or two

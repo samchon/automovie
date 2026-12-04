@@ -26,7 +26,7 @@ import type { IHumanColliderPlacementPlaced } from "../../internal/collider-plac
 import type { IHumanPinchSeed } from "./IHumanPinchSeed";
 import { prepareAlignHumanHandSurface } from "./prepareAlignHumanHandSurface";
 import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
-import { preparePoseBones } from "./preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { preparePoseHumanJoints } from "./preparePoseHumanJoints";
 import { prepareSolveHumanPinchSeed } from "./prepareSolveHumanPinchSeed";
 

@@ -23,7 +23,7 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import {
   prepareAssembleHumanPosture,
 } from "../../posture/internal/prepareAssembleHumanPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareHumanFlightBounce } from "./prepareHumanFlightBounce";

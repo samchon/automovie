@@ -10,7 +10,7 @@ import type {
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { prepareHumanArmOvershoot } from "../../posture/internal/prepareHumanArmOvershoot";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { RoomTerms } from "./RoomTerms";
 import type { IArmBones } from "./IArmBones";
 import { armBones } from "./armBones";

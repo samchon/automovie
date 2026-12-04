@@ -38,8 +38,8 @@ import { humanArmSwingPrecision } from "./humanArmSwingPrecision";
 import { prepareHumanArmOvershoot } from "../../../posture/internal/prepareHumanArmOvershoot";
 import { prepareHumanArmRoom } from "../solver/prepareHumanArmRoom";
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 
 /*
  * The exact pose search, or a final-arm certificate in a stride-maximum

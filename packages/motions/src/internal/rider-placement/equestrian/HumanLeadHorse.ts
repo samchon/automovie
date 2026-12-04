@@ -16,8 +16,8 @@ import type {
 import { humanBaseUnder } from "../../../compose/internal/humanBaseUnder";
 import { trajectoryArmGoal } from "../../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanMountRiderHold } from "../mount-transfers/HumanMountRider";
 import { HumanRideHands, type IHumanRideHandsMaterialGrip } from "../riding/HumanRideHands";
 import type { IHumanRideHandsHands } from "../riding/IHumanRideHandsHands";

@@ -19,8 +19,8 @@ import { prepareHumanTrunkPoseTwist } from "../trunk-pose/prepareHumanTrunkPoseT
 import { preparePickUpPostureShoulder } from "../../handling/internal/preparePickUpPostureShoulder";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareWardrobeFootOutboard } from "./prepareWardrobeFootOutboard";
 import type { IWardrobePropParams } from "../apparel/hands/IWardrobePropParams";
 import { wardrobeAffordanceFrame } from "../apparel/hands/wardrobeAffordanceFrame";

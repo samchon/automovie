@@ -31,7 +31,7 @@ import { HUMAN_ARM_CLEARANCE_DIGITS } from "../../internal/arm-clearance/HumanAr
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanMaterialContactBody } from "../../posture/internal/prepareHumanMaterialContactBody";
 import { prepareHumanMaterialContactPoint } from "../../posture/internal/prepareHumanMaterialContactPoint";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanAuthoring } from "../AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBalance } from "../AutoMovieMotionHumanBalance";
 import { AutoMovieMotionHumanBearing } from "../AutoMovieMotionHumanBearing";

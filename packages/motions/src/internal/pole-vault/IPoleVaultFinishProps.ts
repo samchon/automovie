@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IWalkPoleFramePole } from "../../compose/locomotion/IWalkPoleFramePole";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import type { AutoMovieEngineMotionPlantedSpring } from "@automovie/engine";
 import type { IPoleVaultBend } from "./IPoleVaultBend";
 

@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 import type { IHumanAuditModelFrame } from "../../posture/internal/IHumanAuditModelFrame";
 import { prepareHumanAuditModelFrame } from "../../posture/internal/prepareHumanAuditModelFrame";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 
 /**
  * Prepare a contact's violation: the least signed distance from the audit's

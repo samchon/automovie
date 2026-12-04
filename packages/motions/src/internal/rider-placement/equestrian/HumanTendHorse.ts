@@ -26,8 +26,8 @@ import { prepareHumanGripFingers } from "../../../compose/internal/prepareHumanG
 import { trajectoryArmGoal } from "../../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../../posture/internal/HumanHand";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanMountRiderHold } from "../mount-transfers/HumanMountRider";
 import { HumanRideHands, type IHumanRideHandsMaterialGrip } from "../riding/HumanRideHands";
 import { humanTendHorseDataGripped, HUMAN_TEND_HORSE_DATA_CONTACT } from "./HumanTendHorseData";

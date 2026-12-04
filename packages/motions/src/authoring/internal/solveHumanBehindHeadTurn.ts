@@ -20,8 +20,8 @@ import { prepareStandPosture } from "../../compose/locomotion/prepareStandPostur
 import { prepareHandReach } from "../../everyday/internal/prepareHandReach";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanCollidersCast } from "../../internal/collider-distance/prepareHumanCollidersCast";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { HUMAN_BEHIND_HEAD_OUTSIDE } from "./HUMAN_BEHIND_HEAD_OUTSIDE";
 import type { IHumanBehindHeadRay } from "./IHumanBehindHeadRay";
 import { prepareFingersHumanBehindHead } from "./prepareFingersHumanBehindHead";

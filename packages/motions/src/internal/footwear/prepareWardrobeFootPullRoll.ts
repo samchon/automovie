@@ -17,8 +17,8 @@ import type {
 
 import { prepareHumanGraspRoll } from "../../handling/internal/prepareHumanGraspRoll";
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 
 /** Turn a held cylindrical pull toward the clear side of the seated shank. */
 export function prepareWardrobeFootPullRoll(

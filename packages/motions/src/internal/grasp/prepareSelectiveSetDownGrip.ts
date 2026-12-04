@@ -47,7 +47,7 @@ import {
 import { prepareFitHumanDigits } from "../../posture/internal/prepareFitHumanDigits";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareSolveHumanPinch } from "../../posture/internal/prepareSolveHumanPinch";
 import { readPrehensionAperture } from "../prehension/readPrehensionAperture";
 import {

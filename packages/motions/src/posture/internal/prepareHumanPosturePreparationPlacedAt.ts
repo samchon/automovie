@@ -6,7 +6,7 @@ import type {
 import type { IHumanPosturePreparationPlaced } from "./IHumanPosturePreparationPlaced";
 import type { IHumanPosturePreparationSource } from "./IHumanPosturePreparationSource";
 import { humanPostureHeading } from "./humanPostureHeading";
-import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 
 /*
  * A posture placed from a source, and its solve: the source's solve with the

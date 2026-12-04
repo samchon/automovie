@@ -15,8 +15,8 @@ import type {
 
 import { HUMAN_BONES_TOES } from "../body-kinematics/HUMAN_BONES_TOES";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { ISupportContactForm } from "./ISupportContactForm";
 import type { SupportContactForm } from "./SupportContactForm";
 import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";

@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareRefitHumanPosture } from "./prepareRefitHumanPosture";
-import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 
 /*
  * The pose a posture displays, as a performance's evaluator shows it: the

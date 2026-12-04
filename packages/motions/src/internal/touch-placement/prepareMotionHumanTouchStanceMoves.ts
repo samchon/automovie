@@ -13,8 +13,8 @@ import type {
 
 import { HUMAN_BONES_SHOULDERS } from "../body-kinematics/HUMAN_BONES_SHOULDERS";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { IHumanTouchStanceMoves } from "./IHumanTouchStanceMoves";
 import type { IHumanTouchStanceMovesScope } from "./IHumanTouchStanceMovesScope";
 import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";

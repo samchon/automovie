@@ -29,7 +29,7 @@ import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import {
   prepareHumanHandPlacedTarget,
 } from "../../posture/internal/prepareHumanHandPlacedTarget";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { ISwipeTouchscreenScreen } from "./ISwipeTouchscreenScreen";
 import type { ISwipeTouchscreenStroke } from "./ISwipeTouchscreenStroke";
 import { prepareSwipeTouchscreenStroke } from "./prepareSwipeTouchscreenStroke";

@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanLimbChain } from "./humanLimbChain";
-import { preparePoseBones } from "./preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 
 /*
  * A limb goal in world terms: unchanged when it has no `on` bone, otherwise

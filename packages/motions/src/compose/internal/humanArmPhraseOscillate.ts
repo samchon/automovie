@@ -7,7 +7,7 @@ import type {
 
 import { humanArmPhraseBearing } from "./humanArmPhraseBearing";
 import { prepareHumanArmMoveMove } from "./prepareHumanArmMoveMove";
-import { prepareMotionClockWave } from "./prepareMotionClockWave";
+import { prepareMotionClockWave } from "../../internal/phase-clock/prepareMotionClockWave";
 
 /*
  * An oscillation: the hand is brought to a pose by `ready`, moves back and

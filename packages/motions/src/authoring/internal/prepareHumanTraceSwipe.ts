@@ -50,7 +50,7 @@ import {
   prepareHumanHandAlignment,
 } from "../../posture/internal/prepareHumanHandAlignment";
 import { prepareHumanHandSurface } from "../../posture/internal/prepareHumanHandSurface";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import type { AutoMovieMotionHumanTrace } from "../AutoMovieMotionHumanTrace";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 

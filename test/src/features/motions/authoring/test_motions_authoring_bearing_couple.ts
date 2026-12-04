@@ -53,7 +53,7 @@ import {
   prepareHumanHandGoal,
 } from "../../../../../packages/motions/src/posture/internal/prepareHumanHandGoal";
 import { prepareHumanLimbGoalWorld } from "../../../../../packages/motions/src/posture/internal/prepareHumanLimbGoalWorld";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 import { motionCoupleContext } from "../../internal/motionCoupleContext";
 import { motionHumanBody } from "../../internal/motionHumanBody";
 import { nclose } from "../../internal/nclose";

@@ -27,7 +27,7 @@ import {
 } from "../../../posture/internal/prepareAssembleHumanPosture";
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { wornItemPoint } from "../../worn-prop/wornItemPoint";
 import type { IOverheadHandGap } from "./IOverheadHandGap";
 import type { IOverheadSweep } from "./IOverheadSweep";

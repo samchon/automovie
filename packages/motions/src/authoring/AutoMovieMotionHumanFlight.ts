@@ -28,13 +28,13 @@ import { prepareHumanCurve } from "../internal/prepared-tracks/prepareHumanCurve
 import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedRotation } from "../perform/internal/prepareReadPreparedRotation";
-import type { IHumanPoseBones } from "../posture/internal/IHumanPoseBones";
+import type { IHumanPoseBones } from "../internal/body-kinematics/IHumanPoseBones";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import {
   prepareAssembleHumanPosture,
 } from "../posture/internal/prepareAssembleHumanPosture";
 import { prepareHumanPostureRawTranslated } from "../posture/internal/prepareHumanPostureRawTranslated";
-import { preparePoseBones } from "../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../internal/body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 import { prepareHumanFall } from "./internal/prepareHumanFall";

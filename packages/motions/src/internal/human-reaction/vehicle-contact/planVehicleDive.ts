@@ -30,8 +30,8 @@ import {
   prepareHumanColliderPlacementPlace,
 } from "../../collider-placement/prepareHumanColliderPlacementPlace";
 import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { VEHICLE_FRONT_CONTACT_STEP } from "./vehicle-front/VEHICLE_FRONT_CONTACT_STEP";
 import type { IVehicleFront } from "./vehicle-front/IVehicleFront";
 import { readVehicleFront } from "./vehicle-front/readVehicleFront";

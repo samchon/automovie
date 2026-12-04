@@ -8,14 +8,14 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import {
   prepareFitHumanPlants,
 } from "../../posture/internal/prepareFitHumanPlants";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import {
   prepareResolveHumanPosture,
-} from "../../posture/internal/prepareResolveHumanPosture";
+} from "../body-kinematics/prepareResolveHumanPosture";
 import type { IJumpStateLeg } from "./IJumpStateLeg";
 import type { IJumpStateState } from "./IJumpStateState";
 

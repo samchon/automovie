@@ -14,7 +14,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { HumanHand } from "../../../posture/internal/HumanHand";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 
 /*
  * A prop's offset in the grip frame of a hand, from a pose and the prop's

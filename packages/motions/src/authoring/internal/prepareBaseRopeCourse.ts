@@ -27,7 +27,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { ropeHolds } from "../../rope/internal/ropeHolds";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanEntry } from "../AutoMovieMotionHumanEntry";

@@ -23,7 +23,7 @@ import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../../posture/internal/HUMAN_M
 import type { IHumanMaterialContactFace } from "../../../posture/internal/IHumanMaterialContactFace";
 import type { IHumanMaterialContactInterval } from "../../../posture/internal/IHumanMaterialContactInterval";
 import type { IHumanMaterialContactSite } from "../../../posture/internal/IHumanMaterialContactSite";
-import type { IHumanPoseBones } from "../../../posture/internal/IHumanPoseBones";
+import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { prepareCarryHumanPosture } from "../../../posture/internal/prepareCarryHumanPosture";
 import {
   prepareHumanMaterialContact,
@@ -33,8 +33,8 @@ import { prepareHumanMaterialContactFloorBones } from "../../../posture/internal
 import { prepareHumanMaterialContactIntervals } from "../../../posture/internal/prepareHumanMaterialContactIntervals";
 import { prepareHumanMaterialContactWorld } from "../../../posture/internal/prepareHumanMaterialContactWorld";
 import { prepareHumanSampledTrajectory } from "../../../posture/internal/prepareHumanSampledTrajectory";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 
 /*
  * Measure the held knee/shin exterior at the nominal landing, stance and

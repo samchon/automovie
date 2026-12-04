@@ -26,7 +26,7 @@ import { HumanHand } from "./HumanHand";
 import { prepareAssembleHumanPosture } from "./prepareAssembleHumanPosture";
 import { prepareFitHumanLimb } from "./prepareFitHumanLimb";
 import { prepareHumanJointRom } from "./prepareHumanJointRom";
-import { preparePoseBones } from "./preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 
 /**
  * Bind an explicit elbow rule to the wrist and hand surface Trace displays.

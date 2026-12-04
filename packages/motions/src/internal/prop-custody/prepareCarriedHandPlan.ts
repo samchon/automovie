@@ -18,7 +18,7 @@ import {
 } from "@automovie/engine";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { prepareHumanGripBones } from "../../compose/internal/prepareHumanGripBones";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
 /*
  * The standing plan carried over the carrier.

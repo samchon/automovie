@@ -13,7 +13,7 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanArmObservationReaching } from "../../compose/internal/prepareHumanArmObservationReaching";
 import { prepareHumanTouchLaidRest } from "../touch-placement/prepareHumanTouchLaidRest";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 
 /*
  * The record of `ILaidReachPlace`'s site.

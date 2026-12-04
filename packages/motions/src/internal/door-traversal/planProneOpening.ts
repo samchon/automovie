@@ -26,7 +26,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
 /*
  * Move a prone entry through a low aperture with alternating palm support. The

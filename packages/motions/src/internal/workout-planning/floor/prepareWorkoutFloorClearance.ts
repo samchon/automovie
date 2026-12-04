@@ -5,10 +5,10 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import type { IHumanPoseBones } from "../../../posture/internal/IHumanPoseBones";
+import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { prepareHumanColliderMinima } from "../../collider-placement/bounds/prepareHumanColliderMinima";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 
 /**
  * Prepare the reader of workout penetration below the floor.

@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import {
   prepareResolveHumanPosture,
-} from "../../posture/internal/prepareResolveHumanPosture";
+} from "../body-kinematics/prepareResolveHumanPosture";
 import {
   prepareHumanArmClearanceRoom,
   prepareClearedHumanArm,

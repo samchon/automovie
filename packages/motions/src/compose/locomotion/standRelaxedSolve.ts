@@ -27,8 +27,8 @@ import {
   prepareHumanDigitColliders,
 } from "../../posture/internal/prepareHumanDigitColliders";
 import { prepareHumanDigitHanging } from "../../posture/internal/prepareHumanDigitHanging";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { prepareTestHumanDigitPenetration } from "../../posture/internal/prepareTestHumanDigitPenetration";
 import { STAND_ELBOW } from "./STAND_ELBOW";
 import { prepareStandStance } from "../../internal/foot-support/prepareStandStance";

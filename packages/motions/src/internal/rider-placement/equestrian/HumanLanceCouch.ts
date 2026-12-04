@@ -26,7 +26,7 @@ import { prepareResolveHumanTrunk } from "../../../compose/internal/prepareResol
 import { trajectoryArmGoal } from "../../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../../posture/internal/HumanHand";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareStrikingHeldGoal } from "../../striking-held/prepareStrikingHeldGoal";
 import { prepareStrikingReachMiss } from "../../striking-held/prepareStrikingReachMiss";
 import { readStrikingHeldGrips } from "../../striking-held/readStrikingHeldGrips";

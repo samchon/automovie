@@ -29,8 +29,8 @@ import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveH
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareStrikingAdvanceBase } from "../striking-travel/prepareStrikingAdvanceBase";
 import { prepareStrikingBladePath } from "./prepareStrikingBladePath";
 import { prepareStrikingSupportGoal } from "../striking-held/prepareStrikingSupportGoal";

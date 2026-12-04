@@ -30,7 +30,7 @@ import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCu
 import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
@@ -38,7 +38,7 @@ import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootO
 import { prepareHumanFrameFixedPoint } from "../../posture/internal/prepareHumanFrameFixedPoint";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import type { HumanObstacle } from "./HumanObstacle";
 import { prepareHumanObstacle } from "./prepareHumanObstacle";
 import { stepOverLeadClearance } from "./stepOverLeadClearance";

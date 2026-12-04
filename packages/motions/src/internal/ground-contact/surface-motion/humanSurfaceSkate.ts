@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanSurface,
 } from "@automovie/interface";
-import { HumanIceGlide } from "../../../carrier/internal/HumanIceGlide";
+import { prepareHumanIceSkate } from "../../surface-glide/prepareHumanIceSkate";
 import { prepareSwungArms } from "../../../carrier/internal/prepareSwungArms";
 import {
   HUMAN_SURFACE_DATA_AT_END,
@@ -28,6 +28,6 @@ export const humanSurfaceSkate: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionH
     name: "skate",
     interrupts: HUMAN_SURFACE_DATA_AT_END,
     yields: HUMAN_SURFACE_DATA_YIELDS,
-    plan: (context: Parameters<typeof HumanIceGlide.skate>[0]) =>
-      prepareSwungArms(HumanIceGlide.skate(context), context.body),
+    plan: (context: Parameters<typeof prepareHumanIceSkate>[0]) =>
+      prepareSwungArms(prepareHumanIceSkate(context), context.body),
   };

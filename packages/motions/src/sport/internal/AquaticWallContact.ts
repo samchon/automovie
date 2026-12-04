@@ -25,7 +25,7 @@ import {
 } from "../../posture/internal/prepareAlignHumanHandSurface";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { AquaticPosture } from "./AquaticPosture";
 
 /*

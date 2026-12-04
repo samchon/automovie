@@ -20,8 +20,8 @@ import type {
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import type { IHangBracedHold } from "../locomotion/IHangBracedHold";
 import type { IHangBracedStance } from "../locomotion/IHangBracedStance";
 import type { ISupportTrajectoryTrajectory } from "../locomotion/ISupportTrajectoryTrajectory";

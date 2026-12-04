@@ -18,12 +18,12 @@ import type {
 } from "@automovie/interface";
 import { HUMAN_BONES_FEET } from "../../../body-kinematics/HUMAN_BONES_FEET";
 import { HUMAN_BONES_THIGHS } from "../../../body-kinematics/HUMAN_BONES_THIGHS";
-import type { IHumanPoseBones } from "../../../../posture/internal/IHumanPoseBones";
+import type { IHumanPoseBones } from "../../../body-kinematics/IHumanPoseBones";
 import {
   prepareAssembleHumanPosture,
 } from "../../../../posture/internal/prepareAssembleHumanPosture";
 import { prepareHumanFootSockets } from "../../../../posture/internal/prepareHumanFootSockets";
-import { preparePoseBones } from "../../../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../../body-kinematics/preparePoseBones";
 import type { ILeg } from "./ILeg";
 import { LEGS } from "./LEGS";
 import { REACTION_FOOT_FADE } from "./REACTION_FOOT_FADE";

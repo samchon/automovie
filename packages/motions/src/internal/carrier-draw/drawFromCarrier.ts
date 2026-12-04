@@ -38,7 +38,7 @@ import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
 import { pickUpPosture } from "../../handling/internal/pickUpPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareTurnedStrikingBlade } from "../striking-blade/prepareTurnedStrikingBlade";
 import { judgeCarrierDrawGrip } from "./judgeCarrierDrawGrip";
 import { prepareCarrierDrawOver } from "./prepareCarrierDrawOver";

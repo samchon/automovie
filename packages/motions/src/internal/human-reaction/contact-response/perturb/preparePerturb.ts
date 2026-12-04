@@ -38,7 +38,7 @@ import { prepareHumanPlan } from "../../../action-preparation/prepareHumanPlan";
 import { HumanForceResponse } from "../../../../grappling/internal/HumanForceResponse";
 import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFrameLocal } from "../../../../posture/internal/prepareHumanFrameLocal";
-import { preparePoseBones } from "../../../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../../body-kinematics/preparePoseBones";
 import { prepareReadHumanFoot } from "../../../../posture/internal/prepareReadHumanFoot";
 import { prepareStrikingLegGoals } from "../../../striking-legs/prepareStrikingLegGoals";
 import { readStrikingEntryFeet } from "../../../striking-target/readStrikingEntryFeet";

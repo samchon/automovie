@@ -18,7 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { ISeatedAnkleCrossLegPose } from "./ISeatedAnkleCrossLegPose";
 import type { ISeatedAnkleCrossShape } from "./ISeatedAnkleCrossShape";
 import { prepareSeatedAnkleCrossDistances } from "./prepareSeatedAnkleCrossDistances";

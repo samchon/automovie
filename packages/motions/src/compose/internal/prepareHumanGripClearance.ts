@@ -17,7 +17,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { HUMAN_GRIP_CLOSING } from "./HUMAN_GRIP_CLOSING";
 import type { IHumanGripPressed } from "./IHumanGripPressed";
 import { prepareHumanGripBones } from "./prepareHumanGripBones";

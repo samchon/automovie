@@ -23,7 +23,7 @@ import type { HumanHandAxis } from "../../posture/internal/HumanHandAxis";
 import {
   prepareHumanHandAlignment,
 } from "../../posture/internal/prepareHumanHandAlignment";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import type { IHumanGraspFrame } from "./IHumanGraspFrame";
 
 /*

@@ -13,7 +13,7 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { TRAJECTORY_SWIVEL_STRIDES_ACCEPT } from "../../compose/internal/TRAJECTORY_SWIVEL_STRIDES_ACCEPT";
 import { trajectorySwivelStridesAfter } from "../../compose/internal/trajectorySwivelStridesAfter";

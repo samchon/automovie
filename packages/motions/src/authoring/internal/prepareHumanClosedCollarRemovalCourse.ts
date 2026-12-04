@@ -21,7 +21,7 @@ import { wardrobeOpeningMidpoint } from "../../internal/apparel/hands/wardrobeOp
 import { createWardrobeRefusal } from "../../internal/apparel/hands/createWardrobeRefusal";
 import { readWardrobeAffordance } from "../../internal/apparel/hands/readWardrobeAffordance";
 import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareStrikingRegion } from "../../internal/striking-body/prepareStrikingRegion";
 import type { HumanThreadInput } from "./HumanThreadInput";
 import type {

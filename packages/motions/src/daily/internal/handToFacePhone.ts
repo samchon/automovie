@@ -17,7 +17,7 @@ import { prepareHumanTouchEffectorAxis } from "../../internal/touch-placement/pr
 import { prepareHumanTouchEffectorPoint } from "../../compose/internal/prepareHumanTouchEffectorPoint";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 
 /*
  * Place the implied phone beyond the palm-facing support of the laid hand.

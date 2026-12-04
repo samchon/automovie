@@ -25,7 +25,7 @@ import { LIE_DOWN_POSES } from "../../floor-support/recovery/LIE_DOWN_POSES";
 import { createHumanPostureRotation } from "../../../posture/internal/createHumanPostureRotation";
 import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
 import { prepareHumanShapeBlend } from "../../../posture/internal/prepareHumanShapeBlend";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { GymnasticsFlight } from "../../../sport/internal/GymnasticsFlight";
 import { prepareStuntFallOffset } from "../fall/stunt-fall-pose/prepareStuntFallOffset";
 import { prepareStuntFallLowest } from "../fall/stunt-fall-pose/prepareStuntFallLowest";

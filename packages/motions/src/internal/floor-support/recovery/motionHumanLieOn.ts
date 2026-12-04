@@ -46,7 +46,7 @@ import { prepareHumanShapeBlend } from "../../../posture/internal/prepareHumanSh
 import {
   readHumanMaterialContactSnapshot,
 } from "../../../posture/internal/readHumanMaterialContactSnapshot";
-import { prepareMotionIntervalLinear } from "../../../compose/internal/prepareMotionIntervalLinear";
+import { prepareMotionIntervalLinear } from "../../phase-clock/prepareMotionIntervalLinear";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { LIE_DOWN_POSES } from "./LIE_DOWN_POSES";
 import { prepareLieOnSurfaceFits } from "./prepareLieOnSurfaceFits";

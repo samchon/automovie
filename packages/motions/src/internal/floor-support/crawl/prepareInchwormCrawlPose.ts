@@ -20,7 +20,7 @@ import { prepareCrawlRootForHips } from "./prepareCrawlRootForHips";
 import { prepareCrawlTrunkPosture } from "./prepareCrawlTrunkPosture";
 import {
   prepareResolveHumanPosture,
-} from "../../../posture/internal/prepareResolveHumanPosture";
+} from "../../body-kinematics/prepareResolveHumanPosture";
 import type { ICrawlChainShape } from "./ICrawlChainShape";
 
 /*

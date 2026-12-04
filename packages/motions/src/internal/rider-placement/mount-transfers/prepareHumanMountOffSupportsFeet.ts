@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 import { contactWindowSocket } from "../../../law/internal/contactWindowSocket";
 import { prepareHumanFootOffset } from "../../../posture/internal/prepareHumanFootOffset";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareReadHumanLimbSeed } from "../../../posture/internal/prepareReadHumanLimbSeed";
 import type { IHumanMountOffSupportsContactFoot } from "./IHumanMountOffSupportsContactFoot";
 import type { IHumanMountOffSupportsFrame } from "./IHumanMountOffSupportsFrame";

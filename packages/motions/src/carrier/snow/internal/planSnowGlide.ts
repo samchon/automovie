@@ -24,8 +24,8 @@ import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHu
 import { planHumanAction } from "../../../internal/action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../../../internal/action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HumanSurfaceGlide } from "../../internal/HumanSurfaceGlide";
-import { preparePivotSurfaceFoot } from "../../internal/preparePivotSurfaceFoot";
+import { prepareHumanSurfaceGlide } from "../../../internal/surface-glide/prepareHumanSurfaceGlide";
+import { preparePivotSurfaceFoot } from "../../../internal/surface-glide/preparePivotSurfaceFoot";
 import { prepareSwungArms } from "../../internal/prepareSwungArms";
 import { admitSnowGlide } from "./admitSnowGlide";
 
@@ -49,7 +49,7 @@ export function planSnowGlide(
   if (params.type === "alpine")
     admitSnowGlide(params.duration, params.edgeTransfer);
 
-  const base: IAutoMovieMotionHumanActionPlan = HumanSurfaceGlide.plan(context);
+  const base: IAutoMovieMotionHumanActionPlan = prepareHumanSurfaceGlide(context);
   if (params.type === "plain") return unaccompanied(base);
   const { share }: ReturnType<
     typeof AutoMovieEngineMotionSampling.prepareMinimumJerk

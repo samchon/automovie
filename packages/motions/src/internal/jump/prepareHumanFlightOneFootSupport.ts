@@ -10,8 +10,8 @@ import { prepareAssembleHumanPosture } from "../../posture/internal/prepareAssem
 import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
 import { prepareHumanFlightIncoming } from "../../authoring/internal/prepareHumanFlightIncoming";
 import { prepareHumanFlightPushArms } from "./prepareHumanFlightPushArms";

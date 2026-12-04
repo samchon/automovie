@@ -29,7 +29,7 @@ import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import { HumanLoad } from "../../../perform/internal/HumanLoad";
 import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
 import { prepareHumanFootSockets } from "../../../posture/internal/prepareHumanFootSockets";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { environmentRailCatch } from "./environmentRailCatch";
 import type { IEnvironmentRecoveryCue } from "./environment-recovery-cue/IEnvironmentRecoveryCue";
 import { readEnvironmentTripCue } from "./environment-recovery-cue/readEnvironmentTripCue";

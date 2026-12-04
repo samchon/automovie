@@ -18,8 +18,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareShankTilt } from "../../carrier/internal/prepareShankTilt";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { CRAWL_LIFT } from "../../internal/floor-support/crawl/CRAWL_LIFT";
 import { type ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
 import { type ISupportContactPoint } from "../../internal/support-contacts/ISupportContactPoint";

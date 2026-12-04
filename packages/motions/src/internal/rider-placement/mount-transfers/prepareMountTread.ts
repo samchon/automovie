@@ -23,7 +23,7 @@ import type {
 } from "@automovie/interface";
 import { HUMAN_FOOT_BEARING } from "../../../posture/internal/HUMAN_FOOT_BEARING";
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { mountCastObstruction } from "./mountCastObstruction";
 import type { IPrepareMountSeatSolid } from "./prepareMountSeat";
 import type { IPrepareMountTreadInput } from "./IPrepareMountTreadInput";

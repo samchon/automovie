@@ -32,7 +32,7 @@ import { exerciseKeyPosed } from "../../internal/exercise-keys/exerciseKeyPosed"
 import { prepareExerciseKeyMean } from "../../internal/exercise-keys/prepareExerciseKeyMean";
 import { prepareExerciseKeyBlend } from "../../internal/exercise-keys/prepareExerciseKeyBlend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareStrikingTrunkBones } from "../../internal/striking-body/prepareStrikingTrunkBones";
 import { GymnasticsFlight } from "./GymnasticsFlight";
 import { prepareGymnasticsRollingWheel } from "../../internal/gymnastics-wheel/prepareGymnasticsRollingWheel";

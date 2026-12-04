@@ -46,7 +46,7 @@ import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { prepareHumanHandGoal } from "../../posture/internal/prepareHumanHandGoal";
 import { prepareMixHumanPosture } from "../../posture/internal/prepareMixHumanPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
 import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
 import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
@@ -67,7 +67,7 @@ import { prepareHumanCarriedCouplingPoseStance } from "./prepareHumanCarriedCoup
 import { prepareHumanCarriedCouplingPoseStood } from "./prepareHumanCarriedCouplingPoseStood";
 import { prepareHumanCarriedGrip } from "./prepareHumanCarriedGrip";
 import { prepareHumanCarriedLeanTipped } from "./prepareHumanCarriedLeanTipped";
-import { prepareHumanChannelMerge } from "./prepareHumanChannelMerge";
+import { prepareHumanChannelMerge } from "../../internal/action-channels/prepareHumanChannelMerge";
 import { prepareHumanSettle } from "./prepareHumanSettle";
 
 /*

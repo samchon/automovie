@@ -2,7 +2,7 @@ import type { ILieDownReleasePrepared } from "./ILieDownReleasePrepared";
 import type { LieDownReleaseRelease } from "./LieDownReleaseRelease";
 import { GymnasticsFlight } from "../../../sport/internal/GymnasticsFlight";
 import { prepareFloorEntryBlend } from "../prepareFloorEntryBlend";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import type {
   IAutoMovieResolvedBones,
   IAutoMovieMotionHumanPosture,

@@ -13,7 +13,15 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanSurfaceBoardContact } from "../../../../../packages/motions/src/carrier/internal/HumanSurfaceBoardContact";
+import type { ISurfaceBoardDeckContext } from "../../../../../packages/motions/src/internal/surface-board/ISurfaceBoardDeckContext";
+import type { ISurfaceBoardDeck } from "../../../../../packages/motions/src/internal/surface-board/ISurfaceBoardDeck";
+import { prepareSurfaceBoardDeck } from "../../../../../packages/motions/src/internal/surface-board/prepareSurfaceBoardDeck";
+import { readSurfaceBoardLocalPoint } from "../../../../../packages/motions/src/internal/surface-board/readSurfaceBoardLocalPoint";
+import { readSurfaceBoardWorldPoint } from "../../../../../packages/motions/src/internal/surface-board/readSurfaceBoardWorldPoint";
+import { prepareSurfaceBoardAnkle } from "../../../../../packages/motions/src/internal/surface-board/prepareSurfaceBoardAnkle";
+import { prepareSurfaceBoardEase } from "../../../../../packages/motions/src/internal/surface-board/prepareSurfaceBoardEase";
+import { readSurfaceBoardHeading } from "../../../../../packages/motions/src/internal/surface-board/readSurfaceBoardHeading";
+import { plantSurfaceBoardContact } from "../../../../../packages/motions/src/internal/surface-board/plantSurfaceBoardContact";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -60,7 +68,7 @@ export async function test_motions_carrier_human_surface_board(): Promise<void> 
   const read: number[] = [];
   function context(
     affordances: IAutoMovieAffordance[],
-  ): HumanSurfaceBoardContact.IDeckContext {
+  ): ISurfaceBoardDeckContext {
     return {
       offset: 5,
       prop: () => ({
@@ -72,7 +80,7 @@ export async function test_motions_carrier_human_surface_board(): Promise<void> 
       }),
     };
   }
-  const deck: HumanSurfaceBoardContact.IDeck = HumanSurfaceBoardContact.deck(
+  const deck: ISurfaceBoardDeck = prepareSurfaceBoardDeck(
     context([
       affordance("deck", "surface", { x: 0, y: 0.08, z: 0 }),
       affordance("tail", "surface", { x: 0, y: 0.08, z: -0.35 }),
@@ -108,7 +116,7 @@ export async function test_motions_carrier_human_surface_board(): Promise<void> 
       refused(() => deck.plant({ x: 0, y: 0.08, z: 0.5 }, "left")),
       refused(() => deck.site("nose", "surface")),
       refused(() =>
-        HumanSurfaceBoardContact.deck(
+        prepareSurfaceBoardDeck(
           context([
             affordance(
               "deck",
@@ -122,7 +130,7 @@ export async function test_motions_carrier_human_surface_board(): Promise<void> 
           "board",
         ),
       ),
-      refused(() => HumanSurfaceBoardContact.deck(context([]), "board")),
+      refused(() => prepareSurfaceBoardDeck(context([]), "board")),
     ],
     [undefined, "on", "on", "on", "on", "on"],
   );
@@ -130,22 +138,22 @@ export async function test_motions_carrier_human_surface_board(): Promise<void> 
   TestValidator.predicate(
     "the board's frame",
     vclose(
-      HumanSurfaceBoardContact.local(
+      readSurfaceBoardLocalPoint(
         frame,
-        HumanSurfaceBoardContact.world(frame, point),
+        readSurfaceBoardWorldPoint(frame, point),
       ),
       point,
       ROUNDING,
     ) &&
       vclose(
-        HumanSurfaceBoardContact.world(frame, { x: 0, y: 0, z: 1 }),
+        readSurfaceBoardWorldPoint(frame, { x: 0, y: 0, z: 1 }),
         { x: 3, y: 0.1, z: 0 },
         ROUNDING,
       ),
   );
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const sole: IAutoMovieVector3 = { x: 2, y: 0.18, z: 0.1 };
-  const goal = HumanSurfaceBoardContact.prepareAnkle(body, "left")(
+  const goal = prepareSurfaceBoardAnkle(body, "left")(
     sole,
     quarter,
     true,
@@ -170,17 +178,17 @@ export async function test_motions_carrier_human_surface_board(): Promise<void> 
       ROUNDING,
     ) && goal.planted === true,
   );
-  const ease = HumanSurfaceBoardContact.prepareEase(0.2, 0.6);
+  const ease = prepareSurfaceBoardEase(0.2, 0.6);
   TestValidator.predicate(
     "the heading and ease",
-    nclose(HumanSurfaceBoardContact.heading(quarter), 90, ROUNDING) &&
+    nclose(readSurfaceBoardHeading(quarter), 90, ROUNDING) &&
       ease(0.1) === 0 &&
       nclose(ease(0.4), 0.5, ROUNDING) &&
       ease(0.7) === 1,
   );
   TestValidator.equals(
     "a plant",
-    HumanSurfaceBoardContact.plant("leftFoot", 0.1, 0.4, { kind: "ground" }),
+    plantSurfaceBoardContact("leftFoot", 0.1, 0.4, { kind: "ground" }),
     {
       part: "leftFoot",
       start: 0.1,

@@ -23,7 +23,7 @@ import {
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import {
   prepareResolveHumanPosture,
-} from "../../posture/internal/prepareResolveHumanPosture";
+} from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareFlightLandingPart } from "./prepareFlightLandingPart";
 import type { ISeatedLeap } from "./ISeatedLeap";
 import { prepareSeatedLeap } from "./prepareSeatedLeap";

@@ -39,7 +39,7 @@ import { humanPostureHeadingAngles } from "../../../posture/internal/humanPostur
 import { prepareHipJoints } from "../../../posture/internal/prepareHipJoints";
 import { prepareHumanFrameLocal } from "../../../posture/internal/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import {
   HUMAN_MOUNT_HOP,
   HUMAN_MOUNT_SETTLE,

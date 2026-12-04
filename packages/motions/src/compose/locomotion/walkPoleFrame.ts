@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { motionHumanHeld } from "../internal/motionHumanHeld";
 import { prepareResolveHumanTrunk } from "../internal/prepareResolveHumanTrunk";
 import type { IWalkPoleFrameArm as IArm } from "./IWalkPoleFrameArm";

@@ -55,8 +55,8 @@ import {
 } from "../posture/internal/prepareAssembleHumanPosture";
 import { prepareHumanFootOffset } from "../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootSockets } from "../posture/internal/prepareHumanFootSockets";
-import { preparePoseBones } from "../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../internal/body-kinematics/prepareResolveHumanPosture";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLimits } from "./AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";

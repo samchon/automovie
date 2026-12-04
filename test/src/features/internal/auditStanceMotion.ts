@@ -11,8 +11,8 @@ import type {
 import {
   prepareStandPosture,
 } from "../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
-import { preparePoseBones } from "../../../../packages/motions/src/posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../../../packages/motions/src/internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 
 /**
  * A typed synthetic audit motion for a unit test of one audit check: one person

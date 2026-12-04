@@ -20,7 +20,7 @@ import { HumanForce } from "../../perform/internal/HumanForce";
 import {
   prepareAssembleHumanPosture,
 } from "../../posture/internal/prepareAssembleHumanPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 
 /** Integrate the admitted pushes once while preparing a reaction. */

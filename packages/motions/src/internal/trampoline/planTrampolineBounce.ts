@@ -37,8 +37,8 @@ import { TRAMPOLINE_BOUNCE_GIVE } from "./TRAMPOLINE_BOUNCE_GIVE";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { motionClock } from "../phase-clock/motionClock";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 
 /**
  * Plan a bounce routine.

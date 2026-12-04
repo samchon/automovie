@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareProjectedHumanFrame } from "../../internal/frame-composition/prepareProjectedHumanFrame";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import type { IHumanFrame } from "./IHumanFrame";
 import { hasDirectHumanDisplay } from "./hasDirectHumanDisplay";
 import { prepareFindEnteredHumanSegment } from "./prepareFindEnteredHumanSegment";

@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_BONES_THIGHS } from "../../internal/body-kinematics/HUMAN_BONES_THIGHS";
-import { preparePoseBones } from "./preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 
 /*
  * The two hip joints under a root: they depend only on the root, its rotation

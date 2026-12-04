@@ -42,7 +42,7 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import {
   prepareAssembleHumanPosture,
 } from "../../posture/internal/prepareAssembleHumanPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanEntry } from "../AutoMovieMotionHumanEntry";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareHumanMeetingLink } from "./prepareHumanMeetingLink";

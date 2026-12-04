@@ -38,7 +38,7 @@ import { readPrehensionCarryDuration } from "../prehension/readPrehensionCarryDu
 import { readPrehensionPeak } from "../prehension/readPrehensionPeak";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { measureHumanSeatedReachNeed } from "../seated-reach/measureHumanSeatedReachNeed";
 import { prepareHumanSeatedReachPose } from "../seated-reach/prepareHumanSeatedReachPose";
 import { createHandoverMeetingKind } from "./createHandoverMeetingKind";

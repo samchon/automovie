@@ -23,8 +23,8 @@ import type {
 import { GET_UP_POSES } from "../floor-support/recovery/GET_UP_POSES";
 import { LIE_DOWN_POSES } from "../floor-support/recovery/LIE_DOWN_POSES";
 import { planSupport } from "../../compose/locomotion/planSupport";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import {
   prepareStuntFallLowest,
 } from "../human-reaction/fall/stunt-fall-pose/prepareStuntFallLowest";

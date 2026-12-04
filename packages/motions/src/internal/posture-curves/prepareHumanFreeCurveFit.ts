@@ -28,7 +28,7 @@ import type { IHumanPosturePreparationPrepared } from "../../posture/internal/IH
 import { humanPosturePreparationPrepare } from "../../posture/internal/humanPosturePreparationPrepare";
 import { humanPostureRawEligible } from "../../posture/internal/humanPostureRawEligible";
 import { prepareHumanPosturePreparationSource } from "./prepareHumanPosturePreparationSource";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
 /*
  * The fits and physical gates of a free-leg curve (`prepareHumanFreeCurve`):

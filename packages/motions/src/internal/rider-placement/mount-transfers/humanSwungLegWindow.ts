@@ -16,8 +16,8 @@ import type {
 import { HUMAN_ARM_PLANNED_STEP } from "../../../compose/internal/HUMAN_ARM_PLANNED_STEP";
 import { HUMAN_FOOT_BEARING } from "../../../posture/internal/HUMAN_FOOT_BEARING";
 import { prepareHumanFootSockets } from "../../../posture/internal/prepareHumanFootSockets";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareWrittenHumanSeeds } from "../../../posture/internal/prepareWrittenHumanSeeds";
 import type { IHumanSwungLegSwing } from "./IHumanSwungLegSwing";
 import type { IHumanSwungLegKeys } from "./IHumanSwungLegKeys";

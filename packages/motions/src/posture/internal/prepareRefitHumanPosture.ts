@@ -21,7 +21,7 @@ import { prepareHumanLimbAt } from "./prepareHumanLimbAt";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
 import { prepareOrderHumanLimbs } from "./prepareOrderHumanLimbs";
-import { preparePoseBones } from "./preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 
 /*
  * Fit one person's already placed pose in attachment order, with independent

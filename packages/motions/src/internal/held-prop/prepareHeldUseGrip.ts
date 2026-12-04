@@ -21,7 +21,7 @@ import {
 import { prepareHumanGripBones } from "../../compose/internal/prepareHumanGripBones";
 import { prepareHumanGripChain } from "../../compose/internal/prepareHumanGripChain";
 import { prepareGraspUse } from "../grasp/prepareGraspUse";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanCollidersReading } from "../collider-distance/prepareHumanCollidersReading";
 import { HELD_USE_GRIP_DIGITS } from "./HELD_USE_GRIP_DIGITS";
 

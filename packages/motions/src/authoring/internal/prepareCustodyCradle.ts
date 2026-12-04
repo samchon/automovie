@@ -29,7 +29,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import {
   prepareAlignHumanHandSurface,
 } from "../../posture/internal/prepareAlignHumanHandSurface";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { holdInfantBasis } from "../../tasks/internal/holdInfantBasis";
 import { prepareHoldInfantCrook } from "../../tasks/internal/prepareHoldInfantCrook";
 

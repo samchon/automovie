@@ -17,8 +17,8 @@ import type {
 
 import { preparePickUpPostureShoulder } from "../../handling/internal/preparePickUpPostureShoulder";
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 
 /** Bind the supporting thigh and shank the crossing arm passes above. */
 export function prepareWardrobeFootCrossing(

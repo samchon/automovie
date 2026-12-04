@@ -36,7 +36,7 @@ import { keepHumanHeldContact } from "../../internal/held-prop/keepHumanHeldCont
 import { prepareHeldPropEffector } from "../../internal/held-prop/prepareHeldPropEffector";
 import { readHumanHeldContactSides } from "../../internal/held-prop/readHumanHeldContactSides";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanBend } from "../AutoMovieMotionHumanBend";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 

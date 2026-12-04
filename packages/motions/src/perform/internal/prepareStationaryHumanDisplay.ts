@@ -5,7 +5,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import type { ReadStationaryHumanDisplay as ReadDisplay } from "./ReadStationaryHumanDisplay";
 import { prepareReadHumanFrame } from "./prepareReadHumanFrame";
 

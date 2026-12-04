@@ -22,7 +22,7 @@ import type {
 import { wardrobeAffordanceFrame } from "../../internal/apparel/hands/wardrobeAffordanceFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareStrikingRegion } from "../../internal/striking-body/prepareStrikingRegion";
 import type { IHelmetRoute } from "./IHelmetRoute";
 import type { RigidOverHeadInput } from "./RigidOverHeadInput";

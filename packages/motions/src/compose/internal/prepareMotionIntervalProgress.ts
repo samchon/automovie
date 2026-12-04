@@ -1,6 +1,6 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
-import { prepareMotionIntervalLinear } from "./prepareMotionIntervalLinear";
+import { prepareMotionIntervalLinear } from "../../internal/phase-clock/prepareMotionIntervalLinear";
 
 /*
  * Minimum-jerk progress over a window given by its two seconds.

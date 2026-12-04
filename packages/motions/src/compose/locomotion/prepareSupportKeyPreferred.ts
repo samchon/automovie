@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanCollidersLowest } from "../../internal/collider-placement/bounds/prepareHumanCollidersLowest";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { prepareSupportContactPoints } from "../../internal/support-contacts/prepareSupportContactPoints";
 import { supportContactOnFloor } from "../../internal/support-contacts/supportContactOnFloor";
 

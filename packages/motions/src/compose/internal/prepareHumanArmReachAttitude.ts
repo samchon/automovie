@@ -18,7 +18,7 @@ import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../internal/sequential-conv
 import { createHumanSequentialConvexProblem } from "../../internal/sequential-convex/createHumanSequentialConvexProblem";
 import { prepareHumanSequentialConvexMinimise } from "../../internal/sequential-convex/prepareHumanSequentialConvexMinimise";
 import { prepareReadHumanLimbFreeAngles } from "../../posture/internal/prepareReadHumanLimbFreeAngles";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import type { IHumanArmReachJointsDisplaced } from "./IHumanArmReachJointsDisplaced";
 import type { IHumanArmReachJointsFreeAngles } from "./IHumanArmReachJointsFreeAngles";
 import type { IHumanArmReachJointsPast } from "./IHumanArmReachJointsPast";

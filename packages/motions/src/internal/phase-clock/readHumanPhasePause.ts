@@ -1,5 +1,5 @@
 import type { AutoMovieMotionHumanTimingPause } from "@automovie/interface";
-import { HUMAN_TIMING_PAUSES } from "../../compose/internal/HUMAN_TIMING_PAUSES";
+import { HUMAN_TIMING_PAUSES } from "../authored-motion-timing/HUMAN_TIMING_PAUSES";
 
 /**
  * The seconds of a named pause (`AutoMovieMotionHumanTimingPause`), the

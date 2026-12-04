@@ -7,10 +7,10 @@ import type {
 import {
   prepareHumanColliderPlacement,
 } from "../../../collider-placement/prepareHumanColliderPlacement";
-import { preparePoseBones } from "../../../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../../body-kinematics/preparePoseBones";
 import {
   prepareResolveHumanPosture,
-} from "../../../../posture/internal/prepareResolveHumanPosture";
+} from "../../../body-kinematics/prepareResolveHumanPosture";
 import type { IShapeFrame } from "./IShapeFrame";
 import { projectShape } from "./projectShape";
 import { shapeFrame } from "./shapeFrame";

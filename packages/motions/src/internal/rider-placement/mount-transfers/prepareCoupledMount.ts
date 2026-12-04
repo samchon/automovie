@@ -32,9 +32,9 @@ import { humanFitExteriorPrepare } from "../../../posture/internal/humanFitExter
 import { prepareHumanBodyFitFit } from "../../body-fit/prepareHumanBodyFitFit";
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 import { prepareHumanFitBalanceCentre } from "../../../posture/internal/prepareHumanFitBalanceCentre";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareReadHumanLimbSeed } from "../../../posture/internal/prepareReadHumanLimbSeed";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanMountPushKnee } from "./HumanMountPush";
 import type { IPrepareMountMaterialSeatContext } from "./prepareMountMaterialSeat";
 import { prepareMountSeatBears } from "./prepareMountSeat";

@@ -20,8 +20,8 @@ import { prepareHumanTrunkPoseLeast } from "../../trunk-pose/prepareHumanTrunkPo
 import { pickUpAdjustStepped } from "../../../handling/internal/pickUpAdjustStepped";
 import type { pickUpPosture } from "../../../handling/internal/pickUpPosture";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import type { IOverheadStance } from "./IOverheadStance";
 import type { IOverheadStanceChoice } from "./IOverheadStanceChoice";
 import type { IOverheadStanceScope } from "./IOverheadStanceScope";

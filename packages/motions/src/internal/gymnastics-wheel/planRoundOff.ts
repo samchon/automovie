@@ -22,7 +22,7 @@ import { exerciseKeyPosed } from "../exercise-keys/exerciseKeyPosed";
 import { prepareExerciseKeyBlend } from "../exercise-keys/prepareExerciseKeyBlend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareGymnasticsRollingWheel } from "./prepareGymnasticsRollingWheel";
 import { prepareGymnasticsWheelAngleTime } from "./prepareGymnasticsWheelAngleTime";
 import { readGymnasticsWheelContacts } from "./readGymnasticsWheelContacts";
