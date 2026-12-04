@@ -1,8 +1,8 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { HUMAN_BEND_STRAIN_UNMADE } from "./HUMAN_BEND_STRAIN_UNMADE";
-import type { IHumanBendChain } from "./IHumanBendChain";
-import type { IHumanBendSearchAngles } from "./IHumanBendSearchAngles";
+import type { IHumanBendChain } from "../../compose/internal/IHumanBendChain";
+import type { IHumanBendSearchAngles } from "../../compose/internal/IHumanBendSearchAngles";
 import type { IHumanBendStrainHalves } from "./IHumanBendStrainHalves";
 import { humanBendStrainHalvesOf } from "./humanBendStrainHalvesOf";
 import { humanBendStrainShare } from "./humanBendStrainShare";

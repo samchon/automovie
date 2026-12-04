@@ -1,6 +1,6 @@
 import { HUMAN_BEND_SIDE_SIDE } from "./HUMAN_BEND_SIDE_SIDE";
-import type { IHumanBendSearchCandidate } from "./IHumanBendSearchCandidate";
-import type { IHumanBendSearchScore } from "./IHumanBendSearchScore";
+import type { IHumanBendSearchCandidate } from "../../compose/internal/IHumanBendSearchCandidate";
+import type { IHumanBendSearchScore } from "../../compose/internal/IHumanBendSearchScore";
 
 /*
  * Original side-band lexicographic score, allocating an independent wrapper.

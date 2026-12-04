@@ -31,7 +31,7 @@ import type { IHumanBendSearchScore } from "../compose/internal/IHumanBendSearch
 import { humanBendSearchStrained } from "../compose/internal/humanBendSearchStrained";
 import { prepareHumanBendChain } from "../compose/internal/prepareHumanBendChain";
 import { prepareHumanBendSearchStrainOf } from "../compose/internal/prepareHumanBendSearchStrainOf";
-import { prepareHumanBendSide } from "../compose/internal/prepareHumanBendSide";
+import { prepareHumanBendSide } from "../internal/bend-strain/prepareHumanBendSide";
 import { prepareHumanBendSweep } from "../compose/internal/prepareHumanBendSweep";
 import { prepareHumanBendTrunk } from "../compose/internal/prepareHumanBendTrunk";
 import { prepareResolveHumanTrunk } from "../compose/internal/prepareResolveHumanTrunk";

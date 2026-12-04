@@ -42,11 +42,11 @@ import { readHumanArmObstacleBones } from "../../internal/arm-clearance/obstacle
 import type { IHumanBendChain } from "./IHumanBendChain";
 import type { IHumanBendSearchCandidate } from "./IHumanBendSearchCandidate";
 import type { IHumanBendSearchScore } from "./IHumanBendSearchScore";
-import type { IHumanBendStrainHand } from "./IHumanBendStrainHand";
-import { humanBendStrainHandOf } from "./humanBendStrainHandOf";
+import type { IHumanBendStrainHand } from "../../internal/bend-strain/IHumanBendStrainHand";
+import { humanBendStrainHandOf } from "../../internal/bend-strain/humanBendStrainHandOf";
 import { prepareHumanBendBound } from "./prepareHumanBendBound";
-import { prepareHumanBendStrain } from "./prepareHumanBendStrain";
-import { prepareHumanBendStrainLeast } from "./prepareHumanBendStrainLeast";
+import { prepareHumanBendStrain } from "../../internal/bend-strain/prepareHumanBendStrain";
+import { prepareHumanBendStrainLeast } from "../../internal/bend-strain/prepareHumanBendStrainLeast";
 
 /*
  * The best elbow place of a prepared arm chain for a wrist's place under a

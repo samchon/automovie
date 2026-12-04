@@ -17,8 +17,8 @@ import type {
 
 import { HUMAN_BEND_STRAIN_RESERVE } from "./HUMAN_BEND_STRAIN_RESERVE";
 import { HUMAN_BEND_STRAIN_UNMADE } from "./HUMAN_BEND_STRAIN_UNMADE";
-import type { IHumanBendChain } from "./IHumanBendChain";
-import type { IHumanBendSearchAngles } from "./IHumanBendSearchAngles";
+import type { IHumanBendChain } from "../../compose/internal/IHumanBendChain";
+import type { IHumanBendSearchAngles } from "../../compose/internal/IHumanBendSearchAngles";
 import type { IHumanBendStrainHalves } from "./IHumanBendStrainHalves";
 import type { IHumanBendStrainHand } from "./IHumanBendStrainHand";
 import { humanBendStrainHalf } from "./humanBendStrainHalf";

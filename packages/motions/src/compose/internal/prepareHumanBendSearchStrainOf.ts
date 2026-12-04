@@ -13,7 +13,7 @@ import type {
 import type { IHumanBendChain } from "./IHumanBendChain";
 import type { IHumanBendSearchAngles } from "./IHumanBendSearchAngles";
 import { prepareHumanBendChain } from "./prepareHumanBendChain";
-import { prepareHumanBendStrain } from "./prepareHumanBendStrain";
+import { prepareHumanBendStrain } from "../../internal/bend-strain/prepareHumanBendStrain";
 import { prepareHumanBendTrunk } from "./prepareHumanBendTrunk";
 
 /*

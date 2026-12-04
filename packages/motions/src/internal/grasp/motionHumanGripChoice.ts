@@ -26,7 +26,7 @@ import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
-import { HUMAN_BEND_STRAIN_UNMADE } from "../../compose/internal/HUMAN_BEND_STRAIN_UNMADE";
+import { HUMAN_BEND_STRAIN_UNMADE } from "../bend-strain/HUMAN_BEND_STRAIN_UNMADE";
 import type { IHumanGraspFrame } from "../../compose/internal/IHumanGraspFrame";
 import type { IHumanGripCandidatesFamily } from "../../compose/internal/IHumanGripCandidatesFamily";
 import type { IHumanGripChoiceChosen } from "./IHumanGripChoiceChosen";

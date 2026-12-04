@@ -11,18 +11,18 @@ import type {
   IAutoMovieResolvedJointAngles,
 } from "@automovie/interface";
 
-import { HUMAN_BEND_ENCLOSURE_FLOOR } from "./HUMAN_BEND_ENCLOSURE_FLOOR";
-import { HUMAN_BEND_ENCLOSURE_SLACK } from "./HUMAN_BEND_ENCLOSURE_SLACK";
-import { HUMAN_BEND_STRAIN_UNMADE } from "./HUMAN_BEND_STRAIN_UNMADE";
+import { HUMAN_BEND_ENCLOSURE_FLOOR } from "../../internal/bend-enclosure/HUMAN_BEND_ENCLOSURE_FLOOR";
+import { HUMAN_BEND_ENCLOSURE_SLACK } from "../../internal/bend-enclosure/HUMAN_BEND_ENCLOSURE_SLACK";
+import { HUMAN_BEND_STRAIN_UNMADE } from "../../internal/bend-strain/HUMAN_BEND_STRAIN_UNMADE";
 import type { IHumanBendBoundProps } from "./IHumanBendBoundProps";
-import type { IHumanBendEnclosureInterval } from "./IHumanBendEnclosureInterval";
-import type { IHumanBendStrainHalves } from "./IHumanBendStrainHalves";
-import { humanBendStrainHalvesOf } from "./humanBendStrainHalvesOf";
-import { humanBendStrainShare } from "./humanBendStrainShare";
-import { prepareHumanBendEnclosureAt } from "./prepareHumanBendEnclosureAt";
-import { prepareHumanBendEnclosureCircular } from "./prepareHumanBendEnclosureCircular";
-import { prepareHumanBendEnclosureMiddle } from "./prepareHumanBendEnclosureMiddle";
-import { prepareHumanBendEnclosureOuter } from "./prepareHumanBendEnclosureOuter";
+import type { IHumanBendEnclosureInterval } from "../../internal/bend-enclosure/IHumanBendEnclosureInterval";
+import type { IHumanBendStrainHalves } from "../../internal/bend-strain/IHumanBendStrainHalves";
+import { humanBendStrainHalvesOf } from "../../internal/bend-strain/humanBendStrainHalvesOf";
+import { humanBendStrainShare } from "../../internal/bend-strain/humanBendStrainShare";
+import { prepareHumanBendEnclosureAt } from "../../internal/bend-enclosure/prepareHumanBendEnclosureAt";
+import { prepareHumanBendEnclosureCircular } from "../../internal/bend-enclosure/prepareHumanBendEnclosureCircular";
+import { prepareHumanBendEnclosureMiddle } from "../../internal/bend-enclosure/prepareHumanBendEnclosureMiddle";
+import { prepareHumanBendEnclosureOuter } from "../../internal/bend-enclosure/prepareHumanBendEnclosureOuter";
 import { prepareHumanBendUnmadeBound } from "./prepareHumanBendUnmadeBound";
 
 /*

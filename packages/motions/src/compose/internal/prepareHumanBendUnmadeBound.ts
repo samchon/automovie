@@ -14,13 +14,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_BEND_STRAIN_RESERVE } from "./HUMAN_BEND_STRAIN_RESERVE";
-import type { IHumanBendEnclosureInterval } from "./IHumanBendEnclosureInterval";
+import { HUMAN_BEND_STRAIN_RESERVE } from "../../internal/bend-strain/HUMAN_BEND_STRAIN_RESERVE";
+import type { IHumanBendEnclosureInterval } from "../../internal/bend-enclosure/IHumanBendEnclosureInterval";
 import type { IHumanBendUnmadeBoundProps } from "./IHumanBendUnmadeBoundProps";
-import { prepareHumanBendEnclosureAt } from "./prepareHumanBendEnclosureAt";
-import { prepareHumanBendEnclosureExcess } from "./prepareHumanBendEnclosureExcess";
-import { prepareHumanBendEnclosureMiddle } from "./prepareHumanBendEnclosureMiddle";
-import { prepareHumanBendEnclosureOuter } from "./prepareHumanBendEnclosureOuter";
+import { prepareHumanBendEnclosureAt } from "../../internal/bend-enclosure/prepareHumanBendEnclosureAt";
+import { prepareHumanBendEnclosureExcess } from "../../internal/bend-enclosure/prepareHumanBendEnclosureExcess";
+import { prepareHumanBendEnclosureMiddle } from "../../internal/bend-enclosure/prepareHumanBendEnclosureMiddle";
+import { prepareHumanBendEnclosureOuter } from "../../internal/bend-enclosure/prepareHumanBendEnclosureOuter";
 
 /*
  * Prepare the unmade-excess bound of one sweep.

@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import type { IHumanBendChain } from "./IHumanBendChain";
+import type { IHumanBendChain } from "../../compose/internal/IHumanBendChain";
 import type { IHumanBendStrainHand } from "./IHumanBendStrainHand";
 
 /*

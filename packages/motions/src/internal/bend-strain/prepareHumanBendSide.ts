@@ -1,8 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IHumanBendSearchCandidate } from "./IHumanBendSearchCandidate";
-import type { IHumanBendSearchScore } from "./IHumanBendSearchScore";
+import type { IHumanBendSearchCandidate } from "../../compose/internal/IHumanBendSearchCandidate";
+import type { IHumanBendSearchScore } from "../../compose/internal/IHumanBendSearchScore";
 import type { IHumanBendSideRank } from "./IHumanBendSideRank";
 import { humanBendSideRanked } from "./humanBendSideRanked";
 import { prepareHumanBendSideAcross } from "./prepareHumanBendSideAcross";
