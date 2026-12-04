@@ -19,7 +19,7 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
 import { humanVariationStrike } from "../../compose/internal/humanVariationStrike";
-import { motionHumanVariation } from "../../compose/internal/motionHumanVariation";
+import { motionHumanVariation } from "../../internal/seeded-variation/motionHumanVariation";
 import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { AutoMovieMotionHumanStrike } from "../../striking/AutoMovieMotionHumanStrike";

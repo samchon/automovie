@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanDanceBeats,
 } from "@automovie/interface";
 
-import { prepareHumanVariationDrawNormals } from "../../compose/internal/prepareHumanVariationDrawNormals";
+import { prepareHumanVariationDrawNormals } from "../../internal/seeded-variation/prepareHumanVariationDrawNormals";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 
 /*

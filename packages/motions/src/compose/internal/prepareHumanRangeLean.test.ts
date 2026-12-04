@@ -5,7 +5,7 @@ import { nclose } from "../../../../../test/src/features/internal/nclose";
 import {
   throwsError,
 } from "../../../../../test/src/features/internal/throwsError";
-import { HUMAN_RANGE_LEVEL_NAMES } from "./HUMAN_RANGE_LEVEL_NAMES";
+import { HUMAN_RANGE_LEVEL_NAMES } from "../../internal/seeded-variation/HUMAN_RANGE_LEVEL_NAMES";
 import { HUMAN_REACH_LEAN_LIMIT } from "./HUMAN_REACH_LEAN_LIMIT";
 import { prepareHumanRangeLean } from "./prepareHumanRangeLean";
 

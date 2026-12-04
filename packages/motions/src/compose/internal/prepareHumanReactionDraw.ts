@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanReactionSeconds } from "./prepareHumanReactionSeconds";
-import { prepareHumanVariationDrawNormals } from "./prepareHumanVariationDrawNormals";
+import { prepareHumanVariationDrawNormals } from "../../internal/seeded-variation/prepareHumanVariationDrawNormals";
 
 /*
  * A reaction time drawn from one stream.

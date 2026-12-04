@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HUMAN_RANGE_LEVELS } from "./HUMAN_RANGE_LEVELS";
+import { HUMAN_RANGE_LEVELS } from "../../internal/seeded-variation/HUMAN_RANGE_LEVELS";
 import { HUMAN_RANGE_MOTIONS } from "./HUMAN_RANGE_MOTIONS";
 import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
 import { HUMAN_TARGET_GRID_DISTANCES } from "./HUMAN_TARGET_GRID_DISTANCES";

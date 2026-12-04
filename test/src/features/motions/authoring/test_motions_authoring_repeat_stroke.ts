@@ -16,7 +16,7 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../../../../../packages/motions/src/compose/internal/HUMAN_VARIATION_DRAW_TRUNCATE";
+import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../../../../../packages/motions/src/internal/seeded-variation/HUMAN_VARIATION_DRAW_TRUNCATE";
 import type { IHumanStrokeClock } from "../../../../../packages/motions/src/compose/internal/IHumanStrokeClock";
 import { humanStrokeArm } from "../../../../../packages/motions/src/compose/internal/humanStrokeArm";
 import { humanStrokeClock } from "../../../../../packages/motions/src/compose/internal/humanStrokeClock";

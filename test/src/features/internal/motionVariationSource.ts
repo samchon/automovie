@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { motionHumanVariation } from "../../../../packages/motions/src/compose/internal/motionHumanVariation";
+import { motionHumanVariation } from "../../../../packages/motions/src/internal/seeded-variation/motionHumanVariation";
 import { HumanSkill } from "../../../../packages/motions/src/skill/internal/HumanSkill";
 
 /**

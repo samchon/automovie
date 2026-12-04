@@ -10,7 +10,7 @@ import { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanT
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { HUMAN_VARIATION_DRAW_TRUNCATE } from "./HUMAN_VARIATION_DRAW_TRUNCATE";
+import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../../internal/seeded-variation/HUMAN_VARIATION_DRAW_TRUNCATE";
 import type { IHumanTraceDefaulted } from "./IHumanTraceDefaulted";
 import type { IHumanTraceLimits } from "./IHumanTraceLimits";
 import type { IHumanTracePathTimed } from "./IHumanTracePathTimed";

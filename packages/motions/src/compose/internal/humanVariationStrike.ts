@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanVariation } from "@automovie/interface";
 
-import { HUMAN_VARIATION_ACROSS } from "./HUMAN_VARIATION_ACROSS";
-import { HUMAN_VARIATION_DRAW_TRUNCATE } from "./HUMAN_VARIATION_DRAW_TRUNCATE";
-import { HUMAN_VARIATION_SPREADS } from "./HUMAN_VARIATION_SPREADS";
+import { HUMAN_VARIATION_ACROSS } from "../../internal/seeded-variation/HUMAN_VARIATION_ACROSS";
+import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../../internal/seeded-variation/HUMAN_VARIATION_DRAW_TRUNCATE";
+import { HUMAN_VARIATION_SPREADS } from "../../internal/seeded-variation/HUMAN_VARIATION_SPREADS";
 import { humanVariationDrawDisc } from "./humanVariationDrawDisc";
 import { humanVariationDrawQuantity } from "./humanVariationDrawQuantity";
 

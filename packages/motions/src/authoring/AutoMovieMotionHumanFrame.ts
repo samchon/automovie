@@ -10,7 +10,6 @@ import type {
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSegment,
-  IAutoMovieMotionFrameTargetSurfacePatch,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPerformerReader,
@@ -23,21 +22,16 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TARGET_DEFAULTS } from "../compose/internal/HUMAN_TARGET_DEFAULTS";
-import { drawHumanVariationDisc } from "../compose/internal/drawHumanVariationDisc";
 import { prepareResolveHumanTarget } from "../compose/internal/prepareResolveHumanTarget";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import type { IHumanFramePrepared } from "../posture/internal/IHumanFramePrepared";
 import type { IHumanMaterialContactFace } from "../posture/internal/IHumanMaterialContactFace";
-import type {
-  IHumanPreparedMaterialContactSite,
-} from "../posture/internal/IHumanPreparedMaterialContactSite";
+import type { IHumanPreparedMaterialContactSite } from "../posture/internal/IHumanPreparedMaterialContactSite";
 import { humanFrameForward } from "../posture/internal/humanFrameForward";
 import { humanFrameHeading } from "../posture/internal/humanFrameHeading";
 import { humanFrameTurn } from "../posture/internal/humanFrameTurn";
 import { prepareHumanFrame as prepareFloorFrame } from "../posture/internal/prepareHumanFrame";
-import {
-  prepareHumanMaterialContact,
-} from "../posture/internal/prepareHumanMaterialContact";
+import { prepareHumanMaterialContact } from "../posture/internal/prepareHumanMaterialContact";
 import { frameHumanSurface } from "./internal/frameHumanSurface";
 import { humanFrameScope } from "./internal/humanFrameScope";
 import { portableHumanPropSphere } from "./internal/portableHumanPropSphere";
@@ -55,6 +49,7 @@ import { readHumanFrameDoorway } from "./internal/readHumanFrameDoorway";
 import { readHumanFrameProp } from "./internal/readHumanFrameProp";
 import { readHumanFrameWall } from "./internal/readHumanFrameWall";
 import { squareHumanFrameVector } from "./internal/squareHumanFrameVector";
+import { prepareHumanSurfacePatchTarget } from "../internal/seeded-variation/prepareHumanSurfacePatchTarget";
 
 /**
  * Reads the frames an action is directed at, by what carries them, at a second
@@ -275,30 +270,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: Pick<IAutoMovieMotionHumanActionContext, "series">,
     props: IAutoMovieMotionHumanFrame.ISurfacePatch,
   ): IAutoMovieMotionFrameTarget {
-    const { of, placement } = props;
-    function offset(
-      coordinates: IAutoMovieMotionFrameTargetSurfacePatch.IOffset,
-    ): IAutoMovieMotionFrameTarget {
-      return coordinates.up === 0 && coordinates.out === 0 && "type" in of
-        ? of
-        : { type: "surfacePatch", of, placement: coordinates };
-    }
-    if (placement.type === "offset") return offset(placement);
-    const radius: number = AutoMovieMotionHumanRefusal.Bound.least(
-      props.axis ?? "placement.radius",
-      placement.radius,
-      0,
-      "m",
-    );
-    if (placement.type === "nearest")
-      return radius === 0
-        ? offset({ type: "offset", up: 0, out: 0 })
-        : { type: "surfacePatch", of, placement };
-    const [up, out]: readonly [number, number] = drawHumanVariationDisc(
-      context.series(placement.series),
-      radius,
-    );
-    return offset({ type: "offset", up, out });
+    return prepareHumanSurfacePatchTarget(context, props);
   }
 
   /**

@@ -43,12 +43,12 @@ import { humanBaseUnder } from "./humanBaseUnder";
 import { humanTimingSeconds } from "./humanTimingSeconds";
 import { humanTimingTransport } from "./humanTimingTransport";
 import { motionHumanChannel } from "./motionHumanChannel";
-import { motionHumanVariation } from "./motionHumanVariation";
+import { motionHumanVariation } from "../../internal/seeded-variation/motionHumanVariation";
 import { motionManner } from "./motionManner";
 import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
-import { prepareHumanVariationDuration } from "./prepareHumanVariationDuration";
+import { prepareHumanVariationDuration } from "../../internal/seeded-variation/prepareHumanVariationDuration";
 import { preparePlaceHumanTargetGrid } from "./preparePlaceHumanTargetGrid";
-import { prepareVaryHumanVariationPlace } from "./prepareVaryHumanVariationPlace";
+import { prepareVaryHumanVariationPlace } from "../../internal/seeded-variation/prepareVaryHumanVariationPlace";
 
 /*
  * A communicative gesture while standing: the hand, head or trunk moves through

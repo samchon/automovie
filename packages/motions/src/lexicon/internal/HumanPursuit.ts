@@ -12,8 +12,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
-import type { IHumanGazeModifier } from "../../compose/internal/IHumanGazeModifier";
-import { prepareHumanGazeLayer } from "../../compose/internal/prepareHumanGazeLayer";
+import type { IHumanGazeModifier } from "../../internal/gaze/IHumanGazeModifier";
+import { prepareHumanGazeLayer } from "../../internal/gaze/prepareHumanGazeLayer";
 import { HUMAN_GAIT_CONFRONT } from "../../compose/locomotion/HUMAN_GAIT_CONFRONT";
 import { HUMAN_GAIT_ESCORT } from "../../compose/locomotion/HUMAN_GAIT_ESCORT";
 import { HUMAN_GAIT_FOLLOW } from "../../compose/locomotion/HUMAN_GAIT_FOLLOW";

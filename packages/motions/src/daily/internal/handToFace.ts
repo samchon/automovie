@@ -49,7 +49,7 @@ import { prepareHumanTouchEffectorPoint } from "../../compose/internal/prepareHu
 import { prepareHumanTouchFormPeriod } from "../../compose/internal/prepareHumanTouchFormPeriod";
 import {
   prepareHumanVariationDrawUniforms,
-} from "../../compose/internal/prepareHumanVariationDrawUniforms";
+} from "../../internal/seeded-variation/prepareHumanVariationDrawUniforms";
 import { touchPrimitive } from "../../compose/internal/touchPrimitive";
 import { HumanHeld } from "../../handling/internal/HumanHeld";
 import { HumanHeldEffector } from "../../handling/internal/HumanHeldEffector";

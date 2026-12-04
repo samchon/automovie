@@ -33,7 +33,7 @@ import { prepareBendLowerLateralTilt } from "../../compose/internal/prepareBendL
 import { prepareBendLowerLower } from "../../compose/internal/prepareBendLowerLower";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanBalanceSupport } from "../../compose/internal/prepareHumanBalanceSupport";
-import { prepareHumanGazeAim } from "../../compose/internal/prepareHumanGazeAim";
+import { prepareHumanGazeAim } from "../../internal/gaze/prepareHumanGazeAim";
 import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
 import { planStand } from "../../compose/locomotion/planStand";
 import { prepareStandKeys } from "../../compose/locomotion/prepareStandKeys";
