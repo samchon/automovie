@@ -91,7 +91,7 @@ export class AutoMovieInspectorTransition {
    * shown layer is ready; a refused plan throws at once.
    */
   public async place(
-    props: AutoMovieInspectorTransition.IPlaceProps,
+    props: IPlaceProps,
   ): Promise<void> {
     const { instance, seconds, compositor }: typeof props = props;
     const plan: ReturnType<typeof AutoMovieRenderDraw.planPicture> =
@@ -167,38 +167,35 @@ export class AutoMovieInspectorTransition {
   }
 }
 
-/** Named shapes of `AutoMovieInspectorTransition`. */
-export namespace AutoMovieInspectorTransition {
-  /** The `props` argument of `AutoMovieInspectorTransition.place`. */
-  export interface IPlaceProps {
-    /*
-     * The subject's name, which a refusal names.
-     */
-    name: string;
+/** The `props` argument of `AutoMovieInspectorTransition.place`. */
+interface IPlaceProps {
+  /*
+   * The subject's name, which a refusal names.
+   */
+  name: string;
 
-    /*
-     * The created subject.
-     */
-    instance: IAutoMovieRenderDrawScene;
+  /*
+   * The created subject.
+   */
+  instance: IAutoMovieRenderDrawScene;
 
-    /*
-     * The inspection the picture is drawn with.
-     */
-    request: IAutoMovieInspectionRequest;
+  /*
+   * The inspection the picture is drawn with.
+   */
+  request: IAutoMovieInspectionRequest;
 
-    /*
-     * The WebGL renderer that composites, or null when there is none.
-     */
-    compositor: THREE.WebGLRenderer | null;
+  /*
+   * The WebGL renderer that composites, or null when there is none.
+   */
+  compositor: THREE.WebGLRenderer | null;
 
-    /*
-     * The second painted.
-     */
-    seconds: number;
+  /*
+   * The second painted.
+   */
+  seconds: number;
 
-    /*
-     * Paint the placed scene's beauty picture onto the canvas.
-     */
-    paint: () => void;
-  }
+  /*
+   * Paint the placed scene's beauty picture onto the canvas.
+   */
+  paint: () => void;
 }

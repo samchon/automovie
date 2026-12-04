@@ -1,3 +1,5 @@
+import type { IInspectorPickEntry } from "./IInspectorPickEntry";
+
 import type {
   IAutoMovieInspectionPick,
   IAutoMovieInspectionPickHit,
@@ -19,12 +21,12 @@ import type {
 export function describeInspectorPicks(
   points: readonly IAutoMovieInspectionPickPoint[],
   picks: readonly IAutoMovieInspectionPick[],
-): describeInspectorPicks.IEntry[] {
+): IInspectorPickEntry[] {
   return points.map(
     (
       point: IAutoMovieInspectionPickPoint,
       index: number,
-    ): describeInspectorPicks.IEntry => {
+    ): IInspectorPickEntry => {
       const pick: IAutoMovieInspectionPick | undefined = picks[index];
       const answered: boolean =
         pick !== undefined &&
@@ -40,46 +42,6 @@ export function describeInspectorPicks(
       };
     },
   );
-}
-
-/*
- * Types of the pick description.
- */
-export namespace describeInspectorPicks {
-  /*
-   * One picked point as the inspector shows it.
-   */
-  export interface IEntry {
-    /*
-     * The point's 1-based order, written on its marker.
-     */
-    label: string;
-
-    /*
-     * The marker's left offset as a CSS percentage of the picture's width.
-     */
-    left: string;
-
-    /*
-     * The marker's top offset as a CSS percentage of the picture's height.
-     */
-    top: string;
-
-    /*
-     * The point's fractions as written.
-     */
-    point: string;
-
-    /*
-     * One line per hit, nearest first; null while no pick answers the point.
-     */
-    hits: string[] | null;
-
-    /*
-     * Paths of drawn meshes the pick could not read.
-     */
-    skipped: string[];
-  }
 }
 
 /*

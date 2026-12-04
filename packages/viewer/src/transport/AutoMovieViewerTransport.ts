@@ -1,4 +1,15 @@
+import type { IViewerTransportInitial } from "../internal/playback/IViewerTransportInitial";
+import type { IViewerTransportState } from "../internal/playback/IViewerTransportState";
+import { freezeViewerTransport } from "../internal/playback/freezeViewerTransport";
+import { initializeViewerTransport } from "../internal/playback/initializeViewerTransport";
+import { pauseViewerTransport } from "../internal/playback/pauseViewerTransport";
+import { playViewerTransport } from "../internal/playback/playViewerTransport";
 import { readReviewInterval } from "../internal/playback/readReviewInterval";
+import { seekViewerTransport } from "../internal/playback/seekViewerTransport";
+import { setViewerTransportInterval } from "../internal/playback/setViewerTransportInterval";
+import { setViewerTransportSpeed } from "../internal/playback/setViewerTransportSpeed";
+import { tickViewerTransport } from "../internal/playback/tickViewerTransport";
+
 /**
  * One authoritative review clock for a deterministic film producer: exact
  * seeks, interval playback at a review speed, optional synchronized sound and
@@ -31,30 +42,7 @@ export class AutoMovieViewerTransport {
   /** The source's available range; review bounds cannot widen it. */
   public readonly available: Readonly<AutoMovieViewerTransport.IRange>;
 
-  /*
-   * Current review speed.
-   */
-  private rate: number = 1;
-
-  /*
-   * Wall anchor, milliseconds.
-   */
-  private wall: number = 0;
-
-  /*
-   * Film second at the anchor.
-   */
-  private origin: number = 0;
-
-  /*
-   * Pending start generation.
-   */
-  private generation: number = 0;
-
-  /*
-   * Borrowed collaborators and settings.
-   */
-  private readonly options: AutoMovieViewerTransport.IOptions;
+  private readonly state: IViewerTransportState;
 
   /**
    * A transport over a producer.
@@ -62,33 +50,21 @@ export class AutoMovieViewerTransport {
    * @param options Producer, range, frame rate, speeds, sound and clock.
    */
   public constructor(options: AutoMovieViewerTransport.IOptions) {
-    const available: AutoMovieViewerTransport.IRange = options.available;
-    if (
-      available.start < 0 ||
-      available.start >= available.end ||
-      options.fps <= 0
-    )
-      throw new Error("Invalid transport range or frame rate");
-    this.options = options;
-    this.available = Object.freeze({
-      start: available.start,
-      end: available.end,
-    });
-    this.seconds = available.start;
-    this.interval = { start: available.start, end: available.end };
+    const initial: IViewerTransportInitial = initializeViewerTransport(options);
+    this.state = initial.state;
+    this.available = initial.available;
+    this.seconds = initial.seconds;
+    this.interval = initial.interval;
   }
 
   /** Current review speed, film seconds per wall second. */
   public get speed(): number {
-    return this.rate;
+    return this.state.rate;
   }
 
   /** Replace the review speed; pauses first, and refuses an unsupported speed. */
   public set speed(value: number) {
-    if (!(this.options.speeds ?? [0.25, 0.5, 1]).includes(value))
-      throw new Error(`Unsupported review speed ${value}`);
-    this.pause();
-    this.rate = value;
+    setViewerTransportSpeed(this.state, this, value);
   }
 
   /**
@@ -96,32 +72,13 @@ export class AutoMovieViewerTransport {
    *
    * @returns When the clock is anchored, or the start was superseded.
    */
-  public async play(): Promise<void> {
-    this.pause();
-    if (this.seconds < this.interval.start || this.seconds >= this.interval.end)
-      this.seek(this.interval.start);
-    const generation: number = ++this.generation;
-    this.error = null;
-    try {
-      if (this.sound && this.options.audio)
-        await this.options.audio.play(this.seconds, this.rate);
-      if (generation !== this.generation) return;
-      this.wall = this.now();
-      this.origin = this.seconds;
-      this.playing = true;
-    } catch (error: unknown) {
-      if (generation !== this.generation) return;
-      this.error = error instanceof Error ? error.message : String(error);
-      this.pause();
-      throw error;
-    }
+  public play(): Promise<void> {
+    return playViewerTransport(this.state, this);
   }
 
   /** Stop playback and sound without moving the displayed second. */
   public pause(): void {
-    this.generation++;
-    this.playing = false;
-    this.options.audio?.pause();
+    return pauseViewerTransport(this.state, this);
   }
 
   /**
@@ -130,19 +87,7 @@ export class AutoMovieViewerTransport {
    * @param seconds The second.
    */
   public seek(seconds: number): void {
-    if (seconds < this.available.start || seconds > this.available.end)
-      throw new Error(
-        `Seek must remain inside [${this.available.start},${this.available.end}]`,
-      );
-    this.pause();
-    try {
-      this.options.place(seconds);
-      this.seconds = seconds;
-      this.error = null;
-    } catch (error: unknown) {
-      this.error = error instanceof Error ? error.message : String(error);
-      throw error;
-    }
+    return seekViewerTransport(this.state, this, seconds);
   }
 
   /**
@@ -151,30 +96,7 @@ export class AutoMovieViewerTransport {
    * @returns Whether a new frame was placed.
    */
   public tick(): boolean {
-    if (!this.playing) return false;
-    const fps: number = this.options.fps;
-    const actual: number = Math.min(
-      this.interval.end,
-      this.origin + ((this.now() - this.wall) * this.rate) / 1000,
-    );
-    const seconds: number =
-      actual === this.interval.end
-        ? actual
-        : Math.max(this.origin, Math.floor(actual * fps) / fps);
-    let changed: boolean = false;
-    try {
-      if (seconds !== this.seconds) {
-        this.options.place(seconds);
-        this.seconds = seconds;
-        changed = true;
-      }
-      if (actual === this.interval.end) this.pause();
-      return changed;
-    } catch (error: unknown) {
-      this.error = error instanceof Error ? error.message : String(error);
-      this.pause();
-      throw error;
-    }
+    return tickViewerTransport(this.state, this);
   }
 
   /**
@@ -184,16 +106,7 @@ export class AutoMovieViewerTransport {
    * @param end End second, after the start.
    */
   public setInterval(start: number, end: number): void {
-    if (
-      start < this.available.start ||
-      end > this.available.end ||
-      end <= start
-    )
-      throw new Error(
-        `Review interval must remain inside [${this.available.start},${this.available.end}]`,
-      );
-    this.seek(start);
-    this.interval = { start, end };
+    return setViewerTransportInterval(this, start, end);
   }
 
   /**
@@ -202,22 +115,9 @@ export class AutoMovieViewerTransport {
    * @returns The release; `true` resumes a formerly playing clock.
    */
   public freeze(): (resume: boolean) => void {
-    const playing: boolean = this.playing;
-    this.pause();
-    let released: boolean = false;
-    return (resume: boolean): void => {
-      if (released) return;
-      released = true;
-      if (resume && playing) void this.play().catch((): void => {});
-    };
+    return freezeViewerTransport(this);
   }
 
-  /*
-   * The injected or performance clock, milliseconds.
-   */
-  private now(): number {
-    return this.options.now?.() ?? performance.now();
-  }
 }
 /** Companion types of {@link AutoMovieViewerTransport}. */
 export namespace AutoMovieViewerTransport {
@@ -253,7 +153,7 @@ export namespace AutoMovieViewerTransport {
   export function readInterval(
     params: URLSearchParams,
     available: Readonly<IRange>,
-    speeds: readonly number[] = [0.25, 0.5, 1],
+    speeds: readonly number[] | undefined = undefined,
   ): IInterval {
     return readReviewInterval(params, available, speeds);
   }

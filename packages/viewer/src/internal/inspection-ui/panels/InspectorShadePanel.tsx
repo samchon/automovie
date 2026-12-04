@@ -13,7 +13,7 @@ import type { IAutoMovieViewerInspectorAction } from "../../../inspector/IAutoMo
  * choosing one replaces every pass with it.
  */
 export function InspectorShadePanel(
-  props: InspectorShadePanel.IProps,
+  props: IProps,
 ): JSX.Element {
   return (
     <fieldset style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
@@ -64,18 +64,16 @@ export function InspectorShadePanel(
   );
 }
 
-export namespace InspectorShadePanel {
-  export interface IProps {
-    /*
-     * The request shown.
-     */
-    request: IAutoMovieCapturePlanRequest;
+interface IProps {
+  /*
+   * The request shown.
+   */
+  request: IAutoMovieCapturePlanRequest;
 
-    /*
-     * Where edits go.
-     */
-    dispatch: (action: IAutoMovieViewerInspectorAction) => void;
-  }
+  /*
+   * Where edits go.
+   */
+  dispatch: (action: IAutoMovieViewerInspectorAction) => void;
 }
 
 /*

@@ -24,7 +24,7 @@ import type { IAutoMovieViewerInspectorPathNode } from "../../../inspector/IAuto
  * A node with children is folded until opened, with the number of paths under it, so a figure's dozens of bones do not fill the panel. Its disclosure button, between the controls and the name, opens and folds it and states whether it is open; it sits beside the controls, never around them, so no control is nested in another. The filter keeps the nodes whose path contains the typed text, with their ancestors, and opens them; while it does, their disclosure buttons are disabled.
  */
 export function InspectorSelectionPanel(
-  props: InspectorSelectionPanel.IProps,
+  props: IProps,
 ): JSX.Element {
   const tree: IAutoMovieViewerInspectorPathNode[] = useMemo(
     (): IAutoMovieViewerInspectorPathNode[] =>
@@ -93,23 +93,21 @@ export function InspectorSelectionPanel(
   );
 }
 
-export namespace InspectorSelectionPanel {
-  export interface IProps {
-    /*
-     * The request shown.
-     */
-    request: IAutoMovieCapturePlanRequest;
+interface IProps {
+  /*
+   * The request shown.
+   */
+  request: IAutoMovieCapturePlanRequest;
 
-    /*
-     * The subject's identity paths in scene order.
-     */
-    paths: readonly string[];
+  /*
+   * The subject's identity paths in scene order.
+   */
+  paths: readonly string[];
 
-    /*
-     * Where edits go.
-     */
-    dispatch: (action: IAutoMovieViewerInspectorAction) => void;
-  }
+  /*
+   * Where edits go.
+   */
+  dispatch: (action: IAutoMovieViewerInspectorAction) => void;
 }
 
 /*

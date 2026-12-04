@@ -13,7 +13,7 @@ import type { IAutoMovieViewerInspectorAction } from "../../../inspector/IAutoMo
  * The panel shows the request's first view, the one the page draws, and writes every change back as one view text through render's `formatInspectionView`, which the reducer replaces the request's views with. A fixed camera and a focus pattern are typed and dispatched when the field is left or Enter is pressed.
  */
 export function InspectorViewPanel(
-  props: InspectorViewPanel.IProps,
+  props: IProps,
 ): JSX.Element {
   const text: string = props.request.views[0]!;
   const view: IAutoMovieInspectionView = AutoMovieRenderInspectionRequest.parseView(
@@ -160,23 +160,21 @@ export function InspectorViewPanel(
   );
 }
 
-export namespace InspectorViewPanel {
-  export interface IProps {
-    /*
-     * The request shown.
-     */
-    request: IAutoMovieCapturePlanRequest;
+interface IProps {
+  /*
+   * The request shown.
+   */
+  request: IAutoMovieCapturePlanRequest;
 
-    /*
-     * View names the subject offers: its own, then the fitted viewpoints.
-     */
-    views: readonly string[];
+  /*
+   * View names the subject offers: its own, then the fitted viewpoints.
+   */
+  views: readonly string[];
 
-    /*
-     * Where edits go.
-     */
-    dispatch: (action: IAutoMovieViewerInspectorAction) => void;
-  }
+  /*
+   * Where edits go.
+   */
+  dispatch: (action: IAutoMovieViewerInspectorAction) => void;
 }
 
 /*

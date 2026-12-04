@@ -10,7 +10,7 @@ import { InspectorTimeReadout } from "../InspectorTimeReadout";
  * Play, pause and the speed move only the playhead; the readout turns a stop or a seek into a `time` edit, so the request names the picture left on screen. The button reads only whether the playhead plays, so playing frames do not re-render it; its label says what pressing it does, Play or Pause, and it carries no pressed state, since a toggle's label must not change with its state.
  */
 export function InspectorTimePanel(
-  props: InspectorTimePanel.IProps,
+  props: IProps,
 ): JSX.Element {
   const playing: boolean = useSyncExternalStore(
     props.playhead.subscribe,
@@ -55,23 +55,21 @@ export function InspectorTimePanel(
   );
 }
 
-export namespace InspectorTimePanel {
-  export interface IProps {
-    /*
-     * The playhead driven.
-     */
-    playhead: AutoMovieViewerInspectorPlayhead;
+interface IProps {
+  /*
+   * The playhead driven.
+   */
+  playhead: AutoMovieViewerInspectorPlayhead;
 
-    /*
-     * The subject's frames per second, the slider's step, or null before a subject is ready.
-     */
-    fps: number | null;
+  /*
+   * The subject's frames per second, the slider's step, or null before a subject is ready.
+   */
+  fps: number | null;
 
-    /*
-     * Where a paused or sought second goes.
-     */
-    dispatch: (action: IAutoMovieViewerInspectorAction) => void;
-  }
+  /*
+   * Where a paused or sought second goes.
+   */
+  dispatch: (action: IAutoMovieViewerInspectorAction) => void;
 }
 
 /*

@@ -213,7 +213,7 @@ export namespace AutoMovieViewerInspector {
   /** Format request options and an optional host command for the selected shell. */
   export function formatCommand(
     request: IAutoMovieCapturePlanRequest,
-    props: IFormatCommandProps = {},
+    props: IFormatCommandProps | undefined = undefined,
   ): IFormatCommandResult {
     return formatInspectorCommand(request, props);
   }

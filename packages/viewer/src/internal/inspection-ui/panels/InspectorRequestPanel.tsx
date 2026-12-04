@@ -22,7 +22,7 @@ import type { IAutoMovieViewerInspectorProps } from "../../../inspector/IAutoMov
  * select the text if clipboard access is unavailable.
  */
 export function InspectorRequestPanel(
-  props: InspectorRequestPanel.IProps,
+  props: IProps,
 ): JSX.Element {
   const [typed, setTyped] = useState<string | null>(null);
   const [shell, setShell] = useState<"posix" | "powershell">("posix");
@@ -143,21 +143,19 @@ export function InspectorRequestPanel(
   );
 }
 
-export namespace InspectorRequestPanel {
-  export interface IProps {
-    /*
-     * The request shown.
-     */
-    request: IAutoMovieCapturePlanRequest;
+interface IProps {
+  /*
+   * The request shown.
+   */
+  request: IAutoMovieCapturePlanRequest;
 
-    /*
-     * Where an edited text goes.
-     */
-    dispatch: (action: IAutoMovieViewerInspectorAction) => void;
+  /*
+   * Where an edited text goes.
+   */
+  dispatch: (action: IAutoMovieViewerInspectorAction) => void;
 
-    /*
-     * Executable and fixed arguments from the host for the optional command.
-     */
-    captureCommand?: IAutoMovieViewerInspectorProps["captureCommand"];
-  }
+  /*
+   * Executable and fixed arguments from the host for the optional command.
+   */
+  captureCommand?: IAutoMovieViewerInspectorProps["captureCommand"];
 }

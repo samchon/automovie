@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 
-import type { describeInspectorPicks } from "../../inspection/describeInspectorPicks";
+import type { IInspectorPickEntry } from "../../inspection/IInspectorPickEntry";
 
 /*
  * List each point the request picks, by the number its marker shows on the
@@ -14,7 +14,7 @@ export function InspectorPickPanel(
     <section aria-label="Picked points">
       <ol style={{ paddingLeft: 20, margin: 0 }}>
         {props.entries.map(
-          (entry: describeInspectorPicks.IEntry): JSX.Element => (
+          (entry: IInspectorPickEntry): JSX.Element => (
             <li key={entry.label}>
               <strong>{entry.point}</strong>
               {entry.hits === null ? (
@@ -54,5 +54,5 @@ interface IInspectorPickPanelProps {
   /*
    * The described points, in the request's order.
    */
-  readonly entries: readonly describeInspectorPicks.IEntry[];
+  readonly entries: readonly IInspectorPickEntry[];
 }
