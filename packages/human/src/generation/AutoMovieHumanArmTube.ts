@@ -25,8 +25,11 @@ import * as implementation from "../internal/arm/humanArmTube";
  * lateral on the left side.
  */
 export namespace AutoMovieHumanArmTube {
+  /** A tube with surface readers bound to a station or phase before sampling. */
   export interface ITube extends IAutoMovieHumanArmTube.ITube {
+    /** Bind an arclength station in millimetres and read by phase in radians. */
     prepareStation(s: number): (theta: number) => AutoMovieVector3Tuple;
+    /** Bind a phase in radians and read by arclength station in millimetres. */
     preparePhase(theta: number): (s: number) => AutoMovieVector3Tuple;
   }
 

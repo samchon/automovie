@@ -8,6 +8,8 @@ import * as implementation from "../internal/body-surface/humanNeckBoundary";
 /** Original regular neck boundary from shared scalar/section/frame laws, before either part or any raw chain. */
 export namespace AutoMovieHumanNeckBoundary {
   /**
+   * Admit the native section and prepare its neck seat at a physical Y station in millimetres.
+   *
    * @evidence contracts/common.md#principled-implementation Reads the declared radius/centre laws at the original cut and constructs all four native support two-jets and the original fixed-axis frame2 directly. Native admission still evaluates that actual complete section.
    * @evidence contracts/common.md#clear-and-simple-design Publishes the boundary needed by both source consumers, without constructing a neck part, full head, loft, mesh or calibration.
    * @evidence contracts/common.md#prohibited-implementation-shortcuts Does not move the cut, copy a reference point, fit sampled points, extrapolate a finished curve or invent absent derivatives. The old seat's finite-difference convention remains explicitly separate from qualified jets.

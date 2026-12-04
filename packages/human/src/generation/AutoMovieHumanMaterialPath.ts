@@ -20,6 +20,7 @@ import * as implementation from "../internal/kinematics/humanMaterialPath";
  * frame's 2-jet is exact by the chain rule and the lofted surface keeps the path's own continuity.
  */
 export namespace AutoMovieHumanMaterialPath {
+  /** Joint centres and turn half-lengths in millimetres. */
   export type IPath = {
     centres: readonly AutoMovieHumanPathRuns.V3[];
     halves: readonly number[];

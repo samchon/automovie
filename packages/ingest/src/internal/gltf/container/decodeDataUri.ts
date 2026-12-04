@@ -1,10 +1,9 @@
-/*
- * Decode an RFC 2397 data URI into exact payload octets.
+/**
+ * Decodes RFC 2397 payload octets.
  *
- * Canonical base64 spelling includes zero unused padding bits under RFC 4648
- * section 3.5 (https://www.rfc-editor.org/rfc/rfc4648.html#section-3.5);
- * complete percent-octet escapes determine bytes, and literal Unicode chunks
- * are encoded as UTF-8.
+ * Base64 must use canonical spelling under
+ * [RFC 4648 §3.5](https://www.rfc-editor.org/rfc/rfc4648.html#section-3.5).
+ * Percent escapes produce literal octets and unescaped Unicode uses UTF-8.
  */
 export function decodeDataUri(uri: string, path: string): Uint8Array {
   const comma: number = uri.indexOf(",");

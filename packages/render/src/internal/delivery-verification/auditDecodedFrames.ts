@@ -5,18 +5,11 @@ import type {
   IAutoMovieDeliveryContentAudit,
 } from "@automovie/interface";
 
-/*
- * Admit a decoder's framemd5 listing against a commissioned half-open frame
- * clock: exactly one stream-zero time base, exactly `expectedFrames` video
- * rows, and frame `i` presenting precisely `[i / fps, (i + 1) / fps)` in that
- * time base, checked on the exact native tick grid. Adjacent identical images
- * are reported as holds, never rejected. Malformed rows, gaps, overlaps,
- * reordering, excess frames and a nonzero start are refused. This proves
- * presentation continuity of decoded bytes, not motion or quality.
- * Parameter text: Complete FFmpeg framemd5 output.
- * Parameter expectedFrames: Commissioned frame count, a positive safe integer.
- * Parameter fps: Commissioned frames per second, a positive safe integer.
- * Returns: The admitted frames and holds.
+/**
+ * Check decoded frame intervals on the stream's native tick grid.
+ *
+ * Require a stream-zero time base and exactly `expectedFrames` consecutive
+ * half-open intervals starting at zero. Report adjacent equal hashes as holds.
  */
 export function auditDecodedFrames(
   text: string,

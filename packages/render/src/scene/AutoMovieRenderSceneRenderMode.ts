@@ -43,6 +43,7 @@ export namespace AutoMovieRenderSceneRenderMode {
   ): IAutoMovieRenderModeHandle {
     return applyRenderMode(scene, mode, options);
   }
+  /** Attempt every restoration and throw any collected failures. */
   export const restoreState: typeof restoreStateInternal = restoreStateInternal;
 
   /** Guard new mode work while a scene mode restoration is active or failed. */

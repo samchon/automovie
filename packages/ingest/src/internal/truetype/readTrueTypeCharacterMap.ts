@@ -1,23 +1,11 @@
 import type { TrueTypeByteReader } from "./TrueTypeByteReader";
 
-/*
- * Read a font's Unicode character map: which glyph each code point selects,
- * from the `cmap` table (ISO/IEC 14496-22, section 5.2.1).
+/**
+ * Reads Unicode `cmap` entries in code-point order (ISO/IEC 14496-22 §5.2.1).
  *
- * The Unicode encoding records are platform 0 with any encoding, and platform 3
- * with encoding 1 (BMP) or 10 (full repertoire). A format 12 subtable among
- * them is read in preference to a format 4 one, because it covers code points
- * past U+FFFF; other formats are skipped. Format 4 follows the segment arrays
- * exactly, including the `idRangeOffset` indirection and modulo-65536
- * `idDelta`. Code point U+FFFF and glyph 0 (`.notdef`) map nothing, so a code
- * point the font cannot draw is absent instead of silently drawing `.notdef`.
- * Parameter reader: Bounds-checked reader over the `cmap` table.
- * Parameter glyphCount: `maxp` glyph count; a mapping to a glyph at or past it
- * refuses.
- * Returns: Code point to glyph index, in increasing code point order.
- * No Unicode subtable of format 4 or 12 exists, a field lies
- * outside the bytes, or a mapping names a glyph past the glyph count or a
- * code point past U+10FFFF.
+ * Prefers format 12 over 4. Omits glyph zero and U+FFFF. Throws for a missing
+ * supported subtable, invalid code points, out-of-range glyph indices or
+ * out-of-bounds fields.
  */
 export function readTrueTypeCharacterMap(
   reader: TrueTypeByteReader,

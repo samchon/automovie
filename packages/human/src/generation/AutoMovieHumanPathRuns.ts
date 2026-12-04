@@ -26,6 +26,7 @@ export namespace AutoMovieHumanPathRuns {
   /** Path stations of the run ends, increasing, mm; at least two. */
   export type IRuns = readonly number[];
 
+  /** A run index and its normalized station, extended past the path ends. */
   export type IPlace = {
     run: number;
     tau: number;

@@ -12,27 +12,13 @@ import type {
 
 import { visemeChannelWeights } from "../skeletal-pose/visemeChannelWeights";
 
-/*
- * Measure each adopted line's lip-sync lag from the mouth the drawn subject
- * read on each frame, without reading pixels.
+/**
+ * Measure one lip-sync result per dialogue line from drawn mouth readings.
  *
- * `drawn[f]` holds what the subject read while it was placed at output frame
- * `f`. A line missing from the track binds to no single actor and is
- * `speaker-not-bound`; a line without phoneme chunks is `envelope-jaw`. For a
- * phoneme-driven line, the window is its speech span widened by `ceil(0.25 ×
- * fps)` frames on each side and clipped to the film. When the subject read the
- * actor's visemes on a frame of the span, the mouth series is, per window
- * frame, the `jawOpen` channel weight those visemes give a VRM or imported
- * model (`visemeChannelWeights`), 0 on a frame where it read none, and
- * the level series is the line's frame level
- * (`AutoMovieEngineSound.dialogueFrameLevels`), 0 outside the span;
- * `AutoMovieEngineSound.measureLipSyncLag` names the lag and the verdict. When
- * it read only the actor's jaw, the figure follows the line's own loudness, as
- * the Human and the polygon man do until #3185 resolves viseme shapes, and the
- * line is `envelope-jaw`. When it read neither, the line is `mouth-not-drawn`.
- * Parameter props: The adopted lines, the mouth track handed to the subject, the
- * plan's clock and frame count, and the mouths read on each drawn frame.
- * Returns: One entry per line, in list order.
+ * Mark lines without a single speaker, a phoneme track or drawn visemes as
+ * unmeasured. Compare viseme jaw weights and dialogue levels, with missing
+ * readings treated as zero. Widen the speech window by `ceil(0.25 * fps)`
+ * frames on each side and clip it to the film bounds.
  */
 export function measureDialogueLipSync(
   props: IMeasureDialogueLipSyncProps,

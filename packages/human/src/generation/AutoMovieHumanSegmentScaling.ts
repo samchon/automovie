@@ -19,12 +19,14 @@ export namespace AutoMovieHumanSegmentScaling {
   /** One joint's offset edit: a ratio, or an along/across map in the parent's frame. */
   export type IScale = IUniform | IOffset;
 
+  /** Multiply the parent-local joint offset by a positive ratio. */
   export interface IUniform {
     type: "uniform";
     ratio: number;
     transform?: never;
   }
 
+  /** Transform a joint offset expressed in the parent's local frame. */
   export interface IOffset {
     type: "offset";
     transform: (offset: AutoMovieVector3Tuple) => AutoMovieVector3Tuple;

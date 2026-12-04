@@ -13,6 +13,8 @@ import * as implementation from "../internal/head/humanHeadPose";
  */
 export namespace AutoMovieHumanHeadPose {
   /**
+   * Prepare shared head placement and neck controls from the registered neck source.
+   *
    * @evidence contracts/common.md#principled-implementation Applies the existing public layout/tragion/ear/exponent laws and explicit neck constraints directly to anatomical inputs and the registered neck prior, before constructing head or trunk parts.
    * @evidence contracts/common.md#clear-and-simple-design One shared placement/neck descriptor supplies both actual producers without acquiring an endpoint from a completed parent.
    * @evidence contracts/common.md#prohibited-implementation-shortcuts Calls no HeadLane.prepare, HeadCanonical, NeckPart, lower loft or body calibration and supplies no alternate person/coordinate/pose.

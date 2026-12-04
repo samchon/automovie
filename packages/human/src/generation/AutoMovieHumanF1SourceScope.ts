@@ -11,22 +11,26 @@ export namespace AutoMovieHumanF1SourceScope {
     | ITrunkOrNoseScope
     | IBreastOrEarScope;
 
+  /** End the arm wall no later than `until` millimetres. */
   export interface IArmScope {
     kind: "arm";
     until: number;
     turn?: number;
   }
 
+  /** End the wall at the final tip's start when present. */
   export type IHandOrLegScope = {
     kind: "hand" | "leg";
     turn?: number;
   };
 
+  /** Set the maximum angular sampling step in radians. */
   export type ITrunkOrNoseScope = {
     kind: "trunk" | "nose";
     phase: number;
   };
 
+  /** Keep the source family and its full wall interval. */
   export type IBreastOrEarScope = {
     kind: "breast" | "ear";
   };
