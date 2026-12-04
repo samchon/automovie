@@ -1,0 +1,77 @@
+import type {
+  IAutoMovieMotionHumanComposed,
+  IAutoMovieMotionHumanPreparedInput,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
+
+import { standingPerformanceState } from "../../../../../test/src/features/internal/fixtures/standingPerformanceState";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { composeHumanPerson } from "./composeHumanPerson";
+
+test("binds the new successor without rebuilding an independent earlier segment", async () => {
+  const { append } = await placedSegments();
+  const first: IAutoMovieMotionHumanSegment = append();
+  const second: IAutoMovieMotionHumanSegment = append();
+  const earlier: IAutoMovieMotionHumanSegment["composed"] = first.composed;
+  const previous: IAutoMovieMotionHumanSegment["composed"] = second.composed;
+  const earlierPose: ReturnType<IAutoMovieMotionHumanComposed["read"]> =
+    earlier.read(0.4);
+
+  const third: IAutoMovieMotionHumanSegment = append();
+
+  assert.equal(first.composed, earlier);
+  assert.deepEqual(first.composed.read(0.4), earlierPose);
+  assert.notEqual(second.composed, previous);
+  assert.equal(second.composed.motion.end, 2);
+  assert.equal(third.composed.motion.end, Infinity);
+});
+
+test("rebinds an earlier segment that names another performer's frame", async () => {
+  const { append } = await placedSegments();
+  const first: IAutoMovieMotionHumanSegment = append([
+    { name: "partner", target: { type: "root", entity: "guest" } },
+  ]);
+  append();
+  const prior: IAutoMovieMotionHumanSegment["composed"] = first.composed;
+
+  append();
+
+  assert.notEqual(first.composed, prior);
+  assert.equal(first.composed.motion.end, 1);
+});
+
+interface IPlacedSegments {
+  append(
+    inputs?: readonly IAutoMovieMotionHumanPreparedInput[],
+  ): IAutoMovieMotionHumanSegment;
+}
+
+async function placedSegments(): Promise<IPlacedSegments> {
+  const { state } = await standingPerformanceState();
+  const owner: IAutoMovieMotionHumanSegment.IPerson = state.people[0]!;
+  const template: IAutoMovieMotionHumanSegment = owner.segments[0]!;
+  const person: IAutoMovieMotionHumanSegment.IPerson = {
+    ...owner,
+    segments: [],
+    overlays: [],
+    holds: [],
+    layers: [],
+  };
+  return {
+    append(inputs = []): IAutoMovieMotionHumanSegment {
+      const index: number = person.segments.length;
+      const segment: IAutoMovieMotionHumanSegment = {
+        ...template,
+        index,
+        entry: index,
+        offset: index,
+        entryTime: index,
+        end: index + 1,
+        motion: { ...template.motion, inputs, tracks: [] },
+      };
+      person.segments.push(segment);
+      composeHumanPerson(person, true);
+      return segment;
+    },
+  };
+}

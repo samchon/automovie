@@ -170,7 +170,9 @@ export function preparePlaceHumanIntent(
 
     // An action aligned into its performer's previous one ends that one where
     // it starts, as the cut the motions just allowed.
-    if (!over && previous !== undefined && start < previous.end - 1e-9) {
+    const truncated: boolean =
+      !over && previous !== undefined && start < previous.end - 1e-9;
+    if (truncated && previous !== undefined) {
       previous.end = start;
       self.clipped[previous.entry] = start;
       HumanPerformanceContacts.cutHolds(person, previous.entry, start);
@@ -236,7 +238,10 @@ export function preparePlaceHumanIntent(
       carrier !== undefined,
       anchor,
     );
-    composeHumanPerson(person);
+    composeHumanPerson(
+      person,
+      !over && !truncated && previous === person.segments.at(-2),
+    );
     return timing;
   };
 }
