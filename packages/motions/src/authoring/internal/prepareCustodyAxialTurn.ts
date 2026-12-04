@@ -26,7 +26,7 @@ import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPrepare
 import {
   prepareAssembleHumanPosture,
 } from "../../posture/internal/prepareAssembleHumanPosture";
-import { humanFrameScope } from "./humanFrameScope";
+import * as humanFrameScope from "../../internal/reference-frames/humanFrameScope";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareHumanFrame } from "./prepareHumanFrame";
 

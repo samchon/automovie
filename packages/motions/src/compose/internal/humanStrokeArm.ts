@@ -21,7 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { humanFrameScope } from "../../authoring/internal/humanFrameScope";
+import * as humanFrameScope from "../../internal/reference-frames/humanFrameScope";
 import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

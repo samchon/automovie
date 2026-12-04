@@ -11,7 +11,7 @@ import type {
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
-import { humanFrameScope } from "../../authoring/internal/humanFrameScope";
+import * as humanFrameScope from "../../internal/reference-frames/humanFrameScope";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformancePlacePerformer } from "./HumanPerformancePlacePerformer";
 

@@ -17,7 +17,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
-import { humanFrameScope } from "../../authoring/internal/humanFrameScope";
+import * as humanFrameScope from "../reference-frames/humanFrameScope";
 import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
 import { humanStrokeArm } from "../../compose/internal/humanStrokeArm";
 import { humanStrokeSide } from "../../compose/internal/humanStrokeSide";

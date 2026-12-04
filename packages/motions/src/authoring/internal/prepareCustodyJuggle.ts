@@ -35,7 +35,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
-import { humanFrameScope } from "./humanFrameScope";
+import * as humanFrameScope from "../../internal/reference-frames/humanFrameScope";
 import { measureCustodyJuggle } from "./measureCustodyJuggle";
 import { portableHumanPropSphere } from "./portableHumanPropSphere";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";

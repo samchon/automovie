@@ -32,7 +32,7 @@ import type {
   IHumanClosedCollarRemovalCourse as IRemovalCourse,
 } from "./IHumanClosedCollarRemovalCourse";
 import type { IHumanThreadMeasure } from "./IHumanThreadMeasure";
-import { humanFrameScope } from "./humanFrameScope";
+import * as humanFrameScope from "../../internal/reference-frames/humanFrameScope";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import {
   prepareHumanClosedCollarRemovalCourse as course,

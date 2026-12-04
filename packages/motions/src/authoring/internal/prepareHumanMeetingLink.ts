@@ -41,7 +41,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanHand } from "../AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanVariation } from "../AutoMovieMotionHumanVariation";
-import { humanFrameScope } from "./humanFrameScope";
+import * as humanFrameScope from "../../internal/reference-frames/humanFrameScope";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareHumanMeetingBearing } from "./prepareHumanMeetingBearing";
 import { prepareStepFollowWindow } from "./prepareStepFollowWindow";

@@ -7,7 +7,7 @@ import type {
 import { AutoMovieMotionHumanPosture } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFrameScope } from "../../../../../packages/motions/src/authoring/internal/humanFrameScope";
+import * as humanFrameScope from "../../../../../packages/motions/src/internal/reference-frames/humanFrameScope";
 import {
   prepareStandPosture,
 } from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";

@@ -16,7 +16,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanFrameScope } from "./humanFrameScope";
+import * as humanFrameScope from "../../internal/reference-frames/humanFrameScope";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 
 /** Bind a no-slip roll between the displayed index and little-finger pads. */

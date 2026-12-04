@@ -25,7 +25,7 @@ import { humanClearanceSubjectsPerformerOf } from "../../compose/internal/humanC
 import { prepareAuthoredHumanTrunkPose } from "../../posture/internal/prepareAuthoredHumanTrunkPose";
 import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { humanFrameScope } from "./humanFrameScope";
+import * as humanFrameScope from "../../internal/reference-frames/humanFrameScope";
 
 /** Bind the displayed head used for both the site and signed clearance. */
 export function prepareTrunkHeadClearance(

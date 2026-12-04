@@ -57,7 +57,7 @@ import type { IHumanBehindHeadRay } from "../../authoring/internal/IHumanBehindH
 import type { IHumanFrameSolves } from "./IHumanFrameSolves";
 import type { IPreparedHumanFrameReader } from "./IPreparedHumanFrameReader";
 import { frameHumanSurface } from "../../authoring/internal/frameHumanSurface";
-import { humanFrameScope } from "../../authoring/internal/humanFrameScope";
+import * as humanFrameScope from "./humanFrameScope";
 import { isHumanWorldFrameTree as isWorldTree } from "./isHumanWorldFrameTree";
 import { prepareFingersHumanBehindHead } from "../../authoring/internal/prepareFingersHumanBehindHead";
 import { prepareFirstHumanBinding } from "../../authoring/internal/prepareFirstHumanBinding";

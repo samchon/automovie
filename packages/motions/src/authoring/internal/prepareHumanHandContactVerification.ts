@@ -22,7 +22,7 @@ import type {
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
-import { humanFrameScope } from "./humanFrameScope";
+import * as humanFrameScope from "../../internal/reference-frames/humanFrameScope";
 
 /** Bind a contact check to its displayed hand and target readers. */
 export function prepareHumanHandContactVerification(

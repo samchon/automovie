@@ -67,7 +67,7 @@ import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import type { IHumanLimbBeneath } from "./internal/IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "./internal/IHumanLimbBeneathGoal";
 import { fingerSites } from "./internal/fingerSites";
-import { humanFrameScope } from "./internal/humanFrameScope";
+import * as humanFrameScope from "../internal/reference-frames/humanFrameScope";
 import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
 import { measureHumanHandVoice } from "./internal/measureHumanHandVoice";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";

@@ -41,7 +41,7 @@ import { HumanHand } from "../posture/internal/HumanHand";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
-import { humanFrameScope } from "./internal/humanFrameScope";
+import * as humanFrameScope from "../internal/reference-frames/humanFrameScope";
 import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 

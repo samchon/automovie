@@ -28,7 +28,7 @@ import type {
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
-import { humanFrameScope } from "../../authoring/internal/humanFrameScope";
+import * as humanFrameScope from "../reference-frames/humanFrameScope";
 import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
 import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";

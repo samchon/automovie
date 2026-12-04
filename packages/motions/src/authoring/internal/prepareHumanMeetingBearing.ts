@@ -45,7 +45,7 @@ import {
 } from "../../posture/internal/prepareAssembleHumanPosture";
 import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { humanFrameScope } from "./humanFrameScope";
+import * as humanFrameScope from "../../internal/reference-frames/humanFrameScope";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 
 /** Admit material bearing with the actors' relative pose held throughout. */

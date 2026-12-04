@@ -18,7 +18,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
 import { AutoMovieMotionHumanContactFreedom } from "../AutoMovieMotionHumanContactFreedom";
-import { humanFrameScope } from "./humanFrameScope";
+import * as humanFrameScope from "../../internal/reference-frames/humanFrameScope";
 
 /**
  * Admit a fixed grip on the joint-limited pose the evaluator will display.

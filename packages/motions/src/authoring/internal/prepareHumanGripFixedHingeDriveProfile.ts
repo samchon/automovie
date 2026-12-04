@@ -34,7 +34,7 @@ import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPre
 import { AutoMovieMotionHumanHand } from "../AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanSlot } from "../AutoMovieMotionHumanSlot";
 import { admitHumanDrivenGripKeys } from "./admitHumanDrivenGripKeys";
-import { humanFrameScope } from "./humanFrameScope";
+import * as humanFrameScope from "../../internal/reference-frames/humanFrameScope";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 
 /**

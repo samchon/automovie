@@ -16,7 +16,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanReach } from "../AutoMovieMotionHumanReach";
-import { humanFrameScope } from "./humanFrameScope";
+import * as humanFrameScope from "../../internal/reference-frames/humanFrameScope";
 import { portableHumanPropSphere } from "./portableHumanPropSphere";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 

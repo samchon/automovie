@@ -1,0 +1,41 @@
+import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFrame,
+} from "@automovie/interface";
+import { portableHumanPropSphere } from "../../authoring/internal/portableHumanPropSphere";
+import { readHumanFrameProp } from "../../authoring/internal/readHumanFrameProp";
+
+/** Check the named prop's sites, holding and travel limits at the action second. */
+export function readHumanPropReferenceConditions(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanFrame.IAffordsProps,
+): boolean {
+  const reader = readHumanFrameProp(context, props.prop);
+  if (reader === undefined) return false;
+  const prop = reader.prop;
+  const film = context.offset + props.time;
+  if (props.ball !== undefined) {
+    const held = reader.holderAt === undefined
+      ? Object.values(context.entry.holds).includes(props.prop)
+      : reader.holderAt(film)?.subject === context.subject;
+    const ball = held && prop.soft === undefined && portableHumanPropSphere(prop) !== undefined;
+    if (ball !== props.ball) return false;
+  }
+  const sites = prop.affordances ?? [];
+  if (props.sites?.some((id) => !sites.some((site) => site.id === id)))
+    return false;
+  if (!props.articulations?.length) return true;
+  const state = reader.state?.(film);
+  return props.articulations.every(({ id, minimum, maximum }) => {
+    const site = sites.find((candidate) => candidate.id === id);
+    if (site === undefined) return false;
+    const angular = ["hinge", "knob", "wheel", "crank"].includes(site.kind);
+    if (!angular && !["slider", "button", "pedal", "trigger"].includes(site.kind))
+      return false;
+    const tolerance = angular ? AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE
+      : AutoMovieEngineFilmTolerance.REFINEMENT;
+    const value = state?.[id] ?? 0;
+    return minimum <= maximum && value >= minimum - tolerance && value <= maximum + tolerance;
+  });
+}

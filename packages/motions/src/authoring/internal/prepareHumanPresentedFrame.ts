@@ -16,7 +16,7 @@ import { prepareHumanTouchEffectorGoal } from "../../internal/touch-placement/pr
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { AutoMovieMotionHumanBend } from "../AutoMovieMotionHumanBend";
-import { humanFrameScope } from "./humanFrameScope";
+import * as humanFrameScope from "../../internal/reference-frames/humanFrameScope";
 
 /** Fit the presenting arm once and keep the resulting skin frame on the root. */
 export function prepareHumanPresentedFrame(

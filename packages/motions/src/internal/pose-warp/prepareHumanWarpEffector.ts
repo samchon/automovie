@@ -26,7 +26,7 @@ import type {
   IAutoMovieSeededChainFit,
   IAutoMovieMotionHumanPreparedLimb,
 } from "@automovie/interface";
-import { humanFrameScope } from "../../authoring/internal/humanFrameScope";
+import * as humanFrameScope from "../reference-frames/humanFrameScope";
 import type { IHumanFrameReader } from "../../authoring/internal/IHumanFrameReader";
 import type { IHumanLimbBeneath } from "../../authoring/internal/IHumanLimbBeneath";
 import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";

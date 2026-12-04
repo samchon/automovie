@@ -1,56 +1,43 @@
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSegment,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFrame,
-  IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionTarget,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HUMAN_TARGET_DEFAULTS } from "../compose/internal/HUMAN_TARGET_DEFAULTS";
-import { prepareResolveHumanTarget } from "../compose/internal/prepareResolveHumanTarget";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import type { IHumanFramePrepared } from "../posture/internal/IHumanFramePrepared";
-import type { IHumanMaterialContactFace } from "../posture/internal/IHumanMaterialContactFace";
-import type { IHumanPreparedMaterialContactSite } from "../posture/internal/IHumanPreparedMaterialContactSite";
-import { humanFrameForward } from "../posture/internal/humanFrameForward";
 import { humanFrameHeading } from "../posture/internal/humanFrameHeading";
 import { humanFrameTurn } from "../posture/internal/humanFrameTurn";
-import { prepareHumanFrame as prepareFloorFrame } from "../posture/internal/prepareHumanFrame";
-import { prepareHumanMaterialContact } from "../posture/internal/prepareHumanMaterialContact";
-import { frameHumanSurface } from "./internal/frameHumanSurface";
-import { humanFrameScope } from "./internal/humanFrameScope";
-import { portableHumanPropSphere } from "./internal/portableHumanPropSphere";
 import { prepareExternalHumanFrame } from "../internal/reference-frames/prepareExternalHumanFrame";
-import { prepareFirstHumanBinding } from "./internal/prepareFirstHumanBinding";
-import { prepareHumanFramePosture } from "../internal/reference-frames/prepareHumanFramePosture";
 import { prepareHumanHandContactVerification } from "./internal/prepareHumanHandContactVerification";
 import { prepareHumanOnTop } from "../internal/reference-frames/prepareHumanOnTop";
-import { preparePointHumanLink } from "./internal/preparePointHumanLink";
 import { readHumanAffordanceSpan } from "./internal/readHumanAffordanceSpan";
 import { readHumanFrameBar } from "../internal/reference-frames/readHumanFrameBar";
 import { readHumanFrameBeyond } from "../internal/reference-frames/readHumanFrameBeyond";
 import { readHumanFrameDoorway } from "../internal/reference-frames/readHumanFrameDoorway";
 import { readHumanFrameWall } from "../internal/reference-frames/readHumanFrameWall";
-import { squareHumanFrameVector } from "./internal/squareHumanFrameVector";
 import { prepareHumanSurfacePatchTarget } from "../internal/seeded-variation/prepareHumanSurfacePatchTarget";
 import { prepareReferenceFrameAt } from "../internal/reference-frames/prepareReferenceFrameAt";
 import { prepareRelativeReferenceFrame } from "../internal/reference-frames/prepareRelativeReferenceFrame";
 import { prepareReferenceBoardBindings } from "../internal/reference-frames/prepareReferenceBoardBindings";
 import { prepareReferenceBoardEdge } from "../internal/reference-frames/prepareReferenceBoardEdge";
+import { measureHumanReferenceDistance } from "../internal/reference-frames/measureHumanReferenceDistance";
+import { scaleHumanReferenceArmOffset } from "../internal/reference-frames/scaleHumanReferenceArmOffset";
+import { resolveRelativeHumanReferencePoint } from "../internal/reference-frames/resolveRelativeHumanReferencePoint";
+import { readHumanPropReferenceConditions } from "../internal/reference-frames/readHumanPropReferenceConditions";
+import { prepareHumanReferenceFloor } from "../internal/reference-frames/prepareHumanReferenceFloor";
+import { prepareHumanReferenceDistance } from "../internal/reference-frames/prepareHumanReferenceDistance";
+import { prepareHumanReferenceLevel } from "../internal/reference-frames/prepareHumanReferenceLevel";
+import { prepareHumanReferenceUnderFace } from "../internal/reference-frames/prepareHumanReferenceUnderFace";
+import { prepareHumanReferenceFace } from "../internal/reference-frames/prepareHumanReferenceFace";
+import { prepareHumanReferenceBodyHit } from "../internal/reference-frames/prepareHumanReferenceBodyHit";
+import { resolveHumanReferenceTarget } from "../internal/reference-frames/resolveHumanReferenceTarget";
 
 /**
  * Reads the frames an action is directed at, by what carries them, at a second
@@ -138,11 +125,7 @@ export namespace AutoMovieMotionHumanFrame {
     measure: "stature" | "hand" | "arm",
     share: number,
   ): number {
-    const body: IAutoMovieMotionHumanActionContext["body"]["measure"] =
-      context.body.measure;
-    return share * (measure === "arm"
-      ? body.upperArm + body.forearm
-      : body[measure]);
+    return measureHumanReferenceDistance(context, measure, share);
   }
 
   /**
@@ -156,14 +139,9 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     side: AutoMovieHumanSide,
     share: IAutoMovieVector3,
-    radius: number = 0,
+    radius: number | undefined = undefined,
   ): IAutoMovieVector3 {
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      share,
-      distance(context, "arm", 1),
-    );
-    const outward: number = offset.x + radius;
-    return { ...offset, x: side === "left" ? outward : -outward };
+    return scaleHumanReferenceArmOffset(context, side, share, radius);
   }
 
   /**
@@ -177,40 +155,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     target: IAutoMovieMotionTarget,
   ): IAutoMovieMotionFrameTarget {
-    switch (target.kind) {
-      case "person":
-        return target.subject === context.subject
-          ? { type: "site", site: target.region }
-          : { type: "site", entity: target.subject, site: target.region };
-      case "self":
-        return { type: "site", site: target.region };
-      case "prop":
-        return { type: "site", entity: target.subject, site: target.point };
-      case "point":
-        return target.frame === "world"
-          ? {
-              type: "world",
-              transform: {
-                position: target.at,
-                rotation: AutoMovieEngineQuaternion.identity(),
-              },
-            }
-          : {
-              type: "offset",
-              of: { type: "root" },
-              transform: {
-                position: target.frame === "performer"
-                  ? target.at
-                  : AutoMovieEngineVector3.scale(
-                      target.at,
-                      context.body.measure.stature,
-                    ),
-                rotation: AutoMovieEngineQuaternion.identity(),
-              },
-            };
-      case "none":
-        return { type: "place", name: "ahead" };
-    }
+    return resolveRelativeHumanReferencePoint(context, target);
   }
 
   /**
@@ -223,37 +168,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IAffordsProps,
   ): boolean {
-    let reader: IAutoMovieMotionHumanPropReader;
-    try {
-      reader = context.prop(props.prop);
-    } catch {
-      return false;
-    }
-    const prop = reader.prop;
-    const film = context.offset + props.time;
-    if (props.ball !== undefined) {
-      const held = reader.holderAt === undefined
-        ? Object.values(context.entry.holds).includes(props.prop)
-        : reader.holderAt(film)?.subject === context.subject;
-      const ball = held && prop.soft === undefined && portableHumanPropSphere(prop) !== undefined;
-      if (ball !== props.ball) return false;
-    }
-    const sites = prop.affordances ?? [];
-    if (props.sites?.some((id) => !sites.some((site) => site.id === id)))
-      return false;
-    if (!props.articulations?.length) return true;
-    const state = reader.state?.(film);
-    return props.articulations.every(({ id, minimum, maximum }) => {
-      const site = sites.find((candidate) => candidate.id === id);
-      if (site === undefined) return false;
-      const angular = ["hinge", "knob", "wheel", "crank"].includes(site.kind);
-      if (!angular && !["slider", "button", "pedal", "trigger"].includes(site.kind))
-        return false;
-      const tolerance = angular ? AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE
-        : AutoMovieEngineFilmTolerance.REFINEMENT;
-      const value = state?.[id] ?? 0;
-      return minimum <= maximum && value >= minimum - tolerance && value <= maximum + tolerance;
-    });
+    return readHumanPropReferenceConditions(context, props);
   }
 
   /**
@@ -297,21 +212,7 @@ export namespace AutoMovieMotionHumanFrame {
    * @returns The frame's readers.
    */
   export function floor(origin: IAutoMovieVector3, yaw: number): IAutoMovieMotionHumanFrame.IFloor {
-    const prepared: IHumanFramePrepared = prepareFloorFrame({ origin, yaw });
-    return {
-      origin: { x: origin.x, y: origin.y, z: origin.z },
-      yaw,
-      forward: humanFrameForward(yaw),
-      turn: humanFrameTurn(yaw),
-      point: (
-        local: IAutoMovieVector3,
-        at?: IAutoMovieVector3,
-      ): IAutoMovieVector3 => prepared.point(local, at),
-      local: (world: IAutoMovieVector3): IAutoMovieVector3 =>
-        prepared.local(world),
-      direction: (local: IAutoMovieVector3): IAutoMovieVector3 =>
-        prepared.direction(local),
-    };
+    return prepareHumanReferenceFloor(origin, yaw);
   }
 
   /**
@@ -460,14 +361,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanFrame.IDistanceProps, "from" | "to">,
   ): (t: number) => number {
-    const from: (t: number) => IAutoMovieRigidTransform = prepareAt(context, {
-      target: props.from,
-    });
-    const to: (t: number) => IAutoMovieRigidTransform = prepareAt(context, {
-      target: props.to,
-    });
-    return (t: number): number =>
-      AutoMovieEngineVector3.distance(from(t).position, to(t).position);
+    return prepareHumanReferenceDistance(context, props);
   }
 
   /**
@@ -488,18 +382,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanFrame.ILevelProps, "target">,
   ): (t: number) => boolean {
-    const frame: (t: number) => IAutoMovieRigidTransform = prepareAt(context, {
-      target: props.target,
-    });
-    const least: number = Math.cos(
-      (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
-    );
-    return (t: number): boolean =>
-      AutoMovieEngineQuaternion.rotateVector(frame(t).rotation, {
-        x: 0,
-        y: 1,
-        z: 0,
-      }).y >= least;
+    return prepareHumanReferenceLevel(context, props);
   }
 
   /**
@@ -525,45 +408,7 @@ export namespace AutoMovieMotionHumanFrame {
       "link" | "share" | "entity"
     >,
   ): (t: number) => NonNullable<IAutoMovieMotionFrameTargetSegment["face"]> {
-    const bind = prepareFirstHumanBinding(() => {
-      const entity: string = props.entity ?? context.subject;
-      const partner: IAutoMovieMotionHumanPerformerReader | undefined =
-        entity === context.subject ? undefined : context.performer(entity);
-      const body: IAutoMovieMotionHumanActionContext["body"] =
-        partner?.body ?? context.body;
-      const link: AutoMovieHumanoidBone = props.link as AutoMovieHumanoidBone;
-      const point = preparePointHumanLink(body, link);
-      const faces = FACES.map((face) => ({
-        face,
-        normal: AutoMovieEngineQuaternion.rotateVector(
-          point(props.share, face).rotation,
-          { x: 0, y: 1, z: 0 },
-        ),
-      }));
-      let frame: (t: number) => IAutoMovieRigidTransform;
-      if (partner === undefined) {
-        const posture = prepareHumanFramePosture(context, undefined);
-        const at = humanFrameScope.prepareLink(body, link);
-        frame = (t) => at(posture(t));
-      } else {
-        const at = humanFrameScope.performer(entity, partner).link(link);
-        frame = (t) => at(context.offset + t);
-      }
-      return (t: number): NonNullable<IAutoMovieMotionFrameTargetSegment["face"]> => {
-        const { rotation }: IAutoMovieRigidTransform = frame(t);
-        let lowest: NonNullable<IAutoMovieMotionFrameTargetSegment["face"]> = "front";
-        let least: number = Infinity;
-        for (const { face, normal } of faces) {
-          const y: number = AutoMovieEngineQuaternion.rotateVector(rotation, normal).y;
-          if (y < least) {
-            least = y;
-            lowest = face;
-          }
-        }
-        return lowest;
-      };
-    });
-    return (t) => bind()(t);
+    return prepareHumanReferenceUnderFace(context, props);
   }
 
   /**
@@ -594,25 +439,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanFrame.IFaceProps, "prop" | "site">,
   ): (t: number) => IAutoMovieMotionHumanFrame.IFace | null {
-    const sited = prepareFirstHumanBinding(() => {
-      const prop: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
-      return prepareHumanMaterialContact(prop, props.site);
-    });
-    return (t: number): IAutoMovieMotionHumanFrame.IFace | null => {
-      const film: number = context.offset + t;
-      const site: IHumanPreparedMaterialContactSite | undefined = sited()(film);
-      if (site === undefined) return null;
-      const read: IHumanMaterialContactFace = site.opening();
-      return {
-        frame: {
-          position: { ...read.frame.position },
-          rotation: { ...read.frame.rotation },
-        },
-        outline: read.outline.map(
-          (point: IAutoMovieVector3): IAutoMovieVector3 => ({ ...point }),
-        ),
-      };
-    };
+    return prepareHumanReferenceFace(context, props);
   }
 
   /**
@@ -743,74 +570,7 @@ export namespace AutoMovieMotionHumanFrame {
       "from" | "direction" | "time"
     >,
   ) => IAutoMovieRigidTransform {
-    const distance: number = props.distance ?? 1;
-    const subject: string = props.entity ?? context.subject;
-    // What its preparation refuses is refused at the ray's read, after the
-    // ray's own refusals.
-    const cast: ReturnType<typeof humanFrameScope.prepareCast> = ((): ReturnType<
-      typeof humanFrameScope.prepareCast
-    > => {
-      try {
-        return humanFrameScope.prepareCast(context, {
-          ...props,
-          reach: distance,
-        });
-      } catch (refusal: unknown) {
-        return (): never => {
-          throw refusal;
-        };
-      }
-    })();
-    return (
-      ray: Pick<
-        IAutoMovieMotionHumanFrame.IHit,
-        "from" | "direction" | "time"
-      >,
-    ): IAutoMovieRigidTransform => {
-      if (AutoMovieEngineVector3.length(ray.direction) === 0)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "parameter",
-          axis: "direction",
-          value: ray.direction,
-          reason: "a ray needs a direction to run in",
-          fix: "give a non-zero direction",
-        });
-      if (!(distance > 0))
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "parameter",
-          axis: "distance",
-          value: distance,
-          reason: "a ray runs some distance",
-          fix: "give a positive length in metres",
-        });
-      const found = cast(ray.time, ray.from, ray.direction);
-      if (found === undefined)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "reach",
-          axis: "direction",
-          value: ray.direction,
-          reason: `the ray from the given point passes ${subject}'s body within ${distance} m`,
-          fix: "aim the ray at the body from outside it, or lengthen it",
-        });
-      const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        found.normal,
-      );
-      // The ray's direction across the normal; where the ray meets the skin
-      // head-on, the world's +Z across it, or its +X under a level surface.
-      const across: IAutoMovieVector3 = [
-        squareHumanFrameVector(ray.direction, y),
-        squareHumanFrameVector({ x: 0, y: 0, z: 1 }, y),
-        squareHumanFrameVector({ x: 1, y: 0, z: 0 }, y),
-      ].find(
-        (v: IAutoMovieVector3): boolean =>
-          AutoMovieEngineVector3.length(v) > 1e-9,
-      )!;
-      return frameHumanSurface(
-        found.point,
-        y,
-        AutoMovieEngineVector3.normalize(across),
-      );
-    };
+    return prepareHumanReferenceBodyHit(context, props);
   }
 
   /**
@@ -835,44 +595,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IOf,
   ): IAutoMovieMotionFrameTarget {
-    const target: IAutoMovieMotionTarget = props.target;
-    switch (target.kind) {
-      case "person":
-        return { type: "site", entity: target.subject, site: target.region };
-      case "self":
-        return { type: "site", site: target.region };
-      case "prop":
-        return { type: "site", entity: target.subject, site: target.point };
-      case "point":
-        // The point in its own frame (world, the performer's or in
-        // statures), placed as every legacy point target is.
-        return {
-          type: "world",
-          transform: {
-            position: prepareResolveHumanTarget(
-              context,
-              target,
-              HUMAN_TARGET_DEFAULTS.ahead,
-            )(0, context.entry.posture).point,
-            rotation:
-              props.facing === "entry"
-                ? AutoMovieEngineQuaternion.prepareAxisAngle({
-                    x: 0,
-                    y: 1,
-                    z: 0,
-                  })(context.entry.posture.yaw)
-                : AutoMovieEngineQuaternion.identity(),
-          },
-        };
-      case "none":
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "parameter",
-          axis: "target",
-          value: target,
-          reason: "the target names nothing a frame can be read on",
-          fix: "name a person, a prop or a point",
-        });
-    }
+    return resolveHumanReferenceTarget(context, props);
   }
 
   /**
@@ -1001,10 +724,3 @@ export namespace AutoMovieMotionHumanFrame {
     return readHumanFrameBeyond(context, props);
   }
 }
-
-/*
- * A link's four faces, in the order `under` breaks ties.
- */
-const FACES: readonly NonNullable<
-  IAutoMovieMotionFrameTargetSegment["face"]
->[] = ["front", "back", "left", "right"];
