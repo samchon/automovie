@@ -8,14 +8,14 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBoneIndex } from "../AutoMovieEngineBoneIndex";
-import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
-import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-import type { composePoseFrames } from "./composePoseFrames";
-import { prepareAdmitPreparedJoints } from "./prepareAdmitPreparedJoints";
-import { prepareComposePreparedPose } from "./prepareComposePreparedPose";
-import { preparePoseDemand } from "./preparePoseDemand";
-import { prepareReadPreparedPoseBones } from "./prepareReadPreparedPoseBones";
+import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
+import type { IPreparedPoseDemand } from "../../kinematics/internal/IPreparedPoseDemand";
+import type { IPreparedSkeletonRig } from "../../kinematics/internal/IPreparedSkeletonRig";
+import type { composePoseFrames } from "../../kinematics/internal/composePoseFrames";
+import { prepareAdmitPreparedJoints } from "../../kinematics/internal/prepareAdmitPreparedJoints";
+import { prepareComposePreparedPose } from "../../kinematics/internal/prepareComposePreparedPose";
+import { preparePoseDemand } from "../../kinematics/internal/preparePoseDemand";
+import { prepareReadPreparedPoseBones } from "../../kinematics/internal/prepareReadPreparedPoseBones";
 
 /*
  * Admit the fixed source once and recompose edited subtrees under their fixed

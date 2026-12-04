@@ -14,6 +14,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { preparePoseOverlay } from "../internal/pose-overlay/preparePoseOverlay";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
@@ -28,7 +29,6 @@ import { prepareAdmitPreparedJoints } from "./internal/prepareAdmitPreparedJoint
 import { prepareComposePreparedPose } from "./internal/prepareComposePreparedPose";
 import { preparePoseBones } from "./internal/preparePoseBones";
 import { preparePoseDemand } from "./internal/preparePoseDemand";
-import { preparePoseOverlay } from "./internal/preparePoseOverlay";
 import { preparePoseTuples } from "./internal/preparePoseTuples";
 import { prepareReadPreparedPose } from "./internal/prepareReadPreparedPose";
 import { prepareReadPreparedPoseBones } from "./internal/prepareReadPreparedPoseBones";
