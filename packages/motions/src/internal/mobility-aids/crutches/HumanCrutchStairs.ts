@@ -36,8 +36,15 @@ import { HUMAN_FOOT_BEARING } from "../../../posture/internal/HUMAN_FOOT_BEARING
 import { prepareHumanFootPoint } from "../../../posture/internal/prepareHumanFootPoint";
 import { HumanCrutchStairsRefuse } from "./HumanCrutchStairsRefuse";
 import { carryCrutchHands } from "./carryCrutchHands";
-import { crutchHeldLeg } from "./crutchHeldLeg";
-import { crutchStairsFlight } from "./crutchStairsFlight";
+import { type ICrutchHeldLegStairs } from "./crutchHeldLeg";
+import {
+  type ICrutchStairsFlightClimb,
+  crutchStairsFlightResolve,
+  prepareCrutchStairsFlightFrameAt,
+  crutchStairsFlightLevel,
+  prepareCrutchStairsFlightArrived,
+  crutchStairsFlightProfile,
+} from "./crutchStairsFlight";
 import { prepareCrutchHeldLeg } from "./prepareCrutchHeldLeg";
 import { prepareReadCrutchToePositions } from "./prepareReadCrutchToePositions";
 
@@ -71,13 +78,13 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
     params: IAutoMovieMotionHumanCrutchStairs,
     offset: number = 0,
   ): ((t: number) => IAutoMovieRigidTransform) => {
-    const climb: crutchStairsFlight.IClimb = crutchStairsFlight.resolve(
+    const climb: ICrutchStairsFlightClimb = crutchStairsFlightResolve(
       params,
       undefined,
       undefined,
     );
     const frameAt: (t: number) => IAutoMovieRigidTransform =
-      crutchStairsFlight.prepareFrameAt(climb, start);
+      prepareCrutchStairsFlightFrameAt(climb, start);
     return (t: number): IAutoMovieRigidTransform => frameAt(t - offset);
   },
 
@@ -85,7 +92,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrutchStairs>,
   ): IAutoMovieMotionHumanActionPlan => {
     const { params, body }: typeof context = context;
-    const climb: crutchStairsFlight.IClimb = crutchStairsFlight.resolve(
+    const climb: ICrutchStairsFlightClimb = crutchStairsFlightResolve(
       params,
       body.measure.hipHeight,
       body.measure.footLength,
@@ -153,7 +160,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
           "the crutch does not start on its tip on the floor",
         );
       const frameAt: (t: number) => IAutoMovieRigidTransform =
-        crutchStairsFlight.prepareFrameAt(climb, staged);
+        prepareCrutchStairsFlightFrameAt(climb, staged);
       const gripOffset: IAutoMovieVector3 =
         AutoMovieEngineQuaternion.rotateVector(staged.rotation, grip.frame.translation);
       return (t: number): IAutoMovieVector3 =>
@@ -184,7 +191,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
     const floor: IAutoMovieVector3 = sound === "left" ? left! : right!;
     // The sound foot's ball sits a quarter of the foot behind the toes.
     function ball(k: number): IAutoMovieMotionHumanSupport.IContact {
-      const offset: IAutoMovieVector3 = crutchStairsFlight.level(climb, k);
+      const offset: IAutoMovieVector3 = crutchStairsFlightLevel(climb, k);
       const ahead: number =
         k === 0 ? 0 : offset.z + 0.25 * body.measure.footLength;
       return {
@@ -370,16 +377,16 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
     // The treads that stood a foot has arrived at, by the second its plant
     // window opens.
     const arrived: (t: number) => number =
-      crutchStairsFlight.prepareArrived(climb);
+      prepareCrutchStairsFlightArrived(climb);
     // The flight's profile along its climb, which the held leg clears and
     // each foot's lock stands on.
-    const flight: crutchHeldLeg.IStairs = {
+    const flight: ICrutchHeldLegStairs = {
       origin: AutoMovieEngineVector3.add(
         floor,
         AutoMovieEngineVector3.scale(forward, 0.25 * body.measure.footLength),
       ),
       forward,
-      steps: crutchStairsFlight.profile(climb, ground),
+      steps: crutchStairsFlightProfile(climb, ground),
     };
     const hold: ReturnType<typeof prepareCrutchHeldLeg> = prepareCrutchHeldLeg({
       body,

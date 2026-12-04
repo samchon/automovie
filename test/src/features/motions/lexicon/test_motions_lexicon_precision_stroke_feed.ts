@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPrecisionSport } from "../../../../../packages/motions/src/internal/precision-strokes/HumanPrecisionSport";
-import { PrecisionStrokeForms } from "../../../../../packages/motions/src/internal/precision-strokes/PrecisionStrokeForms";
+import { humanPrecisionSportVolleyballSpike } from "../../../../../packages/motions/src/internal/precision-strokes/HumanPrecisionSport";
+import { feedPrecisionStroke, addressPrecisionStroke } from "../../../../../packages/motions/src/internal/precision-strokes/PrecisionStrokeForms";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
@@ -31,7 +31,7 @@ export async function test_motions_lexicon_precision_stroke_feed(): Promise<void
   // The rows register as they are built.
   TestValidator.predicate(
     "the spike row is registered",
-    HumanPrecisionSport.volleyballSpike.name === "volleyballSpike",
+    humanPrecisionSportVolleyballSpike.name === "volleyballSpike",
   );
   const stance: IAutoMovieVector3 = { x: 1, y: 0, z: 2 };
   const toward: IAutoMovieVector3 = { x: 1, y: 0, z: 12 };
@@ -44,13 +44,13 @@ export async function test_motions_lexicon_precision_stroke_feed(): Promise<void
   } as const;
 
   // 1. The round trip through the address.
-  const ball: IAutoMovieVector3 = PrecisionStrokeForms.feed({
+  const ball: IAutoMovieVector3 = feedPrecisionStroke({
     ...common,
     at: stance,
     height: 2.0,
     toward,
   });
-  const addressed: IAutoMovieVector3 = PrecisionStrokeForms.address({
+  const addressed: IAutoMovieVector3 = addressPrecisionStroke({
     ...common,
     ball,
     toward,
@@ -62,7 +62,7 @@ export async function test_motions_lexicon_precision_stroke_feed(): Promise<void
   );
 
   // 2. Translation equivariance.
-  const moved: IAutoMovieVector3 = PrecisionStrokeForms.feed({
+  const moved: IAutoMovieVector3 = feedPrecisionStroke({
     ...common,
     at: { x: stance.x - 3, y: 0, z: stance.z + 1.5 },
     height: 2.0,

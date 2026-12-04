@@ -30,8 +30,17 @@ import { prepareHumanLimbReference } from "../../../posture/internal/prepareHuma
 import { prepareHumanSequentialConvexMinimise } from "../../../posture/internal/prepareHumanSequentialConvexMinimise";
 import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
-import { CrutchHeldLegData } from "./CrutchHeldLegData";
-import { crutchHeldLeg } from "./crutchHeldLeg";
+import {
+  CRUTCH_HELD_LEG_DATA_LEG_BONES,
+  CRUTCH_HELD_LEG_DATA_WIDTH,
+  CRUTCH_HELD_LEG_DATA_LEG,
+} from "./CrutchHeldLegData";
+import {
+  type ICrutchHeldLegProps,
+  type ICrutchHeldLegRaised,
+  crutchHeldLegTimesteps,
+  type ICrutchHeldLegStairs,
+} from "./crutchHeldLeg";
 import { prepareCrutchHeldLegSweptDepth } from "./prepareCrutchHeldLegSweptDepth";
 
 /*
@@ -47,7 +56,7 @@ import { prepareCrutchHeldLegSweptDepth } from "./prepareCrutchHeldLegSweptDepth
  * parts kept.
  */
 export function prepareCrutchHeldLeg(
-  props: crutchHeldLeg.IProps,
+  props: ICrutchHeldLegProps,
 ): (
   base: IAutoMovieMotionHumanPosture,
   t: number,
@@ -76,7 +85,7 @@ export function prepareCrutchHeldLeg(
         };
   const legJoints: (
     angles: readonly number[],
-    from: crutchHeldLeg.IRaised,
+    from: ICrutchHeldLegRaised,
     s: number,
   ) => IAutoMovieMotionHumanPosture["joints"] =
     side === "left"
@@ -115,11 +124,11 @@ export function prepareCrutchHeldLeg(
   // each read in its own knots' variables, from the law's own fold as its
   // seed, and played on the minimum-jerk path (`prepareHumanArmHermite`).
   // TrajOpt's evenly spaced timesteps and the law's events (`timesteps`).
-  const knots: number[] = crutchHeldLeg.timesteps(lifted, held, props.knots);
+  const knots: number[] = crutchHeldLegTimesteps(lifted, held, props.knots);
   const model: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
   const parts: number[] = model.parts.flatMap(
     (part: IAutoMovieMotionHumanAuditTangleModel.IPart, i: number): number[] =>
-      CrutchHeldLegData.LEG_BONES.some(
+      CRUTCH_HELD_LEG_DATA_LEG_BONES.some(
         (b: string): boolean => part.bone === `${side}${b}`,
       )
         ? [i]
@@ -153,7 +162,7 @@ export function prepareCrutchHeldLeg(
   // The leg's joint angles written into a posture at a share of the fold.
   function posed(
     base: IAutoMovieMotionHumanPosture,
-    from: crutchHeldLeg.IRaised,
+    from: ICrutchHeldLegRaised,
     angles: readonly number[],
     s: number,
   ): IAutoMovieMotionHumanPosture {
@@ -208,7 +217,7 @@ export function prepareCrutchHeldLeg(
   }
   // A probe's (or a probe's swept chord's) distance from the levels beneath,
   // less the swing's clearance.
-  const stairs: crutchHeldLeg.IStairs | undefined = props.stairs;
+  const stairs: ICrutchHeldLegStairs | undefined = props.stairs;
   const swept: ReturnType<typeof prepareCrutchHeldLegSweptDepth> | undefined =
     stairs === undefined
       ? undefined
@@ -228,7 +237,7 @@ export function prepareCrutchHeldLeg(
       return swept([along(a), a.y], [along(b), b.y]) - WALK_FOOT_CLEARANCE;
     return Math.min(a.y, b.y) - props.floor!(t) - WALK_FOOT_CLEARANCE;
   }
-  function plan(from: crutchHeldLeg.IRaised): number[][] {
+  function plan(from: ICrutchHeldLegRaised): number[][] {
     const bases = knots.map((t: number) => ({
       posture: read(t),
       ratio: fold(t),
@@ -271,8 +280,8 @@ export function prepareCrutchHeldLeg(
         ? first
         : [
             ...x.slice(
-              CrutchHeldLegData.WIDTH * (j - 1),
-              CrutchHeldLegData.WIDTH * j,
+              CRUTCH_HELD_LEG_DATA_WIDTH * (j - 1),
+              CRUTCH_HELD_LEG_DATA_WIDTH * j,
             ),
           ];
     }
@@ -321,7 +330,7 @@ export function prepareCrutchHeldLeg(
               for (let j: number = 1; j < knots.length; ++j) {
                 const p: number[] = angles(x, j - 1);
                 const q: number[] = angles(x, j);
-                for (let d: number = 0; d < CrutchHeldLegData.WIDTH; ++d)
+                for (let d: number = 0; d < CRUTCH_HELD_LEG_DATA_WIDTH; ++d)
                   sum +=
                     ((q[d]! - p[d]!) * AutoMovieEngineQuaternion.DEG2RAD) ** 2;
               }
@@ -380,24 +389,24 @@ export function prepareCrutchHeldLeg(
               {
                 length:
                   i === 0
-                    ? CrutchHeldLegData.WIDTH
-                    : 2 * CrutchHeldLegData.WIDTH,
+                    ? CRUTCH_HELD_LEG_DATA_WIDTH
+                    : 2 * CRUTCH_HELD_LEG_DATA_WIDTH,
               },
               (_: unknown, v: number): number =>
-                i === 0 ? v : CrutchHeldLegData.WIDTH * (i - 1) + v,
+                i === 0 ? v : CRUTCH_HELD_LEG_DATA_WIDTH * (i - 1) + v,
             ),
           }),
         ),
         low: seed.map(
           (_: number, v: number): number =>
-            ranges[v % CrutchHeldLegData.WIDTH]?.min ?? -Infinity,
+            ranges[v % CRUTCH_HELD_LEG_DATA_WIDTH]?.min ?? -Infinity,
         ),
         high: seed.map(
           (_: number, v: number): number =>
-            ranges[v % CrutchHeldLegData.WIDTH]?.max ?? Infinity,
+            ranges[v % CRUTCH_HELD_LEG_DATA_WIDTH]?.max ?? Infinity,
         ),
       }),
-      CrutchHeldLegData.LEG,
+      CRUTCH_HELD_LEG_DATA_LEG,
     )(seed);
     return knots.map((_: number, j: number): number[] => angles(solved.x, j));
   }
@@ -411,7 +420,7 @@ export function prepareCrutchHeldLeg(
     (j: IAutoMovieJointPose): boolean =>
       j.bone === (side === "left" ? "leftFoot" : "rightFoot"),
   );
-  const from: crutchHeldLeg.IRaised = {
+  const from: ICrutchHeldLegRaised = {
     ...prepareHumanLimbReference(side === "left" ? "leftLeg" : "rightLeg")(
       bearing,
     ),

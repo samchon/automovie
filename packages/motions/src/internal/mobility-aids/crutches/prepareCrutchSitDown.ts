@@ -37,7 +37,15 @@ import { prepareHumanArmSetup } from "../../../posture/internal/prepareHumanArmS
 import { prepareHumanLimbReference } from "../../../posture/internal/prepareHumanLimbReference";
 import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
 import { StrikingBody } from "../../../striking/internal/StrikingBody";
-import { crutchSitKit } from "./crutchSitKit";
+import {
+  type ICrutchSitKitKit,
+  type ICrutchSitKitOrder,
+  crutchSitKitForward,
+  crutchSitKitLateral,
+  crutchSitKitGathered,
+  prepareCrutchSitKitBlend,
+  prepareCrutchSitKitLeg,
+} from "./crutchSitKit";
 import {
   type ICrutchContacts,
   prepareSlidingCrutch,
@@ -75,9 +83,9 @@ import {
  */
 export function prepareCrutchSitDown(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrutchSit>,
-  kit: crutchSitKit.IKit,
-): crutchSitKit.IOrder {
-  const { body, entry, injured, sound, crutch, subject }: crutchSitKit.IKit =
+  kit: ICrutchSitKitKit,
+): ICrutchSitKitOrder {
+  const { body, entry, injured, sound, crutch, subject }: ICrutchSitKitKit =
     kit;
   const named: IAutoMovieMotionHumanSeated.ISeat | undefined =
     context.params.seat;
@@ -91,7 +99,7 @@ export function prepareCrutchSitDown(
     });
   // Bound after narrowing: the hoisted `settled` below reads it.
   const seat: IAutoMovieMotionHumanSeated.ISeat = named;
-  const f: IAutoMovieVector3 = crutchSitKit.forward(seat.yaw);
+  const f: IAutoMovieVector3 = crutchSitKitForward(seat.yaw);
   const m: (typeof body)["measure"] = body.measure;
 
   // Each hand takes its crutch's handgrip where the crutch stands.
@@ -107,9 +115,9 @@ export function prepareCrutchSitDown(
   }
   const hA: IAutoMovieMotionHumanHeld.IHeld = held(injured);
   const hB: IAutoMovieMotionHumanHeld.IHeld = held(sound);
-  const goalA: ReturnType<ReturnType<crutchSitKit.IKit["goal"]>> =
+  const goalA: ReturnType<ReturnType<ICrutchSitKitKit["goal"]>> =
     kit.goal(injured)(hA);
-  const goalB: ReturnType<ReturnType<crutchSitKit.IKit["goal"]>> =
+  const goalB: ReturnType<ReturnType<ICrutchSitKitKit["goal"]>> =
     kit.goal(sound)(hB);
   function reachOf(side: AutoMovieHumanSide): number {
     return AutoMovieEngineVector3.distance(
@@ -132,7 +140,7 @@ export function prepareCrutchSitDown(
     AutoMovieEngineVector3.add(
       seat.at,
       AutoMovieEngineVector3.scale(
-        crutchSitKit.lateral(seat.yaw, injured),
+        crutchSitKitLateral(seat.yaw, injured),
         m.hipHalfWidth + m.thighRadius + BESIDE,
       ),
     ),
@@ -151,12 +159,12 @@ export function prepareCrutchSitDown(
       cA.length * Math.sin((tilt * Math.PI) / 180),
     ),
   );
-  const gatheredA: IAutoMovieRigidTransform = crutchSitKit.gathered(
+  const gatheredA: IAutoMovieRigidTransform = crutchSitKitGathered(
     kit,
     entry,
     injured,
   );
-  const gatheredB: IAutoMovieRigidTransform = crutchSitKit.gathered(
+  const gatheredB: IAutoMovieRigidTransform = crutchSitKitGathered(
     kit,
     entry,
     sound,
@@ -199,7 +207,7 @@ export function prepareCrutchSitDown(
             AutoMovieEngineVector3.add(
               seat.at,
               AutoMovieEngineVector3.scale(
-                crutchSitKit.lateral(seat.yaw, sound),
+                crutchSitKitLateral(seat.yaw, sound),
                 m.hipHalfWidth + m.thighRadius + BESIDE,
               ),
             ),
@@ -248,7 +256,7 @@ export function prepareCrutchSitDown(
   const shoulder: AutoMovieHumanoidBone = arm.bones.upper;
   const shoulderAt: ReturnType<typeof StrikingBody.prepareTrunk> | undefined =
     minimum > 0 ? StrikingBody.prepareTrunk(body, [shoulder]) : undefined;
-  const outward: IAutoMovieVector3 = crutchSitKit.lateral(seat.yaw, injured);
+  const outward: IAutoMovieVector3 = crutchSitKitLateral(seat.yaw, injured);
   const fold: ReturnType<typeof prepareCrutchFoldClearance> =
     prepareCrutchFoldClearance(
       outward,
@@ -281,12 +289,12 @@ export function prepareCrutchSitDown(
   const slideGrip: (ratio: number) => IAutoMovieVector3 =
     AutoMovieEngineVector3.prepareLerp(gripA, seatedAt);
   const gathered: IAutoMovieHumanLimbGoal = goalB(gatheredB);
-  const blend: ReturnType<typeof crutchSitKit.prepareBlend> =
-    crutchSitKit.prepareBlend(gathered);
-  const rising: ReturnType<typeof crutchSitKit.prepareLeg> =
-    crutchSitKit.prepareLeg(lifted, STANDING);
-  const lowering: ReturnType<typeof crutchSitKit.prepareLeg> =
-    crutchSitKit.prepareLeg(STANDING, SEATED);
+  const blend: ReturnType<typeof prepareCrutchSitKitBlend> =
+    prepareCrutchSitKitBlend(gathered);
+  const rising: ReturnType<typeof prepareCrutchSitKitLeg> =
+    prepareCrutchSitKitLeg(lifted, STANDING);
+  const lowering: ReturnType<typeof prepareCrutchSitKitLeg> =
+    prepareCrutchSitKitLeg(STANDING, SEATED);
 
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();

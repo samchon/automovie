@@ -7,20 +7,19 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHeld,
-  IAutoMovieMotionHumanStrikingBlade,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingHeldFrame } from "../../striking/internal/StrikingHeldFrame";
 import { StrikingQuality } from "../../striking/internal/StrikingQuality";
-import type { PrecisionStrokeForms } from "./PrecisionStrokeForms";
+import type { IPrecisionStrokeFormsForm } from "./PrecisionStrokeForms";
+import type { IPrecisionStrokeToolStrokeTool } from "./IPrecisionStrokeToolStrokeTool";
 
 /*
  * What a precision stroke strikes with, read from the implement as the hand
@@ -49,10 +48,10 @@ import type { PrecisionStrokeForms } from "./PrecisionStrokeForms";
 export function precisionStrokeTool(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  form: PrecisionStrokeForms.IForm,
+  form: IPrecisionStrokeFormsForm,
   held: IAutoMovieMotionHumanHeld.IHeld | undefined,
   entry: IAutoMoviePose,
-): precisionStrokeTool.IStrokeTool {
+): IPrecisionStrokeToolStrokeTool {
   const read: IAutoMovieMotionHumanStrikingHeld.ITool =
     held === undefined
       ? StrikingHeld.bare(body, side)
@@ -95,31 +94,6 @@ export function precisionStrokeTool(
 }
 
 /*
- * Companion types of `precisionStrokeTool`.
- */
-export namespace precisionStrokeTool {
-  /*
-   * A precision stroke's tool.
-   */
-  export interface IStrokeTool {
-    /*
-     * The tool in the striking hand's grip frame, its axis squared to the face.
-     */
-    tool: IAutoMovieMotionHumanStrikingHeld.ITool;
-
-    /*
-     * The working face's outward direction in the hand bone's frame.
-     */
-    face: IAutoMovieVector3;
-
-    /*
-     * The second hand's place on the handle; null when no second hand holds it.
-     */
-    support: IAutoMovieMotionHumanStrikingBlade.ISupport | null;
-  }
-}
-
-/*
  * The palm's normal in the hand bone's frame at the entry pose.
  */
 function palm(
@@ -137,3 +111,5 @@ function palm(
     HumanHand.prepareFrame(body, side, "palm")(bones).normal,
   );
 }
+
+export type { IPrecisionStrokeToolStrokeTool } from "./IPrecisionStrokeToolStrokeTool";

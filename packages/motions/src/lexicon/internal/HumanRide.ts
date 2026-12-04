@@ -31,7 +31,7 @@ import { HumanRideHands } from "./HumanRideHands";
 import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
 import { RideRestingHands } from "./RideRestingHands";
 import { WorkingSeatRidePlan } from "./WorkingSeatRidePlan";
-import { ankleRidePedalFoot } from "../../internal/bicycle-transfers/ankleRidePedalFoot";
+import { prepareAnkleRidePedalFootTurn, type IAnkleRidePedalFootTurn } from "../../internal/bicycle-transfers/ankleRidePedalFoot";
 import { humanRidePosting } from "./humanRidePosting";
 import { humanRideReach } from "./humanRideReach";
 import { humanRideWindows } from "./humanRideWindows";
@@ -516,7 +516,7 @@ export namespace HumanRide {
           pedal,
           strayed,
           goal: leg.read(seated.limbs)!,
-          turn: ankleRidePedalFoot.prepareTurn(
+          turn: prepareAnkleRidePedalFootTurn(
             context.body,
             pedal.side,
             HumanMountRider.KNEE,
@@ -527,7 +527,7 @@ export namespace HumanRide {
       placeRideFeet.reach({
           context,
           pedals,
-          turns: (t: number): ankleRidePedalFoot.ITurn[] => {
+          turns: (t: number): IAnkleRidePedalFootTurn[] => {
             const film: number =
               context.offset + Math.min(duration, Math.max(0, t));
             const now: IAutoMovieRigidTransform = support.frame(film);
@@ -549,7 +549,7 @@ export namespace HumanRide {
               ),
             );
             return sitting.map(
-              ({ pedal, strayed, goal, turn }: ISitting): ankleRidePedalFoot.ITurn =>
+              ({ pedal, strayed, goal, turn }: ISitting): IAnkleRidePedalFootTurn =>
                 turn(
                   {
                     ...goal,
@@ -659,7 +659,7 @@ interface ISitting {
   pedal: placeRideFeet.IRidePedal;
   strayed: IPedalRide["strayed"];
   goal: IAutoMovieHumanLimbGoal;
-  turn: ReturnType<typeof ankleRidePedalFoot.prepareTurn>;
+  turn: ReturnType<typeof prepareAnkleRidePedalFootTurn>;
 }
 
 /*

@@ -37,7 +37,7 @@ import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { ankleRidePedalFoot } from "../../internal/bicycle-transfers/ankleRidePedalFoot";
+import { type IAnkleRidePedalFootTurn } from "../../internal/bicycle-transfers/ankleRidePedalFoot";
 
 /*
  * Fit explicitly staged feet to the moving support and verify the displayed
@@ -491,7 +491,7 @@ export namespace placeRideFeet {
      * Each pedal foot's turn at a ride second, in the order of `pedals`, with
      * its ankle's distance from the hip and the straight leg's shortfall.
      */
-    turns(t: number): readonly ankleRidePedalFoot.ITurn[];
+    turns(t: number): readonly IAnkleRidePedalFootTurn[];
 
     /*
      * The posture the ride samples at a ride second.
@@ -531,8 +531,8 @@ export namespace placeRideFeet {
       { length: count + 1 },
       (_: unknown, i: number): number => (duration * i) / count,
     );
-    const grid: (readonly ankleRidePedalFoot.ITurn[])[] = times.map(
-      (at: number): readonly ankleRidePedalFoot.ITurn[] => props.turns(at),
+    const grid: (readonly IAnkleRidePedalFootTurn[])[] = times.map(
+      (at: number): readonly IAnkleRidePedalFootTurn[] => props.turns(at),
     );
     pedals.forEach((pedal: IRidePedal, p: number): void => {
       function distance(i: number): number {
@@ -560,7 +560,7 @@ export namespace placeRideFeet {
         if (worst === undefined || peak.distance > worst.distance) worst = peak;
       }
       if (worst === undefined) return;
-      const modelled: ankleRidePedalFoot.ITurn = props.turns(worst.at)[p]!;
+      const modelled: IAnkleRidePedalFootTurn = props.turns(worst.at)[p]!;
       if (modelled.shortfall <= HUMAN_FOOT_BEARING) return;
       const posed: IAutoMovieMotionHumanPosture = props.posture(worst.at);
       const hip: IAutoMovieVector3 = hipsAt(

@@ -1,9 +1,6 @@
-import type {
-  IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanHandrimStroke,
-} from "@automovie/interface";
-
+import type { IAutoMovieMotionHumanHandrimStroke } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import type { IHumanHandrimStrokePhasesPhases } from "./IHumanHandrimStrokePhasesPhases";
 
 /*
  * A handrim stroke's phases: the hand approaches the rim, pushes it to the
@@ -19,7 +16,7 @@ export function humanHandrimStrokePhases(
     IAutoMovieMotionHumanHandrimStroke,
     "approach" | "push" | "recovery"
   >,
-): humanHandrimStrokePhases.IPhases {
+): IHumanHandrimStrokePhasesPhases {
   const { approach, push, recovery } = params;
   const release: number = approach + push;
   const end: number = release + recovery;
@@ -46,31 +43,6 @@ export function humanHandrimStrokePhases(
 }
 
 /*
- * The handrim stroke's phases.
- */
-export namespace humanHandrimStrokePhases {
-  /*
-   * The stroke's instants and cues.
-   */
-  export interface IPhases {
-    /*
-     * The push's end, seconds.
-     */
-    release: number;
-
-    /*
-     * The stroke's own length, seconds.
-     */
-    end: number;
-
-    /*
-     * The `catch` and `release` cues.
-     */
-    events: IAutoMovieMotionEvent[];
-  }
-}
-
-/*
  * Refuse a phase of no positive seconds.
  */
 function positive(axis: string, value: number): void {
@@ -90,3 +62,5 @@ function positive(axis: string, value: number): void {
       fix: "give a positive duration in seconds for this phase",
     });
 }
+
+export type { IHumanHandrimStrokePhasesPhases } from "./IHumanHandrimStrokePhasesPhases";

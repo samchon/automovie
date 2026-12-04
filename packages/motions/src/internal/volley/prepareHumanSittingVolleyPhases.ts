@@ -1,6 +1,9 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
-import { humanSittingVolleyPhases } from "./humanSittingVolleyPhases";
+import {
+  humanSittingVolleyPhases,
+  type IHumanSittingVolleyPhasesPhases,
+} from "./humanSittingVolleyPhases";
 
 /*
  * A sitting-volleyball shift's phases over its ratio (World ParaVolley Rule
@@ -13,13 +16,13 @@ import { humanSittingVolleyPhases } from "./humanSittingVolleyPhases";
  */
 export function prepareHumanSittingVolleyPhases(): (
   ratio: number,
-) => humanSittingVolleyPhases.IPhases {
+) => IHumanSittingVolleyPhasesPhases {
   const { PLANT, RELEASE, RECEIVE } = humanSittingVolleyPhases;
   const { share: eased } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const scoot: number = RELEASE - PLANT;
   const lift: number = RECEIVE - RELEASE;
   const ease: number = 1 - RECEIVE;
-  return (ratio: number): humanSittingVolleyPhases.IPhases => {
+  return (ratio: number): IHumanSittingVolleyPhasesPhases => {
     const lifted: number = eased((ratio - RELEASE) / lift);
     return {
       moving: eased((ratio - PLANT) / scoot),

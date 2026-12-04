@@ -18,17 +18,23 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { planSupport } from "../../../compose/locomotion/planSupport";
-import {
-  prepareSupportContactOnFloors,
-} from "../../../compose/locomotion/prepareSupportContactOnFloors";
+import { prepareSupportContactOnFloors } from "../../../compose/locomotion/prepareSupportContactOnFloors";
 import { standQuietKey } from "../../../compose/locomotion/standQuietKey";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanMountRider } from "../../../lexicon/internal/HumanMountRider";
-import { humanAidWalkGrip } from "./humanAidWalkGrip";
-import { humanAidWalkSteps } from "./humanAidWalkSteps";
+import {
+  type IHumanAidWalkGripStation,
+  type IHumanAidWalkGripHand,
+  humanAidWalkGripFit,
+  prepareHumanAidWalkGripTarget,
+} from "./humanAidWalkGrip";
+import {
+  prepareHumanAidWalkStepsLand,
+  type IHumanAidWalkStepsSteps,
+} from "./humanAidWalkSteps";
 import { prepareHumanAidWalkSteps } from "./prepareHumanAidWalkSteps";
+import type { IAdvancePause } from "./IAdvancePause";
 
 /*
  * A floor-aid gait with an explicit prop curve and body fitting on the same
@@ -123,8 +129,8 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       standQuietKey(body);
     const stepsAt: ReturnType<typeof prepareHumanAidWalkSteps> =
       prepareHumanAidWalkSteps(context, walker);
-    const land: ReturnType<typeof humanAidWalkSteps.prepareLand> =
-      humanAidWalkSteps.prepareLand(context);
+    const land: ReturnType<typeof prepareHumanAidWalkStepsLand> =
+      prepareHumanAidWalkStepsLand(context);
     let leadAt: IAutoMovieVector3 = initial[0]!;
     let trailAt: IAutoMovieVector3 = initial[1]!;
     let leading: IAutoMovieMotionHumanSupport.IContact = foot(lead, leadAt);
@@ -150,7 +156,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       // The station's authored seconds split by skill and seed between both
       // feet, the lead step and the trailing step, each step landing with
       // its endpoint scatter (`humanAidWalkSteps`).
-      const steps: humanAidWalkSteps.ISteps = stepsAt(
+      const steps: IHumanAidWalkStepsSteps = stepsAt(
         index,
         station.duration,
       );
@@ -261,13 +267,13 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
         if (!samples.includes(move.start + u * (move.end - move.start)))
           samples.push(move.start + u * (move.end - move.start));
       if (move.pause !== undefined) {
-        const { start: halted, end: resumed }: IAdvance.IPause = move.pause;
+        const { start: halted, end: resumed }: IAdvancePause = move.pause;
         for (const u of [0, 0.25, 0.5, 0.75, 1])
           if (!samples.includes(halted + u * (resumed - halted)))
             samples.push(halted + u * (resumed - halted));
       }
     }
-    const stations: humanAidWalkGrip.IStation[] = [];
+    const stations: IHumanAidWalkGripStation[] = [];
     for (const t of samples) {
       const intended: IAutoMovieRigidTransform = frameAt(t);
       const actual: IAutoMovieRigidTransform = prop.frame(context.offset + t);
@@ -288,7 +294,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
         });
     }
 
-    const hands: readonly humanAidWalkGrip.IHand[] = humanAidWalkGrip.fit(
+    const hands: readonly IHumanAidWalkGripHand[] = humanAidWalkGripFit(
       body,
       entry,
       params.prop,
@@ -303,13 +309,13 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
 
     const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const grips: readonly {
-      hand: humanAidWalkGrip.IHand;
+      hand: IHumanAidWalkGripHand;
       hold: ReturnType<typeof HumanMountRider.prepareHold>;
-      target: ReturnType<typeof humanAidWalkGrip.prepareTarget>;
-    }[] = hands.map((hand: humanAidWalkGrip.IHand) => ({
+      target: ReturnType<typeof prepareHumanAidWalkGripTarget>;
+    }[] = hands.map((hand: IHumanAidWalkGripHand) => ({
       hand,
       hold: HumanMountRider.prepareHold(body, hand.side),
-      target: humanAidWalkGrip.prepareTarget(
+      target: prepareHumanAidWalkGripTarget(
         hand.affordance,
         hand.offset,
         hand.angle,
@@ -353,7 +359,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
         ...plan.contacts,
         ...hands.map(
           (
-            hand: humanAidWalkGrip.IHand,
+            hand: IHumanAidWalkGripHand,
           ): IAutoMovieMotionHumanContactWindow => ({
             part: `${hand.side}Hand`,
             kind: "grip",
@@ -548,24 +554,7 @@ interface IAdvance {
   /*
    * The optional hold after both feet reach this station.
    */
-  pause: IAdvance.IPause | undefined;
-}
-
-/*
- * The hold after an advance, in seconds from the action's start.
- */
-namespace IAdvance {
-  export interface IPause {
-    /*
-     * Both feet reach the station.
-     */
-    start: number;
-
-    /*
-     * The route clock goes on.
-     */
-    end: number;
-  }
+  pause: IAdvancePause | undefined;
 }
 
 /*
@@ -584,3 +573,5 @@ interface ITrajectory {
    */
   moves: readonly IAdvance[];
 }
+
+export type { IAdvancePause } from "./IAdvancePause";

@@ -28,7 +28,7 @@ import {
 import {
   preparePlaceClimbStairsToes,
 } from "../../../../../packages/motions/src/internal/stair-contact/preparePlaceClimbStairsToes";
-import { crutchStairsFlight } from "../../../../../packages/motions/src/internal/mobility-aids/crutches/crutchStairsFlight";
+import { type ICrutchStairsFlightClimb, crutchStairsFlightResolve } from "../../../../../packages/motions/src/internal/mobility-aids/crutches/crutchStairsFlight";
 import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
 import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/posture/internal/IHumanFootOffsetBody";
 import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/humanFootHeadingPitch";
@@ -306,7 +306,7 @@ namespace part_climb_stairs_flight {
       };
       const flight: IAutoMovieMotionHumanClimbStairsFlight.IFlight =
         prepareClimbStairsFlightFlight(body)(posture, stairs, START);
-      const crutches: crutchStairsFlight.IClimb = crutchStairsFlight.resolve(
+      const crutches: ICrutchStairsFlightClimb = crutchStairsFlightResolve(
         { ...stairs, left: "left", right: "right", duration: 2 },
         body.measure.hipHeight,
         body.measure.footLength,

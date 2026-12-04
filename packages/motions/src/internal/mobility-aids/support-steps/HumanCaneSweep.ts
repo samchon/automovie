@@ -36,8 +36,15 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 import { HumanHand } from "../../../posture/internal/HumanHand";
 import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
 import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
-import { HumanCaneSweepData } from "./HumanCaneSweepData";
-import { humanCaneSweepTouches } from "./humanCaneSweepTouches";
+import { HUMAN_CANE_SWEEP_DATA_BEYOND, HUMAN_CANE_SWEEP_DATA_AHEAD } from "./HumanCaneSweepData";
+import {
+  humanCaneSweepTouches,
+  type IHumanCaneSweepTouchesTouch,
+  HUMAN_CANE_SWEEP_TOUCHES_REACH,
+  HUMAN_CANE_SWEEP_TOUCHES_RETURN,
+  prepareHumanCaneSweepTouchesTip,
+  type IHumanCaneSweepTouchesTip,
+} from "./humanCaneSweepTouches";
 
 /*
  * Sweep a long cane while walking, performed over the walk. The cane hand is
@@ -169,11 +176,11 @@ function planHumanCaneSweep(
   );
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const wide: number =
-    m.shoulderHalfWidth + m.upperArmRadius + HumanCaneSweepData.BEYOND;
+    m.shoulderHalfWidth + m.upperArmRadius + HUMAN_CANE_SWEEP_DATA_BEYOND;
 
   // The walk's landings, from its planted legs, while the hand holds the
   // cane pose: after the reach to it and before the return from it.
-  const touches: humanCaneSweepTouches.ITouch[] = humanCaneSweepTouches(
+  const touches: IHumanCaneSweepTouchesTouch[] = humanCaneSweepTouches(
     (t: number): Record<AutoMovieHumanSide, boolean> => {
       const posture: IAutoMovieMotionHumanPosture = carrier.posture(t);
       return {
@@ -183,19 +190,19 @@ function planHumanCaneSweep(
     },
     p.duration,
   );
-  const ready: number = Math.min(humanCaneSweepTouches.REACH, p.duration / 2);
+  const ready: number = Math.min(HUMAN_CANE_SWEEP_TOUCHES_REACH, p.duration / 2);
   const relax: number = Math.max(
     p.duration / 2,
-    p.duration - humanCaneSweepTouches.RETURN,
+    p.duration - HUMAN_CANE_SWEEP_TOUCHES_RETURN,
   );
 
   // The cane's frame at a second: the hand's grip at the midline, the tip at
   // its touch, and the cane turned about its shaft so the thumb stays on top.
-  const forearm: number = HumanCaneSweepData.AHEAD * m.forearm;
+  const forearm: number = HUMAN_CANE_SWEEP_DATA_AHEAD * m.forearm;
   const twoPoint: boolean = (p.technique ?? "twoPoint") === "twoPoint";
   const reach: number = length * length;
-  const tipAt: ReturnType<typeof humanCaneSweepTouches.prepareTip> =
-    humanCaneSweepTouches.prepareTip(touches, wide, twoPoint);
+  const tipAt: ReturnType<typeof prepareHumanCaneSweepTouchesTip> =
+    prepareHumanCaneSweepTouchesTip(touches, wide, twoPoint);
   function frameAt(
     t: number,
     posture: IAutoMovieMotionHumanPosture,
@@ -213,7 +220,7 @@ function planHumanCaneSweep(
       }),
       y: m.waistHeight,
     };
-    const { lateral, height }: humanCaneSweepTouches.ITip = tipAt(t);
+    const { lateral, height }: IHumanCaneSweepTouchesTip = tipAt(t);
     const drop: number = hand.y - height;
     const ahead2: number = reach - drop * drop - lateral * lateral;
     if (ahead2 <= 0)
@@ -332,7 +339,7 @@ function planHumanCaneSweep(
     ...under,
     events: touches.map(
       (
-        touch: humanCaneSweepTouches.ITouch,
+        touch: IHumanCaneSweepTouchesTouch,
         n: number,
       ): IAutoMovieMotionEvent => ({
         name: `touch${n + 1}`,

@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { ankleRidePedalFoot } from "./ankleRidePedalFoot";
+import { prepareAnkleRidePedalFootTurn, type IAnkleRidePedalFootTurn } from "./ankleRidePedalFoot";
 
 /*
  * A foot goal turned toes-down about its contact until its ankle is within the
@@ -42,14 +42,14 @@ export function prepareAnkleRidePedalFoot(
   hip: IAutoMovieVector3,
   level: IAutoMovieQuaternion,
 ) => IAutoMovieHumanLimbGoal {
-  const read: ReturnType<typeof ankleRidePedalFoot.prepareTurn> =
-    ankleRidePedalFoot.prepareTurn(body, side, knee, ankling);
+  const read: ReturnType<typeof prepareAnkleRidePedalFootTurn> =
+    prepareAnkleRidePedalFootTurn(body, side, knee, ankling);
   return (
     goal: IAutoMovieHumanLimbGoal,
     hip: IAutoMovieVector3,
     level: IAutoMovieQuaternion,
   ): IAutoMovieHumanLimbGoal => {
-    const turn: ankleRidePedalFoot.ITurn = read(goal, hip, level);
+    const turn: IAnkleRidePedalFootTurn = read(goal, hip, level);
     return turn.placement.point === goal.point
       ? goal
       : { ...goal, ...turn.placement };

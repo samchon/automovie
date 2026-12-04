@@ -35,9 +35,14 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
-import { PrecisionStrokeForms } from "./PrecisionStrokeForms";
-import { PrecisionStrokeKeys } from "./PrecisionStrokeKeys";
-import { precisionStrokeTool } from "./precisionStrokeTool";
+import {
+  type IPrecisionStrokeFormsForm,
+  precisionStrokeFormsClock,
+  precisionStrokeFormsHanded,
+  preparePrecisionStrokeFormsSwing,
+} from "./PrecisionStrokeForms";
+import { PRECISION_STROKE_KEYS_FINISH, PRECISION_STROKE_KEYS_COIL } from "./PrecisionStrokeKeys";
+import { precisionStrokeTool, type IPrecisionStrokeToolStrokeTool } from "./precisionStrokeTool";
 import { prepareAddressPrecisionStroke } from "./prepareAddressPrecisionStroke";
 import { prepareTrajectoryPrecisionStroke } from "./prepareTrajectoryPrecisionStroke";
 
@@ -49,7 +54,7 @@ import { prepareTrajectoryPrecisionStroke } from "./prepareTrajectoryPrecisionSt
  */
 export function createPrecisionSportStroke<P extends Stroke>(
   name: string,
-  form: PrecisionStrokeForms.IForm,
+  form: IPrecisionStrokeFormsForm,
 ): IAutoMovieMotionHumanActionLaw<P> {
   return {
     name,
@@ -67,7 +72,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
       const time: number = context.offset + impact;
       const sideBones: ISideBones = side === "left" ? LEFT : RIGHT;
       const guideBones: ISideBones = guide === "left" ? LEFT : RIGHT;
-      const clock: IAutoMovieMotionClock = PrecisionStrokeForms.clock(
+      const clock: IAutoMovieMotionClock = precisionStrokeFormsClock(
         impact,
         form.tempo,
       );
@@ -105,10 +110,10 @@ export function createPrecisionSportStroke<P extends Stroke>(
         HumanHand.prepareFrame(body, side, "grip");
       const palmOf: ReturnType<typeof HumanHand.prepareFrame> =
         HumanHand.prepareFrame(body, guide, "palm");
-      const { tool, face, support }: precisionStrokeTool.IStrokeTool =
+      const { tool, face, support }: IPrecisionStrokeToolStrokeTool =
         precisionStrokeTool(body, side, form, held, context.entry.pose);
       const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-      const sign: number = PrecisionStrokeForms.handed(form, side);
+      const sign: number = precisionStrokeFormsHanded(form, side);
       // A swinging miss passes one ball's diameter under the ball.
       const contact: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         ball.centre,
@@ -126,7 +131,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
       const swept: (
         ratio: number,
       ) => IAutoMovieMotionHumanStrikingHeld.IHandFrame =
-        PrecisionStrokeForms.prepareSwing({
+        preparePrecisionStrokeFormsSwing({
           body,
           form,
           side,
@@ -313,8 +318,8 @@ export function createPrecisionSportStroke<P extends Stroke>(
               StrikingBlade.prepareTurned(
                 influence *
                   sign *
-                  (PrecisionStrokeKeys.FINISH * finishing.progress(t) -
-                    PrecisionStrokeKeys.COIL *
+                  (PRECISION_STROKE_KEYS_FINISH * finishing.progress(t) -
+                    PRECISION_STROKE_KEYS_COIL *
                       coiling.progress(t) *
                       (1 - uncoiling.progress(t))),
               )(address(planned, influence));

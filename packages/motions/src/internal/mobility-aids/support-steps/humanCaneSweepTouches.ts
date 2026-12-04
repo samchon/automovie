@@ -1,10 +1,9 @@
-import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
 import type { AutoMovieHumanSide } from "@automovie/interface";
-
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import type { IHumanCaneSweepTouchesTouch } from "./IHumanCaneSweepTouchesTouch";
+import { HUMAN_CANE_SWEEP_TOUCHES_REACH } from "./HUMAN_CANE_SWEEP_TOUCHES_REACH";
+import { HUMAN_CANE_SWEEP_TOUCHES_RETURN } from "./HUMAN_CANE_SWEEP_TOUCHES_RETURN";
+import { HUMAN_CANE_SWEEP_TOUCHES_RATE } from "./HUMAN_CANE_SWEEP_TOUCHES_RATE";
 
 /*
  * A long cane's touches over a walk: the walk's legs are read at `RATE` while
@@ -19,14 +18,14 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 export function humanCaneSweepTouches(
   planted: (t: number) => Record<AutoMovieHumanSide, boolean>,
   duration: number,
-): humanCaneSweepTouches.ITouch[] {
-  const ready: number = Math.min(humanCaneSweepTouches.REACH, duration / 2);
+): IHumanCaneSweepTouchesTouch[] {
+  const ready: number = Math.min(HUMAN_CANE_SWEEP_TOUCHES_REACH, duration / 2);
   const relax: number = Math.max(
     duration / 2,
-    duration - humanCaneSweepTouches.RETURN,
+    duration - HUMAN_CANE_SWEEP_TOUCHES_RETURN,
   );
-  const touches: humanCaneSweepTouches.ITouch[] = [];
-  const steps: number = Math.ceil(duration * humanCaneSweepTouches.RATE);
+  const touches: IHumanCaneSweepTouchesTouch[] = [];
+  const steps: number = Math.ceil(duration * HUMAN_CANE_SWEEP_TOUCHES_RATE);
   let before: Record<AutoMovieHumanSide, boolean> | undefined;
   for (let k: number = 0; k <= steps; ++k) {
     const t: number = (k / steps) * duration;
@@ -49,113 +48,16 @@ export function humanCaneSweepTouches(
   return touches;
 }
 
-/*
- * The cane's touches.
- */
-export namespace humanCaneSweepTouches {
-  /*
-   * The rate the walk's steps are read at, per second: two 60 Hz frames resolve
-   * a landing.
-   */
-  export const RATE: number = 60;
+export { HUMAN_CANE_SWEEP_TOUCHES_RATE } from "./HUMAN_CANE_SWEEP_TOUCHES_RATE";
 
-  /*
-   * How far before its span ends the arm leaves the cane pose, seconds
-   * (provisional: a short return).
-   */
-  export const RETURN: number = 0.3;
+export { HUMAN_CANE_SWEEP_TOUCHES_RETURN } from "./HUMAN_CANE_SWEEP_TOUCHES_RETURN";
 
-  /*
-   * How long the arm takes to the cane pose, seconds (provisional: a reach).
-   */
-  export const REACH: number = 0.5;
+export { HUMAN_CANE_SWEEP_TOUCHES_REACH } from "./HUMAN_CANE_SWEEP_TOUCHES_REACH";
 
-  /*
-   * The most the tip rises between touches, metres: no more than an inch above
-   * the ground (APH, Orientation and mobility, the two-point touch).
-   */
-  export const LIFT: number = 0.025;
+export { HUMAN_CANE_SWEEP_TOUCHES_LIFT } from "./HUMAN_CANE_SWEEP_TOUCHES_LIFT";
 
-  /*
-   * One touch: when, and on which side of the walker the tip comes down.
-   */
-  export interface ITouch {
-    /*
-     * Seconds since the sweep's start.
-     */
-    time: number;
+export type { IHumanCaneSweepTouchesTouch } from "./IHumanCaneSweepTouchesTouch";
 
-    /*
-     * The walker's side the tip touches: opposite the foot that lands.
-     */
-    side: AutoMovieHumanSide;
-  }
+export type { IHumanCaneSweepTouchesTip } from "./IHumanCaneSweepTouchesTip";
 
-  /*
-   * The tip's place across the walker and above the floor.
-   */
-  export interface ITip {
-    /*
-     * Metres toward the walker's left.
-     */
-    lateral: number;
-
-    /*
-     * Metres above the floor.
-     */
-    height: number;
-  }
-
-  /*
-   * Prepare the tip at a second: resting on the first touch's place before it
-   * and on the last's after it, and between two touches crossing on a
-   * minimum-jerk share, lifted at most `LIFT` (two-point) or sliding on the
-   * floor (constant contact).
-   * Parameter touches: The touches in order.
-   * Parameter wide: How far to either side the tip touches, metres.
-   * Parameter twoPoint: Whether the tip lifts between touches.
-   * Returns: The reader of the tip's lateral place and height, from the seconds
-   * since the sweep's start.
-   */
-  export function prepareTip(
-    touches: readonly ITouch[],
-    wide: number,
-    twoPoint: boolean,
-  ): (t: number) => ITip {
-    const marks: readonly IMark[] = touches.map(
-      (touch: ITouch): IMark => ({
-        time: touch.time,
-        sign: touch.side === "left" ? 1 : -1,
-      }),
-    );
-    const first: number = marks[0]!.sign * wide;
-    const last: number = marks.at(-1)!.sign * wide;
-    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-      AutoMovieEngineMotionSampling.prepareMinimumJerk();
-    const next: (t: number) => number =
-      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-        marks.length,
-        (index: number): number => marks[index]!.time,
-      );
-    return (t: number): ITip => {
-      const i: number = next(t);
-      if (i === 0) return { lateral: first, height: 0 };
-      if (i === marks.length) return { lateral: last, height: 0 };
-      const a: IMark = marks[i - 1]!;
-      const b: IMark = marks[i]!;
-      const s: number = (t - a.time) / (b.time - a.time);
-      return {
-        lateral: (a.sign + (b.sign - a.sign) * share(s)) * wide,
-        height: twoPoint ? LIFT * Math.sin(Math.PI * s) : 0,
-      };
-    };
-  }
-
-  /*
-   * A touch's second and the sign of its side, 1 for the left.
-   */
-  interface IMark {
-    time: number;
-    sign: number;
-  }
-}
+export { prepareHumanCaneSweepTouchesTip } from "./prepareHumanCaneSweepTouchesTip";

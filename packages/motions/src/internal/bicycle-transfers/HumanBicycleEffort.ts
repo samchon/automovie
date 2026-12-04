@@ -31,7 +31,13 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { HumanBicycleEffortData } from "./HumanBicycleEffortData";
+import {
+  HUMAN_BICYCLE_EFFORT_DATA_FIT,
+  HUMAN_BICYCLE_EFFORT_DATA_INCLINE,
+  HUMAN_BICYCLE_EFFORT_DATA_FORWARD,
+  HUMAN_BICYCLE_EFFORT_DATA_SIDES,
+  HUMAN_BICYCLE_EFFORT_DATA_INTERVALS,
+} from "./HumanBicycleEffortData";
 import { HumanMountRider } from "../../lexicon/internal/HumanMountRider";
 import { HumanRide } from "../../lexicon/internal/HumanRide";
 import type { WorkingSeatRidePlan } from "../../lexicon/internal/WorkingSeatRidePlan";
@@ -186,7 +192,7 @@ function planHumanBicycleEffort(
           socket,
         )(bones[AutoMovieEngineBoneIndex[socket.bone]]!);
       const gap: number = AutoMovieEngineVector3.distance(displayed, expected);
-      if (gap <= HumanBicycleEffortData.FIT) return;
+      if (gap <= HUMAN_BICYCLE_EFFORT_DATA_FIT) return;
       throw new AutoMovieMotionHumanRefusal({
         kind: "base",
         axis,
@@ -194,7 +200,7 @@ function planHumanBicycleEffort(
         feasible: {
           kind: "range",
           minimum: 0,
-          maximum: HumanBicycleEffortData.FIT,
+          maximum: HUMAN_BICYCLE_EFFORT_DATA_FIT,
           unit: "m",
         },
         reason:
@@ -238,7 +244,7 @@ function planHumanBicycleEffort(
     const height: number = weight * lift;
     const inclined: ReturnType<typeof incline> = incline(
       riding.joints,
-      HumanBicycleEffortData.INCLINE * weight,
+      HUMAN_BICYCLE_EFFORT_DATA_INCLINE * weight,
       0,
     );
     const out: IAutoMovieMotionHumanPosture = {
@@ -248,7 +254,7 @@ function planHumanBicycleEffort(
         AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
           x: 0,
           y: height,
-          z: HumanBicycleEffortData.FORWARD * height,
+          z: HUMAN_BICYCLE_EFFORT_DATA_FORWARD * height,
         }),
       ),
       joints: inclined.joints,
@@ -268,7 +274,7 @@ function planHumanBicycleEffort(
         z: body.measure.thigh,
       },
     );
-    for (const side of HumanBicycleEffortData.SIDES) {
+    for (const side of HUMAN_BICYCLE_EFFORT_DATA_SIDES) {
       const goal: IAutoMovieHumanLimbGoal = (
         side === "left" ? riding.limbs.leftLeg : riding.limbs.rightLeg
       )!;
@@ -295,14 +301,14 @@ function planHumanBicycleEffort(
   for (const { start, end } of phases) {
     for (
       let index: number = 0;
-      index <= HumanBicycleEffortData.INTERVALS;
+      index <= HUMAN_BICYCLE_EFFORT_DATA_INTERVALS;
       ++index
     ) {
       const t: number =
-        start + ((end - start) * index) / HumanBicycleEffortData.INTERVALS;
+        start + ((end - start) * index) / HUMAN_BICYCLE_EFFORT_DATA_INTERVALS;
       const sample: IAutoMovieMotionHumanPosture = posture(t);
       const bones: IAutoMovieResolvedBones = posed(resolve(sample).pose);
-      for (const side of HumanBicycleEffortData.SIDES) {
+      for (const side of HUMAN_BICYCLE_EFFORT_DATA_SIDES) {
         for (const [bone, limb] of [
           [`${side}Hand`, `${side}Arm`],
           [`${side}Foot`, `${side}Leg`],
@@ -314,7 +320,7 @@ function planHumanBicycleEffort(
             goal !== undefined &&
             AutoMovieEngineVector3.length(
               AutoMovieEngineVector3.subtract(joint.worldPosition, goal.point),
-            ) <= HumanBicycleEffortData.FIT
+            ) <= HUMAN_BICYCLE_EFFORT_DATA_FIT
           )
             continue;
           throw new AutoMovieMotionHumanRefusal({
@@ -335,7 +341,7 @@ function planHumanBicycleEffort(
       window.part === "seat",
   )!;
   const barContacts: IAutoMovieMotionHumanContactWindow[] =
-    HumanBicycleEffortData.SIDES.map(
+    HUMAN_BICYCLE_EFFORT_DATA_SIDES.map(
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
         part: `${side}Hand`,
         kind: "grip",

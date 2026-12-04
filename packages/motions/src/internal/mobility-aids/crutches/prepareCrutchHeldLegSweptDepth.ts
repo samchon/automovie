@@ -1,4 +1,4 @@
-import type { crutchHeldLeg } from "./crutchHeldLeg";
+import type { ICrutchHeldLegStep } from "./crutchHeldLeg";
 
 /*
  * A swept point's least signed distance from a flight's solid, in its climb's
@@ -15,10 +15,10 @@ import type { crutchHeldLeg } from "./crutchHeldLeg";
  * place.
  */
 export function prepareCrutchHeldLegSweptDepth(
-  steps: readonly crutchHeldLeg.IStep[],
+  steps: readonly ICrutchHeldLegStep[],
 ): (a: readonly [number, number], b: readonly [number, number]) => number {
   const levels: readonly ILevel[] = steps.map(
-    (step: crutchHeldLeg.IStep, k: number): ILevel => ({
+    (step: ICrutchHeldLegStep, k: number): ILevel => ({
       low: step.from,
       high: steps[k + 1]?.from ?? Infinity,
       height: step.height,

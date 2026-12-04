@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { PrecisionStrokeForms } from "./PrecisionStrokeForms";
+import type { IPrecisionStrokeFormsFeed } from "./PrecisionStrokeForms";
 import { PrecisionStrokeFormsAddress } from "./PrecisionStrokeFormsAddress";
 
 /*
@@ -25,7 +25,7 @@ import { PrecisionStrokeFormsAddress } from "./PrecisionStrokeFormsAddress";
  * which no clear contact pose exists along the implement's line.
  */
 export function PrecisionStrokeFormsFeed(
-  props: PrecisionStrokeForms.IFeed,
+  props: IPrecisionStrokeFormsFeed,
 ): IAutoMovieVector3 {
   let ball: IAutoMovieVector3 = {
     x: props.at.x,

@@ -23,7 +23,15 @@ import { humanTimingTransport } from "../../../compose/internal/humanTimingTrans
 import { rise } from "../../../everyday/internal/rise";
 import { prepareHumanLimbReference } from "../../../posture/internal/prepareHumanLimbReference";
 import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
-import { crutchSitKit } from "./crutchSitKit";
+import {
+  type ICrutchSitKitKit,
+  type ICrutchSitKitOrder,
+  crutchSitKitForward,
+  crutchSitKitLateral,
+  crutchSitKitGathered,
+  prepareCrutchSitKitBlend,
+  prepareCrutchSitKitLeg,
+} from "./crutchSitKit";
 import {
   type ICrutchContacts,
   prepareSlidingCrutch,
@@ -51,9 +59,9 @@ import {
  */
 export function prepareCrutchSitUp(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrutchSit>,
-  kit: crutchSitKit.IKit,
-): crutchSitKit.IOrder {
-  const { body, entry, injured, sound, crutch, subject }: crutchSitKit.IKit =
+  kit: ICrutchSitKitKit,
+): ICrutchSitKitOrder {
+  const { body, entry, injured, sound, crutch, subject }: ICrutchSitKitKit =
     kit;
 
   // The crutches as the sit left them: tilted, their tips on the floor.
@@ -86,14 +94,14 @@ export function prepareCrutchSitUp(
   const stood: number = kit.at(plan, "standing");
   const off: number = kit.at(plan, "seatOff");
   const risen: IAutoMovieMotionHumanPosture = plan.posture(plan.end);
-  const f: IAutoMovieVector3 = crutchSitKit.forward(risen.yaw);
+  const f: IAutoMovieVector3 = crutchSitKitForward(risen.yaw);
   const ankle: IAutoMovieVector3 =
     (sound === "left" ? risen.limbs.leftLeg : risen.limbs.rightLeg)?.point ??
     risen.root;
   const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     ankle,
     AutoMovieEngineVector3.scale(
-      crutchSitKit.lateral(risen.yaw, injured),
+      crutchSitKitLateral(risen.yaw, injured),
       body.measure.hipHalfWidth,
     ),
   );
@@ -102,7 +110,7 @@ export function prepareCrutchSitUp(
       { x: centre.x, y: 0, z: centre.z },
       AutoMovieEngineVector3.add(
         AutoMovieEngineVector3.scale(
-          crutchSitKit.lateral(risen.yaw, side),
+          crutchSitKitLateral(risen.yaw, side),
           body.measure.hipHalfWidth + TRIPOD,
         ),
         AutoMovieEngineVector3.scale(f, TRIPOD),
@@ -117,12 +125,12 @@ export function prepareCrutchSitUp(
   const plantedB: IAutoMovieRigidTransform = planted(sound);
 
   // Standing, the crutches come upright side by side before the body.
-  const uprightA: IAutoMovieRigidTransform = crutchSitKit.gathered(
+  const uprightA: IAutoMovieRigidTransform = crutchSitKitGathered(
     kit,
     risen,
     injured,
   );
-  const uprightB: IAutoMovieRigidTransform = crutchSitKit.gathered(
+  const uprightB: IAutoMovieRigidTransform = crutchSitKitGathered(
     kit,
     risen,
     sound,
@@ -145,9 +153,9 @@ export function prepareCrutchSitUp(
   );
   const pushed: IAutoMovieHumanLimbGoal | undefined =
     sound === "left" ? entry.limbs.leftArm : entry.limbs.rightArm;
-  const goalA: ReturnType<ReturnType<crutchSitKit.IKit["goal"]>> =
+  const goalA: ReturnType<ReturnType<ICrutchSitKitKit["goal"]>> =
     kit.goal(injured)(hA);
-  const goalB: ReturnType<ReturnType<crutchSitKit.IKit["goal"]>> =
+  const goalB: ReturnType<ReturnType<ICrutchSitKitKit["goal"]>> =
     kit.goal(sound)(hB);
   const takeAt: IAutoMovieHumanLimbGoal = goalB(uprightB);
   const pushedAt: IAutoMovieHumanLimbGoal = pushed ?? takeAt;
@@ -168,10 +176,10 @@ export function prepareCrutchSitUp(
     prepareCarriedCrutch(uprightA, plantedA);
   const carriedB: ReturnType<typeof prepareCarriedCrutch> =
     prepareCarriedCrutch(uprightB, plantedB);
-  const toTake: ReturnType<ReturnType<typeof crutchSitKit.prepareBlend>> =
-    crutchSitKit.prepareBlend(pushedAt)(takeAt);
-  const rising: ReturnType<typeof crutchSitKit.prepareLeg> =
-    crutchSitKit.prepareLeg(sat, STANDING);
+  const toTake: ReturnType<ReturnType<typeof prepareCrutchSitKitBlend>> =
+    prepareCrutchSitKitBlend(pushedAt)(takeAt);
+  const rising: ReturnType<typeof prepareCrutchSitKitLeg> =
+    prepareCrutchSitKitLeg(sat, STANDING);
   const slidingTip: (u: number) => IAutoMovieVector3 =
     AutoMovieEngineVector3.prepareLerp(tip, tipUp);
   const slidingGrip: (u: number) => IAutoMovieVector3 =

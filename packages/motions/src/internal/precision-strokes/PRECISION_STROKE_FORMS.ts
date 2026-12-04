@@ -1,4 +1,4 @@
-import type { PrecisionStrokeForms } from "./PrecisionStrokeForms";
+import type { IPrecisionStrokeFormsForm } from "./PrecisionStrokeForms";
 
 /*
  * Every precision stroke row's fixed form by the row's name: the working point
@@ -10,7 +10,7 @@ import type { PrecisionStrokeForms } from "./PrecisionStrokeForms";
  * was loaded first.
  */
 export const PRECISION_STROKE_FORMS: Readonly<
-  Record<string, PrecisionStrokeForms.IForm>
+  Record<string, IPrecisionStrokeFormsForm>
 > = {
   baseballHit: {
     point: "strike",

@@ -6,7 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import { HumanCrutchWalkPlan } from "./HumanCrutchWalkPlan";
-import { crutchWalkTrajectory } from "./crutchWalkTrajectory";
+import {
+  type ICrutchWalkTrajectoryClock,
+  prepareCrutchWalkClock,
+  type ICrutchWalkTrajectoryAdvance,
+  crutchWalkTrajectoryAdvances,
+  prepareCrutchWalkTrajectoryFrameAt,
+} from "./crutchWalkTrajectory";
 
 /*
  * Walking on two crutches: a crutch gait on the support law, the crutches
@@ -41,18 +47,18 @@ export const HumanCrutchWalk: IAutoMovieMotionHumanCrutchWalk.ILaw = {
     offset: number = 0,
     localTip?: IAutoMovieVector3,
   ): ((t: number) => IAutoMovieRigidTransform) => {
-    const timing: crutchWalkTrajectory.IClock = crutchWalkTrajectory.clock(params);
+    const timing: ICrutchWalkTrajectoryClock = prepareCrutchWalkClock(params);
     // A crutch moves rigidly with the walker: displaced by each station and
     // turned about the entry station (`origin`). Both crutches advance on one
     // clock, so the side selects no phase of its own.
-    const moves: crutchWalkTrajectory.IAdvance[] = crutchWalkTrajectory.advances(
+    const moves: ICrutchWalkTrajectoryAdvance[] = crutchWalkTrajectoryAdvances(
       start,
       params,
       timing,
       localTip,
     );
     const frameAt: (t: number) => IAutoMovieRigidTransform =
-      crutchWalkTrajectory.prepareFrameAt(moves, start);
+      prepareCrutchWalkTrajectoryFrameAt(moves, start);
     return (t: number): IAutoMovieRigidTransform => frameAt(t - offset);
   },
 

@@ -32,8 +32,19 @@ import {
 } from "../../posture/internal/prepareHumanHandTargetFrame";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { HumanSittingVolleyData } from "./HumanSittingVolleyData";
-import { humanSittingVolleyPhases } from "./humanSittingVolleyPhases";
+import {
+  HUMAN_SITTING_VOLLEY_DATA_SHIFT,
+  HUMAN_SITTING_VOLLEY_DATA_ORIGIN,
+  HUMAN_SITTING_VOLLEY_DATA_LEAN,
+  HUMAN_SITTING_VOLLEY_DATA_PRESS_AHEAD,
+  HUMAN_SITTING_VOLLEY_DATA_PRESS_OUT,
+  HUMAN_SITTING_VOLLEY_DATA_SIDES,
+  HUMAN_SITTING_VOLLEY_DATA_RELEASE,
+  HUMAN_SITTING_VOLLEY_DATA_PLANT,
+  HUMAN_SITTING_VOLLEY_DATA_RECEIVE,
+  HUMAN_SITTING_VOLLEY_DATA_FIT,
+} from "./HumanSittingVolleyData";
+import { type IHumanSittingVolleyPhasesPhases } from "./humanSittingVolleyPhases";
 import { prepareHumanSittingVolleyPhases } from "./prepareHumanSittingVolleyPhases";
 
 /*
@@ -78,8 +89,8 @@ function planHumanSittingVolley(
   AutoMovieMotionHumanRefusal.Bound.within(
     "lateral",
     lateral,
-    -HumanSittingVolleyData.SHIFT * body.measure.thigh,
-    HumanSittingVolleyData.SHIFT * body.measure.thigh,
+    -HUMAN_SITTING_VOLLEY_DATA_SHIFT * body.measure.thigh,
+    HUMAN_SITTING_VOLLEY_DATA_SHIFT * body.measure.thigh,
     "m",
   );
   for (const coordinate of [target.x, target.y, target.z])
@@ -121,7 +132,7 @@ function planHumanSittingVolley(
   const rooted: ReturnType<typeof seated.prepareRoot> =
     seated.prepareRoot(body);
   const carryLow: ReturnType<ReturnType<typeof prepareCarryHumanPosture>> =
-    prepareCarryHumanPosture(HumanSittingVolleyData.ORIGIN)(low);
+    prepareCarryHumanPosture(HUMAN_SITTING_VOLLEY_DATA_ORIGIN)(low);
   const inclined: ReturnType<typeof prepareHumanTrunkPoseIncline> =
     prepareHumanTrunkPoseIncline();
   const phasesAt: ReturnType<typeof prepareHumanSittingVolleyPhases> =
@@ -181,12 +192,12 @@ function planHumanSittingVolley(
     platform: number,
   ): IAutoMovieMotionHumanPosture => {
     const bodyPose: IAutoMovieMotionHumanPosture = carryLow({
-      ...HumanSittingVolleyData.ORIGIN,
+      ...HUMAN_SITTING_VOLLEY_DATA_ORIGIN,
       position: moved,
     });
     const incline: ReturnType<typeof inclined> = inclined(
       bodyPose.joints,
-      HumanSittingVolleyData.LEAN * (reaching + 0.4 * platform),
+      HUMAN_SITTING_VOLLEY_DATA_LEAN * (reaching + 0.4 * platform),
     );
     const tilted: IAutoMovieMotionHumanPosture = {
       ...bodyPose,
@@ -214,7 +225,7 @@ function planHumanSittingVolley(
       : AutoMovieEngineBoneIndex.rightUpperArm
   ]!.worldPosition;
   const wristAtOrigin: IAutoMovieVector3 = palmFrame(pressing).place(
-    HumanSittingVolleyData.ORIGIN.position,
+    HUMAN_SITTING_VOLLEY_DATA_ORIGIN.position,
   ).point;
   const floorPoint: IAutoMovieVector3 = {
     ...AutoMovieEngineVector3.subtract(
@@ -223,12 +234,12 @@ function planHumanSittingVolley(
         AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.scale(
             forward,
-            HumanSittingVolleyData.PRESS_AHEAD * body.measure.hand,
+            HUMAN_SITTING_VOLLEY_DATA_PRESS_AHEAD * body.measure.hand,
           ),
           AutoMovieEngineVector3.scale(
             left,
             (hand === "left" ? 1 : -1) *
-              HumanSittingVolleyData.PRESS_OUT *
+              HUMAN_SITTING_VOLLEY_DATA_PRESS_OUT *
               body.measure.hand,
           ),
         ),
@@ -245,7 +256,7 @@ function planHumanSittingVolley(
   const flats: IFlat[] = (Object.keys(flat) as AutoMovieHumanoidBone[]).map(
     (bone: AutoMovieHumanoidBone): IFlat => ({ bone, finish: flat[bone]! }),
   );
-  const stations: IStation[] = HumanSittingVolleyData.SIDES.map(
+  const stations: IStation[] = HUMAN_SITTING_VOLLEY_DATA_SIDES.map(
     (side: AutoMovieHumanSide): IStation => {
       const isLeft: boolean = side === "left";
       const split: number = isLeft ? 1 : -1;
@@ -285,7 +296,7 @@ function planHumanSittingVolley(
   const posture = (t: number): IAutoMovieMotionHumanPosture => {
     const ratio: number = Math.min(1, Math.max(0, t / duration));
     if (ratio === 0) return low;
-    const { moving, reaching, platform }: humanSittingVolleyPhases.IPhases =
+    const { moving, reaching, platform }: IHumanSittingVolleyPhasesPhases =
       phasesAt(ratio);
     const moved: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       travel,
@@ -334,7 +345,7 @@ function planHumanSittingVolley(
       if (
         active &&
         reaching > 0 &&
-        ratio <= HumanSittingVolleyData.RELEASE
+        ratio <= HUMAN_SITTING_VOLLEY_DATA_RELEASE
       ) {
         const wrist: ReturnType<ReturnType<typeof palmFrame>["place"]> =
           palmFrame(supported).place(floorPoint);
@@ -354,7 +365,7 @@ function planHumanSittingVolley(
           rotation,
           bend: solve({ posture: supported, point, rotation }),
           elbow: "placed",
-          planted: ratio >= HumanSittingVolleyData.PLANT,
+          planted: ratio >= HUMAN_SITTING_VOLLEY_DATA_PLANT,
         };
         write(limbs, placed);
         continue;
@@ -362,8 +373,8 @@ function planHumanSittingVolley(
 
       const returningHand: boolean =
         active &&
-        ratio > HumanSittingVolleyData.RELEASE &&
-        ratio < HumanSittingVolleyData.RECEIVE;
+        ratio > HUMAN_SITTING_VOLLEY_DATA_RELEASE &&
+        ratio < HUMAN_SITTING_VOLLEY_DATA_RECEIVE;
       const released:
         | ReturnType<ReturnType<typeof palmFrame>["place"]>
         | undefined = returningHand
@@ -408,17 +419,17 @@ function planHumanSittingVolley(
   // Every miss was the forearm receive's, none the palm's.
   let onPlatform: boolean = true;
   for (const [phase, ratio, sides] of [
-    ["palm plant", HumanSittingVolleyData.PLANT, [hand]],
+    ["palm plant", HUMAN_SITTING_VOLLEY_DATA_PLANT, [hand]],
     [
       "palm push",
-      (HumanSittingVolleyData.PLANT + HumanSittingVolleyData.RELEASE) / 2,
+      (HUMAN_SITTING_VOLLEY_DATA_PLANT + HUMAN_SITTING_VOLLEY_DATA_RELEASE) / 2,
       [hand],
     ],
-    ["palm release", HumanSittingVolleyData.RELEASE, [hand]],
+    ["palm release", HUMAN_SITTING_VOLLEY_DATA_RELEASE, [hand]],
     [
       "forearm receive",
-      HumanSittingVolleyData.RECEIVE,
-      HumanSittingVolleyData.SIDES,
+      HUMAN_SITTING_VOLLEY_DATA_RECEIVE,
+      HUMAN_SITTING_VOLLEY_DATA_SIDES,
     ],
   ] as const) {
     const sample: IAutoMovieMotionHumanPosture = posture(ratio * duration);
@@ -437,7 +448,7 @@ function planHumanSittingVolley(
         handBone.worldPosition,
         goal.point,
       );
-      if (gap > HumanSittingVolleyData.FIT) {
+      if (gap > HUMAN_SITTING_VOLLEY_DATA_FIT) {
         misses.push({ phase, side, gap });
         if (phase !== "forearm receive") onPlatform = false;
       }
@@ -451,7 +462,7 @@ function planHumanSittingVolley(
       feasible: {
         kind: "range",
         minimum: 0,
-        maximum: HumanSittingVolleyData.FIT,
+        maximum: HUMAN_SITTING_VOLLEY_DATA_FIT,
         unit: "m",
       },
       reason: `the seated wrists miss their targets (${misses
@@ -467,9 +478,9 @@ function planHumanSittingVolley(
     end: duration,
     base: entry.base,
     events: [
-      { name: "palmPlant", time: HumanSittingVolleyData.PLANT * duration },
-      { name: "palmRelease", time: HumanSittingVolleyData.RELEASE * duration },
-      { name: "receive", time: HumanSittingVolleyData.RECEIVE * duration },
+      { name: "palmPlant", time: HUMAN_SITTING_VOLLEY_DATA_PLANT * duration },
+      { name: "palmRelease", time: HUMAN_SITTING_VOLLEY_DATA_RELEASE * duration },
+      { name: "receive", time: HUMAN_SITTING_VOLLEY_DATA_RECEIVE * duration },
     ],
     contact: "receive",
     contacts: [
@@ -483,8 +494,8 @@ function planHumanSittingVolley(
       {
         part: `${hand}Hand`,
         kind: "plant",
-        start: HumanSittingVolleyData.PLANT,
-        end: HumanSittingVolleyData.RELEASE,
+        start: HUMAN_SITTING_VOLLEY_DATA_PLANT,
+        end: HUMAN_SITTING_VOLLEY_DATA_RELEASE,
         support: { kind: "ground" },
       },
     ],

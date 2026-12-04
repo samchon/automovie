@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { trajectoryArmGoal } from "../../../compose/internal/trajectoryArmGoal";
-import { crutchSitKit } from "./crutchSitKit";
+import { type ICrutchSitKitKit, type ICrutchSitKitOrder } from "./crutchSitKit";
 import { prepareCrutchSitDown } from "./prepareCrutchSitDown";
 import { prepareCrutchSitKit } from "./prepareCrutchSitKit";
 import { prepareCrutchSitUp } from "./prepareCrutchSitUp";
@@ -59,8 +59,8 @@ export const HumanCrutchSit: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHuma
 function planHumanCrutchSit(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrutchSit>,
 ): IAutoMovieMotionHumanActionPlan {
-  const kit: crutchSitKit.IKit = prepareCrutchSitKit(context);
-  const order: crutchSitKit.IOrder =
+  const kit: ICrutchSitKitKit = prepareCrutchSitKit(context);
+  const order: ICrutchSitKitOrder =
     context.params.rise === true
       ? prepareCrutchSitUp(context, kit)
       : prepareCrutchSitDown(context, kit);

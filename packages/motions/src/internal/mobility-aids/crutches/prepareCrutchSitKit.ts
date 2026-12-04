@@ -21,7 +21,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
 import { HumanHand } from "../../../posture/internal/HumanHand";
-import type { crutchSitKit } from "./crutchSitKit";
+import type { ICrutchSitKitKit } from "./crutchSitKit";
 import { readCrutchContacts } from "./crutchSitPath";
 
 /*
@@ -32,7 +32,7 @@ import { readCrutchContacts } from "./crutchSitPath";
  */
 export function prepareCrutchSitKit(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrutchSit>,
-): crutchSitKit.IKit {
+): ICrutchSitKitKit {
   const p: IAutoMovieMotionHumanCrutchSit = context.params;
   const body: IAutoMovieMotionHumanBody = context.body;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;

@@ -21,8 +21,20 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { PRECISION_STROKE_FORMS } from "./PRECISION_STROKE_FORMS";
-import { PrecisionStrokeForms } from "./PrecisionStrokeForms";
-import { precisionStrokeTool } from "./precisionStrokeTool";
+import {
+  type IPrecisionStrokeFormsAddress,
+  type IPrecisionStrokeFormsForm,
+  precisionStrokeFormsAxis,
+  precisionStrokeFormsHanded,
+  PRECISION_STROKE_FORMS_ARM,
+  precisionStrokeFormsReach,
+  PRECISION_STROKE_FORMS_ADDRESSED,
+  preparePrecisionStrokeFormsContact,
+  PRECISION_STROKE_FORMS_SCAN_STEP,
+  PRECISION_STROKE_FORMS_SCAN,
+  PRECISION_STROKE_FORMS_BISECT,
+} from "./PrecisionStrokeForms";
+import { precisionStrokeTool, type IPrecisionStrokeToolStrokeTool } from "./precisionStrokeTool";
 import { prepareAddressPrecisionStroke } from "./prepareAddressPrecisionStroke";
 
 /*
@@ -40,9 +52,9 @@ import { prepareAddressPrecisionStroke } from "./prepareAddressPrecisionStroke";
  * the line's place.
  */
 export function PrecisionStrokeFormsAddress(
-  props: PrecisionStrokeForms.IAddress,
+  props: IPrecisionStrokeFormsAddress,
 ): IAutoMovieVector3 {
-  const registered: PrecisionStrokeForms.IForm | undefined =
+  const registered: IPrecisionStrokeFormsForm | undefined =
     PRECISION_STROKE_FORMS[props.row];
   if (registered === undefined)
     throw new AutoMovieMotionHumanRefusal({
@@ -53,13 +65,13 @@ export function PrecisionStrokeFormsAddress(
       fix: "name a registered precision stroke row",
     });
   // Bound after narrowing: the hoisted `judge` below reads it.
-  const form: PrecisionStrokeForms.IForm = registered;
+  const form: IPrecisionStrokeFormsForm = registered;
   const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
     x: props.toward.x - props.ball.x,
     y: 0,
     z: props.toward.z - props.ball.z,
   });
-  const working: IAutoMovieVector3 = PrecisionStrokeForms.axis(
+  const working: IAutoMovieVector3 = precisionStrokeFormsAxis(
     form,
     props.side,
     direction,
@@ -90,7 +102,7 @@ export function PrecisionStrokeFormsAddress(
   // The stroke's own tool and its hand frame at the contact, as the stroke
   // reads them (`precisionStrokeTool`): the grip lies where the tool's
   // working point meets the ball with its face toward the shot.
-  const stroke: precisionStrokeTool.IStrokeTool = precisionStrokeTool(
+  const stroke: IPrecisionStrokeToolStrokeTool = precisionStrokeTool(
     props.body,
     props.side,
     form,
@@ -105,19 +117,19 @@ export function PrecisionStrokeFormsAddress(
       form.point === "tip" ? { x: 0, y: 1, z: 0 } : direction,
     )(contact);
   const grip: IAutoMovieVector3 = frame.point;
-  const sign: number = PrecisionStrokeForms.handed(form, props.side);
+  const sign: number = precisionStrokeFormsHanded(form, props.side);
   const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
     { x: 0, y: 1, z: 0 },
   )(sign * form.turn);
   const span: number =
-    PrecisionStrokeForms.ARM * PrecisionStrokeForms.reach(props.body);
+    PRECISION_STROKE_FORMS_ARM * precisionStrokeFormsReach(props.body);
   const back: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
     x: -working.x,
     y: 0,
     z: -working.z,
   });
   let at: IAutoMovieVector3 = origin;
-  for (let i: number = 0; i < PrecisionStrokeForms.ADDRESSED; i++) {
+  for (let i: number = 0; i < PRECISION_STROKE_FORMS_ADDRESSED; i++) {
     const local: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(grip, at);
     const posture: IAutoMovieMotionHumanPosture =
       form.point === "tip"
@@ -191,8 +203,8 @@ export function PrecisionStrokeFormsAddress(
   // arm planner (`fitClearArmPose`); the nearest clear stance is the
   // address, the scan stepping further back first and then nearer, and the
   // bisection closing on the boundary from the refused side.
-  const verdict: ReturnType<typeof PrecisionStrokeForms.prepareContact> =
-    PrecisionStrokeForms.prepareContact(
+  const verdict: ReturnType<typeof preparePrecisionStrokeFormsContact> =
+    preparePrecisionStrokeFormsContact(
       props,
       form,
       stroke,
@@ -207,13 +219,13 @@ export function PrecisionStrokeFormsAddress(
   const first: FitClearArmPoseVerdict = judge(0);
   if (first.success) return at;
   const step: number =
-    PrecisionStrokeForms.SCAN_STEP * PrecisionStrokeForms.reach(props.body);
-  for (let k: number = 1; k <= PrecisionStrokeForms.SCAN; k++)
+    PRECISION_STROKE_FORMS_SCAN_STEP * precisionStrokeFormsReach(props.body);
+  for (let k: number = 1; k <= PRECISION_STROKE_FORMS_SCAN; k++)
     for (const way of [1, -1]) {
       if (!judge(way * k * step).success) continue;
       let refused: number = way * (k - 1) * step;
       let clear: number = way * k * step;
-      for (let i: number = 0; i < PrecisionStrokeForms.BISECT; i++) {
+      for (let i: number = 0; i < PRECISION_STROKE_FORMS_BISECT; i++) {
         const middle: number = (refused + clear) / 2;
         if (judge(middle).success) clear = middle;
         else refused = middle;
@@ -228,7 +240,7 @@ export function PrecisionStrokeFormsAddress(
     axis: "ball",
     value: props.ball,
     feasible: null,
-    reason: `no stance within ${(PrecisionStrokeForms.SCAN * step).toFixed(2)} m of the ${props.row} address meets the ball with the arms clear: ${first.refusal.reason}`,
+    reason: `no stance within ${(PRECISION_STROKE_FORMS_SCAN * step).toFixed(2)} m of the ${props.row} address meets the ball with the arms clear: ${first.refusal.reason}`,
     fix: "move the ball, or choose a row whose implement reaches it with the arms clear of the body",
   });
 }

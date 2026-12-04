@@ -44,7 +44,12 @@ import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLi
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { AquaticProp } from "../../sport/internal/AquaticProp";
-import { HumanBikeGuideData } from "./HumanBikeGuideData";
+import {
+  BIKE_GUIDE_REACH_SECONDS,
+  BIKE_GUIDE_FLANK_BONES,
+  BIKE_GUIDE_SAMPLE_RATE,
+  BIKE_GUIDE_APPROACH_SECONDS,
+} from "./HumanBikeGuideData";
 import { HumanBikeGuideHeading } from "./HumanBikeGuideHeading";
 import {
   BIKE_GUIDE_SWING_SECONDS,
@@ -107,19 +112,19 @@ function planHumanBikeGuide(
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, params, offset: start }: typeof context = context;
   const duration: number = params.duration;
-  if (duration <= HumanBikeGuideData.REACH)
+  if (duration <= BIKE_GUIDE_REACH_SECONDS)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "duration",
       value: duration,
       feasible: {
         kind: "range",
-        minimum: HumanBikeGuideData.REACH,
+        minimum: BIKE_GUIDE_REACH_SECONDS,
         maximum: null,
         unit: "s",
       },
       reason: "wheeling the bicycle lasts longer than the reach to its grip",
-      fix: `give more than ${HumanBikeGuideData.REACH} seconds`,
+      fix: `give more than ${BIKE_GUIDE_REACH_SECONDS} seconds`,
     });
   if (entry.base.kind !== "standing")
     throw new AutoMovieMotionHumanRefusal({
@@ -186,7 +191,7 @@ function planHumanBikeGuide(
   const inner: IAutoMovieMotionHumanColliders.IHit | undefined =
     prepareHumanCollidersCast(body)(
       listResolvedBones(
-        HumanBikeGuideData.FLANK.map(
+        BIKE_GUIDE_FLANK_BONES.map(
           (bone: AutoMovieHumanoidBone): IAutoMovieResolvedBone =>
             posed[AutoMovieEngineBoneIndex[bone]]!,
         ),
@@ -235,7 +240,7 @@ function planHumanBikeGuide(
     points: [],
     turns: [],
   };
-  const count: number = Math.ceil(duration * HumanBikeGuideData.RATE);
+  const count: number = Math.ceil(duration * BIKE_GUIDE_SAMPLE_RATE);
   for (let i: number = 0; i <= count; ++i) {
     const t: number = (duration * i) / count;
     const frame: IAutoMovieRigidTransform = bicycle.frame(start + t);
@@ -300,7 +305,7 @@ function planHumanBikeGuide(
     ],
   };
   const events: IAutoMovieMotionEvent[] = [
-    { name: "take", time: HumanBikeGuideData.REACH },
+    { name: "take", time: BIKE_GUIDE_REACH_SECONDS },
   ];
   let previous: number = 0;
   const indexAt: (distance: number) => number =
@@ -346,7 +351,7 @@ function planHumanBikeGuide(
     {
       part: `${other}Hand`,
       kind: "grip",
-      start: HumanBikeGuideData.REACH / duration,
+      start: BIKE_GUIDE_REACH_SECONDS / duration,
       end: 1,
       support: { kind: "prop", subject: params.on, carries: false },
     },
@@ -398,7 +403,7 @@ function planHumanBikeGuide(
     handle: ReturnType<typeof handleAt>[number]["world"],
   ): IAutoMovieHumanLimbGoal {
     const at: IAutoMovieMotionHumanPosture = bodyAt(
-      HumanBikeGuideData.REACH,
+      BIKE_GUIDE_REACH_SECONDS,
       sink,
     );
     const goal: IAutoMovieHumanLimbGoal = handleGrip.hold(at, handle);
@@ -473,7 +478,7 @@ function planHumanBikeGuide(
   function bodyAt(t: number, sink: number): IAutoMovieMotionHumanPosture {
     return upright(
       t,
-      sink * share(Math.min(1, Math.max(0, t) / HumanBikeGuideData.ADJUST)),
+      sink * share(Math.min(1, Math.max(0, t) / BIKE_GUIDE_APPROACH_SECONDS)),
     );
   }
   // The body at a second with the hips sunk `sink` metres below where the
@@ -544,10 +549,10 @@ function planHumanBikeGuide(
   }
   function solve(): ISolved {
     const at: IAutoMovieMotionHumanPosture = upright(
-      HumanBikeGuideData.REACH,
+      BIKE_GUIDE_REACH_SECONDS,
       0,
     );
-    const handle = handleAt(start + HumanBikeGuideData.REACH)[0]!.world;
+    const handle = handleAt(start + BIKE_GUIDE_REACH_SECONDS)[0]!.world;
     const sink: number = sunk(at, handle);
     return { sink, arm: taken(sink, handle) };
   }
@@ -596,7 +601,7 @@ function planHumanBikeGuide(
     rest,
     span: {
       start: 0,
-      ready: HumanBikeGuideData.REACH,
+      ready: BIKE_GUIDE_REACH_SECONDS,
       relax: duration,
       end: duration,
     },
@@ -615,7 +620,7 @@ function prepareHeld(
   const lerp: (ratio: number) => IAutoMovieVector3 =
     AutoMovieEngineVector3.prepareLerp(entered, station);
   return (t: number): IAutoMovieVector3 =>
-    lerp(share(Math.min(1, t / HumanBikeGuideData.ADJUST)));
+    lerp(share(Math.min(1, t / BIKE_GUIDE_APPROACH_SECONDS)));
 }
 
 /*

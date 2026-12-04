@@ -12,7 +12,7 @@ import type { TrajectoryArmGoalLimb } from "../../compose/internal/TrajectoryArm
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { preparePrecisionStrokePeak } from "./preparePrecisionStrokePeak";
-import { trajectoryPrecisionStroke } from "./trajectoryPrecisionStroke";
+import { TRAJECTORY_PRECISION_STROKE_GRASP } from "./trajectoryPrecisionStroke";
 
 /*
  * A precision stroke's arms laid as one trajectory on the stroke's own goals
@@ -91,12 +91,12 @@ export function prepareTrajectoryPrecisionStroke(
     ...(second === undefined
       ? {}
       : {
-          grasp: trajectoryPrecisionStroke.GRASP,
+          grasp: TRAJECTORY_PRECISION_STROKE_GRASP,
           with: [
             {
               side: second,
               rest: prepareHumanArmAnglesAngles(second)(entry),
-              grasp: trajectoryPrecisionStroke.GRASP,
+              grasp: TRAJECTORY_PRECISION_STROKE_GRASP,
             },
           ],
         }),

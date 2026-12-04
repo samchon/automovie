@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-import { humanBikeTransferLine } from "./humanBikeTransferLine";
+import { BICYCLE_FLOOR_TOLERANCE } from "./humanBikeTransferLine";
 
 /*
  * The race line a bicycle transfer meets (World Triathlon Competition Rules
@@ -32,7 +32,7 @@ export function prepareHumanBikeTransferLine(
   return (sole: readonly IAutoMovieVector3[]): boolean =>
     sole.every(
       (point: IAutoMovieVector3): boolean =>
-        Math.abs(point.y) <= humanBikeTransferLine.FLOOR &&
+        Math.abs(point.y) <= BICYCLE_FLOOR_TOLERANCE &&
         sign *
           AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(point, origin), onward) >
           0,

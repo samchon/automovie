@@ -1,32 +1,9 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
+export { HUMAN_HANDRIM_STROKE_FORM_SIDES } from "./HUMAN_HANDRIM_STROKE_FORM_SIDES";
 
-/*
- * The handrim stroke's form: the sides, the gaps and the sampling intervals the
- * push is laid and refused by.
- */
-export namespace HumanHandrimStrokeForm {
-  /*
-   * The two hands that act together in this stroke.
-   */
-  export const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
+export { HUMAN_HANDRIM_STROKE_FORM_CONTACT_GAP } from "./HUMAN_HANDRIM_STROKE_FORM_CONTACT_GAP";
 
-  /*
-   * The existing motion support bound in metres for a fitted contact.
-   */
-  export const CONTACT_GAP: number = 0.01;
+export { HUMAN_HANDRIM_STROKE_FORM_SEAT_HEADING_GAP } from "./HUMAN_HANDRIM_STROKE_FORM_SEAT_HEADING_GAP";
 
-  /*
-   * The staged facing tolerance in degrees for the sitter and the chair.
-   */
-  export const SEAT_HEADING_GAP: number = 2;
+export { HUMAN_HANDRIM_STROKE_FORM_PUSH_INTERVALS } from "./HUMAN_HANDRIM_STROKE_FORM_PUSH_INTERVALS";
 
-  /*
-   * Intervals between the bounded grip-fit samples over the push.
-   */
-  export const PUSH_INTERVALS: number = 8;
-
-  /*
-   * Largest one-sided read interval in seconds for the material angular rate.
-   */
-  export const RIM_RATE_INTERVAL: number = 0.001;
-}
+export { HUMAN_HANDRIM_STROKE_FORM_RIM_RATE_INTERVAL } from "./HUMAN_HANDRIM_STROKE_FORM_RIM_RATE_INTERVAL";

@@ -1,5 +1,9 @@
 import { HumanSkill } from "../../../skill/internal/HumanSkill";
-import { humanAidWalkSteps } from "./humanAidWalkSteps";
+import {
+  type IHumanAidWalkStepsContext,
+  type IHumanAidWalkStepsSteps,
+  HUMAN_AID_WALK_STEPS_SETTLE,
+} from "./humanAidWalkSteps";
 
 /*
  * How an aided walk spends one station's authored duration on its feet, by the
@@ -27,14 +31,14 @@ import { humanAidWalkSteps } from "./humanAidWalkSteps";
  * duration, from the station's place in the route and its authored duration.
  */
 export function prepareHumanAidWalkSteps(
-  context: humanAidWalkSteps.Context,
+  context: IHumanAidWalkStepsContext,
   walker: boolean,
-): (index: number, duration: number) => humanAidWalkSteps.ISteps {
+): (index: number, duration: number) => IHumanAidWalkStepsSteps {
   if (walker)
     return (
       _index: number,
       duration: number,
-    ): humanAidWalkSteps.ISteps => ({
+    ): IHumanAidWalkStepsSteps => ({
       settle: duration / 3,
       lead: duration / 3,
       trail: duration / 3,
@@ -42,12 +46,12 @@ export function prepareHumanAidWalkSteps(
   const share: number = HumanSkill.quantity(
     context.skill,
     "sequencing",
-    humanAidWalkSteps.SETTLE[0],
-    humanAidWalkSteps.SETTLE[1],
+    HUMAN_AID_WALK_STEPS_SETTLE[0],
+    HUMAN_AID_WALK_STEPS_SETTLE[1],
   );
   const jitter: ReturnType<typeof HumanSkill.prepareJitter> =
     HumanSkill.prepareJitter(context.skill);
-  return (index: number, duration: number): humanAidWalkSteps.ISteps => {
+  return (index: number, duration: number): IHumanAidWalkStepsSteps => {
     const settle: number = duration * share;
     const half: number = (duration - settle) / 2;
     const lead: number = Math.min(

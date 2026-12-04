@@ -1,30 +1,9 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
+export { HUMAN_BICYCLE_EFFORT_DATA_SIDES } from "./HUMAN_BICYCLE_EFFORT_DATA_SIDES";
 
-export namespace HumanBicycleEffortData {
-  /*
-   * Sides of the bicycle contact pairs.
-   */
-  export const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
+export { HUMAN_BICYCLE_EFFORT_DATA_FORWARD } from "./HUMAN_BICYCLE_EFFORT_DATA_FORWARD";
 
-  /*
-   * Forward pelvic transfer as a share of vertical effort, provisional for film
-   * blocking.
-   */
-  export const FORWARD: number = 0.35;
+export { HUMAN_BICYCLE_EFFORT_DATA_INCLINE } from "./HUMAN_BICYCLE_EFFORT_DATA_INCLINE";
 
-  /*
-   * Additional trunk inclination over the flying saddle, in provisional staging
-   * degrees.
-   */
-  export const INCLINE: number = 7;
+export { HUMAN_BICYCLE_EFFORT_DATA_FIT } from "./HUMAN_BICYCLE_EFFORT_DATA_FIT";
 
-  /*
-   * Metres permitted between declared placement and the displayed contact.
-   */
-  export const FIT: number = 0.01;
-
-  /*
-   * Intervals checked in each rising, standing and lowering phase.
-   */
-  export const INTERVALS: number = 8;
-}
+export { HUMAN_BICYCLE_EFFORT_DATA_INTERVALS } from "./HUMAN_BICYCLE_EFFORT_DATA_INTERVALS";
