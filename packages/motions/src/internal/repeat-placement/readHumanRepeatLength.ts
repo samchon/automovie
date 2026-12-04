@@ -11,9 +11,9 @@ import {
   AutoMovieMotionHumanDefaults,
 } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
-import { humanStrokeFramed } from "../../compose/internal/humanStrokeFramed";
-import { humanStrokeSide } from "../../compose/internal/humanStrokeSide";
-import { humanStrokeTraceCycle } from "../../compose/internal/humanStrokeTraceCycle";
+import { humanStrokeFramed } from "./humanStrokeFramed";
+import { humanStrokeSide } from "./humanStrokeSide";
+import { humanStrokeTraceCycle } from "./humanStrokeTraceCycle";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitHumanRepeatCount } from "./admitHumanRepeatCount";
 

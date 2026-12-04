@@ -1,4 +1,4 @@
-import { admitHumanStrokeClockWindow } from "../../internal/repeat-placement/admitHumanStrokeClockWindow";
+import { admitHumanStrokeClockWindow } from "./admitHumanStrokeClockWindow";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
 
 /*

@@ -9,10 +9,10 @@ import type {
   IAutoMovieMotionHumanRepeat,
   IAutoMovieMotionHumanRepeatJoint,
 } from "@automovie/interface";
-import { humanStrokeClock } from "../../compose/internal/humanStrokeClock";
-import { humanStrokeDecisive } from "../../compose/internal/humanStrokeDecisive";
-import { humanStrokeStops } from "../../compose/internal/humanStrokeStops";
-import type { IHumanStrokeClock } from "../../compose/internal/IHumanStrokeClock";
+import { humanStrokeClock } from "./humanStrokeClock";
+import { humanStrokeDecisive } from "./humanStrokeDecisive";
+import { humanStrokeStops } from "./humanStrokeStops";
+import type { IHumanStrokeClock } from "./IHumanStrokeClock";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 

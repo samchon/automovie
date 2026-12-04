@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanRepeat,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanTrace";
-import { humanStrokeMeetingFrame } from "../../compose/internal/humanStrokeMeetingFrame";
+import { humanStrokeMeetingFrame } from "./humanStrokeMeetingFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Read the starting frame of the repeated stroke. */

@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTracePathLayout } from "../../internal/trace-timing/humanTracePathLayout";
+import { humanTracePathLayout } from "../trace-timing/humanTracePathLayout";
 
 /*
  * A trace stroke's path in its frame, closed: its first point repeated at its

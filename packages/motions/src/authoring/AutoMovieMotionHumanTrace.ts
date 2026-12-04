@@ -35,7 +35,9 @@ import { humanTracePathLayout } from "../internal/trace-timing/humanTracePathLay
 import { humanTracePathLength } from "../internal/trace-timing/humanTracePathLength";
 import { humanTracePathTime } from "../internal/trace-timing/humanTracePathTime";
 import { humanTracePlace } from "../internal/trace-placement/humanTracePlace";
-import { humanTraceSurfaces } from "../compose/internal/humanTraceSurfaces";
+import { prepareHumanTraceSurfaceSpans } from "../internal/trace-timing/prepareHumanTraceSurfaceSpans";
+import { readHumanTraceSurfaceStops } from "../internal/trace-timing/readHumanTraceSurfaceStops";
+import type { IHumanTracePathSpan } from "../internal/trace-timing/IHumanTracePathSpan";
 import { prepareHumanTraceContacts } from "../internal/trace-placement/prepareHumanTraceContacts";
 import {
   prepareHumanTraceDefaulted,
@@ -381,7 +383,7 @@ export namespace AutoMovieMotionHumanTrace {
       humanTraceExtremes(traced),
       traced.points.length,
     );
-    const spans: readonly humanTraceSurfaces.ISpan[] = humanTraceSurfaces.prepare(traced)(
+    const spans: readonly IHumanTracePathSpan[] = prepareHumanTraceSurfaceSpans(traced)(
       begins,
       ends,
     );
@@ -394,7 +396,7 @@ export namespace AutoMovieMotionHumanTrace {
           ...(props.elbow === undefined ? {} : { elbow: props.elbow }),
           held,
           input,
-          stops: traced.beats?.stops ?? humanTraceSurfaces.stops(spans, begins, ends),
+          stops: traced.beats?.stops ?? readHumanTraceSurfaceStops(spans, begins, ends),
           ...(traced.beats === undefined ? {} : { beats: traced.beats.times }),
           touch: traced.uses.find((use) => use.key === "contact.touch")!
             .value as number,

@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import type { IHumanReachTrajectoryHold } from "../../internal/reach-placement/IHumanReachTrajectoryHold";
+import type { IHumanReachTrajectoryHold } from "../reach-placement/IHumanReachTrajectoryHold";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
 
 /*

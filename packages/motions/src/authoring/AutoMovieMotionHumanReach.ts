@@ -53,10 +53,12 @@ import type {
 import {
   humanReachVariationScatter,
 } from "../compose/internal/humanReachVariationScatter";
-import { humanStrokeArm } from "../compose/internal/humanStrokeArm";
+import { humanStrokeArm } from "../internal/repeat-placement/humanStrokeArm";
 import { humanTraceExtremes } from "../internal/trace-placement/humanTraceExtremes";
 import { humanTracePlace } from "../internal/trace-placement/humanTracePlace";
-import { humanTraceSurfaces } from "../compose/internal/humanTraceSurfaces";
+import { prepareHumanTraceSurfaceSpans } from "../internal/trace-timing/prepareHumanTraceSurfaceSpans";
+import { readHumanTraceSurfaceStops } from "../internal/trace-timing/readHumanTraceSurfaceStops";
+import type { IHumanTracePathSpan } from "../internal/trace-timing/IHumanTracePathSpan";
 import type { IHumanTraceTimed } from "../internal/trace-timing/IHumanTraceTimed";
 import { prepareCheckHumanReach } from "../internal/reach-placement/prepareCheckHumanReach";
 import {
@@ -2087,8 +2089,8 @@ function stages(
         uses.push(...traced.uses);
         if (traced.size.use !== undefined) variations.push(traced.size.use);
         const first: IAutoMovieVector3 = traced.local(begins);
-        const spans: readonly humanTraceSurfaces.ISpan[] =
-          humanTraceSurfaces.prepare(traced)(begins, ends);
+        const spans: readonly IHumanTracePathSpan[] =
+          prepareHumanTraceSurfaceSpans(traced)(begins, ends);
         const align: IAutoMovieMotionHumanEffectorGoal["align"] =
           stage.align ??
           (stage.effector === undefined && prior?.type === "goal"
@@ -2160,7 +2162,7 @@ function stages(
           previous: ends,
           effector: tracer,
           holds: [...holds, hold],
-          rests: [...left.rests, ...humanTraceSurfaces.stops(spans, begins, ends)],
+          rests: [...left.rests, ...readHumanTraceSurfaceStops(spans, begins, ends)],
           contacts:
             stage.contact === undefined
               ? left.contacts

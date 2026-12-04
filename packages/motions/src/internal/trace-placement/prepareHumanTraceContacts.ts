@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
 
-import type { humanTraceSurfaces } from "../../compose/internal/humanTraceSurfaces";
+import type { IHumanTracePathSpan } from "../trace-timing/IHumanTracePathSpan";
 
 /*
  * The tracing part's contact windows on a site frame's entity, one over
@@ -16,23 +16,23 @@ export function prepareHumanTraceContacts(
   frame: IAutoMovieMotionFrameTarget,
   part: `${AutoMovieHumanSide}Hand` | `${AutoMovieHumanSide}Foot`,
 ): (
-  spans: readonly humanTraceSurfaces.ISpan[],
+  spans: readonly IHumanTracePathSpan[],
   duration: number,
 ) => IAutoMovieMotionHumanContactWindow[] {
   if (frame.type !== "site" || frame.entity === undefined)
     return (): IAutoMovieMotionHumanContactWindow[] => [];
   const subject: string = frame.entity;
   return (
-    spans: readonly humanTraceSurfaces.ISpan[],
+    spans: readonly IHumanTracePathSpan[],
     duration: number,
   ): IAutoMovieMotionHumanContactWindow[] =>
     spans
-      .filter(({ start, end }: humanTraceSurfaces.ISpan): boolean => end > start)
+      .filter(({ start, end }: IHumanTracePathSpan): boolean => end > start)
       .map(
         ({
           start,
           end,
-        }: humanTraceSurfaces.ISpan): IAutoMovieMotionHumanContactWindow => ({
+        }: IHumanTracePathSpan): IAutoMovieMotionHumanContactWindow => ({
           kind: "bear",
           part,
           load: 0,

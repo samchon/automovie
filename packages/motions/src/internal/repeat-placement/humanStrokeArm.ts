@@ -21,11 +21,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import * as humanFrameScope from "../../internal/reference-frames/humanFrameScope";
+import * as humanFrameScope from "../reference-frames/humanFrameScope";
 import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import type { HumanReachTrajectoryRead } from "../../internal/reach-placement/HumanReachTrajectoryRead";
+import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
 import type { IHumanStrokeArm } from "./IHumanStrokeArm";
 import type { IHumanStrokeAt } from "./IHumanStrokeAt";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
@@ -40,8 +40,8 @@ import { humanStrokeShared } from "./humanStrokeShared";
 import { humanStrokeSideOf } from "./humanStrokeSideOf";
 import { humanStrokeStops } from "./humanStrokeStops";
 import { humanStrokeTraceLoop } from "./humanStrokeTraceLoop";
-import { humanTraceSurfaces } from "./humanTraceSurfaces";
-import { prepareHumanReachTrajectoryBlend } from "../../internal/reach-placement/prepareHumanReachTrajectoryBlend";
+import { readHumanTraceSurfaceStops } from "../trace-timing/readHumanTraceSurfaceStops";
+import { prepareHumanReachTrajectoryBlend } from "../reach-placement/prepareHumanReachTrajectoryBlend";
 import { prepareHumanStrokeAt } from "./prepareHumanStrokeAt";
 import { prepareHumanStrokeSwing } from "./prepareHumanStrokeSwing";
 import { prepareHumanStrokeTraceTimed } from "./prepareHumanStrokeTraceTimed";
@@ -330,7 +330,7 @@ function prepareStrokeRead(
         );
         return moved(goal, delta);
       };
-      const rests: number[] = humanTraceSurfaces.stops(timed.surfaces, 0, timed.end)
+      const rests: number[] = readHumanTraceSurfaceStops(timed.surfaces, 0, timed.end)
         .slice(1, -1)
         .map((time: number): number => time / timed.end);
       return { read, uses, rests };

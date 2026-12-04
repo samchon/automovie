@@ -19,8 +19,8 @@ import type {
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import * as humanFrameScope from "../reference-frames/humanFrameScope";
 import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
-import { humanStrokeArm } from "../../compose/internal/humanStrokeArm";
-import { humanStrokeSide } from "../../compose/internal/humanStrokeSide";
+import { humanStrokeArm } from "./humanStrokeArm";
+import { humanStrokeSide } from "./humanStrokeSide";
 import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";

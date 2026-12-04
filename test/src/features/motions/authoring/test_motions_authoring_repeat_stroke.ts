@@ -17,12 +17,12 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../../../../../packages/motions/src/internal/seeded-variation/HUMAN_VARIATION_DRAW_TRUNCATE";
-import type { IHumanStrokeClock } from "../../../../../packages/motions/src/compose/internal/IHumanStrokeClock";
-import { humanStrokeArm } from "../../../../../packages/motions/src/compose/internal/humanStrokeArm";
-import { humanStrokeClock } from "../../../../../packages/motions/src/compose/internal/humanStrokeClock";
-import { humanStrokeDecisive } from "../../../../../packages/motions/src/compose/internal/humanStrokeDecisive";
-import { humanStrokeSide } from "../../../../../packages/motions/src/compose/internal/humanStrokeSide";
-import { prepareHumanStrokeAt } from "../../../../../packages/motions/src/compose/internal/prepareHumanStrokeAt";
+import type { IHumanStrokeClock } from "../../../../../packages/motions/src/internal/repeat-placement/IHumanStrokeClock";
+import { humanStrokeArm } from "../../../../../packages/motions/src/internal/repeat-placement/humanStrokeArm";
+import { humanStrokeClock } from "../../../../../packages/motions/src/internal/repeat-placement/humanStrokeClock";
+import { humanStrokeDecisive } from "../../../../../packages/motions/src/internal/repeat-placement/humanStrokeDecisive";
+import { humanStrokeSide } from "../../../../../packages/motions/src/internal/repeat-placement/humanStrokeSide";
+import { prepareHumanStrokeAt } from "../../../../../packages/motions/src/internal/repeat-placement/prepareHumanStrokeAt";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";

@@ -27,7 +27,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanStrokeSideOf } from "../../compose/internal/humanStrokeSideOf";
+import { humanStrokeSideOf } from "../../internal/repeat-placement/humanStrokeSideOf";
 import { humanTracePathLayout } from "../../internal/trace-timing/humanTracePathLayout";
 import { humanTraceRatioTimes } from "../../internal/trace-timing/humanTraceRatioTimes";
 import { admitHumanTraceKeySeconds } from "../../internal/trace-timing/admitHumanTraceKeySeconds";
