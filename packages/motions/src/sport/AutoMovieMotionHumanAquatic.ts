@@ -1,22 +1,13 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAquaticCrew,
-  IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanBaseSwum,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAquaticCrew,
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCut,
-  AutoMovieMotionHumanEntry,
-  AutoMovieMotionHumanPhases,
-} from "../authoring";
-import { AutoMovieMotionHumanRefusal } from "../law";
+import { AutoMovieMotionHumanAquaticCrew } from "../authoring/AutoMovieMotionHumanAquaticCrew";
+import { prepareFixedSurfaceSwim } from "../internal/surface-swim/prepareFixedSurfaceSwim";
+import { prepareSurfaceSwimInPlace } from "../internal/surface-swim/prepareSurfaceSwimInPlace";
 import { AutoMovieMotionHumanCue } from "../perform";
 
 /** Aquatic action templates on a declared water plane. */
@@ -107,46 +98,7 @@ export namespace AutoMovieMotionHumanAquatic {
   export function surfaceInPlace(
     context: IAutoMovieMotionHumanActionContext<ISurfaceInPlace>,
   ): IAutoMovieMotionHumanPrepared {
-    AutoMovieMotionHumanEntry.base(context, ["immersed"]);
-    AutoMovieMotionHumanEntry.free(context, { side: "left", axis: "leftHand" });
-    AutoMovieMotionHumanEntry.free(context, {
-      side: "right",
-      axis: "rightHand",
-    });
-    const { kind, water, cycles }: ISurfaceInPlace = context.params;
-    const request: IAutoMovieMotionHumanBase.IMeasureSwim = {
-      stroke: kind,
-      water,
-      ...(cycles === undefined ? {} : { cycles }),
-    };
-    const measured: IAutoMovieMotionHumanBaseSwum =
-      AutoMovieMotionHumanRefusal.unwrap(
-        AutoMovieMotionHumanBase.measureSwim(context, request),
-      );
-    const phases: IAutoMovieMotionHumanPhases<"start" | "surface" | "end"> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          {
-            name: "surface",
-            length: measured.duration,
-            fixed: true,
-            event: false,
-          },
-        ],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.swim(context, {
-        ...request,
-        cycles: measured.cycles,
-        phases,
-        start: "start",
-        end: "end",
-      }),
-      parts: [],
-      family: "swim",
-      interrupts: SURFACE_CUTS,
-    });
+    return prepareSurfaceSwimInPlace(context);
   }
 
   /**
@@ -160,10 +112,7 @@ export namespace AutoMovieMotionHumanAquatic {
   export function treadWater(
     context: IAutoMovieMotionHumanActionContext<Omit<ISurfaceInPlace, "kind">>,
   ): IAutoMovieMotionHumanPrepared {
-    return surfaceInPlace({
-      ...context,
-      params: { ...context.params, kind: "treadWater" },
-    });
+    return prepareFixedSurfaceSwim(context, "treadWater");
   }
 
   /**
@@ -177,15 +126,6 @@ export namespace AutoMovieMotionHumanAquatic {
   export function floating(
     context: IAutoMovieMotionHumanActionContext<Omit<ISurfaceInPlace, "kind">>,
   ): IAutoMovieMotionHumanPrepared {
-    return surfaceInPlace({
-      ...context,
-      params: { ...context.params, kind: "float" },
-    });
+    return prepareFixedSurfaceSwim(context, "float");
   }
 }
-
-/** A new surface bout can enter when the preceding bout reaches `relax`. */
-const SURFACE_CUTS: IAutoMovieMotionHumanPrepared["interrupts"] =
-  AutoMovieMotionHumanCut.table({
-    rows: [{ target: "swim", window: "fromRelax", blend: "smooth" }],
-  });

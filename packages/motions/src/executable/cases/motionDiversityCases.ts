@@ -22,7 +22,7 @@ import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHuma
 import { HumanEffort } from "../../everyday/internal/HumanEffort";
 import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
-import { swim } from "../../sport/internal/swim";
+import { prepareSurfaceSwim } from "../../internal/surface-swim/prepareSurfaceSwim";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
@@ -50,7 +50,7 @@ export function* motionDiversityCases(
     actor,
   ).play({
     name: "swim",
-    template: swim.template,
+    template: prepareSurfaceSwim,
     params: { kind: "frontCrawl", count: 2, water: 1.2 },
   }).node;
   const wave: IAutoMovieComposition = AutoMovieMotionHumanChain.subject(

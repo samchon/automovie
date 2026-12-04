@@ -86,7 +86,7 @@ import { give } from "../../../../packages/motions/src/reaction/internal/give";
 import { perturb } from "../../../../packages/motions/src/reaction/internal/perturb";
 import { athletics } from "../../../../packages/motions/src/sport/internal/athletics";
 import { martialArt } from "../../../../packages/motions/src/sport/internal/martialArt";
-import { swim } from "../../../../packages/motions/src/sport/internal/swim";
+import { prepareSurfaceSwim } from "../../../../packages/motions/src/internal/surface-swim/prepareSurfaceSwim";
 import { kick } from "../../../../packages/motions/src/striking/internal/kick";
 import { useTool } from "../../../../packages/motions/src/tasks/internal/useTool";
 import { wipe } from "../../../../packages/motions/src/tasks/internal/wipe";
@@ -324,7 +324,7 @@ export namespace MotionInventory {
     action("actions", "climbStairs", AutoMovieMotionHumanTerrain.climbStairs, "AutoMovieMotionHumanTerrain.climbStairs"),
     action("actions", "climbLadder", climbLadder.template, "climbLadder.template"),
     action("actions", "athletics", athletics.template, "athletics.template"),
-    action("actions", "swim", swim.template, "swim.template"),
+    action("actions", "swim", prepareSurfaceSwim, "prepareSurfaceSwim"),
     action("actions", "martialArt", martialArt.template, "martialArt.template"),
     action("actions", "dress", dress, "dress"),
     action("actions", "carry", carry, "carry"),
@@ -351,13 +351,13 @@ export namespace MotionInventory {
     action("upperGesture", "gestureChinLift", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "chinLift" }),
     action("upperGesture", "gestureRubHands", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "rubHands" }),
     action("upperGesture", "gestureStopPalm", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm" }),
-    action("swim", "frontCrawl", swim.template, "swim.template", { kind: "frontCrawl" }),
-    action("swim", "backstroke", swim.template, "swim.template", { kind: "backstroke" }),
-    action("swim", "breaststroke", swim.template, "swim.template", { kind: "breaststroke" }),
-    action("swim", "floating", swim.template, "swim.template", { kind: "float" }),
-    action("swim", "treadWater", swim.template, "swim.template", { kind: "treadWater" }),
-    action("swim", "dogPaddle", swim.template, "swim.template", { kind: "dogPaddle" }),
-    action("swim", "falter", swim.template, "swim.template", { kind: "falter" }),
+    action("swim", "frontCrawl", prepareSurfaceSwim, "prepareSurfaceSwim", { kind: "frontCrawl" }),
+    action("swim", "backstroke", prepareSurfaceSwim, "prepareSurfaceSwim", { kind: "backstroke" }),
+    action("swim", "breaststroke", prepareSurfaceSwim, "prepareSurfaceSwim", { kind: "breaststroke" }),
+    action("swim", "floating", prepareSurfaceSwim, "prepareSurfaceSwim", { kind: "float" }),
+    action("swim", "treadWater", prepareSurfaceSwim, "prepareSurfaceSwim", { kind: "treadWater" }),
+    action("swim", "dogPaddle", prepareSurfaceSwim, "prepareSurfaceSwim", { kind: "dogPaddle" }),
+    action("swim", "falter", prepareSurfaceSwim, "prepareSurfaceSwim", { kind: "falter" }),
     action("athletics", "sprintStart", athletics.template, "athletics.template"),
     action("martialArt", "karatePunches", martialArt.template, "martialArt.template", { kind: "chokuZuki" }),
     action("emblem", "airQuotes", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_AIR_QUOTES),

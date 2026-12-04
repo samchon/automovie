@@ -12,8 +12,8 @@ import type {
 
 import { motionManner } from "../../compose/internal/motionManner";
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
-import { SURFACE_SWIM_CYCLE_CYCLE } from "../../compose/swim/SURFACE_SWIM_CYCLE_CYCLE";
-import { prepareSurfaceStroke } from "../../compose/swim/prepareSurfaceStroke";
+import { SURFACE_SWIM_CYCLE_CYCLE } from "./SURFACE_SWIM_CYCLE_CYCLE";
+import { prepareSurfaceStroke } from "./prepareSurfaceStroke";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";

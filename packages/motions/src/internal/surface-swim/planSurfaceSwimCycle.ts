@@ -32,12 +32,12 @@ import {
 import {
   prepareHumanFramePoint,
 } from "../../posture/internal/prepareHumanFramePoint";
-import { composeMotionHumanAction } from "../internal/composeMotionHumanAction";
-import { humanArmPhraseSwing } from "../internal/humanArmPhraseSwing";
-import { humanBaseStill } from "../internal/humanBaseStill";
-import { humanJointsAdd } from "../internal/humanJointsAdd";
-import { prepareHumanHeadShare } from "../internal/prepareHumanHeadShare";
-import { prepareHumanTrunkRegion } from "../internal/prepareHumanTrunkRegion";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanArmPhraseSwing } from "../../compose/internal/humanArmPhraseSwing";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { humanJointsAdd } from "../../compose/internal/humanJointsAdd";
+import { prepareHumanHeadShare } from "../../compose/internal/prepareHumanHeadShare";
+import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { SURFACE_SWIM_CYCLE_CLEAR } from "./SURFACE_SWIM_CYCLE_CLEAR";
 import { SURFACE_SWIM_CYCLE_COORDINATION } from "./SURFACE_SWIM_CYCLE_COORDINATION";
 import { SURFACE_SWIM_CYCLE_CYCLE } from "./SURFACE_SWIM_CYCLE_CYCLE";

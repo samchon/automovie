@@ -17,7 +17,7 @@ import type {
 
 import type { HumanSupportStepPlants } from "../../carrier/internal/HumanSupportStepPlants";
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
-import { prepareSurfaceStroke } from "../../compose/swim/prepareSurfaceStroke";
+import { prepareSurfaceStroke } from "../../internal/surface-swim/prepareSurfaceStroke";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";

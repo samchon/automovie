@@ -31,8 +31,6 @@ import type {
   IAutoMovieMotionHumanRopeTraverseRope,
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionHumanSit,
-  IAutoMovieMotionHumanSwim,
-  IAutoMovieMotionManner,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -88,8 +86,8 @@ import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTra
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
-import { SURFACE_SWIM_CYCLE_CYCLE } from "../compose/swim/SURFACE_SWIM_CYCLE_CYCLE";
-import { prepareSurfaceStroke } from "../compose/swim/prepareSurfaceStroke";
+import { measureBaseSwim } from "../internal/surface-swim/measureBaseSwim";
+import { prepareBaseSwim } from "../internal/surface-swim/prepareBaseSwim";
 import { prepareBrace } from "../everyday/internal/prepareBrace";
 import { rise } from "../everyday/internal/rise";
 import { riseSeatOff } from "../everyday/internal/riseSeatOff";
@@ -100,8 +98,6 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
 import { HumanPhysics } from "../law/internal/HumanPhysics";
 import { preparePaceHumanMotion } from "../perform/internal/preparePaceHumanMotion";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { SwimStroke } from "../sport/internal/SwimStroke";
-import { planSwimSurfacePaddle } from "../sport/internal/planSwimSurfacePaddle";
 import { AutoMovieMotionHumanEntry } from "./AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
@@ -128,7 +124,6 @@ import { prepareBasePump } from "./internal/prepareBasePump";
 import { prepareBaseRopeTranslation } from "./internal/prepareBaseRopeTranslation";
 import { prepareBaseRopeTraverse } from "./internal/prepareBaseRopeTraverse";
 import { prepareBaseSeatRide } from "./internal/prepareBaseSeatRide";
-import { prepareBaseSwimPath } from "./internal/prepareBaseSwimPath";
 import { prepareBaseTumble } from "./internal/prepareBaseTumble";
 import { prepareExternalHumanFrame } from "./internal/prepareExternalHumanFrame";
 import { prepareHumanBaseFly } from "./internal/prepareHumanBaseFly";
@@ -2434,72 +2429,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISwim<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const { stroke: kind } = props;
-    let cycles: number;
-    let motion: IHumanPlan;
-    if (props.path === undefined) {
-      const admitted: ReturnType<typeof admitSurfaceSwim> = admitSurfaceSwim(
-        props,
-      );
-      cycles = admitted.cycles;
-      motion = prepareSurfaceStroke(
-        { ...context, params: { kind, water: admitted.water } },
-        { cycles },
-      );
-    } else {
-      const prepared: ReturnType<typeof prepareBaseSwimPath> =
-        prepareBaseSwimPath(context, props, props.path);
-      cycles = prepared.measure.cycles;
-      motion = prepared.motion;
-    }
-    const start: number = props.phases.time(props.start);
-    const end: number = props.phases.time(props.end);
-    const earliest: number = start + motion.end;
-    if (end < earliest - 1e-9)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "to",
-        value: props.end,
-        feasible: {
-          kind: "range",
-          minimum: earliest,
-          maximum: null,
-          unit: "s",
-        },
-        reason: `${cycles} cycles from ${start.toFixed(3)} s need until ${earliest.toFixed(3)} s`,
-        fix: "end the swim later",
-      });
-    const duration: number = props.phases.end;
-    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const { preparePosture }: IHumanPlan = motion;
-    const names: Set<string> = new Set(motion.events.map(({ name }) => name));
-    const events: IAutoMovieMotionEvent[] = [...motion.events];
-    for (let i: number = 0; i < cycles; i++) {
-      const name: string = `stroke${i + 1}`;
-      if (!names.has(name)) events.push({ name, time: (i * motion.end) / cycles });
-    }
-    return prepareHumanPlan({
-      ...motion,
-      end: duration,
-      base: { kind: "immersed" },
-      events: events.map((event) => ({
-        ...event,
-        time: start + event.time,
-      })),
-      posture: inWindow(motion.posture),
-      ...(preparePosture === undefined
-        ? {}
-        : { preparePosture: (channels) => inWindow(preparePosture(channels)) }),
-    });
-
-    function inWindow(
-      read: IAutoMovieMotionHumanActionPlan.Read,
-    ): IAutoMovieMotionHumanActionPlan.Read {
-      return (t, projection, evaluation) =>
-        t < start
-          ? entry
-          : read(Math.min(t - start, motion.end), projection, evaluation);
-    }
+    return prepareBaseSwim(context, props);
   }
 
   /**
@@ -2522,31 +2452,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IMeasureSwim,
   ): IAutoMovieMotionHumanBase.ISwimMeasure {
-    try {
-      if (props.path !== undefined)
-        return prepareBaseSwimPath(context, props, props.path).measure;
-      const { cycles } = admitSurfaceSwim(props);
-      const { tempo }: IAutoMovieMotionManner.IModifiers = motionManner(
-        context,
-        undefined,
-      );
-      const kind: IAutoMovieMotionHumanSwim.Kind = props.stroke;
-      const period: number =
-        kind === "treadWater"
-          ? tempo
-          : kind === "frontCrawl"
-            ? SURFACE_SWIM_CYCLE_CYCLE * tempo
-            : kind === "dogPaddle"
-              ? planSwimSurfacePaddle.CYCLE.paddle * tempo
-              : kind === "falter"
-                ? planSwimSurfacePaddle.CYCLE.falter * tempo
-                : SwimStroke.period(kind, tempo);
-      return { success: true, cycles, duration: cycles * period };
-    } catch (error) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-      const { kind, axis, value, feasible, reason, fix } = error;
-      return { success: false, kind, axis, value, feasible, reason, fix };
-    }
+    return measureBaseSwim(context, props);
   }
 
   /** Hold the displayed entry's joints, optionally carried by a material frame. */
@@ -2613,29 +2519,6 @@ export namespace AutoMovieMotionHumanBase {
       ),
     });
   }
-}
-
-function admitSurfaceSwim({
-  stroke,
-  cycles: requested,
-  water,
-}: IAutoMovieMotionHumanBase.IMeasureSwim): { cycles: number; water: number } {
-  if (water === undefined || !Number.isFinite(water)) {
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "base",
-      axis: "water",
-      value: water,
-      reason: "the swim has no declared water surface",
-      fix: "give the water's height in world metres",
-    });
-  }
-  const cycles: number = AutoMovieMotionHumanRefusal.Bound.integer(
-    "cycles",
-    requested ?? (stroke === "falter" ? 1 : 3),
-  );
-  if (stroke === "falter")
-    AutoMovieMotionHumanRefusal.Bound.within("cycles", cycles, 1, 1);
-  return { cycles, water };
 }
 
 /*
