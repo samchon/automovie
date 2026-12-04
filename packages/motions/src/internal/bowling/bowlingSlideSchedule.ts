@@ -1,34 +1,21 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBowlingSlide,
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { BOWLING_TERMINAL_SWING_SHARE } from "./BOWLING_TERMINAL_SWING_SHARE";
+import type { IBowlingSlideSchedule } from "./IBowlingSlideSchedule";
 
-/*
- * The final slide's sides, cues and foot windows. The sliding (lead) foot is
- * the one opposite the delivery hand (Seiferheld et al. 2023, section 1 and
- * Figure 2). Both feet plant until `slideStarted`. The lead foot then bears
- * through the glide to `slideStopped` and plants to the end. The trailing toe
- * drags on the approach until the recovery step lifts it, `TERMINAL` of the way
- * from the stop to `recoveryPlant`, halfway from the stop to the end, and
- * plants there.
- * Parameter params: The glide's times, its distance and the delivery hand.
- * Parameter leg: The leg's length, thigh and shank, metres.
- * Returns: The schedule.
- * When the times are not ordered `0 < from < to <
- * duration`, or the glide is longer than four tenths of the leg, one
- * walking-length lower-body step.
- */
+/** Prepare the bowling slide's planted foot intervals and recovery cues. */
 export function bowlingSlideSchedule(
   params: Pick<
     IAutoMovieMotionHumanBowlingSlide.IParams,
     "distance" | "duration" | "start" | "end" | "hand"
   >,
   leg: number,
-): bowlingSlideSchedule.ISchedule {
+): IBowlingSlideSchedule {
   const { distance, duration, start: from, end: to } = params;
   if (from <= 0 || to <= from || duration <= to)
     throw new AutoMovieMotionHumanRefusal({
@@ -83,52 +70,10 @@ export function bowlingSlideSchedule(
         trail,
         "bear",
         from,
-        to + (settle - to) * bowlingSlideSchedule.TERMINAL,
+        to + (settle - to) * BOWLING_TERMINAL_SWING_SHARE,
       ),
       window(lead, "plant", to, duration),
       window(trail, "plant", settle, duration),
     ],
   };
-}
-
-/*
- * The slide's schedule.
- */
-export namespace bowlingSlideSchedule {
-  /*
-   * The share of the recovery step in which the trailing foot only comes down:
-   * terminal swing, the last third of a swing (Perry and Burnfield, Gait
-   * Analysis, 2nd ed.).
-   */
-  export const TERMINAL: number = 1 / 3;
-
-  /*
-   * The slide's sides, recovery plant, cues and foot windows.
-   */
-  export interface ISchedule {
-    /*
-     * The sliding foot, opposite the delivery hand.
-     */
-    lead: AutoMovieHumanSide;
-
-    /*
-     * The trailing foot.
-     */
-    trail: AutoMovieHumanSide;
-
-    /*
-     * The recovery plant, action seconds.
-     */
-    settle: number;
-
-    /*
-     * The slide's cues.
-     */
-    events: IAutoMovieMotionEvent[];
-
-    /*
-     * Both feet's windows.
-     */
-    contacts: IAutoMovieMotionHumanContactWindow[];
-  }
 }

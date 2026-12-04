@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
-import { bowlingSlideHumanSportThrow } from "../../sport/internal/bowlingSlideHumanSportThrow";
+import { bowlingSlideHumanSportThrow } from "../bowling/bowlingSlideHumanSportThrow";
 
 /*
  * Slide on the supporting foot before a delivery.

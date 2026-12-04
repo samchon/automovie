@@ -5,39 +5,27 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmPlanned,
-  IAutoMovieMotionHumanBaseball,
-  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPlaced,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
-  IAutoMovieMotionManner,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
 import { prepareHumanPlacedShoulders } from "../../compose/internal/prepareHumanPlacedShoulders";
 import { prepareHumanPlacedWrist } from "../../compose/internal/prepareHumanPlacedWrist";
-import { prepareHumanTrunkPoseFooting } from "../../internal/trunk-pose/prepareHumanTrunkPoseFooting";
-import { prepareHumanTrunkPosePlanted } from "../../internal/trunk-pose/prepareHumanTrunkPosePlanted";
-import { prepareHumanTrunkPoseSunk } from "../../internal/trunk-pose/prepareHumanTrunkPoseSunk";
-import { prepareHumanTrunkResolve } from "../../internal/trunk-pose/prepareHumanTrunkResolve";
-import { exerciseDrop } from "../../internal/workout-planning/exerciseDrop";
-import { HUMAN_BONES_SHOULDERS } from "../../internal/body-kinematics/HUMAN_BONES_SHOULDERS";
+import { prepareHumanTrunkPoseFooting } from "../trunk-pose/prepareHumanTrunkPoseFooting";
+import { prepareHumanTrunkPosePlanted } from "../trunk-pose/prepareHumanTrunkPosePlanted";
+import { prepareHumanTrunkPoseSunk } from "../trunk-pose/prepareHumanTrunkPoseSunk";
+import { prepareHumanTrunkResolve } from "../trunk-pose/prepareHumanTrunkResolve";
+import { exerciseDrop } from "../workout-planning/exerciseDrop";
+import { HUMAN_BONES_SHOULDERS } from "../body-kinematics/HUMAN_BONES_SHOULDERS";
+import type { IBaseballGroundBallProps } from "./IBaseballGroundBallProps";
 
-/*
- * A fielder's ground ball: the crouch to the ball and both hands placed, the
- * gloved left on the floor ahead of the shoulders open forward and up with the
- * fingers down, the right over it.
- *
- * Part of `baseball.plan`, which prepares it once per plan.
- * Parameter prepared: What the plan prepared for it.
- * Returns: The plan's `groundBall`.
- */
+/** Prepare the low receiving stance and hand placement for a ground ball. */
 export function baseballGroundBall(
-  prepared: baseballGroundBall.IPrepared,
+  prepared: IBaseballGroundBallProps,
 ): IAutoMovieMotionHumanPrimitive[] {
   const {
     local,
@@ -52,7 +40,7 @@ export function baseballGroundBall(
     ahead: distance,
     reach,
     maximumPitch,
-  }: baseballGroundBall.IPrepared = prepared;
+  }: IBaseballGroundBallProps = prepared;
   // The glove on the floor ahead of the shoulders, open forward and up with the fingers down.
   const front: IAutoMovieVector3 = local({ x: 0, y: 0, z: 1 });
   const facing: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
@@ -182,78 +170,4 @@ export function baseballGroundBall(
       together,
     ),
   ];
-}
-
-/*
- * The `groundBall` of `baseball.plan`, built from what that plan prepared.
- */
-export namespace baseballGroundBall {
-  /*
-   * What `baseball.plan` prepared for its `groundBall`.
-   */
-  export interface IPrepared {
-    /*
-     * The `local` `baseball.plan` prepared.
-     */
-    local: (v: IAutoMovieVector3) => IAutoMovieVector3;
-
-    /** Glove lead in arm lengths. */
-    ahead: number;
-
-    /** Reach in arm lengths. */
-    reach: number;
-
-    /** Upper end of the pitch search in degrees. */
-    maximumPitch: number;
-
-    /*
-     * The `entry` `baseball.plan` prepared.
-     */
-    entry: IAutoMovieMotionHumanPosture;
-
-    /*
-     * The `arm` `baseball.plan` prepared.
-     */
-    arm: number;
-
-    /*
-     * The `body` `baseball.plan` prepared.
-     */
-    body: IAutoMovieMotionHumanActionContext["body"];
-
-    /*
-     * The `m` `baseball.plan` prepared.
-     */
-    m: IAutoMovieMotionHumanActionContext["body"]["measure"];
-
-    /*
-     * The `modifiers` `baseball.plan` prepared.
-     */
-    modifiers: IAutoMovieMotionManner.IModifiers;
-
-    /*
-     * The `context` `baseball.plan` prepared.
-     */
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBaseball.IParams>;
-
-    /*
-     * The `crouch` `baseball.plan` prepared.
-     */
-    crouch: (
-      depth: number,
-      pitch: number,
-      legs?: readonly AutoMovieHumanSide[],
-    ) => IAutoMovieMotionHumanPrimitive;
-
-    /*
-     * The `placed` `baseball.plan` prepared.
-     */
-    placed: (
-      side: AutoMovieHumanSide,
-      place: IAutoMovieMotionHumanPlaced.IArm["place"],
-      shape: IAutoMovieMotionHumanHand.Shape,
-      bend: IAutoMovieMotionHumanPlaced.IArm["bend"],
-      together?: IAutoMovieMotionHumanArmPlanned.ITogether,
-    ) => IAutoMovieMotionHumanPrimitive[];
-  }
 }

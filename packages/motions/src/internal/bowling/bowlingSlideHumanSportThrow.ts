@@ -15,10 +15,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { prepareHumanTrunkPoseFooting } from "../../internal/trunk-pose/prepareHumanTrunkPoseFooting";
-import {
-  prepareLiveHumanLegGoal as prepareHumanLegGoal,
-} from "../../compose/internal/prepareLiveHumanLegGoal";
+import { prepareHumanTrunkPoseFooting } from "../trunk-pose/prepareHumanTrunkPoseFooting";
+import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../../compose/internal/prepareLiveHumanLegGoal";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
@@ -27,22 +25,11 @@ import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { BowlingSlideData } from "./BowlingSlideData";
 import { bowlingSlideSchedule } from "./bowlingSlideSchedule";
+import { BOWLING_TERMINAL_SWING_SHARE } from "./BOWLING_TERMINAL_SWING_SHARE";
+import type { IBowlingSlideSchedule } from "./IBowlingSlideSchedule";
 
-/*
- * Carry the body on the sliding foot opposite the delivery hand.
- *
- * Seiferheld et al. (2023), section 1 and Figure 2, place the final slide after
- * the dominant foot's push and the ball release after its braking. The authored
- * interval controls that glide. A throw can overlay the base without changing
- * the foot clock. The trailing leg sweeps behind as the body glides and lowers
- * over it, nearly straight, its toe dragging on the approach (a declared
- * bearing contact) and the foot pitched with the leg's lean so its ankle keeps
- * the angle it stood with, then steps up clear of the floor in the recovery and
- * comes down flat over its landing place. The lowering, short trailing step and
- * clip-length reach bound are provisional animation parameters.
- */
+/** The named bowling slide law, including its release and recovery cuts. */
 export const bowlingSlideHumanSportThrow: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBowlingSlide.IParams> =
   {
     name: "bowlingSlide",
@@ -60,7 +47,7 @@ export const bowlingSlideHumanSportThrow: IAutoMovieMotionHumanActionLaw<IAutoMo
     plan,
   };
 
-/*
+/**
  * Prepare the slide and the distinct recovery step without changing entry
  * posture or fixed foot ownership outside the moving intervals.
  * Parameter context: The actual entry feet, body and authored film-local times.
@@ -75,7 +62,7 @@ function plan(
   const { distance, duration, start: from, end: to } = params;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const leg: number = body.measure.thigh + body.measure.shank;
-  const schedule: bowlingSlideSchedule.ISchedule = bowlingSlideSchedule(
+  const schedule: IBowlingSlideSchedule = bowlingSlideSchedule(
     params,
     leg,
   );
@@ -166,8 +153,8 @@ function plan(
   const pitch0: number = humanFootPitch(feet[trail].rotation);
   const rotate = prepareHumanFootRotation(heading0, 0);
   const flatRotation = rotate(pitch0);
-  const reachSquared: number = (BowlingSlideData.REACH * leg) ** 2;
-  const stepSpan: number = 1 - 2 * bowlingSlideSchedule.TERMINAL;
+  const reachSquared: number = (TRAILING_LEG_REACH_SHARE * leg) ** 2;
+  const stepSpan: number = 1 - 2 * BOWLING_TERMINAL_SWING_SHARE;
   const stood: number =
     lean(rest, feet[trail].ankle) + tilt(rest, feet[trail].ankle);
   const floor: number = lowest(feet[trail]);
@@ -200,7 +187,7 @@ function plan(
       const step: number = share(
         Math.min(
           1,
-          Math.max(0, (recovering - bowlingSlideSchedule.TERMINAL) / stepSpan),
+          Math.max(0, (recovering - BOWLING_TERMINAL_SWING_SHARE) / stepSpan),
         ),
       );
       const swing: number = Math.sin(Math.PI * Math.min(1, trailing)) ** 2;
@@ -256,8 +243,8 @@ function plan(
           1,
           Math.max(
             0,
-            (recovering - (1 - bowlingSlideSchedule.TERMINAL)) /
-              bowlingSlideSchedule.TERMINAL,
+            (recovering - (1 - BOWLING_TERMINAL_SWING_SHARE)) /
+              BOWLING_TERMINAL_SWING_SHARE,
           ),
         ),
       );
@@ -288,7 +275,7 @@ function plan(
       const lifted: number =
         Math.sin(Math.PI * Math.min(1, Math.max(0, recovering))) ** 2;
       const under: number =
-        floor + BowlingSlideData.TOE_CLEARANCE * lifted - lowest(pitched);
+        floor + TOE_CLEARANCE * lifted - lowest(pitched);
       const trailingFoot: IAutoMovieMotionHumanFoot.IPlacement =
         under <= 0
           ? pitched
@@ -318,3 +305,15 @@ function plan(
     },
   };
 }
+
+/**
+ * The swinging toe's least clearance over the floor, metres: the minimum toe
+ * clearance of gait, 12.9 mm (Winter 1992).
+ */
+const TOE_CLEARANCE: number = 0.0129;
+
+/**
+ * The share of the leg's length the trailing leg reaches behind, its knee just
+ * short of straight (provisional, the stroke address's leg reach).
+ */
+const TRAILING_LEG_REACH_SHARE: number = 0.98;
