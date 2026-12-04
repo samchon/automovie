@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { defend } from "../../../../../packages/motions/src/striking/internal/defend";
+import { defend } from "../../../../../packages/motions/src/internal/striking-defence/defend";
 
 /**
  * The `defend` law's telegraph (`defend.telegraph`): how much of an attack's

@@ -19,8 +19,8 @@ import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { StrikingBody } from "./StrikingBody";
 import { readStrikingGuardBones } from "../../internal/striking-actions/readStrikingGuardBones";
-import { StrikingReach } from "./StrikingReach";
-import { prepareStrikingGuard } from "./prepareStrikingGuard";
+import { measureStrikingReach } from "../../internal/striking-reach/measureStrikingReach";
+import { prepareStrikingGuard } from "../../internal/striking-guard/prepareStrikingGuard";
 
 /*
  * The fighting stance uses separate tracks, soft knees, a leading shoulder and
@@ -170,7 +170,7 @@ export namespace StrikingStance {
     yaw: number,
     ankles: Record<AutoMovieHumanSide, IAutoMovieVector3>,
   ) => number {
-    const span: number = StrikingReach.reach(
+    const span: number = measureStrikingReach(
       body.measure.thigh,
       body.measure.shank,
       flexion,
