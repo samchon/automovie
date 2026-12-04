@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
 
-import type { ISupportContactPlaced } from "./ISupportContactPlaced";
+import type { ISupportContactPlaced } from "../../compose/locomotion/ISupportContactPlaced";
 
 /*
  * A stance with its contacts placed.

@@ -13,7 +13,7 @@ import {
 } from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
 import {
   prepareSupportContactPoints,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareSupportContactPoints";
+} from "../../../../../packages/motions/src/internal/support-contacts/prepareSupportContactPoints";
 import {
   prepareSupportKeySolved,
 } from "../../../../../packages/motions/src/compose/locomotion/prepareSupportKeySolved";

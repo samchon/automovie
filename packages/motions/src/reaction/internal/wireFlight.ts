@@ -31,7 +31,7 @@ import { humanTrunkPoseTilt } from "../../compose/internal/humanTrunkPoseTilt";
 import { motionClock } from "../../internal/phase-clock/motionClock";
 import { placeHumanRoot } from "../../compose/internal/placeHumanRoot";
 import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
-import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
+import { STAND_TOE_OUT } from "../../internal/foot-support/STAND_TOE_OUT";
 import { prepareStandRoot } from "../../compose/locomotion/prepareStandRoot";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";

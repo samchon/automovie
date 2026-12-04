@@ -11,7 +11,7 @@ import type { SupportTrajectoryWrite } from "./SupportTrajectoryWrite";
 import { isSupportTrajectoryFoot as foot } from "./isSupportTrajectoryFoot";
 import { prepareSupportFootTrajectory } from "./prepareSupportFootTrajectory";
 import { prepareSupportTrajectoryFootHeading } from "./prepareSupportTrajectoryFootHeading";
-import { supportContactsByIdentity } from "./supportContactsByIdentity";
+import { supportContactsByIdentity } from "../../internal/support-contacts/supportContactsByIdentity";
 import { supportTrajectorySide as side } from "./supportTrajectorySide";
 
 /*

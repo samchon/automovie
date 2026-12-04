@@ -7,7 +7,7 @@ import type {
 
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import type { IWalkFootEnd } from "./IWalkFootEnd";
-import type { IWalkFootTakeoffDeparture } from "./IWalkFootTakeoffDeparture";
+import type { IWalkFootTakeoffDeparture } from "../../internal/walk-foot-contacts/IWalkFootTakeoffDeparture";
 
 /*
  * The stationary sole point a swing departs from (`walkFoot.prepareSwing`): the

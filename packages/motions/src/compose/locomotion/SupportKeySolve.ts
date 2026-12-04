@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
-import { type SupportContactPlace } from "./SupportContactPlace";
+import { type SupportContactPlace } from "../../internal/support-contacts/SupportContactPlace";
 
 /*
  * The solver of one key.

@@ -4,10 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
-import { type ISupportContactStance } from "./ISupportContactStance";
+import { type ISupportContactStance } from "../../internal/support-contacts/ISupportContactStance";
 import type { ISupportTrajectoryStaged } from "./ISupportTrajectoryStaged";
 import type { PrepareSupportIntervalMaterial } from "./PrepareSupportIntervalMaterial";
-import type { SupportWindowsObserve } from "./SupportWindowsObserve";
+import type { SupportWindowsObserve } from "../../internal/support-contacts/SupportWindowsObserve";
 
 /*
  * The fixed-geometry requirements a staged route hands the support law: world

@@ -15,7 +15,7 @@ import type {
 
 import { JUMP_ABSORB } from "../../internal/jump/JUMP_ABSORB";
 import { JUMP_RISE } from "../../internal/jump/JUMP_RISE";
-import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
+import { STAND_TOE_OUT } from "../../internal/foot-support/STAND_TOE_OUT";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";

@@ -27,7 +27,7 @@ import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFrame
 import type { IPrepareWalkReachSwingReached } from "./IPrepareWalkReachSwingReached";
 import type { IWalkSwingPelvis } from "./IWalkSwingPelvis";
 import { PREPARE_WALK_REACH_SWING_EASE } from "./PREPARE_WALK_REACH_SWING_EASE";
-import { WALK_FOOT_CLEARANCE } from "./WALK_FOOT_CLEARANCE";
+import { WALK_FOOT_CLEARANCE } from "../../internal/walk-foot-contacts/WALK_FOOT_CLEARANCE";
 import { prepareWalkLegAnkleRange } from "./prepareWalkLegAnkleRange";
 import { prepareWalkLegBehind } from "./prepareWalkLegBehind";
 import { prepareWalkReachSwingSaturate } from "./prepareWalkReachSwingSaturate";

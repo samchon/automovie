@@ -1,5 +1,5 @@
-import { type SupportContactPlace } from "./SupportContactPlace";
-import type { SupportFloorLaid } from "./SupportFloorLaid";
+import { type SupportContactPlace } from "../../internal/support-contacts/SupportContactPlace";
+import type { SupportFloorLaid } from "../../internal/support-contacts/SupportFloorLaid";
 
 /*
  * A key's place lookup, by the floor places laid so far.

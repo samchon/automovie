@@ -23,21 +23,21 @@ import { type IPrepareSupportHeldLegsReader } from "./IPrepareSupportHeldLegsRea
 import { type IPrepareSupportLiftTrajectoryTrajectory } from "./IPrepareSupportLiftTrajectoryTrajectory";
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
 import type { ISupportInterval } from "./ISupportInterval";
-import type { ISupportPinFloor } from "./ISupportPinFloor";
+import type { ISupportPinFloor } from "../../internal/support-contacts/ISupportPinFloor";
 import { PREPARE_SUPPORT_HELD_FRAMES_LIMBS } from "./PREPARE_SUPPORT_HELD_FRAMES_LIMBS";
 import { type PrepareSupportHeldFramesSocket } from "./PrepareSupportHeldFramesSocket";
 import type { PrepareSupportIntervalMaterial } from "./PrepareSupportIntervalMaterial";
 import type { PrepareSupportIntervalSite } from "./PrepareSupportIntervalSite";
 import { SUPPORT_NO_SITES } from "./SUPPORT_NO_SITES";
-import { type SupportContactPlace } from "./SupportContactPlace";
-import { prepareSupportContactPoints } from "./prepareSupportContactPoints";
+import { type SupportContactPlace } from "../../internal/support-contacts/SupportContactPlace";
+import { prepareSupportContactPoints } from "../../internal/support-contacts/prepareSupportContactPoints";
 import { prepareSupportHeldFrames } from "./prepareSupportHeldFrames";
 import { prepareSupportHeldLegs } from "./prepareSupportHeldLegs";
 import { prepareSupportIntervalMaterialPoint } from "./prepareSupportIntervalMaterialPoint";
 import { prepareSupportKeyBlended } from "./prepareSupportKeyBlended";
 import { prepareSupportLiftTrajectory } from "./prepareSupportLiftTrajectory";
-import { prepareSupportPinFloor } from "./prepareSupportPinFloor";
-import { supportContactsByIdentity } from "./supportContactsByIdentity";
+import { prepareSupportPinFloor } from "../../internal/support-contacts/prepareSupportPinFloor";
+import { supportContactsByIdentity } from "../../internal/support-contacts/supportContactsByIdentity";
 
 /*
  * Prepare one support interval: the joint blend between its two keys, the root

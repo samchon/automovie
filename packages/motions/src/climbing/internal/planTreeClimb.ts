@@ -19,7 +19,7 @@ import type {
 import { planSupport } from "../../compose/locomotion/planSupport";
 import {
   supportContactPlacements,
-} from "../../compose/locomotion/supportContactPlacements";
+} from "../../internal/support-contacts/supportContactPlacements";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { bindTreeClimbRoute } from "../treeClimb/bindTreeClimbRoute";
 import { treeClimbDrop } from "../treeClimb/treeClimbDrop";

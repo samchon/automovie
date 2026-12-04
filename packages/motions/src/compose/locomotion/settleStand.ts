@@ -10,14 +10,14 @@ import type {
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import type { IHumanStandFeet } from "./IHumanStandFeet";
-import type { IHumanStandSettle } from "./IHumanStandSettle";
+import type { IHumanStandFeet } from "../../internal/foot-support/IHumanStandFeet";
+import type { IHumanStandSettle } from "../../internal/foot-support/IHumanStandSettle";
 import { STAND_SWAY } from "./STAND_SWAY";
 import { prepareStandClearArms } from "./prepareStandClearArms";
 import { prepareStandFeet } from "./prepareStandFeet";
-import { prepareStandFeetOffset } from "./prepareStandFeetOffset";
+import { prepareStandFeetOffset } from "../../internal/foot-support/prepareStandFeetOffset";
 import { prepareStandRoot } from "./prepareStandRoot";
-import { prepareWriteStandFeet } from "./prepareWriteStandFeet";
+import { prepareWriteStandFeet } from "../../internal/foot-support/prepareWriteStandFeet";
 
 /*
  * A quiet stance's geometry from its entry, fitted once as data: where each

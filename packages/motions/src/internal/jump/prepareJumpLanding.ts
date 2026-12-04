@@ -3,7 +3,7 @@ import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHum
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
-import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
+import { STAND_TOE_OUT } from "../foot-support/STAND_TOE_OUT";
 import { prepareStandRoot } from "../../compose/locomotion/prepareStandRoot";
 import type { IJumpLandingLanding } from "./IJumpLandingLanding";
 

@@ -14,7 +14,7 @@ import { WALK_STEP_FOOT_PUSH } from "./WALK_STEP_FOOT_PUSH";
 import { prepareWalkRoot } from "./prepareWalkRoot";
 import { prepareWalkStepFootSchedule } from "./prepareWalkStepFootSchedule";
 import { prepareWalkStrideFlying } from "./prepareWalkStrideFlying";
-import { walkFootStanceLanding } from "./walkFootStanceLanding";
+import { walkFootStanceLanding } from "../../internal/walk-foot-contacts/walkFootStanceLanding";
 import { walkStepFootPushed } from "./walkStepFootPushed";
 import { walkStepFootRockers } from "./walkStepFootRockers";
 

@@ -8,10 +8,10 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   WALK_FOOT_STANCE_STRIKE,
-} from "../../../../../packages/motions/src/compose/locomotion/WALK_FOOT_STANCE_STRIKE";
+} from "../../../../../packages/motions/src/internal/walk-foot-contacts/WALK_FOOT_STANCE_STRIKE";
 import {
   prepareWalkFootStance,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkFootStance";
+} from "../../../../../packages/motions/src/internal/walk-foot-contacts/prepareWalkFootStance";
 import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
 import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/posture/internal/IHumanFootOffsetBody";
 import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/humanFootHeadingPitch";

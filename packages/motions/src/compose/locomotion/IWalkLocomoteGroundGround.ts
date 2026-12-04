@@ -1,9 +1,9 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import type { IWalkFootEnd } from "./IWalkFootEnd";
-import type { IWalkLocomoteGroundScheduledFeet as Feet } from "./IWalkLocomoteGroundScheduledFeet";
+import type { IWalkLocomoteGroundScheduledFeet as Feet } from "../../internal/walking-terrain/IWalkLocomoteGroundScheduledFeet";
 import { type IWalkReachGround } from "./IWalkReachGround";
-import type { WalkLocomoteGroundHips as Hips } from "./WalkLocomoteGroundHips";
+import type { WalkLocomoteGroundHips as Hips } from "../../internal/walking-terrain/WalkLocomoteGroundHips";
 
 /*
  * The settled pelvis of a walk.

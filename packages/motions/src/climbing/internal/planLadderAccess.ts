@@ -24,7 +24,7 @@ import type {
 
 import { GET_UP_POSES } from "../../internal/floor-support/recovery/GET_UP_POSES";
 import type { ISupportContactPlaced } from "../../compose/locomotion/ISupportContactPlaced";
-import type { ISupportContactStance } from "../../compose/locomotion/ISupportContactStance";
+import type { ISupportContactStance } from "../../internal/support-contacts/ISupportContactStance";
 import type {
   ISupportTrajectoryStaged,
 } from "../../compose/locomotion/ISupportTrajectoryStaged";
@@ -32,7 +32,7 @@ import { planSupport } from "../../compose/locomotion/planSupport";
 import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import {
   supportContactPlacements,
-} from "../../compose/locomotion/supportContactPlacements";
+} from "../../internal/support-contacts/supportContactPlacements";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";

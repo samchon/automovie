@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
-import { WALK_FOOT_CLEARANCE } from "../../compose/locomotion/WALK_FOOT_CLEARANCE";
+import { WALK_FOOT_CLEARANCE } from "../../internal/walk-foot-contacts/WALK_FOOT_CLEARANCE";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 
 /*

@@ -11,7 +11,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import type {
   IWalkLocomoteGroundContext,
-} from "../../../../../packages/motions/src/compose/locomotion/IWalkLocomoteGroundContext";
+} from "../../../../../packages/motions/src/internal/walking-terrain/IWalkLocomoteGroundContext";
 import type {
   IWalkLocomoteGroundGround,
 } from "../../../../../packages/motions/src/compose/locomotion/IWalkLocomoteGroundGround";

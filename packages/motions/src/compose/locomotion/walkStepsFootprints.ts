@@ -19,8 +19,8 @@ import type { IWalkStepsFootprintsFootprints } from "./IWalkStepsFootprintsFootp
 import type { IWalkStepsFootprintsHeading } from "./IWalkStepsFootprintsHeading";
 import type { IWalkStepsFootprintsScope } from "./IWalkStepsFootprintsScope";
 import type { IWalkStrideFlight } from "./IWalkStrideFlight";
-import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
-import { WALK_FOOT_STANCE_WALKING_SWING } from "./WALK_FOOT_STANCE_WALKING_SWING";
+import { STAND_TOE_OUT } from "../../internal/foot-support/STAND_TOE_OUT";
+import { WALK_FOOT_STANCE_WALKING_SWING } from "../../internal/walk-foot-contacts/WALK_FOOT_STANCE_WALKING_SWING";
 import { WALK_HEADING_ROLL } from "./WALK_HEADING_ROLL";
 import { WALK_STEP_FOOT_PUSH } from "./WALK_STEP_FOOT_PUSH";
 import { prepareWalkHeadingAround } from "./prepareWalkHeadingAround";

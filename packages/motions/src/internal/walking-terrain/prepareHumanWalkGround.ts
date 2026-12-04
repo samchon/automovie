@@ -14,7 +14,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import type { IHumanWalkPrint } from "./IHumanWalkPrint";
+import type { IHumanWalkPrint } from "../../compose/locomotion/IHumanWalkPrint";
 
 /**
  * Bind the walk's sole samples and admit each print against the terrain.

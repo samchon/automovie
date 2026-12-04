@@ -21,8 +21,8 @@ import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolv
 import type { IPrepareSupportHeldFramesHeld } from "./IPrepareSupportHeldFramesHeld";
 import type { IPrepareSupportHeldFramesHeldFrames } from "./IPrepareSupportHeldFramesHeldFrames";
 import type { PrepareSupportHeldFramesSocket } from "./PrepareSupportHeldFramesSocket";
-import type { SupportContactForm } from "./SupportContactForm";
-import { prepareSupportContactForm } from "./prepareSupportContactForm";
+import type { SupportContactForm } from "../../internal/support-contacts/SupportContactForm";
+import { prepareSupportContactForm } from "../../internal/support-contacts/prepareSupportContactForm";
 import { prepareSupportLimbSeed } from "./prepareSupportLimbSeed";
 
 /*

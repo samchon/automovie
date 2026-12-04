@@ -1,5 +1,5 @@
 import type { IWalkStepFootStep } from "./IWalkStepFootStep";
-import { walkFootStanceInstants } from "./walkFootStanceInstants";
+import { walkFootStanceInstants } from "../../internal/walk-foot-contacts/walkFootStanceInstants";
 
 /*
  * The seconds inside a foot's stances where their rockers hand over

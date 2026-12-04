@@ -2,8 +2,8 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import type { IHumanWalkPrint } from "./IHumanWalkPrint";
-import { WALK_FOOT_PITCH_ROTATION as PITCH } from "./WALK_FOOT_PITCH_ROTATION";
-import { levelWalkFootPitch as levelPitch } from "./levelWalkFootPitch";
+import { WALK_FOOT_PITCH_ROTATION as PITCH } from "../../internal/walk-foot-contacts/WALK_FOOT_PITCH_ROTATION";
+import { levelWalkFootPitch as levelPitch } from "../../internal/walk-foot-contacts/levelWalkFootPitch";
 
 /*
  * Rock about the print's own lateral axis. The flat gait keeps its existing

@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
 
-import { type IWalkLocomoteGroundContext } from "./IWalkLocomoteGroundContext";
+import { type IWalkLocomoteGroundContext } from "../../internal/walking-terrain/IWalkLocomoteGroundContext";
 import { type IWalkLocomoteGroundGround } from "./IWalkLocomoteGroundGround";
 import type { IWalkStepsPlanResult } from "./IWalkStepsPlanResult";
 import { walkSwing } from "./walkSwing";

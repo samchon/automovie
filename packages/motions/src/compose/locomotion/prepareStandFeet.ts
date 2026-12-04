@@ -18,10 +18,10 @@ import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootO
 import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import type { IHumanStandFeet } from "./IHumanStandFeet";
-import type { IHumanStandFoot } from "./IHumanStandFoot";
-import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
-import { preparePlaceStandFoot } from "./preparePlaceStandFoot";
+import type { IHumanStandFeet } from "../../internal/foot-support/IHumanStandFeet";
+import type { IHumanStandFoot } from "../../internal/foot-support/IHumanStandFoot";
+import { STAND_TOE_OUT } from "../../internal/foot-support/STAND_TOE_OUT";
+import { preparePlaceStandFoot } from "../../internal/foot-support/preparePlaceStandFoot";
 
 /*
  * A quiet stance's feet from the displayed entry, flattened by rolling about the

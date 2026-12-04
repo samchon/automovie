@@ -1,4 +1,4 @@
-import type { IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
+import type { IWalkLocomoteSwingsSwing } from "../../compose/locomotion/IWalkLocomoteSwingsSwing";
 
 /*
  * The contact events of a walk's swings: every toe-off and heel strike.

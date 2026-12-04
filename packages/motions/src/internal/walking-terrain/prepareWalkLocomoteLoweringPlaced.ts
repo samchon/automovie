@@ -5,11 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import type { IWalkLocomoteGroundContext } from "./IWalkLocomoteGroundContext";
-import { type IWalkReachGround } from "./IWalkReachGround";
+import { type IWalkReachGround } from "../../compose/locomotion/IWalkReachGround";
 import { WALK_DESCENT_START } from "./WALK_DESCENT_START";
-import { WALK_LEG_ROCKER } from "./WALK_LEG_ROCKER";
-import { prepareWalkReachGround } from "./prepareWalkReachGround";
-import { prepareWalkReachPelvis } from "./prepareWalkReachPelvis";
+import { WALK_LEG_ROCKER } from "../../compose/locomotion/WALK_LEG_ROCKER";
+import { prepareWalkReachGround } from "../../compose/locomotion/prepareWalkReachGround";
+import { prepareWalkReachPelvis } from "../../compose/locomotion/prepareWalkReachPelvis";
 
 /*
  * A walk's pelvis at a second under its prepared lowering: the stances placed

@@ -1,6 +1,6 @@
-import type { IHumanWalkFootKey } from "./IHumanWalkFootKey";
+import type { IHumanWalkFootKey } from "../../internal/walk-foot-contacts/IHumanWalkFootKey";
 import type { IHumanWalkPrint } from "./IHumanWalkPrint";
-import { levelWalkFootPitch as levelPitch } from "./levelWalkFootPitch";
+import { levelWalkFootPitch as levelPitch } from "../../internal/walk-foot-contacts/levelWalkFootPitch";
 
 /*
  * The foot flat on its print, at rest.

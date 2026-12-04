@@ -14,7 +14,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
-import { type ISupportContactStance } from "./ISupportContactStance";
+import { type ISupportContactStance } from "../../internal/support-contacts/ISupportContactStance";
 import { type ISupportPlanKey } from "./ISupportPlanKey";
 import { type ISupportStepKey } from "./ISupportStepKey";
 import { type ISupportStepped } from "./ISupportStepped";
@@ -22,23 +22,23 @@ import { type ISupportTrajectoryStaged } from "./ISupportTrajectoryStaged";
 import { type ISupportTrajectoryTrajectory } from "./ISupportTrajectoryTrajectory";
 import { SUPPORT_MISS } from "./SUPPORT_MISS";
 import { SUPPORT_SECONDS } from "./SUPPORT_SECONDS";
-import { type SupportContactForm } from "./SupportContactForm";
-import { type SupportContactPlace } from "./SupportContactPlace";
-import { type SupportFloorLaid } from "./SupportFloorLaid";
+import { type SupportContactForm } from "../../internal/support-contacts/SupportContactForm";
+import { type SupportContactPlace } from "../../internal/support-contacts/SupportContactPlace";
+import { type SupportFloorLaid } from "../../internal/support-contacts/SupportFloorLaid";
 import { type SupportKeySolve } from "./SupportKeySolve";
 import { type SupportStepLocated } from "./SupportStepLocated";
 import { prepareSupportAssist } from "./prepareSupportAssist";
-import { prepareSupportContactForm } from "./prepareSupportContactForm";
-import { prepareSupportContactOnSurface } from "./prepareSupportContactOnSurface";
+import { prepareSupportContactForm } from "../../internal/support-contacts/prepareSupportContactForm";
+import { prepareSupportContactOnSurface } from "../../internal/support-contacts/prepareSupportContactOnSurface";
 import { prepareSupportElevatedHeel } from "./prepareSupportElevatedHeel";
-import { prepareSupportFloor } from "./prepareSupportFloor";
+import { prepareSupportFloor } from "../../internal/support-contacts/prepareSupportFloor";
 import { prepareSupportKeySolved } from "./prepareSupportKeySolved";
 import { prepareSupportPreferredPosture } from "./prepareSupportPreferredPosture";
 import { prepareSupportStep } from "./prepareSupportStep";
 import { prepareSupportTrajectoryLevels } from "./prepareSupportTrajectoryLevels";
 import { standQuietKey } from "./standQuietKey";
-import { supportContactPlacements } from "./supportContactPlacements";
-import { supportContactsByIdentity } from "./supportContactsByIdentity";
+import { supportContactPlacements } from "../../internal/support-contacts/supportContactPlacements";
+import { supportContactsByIdentity } from "../../internal/support-contacts/supportContactsByIdentity";
 import { supportPlan } from "./supportPlan";
 
 /*

@@ -10,8 +10,8 @@ import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolv
 import type { ISupportContactPlaced } from "./ISupportContactPlaced";
 import type { ISupportPlanKey } from "./ISupportPlanKey";
 import type { PrepareSupportHeldFramesSocket } from "./PrepareSupportHeldFramesSocket";
-import type { SupportContactForm } from "./SupportContactForm";
-import { prepareSupportContactForm } from "./prepareSupportContactForm";
+import type { SupportContactForm } from "../../internal/support-contacts/SupportContactForm";
+import { prepareSupportContactForm } from "../../internal/support-contacts/prepareSupportContactForm";
 
 /*
  * The sole socket each floor foot holds through its window: its ball, the point

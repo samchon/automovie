@@ -7,7 +7,7 @@ import type {
 
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import type { IStandFootprints } from "./IStandFootprints";
-import { prepareStandKeys } from "./prepareStandKeys";
+import { prepareStandKeys } from "../../compose/locomotion/prepareStandKeys";
 
 /*
  * The stand a climb starts from, read at both ends: its first instant is the

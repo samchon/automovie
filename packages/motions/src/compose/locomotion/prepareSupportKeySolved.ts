@@ -16,19 +16,19 @@ import type { IHumanBodyFitMeritMerit } from "../../posture/internal/IHumanBodyF
 import { prepareHumanBodyFitFit } from "../../posture/internal/prepareHumanBodyFitFit";
 import { prepareHumanBodyFitMerit } from "../../posture/internal/prepareHumanBodyFitMerit";
 import { prepareHumanFitVariablesVector } from "../../posture/internal/prepareHumanFitVariablesVector";
-import { type ISupportContactForm } from "./ISupportContactForm";
+import { type ISupportContactForm } from "../../internal/support-contacts/ISupportContactForm";
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
 import { type ISupportKeyHeelsPlaced } from "./ISupportKeyHeelsPlaced";
 import { SUPPORT_KEY_BRACED } from "./SUPPORT_KEY_BRACED";
-import { type SupportContactForm } from "./SupportContactForm";
-import { type SupportContactPlace } from "./SupportContactPlace";
+import { type SupportContactForm } from "../../internal/support-contacts/SupportContactForm";
+import { type SupportContactPlace } from "../../internal/support-contacts/SupportContactPlace";
 import type { SupportKeyResidual } from "./SupportKeyResidual";
 import type { SupportKeySolve } from "./SupportKeySolve";
 import { admittedSupportPosture } from "./admittedSupportPosture";
-import { prepareBilateralSupport } from "./prepareBilateralSupport";
-import { preparePairedFloorSupport } from "./preparePairedFloorSupport";
+import { prepareBilateralSupport } from "../../internal/support-contacts/prepareBilateralSupport";
+import { preparePairedFloorSupport } from "../../internal/support-contacts/preparePairedFloorSupport";
 import { prepareRaisedKneeSupport } from "./prepareRaisedKneeSupport";
-import { prepareSupportContactForm } from "./prepareSupportContactForm";
+import { prepareSupportContactForm } from "../../internal/support-contacts/prepareSupportContactForm";
 import { prepareSupportKeyHeels } from "./prepareSupportKeyHeels";
 import { prepareSupportSeed } from "./prepareSupportSeed";
 

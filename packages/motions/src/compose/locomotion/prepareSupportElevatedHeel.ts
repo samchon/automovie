@@ -31,8 +31,8 @@ import {
 } from "../../posture/internal/prepareHumanMaterialContact";
 import { prepareHumanMaterialContactPoint } from "../../posture/internal/prepareHumanMaterialContactPoint";
 import type { ISupportContactPlaced } from "./ISupportContactPlaced";
-import type { ISupportContactStance } from "./ISupportContactStance";
-import { supportContactOnFloor } from "./supportContactOnFloor";
+import type { ISupportContactStance } from "../../internal/support-contacts/ISupportContactStance";
+import { supportContactOnFloor } from "../../internal/support-contacts/supportContactOnFloor";
 
 /** Bind one retained heel and its fixed receiving face before fitting stances. */
 export function prepareSupportElevatedHeel(

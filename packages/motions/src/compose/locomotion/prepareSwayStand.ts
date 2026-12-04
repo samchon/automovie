@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import type { IHumanStandSettle } from "./IHumanStandSettle";
+import type { IHumanStandSettle } from "../../internal/foot-support/IHumanStandSettle";
 
 /*
  * A sway's displacement from its two unit signals, signed side to side in the

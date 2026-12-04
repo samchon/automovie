@@ -11,8 +11,8 @@ import type {
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import type { IWalkStepFootReach } from "./IWalkStepFootReach";
 import type { IWalkStepFootStep } from "./IWalkStepFootStep";
-import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
-import { WALK_FOOT_STIFF_PUSH } from "./WALK_FOOT_STIFF_PUSH";
+import { STAND_TOE_OUT } from "../../internal/foot-support/STAND_TOE_OUT";
+import { WALK_FOOT_STIFF_PUSH } from "../../internal/walk-foot-contacts/WALK_FOOT_STIFF_PUSH";
 import { WALK_REACH_TWIST } from "./WALK_REACH_TWIST";
 import { WALK_STEP_FOOT_TURNED_SHARE } from "./WALK_STEP_FOOT_TURNED_SHARE";
 

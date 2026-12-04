@@ -28,7 +28,7 @@ import {
 } from "../../../compose/locomotion/prepareSupportContactOnFloors";
 import {
   prepareSupportContactPoints,
-} from "../../../compose/locomotion/prepareSupportContactPoints";
+} from "../../support-contacts/prepareSupportContactPoints";
 import { standQuietKey } from "../../../compose/locomotion/standQuietKey";
 import { crawl } from "../../../floor/internal/crawl";
 import { HumanContactWindow } from "../../../law/internal/HumanContactWindow";

@@ -28,12 +28,12 @@ import { prepareHumanJointTrack } from "../prepared/prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../prepared/prepareHumanRootTrack";
-import type { IHumanStandFoot } from "./IHumanStandFoot";
-import type { IHumanStandSettle } from "./IHumanStandSettle";
+import type { IHumanStandFoot } from "../../internal/foot-support/IHumanStandFoot";
+import type { IHumanStandSettle } from "../../internal/foot-support/IHumanStandSettle";
 import { STAND_SETTLE } from "./STAND_SETTLE";
 import { STAND_SWAY_FREQUENCY } from "./STAND_SWAY_FREQUENCY";
 import { preparePoseStand } from "./preparePoseStand";
-import { prepareRequireStandFloor } from "./prepareRequireStandFloor";
+import { prepareRequireStandFloor } from "../../internal/foot-support/prepareRequireStandFloor";
 import { prepareSwayStand } from "./prepareSwayStand";
 import { settleStand } from "./settleStand";
 

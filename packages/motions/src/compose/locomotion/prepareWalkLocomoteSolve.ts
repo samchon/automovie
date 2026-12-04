@@ -18,7 +18,7 @@ import { type IWalkReachGround } from "./IWalkReachGround";
 import type { IWalkReachStance } from "./IWalkReachStance";
 import type { IWalkStepFootFlight } from "./IWalkStepFootFlight";
 import type { IWalkStepFootScheduled } from "./IWalkStepFootScheduled";
-import { WALK_LOCOMOTE_LOWERING_TOLERANCE } from "./WALK_LOCOMOTE_LOWERING_TOLERANCE";
+import { WALK_LOCOMOTE_LOWERING_TOLERANCE } from "../../internal/walking-terrain/WALK_LOCOMOTE_LOWERING_TOLERANCE";
 import { WALK_REACH_FADE } from "./WALK_REACH_FADE";
 import { prepareWalkReachSwingPrepareFlexion } from "./prepareWalkReachSwingPrepareFlexion";
 import { walkLocomoteGroundScheduled } from "./walkLocomoteGroundScheduled";

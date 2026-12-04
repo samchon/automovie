@@ -6,7 +6,7 @@ import type {
 
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
 import type { ISupportTrajectoryTrajectory } from "./ISupportTrajectoryTrajectory";
-import { type SupportContactPlace } from "./SupportContactPlace";
+import { type SupportContactPlace } from "../../internal/support-contacts/SupportContactPlace";
 import { isSupportTrajectoryFoot as foot } from "./isSupportTrajectoryFoot";
 import { prepareSupportTrajectoryHeel } from "./prepareSupportTrajectoryHeel";
 

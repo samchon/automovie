@@ -21,7 +21,7 @@ import type {
 import { planSupport } from "../../../compose/locomotion/planSupport";
 import {
   prepareSupportContactPoints,
-} from "../../../compose/locomotion/prepareSupportContactPoints";
+} from "../../support-contacts/prepareSupportContactPoints";
 import { standQuietKey } from "../../../compose/locomotion/standQuietKey";
 import { HumanContactWindow } from "../../../law/internal/HumanContactWindow";
 import { humanFrameForward } from "../../../posture/internal/humanFrameForward";

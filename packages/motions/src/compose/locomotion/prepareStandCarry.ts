@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
-import type { IHumanStandSettle } from "./IHumanStandSettle";
+import type { IHumanStandSettle } from "../../internal/foot-support/IHumanStandSettle";
 
 /* Carry the stance from its entry world frame along its bearing prop. */
 export function prepareStandCarry(

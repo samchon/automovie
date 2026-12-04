@@ -23,7 +23,7 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
 import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 import type { IWalkReachStance } from "./IWalkReachStance";
-import { WALK_FOOT_STANCE_STRIKE } from "./WALK_FOOT_STANCE_STRIKE";
+import { WALK_FOOT_STANCE_STRIKE } from "../../internal/walk-foot-contacts/WALK_FOOT_STANCE_STRIKE";
 import { WALK_LEG_ANKLE } from "./WALK_LEG_ANKLE";
 import { WALK_LEG_PLANTAR } from "./WALK_LEG_PLANTAR";
 import { WALK_REACH_STANCE_EASE } from "./WALK_REACH_STANCE_EASE";

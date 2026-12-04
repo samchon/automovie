@@ -11,7 +11,7 @@ import type {
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFrameFixedPoint } from "../../posture/internal/prepareHumanFrameFixedPoint";
-import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
+import { STAND_TOE_OUT } from "../../internal/foot-support/STAND_TOE_OUT";
 
 /*
  * Prepare the standing law's planted leg goals of a body: its

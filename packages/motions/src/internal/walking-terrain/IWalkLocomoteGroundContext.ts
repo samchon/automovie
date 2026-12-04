@@ -5,10 +5,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IWalkStepsPlanResult } from "./IWalkStepsPlanResult";
+import type { IWalkStepsPlanResult } from "../../compose/locomotion/IWalkStepsPlanResult";
 import type { WalkLocomoteGroundHips as Hips } from "./WalkLocomoteGroundHips";
-import { prepareWalkSupportHeight } from "./prepareWalkSupportHeight";
-import { walkSwing } from "./walkSwing";
+import { prepareWalkSupportHeight } from "../../compose/locomotion/prepareWalkSupportHeight";
+import { walkSwing } from "../../compose/locomotion/walkSwing";
 
 /*
  * A stepping gait's pelvis settled against its stances: every swing's flight

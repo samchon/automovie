@@ -24,7 +24,7 @@ import { motionManner } from "../../compose/internal/motionManner";
 import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
 import { prepareHumanTrunkPosePivot } from "../../compose/internal/prepareHumanTrunkPosePivot";
 import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
-import { WALK_FOOT_STANCE_RISE } from "../../compose/locomotion/WALK_FOOT_STANCE_RISE";
+import { WALK_FOOT_STANCE_RISE } from "../../internal/walk-foot-contacts/WALK_FOOT_STANCE_RISE";
 import { WALK_LEAN } from "../../compose/locomotion/WALK_LEAN";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";

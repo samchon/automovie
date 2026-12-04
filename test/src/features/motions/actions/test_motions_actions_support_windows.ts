@@ -9,7 +9,7 @@ import type {
 } from "../../../../../packages/motions/src/compose/locomotion/ISupportContactPlaced";
 import {
   prepareSupportWindowsBearing,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareSupportWindowsBearing";
+} from "../../../../../packages/motions/src/internal/support-contacts/prepareSupportWindowsBearing";
 import {
   supportWindows,
 } from "../../../../../packages/motions/src/compose/locomotion/supportWindows";

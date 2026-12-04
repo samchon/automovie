@@ -2,11 +2,10 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 
-/*
- * Whether the support contact lies on the floor under its existing bearing
- * threshold. An unnamed target is the origin, as in the contact form.
- * Parameter aimed: The world-metre target, or null for an unnamed floor place.
- * Returns: The original target-height comparison to HumanFoot.BEARING.
+/**
+ * Check whether the contact's world height is within the bearing threshold.
+ *
+ * An unnamed floor target has height zero.
  */
 export function supportContactOnFloor(
   aimed: IAutoMovieVector3 | null,

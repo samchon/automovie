@@ -22,21 +22,21 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { CRAWL_LIFT } from "../../internal/floor-support/crawl/CRAWL_LIFT";
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
-import { type ISupportContactPoint } from "./ISupportContactPoint";
+import { type ISupportContactPoint } from "../../internal/support-contacts/ISupportContactPoint";
 import type { ISupportStepFixed } from "./ISupportStepFixed";
 import type { ISupportStepKey } from "./ISupportStepKey";
 import type { ISupportStepProps } from "./ISupportStepProps";
 import type { ISupportStepped } from "./ISupportStepped";
 import { type ISupportTrajectoryCrossing } from "./ISupportTrajectoryCrossing";
 import { SUPPORT_STEP_DORSAL_MARGIN } from "./SUPPORT_STEP_DORSAL_MARGIN";
-import { type SupportContactPlace } from "./SupportContactPlace";
-import type { SupportFloorLaid } from "./SupportFloorLaid";
-import { prepareSupportContactPoints } from "./prepareSupportContactPoints";
-import { prepareSupportContactSwing } from "./prepareSupportContactSwing";
+import { type SupportContactPlace } from "../../internal/support-contacts/SupportContactPlace";
+import type { SupportFloorLaid } from "../../internal/support-contacts/SupportFloorLaid";
+import { prepareSupportContactPoints } from "../../internal/support-contacts/prepareSupportContactPoints";
+import { prepareSupportContactSwing } from "../../internal/support-contacts/prepareSupportContactSwing";
 import { prepareSupportTrajectoryFootHeading } from "./prepareSupportTrajectoryFootHeading";
 import { prepareSupportTrajectoryHeel } from "./prepareSupportTrajectoryHeel";
 import { prepareSupportTrajectorySwings } from "./prepareSupportTrajectorySwings";
-import { supportContactOnFloor } from "./supportContactOnFloor";
+import { supportContactOnFloor } from "../../internal/support-contacts/supportContactOnFloor";
 
 /*
  * The keys of one step: the stepping limbs let go and swing while the rest

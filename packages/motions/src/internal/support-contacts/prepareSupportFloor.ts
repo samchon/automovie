@@ -8,9 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { type ISupportContactPlaced } from "./ISupportContactPlaced";
+import { type ISupportContactPlaced } from "../../compose/locomotion/ISupportContactPlaced";
 import type { SupportFloorLaid } from "./SupportFloorLaid";
-import { prepareSupportContactOnFloors } from "./prepareSupportContactOnFloors";
+import { prepareSupportContactOnFloors } from "../../compose/locomotion/prepareSupportContactOnFloors";
 import { prepareSupportContactPoints } from "./prepareSupportContactPoints";
 import { prepareSupportWindowsBearing } from "./prepareSupportWindowsBearing";
 import { supportContactOnFloor } from "./supportContactOnFloor";

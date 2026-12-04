@@ -44,10 +44,10 @@ import {
 import {
   prepareHumanTrunkPosePivot,
 } from "../../compose/internal/prepareHumanTrunkPosePivot";
-import type { IStandFootprints } from "../../compose/locomotion/IStandFootprints";
+import type { IStandFootprints } from "../foot-support/IStandFootprints";
 import { WALK_LEAN } from "../../compose/locomotion/WALK_LEAN";
 import { prepareStandRoot } from "../../compose/locomotion/prepareStandRoot";
-import { standFootprints } from "../../compose/locomotion/standFootprints";
+import { standFootprints } from "../foot-support/standFootprints";
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import {

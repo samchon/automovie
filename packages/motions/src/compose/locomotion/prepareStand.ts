@@ -13,7 +13,7 @@ import type {
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";
-import type { IHumanStandSettle } from "./IHumanStandSettle";
+import type { IHumanStandSettle } from "../../internal/foot-support/IHumanStandSettle";
 import { STAND_NO_SWAY as NO_SWAY } from "./STAND_NO_SWAY";
 import { STAND_SIDES as SIDES } from "./STAND_SIDES";
 import { STAND_SWAY_FREQUENCY } from "./STAND_SWAY_FREQUENCY";

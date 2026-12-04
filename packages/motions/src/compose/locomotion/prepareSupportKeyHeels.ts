@@ -22,7 +22,7 @@ import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFoot
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { ISupportKeyHeelsPlaced } from "./ISupportKeyHeelsPlaced";
-import { supportContactOnFloor } from "./supportContactOnFloor";
+import { supportContactOnFloor } from "../../internal/support-contacts/supportContactOnFloor";
 
 /*
  * Keep the horizontal heel datum of a foot already on an unnamed floor

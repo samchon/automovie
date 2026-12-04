@@ -1,4 +1,4 @@
-import { type ISupportContactPlaced } from "./ISupportContactPlaced";
+import { type ISupportContactPlaced } from "../../compose/locomotion/ISupportContactPlaced";
 
 /*
  * A support sequence's declared windows, including the frame each target

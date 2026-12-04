@@ -8,8 +8,8 @@ import type {
 import { prepareHumanCollidersLowest } from "../../posture/internal/prepareHumanCollidersLowest";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareSupportContactPoints } from "./prepareSupportContactPoints";
-import { supportContactOnFloor } from "./supportContactOnFloor";
+import { prepareSupportContactPoints } from "../../internal/support-contacts/prepareSupportContactPoints";
+import { supportContactOnFloor } from "../../internal/support-contacts/supportContactOnFloor";
 
 /*
  * A stance's preferred posture: its stated posture (`prefer`) over the key

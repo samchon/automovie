@@ -21,10 +21,10 @@ import { prepareHumanFootHeight } from "../../posture/internal/prepareHumanFootH
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import type { IWalkFootEnd } from "./IWalkFootEnd";
 import type { IWalkFootSwing } from "./IWalkFootSwing";
-import { type IWalkFootTakeoffDeparture } from "./IWalkFootTakeoffDeparture";
-import { WALK_FOOT_CLEARANCE } from "./WALK_FOOT_CLEARANCE";
-import { WALK_FOOT_LEVEL } from "./WALK_FOOT_LEVEL";
-import { WALK_FOOT_STIFF } from "./WALK_FOOT_STIFF";
+import { type IWalkFootTakeoffDeparture } from "../../internal/walk-foot-contacts/IWalkFootTakeoffDeparture";
+import { WALK_FOOT_CLEARANCE } from "../../internal/walk-foot-contacts/WALK_FOOT_CLEARANCE";
+import { WALK_FOOT_LEVEL } from "../../internal/walk-foot-contacts/WALK_FOOT_LEVEL";
+import { WALK_FOOT_STIFF } from "../../internal/walk-foot-contacts/WALK_FOOT_STIFF";
 import { prepareWalkFootTakeoff } from "./prepareWalkFootTakeoff";
 
 /*

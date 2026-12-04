@@ -9,7 +9,7 @@ import type {
 import type { IHumanStandFeet } from "./IHumanStandFeet";
 import { type IStandFootPlacement } from "./IStandFootPlacement";
 import { preparePlaceStandFoot } from "./preparePlaceStandFoot";
-import { prepareStandingLegs } from "./prepareStandingLegs";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 
 /*
  * Prepare a stance's feet on a body.

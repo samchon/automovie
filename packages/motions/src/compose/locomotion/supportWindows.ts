@@ -5,10 +5,10 @@ import type {
 } from "@automovie/interface";
 
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
-import type { ISupportWindowsKey } from "./ISupportWindowsKey";
-import type { SupportWindowsContextField as ContextField } from "./SupportWindowsContextField";
-import type { SupportWindowsObserve } from "./SupportWindowsObserve";
-import { prepareSupportWindowsBearing } from "./prepareSupportWindowsBearing";
+import type { ISupportWindowsKey } from "../../internal/support-contacts/ISupportWindowsKey";
+import type { SupportWindowsContextField as ContextField } from "../../internal/support-contacts/SupportWindowsContextField";
+import type { SupportWindowsObserve } from "../../internal/support-contacts/SupportWindowsObserve";
+import { prepareSupportWindowsBearing } from "../../internal/support-contacts/prepareSupportWindowsBearing";
 
 /*
  * Windows on the target's actual support frame.

@@ -14,7 +14,7 @@ import type { IRunStanceStance } from "./IRunStanceStance";
 import { RUN_STANCE_BRACKET } from "./RUN_STANCE_BRACKET";
 import { RUN_STANCE_CONTACT } from "./RUN_STANCE_CONTACT";
 import { RUN_STANCE_MIDDLE } from "./RUN_STANCE_MIDDLE";
-import { WALK_FOOT_STANCE_STRIKE } from "./WALK_FOOT_STANCE_STRIKE";
+import { WALK_FOOT_STANCE_STRIKE } from "../../internal/walk-foot-contacts/WALK_FOOT_STANCE_STRIKE";
 import { WALK_LEG_ROCKER } from "./WALK_LEG_ROCKER";
 import { WALK_STEP_FOOT_PUSH } from "./WALK_STEP_FOOT_PUSH";
 import { prepareWalkLegHeelRise } from "./prepareWalkLegHeelRise";

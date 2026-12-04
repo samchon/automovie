@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
-import { type SupportContactPlace } from "./SupportContactPlace";
-import type { SupportFloorLaid } from "./SupportFloorLaid";
+import { type SupportContactPlace } from "../../internal/support-contacts/SupportContactPlace";
+import type { SupportFloorLaid } from "../../internal/support-contacts/SupportFloorLaid";
 import type { SupportStepLocated } from "./SupportStepLocated";
 
 /*

@@ -9,7 +9,7 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
 import type { ISupportTrajectoryLeg } from "./ISupportTrajectoryLeg";
 import type { SupportTrajectoryWrite } from "./SupportTrajectoryWrite";
 import { prepareSupportFootTrajectory } from "./prepareSupportFootTrajectory";
-import { supportContactOnFloor } from "./supportContactOnFloor";
+import { supportContactOnFloor } from "../../internal/support-contacts/supportContactOnFloor";
 
 /*
  * The free-foot writer of one stretch, carried by the root between the

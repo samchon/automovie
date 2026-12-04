@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
+import { STAND_TOE_OUT } from "../../internal/foot-support/STAND_TOE_OUT";
 import {
   WALK_ROOT_REFERENCE_HIP,
 } from "../../compose/locomotion/WALK_ROOT_REFERENCE_HIP";

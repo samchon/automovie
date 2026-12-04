@@ -10,7 +10,7 @@ import type {
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { walkLevelSupport } from "./walkLevelSupport";
+import { walkLevelSupport } from "../../internal/walking-terrain/walkLevelSupport";
 import { walkLocomote } from "./walkLocomote";
 
 /*

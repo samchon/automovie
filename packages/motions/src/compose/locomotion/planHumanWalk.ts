@@ -22,10 +22,10 @@ import type { IHumanWalkPlan } from "./IHumanWalkPlan";
 import type { IHumanWalkPrint } from "./IHumanWalkPrint";
 import type { IHumanWalkStep } from "./IHumanWalkStep";
 import type { IPlannedWalk } from "./IPlannedWalk";
-import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
+import { STAND_TOE_OUT } from "../../internal/foot-support/STAND_TOE_OUT";
 import { WALK_REACH_TWIST } from "./WALK_REACH_TWIST";
 import { WalkPath } from "./WalkPath";
-import { prepareHumanWalkGround } from "./prepareHumanWalkGround";
+import { prepareHumanWalkGround } from "../../internal/walking-terrain/prepareHumanWalkGround";
 import { prepareWalkHeadingClosing } from "./prepareWalkHeadingClosing";
 
 /*

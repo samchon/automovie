@@ -17,8 +17,8 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import type { ISupportContactPlaced } from "../../compose/locomotion/ISupportContactPlaced";
 import type { ISupportInterval } from "../../compose/locomotion/ISupportInterval";
-import type { SupportContactPlace } from "../../compose/locomotion/SupportContactPlace";
-import { prepareSupportContactForm } from "../../compose/locomotion/prepareSupportContactForm";
+import type { SupportContactPlace } from "../support-contacts/SupportContactPlace";
+import { prepareSupportContactForm } from "../support-contacts/prepareSupportContactForm";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_SAMPLED_GAP } from "../../posture/internal/HUMAN_SAMPLED_GAP";
 import { joinHumanSampledKnots } from "../posture-curves/joinHumanSampledKnots";

@@ -20,7 +20,7 @@ import type {
 import { AutoMovieMotionHumanAuditTangleModel } from "../../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { prepareMotionHumanAuditDepths } from "../../../audit/internal/prepareMotionHumanAuditDepths";
 import { readHumanBone } from "../../../body/internal/readHumanBone";
-import { WALK_FOOT_CLEARANCE } from "../../../compose/locomotion/WALK_FOOT_CLEARANCE";
+import { WALK_FOOT_CLEARANCE } from "../../walk-foot-contacts/WALK_FOOT_CLEARANCE";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_DEPTH";
 import type { IHumanSequentialConvexConstraint } from "../../sequential-convex/IHumanSequentialConvexConstraint";
 import { createHumanSequentialConvexProblem } from "../../sequential-convex/createHumanSequentialConvexProblem";
