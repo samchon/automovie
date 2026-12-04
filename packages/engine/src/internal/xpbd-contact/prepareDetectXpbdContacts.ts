@@ -1,6 +1,7 @@
 import type {
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapePairContact,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -59,26 +60,36 @@ export function prepareDetectXpbdContacts(
         if (!filter(a, b)) continue;
         const first = prepared[i]!;
         const second = prepared[j]!;
-        const measured: IAutoMoviePhysicalShapePairContact | null =
+        let poseA: IAutoMovieRigidTransform | undefined;
+        let poseB: IAutoMovieRigidTransform | undefined;
+        let measured: IAutoMoviePhysicalShapePairContact | null;
+        if (
           first.contact !== null &&
           second.contact !== null &&
           (first.round || second.round)
-            ? AutoMovieEnginePhysics.readShapePairContact(
-                first.contact(),
-                second.contact(),
-                a.bodyPose(),
-                b.bodyPose(),
-              )
-            : measurePolytopePair(a, b);
+        ) {
+          const shapeA: ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact> =
+            first.contact();
+          const shapeB: ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact> =
+            second.contact();
+          poseA = a.bodyPose();
+          poseB = b.bodyPose();
+          measured = AutoMovieEnginePhysics.readShapePairContact(
+            shapeA,
+            shapeB,
+            poseA,
+            poseB,
+          );
+        } else measured = measurePolytopePair(a, b);
         if (measured === null || measured.distance > 0) continue;
         const patch: AutoMovieEnginePhysicsContactTypes.IPoint[] =
           first.feature === null || second.feature === null
             ? []
             : AutoMovieEnginePhysics.readPhysicalShapeContactManifold(
                 band,
-                first.feature(a.bodyPose(), measured.normal),
+                first.feature(poseA ?? a.bodyPose(), measured.normal),
                 second.feature(
-                  b.bodyPose(),
+                  poseB ?? b.bodyPose(),
                   AutoMovieEngineVector3.scale(measured.normal, -1),
                 ),
                 measured.normal,
