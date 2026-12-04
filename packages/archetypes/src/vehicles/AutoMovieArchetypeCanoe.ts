@@ -1,12 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
+
 import {
-  BoatConstruction,
-  type Outfit,
-  type IHull,
-} from "../internal/watercraft-geometry/BoatConstruction";
-import { thwart } from "../internal/watercraft-geometry/BoatHull";
-import { CANOE, ESTIMATES } from "../internal/watercraft-geometry/BoatRecipe";
+  createCanoeArchetype,
+} from "../internal/watercraft-geometry/canoeOperations";
 
 /** Public operations for Auto Movie Archetype Canoe. */
 export namespace AutoMovieArchetypeCanoe {
@@ -26,13 +23,13 @@ export namespace AutoMovieArchetypeCanoe {
    *   layup absent from that hull, or a fixed seat height outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeCanoe.IParams = {},
+    params: AutoMovieArchetypeCanoe.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeCanoe.Affordance,
     AutoMovieArchetypeCanoe.Dimension
   > {
-    return BoatConstruction("canoe", params, seed, outfit);
+    return createCanoeArchetype(params, seed);
   }
 
   /**
@@ -72,30 +69,4 @@ export namespace AutoMovieArchetypeCanoe {
      */
     layup?: AutoMovieArchetypeBoat.Layup;
   }
-}
-
-/*
- * Record this hull's fixed seats.
- */
-function outfit(
-  builder: Parameters<Outfit>[0],
-  { d, beam, bottom }: IHull,
-): void {
-  const seat: number = bottom + d.seatHeight!;
-  thwart(
-    builder,
-    "thwart0",
-    seat,
-    CANOE.bow,
-    beam * ESTIMATES.seats.canoeBow,
-    1,
-  );
-  thwart(
-    builder,
-    "thwart1",
-    seat,
-    -CANOE.stern,
-    beam * ESTIMATES.seats.canoeStern,
-    1,
-  );
 }

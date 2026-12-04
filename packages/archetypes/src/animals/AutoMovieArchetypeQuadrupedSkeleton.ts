@@ -1,15 +1,13 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type {
-  IAutoMovieArticulatedRig,
-  IAutoMovieArticulatedRigReader,
-  IAutoMovieJointPose,
-  IAutoMovieTransform,
-} from "@automovie/interface";
+import type { IAutoMovieArticulatedRig, IAutoMovieTransform } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { emit } from "../internal/quadruped-placement/ApplyQuadrupedCarrierPose";
-
 import { prepareOfQuadrupedSkeletonArchetype } from "../internal/quadruped-anatomy/prepareOfQuadrupedSkeletonArchetype";
+
+import {
+  poseQuadrupedSkeletonArchetype,
+  type Rotation,
+} from "../internal/quadruped-anatomy/quadrupedSkeletonOperations";
 
 /** The animal's bars as an engine-readable named rigid skeleton. */
 export namespace AutoMovieArchetypeQuadrupedSkeleton {
@@ -115,18 +113,7 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
     contacts: readonly AutoMovieArchetypeQuadrupedBody.Bone[],
     root?: IAutoMovieTransform,
   ): AutoMovieArchetype<Id, Dimension> {
-    const rig: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> =
-      prepareOf(animal)(animal);
-    const reader: IAutoMovieArticulatedRigReader<AutoMovieArchetypeQuadrupedBody.Bone> =
-      AutoMovieEngineKinematics.prepareArticulatedRig(rig);
-    const whole: IAutoMovieArticulatedRigReader.IDemand = reader.demand();
-    return apply(
-      animal,
-      whole.read(),
-      whole.read(joints, root),
-      parts,
-      contacts,
-    );
+    return poseQuadrupedSkeletonArchetype<Id, Dimension>(animal, joints, parts, contacts, root);
   }
 
   /**
@@ -155,6 +142,3 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
     return emit(animal, rest, posed, parts, contacts);
   }
 }
-
-/** Local degree rotations without borrowing a humanoid bone slot. */
-type Rotation = Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">;

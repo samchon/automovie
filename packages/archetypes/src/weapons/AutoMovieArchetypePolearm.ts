@@ -1,12 +1,12 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypePolearmData } from "../internal/stage-prop-geometry/AutoMovieArchetypePolearmData";
+
+import {
+  createPolearmArchetype,
+} from "../internal/stage-prop-geometry/polearmOperations";
 
 /** Constructs the polearm archetype from its recipe. */
 export namespace AutoMovieArchetypePolearm {
@@ -40,119 +40,7 @@ export namespace AutoMovieArchetypePolearm {
     AutoMovieArchetypePolearm.Affordance,
     AutoMovieArchetypePolearm.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePolearm.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypePolearm.Dimension>(
-        "polearm",
-        AutoMovieArchetypePolearm.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypePolearm.Kind = params.kind;
-    // A spear's head is one catalogued spearhead whole; a lance's shaft is the read lance's overall length less its head.
-    const model: ICreateModel = draw.model<AutoMovieArchetypePolearm.Model>(
-      "model",
-      params.model,
-      AutoMovieArchetypePolearm.MODELS[kind],
-    );
-    const drawn: Partial<Record<AutoMovieArchetypePolearm.Dimension, number>> =
-      {
-        ...draw.dimensions(
-          AutoMovieArchetypePolearm.BANDS[kind],
-          AutoMovieArchetypePolearm.BANDS,
-        ),
-        ...model.figures,
-      };
-    const d: Partial<Record<AutoMovieArchetypePolearm.Dimension, number>> =
-      kind === "lance"
-        ? {
-            ...drawn,
-            length: AutoMovieArchetypePolearm.LANCE_LENGTH - drawn.headLength!,
-          }
-        : drawn;
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypePolearm.Affordance,
-      AutoMovieArchetypePolearm.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: kind === "staff" ? "wood" : "composite",
-      acoustic: kind === "staff" ? "wood" : "metal",
-      id: params.id,
-      name: kind,
-      draw,
-    });
-    const length: number = d.length!;
-    const head: number = d.headLength ?? 0;
-    // The head carries its read mass as its share of the whole; the shaft carries the rest.
-    const share: number = kind === "staff" ? 0 : d.headMass! / d.mass!;
-    builder.rod(
-      "shaft",
-      d.diameter! / 2,
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, length, 0),
-      {
-        color: "#b98d5b",
-        ...(kind === "staff" ? {} : { share: 1 - share }),
-      },
-    );
-    builder.affordance({
-      id: "shaft",
-      kind: "bar",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, length / 2, 0),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(0, 1, 0),
-      ),
-      extent: null,
-      grip: "two-hand",
-      aperture: d.diameter!,
-      length,
-    });
-    if (kind === "lance")
-      builder.affordance({
-        id: "grip",
-        kind: "handle",
-        symmetry: "round",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(0, length / 2, 0),
-          AutoMovieEngineVector3.create(0, 0, -1),
-          AutoMovieEngineVector3.create(0, 1, 0),
-        ),
-        extent: null,
-        grip: "power",
-        aperture: d.diameter!,
-      });
-    if (kind !== "staff")
-      builder.box(
-        "head",
-        AutoMovieEngineVector3.create(
-          d.headWidth! * AutoMovieArchetypePolearm.HEAD_THICKNESS,
-          head,
-          d.headWidth!,
-        ),
-        AutoMovieEngineVector3.create(0, length + head / 2, 0),
-        { color: "#c9ccd1", share },
-      );
-    builder.affordance({
-      id: "tip",
-      kind: "surface",
-      direction: "along",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, length + head, 0),
-      ),
-      extent: null,
-    });
-    builder.affordance({
-      id: "butt",
-      kind: "surface",
-      direction: "along",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, 0, 0),
-        AutoMovieEngineVector3.create(0, -1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-    });
-    return builder.build(d.mass!);
+    return createPolearmArchetype(params, seed);
   }
 
   /**
@@ -372,10 +260,4 @@ export namespace AutoMovieArchetypePolearm {
       ),
     },
   };
-
-  interface ICreateModel {
-    figures: Readonly<
-      Partial<Record<AutoMovieArchetypePolearm.Dimension, number>>
-    >;
-  }
 }

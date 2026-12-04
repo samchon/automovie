@@ -1,13 +1,13 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { CONSOLE, WINSTED } from "../internal/table-geometry/AutoMovieArchetypeConsoleData";
+import { WINSTED } from "../internal/table-geometry/AutoMovieArchetypeConsoleData";
+
+import {
+  createConsoleArchetype,
+} from "../internal/table-geometry/consoleOperations";
 
 /** Constructs a Winsted-style control console with a deep front work surface. */
 export namespace AutoMovieArchetypeConsole {
@@ -26,114 +26,13 @@ export namespace AutoMovieArchetypeConsole {
    *   inadmissible.
    */
   export function create(
-    params: AutoMovieArchetypeConsole.IParams = {},
+    params: AutoMovieArchetypeConsole.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeConsole.Affordance,
     AutoMovieArchetypeConsole.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeConsole.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeConsole.Dimension>(
-        "console",
-        AutoMovieArchetypeConsole.UNITS,
-        seed,
-        params,
-      );
-    const size: ICreateSize = draw.model<AutoMovieArchetypeConsole.Size>(
-      "size",
-      params.size,
-      AutoMovieArchetypeConsole.SIZES,
-    );
-    const d: Record<AutoMovieArchetypeConsole.Dimension, number> = {
-      ...draw.dimensions(AutoMovieArchetypeConsole.BANDS),
-      width: size.figures.width!,
-    };
-    const width: number = d.width;
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeConsole.Affordance,
-      AutoMovieArchetypeConsole.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "metal",
-      id: params.id,
-      name: `control console ${size.name}`,
-      draw,
-    });
-    const panel: number = ESTIMATES.panel;
-    const rear: number =
-      CONSOLE.depth -
-      CONSOLE.surface;
-    const front: number =
-      rear + CONSOLE.surface / 2;
-    const under: number =
-      d.height - CONSOLE.thickness;
-    const grey: string = "#5a5f66";
-    builder.box(
-      "surface",
-      AutoMovieEngineVector3.create(
-        width,
-        CONSOLE.thickness,
-        CONSOLE.surface,
-      ),
-      AutoMovieEngineVector3.create(
-        0,
-        d.height - CONSOLE.thickness / 2,
-        front,
-      ),
-      { color: "#c9c4b8" },
-    );
-    for (const [id, sign] of [
-      ["panel-left", 1],
-      ["panel-right", -1],
-    ] as const)
-      builder.box(
-        id,
-        AutoMovieEngineVector3.create(
-          panel,
-          under,
-          CONSOLE.surface,
-        ),
-        AutoMovieEngineVector3.create(
-          sign * (width / 2 - panel / 2),
-          under / 2,
-          front,
-        ),
-        { color: grey },
-      );
-    builder.box(
-      "equipment",
-      AutoMovieEngineVector3.create(width, d.height, rear),
-      AutoMovieEngineVector3.create(0, d.height / 2, rear / 2),
-      {
-        color: grey,
-      },
-    );
-    builder.affordance({
-      id: "surface",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, d.height, front),
-      ),
-      extent: null,
-      width: width,
-      depth: CONSOLE.surface,
-    });
-    builder.affordance({
-      id: "edge",
-      kind: "ledge",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
-          0,
-          d.height,
-          CONSOLE.depth,
-        ),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      length: width,
-    });
-    return builder.build(d.mass);
+    return createConsoleArchetype(params, seed);
   }
 
   /**
@@ -197,22 +96,4 @@ export namespace AutoMovieArchetypeConsole {
       true,
     ),
   };
-
-  interface ICreateSize {
-    name: AutoMovieArchetypeConsole.Size | undefined;
-    figures: Readonly<
-      Partial<Record<AutoMovieArchetypeConsole.Dimension, number>>
-    >;
-  }
-}
-
-/*
- * The construction size no source read gives, metres, an estimate no act reads
- * and no band declares: `panel`, an end panel's thickness under the work
- * surface.
- */
-const ESTIMATES: Readonly<IEstimates> = { panel: 0.03 };
-
-interface IEstimates {
-  panel: number;
 }

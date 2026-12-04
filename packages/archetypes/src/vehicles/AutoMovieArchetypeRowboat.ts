@@ -1,13 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
+
 import {
-  BoatConstruction,
-  type Outfit,
-  type IHull,
-} from "../internal/watercraft-geometry/BoatConstruction";
-import { thwart } from "../internal/watercraft-geometry/BoatHull";
-import * as BoatOars from "../internal/watercraft-geometry/BoatOars";
-import * as BoatRecipe from "../internal/watercraft-geometry/BoatRecipe";
+  createRowboatArchetype,
+} from "../internal/watercraft-geometry/rowboatOperations";
 
 /** Public operations for Auto Movie Archetype Rowboat. */
 export namespace AutoMovieArchetypeRowboat {
@@ -26,13 +22,13 @@ export namespace AutoMovieArchetypeRowboat {
    *   profile cannot use.
    */
   export function create(
-    params: AutoMovieArchetypeRowboat.IParams = {},
+    params: AutoMovieArchetypeRowboat.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeRowboat.Affordance,
     AutoMovieArchetypeRowboat.Dimension
   > {
-    return BoatConstruction("rowboat", params, seed, outfit);
+    return createRowboatArchetype(params, seed);
   }
 
   /**
@@ -66,45 +62,4 @@ export namespace AutoMovieArchetypeRowboat {
     /** A model from this form's catalogue. */
     model?: Model;
   }
-}
-
-/*
- * Record this hull's fixed seats and articulated rowing station.
- */
-function outfit(
-  builder: Parameters<Outfit>[0],
-  { d, length, beam, gunwale, stern }: IHull,
-): void {
-  const span: number = beam;
-  const pivot: number = gunwale + BoatRecipe.LOCK;
-  const seat: number = pivot - BoatOars.HEIGHT * span;
-  const aft: number = BoatOars.AFT * span;
-  // The rowing station's height comes from the oarlock geometry rather
-  // than chair ergonomics. Its rower's joints admit the working seat.
-  thwart(
-    builder,
-    "thwart0",
-    seat,
-    aft,
-    beam * BoatRecipe.ESTIMATES.seats.rowing,
-    -1,
-    true,
-  );
-  thwart(
-    builder,
-    "thwart1",
-    seat,
-    aft + BoatRecipe.ROWBOAT.forward,
-    beam * BoatRecipe.ESTIMATES.seats.forward,
-    -1,
-  );
-  thwart(
-    builder,
-    "sternSeat",
-    seat,
-    -length / 2 + BoatRecipe.ROWBOAT.stern,
-    2 * stern,
-    1,
-  );
-  BoatOars.build(builder, d);
 }

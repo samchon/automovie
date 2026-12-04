@@ -1,0 +1,66 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
+import * as LongImplementDraw from "../LongImplementDraw";
+import { AutoMovieArchetypeMop } from "../../../props/AutoMovieArchetypeMop";
+
+export function createMopArchetype(
+  params: Pick<
+    LongImplementDraw.IParams,
+    "id" | "length" | "shaftDiameter" | "mass"
+  > = {},
+  seed?: number,
+): AutoMovieArchetype<
+  AutoMovieArchetypeMop.Affordance,
+  AutoMovieArchetypeMop.Dimension
+> {
+  const {
+    builder,
+    d,
+  }: ReturnType<
+    typeof LongImplementDraw.prepare<AutoMovieArchetypeMop.Affordance>
+  > = LongImplementDraw.prepare<AutoMovieArchetypeMop.Affordance>(
+    "mop",
+    params,
+    seed,
+  );
+  const radius: number = d.shaftDiameter! / 2;
+
+  LongImplementDraw.groundTool(
+    builder,
+    {
+      width: LongImplementDraw.HEAD_WIDTH,
+      height: PAD,
+      depth: 0.12,
+      color: "#c9a24a",
+      density: 1,
+    },
+    { radius, top: d.length! },
+  );
+
+  // An upper hand and a lower hand push in distinct places on one shaft, at
+  // 0.73 and 0.53 of the clear shaft above the pad (a two-handed push).
+  for (const [id, share] of [
+    ["upperGrip", 0.73],
+    ["lowerGrip", 0.53],
+  ] as const)
+    builder.affordance({
+      id,
+      kind: "handle",
+      symmetry: "round",
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(0, PAD + share * (d.length! - PAD), 0),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(0, 1, 0),
+      ),
+      extent: null,
+      grip: "power",
+      aperture: 2 * radius,
+    });
+  return builder.build(d.mass!);
+}
+
+/*
+ * The pad block's height, metres.
+ */
+const PAD: number = 0.03;

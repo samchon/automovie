@@ -1,21 +1,13 @@
-import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRandom,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionGround,
-  IAutoMovieRandom,
-  IAutoMovieTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
+import type { IAutoMovieMotionGround, IAutoMovieTransform } from "@automovie/interface";
 import type { AutoMovieArchetypeRide } from "./AutoMovieArchetypeRide";
-import { AutoMovieArchetypeUnits } from "./AutoMovieArchetypeUnits";
-
 import { surfaceSeaArchetype } from "../internal/trajectory/surfaceSeaArchetype";
 import { floatSeaArchetype } from "../internal/trajectory/floatSeaArchetype";
+
+import {
+  ofSeaArchetype,
+  motionSeaArchetype,
+  floatedSeaArchetype,
+} from "../internal/trajectory/seaOperations";
 
 /**
  * A seeded swell: the sea surface as a sum of sinusoids drawn from a measured
@@ -133,136 +125,7 @@ export namespace AutoMovieArchetypeSea {
    *   height's spectrum and bounds cannot be represented by positive numbers.
    */
   export function of(options: IOptions): ISea {
-    const height: number = options.height;
-    if (height < 0)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: "sea",
-        axis: "height",
-        value: height,
-        feasible: { kind: "range", minimum: 0, maximum: null, unit: "m" },
-        reason: `a significant wave height of ${height} m is no sea`,
-        fix: "give the significant height in metres, 0 or more",
-      });
-    const random: IAutoMovieRandom = AutoMovieEngineRandom.createRandom(
-      AutoMovieEngineRandom.deriveSeed(
-        String(options.seed),
-        "archetype",
-        "sea",
-      ),
-    );
-    const heading: number =
-      options.heading === undefined ? random.float(0) * 360 : options.heading;
-    // Reduce whole turns before trigonometry so large headings retain angular periodicity.
-    const bearing: number = heading % 360;
-    const components: IComponent[] = [];
-    if (height > 0) {
-      const peak: number =
-        (0.877 * AutoMovieEngineGravity.STANDARD * Math.sqrt(0.0246)) /
-        (2 * Math.PI * 1.075 * Math.sqrt(height));
-      const width: number = (BAND[1] - BAND[0]) / COMPONENTS;
-      const scale: number =
-        (1.075 * 1.075) / (0.0246 * AutoMovieEngineGravity.STANDARD);
-
-      // E(f) df becomes u19.5^4/g^2 times a dimensionless function of r=f/peak.
-      // Taking its square root first leaves H as one final linear factor.
-      for (let k: number = 0; k < COMPONENTS; k++) {
-        const relative: number = BAND[0] + (k + 0.5) * width;
-        const frequency: number = peak * relative;
-        const amplitude: number =
-          height *
-          (scale *
-            Math.sqrt(
-              ((2 * 0.0081 * width) / (0.877 ** 4 * relative ** 5)) *
-                Math.exp(-0.74 / (0.877 * relative) ** 4),
-            ));
-        const wave: number =
-          ((2 * Math.PI) / Math.sqrt(AutoMovieEngineGravity.STANDARD)) *
-          frequency;
-        components.push({
-          frequency,
-          wavenumber: wave * wave,
-          amplitude,
-          phase: random.float(k + 1) * 2 * Math.PI,
-        });
-      }
-    }
-    const crest: number = components.reduce(
-      (sum: number, c: IComponent): number => sum + c.amplitude,
-      0,
-    );
-    const steepest: number = components.reduce(
-      (sum: number, c: IComponent): number => sum + c.amplitude * c.wavenumber,
-      0,
-    );
-    if (
-      Math.abs(crest) === Infinity ||
-      Math.abs(steepest) === Infinity ||
-      components.some(
-        (c: IComponent): boolean =>
-          ![c.frequency, c.wavenumber, c.amplitude].every(
-            (value: number): boolean => value > 0,
-          ),
-      )
-    )
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: "sea",
-        axis: "height",
-        value: height,
-        feasible: null,
-        reason: `the spectrum at ${height} m has an unrepresentable component or summed bound`,
-        fix: "choose a height whose frequencies, wavenumbers, amplitudes and summed bounds are representable",
-      });
-
-    const radians: number = bearing * AutoMovieArchetypeUnits.DEGREE;
-    const headingX: number = Math.sin(radians);
-    const headingZ: number = Math.cos(radians);
-    const waves: readonly IWave[] = components.map(
-      (component): IWave => ({
-        ...component,
-        angularRate: 2 * Math.PI * component.frequency,
-        slopeAmplitude: component.amplitude * component.wavenumber,
-      }),
-    );
-    function along(x: number, z: number): number {
-      return x * headingX + z * headingZ;
-    }
-    return {
-      heading,
-      components,
-      crest,
-      steepest,
-      elevation: (x: number, z: number, t: number): number => {
-        const distance: number = along(x, z);
-        return waves.reduce(
-          (sum: number, c: IWave): number =>
-            sum +
-            c.amplitude *
-              Math.cos(
-                c.wavenumber * distance -
-                  c.angularRate * t +
-                  c.phase,
-              ),
-          0,
-        );
-      },
-      slope: (x: number, z: number, t: number): IOfSlopeResult => {
-        const distance: number = along(x, z);
-        const rise: number = waves.reduce(
-          (sum: number, c: IWave): number =>
-            sum -
-            c.slopeAmplitude *
-              Math.sin(
-                c.wavenumber * distance -
-                  c.angularRate * t +
-                  c.phase,
-              ),
-          0,
-        );
-        return { x: rise * headingX, z: rise * headingZ };
-      },
-    };
+    return ofSeaArchetype(options);
   }
 
   /**
@@ -309,23 +172,7 @@ export namespace AutoMovieArchetypeSea {
     placement: IAutoMovieTransform,
     t: number,
   ): IMotion {
-    const at: IAutoMovieVector3 = placement.translation;
-    const slope: IMotionSlope = sea.slope(at.x, at.z, t);
-    const forward: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(
-      placement,
-      "z",
-    );
-    const left: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(
-      placement,
-      "x",
-    );
-    const fore: number = slope.x * forward.x + slope.z * forward.z;
-    const across: number = slope.x * left.x + slope.z * left.z;
-    return {
-      heave: sea.elevation(at.x, at.z, t),
-      pitch: Math.atan(fore),
-      roll: Math.atan2(across, Math.hypot(1, fore)),
-    };
+    return motionSeaArchetype(sea, placement, t);
   }
 
   /**
@@ -337,20 +184,7 @@ export namespace AutoMovieArchetypeSea {
     level: IAutoMovieTransform,
     t: number,
   ): IAutoMovieTransform {
-    const moved: IMotion = motion(sea, level, t);
-    const tilt: IAutoMovieTransform["rotation"] =
-      AutoMovieEngineQuaternion.multiply(
-        pitchTurn(moved.pitch / AutoMovieArchetypeUnits.DEGREE),
-        rollTurn(moved.roll / AutoMovieArchetypeUnits.DEGREE),
-      );
-    return {
-      translation: {
-        ...level.translation,
-        y: level.translation.y + moved.heave,
-      },
-      rotation: AutoMovieEngineQuaternion.multiply(level.rotation, tilt),
-      scale: { ...AutoMovieArchetypeFrame.UNIT },
-    };
+    return floatedSeaArchetype(sea, level, t);
   }
 
   /**
@@ -376,38 +210,4 @@ export namespace AutoMovieArchetypeSea {
     /** The surface's rise per metre along `Z`. */
     z: number;
   }
-
-  /* The surface's slope at a point, as `slope` returns it. */
-  interface IOfSlopeResult {
-    /* The surface's rise per metre along `X`. */
-    x: number;
-
-    /* The surface's rise per metre along `Z`. */
-    z: number;
-  }
-
-  /* The surface's slope under a floating body. */
-  interface IMotionSlope {
-    /* The surface's rise per metre along `X`. */
-    x: number;
-
-    /* The surface's rise per metre along `Z`. */
-    z: number;
-  }
-
-  interface IWave extends IComponent {
-    angularRate: number;
-    slopeAmplitude: number;
-  }
 }
-
-const pitchTurn = AutoMovieEngineQuaternion.prepareAxisAngle({
-  x: -1,
-  y: 0,
-  z: 0,
-});
-const rollTurn = AutoMovieEngineQuaternion.prepareAxisAngle({
-  x: 0,
-  y: 0,
-  z: 1,
-});

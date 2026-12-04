@@ -1,21 +1,21 @@
-import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
 import type { IGoal } from "../internal/quadruped-placement/QuadrupedRidePose";
-
 import { tailEquineBankArchetype } from "../internal/equine-body-placement/tailEquineBankArchetype";
 import { prepareGoalEquineBankArchetype } from "../internal/quadruped-placement/prepareGoalEquineBankArchetype";
 import { prepareStepEquineBankArchetype } from "../internal/quadruped-placement/prepareStepEquineBankArchetype";
+
+import {
+  admitEquineBankArchetype,
+  prepareShareEquineBankArchetype,
+  preparePitchEquineBankArchetype,
+} from "../internal/equine-body-placement/equineBankOperations";
 
 /**
  * A horse's slide down a steep bank on a supported route: on a face too steep
@@ -147,59 +147,7 @@ export namespace AutoMovieArchetypeEquineBank {
     behind: number,
     tail: ITail,
   ): IWindow {
-    function refuse(reason: string): never {
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype,
-        axis: `legs[${index}].equineFootwork`,
-        value: null,
-        feasible: null,
-        reason,
-        fix: "Slide a straight descent over authored footing, steeper than the face's friction holds and no steeper than the technique's bound, with a run-out leg at its foot.",
-      });
-    }
-    if (leg.kind !== "straight" || leg.reverse || (leg.rise ?? 0) >= 0)
-      return refuse("A bank slide needs a straight forward descent");
-    if (footing === undefined)
-      return refuse("A bank slide needs the face as authored footing");
-    if (index === legs - 1)
-      return refuse("A bank slide needs a run-out leg at the face's foot");
-    const { friction, entry, exit } = technique;
-    if (friction < 0 || technique.source.length === 0)
-      return refuse("A bank slide states the face's friction and its source");
-    const grade: number = -leg.rise! / leg.length;
-    if (grade <= friction)
-      return refuse(
-        `The face's grade ${grade} is held by its friction ${friction}: the hooves do not slide, so the horse walks down it`,
-      );
-    if (grade > STEEPEST)
-      return refuse(
-        `The face's grade ${grade} is steeper than a slide's ${STEEPEST}`,
-      );
-    const span: AutoMovieArchetypeTrajectory.ILegSpan = plan.legSpans[index]!;
-    // The horse sits once its hindquarters and tail are over the face, and is risen by the foot.
-    const from: number = plan.when(
-      span.from + Math.min(span.span, REAR * Math.abs(behind)),
-    );
-    const to: number = plan.when(span.from + span.span);
-    if (entry <= 0 || exit <= 0 || entry + exit > to - from)
-      return refuse(
-        "A bank slide sits and rises over positive blends within the face, once the hindquarters are over it",
-      );
-    // The trunk turns nose-up about the root, which lowers the tail's end by its distance behind the root; the sit stops where the end keeps `CLEAR` over the face the body is aligned with.
-    const reach: number = Math.hypot(tail.end.y, tail.end.z);
-    const clear: number = tail.radius + CLEAR;
-    const sit: number =
-      clear >= tail.end.y
-        ? 0
-        : Math.min(
-            SIT,
-            ((Math.atan2(tail.end.z, tail.end.y) +
-              Math.acos(Math.min(1, clear / reach))) *
-              180) /
-              Math.PI,
-          );
-    return { from, to, entry, exit, sit };
+    return admitEquineBankArchetype(archetype, index, leg, technique, legs, plan, footing, behind, tail);
   }
 
   /**
@@ -212,31 +160,7 @@ export namespace AutoMovieArchetypeEquineBank {
   export function prepareShare(
     windows: readonly IWindow[],
   ): (t: number) => number {
-    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-      AutoMovieEngineMotionSampling.prepareMinimumJerk();
-    const holding: (t: number) => ISpan | undefined =
-      AutoMovieEngineKeyframeSearch.prepareFirstContaining(
-        windows.map(
-          (window: IWindow): ISpan => ({
-            start: window.from,
-            end: window.to,
-            window,
-          }),
-        ),
-      );
-    return (t: number): number => {
-      // A slide holds the seconds strictly inside both of its ends.
-      const span: ISpan | undefined = holding(t);
-      if (span === undefined || t <= span.start) return 0;
-      const window: IWindow = span.window;
-      return share(
-        Math.min(
-          1,
-          (t - window.from) / window.entry,
-          (window.to - t) / window.exit,
-        ),
-      );
-    };
+    return prepareShareEquineBankArchetype(windows);
   }
 
   /**
@@ -249,23 +173,7 @@ export namespace AutoMovieArchetypeEquineBank {
   export function preparePitch(
     windows: readonly IWindow[],
   ): (t: number) => number {
-    const holding: (t: number) => IPitchSpan | undefined =
-      AutoMovieEngineKeyframeSearch.prepareFirstContaining(
-        windows.map(
-          (window: IWindow): IPitchSpan => ({
-            start: window.from,
-            end: window.to,
-            window,
-            share: prepareShare([window]),
-          }),
-        ),
-      );
-    return (t: number): number => {
-      // A slide holds the seconds strictly inside both of its ends.
-      const span: IPitchSpan | undefined = holding(t);
-      if (span === undefined || t <= span.start) return 0;
-      return -span.window.sit * span.share(t);
-    };
+    return preparePitchEquineBankArchetype(windows);
   }
 
   /**
@@ -318,19 +226,5 @@ export namespace AutoMovieArchetypeEquineBank {
     windows: readonly IWindow[],
   ): (t: number, goal: IGoal) => IGoal {
     return prepareStepEquineBankArchetype(windows);
-  }
-
-  /*
-   * A slide's span on the film clock.
-   */
-  interface ISpan extends AutoMovieEngineKeyframeSearch.IInterval {
-    window: IWindow;
-  }
-
-  /*
-   * A slide's span with the reader of its share.
-   */
-  interface IPitchSpan extends ISpan {
-    share: (t: number) => number;
   }
 }
