@@ -5,9 +5,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
- * Get a working point from the authored model, or report the missing point.
- */
+/** Read the required named contact from the stick or ball. */
 export function stickBallPoint(
   reader: IAutoMovieMotionHumanPropReader,
   id: string,

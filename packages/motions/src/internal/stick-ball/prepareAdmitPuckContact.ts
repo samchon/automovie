@@ -22,7 +22,7 @@ import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanOb
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
-/*
+/**
  * Reconstruct the finite ice blade face from the fitted grip sockets at closure
  * and impact. The nominal shaft frame can remain inside both arm lengths even
  * though the body cannot put its wrists there.
@@ -143,12 +143,12 @@ export function prepareAdmitPuckContact(
   };
 }
 
-/*
+/**
  * A puck blade's world up before its fitted rotation.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
-/*
+/**
  * Ball-strike contact allowance reused from the 15 mm instep verification.
  */
 const PUCK_CONTACT_ALLOWANCE: number = 0.015;
