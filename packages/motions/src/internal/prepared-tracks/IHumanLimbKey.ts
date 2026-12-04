@@ -8,9 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
- * One key of a limb track.
- */
+/** An end-effector goal and the entry pose from which one limb key is fitted. */
 export interface IHumanLimbKey {
   /* Whether the hand rests here, passes through or arrives at `velocity`. */
   type: "stop" | "pass" | "velocity";

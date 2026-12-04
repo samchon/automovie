@@ -20,7 +20,7 @@ import { prepareStandStance } from "../../internal/foot-support/prepareStandStan
 import { HumanColliderBound } from "../../internal/collider-placement/bounds/HumanColliderBound";
 import { HumanColliderCorners } from "../../internal/collider-placement/bounds/HumanColliderCorners";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { prepareMotionHumanAuditDepths } from "./prepareMotionHumanAuditDepths";

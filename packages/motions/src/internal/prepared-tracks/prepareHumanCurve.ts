@@ -6,19 +6,15 @@ import { polynomialThroughReads } from "./polynomialThroughReads";
 import { prepareHumanKeyReader } from "./prepareHumanKeyReader";
 import { prepareRelateHumanRotation } from "../action-preparation/prepareRelateHumanRotation";
 
-/*
- * A channel's stop, pass and velocity keys as a prepared curve's coefficients,
- * once.
+/**
+ * Prepare one channel's stop, pass and velocity keys as polynomial segments.
  *
- * The engine's key curve decides every tangent (stop, declared velocity,
- * monotone modified Akima; `AutoMovieEngineMotionKeyCurve`), and each segment
- * is read at its own degree. A curve with a quintic segment stores degree
- * five throughout. Scalar and vector Hermite segments use zero padding.
+ * Engine key rules determine tangents. A mixed-degree result pads shorter
+ * segments to the highest degree, rotation segments use a relative rotation
+ * vector, and a single held key has degree zero.
  *
- * A rotation segment stores a rotation vector relative to its first key.
- * The displayed polynomial matches the selected reads of the engine arc.
- *
- * A one-key hold stores one degree-zero segment.
+ * @param channel The scalar, vector or rotation keys.
+ * @param rootStops Allow the closed-form encoding for absolute root stops.
  */
 export function prepareHumanCurve(
   channel: IHumanKeyTrack,

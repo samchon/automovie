@@ -20,8 +20,8 @@ import type {
 
 import { isHumanTargetTrunk } from "../../compose/internal/isHumanTargetTrunk";
 import { prepareTouchRegionFrame } from "../../compose/internal/prepareTouchRegionFrame";
-import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
+import type { IHumanColliderPlacementPlaced } from "../../internal/collider-placement/IHumanColliderPlacementPlaced";
+import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { handToFaceSheet } from "./handToFaceSheet";

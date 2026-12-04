@@ -21,24 +21,25 @@ import type { IWalkStepFootStep } from "./IWalkStepFootStep";
 import { WALK_STEP_FOOT_PUSH } from "../../compose/locomotion/WALK_STEP_FOOT_PUSH";
 import { prepareWalkFootStance } from "../walk-foot-contacts/prepareWalkFootStance";
 
-/*
- * A foot's schedule over its footfalls.
- * Parameter body: The body.
- * Parameter side: The foot.
- * Parameter start: The foot flat where the walk begins.
- * Parameter own: The foot's footfalls, in order.
- * Parameter typical: The gait's cruising stance, seconds, which an opening or
+/**
+ * Prepares one foot's stance and swing from timed world-space footprints.
+ *
+ * @param body The body.
+ * @param side The foot.
+ * @param start The foot flat where the walk begins.
+ * @param own The foot's footfalls, in order.
+ * @param typical The gait's cruising stance, seconds, which an opening or
  * closing stance's rockers take their shares of
  * (`walkFootStance`).
- * Parameter raised: How far the gait holds the heels off the floor, degrees.
- * Parameter inPlace: A stepping turn without a heel strike or forefoot push.
- * Parameter airborne: A foot entered in the air, its first footfall's toe-off at
+ * @param raised How far the gait holds the heels off the floor, degrees.
+ * @param inPlace A stepping turn without a heel strike or forefoot push.
+ * @param airborne A foot entered in the air, its first footfall's toe-off at
  * the start: its first swing leaves from where it is, with the velocity it
  * entered with, instead of from an opening stance. Absent for a foot
  * standing at the start.
- * Parameter landing: The stance a raised gait's closing stance takes its
+ * @param landing The stance a raised gait's closing stance takes its
  * rockers' shares of (`walkFootStance`); `typical` when absent.
- * Returns: The foot's scheduled stance at a second, with its swing while it
+ * @returns The foot's scheduled stance at a second, with its swing while it
  * swings.
  */
 export function prepareWalkStepFootSchedule(

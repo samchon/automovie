@@ -12,8 +12,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
+import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";

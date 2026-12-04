@@ -14,7 +14,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../body/internal/readHumanBone";
+import { readHumanBone } from "../../internal/body-kinematics/readHumanBone";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

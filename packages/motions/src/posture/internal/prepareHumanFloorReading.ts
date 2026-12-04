@@ -16,7 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../body/internal/readHumanBone";
+import { readHumanBone } from "../../internal/body-kinematics/readHumanBone";
 import type { IHumanFloorReadingReading } from "./IHumanFloorReadingReading";
 import {
   prepareHumanColliderPlacementPlace,

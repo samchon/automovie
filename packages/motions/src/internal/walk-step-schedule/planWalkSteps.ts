@@ -30,9 +30,9 @@ import { WALK_HEADING_CLOSING } from "../walk-footprints/WALK_HEADING_CLOSING";
 import { WALK_REACH_TWIST } from "../../compose/locomotion/WALK_REACH_TWIST";
 import { WALK_ROOT_LOADING } from "../../compose/locomotion/WALK_ROOT_LOADING";
 import { WALK_STEPS_WIDTH } from "../../compose/locomotion/WALK_STEPS_WIDTH";
-import { WalkPace } from "../../compose/locomotion/WalkPace";
-import { WalkPath } from "../../compose/locomotion/WalkPath";
-import { WalkTurn } from "../../compose/locomotion/WalkTurn";
+import { WalkPace } from "./WalkPace";
+import { WalkPath } from "../walk-footprints/WalkPath";
+import { WalkTurn } from "../walk-footprints/WalkTurn";
 import { preparePlanRunStance } from "../../compose/locomotion/preparePlanRunStance";
 import { prepareWalkHeadingAbout } from "../walk-footprints/prepareWalkHeadingAbout";
 import { prepareWalkHeadingCapped } from "../walk-footprints/prepareWalkHeadingCapped";
@@ -47,15 +47,23 @@ import { walkStrideAirborne } from "./walkStrideAirborne";
 import { walkStrideFlight } from "./walkStrideFlight";
 import { walkStridePace } from "./walkStridePace";
 
-/*
- * Plan the footsteps of a walk.
- * Parameter input: The body, its entry state, the destination, the speed, the
+/**
+ * Plans footprints, stance timing and the pelvis path on one walk clock.
+ *
+ * Footprints follow the floor path from the feet's midpoint through the via points to the destination, taking at least two steps when there is a way to go.
+ * Each landing leads the pelvis by the gait's front step periods; acceleration and braking place the feet closer than the evenly spaced cruise, whose step is at most longest.
+ * Heel strikes are a step period apart. The default swing starts 0.8 step periods before its strike, and the first toe-off follows the gait's initiation.
+ * A fixed facing directs the feet and pelvis while the footprints follow the travel path, with the side offset across that facing.
+ * The stance rockers take the toe down by up to 55 degrees at toe-off.
+ * The plan supplies the unconstrained pelvis path, and the reach stage makes each foot goal reachable on it.
+ *
+ * @param input The body, its entry state, the destination, the speed, the
  * longest step and the period law.
- * Parameter opening: The fixed opening of a timed trajectory when refitting its
+ * @param opening The fixed opening of a timed trajectory when refitting its
  * arrival.
- * Parameter filmTravel: The same travel measured directly on the film clock,
+ * @param filmTravel The same travel measured directly on the film clock,
  * where the fitted clock places its opening.
- * Returns: The plan.
+ * @returns The plan.
  */
 export function planWalkSteps(
   input: IAutoMovieMotionHumanWalkSteps.IInput,

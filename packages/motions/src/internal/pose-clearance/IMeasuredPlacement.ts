@@ -1,4 +1,4 @@
-import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
+import type { IHumanColliderPlacementPlaced } from "../collider-placement/IHumanColliderPlacementPlaced";
 import type { IAgainst } from "./IAgainst";
 
 export type IMeasuredPlacement = IHumanColliderPlacementPlaced<{

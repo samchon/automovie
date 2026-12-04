@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../body/internal/readHumanBone";
+import { readHumanBone } from "../body-kinematics/readHumanBone";
 import { HUMAN_TRUNK_POSE_ZERO } from "../../compose/internal/HUMAN_TRUNK_POSE_ZERO";
 import type { HumanTrunkPoseLimits } from "./HumanTrunkPoseLimits";
 

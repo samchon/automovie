@@ -1,8 +1,6 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-/*
- * One key of a change over the body beneath.
- */
+/** One action-second comparison of the changed posture with its base. */
 export interface IHumanChangeKey {
   /*
    * Whether the change rests here or passes through.

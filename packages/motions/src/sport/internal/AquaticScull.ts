@@ -28,7 +28,7 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { prepareScullStation } from "../../authoring/internal/prepareScullStation";
 import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareHumanBendTrunk } from "../../compose/internal/prepareHumanBendTrunk";
+import { prepareHumanBendTrunk } from "../../internal/bend-search/prepareHumanBendTrunk";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../../compose/internal/prepareLiveHumanLegGoal";

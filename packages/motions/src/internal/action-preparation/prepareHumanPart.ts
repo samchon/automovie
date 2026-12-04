@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
 
-/*
- * A part from only what a command produced, every other list empty, so a
- * command names its tracks, events, contacts, claims and holds as data and
- * nothing more.
+/**
+ * Build a part from the tracks, events and other records a command supplies.
+ *
+ * Fill omitted record lists with empty arrays.
  */
 export function prepareHumanPart(
   props: Partial<IAutoMovieMotionHumanPreparedPart>,

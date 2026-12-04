@@ -21,9 +21,10 @@ import type {
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { readStrikingGuardBones } from "../striking-actions/readStrikingGuardBones";
 import { StrikingLegGoals } from "../../striking/internal/StrikingLegGoals";
-import { StrikingQuality } from "../../striking/internal/StrikingQuality";
-import { StrikingStance } from "../../striking/internal/StrikingStance";
-import { StrikingTarget } from "../../striking/internal/StrikingTarget";
+import { measureStrikingFistRadius } from "../striking-contact/measureStrikingFistRadius";
+import { readStrikingStanceJoints } from "../striking-guard/readStrikingStanceJoints";
+import { readStrikingEntryFeet } from "../striking-target/readStrikingEntryFeet";
+import { readStrikingEntryLead } from "../striking-target/readStrikingEntryLead";
 import { prepareStrikingGuard } from "../striking-guard/prepareStrikingGuard";
 import type { IStrikingDefenceTiming } from "./IStrikingDefenceTiming";
 import type { IStrikingDefenceFootwork } from "./IStrikingDefenceFootwork";
@@ -45,14 +46,14 @@ export function prepareStrikingDefenceGeometry(
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const joints: IAutoMovieMotionHumanPosture["joints"] = {
     ...entry.joints,
-    ...StrikingStance.joints(entry.joints),
+    ...readStrikingStanceJoints(entry.joints),
   };
-  const lead: AutoMovieHumanSide = StrikingTarget.lead(context.entry);
+  const lead: AutoMovieHumanSide = readStrikingEntryLead(context.entry);
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const feet: Record<
     AutoMovieHumanSide,
     IAutoMovieMotionHumanFoot.IPlacement
-  > = StrikingTarget.feet(context.entry);
+  > = readStrikingEntryFeet(context.entry);
 
   // What the defender sees: the attacker's limb moving most toward the
   // struck region, and the line from it to the region.
@@ -101,7 +102,7 @@ export function prepareStrikingDefenceGeometry(
     timing.recovery,
   );
   const trunkLength: number = m.eyeHeight - m.hipHeight;
-  const clear: number = m.headRadius + StrikingQuality.fist(m.hand) + 0.04;
+  const clear: number = m.headRadius + measureStrikingFistRadius(m.hand) + 0.04;
   const checking: AutoMovieHumanSide | undefined =
     p.kind === "check" ? attackedSide : undefined;
   const support: IAutoMovieVector3 | undefined =

@@ -14,8 +14,8 @@ import {
 } from "../../authoring/internal/prepareReadHumanArmBeneath";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
-import { planHumanAction } from "../../compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { planHumanAction } from "../action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 
 /** Prepare the arm trajectory for a live goal written by the underlying part. */

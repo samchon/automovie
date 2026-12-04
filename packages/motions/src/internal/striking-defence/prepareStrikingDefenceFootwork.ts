@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
 import { StrikingLegGoals } from "../../striking/internal/StrikingLegGoals";
-import { StrikingTarget } from "../../striking/internal/StrikingTarget";
+import { readStrikingEntryFeet } from "../striking-target/readStrikingEntryFeet";
 import type { IStrikingDefenceTiming } from "./IStrikingDefenceTiming";
 import type { IStrikingDefenceFootwork } from "./IStrikingDefenceFootwork";
 import type { IStrikingStepSupport } from "./IStrikingStepSupport";
@@ -22,7 +22,7 @@ export function prepareStrikingDefenceFootwork(
   if (recovery === undefined) return undefined;
   const feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> =
     {
-      ...StrikingTarget.feet(context.entry),
+      ...readStrikingEntryFeet(context.entry),
       ...recovery.landings,
     };
   const { touchdown, release }: IStrikingDefenceFootSchedule =

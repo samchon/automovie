@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";

@@ -11,7 +11,7 @@ import { prepareMotionIntervalLinear } from "../../compose/internal/prepareMotio
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { StrikingAdvance } from "../../striking/internal/StrikingAdvance";
+import { prepareStrikingAdvanceStance } from "../../internal/striking-travel/prepareStrikingAdvanceStance";
 import { prepareStepFootwork } from "./prepareStepFootwork";
 
 /**
@@ -56,8 +56,8 @@ export function prepareStepLunge<Instant extends string>(
     events.push({ name: back, time: returned });
   }
   required.push(phases.end);
-  const stand: ReturnType<typeof StrikingAdvance.prepareStood> =
-    StrikingAdvance.prepareStood(
+  const stand: ReturnType<typeof prepareStrikingAdvanceStance> =
+    prepareStrikingAdvanceStance(
       context,
       side,
       humanFrameForward(context.entry.posture.yaw),

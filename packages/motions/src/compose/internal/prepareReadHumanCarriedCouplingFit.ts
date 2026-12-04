@@ -12,7 +12,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../body/internal/readHumanBone";
+import { readHumanBone } from "../../internal/body-kinematics/readHumanBone";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_QUADRATIC_PROGRAM_TOLERANCE } from "../../internal/quadratic/HUMAN_QUADRATIC_PROGRAM_TOLERANCE";
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../internal/sequential-convex/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";

@@ -32,7 +32,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
 import { prepareHumanArmObstacles } from "../../internal/arm-clearance/HumanArmClearance";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
+import type { IHumanColliderPlacementPlaced } from "../../internal/collider-placement/IHumanColliderPlacementPlaced";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
 import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
 import { prepareHumanArmOvershoot } from "../../posture/internal/prepareHumanArmOvershoot";

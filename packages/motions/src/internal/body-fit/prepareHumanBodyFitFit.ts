@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../body/internal/readHumanBone";
+import { readHumanBone } from "../body-kinematics/readHumanBone";
 import { HUMAN_BODY_FIT_BAND } from "./HUMAN_BODY_FIT_BAND";
 import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
 import { HUMAN_BODY_FIT_PRICE } from "./HUMAN_BODY_FIT_PRICE";
@@ -26,7 +26,7 @@ import type { IHumanBodyFitMeritMerit } from "./IHumanBodyFitMeritMerit";
 import type { IHumanBodyFitRowsRead } from "./IHumanBodyFitRowsRead";
 import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
 import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
-import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
+import type { IHumanColliderPlacementPlaced } from "../collider-placement/IHumanColliderPlacementPlaced";
 import type { IHumanFitExteriorPair } from "../../posture/internal/IHumanFitExteriorPair";
 import type { IHumanFitPairsPair } from "../../posture/internal/IHumanFitPairsPair";
 import type { IHumanQuadraticInteriorSessionSession } from "../quadratic/IHumanQuadraticInteriorSessionSession";
@@ -39,7 +39,7 @@ import { humanFitVariablesWeight } from "../../posture/internal/humanFitVariable
 import { prepareHumanBodyFitFloorRows } from "./prepareHumanBodyFitFloorRows";
 import { prepareHumanBodyFitMerit } from "./prepareHumanBodyFitMerit";
 import { prepareHumanBodyFitRows } from "./prepareHumanBodyFitRows";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
+import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
 import { prepareHumanFitExteriorRow } from "../../posture/internal/prepareHumanFitExteriorRow";
 import { prepareHumanFitPairRow } from "../../posture/internal/prepareHumanFitPairRow";
 import { prepareHumanFitTargetsResidual } from "../../posture/internal/prepareHumanFitTargetsResidual";

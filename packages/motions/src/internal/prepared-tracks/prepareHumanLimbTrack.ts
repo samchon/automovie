@@ -14,29 +14,19 @@ import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
 import { radiansHumanCurve } from "./radiansHumanCurve";
 
 /*
- * A hand's or foot's goals at keys as a limb track: its place and rotation in
- * the world or a live input's frame, and the swivel and twist the limb takes
- * there, so the evaluator closes the limb on the goal's live frame at each
- * sample (fitting.md, "Limbs"; ozz-animation 744eb9d,
- * `include/ozz/animation/runtime/ik_two_bone_job.h`, whose pole and twist the
- * evaluator reads from these curves).
+ * Each key fits from its own pose and goal (fitting.md, "Limbs"), or
+ * reuses its verified fitted seed. The revolving seed uses the key's pole,
+ * in radians about the root-to-end line (AutoMovieEngineHingedArmSwivel).
+ * Playback follows the pole and twist convention of ozz-animation 744eb9d,
+ * include/ozz/animation/runtime/ik_two_bone_job.h.
+ */
+/**
+ * Prepare keyed wrist or ankle goals for closure in world or live-frame space.
  *
- * Each key is fitted once, from its own pose and goal and never from another
- * key's solution (fitting.md), by the posture package's limb fit
- * (`fitHumanLimb`), whose swivel comes from the goal's pole (`bend`). The
- * swivel and twist are its seed's, the swivel about the limb's root-to-end
- * line in the fit's seed frame (`AutoMovieEngineHingedArmSwivel`), radians.
- * Material contact keys also keep the fitted wrist when the fit re-aimed
- * the wrist to preserve contact through a change in its turn.
- *
- * Swivels are unwrapped along the keys the short way round, as angular key
- * curves are, so the limb turns through the smaller arc between keys. A
- * velocity key declares the place's rate; the rotation, the swivel and the
- * twist pass through it. A prescribed position curve supplies the place
- * between keys.
- *
- * A law with a pace of its own has the track refused where the hand moves
- * faster (`admitHumanLimbSpeed`).
+ * Store the key's place, rotation, swivel and twist. Keep the fitted wrist
+ * for retained material contact, unwrap swivel by the shorter arc, and use
+ * an authored position curve or arriving and leaving velocities when given.
+ * Refuse a path above an authored pace.
  */
 export function prepareHumanLimbTrack(
   props: IHumanLimbTrackKeys,

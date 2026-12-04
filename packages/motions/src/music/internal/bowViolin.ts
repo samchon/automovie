@@ -40,9 +40,9 @@ import { prepareHumanElbowPath } from "../../compose/internal/prepareHumanElbowP
 import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
 import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { planHumanAction } from "../../internal/action-preparation/planHumanAction";
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
-import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import {

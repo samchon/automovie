@@ -18,7 +18,7 @@ import type {
 
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

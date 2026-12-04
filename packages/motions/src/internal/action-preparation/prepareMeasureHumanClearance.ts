@@ -10,7 +10,7 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { prepareMotionHumanAuditDepths } from "../../audit/internal/prepareMotionHumanAuditDepths";
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import {
   prepareHumanLinkCertificateClearance,
 } from "../../posture/internal/prepareHumanLinkCertificateClearance";

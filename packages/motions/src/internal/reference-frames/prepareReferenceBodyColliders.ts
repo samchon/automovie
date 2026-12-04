@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePhysicalShape,
 } from "@automovie/interface";
-import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import type { IHumanColliderPlacementPlaced } from "../collider-placement/IHumanColliderPlacementPlaced";
+import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import { prepareReferencePlacedBody } from "./prepareReferencePlacedBody";
 
 /** Prepare the selected subject's body colliders for action-local reads. */

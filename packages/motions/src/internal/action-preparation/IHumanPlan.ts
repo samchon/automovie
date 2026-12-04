@@ -12,11 +12,10 @@ import type {
   IAutoMovieMotionWieldedTool,
 } from "@automovie/interface";
 
-/*
- * A body's motion as its planner solved it: what it decided once, and the
- * posture those decisions give as a function of the second. A command hands it
- * to `prepareHumanPlan`. What its posture track states beside the posture is
- * none when absent.
+/**
+ * A planner's fixed motion decisions and their posture by action second.
+ *
+ * `prepareHumanPlan` consumes this shape and retains its optional track data.
  */
 export interface IHumanPlan
   extends Pick<

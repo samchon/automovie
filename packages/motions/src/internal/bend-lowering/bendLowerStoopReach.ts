@@ -2,9 +2,7 @@ import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { BEND_LOWER_KNEE } from "./BEND_LOWER_KNEE";
 
-/*
- * The squared hip-to-ankle distance of the deepest stoop, square metres.
- */
+/** The squared hip-to-ankle distance of the deepest stoop, square metres. */
 export function bendLowerStoopReach(body: IAutoMovieMotionHumanBody): number {
   const { thigh, shank }: IAutoMovieMotionHumanBody["measure"] = body.measure;
   return (

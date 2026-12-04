@@ -20,7 +20,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
 import { prepareHumanCarriedCouplingPoseKey } from "./prepareHumanCarriedCouplingPoseKey";
 import { prepareResolveHumanTrunk } from "./prepareResolveHumanTrunk";
 

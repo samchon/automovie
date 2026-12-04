@@ -30,7 +30,7 @@ import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPo
 import { prepareBaseEntryGrip } from "../../authoring/internal/prepareBaseEntryGrip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { ropeLine } from "./ropeLine";
 

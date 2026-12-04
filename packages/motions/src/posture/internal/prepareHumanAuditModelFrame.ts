@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAuditModelFrame } from "./IHumanAuditModelFrame";
-import { prepareHumanColliderPlacement } from "./prepareHumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
 
 /*
  * A body placed as the audit reads it.

@@ -1,9 +1,10 @@
-/*
+/**
  * A heading turned from another toward a target by no more than a bound: a
  * footfall of a walk facing off its entry turns from the entry by at most as
  * many step turns as it is footfalls in.
- * Parameter from: The heading turned from, degrees.
- * Returns: The heading, degrees, by the heading asked, degrees, unwrapped near
+ *
+ * @param from The heading turned from, degrees.
+ * @returns The heading, degrees, by the heading asked, degrees, unwrapped near
  * `from`, and the largest turn, degrees.
  */
 export function prepareWalkHeadingCapped(

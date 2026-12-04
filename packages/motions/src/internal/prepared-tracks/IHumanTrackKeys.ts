@@ -1,9 +1,6 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 
-/*
- * What every track's keys hold: its window and, when it fades, its weight's
- * keys, each 0 to 1.
- */
+/** A track's action-second window and optional weight keys in [0, 1]. */
 export interface IHumanTrackKeys {
   /* The action second it starts to write. */
   start: number;

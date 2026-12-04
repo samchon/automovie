@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { BEND_LOWER_ANKLE } from "./BEND_LOWER_ANKLE";
 
-/*
+/**
  * Sagittal movement at full depth with the shank tilt of a strategy that bends
  * its knees, metres; a stoop moves none.
  */

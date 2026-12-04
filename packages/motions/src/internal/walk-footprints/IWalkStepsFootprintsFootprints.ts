@@ -1,9 +1,7 @@
 import { type IWalkStepFootStep } from "../walk-step-schedule/IWalkStepFootStep";
 import type { IWalkStepsFootprintsHeading } from "./IWalkStepsFootprintsHeading";
 
-/*
- * The footfalls and the pelvis's heading knots.
- */
+/** The footfalls and the pelvis's heading knots. */
 export interface IWalkStepsFootprintsFootprints {
   /*
    * The footfalls.

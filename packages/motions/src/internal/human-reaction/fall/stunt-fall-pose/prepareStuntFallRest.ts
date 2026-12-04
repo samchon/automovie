@@ -11,7 +11,7 @@ import {
 } from "../../../collider-placement/bounds/prepareHumanColliderMinima";
 import {
   prepareHumanCollidersPlaced,
-} from "../../../../posture/internal/prepareHumanCollidersPlaced";
+} from "../../../collider-placement/prepareHumanCollidersPlaced";
 import { placeStuntFallOnto } from "./placeStuntFallOnto";
 import { prepareAtOrigin } from "./prepareAtOrigin";
 import { projectShape } from "./projectShape";

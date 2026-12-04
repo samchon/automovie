@@ -22,10 +22,10 @@ import type {
 import { prepareHumanGripBones } from "../../compose/internal/prepareHumanGripBones";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_PINCH_CONTACT } from "./HUMAN_PINCH_CONTACT";
-import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
+import type { IHumanColliderPlacementPlaced } from "../../internal/collider-placement/IHumanColliderPlacementPlaced";
 import type { IHumanPinchSeed } from "./IHumanPinchSeed";
 import { prepareAlignHumanHandSurface } from "./prepareAlignHumanHandSurface";
-import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
+import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "./preparePoseBones";
 import { preparePoseHumanJoints } from "./preparePoseHumanJoints";
 import { prepareSolveHumanPinchSeed } from "./prepareSolveHumanPinchSeed";

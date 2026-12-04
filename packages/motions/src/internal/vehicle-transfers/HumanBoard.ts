@@ -24,7 +24,7 @@ import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHuman
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelSegments";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
+import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
 import { prepareMixHumanPosture } from "../../posture/internal/prepareMixHumanPosture";
 import { HumanBoardAdmit } from "./HumanBoardAdmit";
 import {

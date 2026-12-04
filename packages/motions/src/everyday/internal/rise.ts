@@ -32,8 +32,8 @@ import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHum
 import { prepareStandFeet } from "../../internal/foot-support/prepareStandFeet";
 import { prepareStandRoot } from "../../compose/locomotion/prepareStandRoot";
 import { prepareStandingLegs } from "../../internal/foot-support/prepareStandingLegs";
-import { planHumanAction } from "../../compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { planHumanAction } from "../../internal/action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { humanMountOffPlan } from "../../internal/rider-placement/mount-transfers/HumanMountOff";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";

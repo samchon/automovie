@@ -9,7 +9,12 @@ import type {
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { StrikingLegGoals } from "../../striking/internal/StrikingLegGoals";
-import { StrikingStance } from "../../striking/internal/StrikingStance";
+import { placeStrikingStanceFeet } from "./placeStrikingStanceFeet";
+import { prepareStrikingStanceGuard } from "./prepareStrikingStanceGuard";
+import { prepareStrikingStanceSink } from "./prepareStrikingStanceSink";
+import { readStrikingStanceHeading } from "./readStrikingStanceHeading";
+import { readStrikingStanceJoints } from "./readStrikingStanceJoints";
+import { STRIKING_GUARD_STANCE } from "./STRIKING_GUARD_STANCE";
 
 /** Compose the held pose about its floor center, retaining the entry joint angles where the stance leaves them alone. */
 export function resolveHeldStrikingGuard(
@@ -19,8 +24,8 @@ export function resolveHeldStrikingGuard(
   entry: IAutoMovieMotionHumanPosture["joints"] = {},
 ): IAutoMovieMotionHumanPosture {
   const to: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> =
-    StrikingStance.feet(body, stance, centre);
-  const heading: number = StrikingStance.heading(stance);
+    placeStrikingStanceFeet(body, stance, centre);
+  const heading: number = readStrikingStanceHeading(stance);
   const root: IAutoMovieVector3 = { x: centre.x, y: 0, z: centre.z };
 
   // The entry's angles under the stance's own, the neck and the head
@@ -28,11 +33,11 @@ export function resolveHeldStrikingGuard(
   // sets them at `set`.
   const joints: IAutoMovieMotionHumanPosture["joints"] = {
     ...entry,
-    ...StrikingStance.joints(entry),
+    ...readStrikingStanceJoints(entry),
   };
   const faced: number = -Math.max(
-    -StrikingStance.FACING,
-    Math.min(StrikingStance.FACING, 0.5 * (heading - stance.line)),
+    -STRIKING_GUARD_STANCE.maxCounterTurn,
+    Math.min(STRIKING_GUARD_STANCE.maxCounterTurn, 0.5 * (heading - stance.line)),
   );
   const neck: readonly [number, number, number] = joints.neck ?? [0, 0, 0];
   const head: readonly [number, number, number] = joints.head ?? [0, 0, 0];
@@ -41,7 +46,7 @@ export function resolveHeldStrikingGuard(
   )(HUMAN_POSTURE_KNEE)({
     root: {
       ...root,
-      y: StrikingStance.prepareSink(body)(root, heading, {
+      y: prepareStrikingStanceSink(body)(root, heading, {
         left: to.left.ankle,
         right: to.right.ankle,
       }),
@@ -60,7 +65,7 @@ export function resolveHeldStrikingGuard(
     ...lowered,
     limbs: {
       ...lowered.limbs,
-      ...StrikingStance.prepareGuard(body, { lead: stance.lead })(lowered),
+      ...prepareStrikingStanceGuard(body, { lead: stance.lead })(lowered),
     },
   };
 }

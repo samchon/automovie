@@ -23,7 +23,7 @@ import { wardrobeOpeningMidpoint } from "../../internal/apparel/hands/wardrobeOp
 import { createWardrobeRefusal } from "../../internal/apparel/hands/createWardrobeRefusal";
 import { readWardrobeAffordance } from "../../internal/apparel/hands/readWardrobeAffordance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
+import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import type { HumanThreadInput } from "./HumanThreadInput";

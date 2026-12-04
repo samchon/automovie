@@ -8,9 +8,7 @@ import type {
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanTrackKeys } from "./IHumanTrackKeys";
 
-/*
- * A limb's goals at keys.
- */
+/** A limb's track window, strictly increasing goals and optional live-frame constraints. */
 export interface IHumanLimbTrackKeys extends IHumanTrackKeys {
   /* The performer's body. */
   body: IAutoMovieMotionHumanBody;

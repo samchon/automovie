@@ -32,7 +32,7 @@ import type {
 import type {
   IWalkTempoClock,
 } from "../../../../../packages/motions/src/internal/walk-tempo/IWalkTempoClock";
-import { WalkTurn } from "../../../../../packages/motions/src/compose/locomotion/WalkTurn";
+import { WalkTurn } from "../../../../../packages/motions/src/internal/walk-footprints/WalkTurn";
 import {
   prepareWalkHeadingAbout,
 } from "../../../../../packages/motions/src/internal/walk-footprints/prepareWalkHeadingAbout";

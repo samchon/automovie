@@ -18,8 +18,8 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
-import { planHumanAction } from "../../compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { planHumanAction } from "../../internal/action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { rise } from "../../everyday/internal/rise";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

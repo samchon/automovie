@@ -12,7 +12,7 @@ import {
 } from "../../../authoring/internal/admitBasePhaseSupport";
 import { prepareBaseKneelPalm } from "../../../authoring/internal/prepareBaseKneelPalm";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
-import { planHumanAction } from "../../../compose/prepared/planHumanAction";
+import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { planKneel } from "./planKneel";
 import type { IBasePhaseKey } from "../../../authoring/internal/IBasePhaseKey";
 import { prepareBasePhasePlan } from "../../../authoring/internal/prepareBasePhasePlan";

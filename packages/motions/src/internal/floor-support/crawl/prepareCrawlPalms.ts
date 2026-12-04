@@ -13,7 +13,7 @@ import {
   prepareHumanHandTargetFrame,
 } from "../../../posture/internal/prepareHumanHandTargetFrame";
 import { prepareHumanArmTargetFromWrist } from "../../../compose/internal/prepareHumanArmTargetFromWrist";
-import { prepareHumanBendTrunk } from "../../../compose/internal/prepareHumanBendTrunk";
+import { prepareHumanBendTrunk } from "../../bend-search/prepareHumanBendTrunk";
 
 /*
  * Prepare the crawl's two flat-palm frames. Each current palm is placed once,

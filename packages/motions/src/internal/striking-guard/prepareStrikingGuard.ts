@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { StrikingStance } from "../../striking/internal/StrikingStance";
+import { prepareStrikingGloveGoal } from "./prepareStrikingGloveGoal";
 import { readStrikingGuardFist } from "./readStrikingGuardFist";
 
 /** Prepare both staged glove goals from the posed face, shoulders and stance. */
@@ -62,7 +62,7 @@ export function prepareStrikingGuard(
           ? AutoMovieEngineBoneIndex.leftUpperArm
           : AutoMovieEngineBoneIndex.rightUpperArm,
       drop: drop[side] ?? 0,
-      glove: StrikingStance.prepareGlove(body, side),
+      glove: prepareStrikingGloveGoal(body, side),
     }),
   );
   return (
@@ -164,7 +164,7 @@ interface IGuardSide {
   /*
    * This side's glove goal at a fist and an elbow hint.
    */
-  glove: ReturnType<typeof StrikingStance.prepareGlove>;
+  glove: ReturnType<typeof prepareStrikingGloveGoal>;
 }
 
 type StrikingGuardResult = "leftArm" | "rightArm";

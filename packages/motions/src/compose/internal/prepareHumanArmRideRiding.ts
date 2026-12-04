@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
+import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*

@@ -21,8 +21,8 @@ import type {
 
 import { AutoMovieMotionHumanGrip } from "../../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import { planHumanAction } from "../../../compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../../../compose/prepared/prepareHumanPlan";
+import { planHumanAction } from "../../../internal/action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../../../internal/action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanSurfaceGlide } from "../../internal/HumanSurfaceGlide";
 import { preparePivotSurfaceFoot } from "../../internal/preparePivotSurfaceFoot";

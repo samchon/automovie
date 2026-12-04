@@ -7,9 +7,7 @@ import type {
 import { type IWalkStepFootScheduled } from "./IWalkStepFootScheduled";
 import { type IWalkStepFootStep } from "./IWalkStepFootStep";
 
-/*
- * The feet's schedules and the pelvis's path.
- */
+/** The feet's schedules and the pelvis's path. */
 export interface IWalkStepsPelvisPelvis {
   /*
    * The first left heel strike, seconds.

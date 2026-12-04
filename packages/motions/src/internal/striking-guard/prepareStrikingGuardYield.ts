@@ -21,7 +21,8 @@ import { HumanPerception } from "../../law/internal/HumanPerception";
 import { prepareHumanCollidersReading } from "../collider-distance/prepareHumanCollidersReading";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { StrikingTarget } from "../../striking/internal/StrikingTarget";
+import { STRIKING_TARGET_LOOK_BACK } from "../striking-target/STRIKING_TARGET_LOOK_BACK";
+import { readStrikingTargetLine } from "../striking-target/readStrikingTargetLine";
 import { resolveHeldStrikingGuard } from "./resolveHeldStrikingGuard";
 import { separateStrikingGuardStances } from "./separateStrikingGuardStances";
 
@@ -39,7 +40,7 @@ export function prepareStrikingGuardYield(
   // and a reaction time before (`context.aim`): their hips, heading and
   // feet.
   const seen: number =
-    context.offset - StrikingTarget.LOOK - HumanPerception.REACTION;
+    context.offset - STRIKING_TARGET_LOOK_BACK - HumanPerception.REACTION;
   const other: IAutoMovieMotionHumanPerformerReader = context.performer(
     facing.subject,
   );
@@ -93,8 +94,8 @@ export function prepareStrikingGuardYield(
           // The foot ahead leads, as the guard law reads its entry
           // (`StrikingTarget.lead`).
           lead: ahead > MINIMUM_GUARD_LEAD ? "right" : "left",
-          line: StrikingTarget.heading(
-            StrikingTarget.line(root.position, face, root.yaw),
+          line: AutoMovieEngineVector3.heading(
+            readStrikingTargetLine(root.position, face, root.yaw),
           ),
         },
         {

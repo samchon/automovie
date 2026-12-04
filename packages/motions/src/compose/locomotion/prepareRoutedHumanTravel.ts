@@ -11,7 +11,7 @@ import type {
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
-import { planHumanAction } from "../prepared/planHumanAction";
+import { planHumanAction } from "../../internal/action-preparation/planHumanAction";
 import { WALK_FROUDE } from "../../internal/gait-admission/WALK_FROUDE";
 import { planHumanGait } from "../../internal/gait-admission/planHumanGait";
 import { prepareStoodHumanTravel as prepareStood } from "./prepareStoodHumanTravel";

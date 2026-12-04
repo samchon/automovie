@@ -16,7 +16,7 @@ import { prepareHumanCollidersLowest } from "../../internal/collider-placement/b
 import { AutoMovieMotionHumanReaction } from "../../reaction/AutoMovieMotionHumanReaction";
 import { flinch } from "../../internal/human-reaction/contact-response/flinch";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { StrikingQuality } from "../../striking/internal/StrikingQuality";
+import { measureStrikingFistRadius } from "../../internal/striking-contact/measureStrikingFistRadius";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -98,7 +98,7 @@ export function reactionCases(
       const face = faceOf(bones);
       const reach: number =
         body.measure.forearmRadius +
-        2 * StrikingQuality.fist(body.measure.hand) +
+        2 * measureStrikingFistRadius(body.measure.hand) +
         body.measure.hand;
       const start = bonesOf(0);
       const verdicts: IMotionCaptureCase.IVerdict[] = [

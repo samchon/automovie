@@ -15,7 +15,7 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../body/internal/readHumanBone";
+import { readHumanBone } from "../../internal/body-kinematics/readHumanBone";
 
 /*
  * Project the desired world hand rotation across native forearm pronation and

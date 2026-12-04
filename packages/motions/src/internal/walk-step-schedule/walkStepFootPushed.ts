@@ -16,7 +16,7 @@ import { WALK_FOOT_STIFF_PUSH } from "../walk-foot-contacts/WALK_FOOT_STIFF_PUSH
 import { WALK_REACH_TWIST } from "../../compose/locomotion/WALK_REACH_TWIST";
 import { WALK_STEP_FOOT_TURNED_SHARE } from "./WALK_STEP_FOOT_TURNED_SHARE";
 
-/*
+/**
  * Set each footfall's push-off: a foot turned from the pelvis at its toe-off
  * pushes off less, since a turning step pivots more and pushes less in the
  * sagittal plane (Hase and Stein 1999): the pitch falls to `TURNED_SHARE` of
@@ -37,14 +37,15 @@ import { WALK_STEP_FOOT_TURNED_SHARE } from "./WALK_STEP_FOOT_TURNED_SHARE";
  * or a first step leaving from beside the other foot, leaves the floor
  * nearly flat, a full step at the full pitch, and a gap at or beyond the
  * full step keeps the full pitch.
- * Parameter steps: The footfalls, in order.
- * Parameter start: Each foot flat where the walk begins.
- * Parameter yaw: The pelvis's heading at a second, degrees.
- * Parameter push: The straight full step's push-off pitch, degrees toes-down.
- * Parameter stiff: The leg kept straight, if any.
- * Parameter reach: The leg and the full step a shorter gap is scaled
+ *
+ * @param steps The footfalls, in order.
+ * @param start Each foot flat where the walk begins.
+ * @param yaw The pelvis's heading at a second, degrees.
+ * @param push The straight full step's push-off pitch, degrees toes-down.
+ * @param stiff The leg kept straight, if any.
+ * @param reach The leg and the full step a shorter gap is scaled
  * against; every step pushes at the full pitch when absent.
- * Returns: The footfalls with their push-offs.
+ * @returns The footfalls with their push-offs.
  */
 export function walkStepFootPushed(
   steps: readonly IWalkStepFootStep[],

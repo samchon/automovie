@@ -17,7 +17,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { readStrikingHeldFrame } from "../striking-held/readStrikingHeldFrame";
-import { StrikingQuality } from "../../striking/internal/StrikingQuality";
+import { measureStrikingFistRadius } from "../striking-contact/measureStrikingFistRadius";
 import type { IPrecisionStrokeFormsForm } from "./PrecisionStrokeForms";
 import type { IPrecisionStrokeToolStrokeTool } from "./IPrecisionStrokeToolStrokeTool";
 
@@ -85,7 +85,7 @@ export function precisionStrokeTool(
         : {
             handle: "axis",
             offset: {
-              x: -2 * StrikingQuality.fist(body.measure.hand),
+              x: -2 * measureStrikingFistRadius(body.measure.hand),
               y: 0,
               z: 0,
             },

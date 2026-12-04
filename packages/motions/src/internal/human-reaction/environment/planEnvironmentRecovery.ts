@@ -24,8 +24,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanSupportFrame } from "../../../carrier/internal/HumanSupportFrame";
-import { planHumanAction } from "../../../compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../../../compose/prepared/prepareHumanPlan";
+import { planHumanAction } from "../../action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import { HumanLoad } from "../../../perform/internal/HumanLoad";
 import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
 import { prepareHumanFootSockets } from "../../../posture/internal/prepareHumanFootSockets";

@@ -15,7 +15,7 @@ import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey
 import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
 import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
-import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /**

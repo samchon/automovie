@@ -19,7 +19,7 @@ import {
 import { strict as assert } from "node:assert";
 
 import { prepareHumanLimbSeeds } from "../../../../../packages/motions/src/internal/action-preparation/prepareHumanLimbSeeds";
-import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
+import { prepareHumanPlan } from "../../../../../packages/motions/src/internal/action-preparation/prepareHumanPlan";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 

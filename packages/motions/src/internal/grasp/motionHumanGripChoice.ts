@@ -32,7 +32,7 @@ import type { IHumanGripCandidatesFamily } from "../../compose/internal/IHumanGr
 import type { IHumanGripChoiceChosen } from "./IHumanGripChoiceChosen";
 import type { IHumanGripChoiceProps } from "./IHumanGripChoiceProps";
 import { humanContactFreedom } from "../../compose/internal/humanContactFreedom";
-import { prepareHumanBendSearchStrainOf } from "../../compose/internal/prepareHumanBendSearchStrainOf";
+import { prepareHumanBendSearchStrainOf } from "../bend-search/prepareHumanBendSearchStrainOf";
 import { prepareHumanGraspHandTurns } from "../../compose/internal/prepareHumanGraspHandTurns";
 import { prepareHumanGraspReachAround } from "../../compose/internal/prepareHumanGraspReachAround";
 import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";

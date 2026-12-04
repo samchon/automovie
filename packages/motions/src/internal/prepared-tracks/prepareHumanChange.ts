@@ -10,15 +10,14 @@ import { prepareHumanLegChange } from "../action-preparation/prepareHumanLegChan
 import { prepareHumanRootChange } from "../action-preparation/prepareHumanRootChange";
 
 /*
- * A posture changed over the one beneath it, as adding tracks: at each key the
- * difference of every joint and of the root from beneath to changed, so the
- * change rides whatever moves beneath it. A leg the change plants on a goal is
- * closed on that goal's ankle instead. A joint or a root that changes at no key
- * by more than the film's refinement has no track.
+ * Additive layers store the difference from a reference, as in ozz-animation
+ * 744eb9d, include/ozz/animation/offline/additive_animation_builder.h.
+ */
+/**
+ * Prepare keyed postures as additive changes over the motion beneath.
  *
- * Adding layers follow ozz-animation `744eb9d`,
- * `include/ozz/animation/offline/additive_animation_builder.h`: a track holds
- * its difference from a reference.
+ * Root and joint differences ride their base. Planted legs close on the
+ * keyed ankle goals, and changes within film refinement add no track.
  */
 export function prepareHumanChange(
   context: IAutoMovieMotionHumanActionContext,

@@ -67,10 +67,10 @@ import { prepareHumanCustodyRebound } from "../compose/internal/prepareHumanCust
 import { prepareHumanCustodyReboundBall } from "../compose/internal/prepareHumanCustodyReboundBall";
 import { prepareHumanHeldPoint } from "../compose/internal/prepareHumanHeldPoint";
 import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
-import { planHumanAction } from "../compose/prepared/planHumanAction";
+import { planHumanAction } from "../internal/action-preparation/planHumanAction";
 import { prepareHumanLevelTrack } from "../internal/prepared-tracks/prepareHumanLevelTrack";
 import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
-import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
+import { prepareHumanPlan } from "../internal/action-preparation/prepareHumanPlan";
 import { putDownPlan } from "../handling/internal/putDownPlan";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../posture/internal/preparePoseBones";

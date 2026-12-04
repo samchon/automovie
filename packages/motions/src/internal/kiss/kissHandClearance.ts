@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 import { prepareMotionHumanAuditDepths } from "../../audit/internal/prepareMotionHumanAuditDepths";
 import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
+import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
 
 /**
  * Prepare the displayed hand and measure its penetration into the moving head

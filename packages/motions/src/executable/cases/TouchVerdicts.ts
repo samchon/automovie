@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanTouchEffectorPoint } from "../../compose/internal/prepareHumanTouchEffectorPoint";
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
 import { prepareHumanCollidersDistance } from "../../internal/collider-distance/prepareHumanCollidersDistance";
 import { prepareHumanCollidersDistanceToSegment } from "../../internal/collider-distance/prepareHumanCollidersDistanceToSegment";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";

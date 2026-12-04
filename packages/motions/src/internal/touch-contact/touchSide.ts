@@ -21,8 +21,8 @@ import type {
   IAutoMovieAngleRange,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { readHumanBone } from "../../body/internal/readHumanBone";
-import { prepareHumanBendTrunk } from "../../compose/internal/prepareHumanBendTrunk";
+import { readHumanBone } from "../body-kinematics/readHumanBone";
+import { prepareHumanBendTrunk } from "../bend-search/prepareHumanBendTrunk";
 import { prepareHumanTouchLaidRest } from "../touch-placement/prepareHumanTouchLaidRest";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 

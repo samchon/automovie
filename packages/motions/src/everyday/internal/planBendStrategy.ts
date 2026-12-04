@@ -30,7 +30,7 @@ import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedT
 import { humanHandShape } from "../../compose/internal/humanHandShape";
 import { motionClock } from "../../internal/phase-clock/motionClock";
 import { prepareBendLowerLateralTilt } from "../../internal/bend-lowering/prepareBendLowerLateralTilt";
-import { prepareBendLowerLower } from "../../compose/internal/prepareBendLowerLower";
+import { prepareBendLowerLower } from "../../internal/bend-lowering/prepareBendLowerLower";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanBalanceSupport } from "../../internal/balance-reading/prepareHumanBalanceSupport";
 import { prepareHumanGazeAim } from "../../internal/gaze/prepareHumanGazeAim";
@@ -42,7 +42,7 @@ import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
+import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

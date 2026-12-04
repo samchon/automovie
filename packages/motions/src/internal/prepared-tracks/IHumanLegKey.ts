@@ -3,9 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
- * One key of a leg.
- */
+/** A timed stop or pass key for the ankle position and foot rotation. */
 export interface IHumanLegKey {
   /* Whether the foot rests here or passes through. */
   type: "stop" | "pass";

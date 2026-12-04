@@ -4,10 +4,7 @@ import type { IHumanJointTrackKeys } from "./IHumanJointTrackKeys";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
 
-/*
- * A joint's clinical angles as a joint track, from their keys: `x` flexion,
- * `y` abduction, `z` twist, degrees.
- */
+/** Prepare a joint's keyed flexion, abduction and twist in clinical degrees. */
 export function prepareHumanJointTrack(
   keys: IHumanJointTrackKeys,
 ): IAutoMovieMotionHumanPreparedJoint {

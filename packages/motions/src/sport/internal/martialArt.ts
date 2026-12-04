@@ -53,8 +53,8 @@ import {
 import {
   prepareRangeSteppingFootPitch,
 } from "../../compose/locomotion/prepareRangeSteppingFootPitch";
-import { planHumanAction } from "../../compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { planHumanAction } from "../../internal/action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../internal/posture-curves/IPrepareHumanKnotTrajectoryTrajectory";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";

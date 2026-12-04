@@ -19,8 +19,8 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { planHumanAction } from "../../../../../packages/motions/src/compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
+import { planHumanAction } from "../../../../../packages/motions/src/internal/action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../../../../../packages/motions/src/internal/action-preparation/prepareHumanPlan";
 import { humanTravelCarGetIn } from "../../../../../packages/motions/src/internal/vehicle-transfers/HumanTravelCar";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 

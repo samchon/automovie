@@ -17,8 +17,8 @@ import {
 import { prepareHumanArmObstacles } from "../../arm-clearance/HumanArmClearance";
 import type { IPrepareHumanArmRoomRead } from "./IPrepareHumanArmRoomRead";
 import { prepareHumanArmOvershoot } from "../../../posture/internal/prepareHumanArmOvershoot";
-import { prepareHumanColliderPlacement } from "../../../posture/internal/prepareHumanColliderPlacement";
-import { prepareHumanCollidersPlaced } from "../../../posture/internal/prepareHumanCollidersPlaced";
+import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
 import { readHumanArmObstacleBones } from "../../arm-clearance/obstacles/readHumanArmObstacleBones";
 

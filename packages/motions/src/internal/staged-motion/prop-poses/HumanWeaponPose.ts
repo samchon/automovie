@@ -26,7 +26,7 @@ import { prepareResolveHumanPosture } from "../../../posture/internal/prepareRes
 import { StrikingBlade } from "../../../striking/internal/StrikingBlade";
 import { StrikingRollHand } from "../../../striking/internal/StrikingRollHand";
 import { prepareStrikingSupportPosture } from "../../striking-held/prepareStrikingSupportPosture";
-import { StrikingTarget } from "../../../striking/internal/StrikingTarget";
+import { readStrikingTargetLine } from "../../striking-target/readStrikingTargetLine";
 import { humanFirearmReadyPose } from "./HumanFirearmReady";
 import { prepareHumanMountedPresentationTurn } from "../../rider-placement/equestrian/HumanMountedPresentation";
 import { prepareHumanWeaponHeldSupported, humanWeaponHeldRise } from "./HumanWeaponHeld";
@@ -112,7 +112,7 @@ export function HumanWeaponPose(
   // by the signed bearing read on the same floor line the arms' bound reads.
   const mounted: number = ((): number => {
     if (!seated || aimed === undefined) return 0;
-    const floor: IAutoMovieVector3 = StrikingTarget.line(
+    const floor: IAutoMovieVector3 = readStrikingTargetLine(
       entry.root,
       aimed,
       entry.yaw,
@@ -198,7 +198,7 @@ export function HumanWeaponPose(
       eye,
       AutoMovieEngineVector3.scale(ahead(entry.yaw), 10),
     );
-  const line: IAutoMovieVector3 = StrikingTarget.line(
+  const line: IAutoMovieVector3 = readStrikingTargetLine(
     entry.root,
     target,
     entry.yaw + mounted,

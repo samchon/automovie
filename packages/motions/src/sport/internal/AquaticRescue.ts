@@ -28,7 +28,7 @@ import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExer
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
 import {
   prepareHumanHandAlignment,
 } from "../../posture/internal/prepareHumanHandAlignment";

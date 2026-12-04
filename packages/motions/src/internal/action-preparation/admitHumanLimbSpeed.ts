@@ -8,17 +8,15 @@ import { closeHumanArmPaceDuration } from "../arm-trajectory/timing/closeHumanAr
 import { prepareMinimizeHumanBrent } from "../../posture/internal/prepareMinimizeHumanBrent";
 
 /*
- * Refuse a limb track whose hand or foot moves faster than a law's own pace.
+ * Square the speed to bracket its largest sampled value with nine reads and
+ * refine that bracket (Brent 1973). Slowing the same path scales the required
+ * time by the speed ratio (Hollerbach 1984, J Dyn Syst Meas Control 106:102).
+ */
+/**
+ * Refuse a prepared limb path that exceeds the law's allowed speed.
  *
- * A segment's squared speed is a polynomial of its seconds, of degree 8 for a
- * quintic one: it is read at nine equal ratios and its greatest bracket is
- * refined (Brent 1973). Scaling time by a factor keeps the path and divides
- * every speed on it by the factor (Hollerbach 1984, "Dynamic scaling of
- * manipulator trajectories", J Dyn Syst Meas Control 106:102), so the greatest
- * speed over the pace is the time the motion needs over the time it has, which
- * the refusal states.
- * Parameter track: The track.
- * Parameter limit: The pace, metres per second.
+ * @param track The hand or foot path whose speed is admitted.
+ * @param limit The law's pace in metres per second.
  */
 export function admitHumanLimbSpeed(
   track: IAutoMovieMotionHumanPreparedLimb,

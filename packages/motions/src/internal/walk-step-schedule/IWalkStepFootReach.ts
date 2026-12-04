@@ -1,4 +1,4 @@
-/*
+/**
  * The leg and full step a shorter step's push-off is scaled against
  * (`pushed`).
  */

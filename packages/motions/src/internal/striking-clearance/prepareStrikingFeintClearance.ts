@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionTarget,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import { StrikingTarget } from "../../striking/internal/StrikingTarget";
+import { STRIKING_TARGET_LOOK_BACK } from "../striking-target/STRIKING_TARGET_LOOK_BACK";
 import type { IStrikingFeintPath } from "./IStrikingFeintPath";
 import { readStrikingFeintShare } from "./readStrikingFeintShare";
 
@@ -30,7 +30,7 @@ export function prepareStrikingFeintClearance(
   const guardAt = other.prepareBones(GUARD);
   return (feint: IStrikingFeintPath): number => {
     const theirs: IAutoMovieResolvedBones = guardAt(
-      feint.launch - StrikingTarget.LOOK,
+      feint.launch - STRIKING_TARGET_LOOK_BACK,
     );
     const guard: number = Math.max(
       0,

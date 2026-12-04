@@ -3,9 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-/*
- * A foot's toe flexion in a posture, degrees.
- */
+/** A foot's toe flexion in a posture, degrees. */
 export function walkStrideToesOf(
   { joints }: Pick<IAutoMovieMotionHumanPosture, "joints">,
   side: AutoMovieHumanSide,

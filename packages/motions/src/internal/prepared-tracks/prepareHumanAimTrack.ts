@@ -7,10 +7,11 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import type { IHumanAimTrackKeys } from "./IHumanAimTrackKeys";
 import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
 
-/*
- * A chain turned toward a live input as an aim track, read at every sample. The
- * weights must number the bones, each in [0, 1] and the last 1, so the aimed
- * bone meets its target; any other share leaves it short and is refused.
+/**
+ * Aim a bone chain at a live input on every sample.
+ *
+ * Require one weight in [0, 1] per bone and a final weight of 1 so the
+ * aimed bone reaches the target.
  */
 export function prepareHumanAimTrack(
   keys: IHumanAimTrackKeys,

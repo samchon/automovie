@@ -26,8 +26,8 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
-import { planHumanAction } from "../../compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { planHumanAction } from "../../internal/action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /* The source's allowed deviation from its asked up direction, degrees. */

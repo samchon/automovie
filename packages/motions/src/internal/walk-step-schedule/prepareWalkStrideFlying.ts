@@ -7,11 +7,12 @@ import type { IWalkStepFootAirborne } from "./IWalkStepFootAirborne";
 import { walkStrideAirborne } from "./walkStrideAirborne";
 import { walkStrideToesOf as toesOf } from "./walkStrideToesOf";
 
-/*
+/**
  * The foot in the air as it entered, for its first swing.
- * Parameter entry: The entry state.
- * Parameter doubleFlight: Whether both feet entered in the air.
- * Returns: A foot's placement, toes and velocity, or undefined for a standing
+ *
+ * @param entry The entry state.
+ * @param doubleFlight Whether both feet entered in the air.
+ * @returns A foot's placement, toes and velocity, or undefined for a standing
  * foot.
  */
 export function prepareWalkStrideFlying(

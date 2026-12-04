@@ -1,9 +1,7 @@
-import type { IHumanBendSearchCandidate } from "../../compose/internal/IHumanBendSearchCandidate";
-import type { IHumanBendSearchScore } from "../../compose/internal/IHumanBendSearchScore";
+import type { IHumanBendSearchCandidate } from "../bend-search/IHumanBendSearchCandidate";
+import type { IHumanBendSearchScore } from "../bend-search/IHumanBendSearchScore";
 
-/*
- * The existing actual candidate-to-score function type.
- */
+/** Score one elbow candidate for its prepared swivel sweep. */
 export type IHumanBendSideRank = (
   candidate: IHumanBendSearchCandidate,
 ) => IHumanBendSearchScore;

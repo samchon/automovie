@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
-import { planHumanAction } from "../../../compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../../../compose/prepared/prepareHumanPlan";
+import { planHumanAction } from "../../action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import {
   AutoMovieMotionHumanPhases,
 } from "../../../authoring/AutoMovieMotionHumanPhases";

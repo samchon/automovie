@@ -17,8 +17,8 @@ import type {
 
 import { HUMAN_BEND_STRAIN_RESERVE } from "./HUMAN_BEND_STRAIN_RESERVE";
 import { HUMAN_BEND_STRAIN_UNMADE } from "./HUMAN_BEND_STRAIN_UNMADE";
-import type { IHumanBendChain } from "../../compose/internal/IHumanBendChain";
-import type { IHumanBendSearchAngles } from "../../compose/internal/IHumanBendSearchAngles";
+import type { IHumanBendChain } from "../bend-search/IHumanBendChain";
+import type { IHumanBendSearchAngles } from "../bend-search/IHumanBendSearchAngles";
 import type { IHumanBendStrainHalves } from "./IHumanBendStrainHalves";
 import type { IHumanBendStrainHand } from "./IHumanBendStrainHand";
 import { humanBendStrainHalf } from "./humanBendStrainHalf";
@@ -26,15 +26,17 @@ import { humanBendStrainHalvesOf } from "./humanBendStrainHalvesOf";
 import { humanBendStrainHandOf } from "./humanBendStrainHandOf";
 import { humanBendStrainShare } from "./humanBendStrainShare";
 
-/*
+/**
  * The strain of an elbow place on a prepared chain.
- * Parameter chain: The prepared chain.
- * Parameter body: The body, for the hand's range.
- * Parameter side: The arm.
- * Parameter neutral: The hanging arm's shoulder angles; null leaves the shoulder's
+ *
+ * @param body The body, for the hand's range.
+ *
+ * @param neutral The hanging arm's shoulder angles; null leaves the shoulder's
  * strain at 0.
- * Parameter lowerAxes: The lower arm's axes.
- * Returns: At the hand's world rotation, when its turn counts as strain, the
+ *
+ * @param lowerAxes The lower arm's axes.
+ *
+ * @returns At the hand's world rotation, when its turn counts as strain, the
  * strain of the shoulder's clinical angles and the lower arm's world rotation,
  * read only with a hand rotation.
  */

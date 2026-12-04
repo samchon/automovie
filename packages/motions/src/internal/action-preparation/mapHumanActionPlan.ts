@@ -1,8 +1,9 @@
 import type { IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
 
-/*
- * Apply the same decoration to the provisional action and to the action it
- * returns after placement, without advancing deferred preparation.
+/**
+ * Decorate a provisional action and the action produced after placement.
+ *
+ * Bind the original plan as the receiver when deferred preparation runs.
  */
 export function mapHumanActionPlan(
   source: IAutoMovieMotionHumanActionPlan,

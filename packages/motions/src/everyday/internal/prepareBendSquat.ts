@@ -28,7 +28,7 @@ import {
 } from "../../posture/internal/prepareAssembleHumanPosture";
 import { prepareFitHumanPosture } from "../../posture/internal/prepareFitHumanPosture";
 import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";

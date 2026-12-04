@@ -19,7 +19,7 @@ import type {
 } from "@automovie/interface";
 import { seated } from "../../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanColliderPlacement } from "../../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
 import type { IHumanMountOnFrameFrame } from "./HumanMountOnFrame";

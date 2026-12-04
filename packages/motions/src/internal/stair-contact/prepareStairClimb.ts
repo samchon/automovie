@@ -14,7 +14,7 @@ import {
 } from "../../authoring/AutoMovieMotionHumanVariation";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { planHumanClimb } from "./planHumanClimb";
-import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 
 /** Prepare the climb using one duration draw per step, in step order. */
 export function prepareStairClimb<Instant extends string>(

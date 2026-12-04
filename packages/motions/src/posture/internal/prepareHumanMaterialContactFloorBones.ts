@@ -14,8 +14,8 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "./HUMAN_MATERIAL_CONTACT_NORMAL";
-import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
-import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
+import type { IHumanColliderPlacementPlaced } from "../../internal/collider-placement/IHumanColliderPlacementPlaced";
+import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
 
 /* Bind floor anchors to a caller's already resolved pose. */
 export function prepareHumanMaterialContactFloorBones(

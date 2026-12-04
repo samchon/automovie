@@ -9,7 +9,7 @@ import type {
 
 import { BEND_LOWER_STOOP_BACK } from "../../internal/bend-lowering/BEND_LOWER_STOOP_BACK";
 import type { BendLowerWristAt } from "../../internal/bend-lowering/BendLowerWristAt";
-import { prepareBendLowerLower } from "../../compose/internal/prepareBendLowerLower";
+import { prepareBendLowerLower } from "../../internal/bend-lowering/prepareBendLowerLower";
 import { prepareHumanBalanceSupport } from "../../internal/balance-reading/prepareHumanBalanceSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";

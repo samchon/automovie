@@ -10,7 +10,7 @@ import {
 } from "../../../balance-reading/prepareHumanBalanceCentre";
 import { prepareHumanFootSole } from "../../../../posture/internal/prepareHumanFootSole";
 import { prepareHumanFramePoint } from "../../../../posture/internal/prepareHumanFramePoint";
-import { StrikingTarget } from "../../../../striking/internal/StrikingTarget";
+import { readStrikingEntryFeet } from "../../../striking-target/readStrikingEntryFeet";
 import { readStaggerPendulumFrequency } from "../stagger-bounds/readStaggerPendulumFrequency";
 import { prepareStaggerBend } from "../stagger-knots/prepareStaggerBend";
 import type { IStaggerPendulumEntry } from "./IStaggerPendulumEntry";
@@ -39,7 +39,7 @@ export function prepareStaggerPendulumEntry(
   const entered: Record<
     AutoMovieHumanSide,
     IAutoMovieMotionHumanFoot.IPlacement
-  > = StrikingTarget.feet(entry);
+  > = readStrikingEntryFeet(entry);
   const soles: Record<
     AutoMovieHumanSide,
     ReturnType<typeof prepareHumanFootSole>

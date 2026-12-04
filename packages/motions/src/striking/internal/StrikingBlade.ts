@@ -34,7 +34,9 @@ import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { StrikingAdvance } from "./StrikingAdvance";
+import { prepareStrikingAdvanceBase } from "../../internal/striking-travel/prepareStrikingAdvanceBase";
+import { prepareStrikingAdvanceStance } from "../../internal/striking-travel/prepareStrikingAdvanceStance";
+import { readStrikingAdvanceTravel } from "../../internal/striking-travel/readStrikingAdvanceTravel";
 import { prepareStrikingBladePath } from "../../internal/striking-blade/prepareStrikingBladePath";
 import { prepareTracedStrikingBlade } from "../../internal/striking-blade/prepareTracedStrikingBlade";
 import { StrikingHeld } from "./StrikingHeld";
@@ -79,12 +81,12 @@ export namespace StrikingBlade {
     side: AutoMovieHumanSide,
     advance: IAutoMovieMotionHumanStrikingAdvance.Advance,
     line: IAutoMovieVector3,
-    travel: number = StrikingAdvance.travel(context, advance),
+    travel: number = readStrikingAdvanceTravel(context, advance),
   ): IAutoMovieVector3 {
     return prepareResolveHumanTrunk(context.body)(
       advance === "none"
         ? context.entry.posture
-        : StrikingAdvance.prepareStood(context, side, line)(travel, null),
+        : prepareStrikingAdvanceStance(context, side, line)(travel, null),
     )[
       side === "left"
         ? AutoMovieEngineBoneIndex.leftUpperArm
@@ -196,7 +198,7 @@ export namespace StrikingBlade {
     const elbowBones: readonly AutoMovieHumanoidBone[] = [
       left ? "leftLowerArm" : "rightLowerArm",
     ];
-    const base: IAutoMovieMotionHumanActionPlan = StrikingAdvance.prepareBase(
+    const base: IAutoMovieMotionHumanActionPlan = prepareStrikingAdvanceBase(
       context,
       stroke,
     );

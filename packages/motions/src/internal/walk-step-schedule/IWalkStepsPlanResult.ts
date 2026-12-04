@@ -6,6 +6,7 @@ import type {
 import type { IWalkStepsOpening } from "./IWalkStepsOpening";
 import { type IWalkStepsPelvisPelvis } from "./IWalkStepsPelvisPelvis";
 
+/** Footfall times, rocker landmarks and prepared pelvis on one walk clock. */
 export interface IWalkStepsPlanResult extends Omit<
   IAutoMovieMotionHumanWalkSteps.IPlan,
   "foot" | "root"

@@ -30,7 +30,7 @@ import { HUMAN_FIT_VARIABLES_BODY } from "../../../posture/internal/HUMAN_FIT_VA
 import { HUMAN_FOOT_BEARING } from "../../../posture/internal/HUMAN_FOOT_BEARING";
 import { humanFitExteriorPrepare } from "../../../posture/internal/humanFitExteriorPrepare";
 import { prepareHumanBodyFitFit } from "../../body-fit/prepareHumanBodyFitFit";
-import { prepareHumanColliderPlacement } from "../../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 import { prepareHumanFitBalanceCentre } from "../../../posture/internal/prepareHumanFitBalanceCentre";
 import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
 import { prepareReadHumanLimbSeed } from "../../../posture/internal/prepareReadHumanLimbSeed";

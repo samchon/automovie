@@ -33,7 +33,7 @@ import type { prepareHumanFootAt } from "../../../posture/internal/prepareHumanF
 import { prepareHumanFootOffset } from "../../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFrameLocal } from "../../../posture/internal/prepareHumanFrameLocal";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
-import { planHumanAction } from "../../../compose/prepared/planHumanAction";
+import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { CRAWL_HOVER } from "./CRAWL_HOVER";
 import { CRAWL_ARM } from "./CRAWL_ARM";
 import { CRAWL_CYCLE } from "./CRAWL_CYCLE";

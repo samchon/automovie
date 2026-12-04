@@ -1,8 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IHumanBendSearchCandidate } from "../../compose/internal/IHumanBendSearchCandidate";
-import type { IHumanBendSearchScore } from "../../compose/internal/IHumanBendSearchScore";
+import type { IHumanBendSearchCandidate } from "../bend-search/IHumanBendSearchCandidate";
+import type { IHumanBendSearchScore } from "../bend-search/IHumanBendSearchScore";
 import type { IHumanBendSideRank } from "./IHumanBendSideRank";
 import { humanBendSideRanked } from "./humanBendSideRanked";
 import { prepareHumanBendSideAcross } from "./prepareHumanBendSideAcross";
@@ -10,10 +10,10 @@ import { prepareHumanBendSideAcross } from "./prepareHumanBendSideAcross";
 /*
  * Fixed radial geometry of one actual ranked elbow sweep.
  */
-/*
- * The ranking of one sweep about a fixed shoulder, wrist and hint: the axis
- * and the hint's unit across it are computed once, and each candidate's elbow
- * is projected and scored as the cold ranking does.
+/**
+ * The ranking of one sweep about a fixed shoulder, wrist and hint: the axis and
+ * the hint's unit across it are computed once, and each candidate's elbow is
+ * projected and scored as the cold ranking does.
  */
 export function prepareHumanBendSide(
   shoulder: IAutoMovieVector3,

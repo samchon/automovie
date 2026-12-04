@@ -16,7 +16,7 @@ import type {
   IAutoMovieSwivelNear,
 } from "@automovie/interface";
 
-import { prepareHumanBendSearchStrainOf } from "../../compose/internal/prepareHumanBendSearchStrainOf";
+import { prepareHumanBendSearchStrainOf } from "../../internal/bend-search/prepareHumanBendSearchStrainOf";
 
 /*
  * Prepare a limb's unchanged source pose, clinical mappings, reference and

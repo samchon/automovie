@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
 
-import { planHumanAction } from "../../compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { planHumanAction } from "../../internal/action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
 import { prepareHumanMaterialGlove } from "./prepareHumanMaterialGlove";
 import { prepareHumanMaterialSock } from "./prepareHumanMaterialSock";
 import { prepareHumanMaterialThread } from "./prepareHumanMaterialThread";

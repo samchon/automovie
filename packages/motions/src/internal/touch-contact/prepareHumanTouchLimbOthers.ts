@@ -9,7 +9,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import type { HumanTouchLimbPersonTarget } from "./HumanTouchLimbPersonTarget";
 
 /**

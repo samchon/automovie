@@ -2,9 +2,7 @@ import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { bendLowerHipShare } from "./bendLowerHipShare";
 
-/*
- * Vertical movement at full depth, metres.
- */
+/** Vertical movement at full depth, metres. */
 export function bendLowerHipDrop(
   body: IAutoMovieMotionHumanBody,
   knee: number,

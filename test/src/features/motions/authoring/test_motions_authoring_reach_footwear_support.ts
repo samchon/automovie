@@ -26,8 +26,8 @@ import {
 import { strict as assert } from "node:assert";
 
 import { motionHumanHeld } from "../../../../../packages/motions/src/compose/internal/motionHumanHeld";
-import { planHumanAction } from "../../../../../packages/motions/src/compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
+import { planHumanAction } from "../../../../../packages/motions/src/internal/action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../../../../../packages/motions/src/internal/action-preparation/prepareHumanPlan";
 import { prepareWardrobeFootBend } from "../../../../../packages/motions/src/internal/footwear/prepareWardrobeFootBend";
 import { prepareWardrobeFootPlacedBend } from "../../../../../packages/motions/src/internal/footwear/prepareWardrobeFootPlacedBend";
 import { prepareWardrobeFootSupport } from "../../../../../packages/motions/src/internal/footwear/prepareWardrobeFootSupport";

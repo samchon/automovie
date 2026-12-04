@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { prepareHumanArmOvershoot } from "../../posture/internal/prepareHumanArmOvershoot";
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { RoomTerms } from "./RoomTerms";
 import type { IArmBones } from "./IArmBones";

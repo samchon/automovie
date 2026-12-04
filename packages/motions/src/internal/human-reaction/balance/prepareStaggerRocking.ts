@@ -15,7 +15,7 @@ import type {
 import { prepareHumanTrunkPosePivot } from "../../../compose/internal/prepareHumanTrunkPosePivot";
 import { walkReachWeight } from "../../../compose/locomotion/walkReachWeight";
 import { humanFootHeading } from "../../../posture/internal/humanFootHeading";
-import { StrikingTarget } from "../../../striking/internal/StrikingTarget";
+import { readStrikingEntryFeet } from "../../striking-target/readStrikingEntryFeet";
 import type { StaggerFeet } from "./StaggerFeet";
 import { prepareStaggerKneePole } from "./stagger-knots/prepareStaggerKneePole";
 import type { IStaggerRecoveryStep } from "./stagger-recover/IStaggerRecoveryStep";
@@ -48,8 +48,8 @@ export function prepareStaggerRocking(
     prepareHumanTrunkPosePivot(body);
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const entryFeet: ReturnType<typeof StrikingTarget.feet> =
-    StrikingTarget.feet(entered);
+  const entryFeet: ReturnType<typeof readStrikingEntryFeet> =
+    readStrikingEntryFeet(entered);
   const schedule: Record<AutoMovieHumanSide, IStaggerRecoveryFoot> = {
     left: prepareStaggerRecoveryFoot(recovery.steps, "left"),
     right: prepareStaggerRecoveryFoot(recovery.steps, "right"),

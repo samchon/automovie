@@ -1,15 +1,12 @@
 /*
- * The polynomial of degree `reads.length - 1` through reads equally spaced over
- * one segment of `span` seconds, the first at its start and the last at its
- * end, as coefficients by ascending power of the segment's own seconds.
+ * Newton's forward differences (Hildebrand 1974, section 4.3) expand each
+ * falling factorial in the sample index. Scaling that index by degree/span
+ * expresses the same polynomial in the segment's seconds.
+ */
+/**
+ * Recover ascending polynomial coefficients from equally spaced reads.
  *
- * Newton's forward-difference form (F. B. Hildebrand, "Introduction to
- * Numerical Analysis", 2nd ed., 1974, section 4.3): with x the read's index,
- * p(x) = sum_k (delta^k f_0 / k!) x (x - 1) ... (x - k + 1); each falling
- * factorial is expanded into powers of x, and x = t * degree / span turns them
- * into powers of seconds. It reproduces a polynomial of that degree exactly, so
- * reading a prepared engine curve's segment at its own degree recovers that
- * segment's coefficients without a second spline.
+ * Read both ends of the span. A single read gives the held constant.
  */
 export function polynomialThroughReads(
   reads: readonly number[],

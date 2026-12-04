@@ -9,7 +9,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { readHumanBone } from "../../body/internal/readHumanBone";
+import { readHumanBone } from "../body-kinematics/readHumanBone";
 import { HUMAN_SEATED_REACH_SPINE } from "./HUMAN_SEATED_REACH_SPINE";
 
 /**

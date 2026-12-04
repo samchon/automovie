@@ -1,4 +1,4 @@
-/*
+/**
  * The share of its straight push-off pitch a foot turned from the pelvis by
  * `walkReach.TWIST` keeps: the ankle plantarflexion at toe-off of a step turn
  * against straight walking, 1.37° against 10.37° (Ficanha, Rastgaar, Moridian

@@ -12,7 +12,7 @@ import {
 import { HUMAN_POSTURE_KNEE } from "../../../../posture/internal/HUMAN_POSTURE_KNEE";
 import { prepareLowerHumanPosture } from "../../../../posture/internal/prepareLowerHumanPosture";
 import { StrikingLegGoals } from "../../../../striking/internal/StrikingLegGoals";
-import { StrikingTarget } from "../../../../striking/internal/StrikingTarget";
+import { readStrikingEntryFeet } from "../../../striking-target/readStrikingEntryFeet";
 import { STAGGER_REFERENCE_ANGLE } from "../stagger-bounds/STAGGER_REFERENCE_ANGLE";
 
 /*
@@ -44,7 +44,7 @@ export function prepareStaggerBend(
     ...entry.posture,
     limbs: {
       ...entry.posture.limbs,
-      ...StrikingLegGoals.prepare(body, StrikingTarget.feet(entry))(),
+      ...StrikingLegGoals.prepare(body, readStrikingEntryFeet(entry))(),
     },
   };
   const upright: IAutoMovieVector3 = centreOf(standing);

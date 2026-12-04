@@ -3,9 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
- * Material contact and the displayed foot arriving at it.
- */
+/** Material contact and the displayed foot arriving at it. */
 export interface IWalkStepFootInherited extends IAutoMovieMotionHumanWalkFoot.IFoot {
   /*
    * Contact offset in the entering foot's own frame, if declared.

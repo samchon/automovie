@@ -11,9 +11,9 @@ import type {
 
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import type { IHumanWalkFootKey } from "./IHumanWalkFootKey";
-import type { IHumanWalkPlan } from "../../compose/locomotion/IHumanWalkPlan";
-import type { IHumanWalkPrint } from "../../compose/locomotion/IHumanWalkPrint";
-import type { IHumanWalkStep } from "../../compose/locomotion/IHumanWalkStep";
+import type { IHumanWalkPlan } from "../walk-footprints/IHumanWalkPlan";
+import type { IHumanWalkPrint } from "../walk-footprints/IHumanWalkPrint";
+import type { IHumanWalkStep } from "../walk-footprints/IHumanWalkStep";
 import { WALK_FOOT_LEAVING_PITCH as LEAVING } from "./WALK_FOOT_LEAVING_PITCH";
 import { WALK_FOOT_RISING_PITCH as RISING } from "./WALK_FOOT_RISING_PITCH";
 import { WALK_FOOT_STRIKING_PITCH as STRIKING } from "./WALK_FOOT_STRIKING_PITCH";

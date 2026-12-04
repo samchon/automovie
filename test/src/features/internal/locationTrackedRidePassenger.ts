@@ -19,8 +19,8 @@ import {
   AutoMovieMotionHumanPhases,
 } from "@automovie/motions";
 
-import { planHumanAction } from "../../../../packages/motions/src/compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
+import { planHumanAction } from "../../../../packages/motions/src/internal/action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../../../../packages/motions/src/internal/action-preparation/prepareHumanPlan";
 import { humanRideRide } from "../../../../packages/motions/src/internal/rider-placement/riding/HumanRide";
 import { locationTrackedRideFixture } from "./locationTrackedRideFixture";
 import { motionHumanBody } from "./motionHumanBody";

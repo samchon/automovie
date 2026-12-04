@@ -37,7 +37,7 @@ import { humanArmSwingAbduction as abduction } from "../../../posture/internal/h
 import { humanArmSwingPrecision } from "./humanArmSwingPrecision";
 import { prepareHumanArmOvershoot } from "../../../posture/internal/prepareHumanArmOvershoot";
 import { prepareHumanArmRoom } from "../solver/prepareHumanArmRoom";
-import { prepareHumanColliderPlacement } from "../../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
 

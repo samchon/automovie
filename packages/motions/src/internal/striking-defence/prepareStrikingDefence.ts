@@ -19,8 +19,10 @@ import { StrikingLegGoals } from "../../striking/internal/StrikingLegGoals";
 import { STRIKING_SKILL_TIMING } from "../striking-timing/STRIKING_SKILL_TIMING";
 import { readStrikingDefenceDuration } from "../striking-timing/readStrikingDefenceDuration";
 import { readStrikingRecoveryFactor } from "../striking-timing/readStrikingRecoveryFactor";
-import { StrikingStance } from "../../striking/internal/StrikingStance";
-import { StrikingTarget } from "../../striking/internal/StrikingTarget";
+import { prepareStrikingStanceGuard } from "../striking-guard/prepareStrikingStanceGuard";
+import { readStrikingStanceJoints } from "../striking-guard/readStrikingStanceJoints";
+import { readStrikingEntryFeet } from "../striking-target/readStrikingEntryFeet";
+import { readStrikingEntryLead } from "../striking-target/readStrikingEntryLead";
 import { strikingReadBack } from "../striking-actions/strikingReadBack";
 import type { IStrikingDefenceTiming } from "./IStrikingDefenceTiming";
 import type { IStrikingDefenceFootwork } from "./IStrikingDefenceFootwork";
@@ -103,7 +105,7 @@ export function prepareStrikingDefence(
     end,
     read: Math.max(context.offset, decided.start),
   };
-  const lead: AutoMovieHumanSide = StrikingTarget.lead(context.entry);
+  const lead: AutoMovieHumanSide = readStrikingEntryLead(context.entry);
   const checking: AutoMovieHumanSide | undefined =
     p.kind === "check" ? readStrikingDefenceSide(region, lead) : undefined;
   const support: IStrikingDefenceFootwork | undefined = prepareStrikingDefenceFootwork(
@@ -163,14 +165,14 @@ function prepareIdle(
   const legs: ReturnType<typeof StrikingLegGoals.prepare> =
     StrikingLegGoals.prepare(
       context.body,
-      StrikingTarget.feet(context.entry),
+      readStrikingEntryFeet(context.entry),
     );
-  const guard: ReturnType<typeof StrikingStance.prepareGuard> =
-    StrikingStance.prepareGuard(context.body, { lead });
+  const guard: ReturnType<typeof prepareStrikingStanceGuard> =
+    prepareStrikingStanceGuard(context.body, { lead });
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const joints: IAutoMovieMotionHumanPosture["joints"] = {
     ...entry.joints,
-    ...StrikingStance.joints(entry.joints),
+    ...readStrikingStanceJoints(entry.joints),
   };
   return (
     t: number,

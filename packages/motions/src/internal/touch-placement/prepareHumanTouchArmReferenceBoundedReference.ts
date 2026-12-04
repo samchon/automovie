@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../body/internal/readHumanBone";
+import { readHumanBone } from "../body-kinematics/readHumanBone";
 import { HUMAN_TOUCH_ARM_REFERENCE_MARGIN } from "./HUMAN_TOUCH_ARM_REFERENCE_MARGIN";
 
 /*

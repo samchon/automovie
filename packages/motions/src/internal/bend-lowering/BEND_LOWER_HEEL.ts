@@ -1,6 +1,6 @@
 import type { BendLowerStrategy } from "./BendLowerStrategy";
 
-/*
+/**
  * Heel lift by strategy at full depth, degrees (provisional: only the squat
  * outruns the ankle's dorsiflexion).
  */

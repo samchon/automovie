@@ -10,7 +10,7 @@ import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFr
 import { HumanSkill } from "../../../skill/internal/HumanSkill";
 import { StrikingBlade } from "../../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../../striking/internal/StrikingHeld";
-import { StrikingQuality } from "../../../striking/internal/StrikingQuality";
+import { measureStrikingFistRadius } from "../../striking-contact/measureStrikingFistRadius";
 
 /*
  * Read the held blade and the performer's axes at an action's entry.
@@ -50,7 +50,7 @@ export function humanSwordSetup(
             // The two hands side by side on the grip, one hand's breadth
             // apart (`StrikingQuality.fist`).
             offset: {
-              x: -2 * StrikingQuality.fist(context.body.measure.hand),
+              x: -2 * measureStrikingFistRadius(context.body.measure.hand),
               y: 0,
               z: 0,
             },

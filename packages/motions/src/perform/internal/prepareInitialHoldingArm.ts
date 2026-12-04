@@ -16,7 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
 import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";

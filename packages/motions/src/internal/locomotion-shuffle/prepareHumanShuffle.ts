@@ -26,11 +26,11 @@ import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleFootWindows } from "./IHumanShuffleFootWindows";
 import type { IHumanShuffleSpan } from "./IHumanShuffleSpan";
 
-/*
- * Fighting-stance steps as tracks (`AutoMovieMotionHumanStep.shuffle`): every
- * step moves the stance rigidly, each moving foot is keyed on its swing, the
- * root follows the feet, and each foot holds its last place to the end of the
- * act.
+/**
+ * Prepare rigid fighting-stance steps as root and foot tracks.
+ *
+ * Key each moving foot on its swing, let the root follow the feet, and hold
+ * each foot's final place to the end of the action.
  */
 export function prepareHumanShuffle<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,

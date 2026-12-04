@@ -16,12 +16,12 @@ import { prepareHumanGoalLimb } from "../action-preparation/prepareHumanGoalLimb
 import type { IHumanGoalKey } from "./IHumanGoalKey";
 import type { IHumanShownGoalKey } from "./IHumanShownGoalKey";
 
-/*
- * The limb and digit goals that key postures hold, as tracks. Each key is fitted
- * once, as it is displayed, and read back: a limb as its wrist's or ankle's
- * frame with its swivel and twist, in the world or in the bone its goal is
- * attached to, and a digit as its bones' angles. The evaluator then closes each
- * limb on its frame at every sample.
+/**
+ * Fit the limb and digit goals of keyed postures into tracks.
+ *
+ * Each key is fitted once. Limb tracks retain the wrist or ankle frame,
+ * swivel and twist in world or goal-bone coordinates. Digit tracks hold
+ * the digit's bone angles.
  */
 export function prepareHumanGoalTracks(
   context: IAutoMovieMotionHumanActionContext,

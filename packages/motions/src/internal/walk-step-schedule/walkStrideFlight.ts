@@ -11,9 +11,12 @@ import type {
 import type { IWalkStrideFlight } from "./IWalkStrideFlight";
 import { walkStrideToesOf as toesOf } from "./walkStrideToesOf";
 
-/*
+/**
  * Find the incoming gait's first ground plant in the displayed outgoing
  * contact schedule. A double-unplanted non-gait pose has no gait landmark.
+ *
+ * An entry foot in the air uses its carried pose and velocity for the first swing.
+ * It lands one period after the supported foot's stance began. The previous stance time follows pelvis progress past its heel-strike lead, capped by the cruise stance and period.
  */
 export function walkStrideFlight(
   entry: IAutoMovieMotionHumanEntryState,

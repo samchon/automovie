@@ -31,11 +31,11 @@ import {
   AutoMovieEngineVector3,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
-import { prepareHumanPlan } from "../../../compose/prepared/prepareHumanPlan";
+import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import { humanFrameTurn } from "../../../posture/internal/humanFrameTurn";
 import { prepareStandPosture } from "../../../compose/locomotion/prepareStandPosture";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
-import { planHumanAction } from "../../../compose/prepared/planHumanAction";
+import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { planKneel } from "./planKneel";
 
 /** Reverse the fitted half-kneel phases from the displayed entry. */

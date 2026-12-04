@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../body/internal/readHumanBone";
+import { readHumanBone } from "../../internal/body-kinematics/readHumanBone";
 
 /** Bind the separable pinch coordinates to the pad each one carries. */
 export function prepareHumanPinchJacobian(

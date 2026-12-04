@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
+import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
 import type { IWalkLegCapsulesCapsule } from "./IWalkLegCapsulesCapsule";
 import type { IWalkLegCapsulesPair } from "./IWalkLegCapsulesPair";
 import type { IWalkLegCapsulesPrepared } from "./IWalkLegCapsulesPrepared";

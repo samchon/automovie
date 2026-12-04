@@ -23,8 +23,8 @@ import { HumanHandShape } from "./HumanHandShape";
 import type { HumanSideLabel } from "./HumanSideLabel";
 import type {
   IHumanColliderPlacementPlaced,
-} from "./IHumanColliderPlacementPlaced";
-import { prepareHumanColliderPlacement } from "./prepareHumanColliderPlacement";
+} from "../../internal/collider-placement/IHumanColliderPlacementPlaced";
+import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
 import { preparePoseBones } from "./preparePoseBones";
 
 /*

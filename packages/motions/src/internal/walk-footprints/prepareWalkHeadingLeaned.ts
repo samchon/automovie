@@ -1,12 +1,13 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * A footprint's heading turned no further from the line to its hip than the
  * ankle can lean sideways when the foot lifts.
- * Parameter leeway: How far across the foot the hip may lie, metres: the leg's
+ *
+ * @param leeway How far across the foot the hip may lie, metres: the leg's
  * height times the tangent of `ROLL`.
- * Returns: The heading, degrees, by the footprint's heading, degrees; its ankle,
+ * @returns The heading, degrees, by the footprint's heading, degrees; its ankle,
  * world metres; the hip over it when the foot lifts, world metres; and whether a
  * hip behind the foot (a backward step) leans the leg the other way.
  */

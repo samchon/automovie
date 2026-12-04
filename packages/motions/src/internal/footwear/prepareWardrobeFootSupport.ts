@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { prepareHumanBendTrunk } from "../../compose/internal/prepareHumanBendTrunk";
+import { prepareHumanBendTrunkPlaced } from "../bend-search/prepareHumanBendTrunkPlaced";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /** Read the posed leg profiles the wrist solver treats as obstacles. */
@@ -21,7 +21,7 @@ export function prepareWardrobeFootSupport(
     "rightFoot",
     "rightToes",
   ]);
-  const trunk = prepareHumanBendTrunk.placed(body);
+  const trunk = prepareHumanBendTrunkPlaced(body);
   return (posture): IAutoMovieMotionHumanBend.ITrunk =>
     trunk(resolved(posture).pose);
 }

@@ -56,11 +56,11 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
 import { HumanFingering } from "../posture/internal/HumanFingering";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { HumanHandShape } from "../posture/internal/HumanHandShape";
-import type { IHumanColliderPlacementPlaced } from "../posture/internal/IHumanColliderPlacementPlaced";
+import type { IHumanColliderPlacementPlaced } from "../internal/collider-placement/IHumanColliderPlacementPlaced";
 import type { IHumanTypingFinger } from "../posture/internal/IHumanTypingFinger";
 import { humanTypingFinger } from "../posture/internal/humanTypingFinger";
 import { prepareFitHumanDigits } from "../posture/internal/prepareFitHumanDigits";
-import { prepareHumanColliderPlacement } from "../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../internal/collider-placement/prepareHumanColliderPlacement";
 import { prepareSolveHumanHandDirection } from "../posture/internal/prepareSolveHumanHandDirection";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";

@@ -25,8 +25,8 @@ import { prepareHumanHandFingers } from "../../../compose/internal/prepareHumanH
 import {
   prepareAssembleHumanPosture,
 } from "../../../posture/internal/prepareAssembleHumanPosture";
-import { prepareHumanColliderPlacement } from "../../../posture/internal/prepareHumanColliderPlacement";
-import { prepareHumanCollidersPlaced } from "../../../posture/internal/prepareHumanCollidersPlaced";
+import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
 import { wornItemPoint } from "../../worn-prop/wornItemPoint";
 import type { IOverheadHandGap } from "./IOverheadHandGap";

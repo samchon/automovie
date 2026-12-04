@@ -23,7 +23,7 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { listResolvedBones } from "../../posture/internal/listResolvedBones";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
+import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
 import { prepareHandReach } from "./prepareHandReach";
 import { prepareSeatedFlatHand } from "./prepareSeatedFlatHand";
 import type { prepareSeatedPalms } from "./prepareSeatedPalms";

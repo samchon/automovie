@@ -5,9 +5,10 @@ import type {
   IAutoMovieMotionHumanSword,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { StrikingAdvance } from "../../../striking/internal/StrikingAdvance";
+import { prepareStrikingAdvanceStance } from "../../striking-travel/prepareStrikingAdvanceStance";
+import { readStrikingAdvanceTravel } from "../../striking-travel/readStrikingAdvanceTravel";
 import { StrikingBlade } from "../../../striking/internal/StrikingBlade";
-import { StrikingTarget } from "../../../striking/internal/StrikingTarget";
+import { readStrikingTargetLine } from "../../striking-target/readStrikingTargetLine";
 import { HUMAN_SWORD_REACH } from "./HUMAN_SWORD_REACH";
 
 /*
@@ -28,7 +29,7 @@ export function humanSwordAim(
     p.target === undefined
       ? undefined
       : context.prepareAim(p.target)(context.offset).point;
-  const line: IAutoMovieVector3 = StrikingTarget.line(
+  const line: IAutoMovieVector3 = readStrikingTargetLine(
     root,
     given ??
       AutoMovieEngineVector3.add(
@@ -37,14 +38,14 @@ export function humanSwordAim(
       ),
     context.entry.posture.yaw,
   );
-  const yaw: number = StrikingTarget.heading(line);
+  const yaw: number = AutoMovieEngineVector3.heading(line);
 
   // The arm reaches a target `span` nearer than the held thing's landing
   // part: the target lies within reach where it is no farther from the
   // shoulder than `REACH` of the arm and that span together.
   function within(
     candidate: IAutoMovieMotionHumanStrikingAdvance.Advance,
-    travel: number = StrikingAdvance.travel(context, candidate),
+    travel: number = readStrikingAdvanceTravel(context, candidate),
   ): boolean {
     return (
       given === undefined ||
@@ -74,7 +75,7 @@ export function humanSwordAim(
   // The least travel that reaches is bisected on the advance's own posture;
   // one that reaches nothing at its full travel keeps it, and the arm's
   // reach then refuses.
-  const full: number = StrikingAdvance.travel(context, advance);
+  const full: number = readStrikingAdvanceTravel(context, advance);
   let travel: number = full;
   if (given !== undefined && advance !== "none" && within(advance, full)) {
     let lo: number = 0;
@@ -121,7 +122,7 @@ export function humanSwordAim(
     posture:
       advance === "none"
         ? context.entry.posture
-        : StrikingAdvance.prepareStood(context, s.tool.side, line)(travel, null),
+        : prepareStrikingAdvanceStance(context, s.tool.side, line)(travel, null),
   };
 }
 

@@ -31,8 +31,8 @@ import {
 import assert from "node:assert/strict";
 
 import { motionHumanChannel } from "../../../../../packages/motions/src/compose/internal/motionHumanChannel";
-import { planHumanAction } from "../../../../../packages/motions/src/compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
+import { planHumanAction } from "../../../../../packages/motions/src/internal/action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../../../../../packages/motions/src/internal/action-preparation/prepareHumanPlan";
 import { handOverLaw } from "../../../../../packages/motions/src/internal/partner-exchange/handOverLaw";
 import { handshakeStance } from "../../../../../packages/motions/src/internal/partner-exchange/handshakeStance";
 import { readHandshakeGap } from "../../../../../packages/motions/src/internal/partner-exchange/readHandshakeGap";

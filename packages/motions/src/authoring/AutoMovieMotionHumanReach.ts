@@ -64,7 +64,7 @@ import { prepareCheckHumanReach } from "../internal/reach-placement/prepareCheck
 import {
   prepareHumanArmAnglesAngles,
 } from "../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareHumanBendTrunk } from "../compose/internal/prepareHumanBendTrunk";
+import { prepareHumanBendTrunk } from "../internal/bend-search/prepareHumanBendTrunk";
 import { prepareHumanReachLegShift } from "../internal/reach-placement/prepareHumanReachLegShift";
 import {
   prepareHumanReachVariationAimed,

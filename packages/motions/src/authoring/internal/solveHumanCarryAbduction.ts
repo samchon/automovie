@@ -16,7 +16,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../body/internal/readHumanBone";
+import { readHumanBone } from "../../internal/body-kinematics/readHumanBone";
 import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import { prepareHumanColliderPlacementPlace } from "../../internal/collider-placement/prepareHumanColliderPlacementPlace";
 import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";

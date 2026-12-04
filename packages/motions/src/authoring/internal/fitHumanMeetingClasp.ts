@@ -20,7 +20,7 @@ import { prepareHumanGraspReachStanding } from "../../compose/internal/prepareHu
 import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
+import type { IHumanColliderPlacementPlaced } from "../../internal/collider-placement/IHumanColliderPlacementPlaced";
 import { prepareHumanColliderPlacementPlace } from "../../internal/collider-placement/prepareHumanColliderPlacementPlace";
 import {
   prepareHumanHandAlignment,

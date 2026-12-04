@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../body/internal/readHumanBone";
+import { readHumanBone } from "../body-kinematics/readHumanBone";
 import type { HumanTrunkPoseLimits } from "./HumanTrunkPoseLimits";
 
 /*

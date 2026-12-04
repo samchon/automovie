@@ -1,8 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
- * A foot's last footprint for `separated`.
- */
+/** A foot's last footprint for `separated`. */
 export interface IWalkHeadingSeparated {
   /*
    * The ankle, world metres.

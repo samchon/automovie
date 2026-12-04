@@ -6,10 +6,12 @@ import type {
 
 import { polynomialThroughReads } from "./polynomialThroughReads";
 
-/* Add the engine's quintic velocity carry to the opening segment's rest
- * curve. The carry vanishes with both derivatives at the next key, preserving
- * that key and every later segment. This permits the inherited rate to point
- * away from the target while the original authored path stays intact. */
+/**
+ * Carry signed entry velocity through the root's opening segment.
+ *
+ * The added quintic displacement and its first two derivatives vanish at the next
+ * key, keeping that key and every later segment intact.
+ */
 export function carryHumanRootEntryVelocity(
   track: IAutoMovieMotionHumanPreparedRoot,
   velocity: IAutoMovieVector3 | undefined,

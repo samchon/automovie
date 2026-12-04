@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../../body/internal/readHumanBone";
+import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import { humanPostureHeadingAngles } from "../../../posture/internal/humanPostureHeadingAngles";
 import { addHumanSpineFlexion } from "../mount-transfers/addHumanSpineFlexion";
 import { prepareHumanMountRiderLean } from "../mount-transfers/prepareHumanMountRiderLean";

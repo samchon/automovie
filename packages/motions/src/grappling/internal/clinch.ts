@@ -40,7 +40,7 @@ import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveH
 import { planStand } from "../../compose/locomotion/planStand";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
+import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
 import {
   prepareHumanHandPlacedTarget,
 } from "../../posture/internal/prepareHumanHandPlacedTarget";

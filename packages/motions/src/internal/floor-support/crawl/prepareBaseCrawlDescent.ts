@@ -42,7 +42,7 @@ import { crawlSolvedPitch } from "./crawlSolvedPitch";
 import { crawlUnder } from "./crawlUnder";
 import { KNEEL_PHASE_SECONDS } from "../kneeling/KNEEL_PHASE_SECONDS";
 import { prepareDryKneeSupport } from "../kneeling/prepareDryKneeSupport";
-import { planHumanAction } from "../../../compose/prepared/planHumanAction";
+import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
 import { prepareHumanFootOffset } from "../../../posture/internal/prepareHumanFootOffset";

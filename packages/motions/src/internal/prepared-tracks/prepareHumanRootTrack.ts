@@ -4,10 +4,7 @@ import type { IHumanRootTrackKeys } from "./IHumanRootTrackKeys";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
 
-/*
- * The body's place and rotation as a root track, from their keys in the world
- * or in a live input's frame.
- */
+/** Prepare the body's keyed place and rotation as a world or live-frame root track. */
 export function prepareHumanRootTrack(
   keys: IHumanRootTrackKeys,
 ): IAutoMovieMotionHumanPreparedRoot {

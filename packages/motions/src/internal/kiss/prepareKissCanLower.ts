@@ -7,7 +7,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { readHumanBone } from "../../body/internal/readHumanBone";
+import { readHumanBone } from "../body-kinematics/readHumanBone";
 import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
 

@@ -10,7 +10,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareBaseHangingSwingPlan as prepareSwing } from "./prepareBaseHangingSwingPlan";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";

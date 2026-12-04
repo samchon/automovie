@@ -27,7 +27,7 @@ import { prepareHumanTouchEffectorGoal } from "../touch-placement/prepareHumanTo
 import { prepareHumanTouchFormTangent } from "../touch-placement/prepareHumanTouchFormTangent";
 import { prepareLayHumanTouchPath } from "../touch-placement/prepareLayHumanTouchPath";
 import { listResolvedBones } from "../../posture/internal/listResolvedBones";
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import type { LayHumanTouch } from "./LayHumanTouch";
 import type { IHumanTouchLaid } from "./IHumanTouchLaid";
 

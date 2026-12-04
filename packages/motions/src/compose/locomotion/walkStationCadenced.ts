@@ -10,7 +10,7 @@ import type {
 import { WALK_STATION_FASTEST } from "./WALK_STATION_FASTEST";
 import { WALK_STATION_TICK } from "./WALK_STATION_TICK";
 import { WALK_STATION_TICKS } from "./WALK_STATION_TICKS";
-import { WalkPath } from "./WalkPath";
+import { WalkPath } from "../../internal/walk-footprints/WalkPath";
 import { prepareWalkStationPoint } from "./prepareWalkStationPoint";
 import { walkStationRests } from "./walkStationRests";
 

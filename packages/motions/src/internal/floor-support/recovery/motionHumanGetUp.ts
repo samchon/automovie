@@ -30,7 +30,7 @@ import {
 import { planSupport } from "../../../compose/locomotion/planSupport";
 import { standQuietKey } from "../../../compose/locomotion/standQuietKey";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
-import { planHumanAction } from "../../../compose/prepared/planHumanAction";
+import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { readFloorEntryPosture } from "../readFloorEntryPosture";
 import { getUpHalfKneelingPose } from "./getUpHalfKneelingPose";
 import { GET_UP_POSES } from "./GET_UP_POSES";

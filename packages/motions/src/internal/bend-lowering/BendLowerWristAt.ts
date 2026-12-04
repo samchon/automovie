@@ -10,9 +10,7 @@ import type {
  * one responsibility.
  */
 
-/*
- * Wrist placement on the actual lowered bones from this trial.
- */
+/** Wrist placement on the actual lowered bones from this trial. */
 export type BendLowerWristAt = (
   posture: IAutoMovieMotionHumanPosture,
 ) => IAutoMovieVector3;

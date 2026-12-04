@@ -1,11 +1,13 @@
 import type { IHumanBendEnclosureInterval } from "./IHumanBendEnclosureInterval";
 
-/*
+/**
  * The least distance, degrees, from an angle to an interval and its full-turn
  * shifts.
- * Parameter interval: The interval, degrees.
- * Returns: The reader of the distance from an angle, degrees; 0 for an
- * interval of a full turn or more.
+ *
+ * @param interval The interval, degrees.
+ *
+ * @returns The reader of the distance from an angle, degrees; 0 for an interval
+ * of a full turn or more.
  */
 export function prepareHumanBendEnclosureCircular(
   interval: IHumanBendEnclosureInterval,

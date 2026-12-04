@@ -8,13 +8,14 @@ import type {
 
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 
-/*
+/**
  * The frontal inclination that directs the upper trunk toward a target beside
  * the body: the target's lateral displacement from the hips over the
  * pelvis-to-shoulder lever, as the lowering's `lateral` takes it.
- * Parameter body: The body.
- * Parameter side: The reaching hand.
- * Returns: The reader of degrees, toward the target's side, at the standing
+ *
+ * @param side The reaching hand.
+ *
+ * @returns The reader of degrees, toward the target's side, at the standing
  * posture the target is read from and the target, world metres.
  */
 export function prepareBendLowerLateralTilt(

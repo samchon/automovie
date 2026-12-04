@@ -6,12 +6,16 @@ import { HUMAN_BEND_ENCLOSURE_SLACK } from "./HUMAN_BEND_ENCLOSURE_SLACK";
 import type { IHumanBendEnclosureInterval } from "./IHumanBendEnclosureInterval";
 import { prepareHumanBendEnclosureAt } from "./prepareHumanBendEnclosureAt";
 
-/*
+/**
  * An outer angle `turn · atan2(y, x)` over `[low, high]` of its parameter.
- * Parameter y: The sinusoid of the angle's sine side.
- * Parameter x: The sinusoid of the angle's cosine side.
- * Parameter turn: The sign the reading takes.
- * Returns: The reader of the enclosure, degrees, not wrapped, from the
+ *
+ * @param y The sinusoid of the angle's sine side.
+ *
+ * @param x The sinusoid of the angle's cosine side.
+ *
+ * @param turn The sign the reading takes.
+ *
+ * @returns The reader of the enclosure, degrees, not wrapped, from the
  * interval's start and end, degrees, the end not before the start, or null
  * where the vector may come within `FLOOR` of the origin.
  */

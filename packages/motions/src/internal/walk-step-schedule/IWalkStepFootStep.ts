@@ -5,9 +5,7 @@ import type {
 
 import type { IWalkStepFootInherited } from "./IWalkStepFootInherited";
 
-/*
- * One footfall.
- */
+/** One footfall. */
 export interface IWalkStepFootStep {
   /*
    * The foot.

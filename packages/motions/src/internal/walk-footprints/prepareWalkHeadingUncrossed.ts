@@ -3,16 +3,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The foot that sets off, so its first footprint never lands across the foot
  * it leaves standing: the foot further behind leads, unless its footprint
  * would land past the other foot's line, which on a sharp turn toward the
  * standing foot's side is a crossover through the stance leg; then the other
  * foot leads, the step turn a turn is taken with, the turning foot moving
  * first (Hase and Stein 1999).
- * Parameter lateral: How far either side of the way a first footprint lies,
+ *
+ * @param lateral How far either side of the way a first footprint lies,
  * metres.
- * Returns: The lead, by the foot further behind along the way, the lead a
+ * @returns The lead, by the foot further behind along the way, the lead a
  * straight walk takes; each foot's ankle before the walk, world metres; each
  * foot's facing before the walk, degrees; the way's point under the first
  * footprint, world metres; and the first footprint's facing, degrees.

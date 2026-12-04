@@ -6,17 +6,18 @@ import type {
 } from "@automovie/interface";
 
 import type { IWalkStrideFlight } from "./IWalkStrideFlight";
-import { WalkPace } from "../../compose/locomotion/WalkPace";
+import { WalkPace } from "./WalkPace";
 import { walkStrideAirborne } from "./walkStrideAirborne";
 
-/*
+/**
  * The gait's timing, in stride where a foot is in the air.
- * Parameter props: The pace's inputs, without the stood time.
- * Parameter longest: The longest step, metres.
- * Parameter entry: The entry state.
- * Parameter way: The way's opening direction, a horizontal unit vector, or
+ *
+ * @param props The pace's inputs, without the stood time.
+ * @param longest The longest step, metres.
+ * @param entry The entry state.
+ * @param way The way's opening direction, a horizontal unit vector, or
  * undefined for no way.
- * Returns: The timing.
+ * @returns The timing.
  */
 export function walkStridePace(
   props: IAutoMovieMotionHumanWalkPace.IProps,

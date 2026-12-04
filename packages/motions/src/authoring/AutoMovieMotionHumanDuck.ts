@@ -38,9 +38,9 @@ import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPar
 import { prepareHumanRootTrack } from "../internal/prepared-tracks/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import type { IHumanColliderPlacementPlaced } from "../posture/internal/IHumanColliderPlacementPlaced";
+import type { IHumanColliderPlacementPlaced } from "../internal/collider-placement/IHumanColliderPlacementPlaced";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { prepareHumanCollidersPlaced } from "../posture/internal/prepareHumanCollidersPlaced";
+import { prepareHumanCollidersPlaced } from "../internal/collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";

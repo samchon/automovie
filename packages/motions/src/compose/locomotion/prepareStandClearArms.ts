@@ -15,7 +15,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../body/internal/readHumanBone";
+import { readHumanBone } from "../../internal/body-kinematics/readHumanBone";
 import type {
   PlaceHumanDigitColliders,
 } from "../../posture/internal/PlaceHumanDigitColliders";

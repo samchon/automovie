@@ -12,7 +12,7 @@ import { prepareLadderCourse } from "../../climbing/internal/prepareLadderCourse
 import { prepareLadderDescent } from "../../climbing/internal/prepareLadderDescent";
 import { planHumanHang } from "../../compose/internal/planHumanHang";
 import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
-import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { planHumanAction } from "../../internal/action-preparation/planHumanAction";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IBaseClimbCourse as IClimbPlan } from "./IBaseClimbCourse";
 import { prepareBaseHandsCourse } from "./prepareBaseHandsCourse";

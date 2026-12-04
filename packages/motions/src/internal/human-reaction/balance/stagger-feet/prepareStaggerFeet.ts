@@ -16,7 +16,7 @@ import {
 import { prepareWalkReachPelvis } from "../../../../compose/locomotion/prepareWalkReachPelvis";
 import { walkReachPrepareSwing } from "../../../../compose/locomotion/walkReachPrepareSwing";
 import { prepareHumanFramePoint } from "../../../../posture/internal/prepareHumanFramePoint";
-import { StrikingTarget } from "../../../../striking/internal/StrikingTarget";
+import { readStrikingEntryFeet } from "../../../striking-target/readStrikingEntryFeet";
 import type { IStaggerDorsalFoot } from "../IStaggerDorsalFoot";
 import type { IStaggerDorsalPlant } from "../IStaggerDorsalPlant";
 import type { IStaggerDorsalSwing } from "../IStaggerDorsalSwing";
@@ -67,8 +67,8 @@ export function prepareStaggerFeet(
     recovery,
     bend,
   );
-  const entered: ReturnType<typeof StrikingTarget.feet> =
-    StrikingTarget.feet(entry);
+  const entered: ReturnType<typeof readStrikingEntryFeet> =
+    readStrikingEntryFeet(entry);
   const rising: number = readStaggerRise(body);
   const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();

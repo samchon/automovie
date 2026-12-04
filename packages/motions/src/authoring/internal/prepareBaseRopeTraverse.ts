@@ -13,7 +13,7 @@ import type {
 
 import type { IStationaryHangOpening } from "../../compose/internal/IStationaryHangOpening";
 import { planHumanHang } from "../../compose/internal/planHumanHang";
-import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { prepareMonkeyTraverseEntry } from "../../rope/internal/prepareMonkeyTraverseEntry";

@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import type { IHeldSupportMaterial } from "./IHeldSupportMaterial";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 
 /*
  * The actual palm and phalanx colliders in their posed world frames.

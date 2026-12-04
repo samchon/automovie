@@ -28,7 +28,7 @@ import type { ISupportTrajectoryTrajectory } from "../locomotion/ISupportTraject
 import { planHangBraced } from "../locomotion/planHangBraced";
 import { planSupport } from "../locomotion/planSupport";
 import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
-import { planHumanAction } from "../prepared/planHumanAction";
+import { planHumanAction } from "../../internal/action-preparation/planHumanAction";
 import type { IStationaryHangOpening } from "./IStationaryHangOpening";
 import { stagedHangHoldName } from "./stagedHangHoldName";
 

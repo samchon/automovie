@@ -4,17 +4,11 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../body/internal/readHumanBone";
-import type { IHumanBendChain } from "../../compose/internal/IHumanBendChain";
+import { readHumanBone } from "../body-kinematics/readHumanBone";
+import type { IHumanBendChain } from "../bend-search/IHumanBendChain";
 import type { IHumanBendStrainHand } from "./IHumanBendStrainHand";
 
-/*
- * The hand's range and axes, as the strain reads them.
- * Parameter chain: The prepared chain.
- * Parameter body: The body.
- * Parameter side: The arm.
- * Returns: The range and the axes.
- */
+/** Read the wrist constraint and clinical axes used to score hand strain. */
 export function humanBendStrainHandOf(
   chain: IHumanBendChain,
   body: IAutoMovieMotionHumanBody,

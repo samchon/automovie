@@ -5,16 +5,17 @@ import type {
 
 import type { IWalkHeadingSeparated } from "./IWalkHeadingSeparated";
 
-/*
+/**
  * A footprint kept on its own side of the other foot's last footprint: a walk
  * that faces away from its way (aside, a sidestep) places each foot its rest
  * separation to its side of the way, and a step longer than the two
  * separations would land the trailing foot past the leading one, a crossover
  * through the stance leg. The footprint then closes up to the other foot
  * instead, the step-close of a sidestep.
- * Parameter side: The footprint's foot.
- * Parameter lateral: The footprint's own offset across the facing, metres.
- * Returns: The footprint, moved across the facing only as far as keeps the
+ *
+ * @param side The footprint's foot.
+ * @param lateral The footprint's own offset across the facing, metres.
+ * @returns The footprint, moved across the facing only as far as keeps the
  * two feet their offsets apart, by its ankle, world metres; the other foot's
  * last footprint and its own offset across the facing, or undefined before it
  * has one; and the footprint's facing, degrees.

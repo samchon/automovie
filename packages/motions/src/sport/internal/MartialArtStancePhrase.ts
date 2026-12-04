@@ -31,8 +31,10 @@ import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootO
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { StrikingLegGoals } from "../../striking/internal/StrikingLegGoals";
-import { StrikingStance } from "../../striking/internal/StrikingStance";
-import { StrikingTarget } from "../../striking/internal/StrikingTarget";
+import { oppositeHumanSide } from "../../internal/body-kinematics/oppositeHumanSide";
+import { prepareStrikingStanceSink } from "../../internal/striking-guard/prepareStrikingStanceSink";
+import { readStrikingStanceFacing } from "../../internal/striking-guard/readStrikingStanceFacing";
+import { readStrikingEntryFeet } from "../../internal/striking-target/readStrikingEntryFeet";
 import {
   prepareStrikingFootPoint,
 } from "../../internal/striking-guard/prepareStrikingFootPoint";
@@ -76,9 +78,9 @@ export function MartialArtStancePhrase(
   const form: MartialArtStanceForms.IForm = MartialArtStanceForms.FORM[kind];
   const karate: boolean = form.arms === "karate";
   const lead: AutoMovieHumanSide = params.lead ?? "left";
-  const rear: AutoMovieHumanSide = StrikingStance.rear({ lead });
-  const feet: ReturnType<typeof StrikingTarget.feet> =
-    StrikingTarget.feet(entry);
+  const rear: AutoMovieHumanSide = oppositeHumanSide(lead);
+  const feet: ReturnType<typeof readStrikingEntryFeet> =
+    readStrikingEntryFeet(entry);
   const sole: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
     left: prepareHumanFootOffset(body, "left", "ball")(),
     right: prepareHumanFootOffset(body, "right", "ball")(),
@@ -117,8 +119,8 @@ export function MartialArtStancePhrase(
     AutoMovieEngineVector3.prepareLerp(feet[rear].ankle, finish.ankle);
   const turn: ReturnType<typeof prepareMartialArtStanceTurn> =
     prepareMartialArtStanceTurn(form, lead);
-  const sinkAt: ReturnType<typeof StrikingStance.prepareSink> =
-    StrikingStance.prepareSink(body, form.knee);
+  const sinkAt: ReturnType<typeof prepareStrikingStanceSink> =
+    prepareStrikingStanceSink(body, form.knee);
   const planted: Record<AutoMovieHumanSide, IAutoMovieVector3> =
     lead === "left"
       ? { left: finish.ankle, right: feet.right.ankle }
@@ -201,7 +203,7 @@ export function MartialArtStancePhrase(
       )(shown);
       const sink: number = sinkAt(centre, yaw, planted);
       const joints: IAutoMovieMotionHumanPosture["joints"] =
-        StrikingStance.facing(posture.joints, yaw - start.yaw);
+        readStrikingStanceFacing(posture.joints, yaw - start.yaw);
       // These forms bear on the visible sole. The generic striking goals
       // lock the MTP joint above it, so an ankle rotated by the range fit
       // can leave that joint fixed while shifting the ball on the floor.

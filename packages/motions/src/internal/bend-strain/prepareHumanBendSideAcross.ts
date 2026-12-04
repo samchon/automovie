@@ -1,9 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
- * Original subtraction followed by removal of the component along the axis.
- */
+/** Project the shoulder-to-point offset perpendicular to the unit swivel axis. */
 export function prepareHumanBendSideAcross(
   shoulder: IAutoMovieVector3,
   axis: IAutoMovieVector3,

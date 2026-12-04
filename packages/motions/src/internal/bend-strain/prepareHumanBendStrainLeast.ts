@@ -1,8 +1,8 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { HUMAN_BEND_STRAIN_UNMADE } from "./HUMAN_BEND_STRAIN_UNMADE";
-import type { IHumanBendChain } from "../../compose/internal/IHumanBendChain";
-import type { IHumanBendSearchAngles } from "../../compose/internal/IHumanBendSearchAngles";
+import type { IHumanBendChain } from "../bend-search/IHumanBendChain";
+import type { IHumanBendSearchAngles } from "../bend-search/IHumanBendSearchAngles";
 import type { IHumanBendStrainHalves } from "./IHumanBendStrainHalves";
 import { humanBendStrainHalvesOf } from "./humanBendStrainHalvesOf";
 import { humanBendStrainShare } from "./humanBendStrainShare";
@@ -15,15 +15,15 @@ import { humanBendStrainShare } from "./humanBendStrainShare";
  * a place whose turn they cannot make ranking behind every place that makes
  * it.
  */
-/*
- * A certified lower bound of the strain `of` reads, from the shoulder's
- * angles alone, for a search that reads the hand's costly share only where
- * the bound cannot decide a comparison (`hingedSwivelAhead`'s deferred
- * deviation).
- * Parameter chain: The prepared chain.
- * Parameter neutral: The hanging arm's shoulder angles; null leaves the
- * shoulder's strain at 0.
- * Returns: The stage of the hand's world rotation that returns the bound of a
+/**
+ * A certified lower bound of the strain `of` reads, from the shoulder's angles
+ * alone, for a search that reads the hand's costly share only where the bound
+ * cannot decide a comparison (`hingedSwivelAhead`'s deferred deviation).
+ *
+ * @param neutral The hanging arm's shoulder angles; null leaves the shoulder's
+ * strain at 0.
+ *
+ * @returns The stage of the hand's world rotation that returns the bound of a
  * place from its shoulder angles, or null where the hand's turn adds no strain:
  * without a rotation, the strain is the shoulder's share alone and nothing is
  * deferred.

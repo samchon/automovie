@@ -7,7 +7,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanColliders,
 } from "@automovie/interface";
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import type { HumanTouchLimbPersonTarget } from "./HumanTouchLimbPersonTarget";
 
 /** The touched limb's capsule axis in world space at the start of the touch. A segment without a capsule has no axis. */

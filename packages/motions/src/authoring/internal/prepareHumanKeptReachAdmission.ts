@@ -12,7 +12,7 @@ import { humanArmTrajectoryGrid } from "../../compose/internal/humanArmTrajector
 import {
   prepareAssembleHumanPosture,
 } from "../../posture/internal/prepareAssembleHumanPosture";
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /* Read the arm's actual displayed interpolant against both partners' probes. */

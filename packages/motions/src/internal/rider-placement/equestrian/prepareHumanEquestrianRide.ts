@@ -16,7 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../../body/internal/readHumanBone";
+import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
 import {

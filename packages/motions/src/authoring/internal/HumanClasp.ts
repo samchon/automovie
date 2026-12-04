@@ -25,7 +25,7 @@ import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanG
 import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
 import {
   preparePlaceHumanHandSurface,
 } from "../../posture/internal/preparePlaceHumanHandSurface";

@@ -3,12 +3,13 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { walkHeadingStep } from "./walkHeadingStep";
 
-/*
+/**
  * The footfalls' facings with each foot turning at most `step` of the walk's
  * largest turn from its own last footprint, in order.
- * Parameter kept: How many footfalls at the end keep their asked facing (the
+ *
+ * @param kept How many footfalls at the end keep their asked facing (the
  * closing pair).
- * Returns: The facings, degrees, by each footfall's facing as the way asks it,
+ * @returns The facings, degrees, by each footfall's facing as the way asks it,
  * degrees, unwrapped about the starting heading; the foot of the first footfall,
  * the feet alternating; each foot's facing before the walk, degrees; and the
  * heading the walk starts from, degrees.

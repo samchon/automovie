@@ -40,7 +40,7 @@ import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFrame
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
-import { prepareHumanPlan } from "../prepared/prepareHumanPlan";
+import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
 import { humanArmTrajectoryGrid } from "./humanArmTrajectoryGrid";
 import { prepareHumanArmChainContinued } from "./prepareHumanArmChainContinued";
 import { prepareHumanArmTargetSurfaceGoal } from "./prepareHumanArmTargetSurfaceGoal";

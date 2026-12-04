@@ -20,7 +20,7 @@ import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotion
 import { HUMAN_POSTURE_KNEE } from "../../../posture/internal/HUMAN_POSTURE_KNEE";
 import { prepareLowerHumanPosture } from "../../../posture/internal/prepareLowerHumanPosture";
 import { StrikingLegGoals } from "../../../striking/internal/StrikingLegGoals";
-import { StrikingTarget } from "../../../striking/internal/StrikingTarget";
+import { readStrikingEntryFeet } from "../../striking-target/readStrikingEntryFeet";
 import {
   type IHumanLungePivotSchedule,
   humanLungePivotPlan,
@@ -52,7 +52,7 @@ export function prepareHumanLungeStance(
   const body: Context["body"] = context.body;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> =
-    StrikingTarget.feet(context.entry);
+    readStrikingEntryFeet(context.entry);
   const centre: IAutoMovieVector3 = {
     ...AutoMovieEngineVector3.prepareLerp(
       feet.left.ankle,

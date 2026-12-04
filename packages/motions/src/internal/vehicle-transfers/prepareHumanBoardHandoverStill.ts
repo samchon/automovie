@@ -21,7 +21,7 @@ import {
   prepareHumanArmPlannedStands,
 } from "../../compose/internal/prepareHumanArmPlannedStands";
 import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelSegments";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
+import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { IHumanBoardHandoverHold } from "./HumanBoardHandover";

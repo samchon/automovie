@@ -3,7 +3,7 @@ import type {
   IAutoMovieJointConstraint,
 } from "@automovie/interface";
 
-/*
+/**
  * The hand's range and clinical axes the strain decomposes the wrist's swing
  * on.
  */

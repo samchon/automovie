@@ -11,8 +11,10 @@ import type {
 import type { IHumanChangeKey } from "./IHumanChangeKey";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 
-/*
- * A change's differences of one joint, where any key has one.
+/**
+ * Prepare the additive difference of a joint at each key.
+ *
+ * Omit the joint track when every keyed difference is zero.
  */
 export function prepareHumanJointChange(
   keys: readonly IHumanChangeKey[],

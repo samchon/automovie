@@ -39,14 +39,14 @@ import type { IHumanBalanceReadingPlaced } from "../internal/balance-reading/IHu
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
 import { prepareHumanBalanceReadingPlacement } from "../internal/balance-reading/prepareHumanBalanceReadingPlacement";
 import { prepareHumanLegArc } from "../compose/internal/prepareHumanLegArc";
-import type { IHumanWalkStep } from "../compose/locomotion/IHumanWalkStep";
-import type { IPlannedWalk } from "../compose/locomotion/IPlannedWalk";
+import type { IHumanWalkStep } from "../internal/walk-footprints/IHumanWalkStep";
+import type { IPlannedWalk } from "../internal/walk-footprints/IPlannedWalk";
 import { WALK_FROUDE } from "../internal/gait-admission/WALK_FROUDE";
 import { WALK_YIELDS } from "../compose/locomotion/WALK_YIELDS";
 import { planHumanGait } from "../internal/gait-admission/planHumanGait";
-import { planHumanWalk } from "../compose/locomotion/planHumanWalk";
+import { planHumanWalk } from "../internal/walk-footprints/planHumanWalk";
 import { planWalkApproach } from "../compose/locomotion/planWalkApproach";
-import { prepareHumanWalk } from "../compose/locomotion/prepareHumanWalk";
+import { prepareHumanWalk } from "../internal/walk-step-schedule/prepareHumanWalk";
 import { runGait } from "../internal/gait-admission/runGait";
 import { walkApproachChest } from "../compose/locomotion/walkApproachChest";
 import { walkCuts } from "../compose/locomotion/walkCuts";
@@ -55,10 +55,10 @@ import { walkWalking } from "../compose/locomotion/walkWalking";
 import type { IHumanLegKey } from "../internal/prepared-tracks/IHumanLegKey";
 import type { IHumanPlan } from "../internal/action-preparation/IHumanPlan";
 import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
-import { planHumanAction } from "../compose/prepared/planHumanAction";
+import { planHumanAction } from "../internal/action-preparation/planHumanAction";
 import { prepareHumanLegTrack } from "../internal/prepared-tracks/prepareHumanLegTrack";
 import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
-import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
+import { prepareHumanPlan } from "../internal/action-preparation/prepareHumanPlan";
 import { prepareHumanRootTrack } from "../internal/prepared-tracks/prepareHumanRootTrack";
 import { prepareHumanShuffle } from "../internal/locomotion-shuffle/prepareHumanShuffle";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -1287,7 +1287,7 @@ export namespace AutoMovieMotionHumanStep {
    *
    * @param context The occurrence's context.
    * @param props The locomotion's route and parameters, as in {@link locomote}.
-   * @returns The schedule's end and its placement command.
+   * @returns The schedule's end in local seconds and its placement command.
    * @throws {AutoMovieMotionHumanRefusal} As {@link locomote} refuses.
    */
   export function prepareLocomote(

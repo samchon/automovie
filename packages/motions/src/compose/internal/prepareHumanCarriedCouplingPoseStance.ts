@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
-import { prepareBendLowerLower } from "./prepareBendLowerLower";
+import { prepareBendLowerLower } from "../../internal/bend-lowering/prepareBendLowerLower";
 
 /*
  * A bearer at the origin in the performer's actual standing posture

@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import { HumanObstacle } from "../../perform/internal/HumanObstacle";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { StrikingStance } from "../../striking/internal/StrikingStance";
+import { measureStrikingStanceLength } from "../striking-guard/measureStrikingStanceLength";
 
 /** Prepare the rear clearance from the stage obstacles. */
 export function prepareStrikingClearanceBehind(
@@ -19,7 +19,7 @@ export function prepareStrikingClearanceBehind(
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>
   >,
 ) => number {
-  const limit: number = StrikingStance.length(context.body);
+  const limit: number = measureStrikingStanceLength(context.body);
   const back: IAutoMovieVector3 = AutoMovieEngineVector3.scale(line, limit);
   const size: IAutoMovieMotionHumanObstacle.INeed = {
     breadth: context.body.measure.chestBreadth,

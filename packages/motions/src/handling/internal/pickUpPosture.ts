@@ -14,7 +14,7 @@ import type {
 
 import { chooseHumanTouchStance } from "../../internal/touch-placement/chooseHumanTouchStance";
 import { prepareBendLowerLateralTilt } from "../../internal/bend-lowering/prepareBendLowerLateralTilt";
-import { prepareBendLowerLower } from "../../compose/internal/prepareBendLowerLower";
+import { prepareBendLowerLower } from "../../internal/bend-lowering/prepareBendLowerLower";
 import { prepareBendLowerStance } from "../../internal/bend-lowering/prepareBendLowerStance";
 import { bend } from "../../everyday/internal/bend";
 import { prepareBendLowerFold } from "../../everyday/internal/prepareBendLowerFold";

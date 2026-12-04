@@ -11,7 +11,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { readHumanBone } from "../../../body/internal/readHumanBone";
+import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import { STAND_TOE_OUT } from "../../foot-support/STAND_TOE_OUT";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameTurn } from "../../../posture/internal/humanFrameTurn";

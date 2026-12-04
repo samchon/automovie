@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanGestureStroke } from "../compose/internal/HumanGestureStroke";
-import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
+import { prepareHumanPlan } from "../internal/action-preparation/prepareHumanPlan";
 
 /** Commands for timing and fitting communicative strokes. */
 export namespace AutoMovieMotionHumanGesture {

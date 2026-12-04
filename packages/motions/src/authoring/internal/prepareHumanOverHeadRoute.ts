@@ -20,7 +20,7 @@ import type { IOverheadSweep } from "../../internal/apparel/overhead/IOverheadSw
 import { clearsOverheadOriginSpan } from "../../internal/apparel/overhead/clearsOverheadOriginSpan";
 import { wardrobeAffordanceFrame } from "../../internal/apparel/hands/wardrobeAffordanceFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
+import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 import type { IOverHeadRoute } from "./IOverHeadRoute";

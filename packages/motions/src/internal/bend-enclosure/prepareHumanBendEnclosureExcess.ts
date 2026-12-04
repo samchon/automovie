@@ -1,11 +1,14 @@
 import type { IHumanBendEnclosureInterval } from "./IHumanBendEnclosureInterval";
 
-/*
- * The least excess `max(0, lo − v, v − hi)` past a reserved interval over
- * every `v` of an interval and its full-turn shifts.
- * Parameter lo: The reserved interval's start, degrees.
- * Parameter hi: The reserved interval's end, degrees.
- * Returns: The reader of the least excess, degrees, from the angles, degrees.
+/**
+ * The least excess `max(0, lo − v, v − hi)` past a reserved interval over every
+ * `v` of an interval and its full-turn shifts.
+ *
+ * @param lo The reserved interval's start, degrees.
+ *
+ * @param hi The reserved interval's end, degrees.
+ *
+ * @returns The reader of the least excess, degrees, from the angles, degrees.
  */
 export function prepareHumanBendEnclosureExcess(
   lo: number,

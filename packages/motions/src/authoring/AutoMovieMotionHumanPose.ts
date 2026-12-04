@@ -38,7 +38,7 @@ import {
 import {
   writeLyingOrientation,
 } from "../internal/floor-support/recovery/writeLyingOrientation";
-import { readHumanBone } from "../body/internal/readHumanBone";
+import { readHumanBone } from "../internal/body-kinematics/readHumanBone";
 import { GET_UP_POSES } from "../internal/floor-support/recovery/GET_UP_POSES";
 import { LIE_DOWN_POSES } from "../internal/floor-support/recovery/LIE_DOWN_POSES";
 import { HUMAN_CHANNEL_ORDER } from "../compose/internal/HUMAN_CHANNEL_ORDER";

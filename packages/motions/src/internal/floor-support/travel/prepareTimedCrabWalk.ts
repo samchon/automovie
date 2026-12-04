@@ -6,7 +6,7 @@ import type {
 import type { ICrabWalkRoute } from "./ICrabWalkRoute";
 import { measureCrabWalkRoute } from "./measureCrabWalkRoute";
 import { planHumanCrabWalk } from "./planHumanCrabWalk";
-import { prepareHumanPlan } from "../../../compose/prepared/prepareHumanPlan";
+import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import {
   AutoMovieMotionHumanPhases,
 } from "../../../authoring/AutoMovieMotionHumanPhases";

@@ -3,13 +3,15 @@ import { HUMAN_PATH_FINEST } from "../action-preparation/HUMAN_PATH_FINEST";
 import type { IHumanKeyPlacement } from "./IHumanKeyPlacement";
 
 /*
- * The seconds a path's keys stand at, so that the curve the evaluator reads
- * through them stays within its bound. Starting at the required keys, refine
- * all failing intervals against the same fit before building the next one
- * (AutoKnots, Vitenti, de Simoni, Penna-Lima and Barroso 2024, §2.2).
- * Use the deepest of the middle and two quarter points in each interval. The
- * quarter points also catch errors that vanish at the symmetric midpoint.
- * Refuse when the deepest remaining error cannot be split at film resolution.
+ * AutoKnots (Vitenti, de Simoni, Penna-Lima and Barroso 2024, §2.2) refines
+ * failing intervals against one fit. Quarter-point reads catch misses
+ * that disappear at the symmetric midpoint.
+ */
+/**
+ * Place enough keys to keep a path within its evaluator's error bound.
+ *
+ * Start at the required keys and refine at each interval's worst sample.
+ * Refuse when the deepest remaining miss cannot split at film resolution.
  */
 export function placeHumanKeys(props: IHumanKeyPlacement): number[] {
   let times: number[] = [...props.times];

@@ -36,8 +36,8 @@ import {
 } from "@automovie/motions";
 
 import { catchObject } from "../../../../packages/motions/src/internal/prop-interception/catchObject";
-import { planHumanAction } from "../../../../packages/motions/src/compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
+import { planHumanAction } from "../../../../packages/motions/src/internal/action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../../../../packages/motions/src/internal/action-preparation/prepareHumanPlan";
 import { handOverLaw } from "../../../../packages/motions/src/internal/partner-exchange/handOverLaw";
 import { handshakeLaw } from "../../../../packages/motions/src/internal/partner-exchange/handshakeLaw";
 import { handshakeStance } from "../../../../packages/motions/src/internal/partner-exchange/handshakeStance";

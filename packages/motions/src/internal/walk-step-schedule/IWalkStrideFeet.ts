@@ -3,9 +3,7 @@ import type {
   IAutoMovieMotionHumanEntryState,
 } from "@automovie/interface";
 
-/*
- * What `airborne` reads of an entry: whether each foot is planted.
- */
+/** What `airborne` reads of an entry: whether each foot is planted. */
 export interface IWalkStrideFeet {
   /*
    * The entry's feet.

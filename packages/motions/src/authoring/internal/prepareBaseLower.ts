@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
-import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { planHumanAction } from "../../internal/action-preparation/planHumanAction";
 import { planBendStrategy } from "../../everyday/internal/planBendStrategy";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitBasePhaseSupport } from "./admitBasePhaseSupport";

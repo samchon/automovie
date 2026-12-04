@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
-import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
 import type { IBasePhaseKey } from "./IBasePhaseKey";
 import { retimeBasePhasePlan } from "./retimeBasePhasePlan";
 

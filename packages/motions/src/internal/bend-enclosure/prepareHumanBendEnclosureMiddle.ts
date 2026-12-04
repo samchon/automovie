@@ -6,10 +6,12 @@ import { HUMAN_BEND_ENCLOSURE_SLACK } from "./HUMAN_BEND_ENCLOSURE_SLACK";
 import type { IHumanBendEnclosureInterval } from "./IHumanBendEnclosureInterval";
 import { prepareHumanBendEnclosureAt } from "./prepareHumanBendEnclosureAt";
 
-/*
+/**
  * The middle angle `asin(s)` over `[low, high]` of its parameter.
- * Parameter sine: The sinusoid of the angle's sine.
- * Returns: The reader of the enclosure, degrees, from the interval's start and
+ *
+ * @param sine The sinusoid of the angle's sine.
+ *
+ * @returns The reader of the enclosure, degrees, from the interval's start and
  * end, degrees, the end not before the start, or null where the angle may come
  * within `FLOOR` of its right angle.
  */

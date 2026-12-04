@@ -9,7 +9,7 @@ import { HUMAN_TARGET_DEFAULTS } from "../../../compose/internal/HUMAN_TARGET_DE
 import { humanTimingSeconds } from "../../../compose/internal/humanTimingSeconds";
 import { motionManner } from "../../../compose/internal/motionManner";
 import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
-import { StrikingTarget } from "../../../striking/internal/StrikingTarget";
+import { STRIKING_TARGET_LOOK_BACK } from "../../striking-target/STRIKING_TARGET_LOOK_BACK";
 import { prepareReactionSourceAt } from "./reaction-source/prepareReactionSourceAt";
 import { STAGGER_RIGHTING } from "./stagger-bounds/STAGGER_RIGHTING";
 import {
@@ -43,7 +43,7 @@ export function staggerRecovery(
     context,
     p.target,
     HUMAN_TARGET_DEFAULTS.ahead,
-  )(context.offset - StrikingTarget.LOOK, entry).point;
+  )(context.offset - STRIKING_TARGET_LOOK_BACK, entry).point;
   const away: IAutoMovieVector3 = {
     x: entry.root.x - source.x,
     y: 0,

@@ -3,15 +3,16 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { walkHeadingStep } from "./walkHeadingStep";
 
-/*
+/**
  * How many opening footfalls a walk steps in place to turn about: when a
  * foot's first swing cannot face the way the walk sets off (turning at most
  * `step` of the turn), the feet alternate in place, each turning at most that
  * far, until both face within `twist` of the way, so the walk sets off from
  * feet the pelvis can face between.
- * Parameter twist: How far the pelvis turns from a foot it stands on, degrees
+ *
+ * @param twist How far the pelvis turns from a foot it stands on, degrees
  * (`walkReach.TWIST`).
- * Returns: The count, by the way the walk sets off, degrees, unwrapped about the
+ * @returns The count, by the way the walk sets off, degrees, unwrapped about the
  * heading it starts from; the foot that steps first, the feet alternating; each
  * foot's facing before the walk, degrees; the heading the walk starts from,
  * degrees; and whether the walk opens with a step turn (`uncrossed`), whose

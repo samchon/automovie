@@ -1,5 +1,5 @@
 import type { IHumanWalkFootKey } from "./IHumanWalkFootKey";
-import type { IHumanWalkPrint } from "../../compose/locomotion/IHumanWalkPrint";
+import type { IHumanWalkPrint } from "../walk-footprints/IHumanWalkPrint";
 import { levelWalkFootPitch as levelPitch } from "./levelWalkFootPitch";
 
 /*

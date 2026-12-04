@@ -27,14 +27,20 @@ import { prepareWalkHeadingAround } from "./prepareWalkHeadingAround";
 import { prepareWalkHeadingLeaned } from "./prepareWalkHeadingLeaned";
 import { prepareWalkHeadingSeparated } from "./prepareWalkHeadingSeparated";
 
-/*
+/**
  * A walk's footprints (`walkSteps.plan`): each footfall's side, heel strike,
  * toe-off and flat footprint along the path, turned toward its asked heading,
  * kept apart from the other foot and leaned no further than the ankle holds,
  * with the pelvis's heading at each heel strike midway between the two feet it
  * stands on, read from the plan's body, path, timing, headings and widths.
- * Parameter scope: What the plan lays its footprints from.
- * Returns: The footfalls, the heading knots and the in-place heel strikes.
+ *
+ * @param scope What the plan lays its footprints from.
+ * @returns The footfalls, the heading knots and the in-place heel strikes.
+ *
+ * A reversal on departure spreads across several swings. Each foot turns from its own previous footprint within the standing-turn limit.
+ * The hip-to-foot line and the ankle's inversion and eversion limit how far each footprint can turn.
+ * The two footfalls before the closing pair take one third and two thirds of the arrival turn; the pair faces the arrival at the body's rest separation.
+ * In a run, a turn that would cross the midline takes place at arrival.
  */
 export function walkStepsFootprints(
   scope: IWalkStepsFootprintsScope,

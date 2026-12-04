@@ -7,7 +7,7 @@ import type {
   IAutoMovieJointConstraint,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { readHumanBone } from "../../body/internal/readHumanBone";
+import { readHumanBone } from "../body-kinematics/readHumanBone";
 
 /**
  * The shoulder boundary configurations for opposite over- and under-arm

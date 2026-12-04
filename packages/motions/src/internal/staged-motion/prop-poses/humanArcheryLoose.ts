@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import { planHumanAction } from "../../../compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../../../compose/prepared/prepareHumanPlan";
+import { planHumanAction } from "../../action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { release } from "../../../throwing/internal/release";
 import { prepareHumanArcheryCue } from "./prepareHumanArcheryCue";

@@ -5,8 +5,8 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { StrikingStance } from "../../striking/internal/StrikingStance";
-import { StrikingTarget } from "../../striking/internal/StrikingTarget";
+import { measureStrikingStanceLength } from "../striking-guard/measureStrikingStanceLength";
+import { STRIKING_TARGET_LOOK_BACK } from "../striking-target/STRIKING_TARGET_LOOK_BACK";
 import { prepareStrikingClearanceAlong } from "./prepareStrikingClearanceAlong";
 
 /** Prepare clearance toward the target at the authored sample time. */
@@ -23,11 +23,11 @@ export function prepareStrikingClearanceAhead(
     body: context.body,
     other: other.body,
     line,
-    limit: StrikingStance.length(context.body),
+    limit: measureStrikingStanceLength(context.body),
   });
   const otherAt = other.prepareBones(other.body.colliders.bones);
   return (bones: IAutoMovieResolvedBones, launch: number): number =>
-    along(bones, otherAt(launch - StrikingTarget.LOOK));
+    along(bones, otherAt(launch - STRIKING_TARGET_LOOK_BACK));
 }
 
 type AheadContext = "body" | "performer";

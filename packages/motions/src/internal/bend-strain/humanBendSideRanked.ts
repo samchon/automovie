@@ -1,9 +1,11 @@
 import { HUMAN_BEND_SIDE_SIDE } from "./HUMAN_BEND_SIDE_SIDE";
-import type { IHumanBendSearchCandidate } from "../../compose/internal/IHumanBendSearchCandidate";
-import type { IHumanBendSearchScore } from "../../compose/internal/IHumanBendSearchScore";
+import type { IHumanBendSearchCandidate } from "../bend-search/IHumanBendSearchCandidate";
+import type { IHumanBendSearchScore } from "../bend-search/IHumanBendSearchScore";
 
-/*
- * Original side-band lexicographic score, allocating an independent wrapper.
+/**
+ * Rank elbow candidates by the requested bend side and clinical strain.
+ *
+ * A candidate outside the side band receives a high overshoot score.
  */
 export function humanBendSideRanked(
   side: number,

@@ -19,7 +19,7 @@
  * fits and the decompositions it encloses.
  */
 
-/*
+/**
  * The least length of an angle's vector, or the projected cosine of a middle
  * angle, over which an enclosure is certified.
  */

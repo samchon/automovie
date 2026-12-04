@@ -9,7 +9,7 @@ import type {
 
 import { prepareDisplayHumanPosture } from "./internal/prepareDisplayHumanPosture";
 import { prepareHumanColliderDistanceBody } from "../internal/collider-distance/prepareHumanColliderDistanceBody";
-import { prepareHumanColliderPlacement } from "./internal/prepareHumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../internal/collider-placement/prepareHumanColliderPlacement";
 
 /**
  * Read the pose a posture shows on a body, outside a performance.

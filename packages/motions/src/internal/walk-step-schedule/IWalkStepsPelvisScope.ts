@@ -9,16 +9,10 @@ import type {
 
 import type { IRunStanceStance } from "../../compose/locomotion/IRunStanceStance";
 import { type IWalkStepFootStep } from "./IWalkStepFootStep";
-import type { WalkPace } from "../../compose/locomotion/WalkPace";
-import type { WalkPath } from "../../compose/locomotion/WalkPath";
+import type { WalkPace } from "./WalkPace";
+import type { WalkPath } from "../walk-footprints/WalkPath";
 
-/*
- * What a walk's feet and pelvis read and what they are.
- */
-
-/*
- * What a walk plan schedules its feet and pelvis from.
- */
+/** Footfalls, entry state and timing used to schedule both feet and the pelvis. */
 export interface IWalkStepsPelvisScope {
   /*
    * Both feet were airborne at an outgoing running cut.

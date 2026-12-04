@@ -18,13 +18,14 @@ import { walkFootStanceLanding } from "../walk-foot-contacts/walkFootStanceLandi
 import { walkStepFootPushed } from "./walkStepFootPushed";
 import { walkStepFootRockers } from "./walkStepFootRockers";
 
-/*
+/**
  * A walk's feet and pelvis (`walkSteps.plan`): each footfall's straight push,
  * each foot's scheduled stance from its own footfalls, and the pelvis path,
  * progression with smooth start and stop, sway and bob, read from the plan's
  * input, body, footfalls, path, pace and timing.
- * Parameter scope: What the plan schedules its feet and pelvis from.
- * Returns: The first left heel strike, each foot's footfalls and schedule, and
+ *
+ * @param scope What the plan schedules its feet and pelvis from.
+ * @returns The first left heel strike, each foot's footfalls and schedule, and
  * the pelvis's path and stride amount.
  */
 export function walkStepsPelvis(

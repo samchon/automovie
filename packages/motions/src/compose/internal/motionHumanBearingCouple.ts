@@ -49,7 +49,7 @@ import { prepareMixHumanPosture } from "../../posture/internal/prepareMixHumanPo
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
 import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
-import { prepareHumanPlan } from "../prepared/prepareHumanPlan";
+import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
 import type { IHumanCarriedCouplingCoupleKeyed } from "./IHumanCarriedCouplingCoupleKeyed";
 import type { IHumanCarriedCouplingCoupleRoles } from "./IHumanCarriedCouplingCoupleRoles";
 import type { IHumanCarriedCouplingSeatSeat } from "./IHumanCarriedCouplingSeatSeat";
@@ -57,7 +57,7 @@ import { composeMotionHumanAction } from "./composeMotionHumanAction";
 import { humanArmCarryCarried } from "./humanArmCarryCarried";
 import { humanCarriedCouplingCoupleCouple } from "./humanCarriedCouplingCoupleCouple";
 import { humanHandShape } from "./humanHandShape";
-import { prepareBendLowerLower } from "./prepareBendLowerLower";
+import { prepareBendLowerLower } from "../../internal/bend-lowering/prepareBendLowerLower";
 import { prepareCarriedHoldGeometry } from "./prepareCarriedHoldGeometry";
 import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 import { prepareHumanCarriedCouplingLoadLean } from "./prepareHumanCarriedCouplingLoadLean";

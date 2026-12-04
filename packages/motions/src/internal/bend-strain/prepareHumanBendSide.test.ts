@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { nclose } from "../../../../../test/src/features/internal/nclose";
-import type { IHumanBendSearchCandidate } from "../../compose/internal/IHumanBendSearchCandidate";
-import type { IHumanBendSearchScore } from "../../compose/internal/IHumanBendSearchScore";
+import type { IHumanBendSearchCandidate } from "../bend-search/IHumanBendSearchCandidate";
+import type { IHumanBendSearchScore } from "../bend-search/IHumanBendSearchScore";
 import { prepareHumanBendSide } from "./prepareHumanBendSide";
 
 test("ranks candidate bends by the plane implied by the hint", () => {

@@ -33,15 +33,15 @@ import { humanBaseStill } from "../../../../compose/internal/humanBaseStill";
 import { humanTimingSeconds } from "../../../../compose/internal/humanTimingSeconds";
 import { humanTrunkPoseSway } from "../../../trunk-pose/humanTrunkPoseSway";
 import { motionClock } from "../../../phase-clock/motionClock";
-import { planHumanAction } from "../../../../compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../../../../compose/prepared/prepareHumanPlan";
+import { planHumanAction } from "../../../action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../../../action-preparation/prepareHumanPlan";
 import { HumanForceResponse } from "../../../../grappling/internal/HumanForceResponse";
 import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFrameLocal } from "../../../../posture/internal/prepareHumanFrameLocal";
 import { preparePoseBones } from "../../../../posture/internal/preparePoseBones";
 import { prepareReadHumanFoot } from "../../../../posture/internal/prepareReadHumanFoot";
 import { StrikingLegGoals } from "../../../../striking/internal/StrikingLegGoals";
-import { StrikingTarget } from "../../../../striking/internal/StrikingTarget";
+import { readStrikingEntryFeet } from "../../../striking-target/readStrikingEntryFeet";
 import { AutoMovieMotionHumanReaction } from "../../../../reaction/AutoMovieMotionHumanReaction";
 import { collapse } from "../../fall/collapse";
 import { STAGGER_FIRST_LANDING } from "../../balance/stagger/STAGGER_FIRST_LANDING";
@@ -388,7 +388,7 @@ function absorb(
   const feet: Record<
     AutoMovieHumanSide,
     IAutoMovieMotionHumanFoot.IPlacement
-  > = StrikingTarget.feet(context.entry);
+  > = readStrikingEntryFeet(context.entry);
   const legsAt: ReturnType<typeof StrikingLegGoals.prepare> =
     StrikingLegGoals.prepare(body, feet);
   const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({

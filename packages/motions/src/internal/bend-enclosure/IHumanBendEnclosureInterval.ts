@@ -1,4 +1,2 @@
-/*
- * An enclosure of an angle, degrees, the lesser end first.
- */
+/** An enclosure of an angle, degrees, the lesser end first. */
 export type IHumanBendEnclosureInterval = [number, number];

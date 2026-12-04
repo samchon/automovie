@@ -2,10 +2,11 @@ import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
 import { WALK_HEADING_STEP } from "./WALK_HEADING_STEP";
 
-/*
+/**
  * The yaw a foot turns in one swing of a turn of an amplitude.
- * Parameter amplitude: The whole turn, degrees.
- * Returns: Degrees.
+ *
+ * @param amplitude The whole turn, degrees.
+ * @returns Degrees.
  */
 export function walkHeadingStep(amplitude: number): number {
   const a: number = Math.abs(amplitude);

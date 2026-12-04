@@ -13,7 +13,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { readHumanBone } from "../../../body/internal/readHumanBone";
+import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import type { IWalkFootEnd } from "../../walk-foot-contacts/IWalkFootEnd";
 import type {
   IWalkLegCapsulesCapsule,
@@ -35,7 +35,7 @@ import { humanFootHeading } from "../../../posture/internal/humanFootHeading";
 import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
 import { prepareFitHumanLegSwivel } from "../../../posture/internal/prepareFitHumanLegSwivel";
 import { preparePlaceHumanLeg } from "../../../posture/internal/preparePlaceHumanLeg";
-import { StrikingTarget } from "../../../striking/internal/StrikingTarget";
+import { readStrikingEntryFeet } from "../../striking-target/readStrikingEntryFeet";
 import type { IStaggerDorsalFoot } from "./IStaggerDorsalFoot";
 import type { IStaggerDorsalPlant } from "./IStaggerDorsalPlant";
 import { prepareStaggerDorsal } from "./prepareStaggerDorsal";
@@ -88,7 +88,7 @@ export function prepareStaggerAdmission(
   const entered: Record<
     AutoMovieHumanSide,
     IAutoMovieMotionHumanFoot.IPlacement
-  > = StrikingTarget.feet(entry);
+  > = readStrikingEntryFeet(entry);
   const thigh: number = body.measure.thigh;
   const shank: number = body.measure.shank;
   const fullReach: number = thigh + shank + 1e-9;

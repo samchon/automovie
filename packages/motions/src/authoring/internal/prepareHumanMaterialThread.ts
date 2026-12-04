@@ -23,8 +23,8 @@ import type {
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { planHumanAction } from "../../compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { planHumanAction } from "../../internal/action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
 import { prepareWardrobeArm } from "../../internal/apparel/hands/prepareWardrobeArm";
 import { prepareWardrobeGrip } from "../../internal/apparel/hands/prepareWardrobeGrip";
 import { prepareWardrobeHandPath } from "../../internal/apparel/hands/prepareWardrobeHandPath";

@@ -22,7 +22,7 @@ import type {
 import { humanFrameTurn } from "../../../posture/internal/humanFrameTurn";
 import {
   prepareHumanColliderPlacement,
-} from "../../../posture/internal/prepareHumanColliderPlacement";
+} from "../../collider-placement/prepareHumanColliderPlacement";
 import {
   prepareHumanFootPivot,
 } from "../../../posture/internal/prepareHumanFootPivot";

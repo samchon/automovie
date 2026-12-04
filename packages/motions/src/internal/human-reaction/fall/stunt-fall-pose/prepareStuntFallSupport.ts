@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import {
   prepareHumanColliderPlacement,
-} from "../../../../posture/internal/prepareHumanColliderPlacement";
+} from "../../../collider-placement/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../../../posture/internal/preparePoseBones";
 import {
   prepareResolveHumanPosture,

@@ -3,8 +3,10 @@ import type {
   IAutoMovieMotionHumanPreparedContact,
 } from "@automovie/interface";
 
-/*
- * The limb a contact part belongs to; none for the head, the trunk and the seat.
+/**
+ * Return the limb containing a contact part.
+ *
+ * Head, trunk and seat contacts have no owning limb.
  */
 export function findHumanContactLimb(
   part: IAutoMovieMotionHumanPreparedContact["part"],

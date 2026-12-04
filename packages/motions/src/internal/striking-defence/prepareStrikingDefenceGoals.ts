@@ -15,8 +15,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { StrikingQuality } from "../../striking/internal/StrikingQuality";
-import { StrikingStance } from "../../striking/internal/StrikingStance";
+import { measureStrikingFistRadius } from "../striking-contact/measureStrikingFistRadius";
+import { prepareStrikingGloveGoal } from "../striking-guard/prepareStrikingGloveGoal";
 import type { IStrikingDefenceSight } from "./IStrikingDefenceSight";
 import { prepareStrikingDefenceCheck } from "./prepareStrikingDefenceCheck";
 
@@ -35,7 +35,7 @@ export function prepareStrikingDefenceGoals(
   const { body } = props;
   const m = body.measure;
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const fist: number = StrikingQuality.fist(m.hand);
+  const fist: number = measureStrikingFistRadius(m.hand);
   const shoulderAt: Record<AutoMovieHumanSide, number> = {
     left: AutoMovieEngineBoneIndex.leftUpperArm,
     right: AutoMovieEngineBoneIndex.rightUpperArm,
@@ -81,10 +81,10 @@ export function prepareStrikingDefenceGoals(
         );
   const gloves: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof StrikingStance.prepareGlove>
+    ReturnType<typeof prepareStrikingGloveGoal>
   > = {
-    left: StrikingStance.prepareGlove(body, "left"),
-    right: StrikingStance.prepareGlove(body, "right"),
+    left: prepareStrikingGloveGoal(body, "left"),
+    right: prepareStrikingGloveGoal(body, "right"),
   };
   const jawAt: ReturnType<typeof StrikingBody.prepareRegion> | undefined =
     props.kind === "elbowBlock"

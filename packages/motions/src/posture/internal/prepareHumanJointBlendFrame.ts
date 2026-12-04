@@ -14,7 +14,7 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../body/internal/readHumanBone";
+import { readHumanBone } from "../../internal/body-kinematics/readHumanBone";
 import type { IHumanJointBlendFrame } from "./IHumanJointBlendFrame";
 
 /*

@@ -35,9 +35,9 @@ import { humanWeaponGirthArmRadii } from "../compose/internal/humanWeaponGirthAr
 import { humanWeaponGirthLegRadii } from "../compose/internal/humanWeaponGirthLegRadii";
 import { humanWeaponSegments } from "../compose/internal/humanWeaponSegments";
 import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
-import { planHumanAction } from "../compose/prepared/planHumanAction";
+import { planHumanAction } from "../internal/action-preparation/planHumanAction";
 import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
-import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
+import { prepareHumanPlan } from "../internal/action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { humanSwordCut } from "../internal/staged-motion/partner-sequences/humanSwordCut";
 import { humanSwordGuardGuard } from "../internal/staged-motion/partner-sequences/humanSwordGuardGuard";

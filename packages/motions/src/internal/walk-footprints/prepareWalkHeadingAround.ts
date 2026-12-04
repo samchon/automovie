@@ -5,15 +5,16 @@ import type {
 
 import type { IWalkHeadingSeparated } from "./IWalkHeadingSeparated";
 
-/*
+/**
  * A step turn's footprint (Hase and Stein 1999): the turning foot steps round
  * the standing foot's last footprint to its own side of it at the new facing,
  * the two feet their offsets apart across that facing, so a walk turning
  * about before it sets off pivots on the standing foot (an arrival's step
  * turns stay centred on the arrival point instead, `walkStepsFootprints`).
- * Parameter side: The stepping foot.
- * Parameter lateral: The footprint's own offset across the facing, metres.
- * Returns: The footprint's ankle, world metres, by the standing foot's last
+ *
+ * @param side The stepping foot.
+ * @param lateral The footprint's own offset across the facing, metres.
+ * @returns The footprint's ankle, world metres, by the standing foot's last
  * footprint and its own offset across the facing; the footprint's facing,
  * degrees; and its ankle height, world metres.
  */

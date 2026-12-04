@@ -21,7 +21,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanPlan } from "../../../../compose/prepared/prepareHumanPlan";
+import { prepareHumanPlan } from "../../../action-preparation/prepareHumanPlan";
 import { prepareLayPreparedJoint } from "../../../../perform/internal/prepareLayPreparedJoint";
 import {
   prepareReadsPreparedTrack,

@@ -2,12 +2,13 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import type { IWalkStepFootStep } from "./IWalkStepFootStep";
 
-/*
- * The named instants and each foot's stance spans of a walk's footfalls.
- * Parameter steps: The footfalls, in order.
- * Parameter last: The last footfall, seconds.
- * Parameter duration: The walk's length, seconds.
- * Returns: Each foot's numbered toe-offs and heel strikes with the last
+/**
+ * Lists each foot's events and stance intervals in action seconds.
+ *
+ * @param steps The footfalls, in order.
+ * @param last The last footfall, seconds.
+ * @param duration The walk's length, seconds.
+ * @returns Each foot's numbered toe-offs and heel strikes with the last
  * footfall and the arrival, in time order, and each foot's stances from the
  * start to the end.
  */
