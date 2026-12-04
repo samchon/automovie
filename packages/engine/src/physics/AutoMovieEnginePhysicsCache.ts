@@ -9,7 +9,10 @@ import type {
   IAutoMoviePhysicalSupportWrench,
 } from "@automovie/interface";
 
-import { physicalPlaybackInterpolation } from "./internal/physicalPlaybackInterpolation";
+import { prepareCompletedPhysicalPlaybackBreaks } from "../internal/physical-playback/prepareCompletedPhysicalPlaybackBreaks";
+import { prepareLivePhysicalPlaybackBreaks } from "../internal/physical-playback/prepareLivePhysicalPlaybackBreaks";
+import { preparePhysicalPlaybackSegment } from "../internal/physical-playback/preparePhysicalPlaybackSegment";
+import { readPhysicalPlaybackStep } from "../internal/physical-playback/readPhysicalPlaybackStep";
 import { samplePhysicalOwnership } from "./internal/samplePhysicalOwnership";
 
 /**
@@ -70,7 +73,7 @@ export class AutoMovieEnginePhysicsCache {
   ) => (body: string, bone: string) => boolean;
 
   private completedBreaks:
-    | ReturnType<typeof physicalPlaybackInterpolation.prepareCompletedBreaks>
+    | ReturnType<typeof prepareCompletedPhysicalPlaybackBreaks>
     | undefined;
   /*
    * A segment's recorded native authority, by its body and bone.
@@ -83,7 +86,7 @@ export class AutoMovieEnginePhysicsCache {
    * One segment's state between two fixed steps.
    */
   private readonly segment: ReturnType<
-    typeof physicalPlaybackInterpolation.prepareSegment
+    typeof preparePhysicalPlaybackSegment
   >;
 
   /**
@@ -99,12 +102,12 @@ export class AutoMovieEnginePhysicsCache {
     public readonly end: number,
   ) {
     this.owner = samplePhysicalOwnership.prepareSamplePhysicalOwnership(this.ownership, end);
-    this.breaks = physicalPlaybackInterpolation.prepareBreaks(
+    this.breaks = prepareLivePhysicalPlaybackBreaks(
       this.contacts,
       this.impulses,
       rate,
     );
-    this.segment = physicalPlaybackInterpolation.prepareSegment(1 / rate);
+    this.segment = preparePhysicalPlaybackSegment(1 / rate);
   }
 
   /**
@@ -148,7 +151,7 @@ export class AutoMovieEnginePhysicsCache {
     id: string,
   ): (t: number) => Record<string, IAutoMoviePhysicalSegmentState> {
     const hasBreak = (this.completedBreaks ??=
-      physicalPlaybackInterpolation.prepareCompletedBreaks(
+      prepareCompletedPhysicalPlaybackBreaks(
         this.contacts,
         this.impulses,
         this.rate,
@@ -186,7 +189,7 @@ export class AutoMovieEnginePhysicsCache {
   private stepAt(t: number): number {
     if (!(t >= 0 && t <= this.end) || this.frames.length === 0)
       throw new Error("Physics cache read outside completed film");
-    return physicalPlaybackInterpolation.stepAt(t, this.rate, this.end);
+    return readPhysicalPlaybackStep(t, this.rate, this.end);
   }
 
   /**

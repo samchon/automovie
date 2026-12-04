@@ -14,7 +14,9 @@ import type {
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { admitPhysicalPlaybackMetadata } from "./internal/admitPhysicalPlaybackMetadata";
 import { encodePhysicalPlayback } from "./internal/encodePhysicalPlayback";
-import { physicalPlaybackInterpolation } from "./internal/physicalPlaybackInterpolation";
+import { prepareCompletedPhysicalPlaybackBreaks } from "../internal/physical-playback/prepareCompletedPhysicalPlaybackBreaks";
+import { preparePhysicalPlaybackSegment } from "../internal/physical-playback/preparePhysicalPlaybackSegment";
+import { readPhysicalPlaybackStep } from "../internal/physical-playback/readPhysicalPlaybackStep";
 import { decodePhysicalPlayback } from "./internal/playback/decodePhysicalPlayback";
 import { samplePhysicalOwnership } from "./internal/samplePhysicalOwnership";
 
@@ -77,12 +79,12 @@ export class AutoMovieEnginePhysicalPlayback {
     );
     for (const run of header.held) runs[run.segment]!.push(run);
     const view: DataView = new DataView(bytes.buffer);
-    const hasBreak = physicalPlaybackInterpolation.prepareCompletedBreaks(
+    const hasBreak = prepareCompletedPhysicalPlaybackBreaks(
       header.contacts,
       header.impulses,
       header.rate,
     );
-    const between = physicalPlaybackInterpolation.prepareSegment(
+    const between = preparePhysicalPlaybackSegment(
       1 / header.rate,
     );
     this.bodies = new Map();
@@ -228,7 +230,7 @@ export class AutoMovieEnginePhysicalPlayback {
   public at(t: number): IAutoMoviePhysicalFrame {
     if (!(t >= 0 && t <= this.end))
       throw new Error("Physical playback seek outside completed film");
-    const step: number = physicalPlaybackInterpolation.stepAt(
+    const step: number = readPhysicalPlaybackStep(
       t,
       this.rate,
       this.end,
@@ -280,7 +282,7 @@ function prepareRecords(
   frames: number,
   runs: readonly IAutoMoviePhysicalPlayback.IHeld[],
   hasBreak: (step: number) => boolean,
-  between: ReturnType<typeof physicalPlaybackInterpolation.prepareSegment>,
+  between: ReturnType<typeof preparePhysicalPlaybackSegment>,
 ): ReadSegment {
   function record(index: number): IAutoMoviePhysicalSegmentState {
     const offset: number = first + index * stride;
