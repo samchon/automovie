@@ -4,11 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanStrokeTraceTimed } from "./IHumanStrokeTraceTimed";
-import { type IHumanTraceDefaulted } from "./IHumanTraceDefaulted";
-import { type IHumanTraceLimits } from "./IHumanTraceLimits";
-import { humanTraceLimits } from "./humanTraceLimits";
-import { humanTracePathTime } from "./humanTracePathTime";
-import { prepareHumanTraceDefaulted } from "./prepareHumanTraceDefaulted";
+import { type IHumanTraceDefaulted } from "../../internal/trace-placement/IHumanTraceDefaulted";
+import { type IHumanTraceLimits } from "../../internal/trace-placement/IHumanTraceLimits";
+import { humanTraceLimits } from "../../internal/trace-placement/humanTraceLimits";
+import { humanTracePathTime } from "../../internal/trace-timing/humanTracePathTime";
+import { prepareHumanTraceDefaulted } from "../../internal/trace-placement/prepareHumanTraceDefaulted";
 
 /*
  * A closed path timed time-optimally under the hand's rate limits (the

@@ -28,8 +28,9 @@ import type {
 } from "@automovie/interface";
 
 import { humanStrokeSideOf } from "../../compose/internal/humanStrokeSideOf";
-import { humanTracePathLayout } from "../../compose/internal/humanTracePathLayout";
-import { humanTraceRatioTimes } from "../../compose/internal/humanTraceRatioTimes";
+import { humanTracePathLayout } from "../../internal/trace-timing/humanTracePathLayout";
+import { humanTraceRatioTimes } from "../../internal/trace-timing/humanTraceRatioTimes";
+import { admitHumanTraceKeySeconds } from "../../internal/trace-timing/admitHumanTraceKeySeconds";
 import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
@@ -247,7 +248,7 @@ function prepareToolTraceTimes(
         (distance: number): number => start + (end - start) * (distance / length),
       );
   }
-  return humanTraceRatioTimes.admit(times, end);
+  return admitHumanTraceKeySeconds(times, end);
 }
 
 /** Store the wrist's exact straight segments as coefficients in action seconds. */

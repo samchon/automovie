@@ -20,7 +20,7 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanTracePathTime } from "../../../../../packages/motions/src/compose/internal/humanTracePathTime";
+import { humanTracePathTime } from "../../../../../packages/motions/src/internal/trace-timing/humanTracePathTime";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";

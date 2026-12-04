@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanDefault,
 } from "@automovie/interface";
 
-import { readHumanNumericDefault } from "../../internal/reach-placement/readHumanNumericDefault";
+import { readHumanNumericDefault } from "../reach-placement/readHumanNumericDefault";
 import type { IHumanTraceDefaulted } from "./IHumanTraceDefaulted";
 
 /** Prepare the trace reader for an occurrence's numeric defaults and their uses. */

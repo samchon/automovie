@@ -26,21 +26,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanTracePathTimed } from "../compose/internal/IHumanTracePathTimed";
-import type { IHumanTraceSize } from "../compose/internal/IHumanTraceSize";
-import type { IHumanTraceTimed } from "../compose/internal/IHumanTraceTimed";
-import { humanTraceExtremes } from "../compose/internal/humanTraceExtremes";
-import { humanTraceLimits } from "../compose/internal/humanTraceLimits";
-import { humanTracePathLayout } from "../compose/internal/humanTracePathLayout";
-import { humanTracePathLength } from "../compose/internal/humanTracePathLength";
-import { humanTracePathTime } from "../compose/internal/humanTracePathTime";
-import { humanTracePlace } from "../compose/internal/humanTracePlace";
+import type { IHumanTracePathTimed } from "../internal/trace-timing/IHumanTracePathTimed";
+import type { IHumanTraceSize } from "../internal/trace-placement/IHumanTraceSize";
+import type { IHumanTraceTimed } from "../internal/trace-timing/IHumanTraceTimed";
+import { humanTraceExtremes } from "../internal/trace-placement/humanTraceExtremes";
+import { humanTraceLimits } from "../internal/trace-placement/humanTraceLimits";
+import { humanTracePathLayout } from "../internal/trace-timing/humanTracePathLayout";
+import { humanTracePathLength } from "../internal/trace-timing/humanTracePathLength";
+import { humanTracePathTime } from "../internal/trace-timing/humanTracePathTime";
+import { humanTracePlace } from "../internal/trace-placement/humanTracePlace";
 import { humanTraceSurfaces } from "../compose/internal/humanTraceSurfaces";
-import { prepareHumanTraceContacts } from "../compose/internal/prepareHumanTraceContacts";
+import { prepareHumanTraceContacts } from "../internal/trace-placement/prepareHumanTraceContacts";
 import {
   prepareHumanTraceDefaulted,
-} from "../compose/internal/prepareHumanTraceDefaulted";
-import { prepareHumanTraceTimed } from "../compose/internal/prepareHumanTraceTimed";
+} from "../internal/trace-placement/prepareHumanTraceDefaulted";
+import { prepareHumanTraceTimed } from "../internal/trace-timing/prepareHumanTraceTimed";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../posture/internal/HumanHand";

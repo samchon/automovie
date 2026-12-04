@@ -10,19 +10,20 @@ import { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanT
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../../internal/seeded-variation/HUMAN_VARIATION_DRAW_TRUNCATE";
-import type { IHumanTraceDefaulted } from "./IHumanTraceDefaulted";
-import type { IHumanTraceLimits } from "./IHumanTraceLimits";
+import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../seeded-variation/HUMAN_VARIATION_DRAW_TRUNCATE";
+import type { IHumanTraceDefaulted } from "../trace-placement/IHumanTraceDefaulted";
+import type { IHumanTraceLimits } from "../trace-placement/IHumanTraceLimits";
 import type { IHumanTracePathTimed } from "./IHumanTracePathTimed";
-import type { IHumanTraceSize } from "./IHumanTraceSize";
+import type { IHumanTraceSize } from "../trace-placement/IHumanTraceSize";
 import type { IHumanTraceTimed } from "./IHumanTraceTimed";
 import { humanTraceKeyed } from "./humanTraceKeyed";
-import { humanTraceLimits } from "./humanTraceLimits";
+import type { IHumanTraceKeyedResult } from "./IHumanTraceKeyedResult";
+import { humanTraceLimits } from "../trace-placement/humanTraceLimits";
 import { humanTracePathLayout } from "./humanTracePathLayout";
 import { humanTracePathTime } from "./humanTracePathTime";
 import { humanTraceRatioTimes } from "./humanTraceRatioTimes";
-import { prepareHumanTraceDefaulted } from "./prepareHumanTraceDefaulted";
-import { prepareHumanTraceScaled } from "./prepareHumanTraceScaled";
+import { prepareHumanTraceDefaulted } from "../trace-placement/prepareHumanTraceDefaulted";
+import { prepareHumanTraceScaled } from "../trace-placement/prepareHumanTraceScaled";
 
 /*
  * A path laid out (`humanTracePathLayout`), timed under the hand's rate
@@ -80,7 +81,7 @@ export function prepareHumanTraceTimed(
       end,
       "a hand trace",
     );
-    const keyed: humanTraceKeyed.IResult = humanTraceKeyed(
+    const keyed: IHumanTraceKeyedResult = humanTraceKeyed(
       points,
       times,
       limit,

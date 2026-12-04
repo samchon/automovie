@@ -1,11 +1,12 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IHumanKnotTimingLimit } from "../../internal/posture-curves/IHumanKnotTimingLimit";
-import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../internal/posture-curves/IPrepareHumanKnotTrajectoryTrajectory";
-import { prepareHumanKnotTrajectory } from "../../internal/posture-curves/prepareHumanKnotTrajectory";
+import type { IHumanKnotTimingLimit } from "../posture-curves/IHumanKnotTimingLimit";
+import type { IPrepareHumanKnotTrajectoryTrajectory } from "../posture-curves/IPrepareHumanKnotTrajectoryTrajectory";
+import { prepareHumanKnotTrajectory } from "../posture-curves/prepareHumanKnotTrajectory";
 import type { IHumanTracePathSpan } from "./IHumanTracePathSpan";
 import type { IHumanTracePathTimed } from "./IHumanTracePathTimed";
+import { partitionHumanTracePath } from "./partitionHumanTracePath";
 
 /*
  * Time a path through its via points under one limit box, rest to rest, and
@@ -31,7 +32,7 @@ export function humanTracePathTime(
   touch: number,
 ): IHumanTracePathTimed {
   const pieces: IPiece[] = [];
-  for (const section of humanTracePathTime.sections(points, touch)) {
+  for (const section of partitionHumanTracePath(points, touch)) {
     const start: number = pieces.at(-1)?.end ?? 0;
     const knots: readonly IAutoMovieVector3[] = points.slice(
       section.first,
@@ -91,36 +92,6 @@ const HUMAN_TRACE_PATH_PRECISION: number = 1e-4;
  */
 const HUMAN_TRACE_PATH_OVERSHOOT: number = 0.02;
 
-interface ITraceSection {
-  first: number;
-  last: number;
-  surface: boolean;
-}
-
-export namespace humanTracePathTime {
-  /** Split at every surface point adjacent to a lift, with each section's contact status. */
-  export function sections(
-    points: readonly IAutoMovieVector3[],
-    touch: number,
-  ): ITraceSection[] {
-    const on: boolean[] = points.map(
-      (p: IAutoMovieVector3): boolean => Math.abs(p.y) <= touch,
-    );
-    const cuts: number[] = [0];
-    for (let k: number = 1; k + 1 < points.length; ++k)
-      if (on[k]! && (!on[k - 1]! || !on[k + 1]!)) cuts.push(k);
-    cuts.push(points.length - 1);
-    return cuts.slice(1).map(
-      (last: number, i: number): ITraceSection => ({
-        first: cuts[i]!,
-        last,
-        surface: on.slice(cuts[i]!, last + 1).every(
-          (lies: boolean): boolean => lies,
-        ),
-      }),
-    );
-  }
-}
 
 /*
  * One rest-to-rest piece of a timed path: its stretch of the timing, its

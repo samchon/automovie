@@ -8,10 +8,11 @@ import type {
 } from "@automovie/interface";
 
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
-import type { IHumanKnotTimingLimit } from "../../internal/posture-curves/IHumanKnotTimingLimit";
-import { prepareHumanCurve } from "../prepared/prepareHumanCurve";
+import type { IHumanKnotTimingLimit } from "../posture-curves/IHumanKnotTimingLimit";
+import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import type { IHumanTracePathSpan } from "./IHumanTracePathSpan";
-import { humanTracePathTime } from "./humanTracePathTime";
+import type { IHumanTraceKeyedResult } from "./IHumanTraceKeyedResult";
+import { partitionHumanTracePath } from "./partitionHumanTracePath";
 
 /** Prepare the authored hand course with the common stop and pass interpolation. */
 export function humanTraceKeyed(
@@ -19,10 +20,10 @@ export function humanTraceKeyed(
   times: readonly number[],
   limit: IHumanKnotTimingLimit,
   touch: number,
-): humanTraceKeyed.IResult {
+): IHumanTraceKeyedResult {
   const stops: number[] = [times[0]!];
   const surfaces: IHumanTracePathSpan[] = [];
-  for (const section of humanTracePathTime.sections(points, touch)) {
+  for (const section of partitionHumanTracePath(points, touch)) {
     const end: number = times[section.last]!;
     stops.push(end);
     if (section.surface) surfaces.push({ start: times[section.first]!, end });
@@ -83,16 +84,4 @@ function peak(coefficients: readonly number[]): number {
   return Math.max(...[0, ...roots, 1].map((u: number): number => Math.abs(
     coefficients.reduceRight((value: number, coefficient: number): number => value * u + coefficient, 0),
   )));
-}
-
-/** Prepared read and physical timing margin of the authored stroke. */
-export namespace humanTraceKeyed {
-  export interface IResult {
-    times: readonly number[];
-    stops: readonly number[];
-    surfaces: readonly IHumanTracePathSpan[];
-    at: (time: number) => IAutoMovieVector3;
-    room: number;
-    stretch: number;
-  }
 }

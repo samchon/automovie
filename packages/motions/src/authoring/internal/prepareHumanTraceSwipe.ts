@@ -29,8 +29,8 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_GRIP_CANDIDATES_STEP } from "../../compose/internal/HUMAN_GRIP_CANDIDATES_STEP";
-import type { IHumanTraceLimits } from "../../compose/internal/IHumanTraceLimits";
-import { humanTraceLimits } from "../../compose/internal/humanTraceLimits";
+import type { IHumanTraceLimits } from "../../internal/trace-placement/IHumanTraceLimits";
+import { humanTraceLimits } from "../../internal/trace-placement/humanTraceLimits";
 import { HUMAN_PATH_FINEST } from "../../internal/action-preparation/HUMAN_PATH_FINEST";
 import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";

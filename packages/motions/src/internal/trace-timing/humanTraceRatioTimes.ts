@@ -1,4 +1,5 @@
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { admitHumanTraceKeySeconds } from "./admitHumanTraceKeySeconds";
 
 /** Place authored trace beats on the action clock. */
 export function humanTraceRatioTimes(
@@ -21,27 +22,8 @@ export function humanTraceRatioTimes(
       reason: `${stroke} needs one increasing ratio per point, from 0 to 1`,
       fix: "give the relative beat times of every point, including both ends",
     });
-  return humanTraceRatioTimes.admit(
+  return admitHumanTraceKeySeconds(
     ratios.map((ratio: number): number => start + (end - start) * ratio),
     end,
   );
-}
-
-export namespace humanTraceRatioTimes {
-  /** Keep the authored closing second and admit distinct key seconds. */
-  export function admit(times: number[], end: number): readonly number[] {
-    times[times.length - 1] = end;
-    if (
-      !(end < Infinity) ||
-      times.some((time: number, i: number): boolean => i > 0 && !(time > times[i - 1]!))
-    )
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "end",
-        value: end,
-        reason: "the stroke has no distinct finite seconds for each point",
-        fix: "give the stroke a longer positive window or separate its points in time",
-      });
-    return times;
-  }
 }

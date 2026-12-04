@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanDefault } from "@automovie/interface";
 
-import type { IHumanTracePathTimed } from "./IHumanTracePathTimed";
+import type { IHumanTracePathTimed } from "../../internal/trace-timing/IHumanTracePathTimed";
 
 /*
  * A closed path timed for an occurrence.

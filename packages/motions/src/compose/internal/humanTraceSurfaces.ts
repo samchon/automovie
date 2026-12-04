@@ -1,5 +1,5 @@
-import type { IHumanTracePathSpan } from "./IHumanTracePathSpan";
-import type { IHumanTraceTimed } from "./IHumanTraceTimed";
+import type { IHumanTracePathSpan } from "../../internal/trace-timing/IHumanTracePathSpan";
+import type { IHumanTraceTimed } from "../../internal/trace-timing/IHumanTraceTimed";
 
 export namespace humanTraceSurfaces {
   /*

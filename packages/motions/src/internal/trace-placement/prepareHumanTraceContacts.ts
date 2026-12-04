@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
 
-import type { humanTraceSurfaces } from "./humanTraceSurfaces";
+import type { humanTraceSurfaces } from "../../compose/internal/humanTraceSurfaces";
 
 /*
  * The tracing part's contact windows on a site frame's entity, one over

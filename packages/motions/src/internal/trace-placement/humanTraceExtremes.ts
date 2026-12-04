@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IHumanTraceTimed } from "./IHumanTraceTimed";
+import type { IHumanTraceTimed } from "../trace-timing/IHumanTraceTimed";
 import { prepareHumanTraceScaled } from "./prepareHumanTraceScaled";
 
 /*

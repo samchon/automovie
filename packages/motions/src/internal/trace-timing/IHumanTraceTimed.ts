@@ -5,7 +5,7 @@ import type {
 
 import type { IHumanTracePathSpan } from "./IHumanTracePathSpan";
 import type { IHumanTracePathTimed } from "./IHumanTracePathTimed";
-import type { IHumanTraceSize } from "./IHumanTraceSize";
+import type { IHumanTraceSize } from "../trace-placement/IHumanTraceSize";
 
 /*
  * A path laid out and timed over a window: its points in the frame, the

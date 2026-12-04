@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanStrokeTraceLoop } from "./humanStrokeTraceLoop";
-import { humanTracePathLength } from "./humanTracePathLength";
+import { humanTracePathLength } from "../../internal/trace-timing/humanTracePathLength";
 import { prepareHumanStrokeTraceTimed } from "./prepareHumanStrokeTraceTimed";
 
 /*

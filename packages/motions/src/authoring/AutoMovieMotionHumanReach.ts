@@ -54,10 +54,10 @@ import {
   humanReachVariationScatter,
 } from "../compose/internal/humanReachVariationScatter";
 import { humanStrokeArm } from "../compose/internal/humanStrokeArm";
-import { humanTraceExtremes } from "../compose/internal/humanTraceExtremes";
-import { humanTracePlace } from "../compose/internal/humanTracePlace";
+import { humanTraceExtremes } from "../internal/trace-placement/humanTraceExtremes";
+import { humanTracePlace } from "../internal/trace-placement/humanTracePlace";
 import { humanTraceSurfaces } from "../compose/internal/humanTraceSurfaces";
-import type { IHumanTraceTimed } from "../compose/internal/IHumanTraceTimed";
+import type { IHumanTraceTimed } from "../internal/trace-timing/IHumanTraceTimed";
 import { prepareCheckHumanReach } from "../internal/reach-placement/prepareCheckHumanReach";
 import {
   prepareHumanArmAnglesAngles,
@@ -67,8 +67,8 @@ import { prepareHumanReachLegShift } from "../internal/reach-placement/prepareHu
 import {
   prepareHumanReachVariationAimed,
 } from "../compose/internal/prepareHumanReachVariationAimed";
-import { prepareHumanTraceContacts } from "../compose/internal/prepareHumanTraceContacts";
-import { prepareHumanTraceTimed } from "../compose/internal/prepareHumanTraceTimed";
+import { prepareHumanTraceContacts } from "../internal/trace-placement/prepareHumanTraceContacts";
+import { prepareHumanTraceTimed } from "../internal/trace-timing/prepareHumanTraceTimed";
 import {
   prepareHumanTrunkReachLower,
 } from "../compose/internal/prepareHumanTrunkReachLower";
