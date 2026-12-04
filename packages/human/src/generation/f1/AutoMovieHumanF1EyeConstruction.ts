@@ -149,6 +149,8 @@ const FISSURE: readonly [station: number, upper: number, span: number][] = [
   [34, 0, 0],
 ];
 // Canthal breadths relative to each landmark, at depths in F1's eye frame.
+// The lateral front narrows beyond the canthus so the outer lid covers
+// the pocket where the globe falls away.
 const CANTHAL_SPAN: readonly [
   station: number,
   medial: number,
@@ -157,9 +159,9 @@ const CANTHAL_SPAN: readonly [
   [1, 0, 0],
   [5, 0.72, 0.72],
   [6.567, 1, 1],
-  [8, 0.94, 0.98],
-  [10, 0.84, 0.91],
-  [12, 0.75, 0.83],
+  [8, 0.94, 0.87],
+  [10, 0.84, 0.78],
+  [12, 0.75, 0.73],
   [14, 0.56, 0.68],
   [15.5, 0.43, 0.53],
   [17, 0.25, 0.34],
