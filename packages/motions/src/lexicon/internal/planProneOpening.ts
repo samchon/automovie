@@ -18,7 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { floorEntry } from "../../compose/floor/floorEntry";
+import { floorEntry } from "../../internal/floor-support/floorEntry";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";

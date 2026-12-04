@@ -14,7 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { kneelKeys } from "../../compose/floor/kneelKeys";
+import { kneelKeys } from "../../internal/floor-support/kneeling/kneelKeys";
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";

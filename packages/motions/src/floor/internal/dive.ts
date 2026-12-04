@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { floorEntry } from "../../compose/floor/floorEntry";
+import { floorEntry } from "../../internal/floor-support/floorEntry";
 import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
 import { HUMAN_BONES_HIPS } from "../../posture/internal/HUMAN_BONES_HIPS";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";

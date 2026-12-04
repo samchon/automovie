@@ -7,7 +7,7 @@ import type {
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import {
   preparePrecisionStrokePeak,
-} from "../../lexicon/internal/preparePrecisionStrokePeak";
+} from "../../internal/precision-strokes/preparePrecisionStrokePeak";
 
 /*
  * Plan a one-handed stroke whose path stays in one basin of the arm (a thrust

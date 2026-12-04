@@ -8,7 +8,7 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { CrawlData } from "../../compose/floor/CrawlData";
+import { CrawlData } from "../../internal/floor-support/crawl/CrawlData";
 
 /**
  * Travel along the entry heading on hands and knees, hands and feet, or an

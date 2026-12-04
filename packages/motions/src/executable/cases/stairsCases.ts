@@ -10,10 +10,10 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import {
   prepareClimbStairsFlightFlight,
-} from "../../compose/stairs/prepareClimbStairsFlightFlight";
+} from "../../internal/stair-contact/prepareClimbStairsFlightFlight";
 import {
   prepareClimbStairsFlightSurface,
-} from "../../compose/stairs/prepareClimbStairsFlightSurface";
+} from "../../internal/stair-contact/prepareClimbStairsFlightSurface";
 import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { AutoMovieMotionHumanTerrain } from "../../terrain/AutoMovieMotionHumanTerrain";

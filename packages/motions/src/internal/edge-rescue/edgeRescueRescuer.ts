@@ -20,8 +20,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { getUpPoses } from "../../compose/floor/getUpPoses";
-import { lieDownPoses } from "../../compose/floor/lieDownPoses";
+import { getUpPoses } from "../floor-support/recovery/getUpPoses";
+import { lieDownPoses } from "../floor-support/recovery/lieDownPoses";
 import { planSupport } from "../../compose/locomotion/planSupport";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";

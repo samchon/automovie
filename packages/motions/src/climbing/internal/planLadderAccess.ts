@@ -22,7 +22,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { getUpPoses } from "../../compose/floor/getUpPoses";
+import { getUpPoses } from "../../internal/floor-support/recovery/getUpPoses";
 import type { ISupportContactPlaced } from "../../compose/locomotion/ISupportContactPlaced";
 import type { ISupportContactStance } from "../../compose/locomotion/ISupportContactStance";
 import type {

@@ -8,8 +8,8 @@ import type {
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
 
-import { getUpPoses } from "../../compose/floor/getUpPoses";
-import { lieDownPoses } from "../../compose/floor/lieDownPoses";
+import { getUpPoses } from "../../internal/floor-support/recovery/getUpPoses";
+import { lieDownPoses } from "../../internal/floor-support/recovery/lieDownPoses";
 import { grappleFront } from "./grappleFront";
 
 /*

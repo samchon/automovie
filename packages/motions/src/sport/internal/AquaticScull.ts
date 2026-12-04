@@ -37,7 +37,7 @@ import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { precisionStrokePeak } from "../../lexicon/internal/precisionStrokePeak";
+import { preparePrecisionStrokeSpeed } from "../../internal/precision-strokes/precisionStrokePeak";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
@@ -507,7 +507,7 @@ export namespace AquaticScull {
     // The strokes' own pace, the handles' fastest speed
     // (precisionStrokePeak), which the arms' one admitted trajectory over the
     // handles (`plan`) is held to.
-    const fastest: number = precisionStrokePeak.prepareSample(duration)((t) => {
+    const fastest: number = preparePrecisionStrokeSpeed(duration)((t) => {
       const live: AquaticProp.IContact[] = handlesAt(
         start + t,
         driven(phaseAt(t)),

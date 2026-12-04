@@ -36,8 +36,8 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../body/internal/readHumanBone";
-import { getUpPoses } from "../compose/floor/getUpPoses";
-import { lieDownPoses } from "../compose/floor/lieDownPoses";
+import { getUpPoses } from "../internal/floor-support/recovery/getUpPoses";
+import { lieDownPoses } from "../internal/floor-support/recovery/lieDownPoses";
 import { HUMAN_CHANNEL_ORDER } from "../compose/internal/HUMAN_CHANNEL_ORDER";
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
 import type { IHumanGoalKey } from "../compose/prepared/IHumanGoalKey";

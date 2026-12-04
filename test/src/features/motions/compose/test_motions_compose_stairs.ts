@@ -10,25 +10,25 @@ import { TestValidator } from "@nestia/e2e";
 
 import type {
   IClimbStairsToesFrame,
-} from "../../../../../packages/motions/src/compose/stairs/IClimbStairsToesFrame";
+} from "../../../../../packages/motions/src/internal/stair-contact/IClimbStairsToesFrame";
 import type {
   IClimbStairsToesScope,
-} from "../../../../../packages/motions/src/compose/stairs/IClimbStairsToesScope";
-import { climbStairsPlants } from "../../../../../packages/motions/src/compose/stairs/climbStairsPlants";
+} from "../../../../../packages/motions/src/internal/stair-contact/IClimbStairsToesScope";
+import { climbStairsPlants } from "../../../../../packages/motions/src/internal/stair-contact/climbStairsPlants";
 import {
   prepareClimbStairsFlightFlight,
-} from "../../../../../packages/motions/src/compose/stairs/prepareClimbStairsFlightFlight";
+} from "../../../../../packages/motions/src/internal/stair-contact/prepareClimbStairsFlightFlight";
 import {
   prepareClimbStairsFlightSurface,
-} from "../../../../../packages/motions/src/compose/stairs/prepareClimbStairsFlightSurface";
-import { prepareClimbStairsPelvis } from "../../../../../packages/motions/src/compose/stairs/prepareClimbStairsPelvis";
+} from "../../../../../packages/motions/src/internal/stair-contact/prepareClimbStairsFlightSurface";
+import { prepareClimbStairsPelvis } from "../../../../../packages/motions/src/internal/stair-contact/prepareClimbStairsPelvis";
 import {
   prepareClimbStairsToes,
-} from "../../../../../packages/motions/src/compose/stairs/prepareClimbStairsToes";
+} from "../../../../../packages/motions/src/internal/stair-contact/prepareClimbStairsToes";
 import {
   preparePlaceClimbStairsToes,
-} from "../../../../../packages/motions/src/compose/stairs/preparePlaceClimbStairsToes";
-import { crutchStairsFlight } from "../../../../../packages/motions/src/lexicon/internal/crutchStairsFlight";
+} from "../../../../../packages/motions/src/internal/stair-contact/preparePlaceClimbStairsToes";
+import { crutchStairsFlight } from "../../../../../packages/motions/src/internal/mobility-aids/crutches/crutchStairsFlight";
 import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
 import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/posture/internal/IHumanFootOffsetBody";
 import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/humanFootHeadingPitch";

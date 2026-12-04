@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { lieDownPoses } from "../../compose/floor/lieDownPoses";
+import { lieDownPoses } from "../../internal/floor-support/recovery/lieDownPoses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";

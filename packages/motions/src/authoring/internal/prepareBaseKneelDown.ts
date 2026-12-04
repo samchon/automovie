@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { kneel } from "../../compose/floor/kneel";
+import { kneel } from "../../internal/floor-support/kneeling/kneel";
 import { motionManner } from "../../compose/internal/motionManner";
 import {
   WALK_ROOT_REFERENCE_HIP,

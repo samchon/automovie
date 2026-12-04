@@ -1,4 +1,4 @@
-import { getUpPoses } from "../floor/getUpPoses";
+import { getUpPoses } from "../../internal/floor-support/recovery/getUpPoses";
 import { SUPPORT_ASSIST_CONTACTS } from "./SUPPORT_ASSIST_CONTACTS";
 
 /*

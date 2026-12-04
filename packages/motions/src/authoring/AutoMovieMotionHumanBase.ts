@@ -40,23 +40,33 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../carrier/internal/HumanSupportFrame";
-import { HUMAN_CRAB_WALK_SHAPES } from "../compose/floor/HUMAN_CRAB_WALK_SHAPES";
-import { HUMAN_CRAB_WALK_SKIN } from "../compose/floor/HUMAN_CRAB_WALK_SKIN";
-import { HUMAN_ROLL_CROUCH } from "../compose/floor/HUMAN_ROLL_CROUCH";
-import { HUMAN_ROLL_SAMPLES } from "../compose/floor/HUMAN_ROLL_SAMPLES";
-import { HUMAN_ROLL_TUCK } from "../compose/floor/HUMAN_ROLL_TUCK";
-import { HUMAN_ROLL_TURN } from "../compose/floor/HUMAN_ROLL_TURN";
-import { crabWalkClock } from "../compose/floor/crabWalkClock";
-import { crawlInchworm } from "../compose/floor/crawlInchworm";
-import { kneel as kneeling } from "../compose/floor/kneel";
-import { motionHumanCrawl } from "../compose/floor/motionHumanCrawl";
-import { motionHumanGetUp } from "../compose/floor/motionHumanGetUp";
-import { motionHumanLieDown } from "../compose/floor/motionHumanLieDown";
-import { motionHumanLieOn } from "../compose/floor/motionHumanLieOn";
-import { planHumanCrabWalk } from "../compose/floor/planHumanCrabWalk";
-import { planHumanRoll } from "../compose/floor/planHumanRoll";
-import { prepareBaseLogRoll } from "../compose/floor/prepareBaseLogRoll";
-import { requireFloorRiseEntry } from "../compose/floor/requireFloorRiseEntry";
+import { HUMAN_CRAB_WALK_SHAPES } from "../internal/floor-support/travel/HUMAN_CRAB_WALK_SHAPES";
+import { HUMAN_CRAB_WALK_SKIN } from "../internal/floor-support/travel/HUMAN_CRAB_WALK_SKIN";
+import { HUMAN_ROLL_CROUCH } from "../internal/floor-support/travel/HUMAN_ROLL_CROUCH";
+import { HUMAN_ROLL_SAMPLES } from "../internal/floor-support/travel/HUMAN_ROLL_SAMPLES";
+import { HUMAN_ROLL_TUCK } from "../internal/floor-support/travel/HUMAN_ROLL_TUCK";
+import { HUMAN_ROLL_TURN } from "../internal/floor-support/travel/HUMAN_ROLL_TURN";
+import { CRAB_WALK_SETTLE } from "../internal/floor-support/travel/CRAB_WALK_SETTLE";
+import { CRAB_WALK_STRIDE } from "../internal/floor-support/travel/CRAB_WALK_STRIDE";
+import { CRAB_WALK_CYCLE } from "../internal/floor-support/travel/CRAB_WALK_CYCLE";
+import { CRAB_WALK_LIFT } from "../internal/floor-support/travel/CRAB_WALK_LIFT";
+import {
+  countCrabWalkCycles,
+} from "../internal/floor-support/travel/countCrabWalkCycles";
+import type { ICrabWalkRoute } from "../internal/floor-support/travel/ICrabWalkRoute";
+import {
+  measureCrabWalkRoute,
+} from "../internal/floor-support/travel/measureCrabWalkRoute";
+import { crawlInchworm } from "../internal/floor-support/crawl/crawlInchworm";
+import { kneel as kneeling } from "../internal/floor-support/kneeling/kneel";
+import { motionHumanCrawl } from "../internal/floor-support/crawl/motionHumanCrawl";
+import { motionHumanGetUp } from "../internal/floor-support/recovery/motionHumanGetUp";
+import { motionHumanLieDown } from "../internal/floor-support/recovery/motionHumanLieDown";
+import { motionHumanLieOn } from "../internal/floor-support/recovery/motionHumanLieOn";
+import { planHumanCrabWalk } from "../internal/floor-support/travel/planHumanCrabWalk";
+import { planHumanRoll } from "../internal/floor-support/travel/planHumanRoll";
+import { prepareBaseLogRoll } from "../internal/floor-support/travel/prepareBaseLogRoll";
+import { requireFloorRiseEntry } from "../internal/floor-support/recovery/requireFloorRiseEntry";
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
 import { motionManner } from "../compose/internal/motionManner";
 import { planHumanHang } from "../compose/internal/planHumanHang";
@@ -190,19 +200,19 @@ export namespace AutoMovieMotionHumanBase {
    */
   export const CRAB: IAutoMovieMotionHumanBase.ICrab = {
     get SETTLE(): number {
-      return crabWalkClock.SETTLE;
+      return CRAB_WALK_SETTLE;
     },
     get STRIDE(): number {
-      return crabWalkClock.STRIDE;
+      return CRAB_WALK_STRIDE;
     },
     get CYCLE(): number {
-      return crabWalkClock.CYCLE;
+      return CRAB_WALK_CYCLE;
     },
     get SKIN(): number {
       return HUMAN_CRAB_WALK_SKIN;
     },
     get LIFT(): number {
-      return crabWalkClock.LIFT;
+      return CRAB_WALK_LIFT;
     },
     get SHAPES(): IAutoMovieMotionHumanBase.ICrab["SHAPES"] {
       return HUMAN_CRAB_WALK_SHAPES;
@@ -1855,7 +1865,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     to: IAutoMovieVector3,
   ): number {
-    return crabWalkClock.cycleCount(
+    return countCrabWalkCycles(
       Math.hypot(to.x, to.z),
       context.body.measure.stature,
     );
@@ -1908,7 +1918,7 @@ export namespace AutoMovieMotionHumanBase {
     props: IAutoMovieMotionHumanCrabWalk.IParams,
     timing: IAutoMovieMotionHumanBase.ICrabWalkTiming,
   ): IAutoMovieMotionHumanBase.IPreparedCrabWalk {
-    const route: crabWalkClock.IRoute = crabWalkClock.route(
+    const route: ICrabWalkRoute = measureCrabWalkRoute(
       props.to,
       context.body.measure.stature,
     );

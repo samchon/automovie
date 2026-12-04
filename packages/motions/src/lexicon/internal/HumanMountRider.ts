@@ -24,7 +24,7 @@ import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMountReach } from "./HumanMountReach";
 import type { HumanRideHands } from "./HumanRideHands";
-import { prepareAnkleRidePedalFoot } from "./prepareAnkleRidePedalFoot";
+import { prepareAnkleRidePedalFoot } from "../../internal/bicycle-transfers/prepareAnkleRidePedalFoot";
 import { prepareHumanMountRiderFreeHands } from "./prepareHumanMountRiderFreeHands";
 
 /*

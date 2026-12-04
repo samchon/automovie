@@ -20,7 +20,7 @@ import type {
 import { prepareShankTilt } from "../../carrier/internal/prepareShankTilt";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { CrawlData } from "../floor/CrawlData";
+import { CrawlData } from "../../internal/floor-support/crawl/CrawlData";
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
 import { type ISupportContactPoint } from "./ISupportContactPoint";
 import type { ISupportStepFixed } from "./ISupportStepFixed";

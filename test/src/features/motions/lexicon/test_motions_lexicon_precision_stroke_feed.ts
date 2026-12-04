@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPrecisionSport } from "../../../../../packages/motions/src/lexicon/internal/HumanPrecisionSport";
-import { PrecisionStrokeForms } from "../../../../../packages/motions/src/lexicon/internal/PrecisionStrokeForms";
+import { HumanPrecisionSport } from "../../../../../packages/motions/src/internal/precision-strokes/HumanPrecisionSport";
+import { PrecisionStrokeForms } from "../../../../../packages/motions/src/internal/precision-strokes/PrecisionStrokeForms";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 

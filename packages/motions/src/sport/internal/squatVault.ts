@@ -23,7 +23,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { getUpPoses } from "../../compose/floor/getUpPoses";
+import { getUpPoses } from "../../internal/floor-support/recovery/getUpPoses";
 import { planSupport } from "../../compose/locomotion/planSupport";
 import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import {

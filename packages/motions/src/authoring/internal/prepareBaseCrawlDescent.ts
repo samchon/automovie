@@ -14,19 +14,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { CrawlData } from "../../compose/floor/CrawlData";
-import { crawlContacts } from "../../compose/floor/crawlContacts";
-import { crawlDown } from "../../compose/floor/crawlDown";
-import { crawlFeet } from "../../compose/floor/crawlFeet";
-import { crawlFootPlacing } from "../../compose/floor/crawlFootPlacing";
-import { crawlFrame } from "../../compose/floor/crawlFrame";
-import { crawlKneeling } from "../../compose/floor/crawlKneeling";
-import { crawlNominal } from "../../compose/floor/crawlNominal";
-import { crawlPosed } from "../../compose/floor/crawlPosed";
-import { crawlSolvedPitch } from "../../compose/floor/crawlSolvedPitch";
-import { crawlUnder } from "../../compose/floor/crawlUnder";
-import { kneel } from "../../compose/floor/kneel";
-import { prepareDryKneeSupport } from "../../compose/floor/prepareDryKneeSupport";
+import { CrawlData } from "../../internal/floor-support/crawl/CrawlData";
+import { crawlContacts } from "../../internal/floor-support/crawl/crawlContacts";
+import { crawlDown } from "../../internal/floor-support/crawl/crawlDown";
+import { crawlFeet } from "../../internal/floor-support/crawl/crawlFeet";
+import { crawlFootPlacing } from "../../internal/floor-support/crawl/crawlFootPlacing";
+import { crawlFrame } from "../../internal/floor-support/crawl/crawlFrame";
+import { crawlKneeling } from "../../internal/floor-support/crawl/crawlKneeling";
+import { crawlNominal } from "../../internal/floor-support/crawl/crawlNominal";
+import { crawlPosed } from "../../internal/floor-support/crawl/crawlPosed";
+import { crawlSolvedPitch } from "../../internal/floor-support/crawl/crawlSolvedPitch";
+import { crawlUnder } from "../../internal/floor-support/crawl/crawlUnder";
+import { kneel } from "../../internal/floor-support/kneeling/kneel";
+import { prepareDryKneeSupport } from "../../internal/floor-support/kneeling/prepareDryKneeSupport";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";

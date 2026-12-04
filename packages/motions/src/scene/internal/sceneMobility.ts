@@ -22,8 +22,8 @@ import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { approach } from "../../everyday/internal/approach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanAidWalk } from "../../lexicon/internal/HumanAidWalk";
-import { HumanHandrimStroke } from "../../lexicon/internal/HumanHandrimStroke";
+import { HumanAidWalk } from "../../internal/mobility-aids/support-steps/HumanAidWalk";
+import { HumanHandrimStroke } from "../../internal/mobility-aids/handrim/HumanHandrimStroke";
 import { HumanTravelLeaf } from "../../lexicon/internal/HumanTravelLeaf";
 import type { humanTravelDoorWay } from "../../lexicon/internal/humanTravelDoorWay";
 import {

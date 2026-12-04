@@ -37,7 +37,7 @@ import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { ankleRidePedalFoot } from "./ankleRidePedalFoot";
+import { ankleRidePedalFoot } from "../../internal/bicycle-transfers/ankleRidePedalFoot";
 
 /*
  * Fit explicitly staged feet to the moving support and verify the displayed

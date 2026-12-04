@@ -31,7 +31,7 @@ import { HumanRideHands } from "./HumanRideHands";
 import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
 import { RideRestingHands } from "./RideRestingHands";
 import { WorkingSeatRidePlan } from "./WorkingSeatRidePlan";
-import { ankleRidePedalFoot } from "./ankleRidePedalFoot";
+import { ankleRidePedalFoot } from "../../internal/bicycle-transfers/ankleRidePedalFoot";
 import { humanRidePosting } from "./humanRidePosting";
 import { humanRideReach } from "./humanRideReach";
 import { humanRideWindows } from "./humanRideWindows";

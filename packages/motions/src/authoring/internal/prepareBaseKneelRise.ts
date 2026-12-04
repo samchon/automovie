@@ -23,8 +23,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { floorEntry } from "../../compose/floor/floorEntry";
-import { kneel } from "../../compose/floor/kneel";
+import { floorEntry } from "../../internal/floor-support/floorEntry";
+import { kneel } from "../../internal/floor-support/kneeling/kneel";
 import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";

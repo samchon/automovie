@@ -24,7 +24,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { floorEntry } from "../../compose/floor/floorEntry";
+import { floorEntry } from "../../internal/floor-support/floorEntry";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { motionClockSequence } from "../../compose/internal/motionClockSequence";
