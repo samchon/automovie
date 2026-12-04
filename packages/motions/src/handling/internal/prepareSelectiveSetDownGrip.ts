@@ -1126,6 +1126,11 @@ function touchPalm(
   palm: IHumanColliderPlacementPlaced,
   length: number,
 ): IAutoMovieRigidTransform | undefined {
+  const pairs: readonly ReturnType<
+    typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance
+  >[] = palm.shapes.map((part) =>
+    AutoMovieEnginePhysics.preparePhysicalShapePairDistance(part, shape),
+  );
   function at(distance: number): IAutoMovieRigidTransform {
     return {
       rotation: origin.rotation,
@@ -1136,18 +1141,17 @@ function touchPalm(
       ),
     };
   }
+  function gapAt(distance: number): number {
+    const frame: IAutoMovieRigidTransform = at(distance);
+    let least: number = Infinity;
+    for (const pair of pairs) least = Math.min(least, pair(palm.pose, frame));
+    return least;
+  }
   let inside: number = -length;
   const outside: number = length;
-  if (gap(palm, at(inside), shape) > 0) inside = 0;
-  if (gap(palm, at(inside), shape) > 0 || gap(palm, at(outside), shape) <= 0)
-    return undefined;
-  return at(
-    exterior(
-      (distance) => gap(palm, at(distance), shape) <= 0,
-      inside,
-      outside,
-    ),
-  );
+  if (gapAt(inside) > 0) inside = 0;
+  if (gapAt(inside) > 0 || gapAt(outside) <= 0) return undefined;
+  return at(exterior((distance) => gapAt(distance) <= 0, inside, outside));
 }
 
 /* Retain the non-intersecting endpoint while bisecting a contact. */
