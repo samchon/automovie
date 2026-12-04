@@ -253,7 +253,7 @@ export namespace AutoMovieRenderHumanPolygon {
       frameRate,
       partColors,
     } = input;
-    const drawing: AutoMovieRenderHumanPolygon.IDrawing = buildHumanPolygon(
+    const drawing: ReturnType<typeof buildHumanPolygon> = buildHumanPolygon(
       opening,
       {
         ...(partColors === undefined ? {} : { partColors }),
@@ -265,6 +265,14 @@ export namespace AutoMovieRenderHumanPolygon {
         },
       },
     );
+    const parentFrame: IPolygonShotParentFrame | undefined =
+      actorFrameAt === undefined
+        ? undefined
+        : {
+            position: new Vector3(),
+            rotation: new Quaternion(),
+            scale: new Vector3(),
+          };
     const shotId: string = shot.id;
     return {
       drawing,
@@ -293,14 +301,15 @@ export namespace AutoMovieRenderHumanPolygon {
         const parent = drawing.object.parent;
         if (parent !== null) {
           parent.worldToLocal(position);
-          rotation.premultiply(
-            parent.getWorldQuaternion(new Quaternion()).invert(),
+          const frame: IPolygonShotParentFrame = parentFrame!;
+          parent.matrixWorld.decompose(
+            frame.position,
+            frame.rotation,
+            frame.scale,
           );
+          rotation.premultiply(frame.rotation.invert());
         }
-        drawing.drawAt!(seconds);
-        drawing.object.position.copy(position);
-        drawing.object.quaternion.copy(rotation);
-        drawing.object.updateWorldMatrix(true, true);
+        drawing.drawAt!(seconds, { position, rotation });
       },
     };
   }
@@ -424,4 +433,10 @@ interface IBuildPolygonShotActorResult {
    * Evaluate the visible actor for an admitted render layer of this shot.
    */
   drawLayer: (layer: IAutoMovieProductionRenderLayer) => void;
+}
+
+interface IPolygonShotParentFrame {
+  position: Vector3;
+  rotation: Quaternion;
+  scale: Vector3;
 }

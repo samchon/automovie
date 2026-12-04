@@ -8,7 +8,10 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderHumanPolygon } from "../../AutoMovieRenderHumanPolygon";
 import { AutoMovieRenderSceneResource } from "../../AutoMovieRenderSceneResource";
-import { applyHumanPolygonPose } from "./applyHumanPolygonPose";
+import {
+  indexHumanPolygonPose,
+  prepareHumanPolygonPose,
+} from "./applyHumanPolygonPose";
 import { buildHumanPolygonModule } from "./buildHumanPolygonModule";
 import { buildHumanPolygonParts } from "./buildHumanPolygonParts";
 import { createHumanPolygonPalette } from "./createHumanPolygonPalette";
@@ -51,10 +54,9 @@ import { resolveHumanPolygonFaceAnchors } from "./resolveHumanPolygonFaceAnchors
 export function buildHumanPolygon(
   output: Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed" | "compression">,
   options: IBuildHumanPolygonOptions = {},
-): AutoMovieRenderHumanPolygon.IDrawing {
+): IBuildHumanPolygonDrawing {
   createHumanPolygonPalette.validate(options.partColors);
   const bones: Map<string, IAutoMovieHumanBindBone> = new Map();
-  const placements: Map<string, IAutoMovieHumanBonePlacement> = new Map();
   for (const bone of output.bones) {
     if (bones.has(bone.bone) || bone.radius <= 0)
       throw new Error(`Invalid polygon skeleton bone: ${bone.bone}`);
@@ -64,8 +66,10 @@ export function buildHumanPolygon(
   const chest: IAutoMovieHumanBindBone | undefined = bones.get("chest");
   const chestDepth: number | undefined =
     chest === undefined ? undefined : 2 * chest.radius;
-  for (const placement of output.posed)
-    placements.set(placement.bone, placement);
+  const required: string[] = [...bones.keys()];
+  // Admit custom non-emitted joints before acquiring drawing materials.
+  const placements: ReadonlyMap<string, IAutoMovieHumanBonePlacement> =
+    indexHumanPolygonPose(output.posed, required);
 
   /*
    * Resolve an original construction joint or refuse its missing identity.
@@ -97,13 +101,6 @@ export function buildHumanPolygon(
   const groups: Map<string, THREE.Group> = new Map();
   const partMeshes: Map<string, THREE.Mesh> = new Map();
   const bindings: Map<string, readonly THREE.Object3D[]> = new Map();
-  const required: string[] = output.bones.map(
-    (bone: IAutoMovieHumanBindBone): string => bone.bone,
-  );
-
-  // Validate the complete original rig, including custom non-emitted joints,
-  // before acquiring drawing materials or mutating a displayed graph.
-  applyHumanPolygonPose(object, bindings, required, output, chestDepth);
   const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
     color: 0xc7b6a3,
     roughness: 0.85,
@@ -116,6 +113,7 @@ export function buildHumanPolygon(
   const palette: ReturnType<typeof createHumanPolygonPalette> =
     createHumanPolygonPalette(material, partMeshes);
   let disposed: boolean = false;
+  let applyPose: ReturnType<typeof prepareHumanPolygonPose> | undefined;
   let samplePresentation:
     | ReturnType<typeof prepareHumanPolygonPresentation>
     | undefined;
@@ -213,6 +211,7 @@ export function buildHumanPolygon(
     if (retirementFailure !== undefined) throw retirementFailure.error;
     if (disposed) return;
     disposed = true;
+    applyPose = undefined;
     samplePresentation = undefined;
     try {
       AutoMovieRenderSceneResource.reportRetirement(
@@ -278,12 +277,19 @@ export function buildHumanPolygon(
     setPartColors(options.partColors);
     if (options.profile !== undefined)
       declareHumanPolygonBody(object, partMeshes, options.profile);
-    applyHumanPolygonPose(object, bindings, required, output, chestDepth);
+    applyPose = prepareHumanPolygonPose(
+      object,
+      bindings,
+      required,
+      placements,
+      chestDepth,
+    );
+    setPose(output);
   } catch (error: unknown) {
     dispose({ error });
     throw error;
   }
-  const drawing: AutoMovieRenderHumanPolygon.IDrawing = {
+  const drawing: IBuildHumanPolygonDrawing = {
     object,
     surface,
     sections,
@@ -292,10 +298,7 @@ export function buildHumanPolygon(
     bindings,
     setPose: (
       pose: Pick<IAutoMovieHumanSkeleton.IOutput, "posed" | "compression">,
-    ): void => {
-      if (disposed) throw new Error("Polygon drawing is disposed");
-      applyHumanPolygonPose(object, bindings, required, pose, chestDepth);
-    },
+    ): void => setPose(pose),
     setPartColors,
     head: {
       object: headObject,
@@ -308,12 +311,38 @@ export function buildHumanPolygon(
     dispose,
   };
   if (samplePresentation !== undefined)
-    drawing.drawAt = (seconds: number): void => {
-    if (samplePresentation === undefined)
+    drawing.drawAt = (
+      seconds: number,
+      actorFrame?: IBuildHumanPolygonFrame,
+    ): void => {
+      if (samplePresentation === undefined)
         throw new Error("Polygon drawing is disposed");
-    drawing.setPose(samplePresentation(seconds));
-  };
+      setPose(samplePresentation(seconds), actorFrame);
+    };
   return drawing;
+
+  /** Apply a complete sample before publishing its staged world transforms. */
+  function setPose(
+    pose: Pick<IAutoMovieHumanSkeleton.IOutput, "posed" | "compression">,
+    actorFrame?: IBuildHumanPolygonFrame,
+  ): void {
+    if (applyPose === undefined) throw new Error("Polygon drawing is disposed");
+    applyPose(pose);
+    if (actorFrame !== undefined) {
+      object.position.copy(actorFrame.position);
+      object.quaternion.copy(actorFrame.rotation);
+    }
+    object.updateWorldMatrix(true, true);
+  }
+}
+
+interface IBuildHumanPolygonDrawing extends AutoMovieRenderHumanPolygon.IDrawing {
+  drawAt?: (seconds: number, actorFrame?: IBuildHumanPolygonFrame) => void;
+}
+
+interface IBuildHumanPolygonFrame {
+  position: THREE.Vector3;
+  rotation: THREE.Quaternion;
 }
 
 interface IBuildHumanPolygonOptions {
