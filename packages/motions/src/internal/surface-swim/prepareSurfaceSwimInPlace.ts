@@ -7,13 +7,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { AutoMovieMotionHumanAquatic } from "../../sport/AutoMovieMotionHumanAquatic";
 import { measureBaseSwim } from "./measureBaseSwim";
 import { prepareBaseSwim } from "./prepareBaseSwim";
+import { prepareSurfaceSwimCuts } from "./prepareSurfaceSwimCuts";
 
 /** Prepare an immersed swimmer's stroke after checking that both hands are free. */
 export function prepareSurfaceSwimInPlace(
@@ -63,6 +63,4 @@ export function prepareSurfaceSwimInPlace(
 
 /** A new surface bout can enter when the preceding bout reaches `relax`. */
 const SURFACE_CUTS: IAutoMovieMotionHumanPrepared["interrupts"] =
-  AutoMovieMotionHumanCut.table({
-    rows: [{ target: "swim", window: "fromRelax", blend: "smooth" }],
-  });
+  prepareSurfaceSwimCuts();

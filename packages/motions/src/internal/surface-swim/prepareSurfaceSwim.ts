@@ -6,17 +6,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { prepareSurfaceStroke } from "./prepareSurfaceStroke";
+import { prepareSurfaceSwimCuts } from "./prepareSurfaceSwimCuts";
 
 /** Let a new stroke enter once the preceding bout reaches relax. */
 const SURFACE_SWIM_CUTS: IAutoMovieMotionHumanActionLaw["interrupts"] =
-  AutoMovieMotionHumanCut.table({
-    rows: [{ target: "swim", window: "fromRelax", blend: "smooth" }],
-  });
+  prepareSurfaceSwimCuts();
 
 /**
  * Prepare the stroke on its own clock and keep the final relaxed pose.

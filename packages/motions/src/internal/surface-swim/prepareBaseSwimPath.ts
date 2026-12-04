@@ -14,6 +14,7 @@ import { motionManner } from "../../compose/internal/motionManner";
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import { SURFACE_SWIM_CYCLE_CYCLE } from "./SURFACE_SWIM_CYCLE_CYCLE";
 import { prepareSurfaceStroke } from "./prepareSurfaceStroke";
+import { requireSurfaceSwimWater } from "./requireSurfaceSwimWater";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
@@ -32,15 +33,8 @@ export function prepareBaseSwimPath(
   path: readonly IAutoMovieVector3[],
 ): IPreparedSwimPath {
   const { body, entry } = context;
-  const { water, stroke } = props;
-  if (water === undefined || !Number.isFinite(water))
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "base",
-      axis: "water",
-      value: water,
-      reason: "the swim has no declared water surface",
-      fix: "give the water's height in world metres",
-    });
+  const { water: declaredWater, stroke } = props;
+  const water: number = requireSurfaceSwimWater(declaredWater);
   const surface: boolean = stroke === "frontCrawl" || stroke === "butterfly";
   if (!surface || entry.base.kind !== "immersed")
     throw new AutoMovieMotionHumanRefusal({
