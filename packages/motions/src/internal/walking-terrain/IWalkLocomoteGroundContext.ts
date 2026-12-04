@@ -7,7 +7,7 @@ import type {
 
 import type { IWalkStepsPlanResult } from "../../compose/locomotion/IWalkStepsPlanResult";
 import type { WalkLocomoteGroundHips as Hips } from "./WalkLocomoteGroundHips";
-import { prepareWalkSupportHeight } from "../../compose/locomotion/prepareWalkSupportHeight";
+import { prepareWalkSupportHeight } from "./prepareWalkSupportHeight";
 import { walkSwing } from "../../compose/locomotion/walkSwing";
 
 /*

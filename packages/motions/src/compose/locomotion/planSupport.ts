@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { type ISupportContactPlaced } from "./ISupportContactPlaced";
+import { type ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
 import { type ISupportContactStance } from "../../internal/support-contacts/ISupportContactStance";
 import { type ISupportPlanKey } from "./ISupportPlanKey";
 import { type ISupportStepKey } from "./ISupportStepKey";

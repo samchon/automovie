@@ -41,13 +41,13 @@ import { prepareHumanBalanceReadingPlacement } from "../compose/internal/prepare
 import { prepareHumanLegArc } from "../compose/internal/prepareHumanLegArc";
 import type { IHumanWalkStep } from "../compose/locomotion/IHumanWalkStep";
 import type { IPlannedWalk } from "../compose/locomotion/IPlannedWalk";
-import { WALK_FROUDE } from "../compose/locomotion/WALK_FROUDE";
+import { WALK_FROUDE } from "../internal/gait-admission/WALK_FROUDE";
 import { WALK_YIELDS } from "../compose/locomotion/WALK_YIELDS";
-import { planHumanGait } from "../compose/locomotion/planHumanGait";
+import { planHumanGait } from "../internal/gait-admission/planHumanGait";
 import { planHumanWalk } from "../compose/locomotion/planHumanWalk";
 import { planWalkApproach } from "../compose/locomotion/planWalkApproach";
 import { prepareHumanWalk } from "../compose/locomotion/prepareHumanWalk";
-import { runGait } from "../compose/locomotion/runGait";
+import { runGait } from "../internal/gait-admission/runGait";
 import { walkApproachChest } from "../compose/locomotion/walkApproachChest";
 import { walkCuts } from "../compose/locomotion/walkCuts";
 import { walkLongestStep } from "../compose/locomotion/walkLongestStep";

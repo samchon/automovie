@@ -10,8 +10,8 @@ import type {
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { walkLevelSupport } from "../../internal/walking-terrain/walkLevelSupport";
-import { walkLocomote } from "./walkLocomote";
+import { walkLevelSupport } from "../walking-terrain/walkLevelSupport";
+import { walkLocomote } from "../../compose/locomotion/walkLocomote";
 
 /*
  * A whole walk or run in a gait, at the level its entry stands on and carried

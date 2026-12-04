@@ -26,7 +26,7 @@ import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolv
 import {
   prepareSwingHumanArmTrajectory,
 } from "../../internal/arm-trajectory/swing/prepareSwingHumanArmTrajectory";
-import type { ISupportContactPlaced } from "./ISupportContactPlaced";
+import type { ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
 import type { ISupportInterval } from "./ISupportInterval";
 import type { ISupportPlanKey } from "./ISupportPlanKey";
 import { type ISupportTrajectoryBearings } from "./ISupportTrajectoryBearings";
@@ -44,7 +44,7 @@ import { prepareSupportTrajectoryApply } from "./prepareSupportTrajectoryApply";
 import { supportBalance } from "./supportBalance";
 import { supportTrajectoryBearings } from "./supportTrajectoryBearings";
 import { supportTrajectoryCarried } from "./supportTrajectoryCarried";
-import { supportWindows } from "./supportWindows";
+import { supportWindows } from "../../internal/support-contacts/supportWindows";
 
 /*
  * Build the plan from solved keys.

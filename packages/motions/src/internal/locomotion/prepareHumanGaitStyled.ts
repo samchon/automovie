@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
-import { planHumanGait } from "../../compose/locomotion/planHumanGait";
+import { planHumanGait } from "../gait-admission/planHumanGait";
 import { walkCuts } from "../../compose/locomotion/walkCuts";
 
 /*

@@ -14,8 +14,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanClearance } from "../../authoring/AutoMovieMotionHumanClearance";
-import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
-import { planHumanGait } from "../../compose/locomotion/planHumanGait";
+import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
+import { planHumanGait } from "../gait-admission/planHumanGait";
 import { planWalk } from "../../compose/locomotion/planWalk";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

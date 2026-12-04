@@ -52,7 +52,7 @@ import type { IHumanWalkPrint } from "./IHumanWalkPrint";
 import type { IHumanWalkStep } from "./IHumanWalkStep";
 import { type IWalkReachGround } from "./IWalkReachGround";
 import { PREPARE_WALK_REACH_SWING_EASE } from "./PREPARE_WALK_REACH_SWING_EASE";
-import { WALK_NATIVE_SWING_LIFT } from "./WALK_NATIVE_SWING_LIFT";
+import { WALK_NATIVE_SWING_LIFT } from "../../internal/walk-foot-contacts/WALK_NATIVE_SWING_LIFT";
 import { WALK_REACH_FADE } from "./WALK_REACH_FADE";
 import { WALK_REACH_SHORT_KNEE } from "./WALK_REACH_SHORT_KNEE";
 import { WALK_REACH_TWIST } from "./WALK_REACH_TWIST";

@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionManner } from "../../compose/internal/motionManner";
-import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
+import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 
 /*

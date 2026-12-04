@@ -14,13 +14,13 @@ import type { IHumanWalkFootKey } from "./IHumanWalkFootKey";
 import type { IHumanWalkPlan } from "../../compose/locomotion/IHumanWalkPlan";
 import type { IHumanWalkPrint } from "../../compose/locomotion/IHumanWalkPrint";
 import type { IHumanWalkStep } from "../../compose/locomotion/IHumanWalkStep";
-import { WALK_FOOT_LEAVING_PITCH as LEAVING } from "../../compose/locomotion/WALK_FOOT_LEAVING_PITCH";
-import { WALK_FOOT_RISING_PITCH as RISING } from "../../compose/locomotion/WALK_FOOT_RISING_PITCH";
-import { WALK_FOOT_STRIKING_PITCH as STRIKING } from "../../compose/locomotion/WALK_FOOT_STRIKING_PITCH";
-import { WALK_NATIVE_SWING_LIFT } from "../../compose/locomotion/WALK_NATIVE_SWING_LIFT";
-import { flatWalkFootKey as flat } from "../../compose/locomotion/flatWalkFootKey";
+import { WALK_FOOT_LEAVING_PITCH as LEAVING } from "./WALK_FOOT_LEAVING_PITCH";
+import { WALK_FOOT_RISING_PITCH as RISING } from "./WALK_FOOT_RISING_PITCH";
+import { WALK_FOOT_STRIKING_PITCH as STRIKING } from "./WALK_FOOT_STRIKING_PITCH";
+import { WALK_NATIVE_SWING_LIFT } from "./WALK_NATIVE_SWING_LIFT";
+import { flatWalkFootKey as flat } from "./flatWalkFootKey";
 import { levelWalkFootPitch as levelPitch } from "./levelWalkFootPitch";
-import { prepareTurnedWalkFootRotation as prepareTurned } from "../../compose/locomotion/prepareTurnedWalkFootRotation";
+import { prepareTurnedWalkFootRotation as prepareTurned } from "./prepareTurnedWalkFootRotation";
 
 /*
  * One foot's keys over a walk: each stance on the three rockers, heel, ankle

@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { ISupportContactPlaced } from "../../compose/locomotion/ISupportContactPlaced";
+import type { ISupportContactPlaced } from "./ISupportContactPlaced";
 import type { ISupportContactStance } from "./ISupportContactStance";
 import { limbOf } from "../../compose/locomotion/limbOf";
 

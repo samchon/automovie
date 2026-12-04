@@ -12,7 +12,7 @@ import { AutoMovieMotionHumanObject } from "@automovie/motions";
 
 import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
 import { assert, test } from "../../../../../test/src/support/unit";
-import type { ISupportContactPlaced } from "../../compose/locomotion/ISupportContactPlaced";
+import type { ISupportContactPlaced } from "../support-contacts/ISupportContactPlaced";
 import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import { prepareDisplayHumanPosture } from "../../posture/internal/prepareDisplayHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

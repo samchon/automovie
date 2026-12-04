@@ -23,7 +23,7 @@ import type {
 } from "@automovie/interface";
 
 import { GET_UP_POSES } from "../../internal/floor-support/recovery/GET_UP_POSES";
-import type { ISupportContactPlaced } from "../../compose/locomotion/ISupportContactPlaced";
+import type { ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
 import type { ISupportContactStance } from "../../internal/support-contacts/ISupportContactStance";
 import type {
   ISupportTrajectoryStaged,

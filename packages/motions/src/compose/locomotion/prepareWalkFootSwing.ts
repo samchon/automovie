@@ -20,12 +20,12 @@ import { prepareHumanArticulatedFootHeight } from "../../posture/internal/prepar
 import { prepareHumanFootHeight } from "../../posture/internal/prepareHumanFootHeight";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import type { IWalkFootEnd } from "./IWalkFootEnd";
-import type { IWalkFootSwing } from "./IWalkFootSwing";
+import type { IWalkFootSwing } from "../../internal/walk-foot-contacts/IWalkFootSwing";
 import { type IWalkFootTakeoffDeparture } from "../../internal/walk-foot-contacts/IWalkFootTakeoffDeparture";
 import { WALK_FOOT_CLEARANCE } from "../../internal/walk-foot-contacts/WALK_FOOT_CLEARANCE";
 import { WALK_FOOT_LEVEL } from "../../internal/walk-foot-contacts/WALK_FOOT_LEVEL";
 import { WALK_FOOT_STIFF } from "../../internal/walk-foot-contacts/WALK_FOOT_STIFF";
-import { prepareWalkFootTakeoff } from "./prepareWalkFootTakeoff";
+import { prepareWalkFootTakeoff } from "../../internal/walk-foot-contacts/prepareWalkFootTakeoff";
 
 /*
  * Prepare a swing whose body, endpoint stances and initial rates are fixed.

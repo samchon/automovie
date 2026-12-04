@@ -16,7 +16,7 @@ import type {
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { prepareUnloadedFoot } from "../../carrier/internal/prepareUnloadedFoot";
 import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
-import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
+import { WALK_FROUDE } from "../../internal/gait-admission/WALK_FROUDE";
 import { prepareStandRoot } from "../../compose/locomotion/prepareStandRoot";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import { prepareWalkFootSwing } from "../../compose/locomotion/prepareWalkFootSwing";

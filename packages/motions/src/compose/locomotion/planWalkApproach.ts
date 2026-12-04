@@ -25,7 +25,7 @@ import { WALK_APPROACH_REST_STEP } from "./WALK_APPROACH_REST_STEP";
 import { WALK_APPROACH_REST_TURN } from "./WALK_APPROACH_REST_TURN";
 import { WALK_ARM_SWING_RANGE } from "./WALK_ARM_SWING_RANGE";
 import { WALK_ELBOWS_RANGE } from "./WALK_ELBOWS_RANGE";
-import { WALK_STRIDE_RANGE } from "./WALK_STRIDE_RANGE";
+import { WALK_STRIDE_RANGE } from "../../internal/gait-admission/WALK_STRIDE_RANGE";
 import { planWalk } from "./planWalk";
 import { prepareApproachAbeam } from "./prepareApproachAbeam";
 import { prepareWalkClearBetween } from "./prepareWalkClearBetween";

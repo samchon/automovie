@@ -7,7 +7,7 @@ import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import type { ISupportContactPlaced } from "./ISupportContactPlaced";
+import type { ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
 import type { ISupportPlanKey } from "./ISupportPlanKey";
 import type { PrepareSupportHeldFramesSocket } from "./PrepareSupportHeldFramesSocket";
 import type { SupportContactForm } from "../../internal/support-contacts/SupportContactForm";

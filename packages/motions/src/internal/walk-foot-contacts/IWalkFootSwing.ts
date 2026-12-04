@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IWalkFootEnd } from "./IWalkFootEnd";
+import type { IWalkFootEnd } from "../../compose/locomotion/IWalkFootEnd";
 
 /*
  * The fixed inputs of a swing between the stance it left and the stance it

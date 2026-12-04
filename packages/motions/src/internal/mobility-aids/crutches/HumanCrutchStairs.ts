@@ -25,7 +25,7 @@ import type {
 import { planSupport } from "../../../compose/locomotion/planSupport";
 import {
   prepareSupportContactOnFloors,
-} from "../../../compose/locomotion/prepareSupportContactOnFloors";
+} from "../../support-contacts/prepareSupportContactOnFloors";
 import {
   prepareSupportContactPoints,
 } from "../../support-contacts/prepareSupportContactPoints";

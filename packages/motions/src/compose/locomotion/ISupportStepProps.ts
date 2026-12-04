@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
 
-import { type ISupportContactPlaced } from "./ISupportContactPlaced";
+import { type ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
 import { type SupportContactPlace } from "../../internal/support-contacts/SupportContactPlace";
 import type { SupportFloorLaid } from "../../internal/support-contacts/SupportFloorLaid";
 import type { SupportStepLocated } from "./SupportStepLocated";

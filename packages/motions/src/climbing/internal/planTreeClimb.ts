@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import type { ISupportContactPlaced } from "../../compose/locomotion/ISupportContactPlaced";
+import type { ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
 import type {
   ISupportTrajectoryStaged,
 } from "../../compose/locomotion/ISupportTrajectoryStaged";

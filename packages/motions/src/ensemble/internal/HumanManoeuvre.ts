@@ -14,8 +14,8 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
-import { RUN_GAITS } from "../../compose/locomotion/RUN_GAITS";
-import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
+import { RUN_GAITS } from "../../internal/gait-admission/RUN_GAITS";
+import { WALK_FROUDE } from "../../internal/gait-admission/WALK_FROUDE";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";

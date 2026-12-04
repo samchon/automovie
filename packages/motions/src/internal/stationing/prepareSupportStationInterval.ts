@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
-import type { ISupportContactPlaced } from "../../compose/locomotion/ISupportContactPlaced";
+import type { ISupportContactPlaced } from "../support-contacts/ISupportContactPlaced";
 import type { ISupportInterval } from "../../compose/locomotion/ISupportInterval";
 import type { SupportContactPlace } from "../support-contacts/SupportContactPlace";
 import { prepareSupportContactForm } from "../support-contacts/prepareSupportContactForm";

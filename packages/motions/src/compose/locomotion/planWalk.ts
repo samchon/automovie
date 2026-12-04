@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
 
-import { WALK_FROUDE } from "./WALK_FROUDE";
-import { planHumanGait } from "./planHumanGait";
+import { WALK_FROUDE } from "../../internal/gait-admission/WALK_FROUDE";
+import { planHumanGait } from "../../internal/gait-admission/planHumanGait";
 import { walkWalking } from "./walkWalking";
 
 /*

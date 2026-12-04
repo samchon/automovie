@@ -21,10 +21,10 @@ import type {
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import type { IWalkStationPlan } from "../../compose/locomotion/IWalkStationPlan";
-import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
+import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import type { WalkStationHorizontalPoint } from "../../compose/locomotion/WalkStationHorizontalPoint";
 import type { WalkStationHorizontalRoot } from "../../compose/locomotion/WalkStationHorizontalRoot";
-import { planHumanGait } from "../../compose/locomotion/planHumanGait";
+import { planHumanGait } from "../gait-admission/planHumanGait";
 import { prepareWalkPaced } from "../../compose/locomotion/prepareWalkPaced";
 import { walkLongestStep } from "../../compose/locomotion/walkLongestStep";
 import { walkWalking } from "../../compose/locomotion/walkWalking";

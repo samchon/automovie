@@ -1,4 +1,4 @@
-import type { IWalkRange } from "./IWalkRange";
+import type { IWalkRange } from "../../internal/gait-admission/IWalkRange";
 
 /*
  * The admitted arm-swing scale (`IAutoMovieMotionHumanWalkParams.armSwing`):

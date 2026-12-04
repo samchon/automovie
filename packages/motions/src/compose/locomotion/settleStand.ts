@@ -14,7 +14,7 @@ import type { IHumanStandFeet } from "../../internal/foot-support/IHumanStandFee
 import type { IHumanStandSettle } from "../../internal/foot-support/IHumanStandSettle";
 import { STAND_SWAY } from "./STAND_SWAY";
 import { prepareStandClearArms } from "./prepareStandClearArms";
-import { prepareStandFeet } from "./prepareStandFeet";
+import { prepareStandFeet } from "../../internal/foot-support/prepareStandFeet";
 import { prepareStandFeetOffset } from "../../internal/foot-support/prepareStandFeetOffset";
 import { prepareStandRoot } from "./prepareStandRoot";
 import { prepareWriteStandFeet } from "../../internal/foot-support/prepareWriteStandFeet";

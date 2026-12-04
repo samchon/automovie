@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareStandFeet } from "../../../../../packages/motions/src/compose/locomotion/prepareStandFeet";
+import { prepareStandFeet } from "../../../../../packages/motions/src/internal/foot-support/prepareStandFeet";
 import {
   prepareStandFeetOffset,
 } from "../../../../../packages/motions/src/internal/foot-support/prepareStandFeetOffset";

@@ -30,7 +30,7 @@ import {
   prepareHumanMaterialContact,
 } from "../../posture/internal/prepareHumanMaterialContact";
 import { prepareHumanMaterialContactPoint } from "../../posture/internal/prepareHumanMaterialContactPoint";
-import type { ISupportContactPlaced } from "./ISupportContactPlaced";
+import type { ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
 import type { ISupportContactStance } from "../../internal/support-contacts/ISupportContactStance";
 import { supportContactOnFloor } from "../../internal/support-contacts/supportContactOnFloor";
 

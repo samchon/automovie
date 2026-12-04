@@ -7,10 +7,10 @@ import type {
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
 import { WALK_FOOT_CLEARANCE } from "../walk-foot-contacts/WALK_FOOT_CLEARANCE";
-import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
+import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import { WALK_LEAN } from "../../compose/locomotion/WALK_LEAN";
 import { WALK_STEPS_WIDTH } from "../../compose/locomotion/WALK_STEPS_WIDTH";
-import { planHumanGait } from "../../compose/locomotion/planHumanGait";
+import { planHumanGait } from "../gait-admission/planHumanGait";
 import { walkCuts } from "../../compose/locomotion/walkCuts";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

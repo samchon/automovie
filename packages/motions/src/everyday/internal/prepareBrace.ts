@@ -25,7 +25,7 @@ import { prepareHumanBalanceAlong } from "../../compose/internal/prepareHumanBal
 import { prepareHumanBalanceSupport } from "../../compose/internal/prepareHumanBalanceSupport";
 import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
 import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
-import { prepareStandFeet } from "../../compose/locomotion/prepareStandFeet";
+import { prepareStandFeet } from "../../internal/foot-support/prepareStandFeet";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";

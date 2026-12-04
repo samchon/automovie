@@ -21,7 +21,7 @@ import { type IPrepareSupportHeldFramesHeld } from "./IPrepareSupportHeldFramesH
 import { type IPrepareSupportHeldFramesHeldFrames } from "./IPrepareSupportHeldFramesHeldFrames";
 import { type IPrepareSupportHeldLegsReader } from "./IPrepareSupportHeldLegsReader";
 import { type IPrepareSupportLiftTrajectoryTrajectory } from "./IPrepareSupportLiftTrajectoryTrajectory";
-import { type ISupportContactPlaced } from "./ISupportContactPlaced";
+import { type ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
 import type { ISupportInterval } from "./ISupportInterval";
 import type { ISupportPinFloor } from "../../internal/support-contacts/ISupportPinFloor";
 import { PREPARE_SUPPORT_HELD_FRAMES_LIMBS } from "./PREPARE_SUPPORT_HELD_FRAMES_LIMBS";

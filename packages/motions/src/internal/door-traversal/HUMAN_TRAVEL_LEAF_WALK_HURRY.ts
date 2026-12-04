@@ -1,4 +1,4 @@
-import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
+import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import { HUMAN_TRAVEL_LEAF_WALK_RUN } from "./HUMAN_TRAVEL_LEAF_WALK_RUN";
 
 /*

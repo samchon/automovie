@@ -18,8 +18,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { RUN_GAITS } from "../../compose/locomotion/RUN_GAITS";
-import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
+import { RUN_GAITS } from "../../internal/gait-admission/RUN_GAITS";
+import { WALK_FROUDE } from "../../internal/gait-admission/WALK_FROUDE";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanResponse } from "../../skill/internal/HumanResponse";
 import { HumanSkill } from "../../skill/internal/HumanSkill";

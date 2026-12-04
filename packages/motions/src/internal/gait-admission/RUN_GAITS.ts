@@ -3,11 +3,11 @@ import type {
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
 
-import { RUN_CADENCE_BASE } from "./RUN_CADENCE_BASE";
-import { RUN_CADENCE_PER_FROUDE } from "./RUN_CADENCE_PER_FROUDE";
-import { RUN_ELBOW } from "./RUN_ELBOW";
-import { RUN_ELBOW_SWING } from "./RUN_ELBOW_SWING";
-import { RUN_FOREFOOT } from "./RUN_FOREFOOT";
+import { RUN_CADENCE_BASE } from "../../compose/locomotion/RUN_CADENCE_BASE";
+import { RUN_CADENCE_PER_FROUDE } from "../../compose/locomotion/RUN_CADENCE_PER_FROUDE";
+import { RUN_ELBOW } from "../../compose/locomotion/RUN_ELBOW";
+import { RUN_ELBOW_SWING } from "../../compose/locomotion/RUN_ELBOW_SWING";
+import { RUN_FOREFOOT } from "../../compose/locomotion/RUN_FOREFOOT";
 
 /*
  * Each pace's running gait: Froude number and duty factor from the sources

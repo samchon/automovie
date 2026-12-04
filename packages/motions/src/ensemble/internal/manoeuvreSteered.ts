@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
+import { WALK_FROUDE } from "../../internal/gait-admission/WALK_FROUDE";
 import { HumanCrowd } from "./HumanCrowd";
 import { HumanManoeuvre } from "./HumanManoeuvre";
 

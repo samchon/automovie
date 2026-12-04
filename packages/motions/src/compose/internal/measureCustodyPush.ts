@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanMeasure } from "../../body/AutoMovieMotionHumanMeasure";
-import { WALK_FROUDE } from "../locomotion/WALK_FROUDE";
+import { WALK_FROUDE } from "../../internal/gait-admission/WALK_FROUDE";
 
 /** Measure a horizontal handle load on level footing. */
 export function measureCustodyPush(

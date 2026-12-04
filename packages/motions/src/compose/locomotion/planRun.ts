@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanRun,
 } from "@automovie/interface";
 
-import { planHumanGait } from "./planHumanGait";
-import { runGait } from "./runGait";
+import { planHumanGait } from "../../internal/gait-admission/planHumanGait";
+import { runGait } from "../../internal/gait-admission/runGait";
 
 /*
  * Prepares a run to a world floor point, at `jog`, `run` or `sprint`.

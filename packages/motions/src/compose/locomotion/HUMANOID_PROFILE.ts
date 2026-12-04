@@ -1,6 +1,6 @@
 import type { IAutoMovieProfile } from "@automovie/interface";
 
-import { HUMANOID_GAITS } from "./HUMANOID_GAITS";
+import { HUMANOID_GAITS } from "../../internal/gait-admission/HUMANOID_GAITS";
 
 /*
  * The canonical humanoid profile fixture: the same locomotion vocabulary as

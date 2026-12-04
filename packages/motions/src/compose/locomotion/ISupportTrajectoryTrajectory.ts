@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { type ISupportContactPlaced } from "./ISupportContactPlaced";
+import { type ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
 import { type ISupportContactStance } from "../../internal/support-contacts/ISupportContactStance";
 import type { ISupportTrajectoryStaged } from "./ISupportTrajectoryStaged";
 import type { PrepareSupportIntervalMaterial } from "./PrepareSupportIntervalMaterial";

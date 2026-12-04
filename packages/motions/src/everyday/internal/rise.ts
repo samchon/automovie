@@ -29,7 +29,7 @@ import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJ
 import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
 import { motionManner } from "../../compose/internal/motionManner";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
-import { prepareStandFeet } from "../../compose/locomotion/prepareStandFeet";
+import { prepareStandFeet } from "../../internal/foot-support/prepareStandFeet";
 import { prepareStandRoot } from "../../compose/locomotion/prepareStandRoot";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";

@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { type ISupportContactPlaced } from "./ISupportContactPlaced";
+import { type ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
 import { type ISupportTrajectoryTrajectory } from "./ISupportTrajectoryTrajectory";
 import { type SupportContactForm } from "../../internal/support-contacts/SupportContactForm";
 import { type SupportContactPlace } from "../../internal/support-contacts/SupportContactPlace";

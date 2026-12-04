@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanTravelDoor,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
+import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
 import { planWalk } from "../../compose/locomotion/planWalk";
 import { walkCuts } from "../../compose/locomotion/walkCuts";

@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
+import { WALK_FROUDE } from "../../internal/gait-admission/WALK_FROUDE";
 import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
 import { prepareHumanShuffle } from "../../compose/prepared/prepareHumanShuffle";
 import { retimeHumanPart } from "../../internal/prepared-motion-travel/retimeHumanPart";

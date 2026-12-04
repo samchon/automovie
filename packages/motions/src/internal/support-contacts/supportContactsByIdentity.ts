@@ -1,4 +1,4 @@
-import type { ISupportContactPlaced } from "../../compose/locomotion/ISupportContactPlaced";
+import type { ISupportContactPlaced } from "./ISupportContactPlaced";
 
 /*
  * Contacts by their identity, the first of each; undefined where none of them

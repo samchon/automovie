@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
-import { RUN_GAITS } from "../../compose/locomotion/RUN_GAITS";
+import { RUN_GAITS } from "../gait-admission/RUN_GAITS";
 import { HumanGaitCounted } from "./HumanGaitCounted";
 import { HumanGaitDistance } from "./HumanGaitDistance";
 import { prepareHumanGaitStyled } from "./prepareHumanGaitStyled";

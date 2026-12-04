@@ -27,7 +27,7 @@ import { HUMAN_TARGET_DEFAULTS } from "../internal/HUMAN_TARGET_DEFAULTS";
 import { prepareMotionMeetingPlace } from "../internal/prepareMotionMeetingPlace";
 import { SUPPORT_ASSIST_CONTACTS } from "./SUPPORT_ASSIST_CONTACTS";
 import { SUPPORT_ASSIST_ROLES } from "./SUPPORT_ASSIST_ROLES";
-import { prepareSupportContactOnFloors } from "./prepareSupportContactOnFloors";
+import { prepareSupportContactOnFloors } from "../../internal/support-contacts/prepareSupportContactOnFloors";
 import { prepareSupportKeyPreferred } from "./prepareSupportKeyPreferred";
 import { supportAssistStep } from "./supportAssistStep";
 

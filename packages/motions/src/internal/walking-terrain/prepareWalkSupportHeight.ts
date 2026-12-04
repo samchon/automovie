@@ -7,13 +7,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
-import { type IWalkReachPelvis } from "./IWalkReachPelvis";
-import type { IWalkStepsPlanResult } from "./IWalkStepsPlanResult";
-import { WALK_LEG_ROCKER } from "./WALK_LEG_ROCKER";
-import { prepareWalkReachGround } from "./prepareWalkReachGround";
-import { prepareWalkReachPelvis } from "./prepareWalkReachPelvis";
-import { walkRootDistalShare } from "./walkRootDistalShare";
+import type { IWalkLocomoteSwingsSwing } from "../../compose/locomotion/IWalkLocomoteSwingsSwing";
+import { type IWalkReachPelvis } from "../../compose/locomotion/IWalkReachPelvis";
+import type { IWalkStepsPlanResult } from "../../compose/locomotion/IWalkStepsPlanResult";
+import { WALK_LEG_ROCKER } from "../../compose/locomotion/WALK_LEG_ROCKER";
+import { prepareWalkReachGround } from "../../compose/locomotion/prepareWalkReachGround";
+import { prepareWalkReachPelvis } from "../../compose/locomotion/prepareWalkReachPelvis";
+import { walkRootDistalShare } from "../../compose/locomotion/walkRootDistalShare";
 
 /*
  * Limit the walking pelvis's rise above the two adjacent double-support

@@ -32,7 +32,7 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { motionManner } from "../../compose/internal/motionManner";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareStandFeet } from "../../compose/locomotion/prepareStandFeet";
+import { prepareStandFeet } from "../../internal/foot-support/prepareStandFeet";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import { prepareSeatedMaterial } from "../../everyday/internal/prepareSeatedMaterial";
 import { prepareSeatedPalms } from "../../everyday/internal/prepareSeatedPalms";

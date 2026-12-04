@@ -1,4 +1,4 @@
-import { WALK_STRIDE_RANGE } from "../../compose/locomotion/WALK_STRIDE_RANGE";
+import { WALK_STRIDE_RANGE } from "../gait-admission/WALK_STRIDE_RANGE";
 
 /*
  * The step at the shuffle's end, as a share of the ordinary step: the walk's

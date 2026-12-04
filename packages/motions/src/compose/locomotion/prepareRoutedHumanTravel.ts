@@ -12,10 +12,10 @@ import type {
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 import { planHumanAction } from "../prepared/planHumanAction";
-import { WALK_FROUDE } from "./WALK_FROUDE";
-import { planHumanGait } from "./planHumanGait";
+import { WALK_FROUDE } from "../../internal/gait-admission/WALK_FROUDE";
+import { planHumanGait } from "../../internal/gait-admission/planHumanGait";
 import { prepareStoodHumanTravel as prepareStood } from "./prepareStoodHumanTravel";
-import { runGait } from "./runGait";
+import { runGait } from "../../internal/gait-admission/runGait";
 import { runningHumanTravel as running } from "./runningHumanTravel";
 import { walkWalking } from "./walkWalking";
 

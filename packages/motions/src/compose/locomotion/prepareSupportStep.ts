@@ -21,7 +21,7 @@ import { prepareShankTilt } from "../../carrier/internal/prepareShankTilt";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { CRAWL_LIFT } from "../../internal/floor-support/crawl/CRAWL_LIFT";
-import { type ISupportContactPlaced } from "./ISupportContactPlaced";
+import { type ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
 import { type ISupportContactPoint } from "../../internal/support-contacts/ISupportContactPoint";
 import type { ISupportStepFixed } from "./ISupportStepFixed";
 import type { ISupportStepKey } from "./ISupportStepKey";

@@ -17,7 +17,7 @@ import { prepareHumanBodyFitFit } from "../../posture/internal/prepareHumanBodyF
 import { prepareHumanBodyFitMerit } from "../../posture/internal/prepareHumanBodyFitMerit";
 import { prepareHumanFitVariablesVector } from "../../posture/internal/prepareHumanFitVariablesVector";
 import { type ISupportContactForm } from "../../internal/support-contacts/ISupportContactForm";
-import { type ISupportContactPlaced } from "./ISupportContactPlaced";
+import { type ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
 import { type ISupportKeyHeelsPlaced } from "./ISupportKeyHeelsPlaced";
 import { SUPPORT_KEY_BRACED } from "./SUPPORT_KEY_BRACED";
 import { type SupportContactForm } from "../../internal/support-contacts/SupportContactForm";

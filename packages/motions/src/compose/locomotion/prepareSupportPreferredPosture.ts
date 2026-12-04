@@ -15,7 +15,7 @@ import type {
 import { prepareHumanCollidersLowest } from "../../posture/internal/prepareHumanCollidersLowest";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import type { ISupportContactPlaced } from "./ISupportContactPlaced";
+import type { ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
 import type { ISupportContactStance } from "../../internal/support-contacts/ISupportContactStance";
 import type { SupportContactForm } from "../../internal/support-contacts/SupportContactForm";
 import type { SupportContactPlace } from "../../internal/support-contacts/SupportContactPlace";

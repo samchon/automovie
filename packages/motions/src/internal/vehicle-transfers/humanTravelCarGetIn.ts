@@ -30,7 +30,7 @@ import { AutoMovieMotionHumanClearance } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import type { ISupportTrajectoryTrajectory } from "../../compose/locomotion/ISupportTrajectoryTrajectory";
 import { planSupport } from "../../compose/locomotion/planSupport";
-import { prepareSupportContactOnFloors } from "../../compose/locomotion/prepareSupportContactOnFloors";
+import { prepareSupportContactOnFloors } from "../support-contacts/prepareSupportContactOnFloors";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
