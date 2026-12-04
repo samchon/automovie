@@ -4,9 +4,27 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { XpbdBodyMobility } from "../internal/xpbd-body/XpbdBodyMobility";
+import { addXpbdBodyPointForce } from "../internal/xpbd-body/addXpbdBodyPointForce";
+import { applyXpbdBodyPointImpulse } from "../internal/xpbd-body/applyXpbdBodyPointImpulse";
+import { freezeXpbdBodyInverseInertia } from "../internal/xpbd-body/freezeXpbdBodyInverseInertia";
+import { placeXpbdBody } from "../internal/xpbd-body/placeXpbdBody";
+import { prepareXpbdBodyInverseInertia } from "../internal/xpbd-body/prepareXpbdBodyInverseInertia";
+import { prepareXpbdBodyWorldInertia } from "../internal/xpbd-body/prepareXpbdBodyWorldInertia";
+import { readXpbdBodyFrozenInverseInertia } from "../internal/xpbd-body/readXpbdBodyFrozenInverseInertia";
+import { readXpbdBodyInverseMass } from "../internal/xpbd-body/readXpbdBodyInverseMass";
+import { readXpbdBodyNextRotation } from "../internal/xpbd-body/readXpbdBodyNextRotation";
+import { readXpbdBodyNextTranslation } from "../internal/xpbd-body/readXpbdBodyNextTranslation";
+import { readXpbdBodyPointVelocity } from "../internal/xpbd-body/readXpbdBodyPointVelocity";
+import { readXpbdBodyTranslation } from "../internal/xpbd-body/readXpbdBodyTranslation";
+import { setXpbdBodyDynamic } from "../internal/xpbd-body/setXpbdBodyDynamic";
+import { setXpbdBodyMass } from "../internal/xpbd-body/setXpbdBodyMass";
+import { setXpbdBodyNextRotation } from "../internal/xpbd-body/setXpbdBodyNextRotation";
+import { setXpbdBodyNextTranslation } from "../internal/xpbd-body/setXpbdBodyNextTranslation";
+import { setXpbdBodyRotation } from "../internal/xpbd-body/setXpbdBodyRotation";
+import { setXpbdBodyTranslation } from "../internal/xpbd-body/setXpbdBodyTranslation";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEngineXpbdInertia } from "./AutoMovieEngineXpbdInertia";
 import type { AutoMovieEngineXpbdSupportRows } from "./AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 
@@ -29,23 +47,20 @@ export class AutoMovieEngineXpbdBody {
 
   /** Whether forces and corrections move it. */
   public get dynamic(): boolean {
-    return this.movable;
+    return this.mobility.dynamic;
   }
 
   public set dynamic(dynamic: boolean) {
-    if (this.movable === dynamic) return;
-    this.movable = dynamic;
-    this.dynamicChanged?.();
+    this.mobility.set(this, dynamic);
   }
 
-  private movable: boolean;
-
-  private dynamicChanged: (() => void) | undefined;
+  private readonly mobility: XpbdBodyMobility;
 
   /** Invalidate the owning world's joint topology when this body changes kind. */
   public onDynamicChange(changed: () => void): void {
-    this.dynamicChanged = changed;
+    this.mobility.changed = changed;
   }
+
   /** World centre of mass, metres. */
   public center: IAutoMovieVector3;
 
@@ -129,7 +144,7 @@ export class AutoMovieEngineXpbdBody {
     rotation: IAutoMovieQuaternion,
   ) {
     this.handle = handle;
-    this.movable = dynamic;
+    this.mobility = new XpbdBodyMobility(dynamic);
     this.orientation = AutoMovieEngineQuaternion.normalize(rotation);
     this.center = { ...position };
     this.previousCenter = { ...position };
@@ -143,13 +158,7 @@ export class AutoMovieEngineXpbdBody {
    * @returns A fresh vector, world metres.
    */
   public translation(): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.subtract(
-      this.center,
-      AutoMovieEngineQuaternion.rotateVector(
-        this.orientation,
-        this.centerOfMass,
-      ),
-    );
+    return readXpbdBodyTranslation(this);
   }
 
   /**
@@ -181,11 +190,7 @@ export class AutoMovieEngineXpbdBody {
     position: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
   ): void {
-    this.orientation = AutoMovieEngineQuaternion.normalize(rotation);
-    this.center = AutoMovieEngineVector3.add(
-      position,
-      AutoMovieEngineQuaternion.rotateVector(this.orientation, this.centerOfMass),
-    );
+    placeXpbdBody(this, position, rotation);
   }
 
   /**
@@ -204,13 +209,7 @@ export class AutoMovieEngineXpbdBody {
     inertia: IAutoMovieVector3,
     inertiaRotation: IAutoMovieQuaternion,
   ): void {
-    const origin: IAutoMovieVector3 = this.translation();
-    this.bodyMass = mass;
-    this.centerOfMass = { ...centerOfMass };
-    this.inertia = { ...inertia };
-    this.inertiaRotation = AutoMovieEngineQuaternion.normalize(inertiaRotation);
-    this.place(origin, this.orientation);
-    this.previousCenter = { ...this.center };
+    setXpbdBodyMass(this, mass, centerOfMass, inertia, inertiaRotation);
   }
 
   /**
@@ -229,7 +228,7 @@ export class AutoMovieEngineXpbdBody {
    * @returns Per kilogram.
    */
   public inverseMass(): number {
-    return this.dynamic && this.bodyMass > 0 ? 1 / this.bodyMass : 0;
+    return readXpbdBodyInverseMass(this);
   }
 
   /**
@@ -243,22 +242,9 @@ export class AutoMovieEngineXpbdBody {
    * @returns The product, world frame, per kilogram square metre.
    */
   public inverseInertia(v: IAutoMovieVector3): IAutoMovieVector3 {
-    return this.prepareInverseInertia()(v);
+    return prepareXpbdBodyInverseInertia(this)(v);
   }
 
-  private prepareInverseInertia(): (v: IAutoMovieVector3) => IAutoMovieVector3 {
-    if (!this.dynamic) return () => ({ x: 0, y: 0, z: 0 });
-    const inertia: IAutoMovieVector3 = this.inertia;
-    return AutoMovieEngineXpbdInertia.prepareApply(
-      this.orientation,
-      this.inertiaRotation,
-      (local: IAutoMovieVector3): IAutoMovieVector3 => ({
-        x: inertia.x > 0 ? local.x / inertia.x : 0,
-        y: inertia.y > 0 ? local.y / inertia.y : 0,
-        z: inertia.z > 0 ? local.z / inertia.z : 0,
-      }),
-    );
-  }
 
   /**
    * Freeze the world inverse inertia at the current orientation for the
@@ -268,7 +254,7 @@ export class AutoMovieEngineXpbdBody {
    * images of the world axes.
    */
   public freezeInverseInertia(): void {
-    this.frozen = AutoMovieEngineXpbdInertia.freeze(this.prepareInverseInertia());
+    freezeXpbdBodyInverseInertia(this);
   }
 
   /**
@@ -279,8 +265,7 @@ export class AutoMovieEngineXpbdBody {
    * @returns The product, world frame, per kilogram square metre.
    */
   public frozenInverseInertia(v: IAutoMovieVector3): IAutoMovieVector3 {
-    if (!this.dynamic) return { x: 0, y: 0, z: 0 };
-    return AutoMovieEngineXpbdInertia.multiply(this.frozen, v);
+    return readXpbdBodyFrozenInverseInertia(this, v);
   }
 
   /**
@@ -296,16 +281,7 @@ export class AutoMovieEngineXpbdBody {
 
   /** The world inertia map at the body's current orientation. */
   public prepareWorldInertia(): (v: IAutoMovieVector3) => IAutoMovieVector3 {
-    const inertia: IAutoMovieVector3 = this.inertia;
-    return AutoMovieEngineXpbdInertia.prepareApply(
-      this.orientation,
-      this.inertiaRotation,
-      (local: IAutoMovieVector3): IAutoMovieVector3 => ({
-        x: local.x * inertia.x,
-        y: local.y * inertia.y,
-        z: local.z * inertia.z,
-      }),
-    );
+    return prepareXpbdBodyWorldInertia(this);
   }
 
   /**
@@ -351,13 +327,7 @@ export class AutoMovieEngineXpbdBody {
    * @returns World metres per second.
    */
   public velocityAtPoint(point: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      this.velocity,
-      AutoMovieEngineVector3.cross(
-        this.angularVelocity,
-        AutoMovieEngineVector3.subtract(point, this.center),
-      ),
-    );
+    return readXpbdBodyPointVelocity(this, point);
   }
 
   /**
@@ -371,17 +341,7 @@ export class AutoMovieEngineXpbdBody {
     impulse: IAutoMovieVector3,
     point: IAutoMovieVector3,
   ): void {
-    if (!this.dynamic) return;
-    this.velocity = AutoMovieEngineVector3.add(
-      this.velocity,
-      AutoMovieEngineVector3.scale(impulse, this.inverseMass()),
-    );
-    this.angularVelocity = AutoMovieEngineVector3.add(
-      this.angularVelocity,
-      this.inverseInertia(
-        AutoMovieEngineVector3.cross(AutoMovieEngineVector3.subtract(point, this.center), impulse),
-      ),
-    );
+    applyXpbdBodyPointImpulse(this, impulse, point);
   }
 
   /**
@@ -415,13 +375,7 @@ export class AutoMovieEngineXpbdBody {
     force: IAutoMovieVector3,
     point: IAutoMovieVector3,
   ): void {
-    this.addForce(force);
-    this.addTorque(
-      AutoMovieEngineVector3.cross(
-        AutoMovieEngineVector3.subtract(point, this.center),
-        force,
-      ),
-    );
+    addXpbdBodyPointForce(this, force, point);
   }
 
   /** Clear the accumulated force to zero. */
@@ -477,8 +431,7 @@ export class AutoMovieEngineXpbdBody {
    * @param dynamic Whether it becomes dynamic.
    */
   public setDynamic(dynamic: boolean): void {
-    this.dynamic = dynamic;
-    this.next = undefined;
+    setXpbdBodyDynamic(this, dynamic);
   }
 
   /**
@@ -489,8 +442,7 @@ export class AutoMovieEngineXpbdBody {
    * @param position World metres.
    */
   public setTranslation(position: IAutoMovieVector3): void {
-    this.place(position, this.orientation);
-    this.previousCenter = { ...this.center };
+    setXpbdBodyTranslation(this, position);
   }
 
   /**
@@ -500,9 +452,7 @@ export class AutoMovieEngineXpbdBody {
    * @param rotation World rotation; normalised here.
    */
   public setRotation(rotation: IAutoMovieQuaternion): void {
-    this.place(this.translation(), rotation);
-    this.previousCenter = { ...this.center };
-    this.previousOrientation = { ...this.orientation };
+    setXpbdBodyRotation(this, rotation);
   }
 
   /**
@@ -513,7 +463,7 @@ export class AutoMovieEngineXpbdBody {
    *   set.
    */
   public nextTranslation(): IAutoMovieVector3 {
-    return this.next ? { ...this.next.position } : this.translation();
+    return readXpbdBodyNextTranslation(this);
   }
 
   /**
@@ -522,7 +472,7 @@ export class AutoMovieEngineXpbdBody {
    * @returns A fresh unit quaternion; the current rotation when none is set.
    */
   public nextRotation(): IAutoMovieQuaternion {
-    return this.next ? { ...this.next.rotation } : this.rotation();
+    return readXpbdBodyNextRotation(this);
   }
 
   /**
@@ -533,10 +483,7 @@ export class AutoMovieEngineXpbdBody {
    * @param position World metres.
    */
   public setNextKinematicTranslation(position: IAutoMovieVector3): void {
-    this.next = {
-      position: { ...position },
-      rotation: this.next?.rotation ?? this.rotation(),
-    };
+    setXpbdBodyNextTranslation(this, position);
   }
 
   /**
@@ -546,9 +493,6 @@ export class AutoMovieEngineXpbdBody {
    * @param rotation World rotation.
    */
   public setNextKinematicRotation(rotation: IAutoMovieQuaternion): void {
-    this.next = {
-      position: this.next?.position ?? this.translation(),
-      rotation: { ...rotation },
-    };
+    setXpbdBodyNextRotation(this, rotation);
   }
 }
