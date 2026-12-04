@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import { measureWardrobeFoot } from "../../dressing/internal/measureWardrobeFoot";
+import { measureWardrobeFoot } from "../../internal/footwear/measureWardrobeFoot";
 import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
 import type { HumanThreadInput } from "./HumanThreadInput";
 

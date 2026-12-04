@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { mapHumanActionPlan } from "../../compose/prepared/mapHumanActionPlan";
-import { wardrobeFoot } from "../../dressing/internal/wardrobeFoot";
+import { wardrobeFoot } from "../../internal/footwear/wardrobeFoot";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { HumanThreadInput } from "./HumanThreadInput";
 import type { IHumanThreadMeasure } from "./IHumanThreadMeasure";

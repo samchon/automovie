@@ -25,7 +25,7 @@ import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { wardrobeCollar } from "./wardrobeCollar";
-import { wardrobeFoot } from "./wardrobeFoot";
+import { wardrobeFoot } from "../../internal/footwear/wardrobeFoot";
 import { wardrobeHands } from "./wardrobeHands";
 import { wardrobeSleeve } from "./wardrobeSleeve";
 import { wardrobeZip } from "./wardrobeZip";

@@ -1,4 +1,4 @@
-import type { IWardrobeFootClock } from "../../dressing/internal/IWardrobeFootClock";
+import type { IWardrobeFootClock } from "./IWardrobeFootClock";
 
 /** Convert an action second between corresponding stationary phase keys. */
 export function prepareFootwearTime(

@@ -1,6 +1,6 @@
 import { assert, test } from "../../../../../test/src/support/unit";
 
-import { wardrobeFootPresentations } from "./wardrobeFootPassage";
+import { wardrobeFootPresentations } from "./wardrobeFootPresentations";
 
 test("starting bend and placement favor the actual reaching side", (): void => {
   for (const [foot, hand, knees, abductions] of [

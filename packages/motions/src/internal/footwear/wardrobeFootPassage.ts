@@ -7,26 +7,7 @@ import {
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieAffordance,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanPosture,
-  IAutoMoviePhysicalSegment,
-  IAutoMoviePhysicalShape,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieAffordance, IAutoMovieHumanLimbGoal, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPosture, IAutoMoviePhysicalSegment, IAutoMoviePhysicalShape, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
 import { HUMAN_TRUNK_POSE_RHYTHM } from "../../compose/internal/HUMAN_TRUNK_POSE_RHYTHM";
@@ -40,8 +21,12 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareWardrobeFootOutboard } from "../../dressing/internal/prepareWardrobeFootOutboard";
+import { prepareWardrobeFootOutboard } from "./prepareWardrobeFootOutboard";
 import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
+import type { IWardrobeFootPassage } from "./IWardrobeFootPassage";
+import type { IWardrobeFootPresentation } from "./IWardrobeFootPresentation";
+import type { IWardrobeFootprint } from "./IWardrobeFootprint";
+import { WARDROBE_FOOT_PHASES } from "./WARDROBE_FOOT_PHASES";
 
 /*
  * Keep the seat and other foot fixed while the working foot passes into or out
@@ -709,116 +694,6 @@ export function wardrobeFootPassage(
 }
 
 /*
- * The presentations a seated footwear exchange tries, the phases of its hold
- * and the foot's heel frame.
- */
-/*
- * The knee flexion and hip side angle the foot wears the footwear at.
- */
-export interface IWardrobeFootPresentation {
-  /*
-   * The knee's flexion, degrees.
-   */
-  knee: number;
-
-  /*
-   * The hip's abduction, degrees.
-   */
-  abduction: number;
-
-  /*
-   * The spine's lean: the least that brings the working shoulder within the
-   * preferred reach of the grip (`"preferred"`), or its range (`"range"`).
-   */
-  lean: "auto" | "preferred" | "range";
-}
-
-/*
- * A planned passage of the foot.
- */
-export interface IWardrobeFootPassage {
-  /*
-   * The plan, the working hand left to its caller.
-   */
-  plan: IAutoMovieMotionHumanActionPlan;
-
-  /*
-   * The posture with the foot flat where it wears the footwear, the trunk
-   * leaned. The full-lean samples share this posture's authored joints.
-   */
-  worn: IAutoMovieMotionHumanPosture;
-
-  /** Read the fixed full-lean posture while the shoe slides under the hover. */
-  hovered?: () => IAutoMovieMotionHumanPosture;
-
-  /** The action second between the heel's turn and the toe's vertical travel. */
-  transition: number;
-
-  /** The displayed working foot's frame before the exchange. */
-  entryFoot: IAutoMovieRigidTransform;
-
-  /** Wrist reach available beyond the required supported key reach. */
-  reachReserve: number;
-
-  /*
-   * The footwear's frame on the floor where the foot wears it.
-   */
-  placed: IAutoMovieRigidTransform;
-
-  /** The selected seated wrist when a round pull takes a different turn. */
-  rolledWrist?: IAutoMovieMotionHumanHand.IWrist;
-
-  /*
-   * The footwear's frame on the floor beside the foot, where it slides in
-   * from or out to.
-   */
-  beside: IAutoMovieRigidTransform;
-
-  /*
-   * Read the leaned foot's collider bounds in the footwear's placed frame
-   * once the caller needs to admit the opening.
-   */
-  footprint: () => IWardrobeFootprint;
-}
-
-/*
- * Shares of the hold, between the foot's rise and its set down, at which
- * the hand takes the footwear's place, the footwear passes, and the
- * exchange is done.
- */
-export const WARDROBE_FOOT_PHASES: Readonly<IWardrobeFootPhaseShares> = {
-  grip: 0.24,
-  pass: 0.49,
-  finish: 0.7,
-};
-
-/*
- * Geometric footings at the studied seated knee flexion (77 plus or minus
- * 9 degrees for the right foot, 78 for the left, Hyodo et al. 2017, tasks
- * 6 and 7, Table 2). The same-side foot can tighten first, and the
- * cross-body foot can extend first. Each footing chooses its feasible lean
- * from its real wrist targets before the arm prepares any motion.
- * Parameter side: The working foot.
- * Parameter hand: The hand that works the footwear.
- * Returns: The presentations.
- */
-export function wardrobeFootPresentations(
-  side: AutoMovieHumanSide,
-  hand: AutoMovieHumanSide,
-): IWardrobeFootPresentation[] {
-  const mean: number = side === "left" ? 78 : 77;
-  const away: number =
-    hand === side ? ABDUCTION - SPREAD : ABDUCTION + SPREAD;
-  const knees: readonly number[] =
-    hand === side ? [mean, mean + 9, mean - 9] : [mean - 9, mean, mean + 9];
-  return knees.flatMap((knee) =>
-    [ABDUCTION, away].map(
-      (abduction): IWardrobeFootPresentation => ({ knee, abduction, lean: "auto" }),
-    ),
-  );
-}
-
-/*
  * The frame the footwear's heel seat lies on where it fits a foot: at the
  * heel, its forward axis along the foot's own long axis and its across axis
  * square to it, centred across the foot. The heel and ball sockets give the
@@ -947,21 +822,6 @@ function prepareFootwearHeelFrame(
       rotation: inverse,
     });
   };
-}
-
-/*
- * The bounds of a foot's colliders in a frame, metres.
- */
-export interface IWardrobeFootprint {
-  /*
-   * The least corner.
-   */
-  min: IAutoMovieVector3;
-
-  /*
-   * The greatest corner.
-   */
-  max: IAutoMovieVector3;
 }
 
 /* Prepare the observed bones, with the ordinary fit's dependency handling. */
@@ -1113,26 +973,6 @@ function prepareBounds(
  * The foot's up axis, which its plan turns about.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-
-/*
- * The shares of the hold `WARDROBE_FOOT_PHASES` gives.
- */
-interface IWardrobeFootPhaseShares {
-  /*
-   * Where the hand has the footwear's place.
-   */
-  grip: number;
-
-  /*
-   * Where the footwear has passed under or out from the foot.
-   */
-  pass: number;
-
-  /*
-   * Where the exchange is done.
-   */
-  finish: number;
-}
 
 /** Fixed shell semantics shared by every foot presentation. */
 interface IShell {
@@ -1301,17 +1141,6 @@ function without(
  * the rear pull, metres.
  */
 const AIR: number = 0.025;
-
-/*
- * The hip's abduction in the seated reach to the left foot, degrees (Hyodo et
- * al. 2017, task 7, Table 2).
- */
-const ABDUCTION: number = 11;
-
-/*
- * The standard deviation of `ABDUCTION`, degrees.
- */
-const SPREAD: number = 9;
 
 /*
  * Halvings of the lean's search, to under a thousandth of a degree.

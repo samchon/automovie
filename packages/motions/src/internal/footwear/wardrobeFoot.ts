@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IWardrobeFootClock } from "./IWardrobeFootClock";
-import { prepareWardrobeFoot } from "../../internal/footwear/prepareWardrobeFoot";
-import { wardrobeHands } from "./wardrobeHands";
+import { prepareWardrobeFoot } from "./prepareWardrobeFoot";
+import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
 
 /*
  * Stage seated shoe or sock transfer with the working foot at the floor and

@@ -49,27 +49,26 @@ import {
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { readHumanArmObstacleBones } from "../../posture/internal/readHumanArmObstacleBones";
-import type { IWardrobeFootClock } from "../../dressing/internal/IWardrobeFootClock";
-import type { IWardrobeFootKeyPose } from "../../dressing/internal/IWardrobeFootKeyPose";
-import type { IWardrobeFootPreparation } from "../../dressing/internal/IWardrobeFootPreparation";
-import { prepareWardrobeFootArmRoom } from "../../dressing/internal/prepareWardrobeFootArmRoom";
-import { prepareWardrobeFootBend } from "../../dressing/internal/prepareWardrobeFootBend";
-import { prepareWardrobeFootCrossing } from "../../dressing/internal/prepareWardrobeFootCrossing";
-import { prepareWardrobeFootFront } from "../../dressing/internal/prepareWardrobeFootFront";
+import type { IWardrobeFootClock } from "./IWardrobeFootClock";
+import type { IWardrobeFootKeyPose } from "./IWardrobeFootKeyPose";
+import type { IWardrobeFootPreparation } from "./IWardrobeFootPreparation";
+import { prepareWardrobeFootArmRoom } from "./prepareWardrobeFootArmRoom";
+import { prepareWardrobeFootBend } from "./prepareWardrobeFootBend";
+import { prepareWardrobeFootPlacedBend } from "./prepareWardrobeFootPlacedBend";
+import { prepareWardrobeFootCrossing } from "./prepareWardrobeFootCrossing";
+import { prepareWardrobeFootFront } from "./prepareWardrobeFootFront";
 import {
   prepareWardrobeFootHandEnvelope,
-} from "../../dressing/internal/prepareWardrobeFootHandEnvelope";
+} from "./prepareWardrobeFootHandEnvelope";
 import { prepareWardrobeFootHeldArm } from "./prepareWardrobeFootHeldArm";
-import { prepareWardrobeFootPullRoll } from "../../dressing/internal/prepareWardrobeFootPullRoll";
+import { prepareWardrobeFootPullRoll } from "./prepareWardrobeFootPullRoll";
 import { prepareFootwearTime } from "./prepareFootwearTime";
-import {
-  type IWardrobeFootPassage,
-  type IWardrobeFootPresentation,
-  type IWardrobeFootprint,
-  WARDROBE_FOOT_PHASES,
-  wardrobeFootPassage,
-  wardrobeFootPresentations,
-} from "./wardrobeFootPassage";
+import type { IWardrobeFootPassage } from "./IWardrobeFootPassage";
+import type { IWardrobeFootPresentation } from "./IWardrobeFootPresentation";
+import type { IWardrobeFootprint } from "./IWardrobeFootprint";
+import { WARDROBE_FOOT_PHASES } from "./WARDROBE_FOOT_PHASES";
+import { wardrobeFootPassage } from "./wardrobeFootPassage";
+import { wardrobeFootPresentations } from "./wardrobeFootPresentations";
 import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
 
 /** Prepare the shoe pose and grip keys before admitting their continuous path. */
@@ -189,8 +188,8 @@ export function prepareWardrobeFoot(
     hand === "left" ? "leftArm" : "rightArm";
   const armGoal: ReturnType<typeof prepareHumanArmTargetFromWrist> =
     prepareHumanArmTargetFromWrist(gripSite);
-  const prepareHeldBend: ReturnType<typeof prepareWardrobeFootBend.placed> =
-    prepareWardrobeFootBend.placed(body, hand);
+  const prepareHeldBend: ReturnType<typeof prepareWardrobeFootPlacedBend> =
+    prepareWardrobeFootPlacedBend(body, hand);
   const roll: ReturnType<typeof wardrobeHands.prepareRoll> =
     wardrobeHands.prepareRoll(body, hand);
   const rest: ReturnType<ReturnType<typeof prepareHumanArmAnglesAngles>> =

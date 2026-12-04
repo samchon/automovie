@@ -28,18 +28,18 @@ import { strict as assert } from "node:assert";
 import { motionHumanHeld } from "../../../../../packages/motions/src/compose/internal/motionHumanHeld";
 import { planHumanAction } from "../../../../../packages/motions/src/compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
-import { prepareWardrobeFootBend } from "../../../../../packages/motions/src/dressing/internal/prepareWardrobeFootBend";
+import { prepareWardrobeFootBend } from "../../../../../packages/motions/src/internal/footwear/prepareWardrobeFootBend";
+import { prepareWardrobeFootPlacedBend } from "../../../../../packages/motions/src/internal/footwear/prepareWardrobeFootPlacedBend";
+import { prepareWardrobeFootSupport } from "../../../../../packages/motions/src/internal/footwear/prepareWardrobeFootSupport";
 import {
   prepareWardrobeFootHandEnvelope,
-} from "../../../../../packages/motions/src/dressing/internal/prepareWardrobeFootHandEnvelope";
+} from "../../../../../packages/motions/src/internal/footwear/prepareWardrobeFootHandEnvelope";
 import {
   prepareWardrobeFootPullRoll,
-} from "../../../../../packages/motions/src/dressing/internal/prepareWardrobeFootPullRoll";
-import {
-  type IWardrobeFootPassage,
-  wardrobeFootPassage,
-  wardrobeFootPresentations,
-} from "../../../../../packages/motions/src/internal/footwear/wardrobeFootPassage";
+} from "../../../../../packages/motions/src/internal/footwear/prepareWardrobeFootPullRoll";
+import type { IWardrobeFootPassage } from "../../../../../packages/motions/src/internal/footwear/IWardrobeFootPassage";
+import { wardrobeFootPassage } from "../../../../../packages/motions/src/internal/footwear/wardrobeFootPassage";
+import { wardrobeFootPresentations } from "../../../../../packages/motions/src/internal/footwear/wardrobeFootPresentations";
 import { wardrobeHands } from "../../../../../packages/motions/src/dressing/internal/wardrobeHands";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -248,7 +248,7 @@ export async function test_motions_authoring_reach_footwear_support(): Promise<v
       thigh.rotation,
     ),
   };
-  const obstacle = prepareWardrobeFootBend.prepareSupport(body)(
+  const obstacle = prepareWardrobeFootSupport(body)(
     hovered,
   ).profile.find(({ bone }) => bone === "rightUpperLeg")!;
   assert.ok(vclose(obstacle.pose.position, expectedThigh.position));
@@ -256,7 +256,7 @@ export async function test_motions_authoring_reach_footwear_support(): Promise<v
 
   const pin: IAutoMovieMotionHumanHand.IWrist =
     challenged.rolledWrist ?? wristOf(challenged.placed);
-  const bind = prepareWardrobeFootBend.placed(body, "left");
+  const bind = prepareWardrobeFootPlacedBend(body, "left");
   const fit = bind(hovered);
   const transition: number =
     placedOpening + 1.4 * (challenged.transition - opening);
