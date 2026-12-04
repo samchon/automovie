@@ -19,6 +19,7 @@ export async function discoverScenarioInventory(
   const packages: fs.Dirent[] = await directory(path.join(repository, "packages"), false);
   const files: string[] = (await Promise.all([
     caseFiles(repository, "test/src/features", /^test_.*\.ts$/u),
+    caseFiles(repository, "test/src/integration", /^test_.*\.tsx?$/u),
     caseFiles(repository, "integration", /^test_.*\.tsx?$/u),
     ...packages.filter((entry) => entry.isDirectory()).flatMap((entry) => [
       caseFiles(repository, `packages/${entry.name}/src`, /^test_.*\.test\.tsx?$/u),
@@ -65,7 +66,8 @@ async function caseFiles(repository: string, folder: string, pattern: RegExp): P
 }
 
 function fileKind(segments: string[]): IScenarioEntry["kind"] {
-  if (segments[0] === "test") return "legacy";
+  if (segments[0] === "test")
+    return segments[2] === "features" ? "legacy" : "integration";
   return segments[2] === "src" ? "unit" : "integration";
 }
 
