@@ -15,7 +15,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import type { IAgreeMotionJointTimingRole } from "./IAgreeMotionJointTimingRole";
 import { agreeMotionJointTiming } from "./agreeMotionJointTiming";
-import { motionMeetingMean } from "./motionMeetingMean";
 import { prepareHumanTargetFallback } from "./prepareHumanTargetFallback";
 
 /*
@@ -105,7 +104,7 @@ function met(
       z: r.posture.root.z,
     }),
   );
-  const origin: IAutoMovieVector3 = motionMeetingMean(floors);
+  const origin: IAutoMovieVector3 = AutoMovieEngineVector3.mean(floors);
 
   // From the first role toward the others: the second role of two, and
   // the middle of the rest when more meet, so no later role's place alone
@@ -114,7 +113,7 @@ function met(
     ordered.length < 2
       ? { x: 0, y: 0, z: 0 }
       : AutoMovieEngineVector3.subtract(
-          motionMeetingMean(floors.slice(1)),
+          AutoMovieEngineVector3.mean(floors.slice(1)),
           floors[0]!,
         );
   const frame: IAutoMovieMotionHumanFrame = {
@@ -153,7 +152,7 @@ function met(
           IAutoMovieVector3,
         ] => [
           name,
-          motionMeetingMean(
+          AutoMovieEngineVector3.mean(
             ordered.map(
               (r: IAutoMovieMotionMeetingRole): IAutoMovieVector3 =>
                 prepareHumanTargetFallback(r.body, place)(r.posture).point,

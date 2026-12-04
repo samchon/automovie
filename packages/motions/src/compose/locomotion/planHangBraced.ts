@@ -68,10 +68,10 @@ export function planHangBraced(
       stance.holds.rightHand,
     ],
   );
-  const centre: IAutoMovieVector3 = mean(
+  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.mean(
     hands.map((h: IHangBracedHold): IAutoMovieVector3 => h.point),
   );
-  const normal: IAutoMovieVector3 = mean(
+  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.mean(
     hands.map((h: IHangBracedHold): IAutoMovieVector3 => h.normal),
   );
   const out: IAutoMovieVector3 =
@@ -402,20 +402,6 @@ function same(a: IHangBracedHold, b: IHangBracedHold): boolean {
     AutoMovieEngineVector3.distance(a.point, b.point) < 1e-6 &&
     AutoMovieEngineVector3.distance(a.normal, b.normal) < 1e-6 &&
     AutoMovieEngineVector3.distance(a.along, b.along) < 1e-6
-  );
-}
-
-/*
- * The mean of points.
- */
-function mean(points: readonly IAutoMovieVector3[]): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.scale(
-    points.reduce(
-      (sum: IAutoMovieVector3, p: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(sum, p),
-      { x: 0, y: 0, z: 0 },
-    ),
-    1 / points.length,
   );
 }
 
