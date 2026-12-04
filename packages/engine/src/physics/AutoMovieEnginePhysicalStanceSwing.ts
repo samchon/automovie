@@ -12,7 +12,7 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
-import { physicalBalanceAssessment } from "./internal/physicalBalanceAssessment";
+import { PHYSICAL_BALANCE_CLEARANCE } from "../internal/physical-balance/PHYSICAL_BALANCE_CLEARANCE";
 import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
 
 /**
@@ -202,7 +202,7 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
     return Math.min(
       height,
       (LIFT_SHARE * mass * gravity * duration * duration) /
-        (physicalBalanceAssessment.CLEARANCE * leg),
+        (PHYSICAL_BALANCE_CLEARANCE * leg),
     );
   }
 
