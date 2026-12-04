@@ -13,6 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { prepareSupportStationInterval } from "../../internal/stationing/prepareSupportStationInterval";
 import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
@@ -36,7 +37,6 @@ import { prepareSupportIntervalMaterialPoint } from "./prepareSupportIntervalMat
 import { prepareSupportKeyBlended } from "./prepareSupportKeyBlended";
 import { prepareSupportLiftTrajectory } from "./prepareSupportLiftTrajectory";
 import { prepareSupportPinFloor } from "./prepareSupportPinFloor";
-import type { prepareSupportStationInterval } from "./prepareSupportStationInterval";
 import { supportContactsByIdentity } from "./supportContactsByIdentity";
 
 /*

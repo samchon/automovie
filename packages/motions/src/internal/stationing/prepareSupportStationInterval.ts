@@ -14,17 +14,17 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
+import type { ISupportContactPlaced } from "../../compose/locomotion/ISupportContactPlaced";
+import type { ISupportInterval } from "../../compose/locomotion/ISupportInterval";
+import type { SupportContactPlace } from "../../compose/locomotion/SupportContactPlace";
+import { prepareSupportContactForm } from "../../compose/locomotion/prepareSupportContactForm";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_SAMPLED_GAP } from "../../posture/internal/HUMAN_SAMPLED_GAP";
 import { joinHumanSampledKnots } from "../../posture/internal/joinHumanSampledKnots";
 import { prepareDisplayHumanPosture } from "../../posture/internal/prepareDisplayHumanPosture";
 import { prepareHumanBodyFitFit } from "../../posture/internal/prepareHumanBodyFitFit";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
-import type { ISupportContactPlaced } from "./ISupportContactPlaced";
-import type { ISupportInterval } from "./ISupportInterval";
-import type { SupportContactPlace } from "./SupportContactPlace";
-import { prepareSupportContactForm } from "./prepareSupportContactForm";
 
 /*
  * Project a stationary support interval onto the points it keeps. Independent

@@ -18,6 +18,7 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
+import { prepareSupportStationInterval } from "../../internal/stationing/prepareSupportStationInterval";
 import type { HumanArmSwingAngles } from "../../posture/internal/HumanArmSwingAngles";
 import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";
 import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
@@ -39,7 +40,6 @@ import { prepareSupportHeldSocket } from "./prepareSupportHeldSocket";
 import { prepareSupportHelperGrip } from "./prepareSupportHelperGrip";
 import { prepareSupportInterval } from "./prepareSupportInterval";
 import { prepareSupportLimbSeed } from "./prepareSupportLimbSeed";
-import { prepareSupportStationInterval } from "./prepareSupportStationInterval";
 import { prepareSupportTrajectoryApply } from "./prepareSupportTrajectoryApply";
 import { supportBalance } from "./supportBalance";
 import { supportTrajectoryBearings } from "./supportTrajectoryBearings";
