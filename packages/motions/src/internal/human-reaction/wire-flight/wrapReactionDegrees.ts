@@ -1,4 +1,4 @@
-/*
+/**
  * A heading difference wrapped into [-180, 180) for the reaction laws.
  *
  * The double remainder stays distinct from Engine's wrapDegrees on purpose: it

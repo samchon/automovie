@@ -33,10 +33,21 @@ import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadP
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { ReactionFeet } from "../../reaction/internal/ReactionFeet";
-import { prepareWireFlightRoute } from "../../reaction/internal/prepareWireFlightRoute";
-import { wireFlight } from "../../reaction/internal/wireFlight";
-import { wrapReactionDegrees } from "../../reaction/internal/wrapReactionDegrees";
+import {
+  REACTION_FOOT_FADE,
+} from "../../internal/human-reaction/wire-flight/reaction-feet/REACTION_FOOT_FADE";
+import {
+  prepareReactionHeldFeet,
+} from "../../internal/human-reaction/wire-flight/reaction-feet/prepareReactionHeldFeet";
+import {
+  prepareWireFlightRoute,
+} from "../../internal/human-reaction/wire-flight/prepareWireFlightRoute";
+import {
+  WIRE_FLIGHT_LIFT,
+} from "../../internal/human-reaction/wire-flight/wire-flight/WIRE_FLIGHT_LIFT";
+import {
+  wrapReactionDegrees,
+} from "../../internal/human-reaction/wire-flight/wrapReactionDegrees";
 
 /*
  * The legacy wire flight's distance clock and foot rocker, prepared as a root
@@ -72,8 +83,8 @@ export function prepareHumanBaseFly<Instant extends string>(
   const first: IAutoMovieVector3 = route[0]!;
   const last: IAutoMovieVector3 = route.at(-1)!;
   const grounded: boolean = entry.feet.left.planted && entry.feet.right.planted;
-  const release: number = grounded ? start + wireFlight.LIFT * duration : start;
-  const arrival: number = land ? end - wireFlight.LIFT * duration : end;
+  const release: number = grounded ? start + WIRE_FLIGHT_LIFT * duration : start;
+  const arrival: number = land ? end - WIRE_FLIGHT_LIFT * duration : end;
   const travel: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     last,
     first,
@@ -184,7 +195,7 @@ export function prepareHumanBaseFly<Instant extends string>(
       });
     }
     if (grounded) {
-      const lift = ReactionFeet.hold(
+      const lift = prepareReactionHeldFeet(
         {
           end,
           events: [],
@@ -201,7 +212,7 @@ export function prepareHumanBaseFly<Instant extends string>(
         0.5 * body.measure.hipHeight,
         true,
       ).posture;
-      const clear: number = Math.min(split, release + ReactionFeet.FADE);
+      const clear: number = Math.min(split, release + REACTION_FOOT_FADE);
       const airborne = free(clear);
       const keys = [start, (start + release) / 2, release].map((time) => ({
         time,
@@ -267,7 +278,7 @@ export function prepareHumanBaseFly<Instant extends string>(
         y: 0,
         z: last.z - stance.root.z,
       };
-      const approach: number = Math.max(split, arrival - ReactionFeet.FADE);
+      const approach: number = Math.max(split, arrival - REACTION_FOOT_FADE);
       const airborne = free(approach);
       const pose: IAutoMoviePose = at(arrival);
       for (const side of SIDES) {

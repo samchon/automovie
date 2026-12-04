@@ -1,15 +1,9 @@
-import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanWireFlight,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineKeyframeSearch, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieMotionHumanWireFlight, IAutoMovieVector3 } from "@automovie/interface";
+import type { IWireFlightRoute } from "./wire-flight-route/IWireFlightRoute";
+import { WIRE_FLIGHT_ROUTE_SAMPLES } from "./wire-flight-route/WIRE_FLIGHT_ROUTE_SAMPLES";
 
-import { wireFlightRoute } from "./wireFlightRoute";
-
-/*
+/**
  * A wire flight's route by arc length: straight between its points, or one
  * centripetal Catmull-Rom curve through every point. The centripetal knots
  * (alpha 1/2) keep the curve free of cusps and self-intersections within a
@@ -22,13 +16,13 @@ import { wireFlightRoute } from "./wireFlightRoute";
 export function prepareWireFlightRoute(
   points: readonly IAutoMovieVector3[],
   route: IAutoMovieMotionHumanWireFlight.Route,
-): wireFlightRoute.IRoute {
+): IWireFlightRoute {
   return route === "curve" ? prepareCurve(points) : preparePolyline(points);
 }
 
 function preparePolyline(
   points: readonly IAutoMovieVector3[],
-): wireFlightRoute.IRoute {
+): IWireFlightRoute {
   const lengths: number[] = [0];
   for (let k: number = 1; k < points.length; ++k)
     lengths.push(
@@ -60,7 +54,7 @@ function preparePolyline(
 
 function prepareCurve(
   points: readonly IAutoMovieVector3[],
-): wireFlightRoute.IRoute {
+): IWireFlightRoute {
   // A repeated point adds no segment; every authored point is still passed, at
   // its first copy's place.
   const distinct: IAutoMovieVector3[] = [points[0]!];
@@ -71,7 +65,7 @@ function prepareCurve(
     places.push(distinct.length - 1);
   }
   if (distinct.length < 3) {
-    const line: wireFlightRoute.IRoute = preparePolyline(distinct);
+    const line: IWireFlightRoute = preparePolyline(distinct);
     return {
       ...line,
       lengths: places.map((place: number): number => line.lengths[place]!),
@@ -96,9 +90,9 @@ function prepareCurve(
       padded[segment + 2]!,
       padded[segment + 3]!,
     );
-    for (let i: number = 1; i <= wireFlightRoute.SAMPLES; ++i) {
-      const from: number = (i - 1) / wireFlightRoute.SAMPLES;
-      const u: number = i / wireFlightRoute.SAMPLES;
+    for (let i: number = 1; i <= WIRE_FLIGHT_ROUTE_SAMPLES; ++i) {
+      const from: number = (i - 1) / WIRE_FLIGHT_ROUTE_SAMPLES;
+      const u: number = i / WIRE_FLIGHT_ROUTE_SAMPLES;
       const next: IAutoMovieVector3 = point(u);
       const end: number =
         distance + AutoMovieEngineVector3.distance(previous, next);
