@@ -1,4 +1,4 @@
-/*
+/**
  * Slack, in a half-space plane's own scale, within which a point counts as on
  * the plane: metres only for unit normals.
  *

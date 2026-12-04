@@ -7,7 +7,7 @@ import {
 import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
 import { AutoMovieEnginePlanarArea } from "../geometry/AutoMovieEnginePlanarArea";
 import { AutoMovieEnginePlanarEpsilon } from "../geometry/AutoMovieEnginePlanarEpsilon";
-import { ObservationGeometry } from "./internal/ObservationGeometry";
+import { ObservationGeometry } from "../internal/built-space-observation/ObservationGeometry";
 
 /** Public operations for Auto Movie Engine Planar Geometry. */
 export namespace AutoMovieEnginePlanarGeometry {

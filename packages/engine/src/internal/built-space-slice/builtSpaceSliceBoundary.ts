@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { builtSpaceContainmentSlack } from "../../architecture/internal/builtSpaceContainmentSlack";
+import { builtSpaceContainmentSlack } from "./builtSpaceContainmentSlack";
 import type { IBuiltSpaceSliceSegment } from "./IBuiltSpaceSliceSegment";
 
 /**

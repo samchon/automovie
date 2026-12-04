@@ -46,7 +46,6 @@ import {
   type IAutoMovieInstanceSetDesign,
   type IAutoMovieInstanceSetLayoutGrid,
   type IAutoMovieInstanceSetLayoutLattice,
-  type IAutoMovieMeshWinding,
   type IAutoMovieModel,
   type IAutoMovieMovablePanel,
   type IAutoMovieOpeningPanelPlacement,
@@ -82,39 +81,21 @@ import { AutoMovieEngineEnvelopeFacadeLimit } from "./AutoMovieEngineEnvelopeFac
 import { AutoMovieEngineFullTurnEpsilon } from "./AutoMovieEngineFullTurnEpsilon";
 import { AutoMovieEnginePlanarGeometry } from "./AutoMovieEnginePlanarGeometry";
 import { AutoMovieEngineSupportTolerance } from "./AutoMovieEngineSupportTolerance";
-import { ObservationGeometry } from "./internal/ObservationGeometry";
-import { builtSpaceContainmentSlack } from "./internal/builtSpaceContainmentSlack";
-import { observationEye } from "./internal/observationEye";
+import { ObservationGeometry } from "../internal/built-space-observation/ObservationGeometry";
+import { prepareSpaceObservationStations } from "../internal/built-space-observation/prepareSpaceObservationStations";
+import { boundWorldPoints } from "../internal/world-point-bounds/boundWorldPoints";
+import { builtSpaceContainsPoint } from "../internal/built-space-volume/builtSpaceContainsPoint";
+import { builtSpaceIsConvex } from "../internal/built-space-volume/builtSpaceIsConvex";
+import { builtSpaceStatesVolume } from "../internal/built-space-volume/builtSpaceStatesVolume";
+import { enumerateConvexCellVertices } from "../internal/built-space-volume/enumerateConvexCellVertices";
+import { prepareBuiltSpaceContainment } from "../internal/built-space-volume/prepareBuiltSpaceContainment";
+import { readBuiltSpaceVolumeBounds } from "../internal/built-space-volume/readBuiltSpaceVolumeBounds";
+import { signedBuiltSpaceShellVolume } from "../internal/built-space-volume/signedBuiltSpaceShellVolume";
 
 /*
  * The world up axis every population heading turns about.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-
-/*
- * The four outward centre views, along world `-x`, `+x`, `-z` and `+z`.
- */
-const CENTRE_VIEWS: readonly (readonly [string, IAutoMovieVector3])[] = [
-  ["center-x-minus", { x: -1, y: 0, z: 0 }],
-  ["center-x-plus", { x: 1, y: 0, z: 0 }],
-  ["center-z-minus", { x: 0, y: 0, z: -1 }],
-  ["center-z-plus", { x: 0, y: 0, z: 1 }],
-];
-
-/*
- * The four inward corner views, by which box corner each starts from.
- */
-const CORNER_VIEWS: readonly (readonly [
-  string,
-  "min" | "max",
-  "min" | "max",
-])[] = [
-  ["corner-x-minus-z-minus", "min", "min"],
-  ["corner-x-minus-z-plus", "min", "max"],
-  ["corner-x-plus-z-minus", "max", "min"],
-  ["corner-x-plus-z-plus", "max", "max"],
-];
-
 /** Public operations for Auto Movie Engine Built Environment. */
 export namespace AutoMovieEngineBuiltEnvironment {
   /**
@@ -431,78 +412,14 @@ export namespace AutoMovieEngineBuiltEnvironment {
   }
 
   /**
-   * The corner points of one convex cell's own half-space intersection.
+   * Enumerate a convex cell's finite corners in first plane-triple order.
    *
-   * A cell is stated as the planes that cut it rather than as the shape those
-   * planes leave, so every question about where the room actually is starts by
-   * solving them. Each triple of planes meets at one point when their normals
-   * are independent, and the point belongs to the cell when every other plane
-   * admits it. Unbounded cells simply produce fewer points, which is the honest
-   * answer for a half-space that closes nothing.
-   *
-   * Planes are normalized first, a plane whose normal is shorter than
-   * {@link ObservationGeometry.Epsilon} is ignored, a triple whose normals'
-   * determinant is within that tolerance of zero yields no point, a point
-   * outside any plane by more than it is dropped, and corners closer than it
-   * are merged. Points are world-space in metres, in the order their first
-   * plane triple was found.
+   * Normalize the half-spaces first. An unbounded cell contributes only the finite vertices its constraints establish.
    */
   export function convexCellVertices(
     cell: IAutoMovieConvexSpaceCell,
   ): IAutoMovieVector3[] {
-    const planes: IPlane[] = [];
-    for (const plane of cell.planes) {
-      const unit: IPlane | null = unitPlane(plane);
-      if (unit !== null) planes.push(unit);
-    }
-    const vertices: IAutoMovieVector3[] = [];
-    for (let i: number = 0; i < planes.length; i++)
-      for (let j: number = i + 1; j < planes.length; j++)
-        for (let k: number = j + 1; k < planes.length; k++) {
-          const a: IPlane = planes[i]!;
-          const b: IPlane = planes[j]!;
-          const c: IPlane = planes[k]!;
-          const bc: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-            b.normal,
-            c.normal,
-          );
-          const determinant: number = AutoMovieEngineVector3.dot(a.normal, bc);
-          if (Math.abs(determinant) <= ObservationGeometry.Epsilon) continue;
-          const point: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.add(
-                AutoMovieEngineVector3.scale(bc, a.offset),
-                AutoMovieEngineVector3.scale(
-                  AutoMovieEngineVector3.cross(c.normal, a.normal),
-                  b.offset,
-                ),
-              ),
-              AutoMovieEngineVector3.scale(
-                AutoMovieEngineVector3.cross(a.normal, b.normal),
-                c.offset,
-              ),
-            ),
-            1 / determinant,
-          );
-          if (
-            planes.some(
-              (plane: IPlane): boolean =>
-                AutoMovieEngineVector3.dot(plane.normal, point) >
-                plane.offset + ObservationGeometry.Epsilon,
-            )
-          )
-            continue;
-          if (
-            vertices.some(
-              (known: IAutoMovieVector3): boolean =>
-                AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(known, point)) <=
-                ObservationGeometry.Epsilon,
-            )
-          )
-            continue;
-          vertices.push(point);
-        }
-    return vertices;
+    return enumerateConvexCellVertices(cell);
   }
 
   /**
@@ -2365,314 +2282,80 @@ export namespace AutoMovieEngineBuiltEnvironment {
   }
 
   /**
-   * The smallest axis-aligned box containing every given point, or null when
-   * there is none.
+   * Bound every supplied point with an owned world-axis box.
    *
-   * The corners are folded one point at a time rather than spread into
-   * `Math.min`, so a list of any length, such as every vertex a space states,
-   * returns a box instead of throwing a `RangeError` for too many call
-   * arguments. A `NaN` coordinate propagates into the result. The box is new
-   * and shares no object with the points.
+   * Returns null for empty input and owns both resulting corners.
    */
   export function pointBounds(
     points: readonly IAutoMovieVector3[],
   ): IAutoMovieSubjectBox | null {
-    const first: IAutoMovieVector3 | undefined = points[0];
-    if (first === undefined) return null;
-    const min: IAutoMovieVector3 = { ...first };
-    const max: IAutoMovieVector3 = { ...first };
-    for (const point of points) {
-      min.x = Math.min(min.x, point.x);
-      min.y = Math.min(min.y, point.y);
-      min.z = Math.min(min.z, point.z);
-      max.x = Math.max(max.x, point.x);
-      max.y = Math.max(max.y, point.y);
-      max.z = Math.max(max.z, point.z);
-    }
-    return { min, max };
+    return boundWorldPoints(points);
   }
 
   /**
-   * Does one logical space's own stated volume contain a point?
+   * Test one world point against a space's stated volume.
    *
-   * A celled space is the union of its half-space cells, a shelled space uses
-   * its closed boundary, and a space with neither spelling contains nothing.
-   * Descendant containment, room visibility, prop occupancy and basin
-   * containment share this per-space reader.
-   *
-   * Boundary points are intended inside. Cell slack is 1e-9 in the plane's
-   * scale, measured in metres only for unit normals. A shell is read by
-   * `createMeshWindingQuery`: a point on a shell triangle within its
-   * area-scaled slack is inside, and otherwise the winding number distinguishes
-   * the outer region from inward-wound voids. Raw binary64 products and sums
-   * can overflow or lose accuracy for extreme or nearly degenerate inputs; the
-   * returned Boolean is not an exact containment certificate.
-   *
-   * @param space Logical space whose stated volume is tested.
-   * @param point World point, in metres.
-   * @returns True when the point lies inside or on the stated volume.
+   * Admits the boundary under the stated cell-plane or shell-winding tolerance.
    */
   export function spaceContainsPoint(
     space: IAutoMovieBuiltSpace,
     point: IAutoMovieVector3,
   ): boolean {
-    return prepareSpaceContainsPoint(space)(point);
+    return builtSpaceContainsPoint(space, point);
   }
 
-  /** Prepare the containment predicate for one logical space's stated volume. */
+  /**
+   * Prepare an inclusive shell or half-space containment test.
+   *
+   * Shells use the mesh winding query. Cell limits use the shared per-plane slack.
+   */
   export function prepareSpaceContainsPoint(
     space: IAutoMovieBuiltSpace,
   ): (point: IAutoMovieVector3) => boolean {
-    if (space.shell !== undefined)
-      return prepareSpaceShellContainsPoint(space.shell);
-    const cells = space.cells.map((cell) =>
-      cell.planes.map((plane) => ({
-        normal: plane.normal,
-        limit: plane.offset + builtSpaceContainmentSlack,
-      })),
-    );
-    return (point) => cells.some((cell) =>
-      cell.every(
-        ({ normal, limit }): boolean =>
-          normal.x * point.x +
-            normal.y * point.y +
-            normal.z * point.z <= limit,
-      ),
-    );
+    return prepareBuiltSpaceContainment(space);
   }
 
-  /**
-   * Is the space's stated volume a single convex region?
-   *
-   * A caller deciding one rectangle against a convex region only has to test
-   * its corners; against anything else the middle can fall through a notch, a
-   * void, or the gap between two cells. This answers which of the two it is
-   * holding, so the cheap test is taken exactly when it is exact.
-   *
-   * Only a celled space with exactly one cell answers true. A shell answers
-   * false even when its triangles happen to bound a convex solid, and so does a
-   * space that states no volume.
-   *
-   * @param space Logical space whose stated volume is classified.
-   * @returns True only for a shell-less space with exactly one cell.
-   */
+  /** Identify a shell-free space with exactly one half-space cell. */
   export function spaceIsConvex(space: IAutoMovieBuiltSpace): boolean {
-    return space.shell === undefined && space.cells.length === 1;
+    return builtSpaceIsConvex(space);
   }
 
   /**
-   * The closed interior observation population one logical space owes.
+   * Lay out a logical space's centre, corner and threshold observations.
    *
-   * Four outward views from the interior centre and four inward views from the
-   * corners of the space's own extent read the room's proportion, its
-   * junctions, and the parts a single flattering angle hides. One threshold
-   * view for every opening on one of the space's boundaries reads the arrival,
-   * which is the observation a sweep taken from inside can never substitute
-   * for. A space that states no volume is a name rather than a room and owes
-   * nothing here.
-   *
-   * Every returned eye is placeable: it passes the space's numerical
-   * containment predicate, stands at least 0.25 m in plan from the boundary of
-   * the space's section at the eye's height, and at least 0.3 m in plan from
-   * every stated obstacle standing through that height (its bottom at or below
-   * the eye, its top at or above it). These are Pascal Editor's interior eye
-   * clearances from a room's outline and from a tall piece. This is the stated
-   * interior-placement check, not proof of visibility or exact-real
-   * containment.
-   *
-   * The interior candidate is the accepted volume-box centre, otherwise the
-   * first enumerated cell-corner mean that passes containment. Enumeration does
-   * not prove the cell closes a bounded volume. Reading height is the box floor
-   * plus the lesser of 1.6 m and half box height. A failed raised probe falls
-   * back to the interior candidate, and that point is the anchor every station
-   * aims at. Centre views stand at the anchor and aim along world ±x/±z; when
-   * the anchor is not placeable they have null poses rather than an eye moved
-   * off it. A corner or threshold eye is the placeable point nearest its start
-   * on the level segment toward the anchor, within 0.8 of the way (Pascal
-   * Editor's reach from a corner toward a room's middle), computed in closed
-   * form rather than sampled. In a clear box room a corner eye therefore stands
-   * where it first comes 0.25 m from both walls, a wardrobe in a corner moves
-   * that eye to exactly 0.3 m past the wardrobe, and a wardrobe filling a small
-   * room leaves its stations with null poses. Thresholds start from the
-   * profile-box centre or host-face centroid at anchor height. Order is centre,
-   * corner, then opening-id-sorted thresholds. Shelled spaces have no cell
-   * fallback. Missing bounds/anchor/face, no placeable eye or negligible aim
-   * yields null poses; an unknown space throws. Without obstacles every pose is
-   * the one the space alone gives.
-   *
-   * @param environment Building record holding the space.
-   * @param spaceId Logical space to observe.
-   * @param options The world boxes of the staged pieces the eyes must stay
-   *   clear of; omitted, none.
-   * @returns Eight interior stations plus one per opening on the space's
-   *   boundaries, or none for a volume-less space.
+   * Station eyes clear the section boundary by 0.25 m and intersecting-height
+   * obstacles by 0.3 m in plan. A corner or threshold can move at most 80%
+   * toward the anchor. Unplaceable stations retain their ids and null poses.
+   * A volume-less space returns no stations, and an unknown space throws.
    */
   export function spaceObservationStations(
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
-    options: IAutoMovieSpaceObservationStation.IOptions = {},
+    options: IAutoMovieSpaceObservationStation.IOptions | undefined = undefined,
   ): IAutoMovieSpaceObservationStation[] {
-    const space: IAutoMovieBuiltSpace = AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(
+    return prepareSpaceObservationStations(
       environment,
       spaceId,
+      options,
     );
-    if (spaceStatesVolume(space) === false) return [];
-    const obstacles: readonly IAutoMovieSubjectBox[] = options.obstacles ?? [];
-    const bounds: IAutoMovieSubjectBox | null = spaceVolumeBounds(space);
-    const interior: IAutoMovieVector3 | null =
-      bounds === null ? null : interiorCentre(space, bounds);
-    const anchor: IAutoMovieVector3 | null =
-      bounds === null || interior === null
-        ? null
-        : readingAnchor(space, bounds, interior);
-    // The centre eye is the anchor itself or nothing: moving it would leave the
-    // stated reading height or the point every station aims at.
-    const centre: IAutoMovieVector3 | null =
-      anchor === null
-        ? null
-        : observationEye({
-            space,
-            obstacles,
-            from: anchor,
-            to: anchor,
-            reach: 0,
-          });
-    // The eye nearest its start on the way to the anchor, aimed at the anchor.
-    function settledPose(
-      from: IAutoMovieVector3,
-      to: IAutoMovieVector3,
-    ): IStationPose {
-      const eye: IAutoMovieVector3 | null = observationEye({
-        space,
-        obstacles,
-        from,
-        to,
-        reach: ObservationGeometry.ReachFraction,
-      });
-      return eye === null ? null : aim(eye, to);
-    }
-    const stations: IAutoMovieSpaceObservationStation[] = [];
-    for (const [id, direction] of CENTRE_VIEWS)
-      stations.push({
-        id,
-        role: "center",
-        opening: null,
-        pose:
-          bounds === null || centre === null
-            ? null
-            : aim(
-                centre,
-                AutoMovieEngineVector3.add(
-                  centre,
-                  AutoMovieEngineVector3.scale(
-                    direction,
-                    Math.max(
-                      bounds.max.x - bounds.min.x,
-                      bounds.max.z - bounds.min.z,
-                      ObservationGeometry.ProbeMeters,
-                    ),
-                  ),
-                ),
-              ),
-      });
-    for (const [id, sx, sz] of CORNER_VIEWS)
-      stations.push({
-        id,
-        role: "corner",
-        opening: null,
-        pose:
-          bounds === null || anchor === null
-            ? null
-            : settledPose(
-                { x: bounds[sx].x, y: anchor.y, z: bounds[sz].z },
-                anchor,
-              ),
-      });
-    const boundaryOf = (id: string): IAutoMovieBuiltBoundary | undefined =>
-      environment.boundaries.find(
-        (boundary: IAutoMovieBuiltBoundary): boolean => boundary.id === id,
-      );
-    const openings: IAutoMovieBuiltOpening[] = environment.openings
-      .filter(
-        (opening: IAutoMovieBuiltOpening): boolean =>
-          boundaryOf(opening.boundary)?.spaces.includes(spaceId) === true,
-      )
-      .sort(
-        (left: IAutoMovieBuiltOpening, right: IAutoMovieBuiltOpening): number =>
-          AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(left.id, right.id),
-      );
-    for (const opening of openings) {
-      const mouth: IAutoMovieVector3 | null =
-        anchor === null
-          ? null
-          : openingCentre(boundaryOf(opening.boundary)!, opening);
-      stations.push({
-        id: `threshold-${opening.id}`,
-        role: "threshold",
-        opening: opening.id,
-        pose:
-          anchor === null || mouth === null
-            ? null
-            : settledPose({ ...mouth, y: anchor.y }, anchor),
-      });
-    }
-    return stations;
   }
 
   /**
-   * Volume, in cubic metres, enclosed by a closed outward-wound shell.
+   * Measure the signed volume of an outward-wound triangle shell.
    *
-   * The divergence theorem over triangles: a sixth of the summed scalar triple
-   * products. Voids subtract themselves through opposite winding. This is a
-   * binary64 evaluation of the polyhedral formula, with cancellation and
-   * overflow possible, especially for large coordinates far from the origin; it
-   * is not an exact-arithmetic volume certificate.
-   * {@link builtEnvironmentSpaceFidelity} reports the author's fidelity claim
-   * for what the facets represent.
-   *
-   * A shell wound inward returns the negative of its volume, and a triangle
-   * naming a missing vertex is skipped, as is a trailing index group shorter
-   * than three; validation refuses an open shell and an out-of-range index
-   * before this is reached.
-   *
-   * @param shell Closed triangle shell, in metres.
-   * @returns Signed enclosed volume in cubic metres, positive for outward
-   *   winding.
+   * Inward winding negates the result. Invalid triples and unfinished index groups are skipped.
    */
   export function spaceShellVolume(shell: IAutoMovieSpaceShell): number {
-    let sum: number = 0;
-    for (let face: number = 0; face + 2 < shell.triangles.length; face += 3) {
-      const a: IAutoMovieVector3 | undefined =
-        shell.vertices[shell.triangles[face]!];
-      const b: IAutoMovieVector3 | undefined =
-        shell.vertices[shell.triangles[face + 1]!];
-      const c: IAutoMovieVector3 | undefined =
-        shell.vertices[shell.triangles[face + 2]!];
-      if (a === undefined || b === undefined || c === undefined) continue;
-      sum +=
-        a.x * (b.y * c.z - b.z * c.y) +
-        a.y * (b.z * c.x - b.x * c.z) +
-        a.z * (b.x * c.y - b.y * c.x);
-    }
-    return sum / 6;
+    return signedBuiltSpaceShellVolume(shell);
   }
 
   /**
-   * Does a logical space bound a volume at all, in either spelling?
+   * Identify a space with a declared cell or shell.
    *
-   * A space with neither spelling is a semantic name, such as "the west wing".
-   * Volume-dependent prop, visibility and fluid checks distinguish it from a
-   * located region; using this query keeps shelled spaces from being mistaken
-   * for unlocated ones.
-   *
-   * Tests presence, not closure or positive volume: a space whose only cells
-   * are unbounded still answers true.
-   *
-   * @param space Logical space to classify.
-   * @returns True when the space states at least one cell or a shell.
+   * Presence also counts an unbounded cell. Geometry validation owns closure.
    */
   export function spaceStatesVolume(space: IAutoMovieBuiltSpace): boolean {
-    return space.cells.length !== 0 || space.shell !== undefined;
+    return builtSpaceStatesVolume(space);
   }
 
   /**
@@ -2697,31 +2380,14 @@ export namespace AutoMovieEngineBuiltEnvironment {
   }
 
   /**
-   * The world box one logical space's own stated volume occupies.
+   * Bound the stated volume in world metres.
    *
-   * Both spellings answer here so no consumer has to know which one a space
-   * used: a shelled space is bounded by its own vertices and a celled space by
-   * the corners its half-spaces cut. A space that states no volume, and a space
-   * whose cells close nothing, report null rather than a box of the origin.
-   *
-   * The box is world-space in metres. Every listed shell vertex counts, used by
-   * a triangle or not, and an unbounded cell contributes only the corners it
-   * has, so its extent can be understated.
-   *
-   * @param space Logical space whose stated volume is boxed.
-   * @returns A new world box, or null when the space states no corner.
+   * Uses all listed shell vertices or the finite vertices of the stated cells.
    */
   export function spaceVolumeBounds(
     space: IAutoMovieBuiltSpace,
   ): IAutoMovieSubjectBox | null {
-    return pointBounds(
-      space.shell !== undefined
-        ? space.shell.vertices
-        : space.cells.flatMap(
-            (cell: IAutoMovieConvexSpaceCell): IAutoMovieVector3[] =>
-              convexCellVertices(cell),
-          ),
-    );
+    return readBuiltSpaceVolumeBounds(space);
   }
 }
 
@@ -2767,32 +2433,7 @@ function routePointAt(
   };
 }
 
-/*
- * A half-space `dot(normal, point) <= offset`.
- */
-interface IPlane {
-  /*
-   * Outward normal; unit length once read through unitPlane.
-   */
-  normal: IAutoMovieVector3;
 
-  /*
-   * Offset along the normal, scaled with it.
-   */
-  offset: number;
-}
-
-/*
- * Read a plane as a unit normal and its matching offset, or null if degenerate.
- */
-function unitPlane(plane: IPlane): IPlane | null {
-  const length: number = AutoMovieEngineVector3.length(plane.normal);
-  if (length <= ObservationGeometry.Epsilon) return null;
-  return {
-    normal: AutoMovieEngineVector3.scale(plane.normal, 1 / length),
-    offset: plane.offset / length,
-  };
-}
 
 /*
  * Place a point of a face's planar outline in world space.
@@ -3599,172 +3240,4 @@ function placedPartBox(
     box.max.z = Math.max(box.max.z, z);
   }
   return box;
-}
-
-/*
- * Is a point inside or on a closed shell?
- *
- * The shell is not validated here, so its triples are admitted as the
- * arithmetic can read them: a triple naming a missing vertex and
- * a trailing incomplete triple are dropped before the winding query, which
- * would refuse them, and a shell with no triangle left contains nothing. For a
- * closed consistently wound shell, inward void walls cancel the outer winding
- * in the void, so the void reads empty.
- */
-function prepareSpaceShellContainsPoint(
-  shell: IAutoMovieSpaceShell,
-): (point: IAutoMovieVector3) => boolean {
-  const positions: number[] = [];
-  for (let face: number = 0; face + 2 < shell.triangles.length; face += 3) {
-    const corners: IAutoMovieVector3[] = [];
-    for (let corner: number = 0; corner < 3; ++corner) {
-      const vertex: IAutoMovieVector3 | undefined =
-        shell.vertices[shell.triangles[face + corner]!];
-      if (vertex === undefined) break;
-      corners.push(vertex);
-    }
-    if (corners.length < 3) continue;
-    for (const corner of corners) positions.push(corner.x, corner.y, corner.z);
-  }
-  if (positions.length === 0) return () => false;
-  try {
-    const winding = AutoMovieEngineGeometry.createMeshWindingQuery({
-      positions,
-      normals: null,
-      uvs: null,
-      indices: null,
-      skin: null,
-    });
-    return (point) => {
-      const answer: IAutoMovieMeshWinding = winding([
-        point.x,
-        point.y,
-        point.z,
-      ]);
-      return answer.surface || answer.inside;
-    };
-  } catch (error) {
-    return (): never => {
-      throw error;
-    };
-  }
-}
-
-/*
- * A station's aimed pose, or null when it could not be placed.
- */
-type IStationPose = IAutoMovieSpaceObservationStation["pose"];
-
-/*
- * The point every interior station is measured against, at reading height.
- *
- * The eye stands at reading height above the space's own floor, and a space
- * whose stated volume narrows with height can leave that point outside itself,
- * so the interior point it was derived from is kept as the fallback.
- */
-function readingAnchor(
-  space: IAutoMovieBuiltSpace,
-  bounds: IAutoMovieSubjectBox,
-  interior: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  const eye: IAutoMovieVector3 = {
-    ...interior,
-    y:
-      bounds.min.y +
-      Math.min(
-        ObservationGeometry.EyeHeightMeters,
-        (bounds.max.y - bounds.min.y) / 2,
-      ),
-  };
-  return AutoMovieEngineBuiltEnvironment.spaceContainsPoint(space, eye)
-    ? eye
-    : interior;
-}
-
-/*
- * An interior point of the space, or null when none is found.
- */
-function interiorCentre(
-  space: IAutoMovieBuiltSpace,
-  bounds: IAutoMovieSubjectBox,
-): IAutoMovieVector3 | null {
-  const middle: IAutoMovieVector3 = {
-    x: (bounds.min.x + bounds.max.x) / 2,
-    y: (bounds.min.y + bounds.max.y) / 2,
-    z: (bounds.min.z + bounds.max.z) / 2,
-  };
-  if (AutoMovieEngineBuiltEnvironment.spaceContainsPoint(space, middle)) return middle;
-  // Cell means are candidate interiors; numerical enumeration/averaging does
-  // not replace checking the candidate through the space's own predicate.
-  for (const cell of space.cells) {
-    const vertices: IAutoMovieVector3[] = AutoMovieEngineBuiltEnvironment.convexCellVertices(
-      cell,
-    );
-    if (vertices.length === 0) continue;
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      vertices.reduce(
-        (
-          sum: IAutoMovieVector3,
-          vertex: IAutoMovieVector3,
-        ): IAutoMovieVector3 => AutoMovieEngineVector3.add(sum, vertex),
-        { x: 0, y: 0, z: 0 },
-      ),
-      1 / vertices.length,
-    );
-    if (AutoMovieEngineBuiltEnvironment.spaceContainsPoint(space, centre)) return centre;
-  }
-  return null;
-}
-
-/*
- * Aim one station at a target, or refuse it when the two coincide.
- */
-function aim(
-  position: IAutoMovieVector3,
-  target: IAutoMovieVector3,
-): IStationPose {
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    target,
-    position,
-  );
-  const length: number = AutoMovieEngineVector3.length(offset);
-  if (length <= ObservationGeometry.Epsilon) return null;
-  return {
-    position,
-    direction: AutoMovieEngineVector3.scale(offset, 1 / length),
-    target,
-  };
-}
-
-/*
- * World centre of one opening's void, or of its host face when uncut, or null
- * when the host boundary states no face to place it on.
- */
-function openingCentre(
-  boundary: IAutoMovieBuiltBoundary,
-  opening: IAutoMovieBuiltOpening,
-): IAutoMovieVector3 | null {
-  const face: IAutoMovieBuiltBoundary["face"] = boundary.face;
-  if (face === undefined) return null;
-  let planar: IAutoMoviePlanarPoint;
-  if (opening.profile === undefined) planar = AutoMovieEnginePlanarGeometry.outlineCentroid(face.outline);
-  else {
-    const box: IOpeningCentreBox = AutoMovieEnginePlanarGeometry.polygonBounds(
-      AutoMovieEnginePlanarGeometry.outlineHull(opening.profile),
-    );
-    planar = { x: (box.min.x + box.max.x) / 2, y: (box.min.y + box.max.y) / 2 };
-  }
-  return AutoMovieEngineVector3.add(
-    face.origin,
-    AutoMovieEngineQuaternion.rotateVector(face.rotation, {
-      x: planar.x,
-      y: planar.y,
-      z: 0,
-    }),
-  );
-}
-
-interface IOpeningCentreBox {
-  min: IAutoMoviePlanarPoint;
-  max: IAutoMoviePlanarPoint;
 }

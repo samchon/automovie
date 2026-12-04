@@ -1,16 +1,16 @@
-import {
+import type {
   IAutoMovieBuiltSpace,
   IAutoMovieSubjectBox,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBuiltEnvironment } from "../AutoMovieEngineBuiltEnvironment";
+import { AutoMovieEngineBuiltEnvironment } from "../../architecture/AutoMovieEngineBuiltEnvironment";
 import { ObservationGeometry } from "./ObservationGeometry";
-import type { IBuiltSpaceSliceSegment } from "../../internal/built-space-slice/IBuiltSpaceSliceSegment";
-import { builtSpaceSliceBoundary } from "../../internal/built-space-slice/builtSpaceSliceBoundary";
+import type { IBuiltSpaceSliceSegment } from "../built-space-slice/IBuiltSpaceSliceSegment";
+import { builtSpaceSliceBoundary } from "../built-space-slice/builtSpaceSliceBoundary";
 
-/*
- * The placeable eye nearest `from` on the level segment from `from` toward
+/**
+ * Find the placeable eye nearest `from` on the level segment from `from` toward
  * `to`, no further than `reach` of the way, or null when none is.
  *
  * An eye is placeable when it lies in the space's stated volume, at least
@@ -34,11 +34,11 @@ import { builtSpaceSliceBoundary } from "../../internal/built-space-slice/builtS
  * exactly at a clearance where something is near. `from` and `to` are expected
  * at one height; the segment is read in plan at `from`'s. A `reach` of zero
  * judges `from` alone.
- * Parameter props: The space, obstacles, segment and reach.
- * Returns: The eye in world metres at `from`'s height, or null.
+ * @param props The space, obstacles, level path and reach.
+ * @returns The eye in world metres at `from`'s height, or null.
  */
 export function observationEye(
-  props: observationEye.IProps,
+  props: IObservationEyeProps,
 ): IAutoMovieVector3 | null {
   const { from, to, reach } = props;
   const height: number = from.y;
@@ -133,57 +133,40 @@ export function observationEye(
   return null;
 }
 
-/*
- * The inputs observationEye reads.
- */
-export namespace observationEye {
-  /*
-   * The space, obstacles, segment and reach of one eye.
-   */
-  export interface IProps {
-    /*
-     * The space the eye must stand in.
-     */
-    space: IAutoMovieBuiltSpace;
+/** The space, obstacles, level path and maximum travel of one eye. */
+interface IObservationEyeProps {
+  /** The world volume that must contain the eye. */
+  space: IAutoMovieBuiltSpace;
 
-    /*
-     * World boxes the eye must stand clear of.
-     */
-    obstacles?: readonly IAutoMovieSubjectBox[];
+  /** World boxes that can block the eye at its height. */
+  obstacles?: readonly IAutoMovieSubjectBox[];
 
-    /*
-     * Where the walk starts, at the eye's height.
-     */
-    from: IAutoMovieVector3;
+  /** The world starting point in metres, including the sampling height. */
+  from: IAutoMovieVector3;
 
-    /*
-     * Where the walk is headed, at the same height.
-     */
-    to: IAutoMovieVector3;
+  /** The world target in metres, expected at the starting height. */
+  to: IAutoMovieVector3;
 
-    /*
-     * How far of the way toward `to` the eye may stand, from 0 to 1.
-     */
-    reach: number;
-  }
+  /** The maximum fraction of travel from the start toward the target. */
+  reach: number;
 }
 
-/*
+/**
  * A parameter interval along the segment.
  */
 interface IInterval {
-  /*
+  /**
    * Its least parameter.
    */
   lo: number;
 
-  /*
+  /**
    * Its greatest parameter.
    */
   hi: number;
 }
 
-/*
+/**
  * Where the line `from + t direction` crosses a plan segment, or null when it
  * does not or runs along it.
  */
@@ -203,7 +186,7 @@ function crossing(
   return (rx * ez - rz * ex) / denominator;
 }
 
-/*
+/**
  * The open parameter interval where the line `from + t direction` is nearer
  * than `radius` in plan to the segment from `p` to `q`, or null when it never
  * is. The set is convex, so it is the hull of the parts near either end and
@@ -243,7 +226,7 @@ function capsule(
   return hull(parts);
 }
 
-/*
+/**
  * The open parameter interval where the line is nearer than `radius` in plan
  * to a box's plan rectangle, or null when it never is: the rectangle itself
  * and the capsules of its four edges.
@@ -272,22 +255,22 @@ function roundedBox(
   ]);
 }
 
-/*
+/**
  * A quantity linear in the line's parameter: `start + rate t`.
  */
 interface ILinear {
-  /*
+  /**
    * Its value at the line's start.
    */
   start: number;
 
-  /*
+  /**
    * Its change per unit parameter.
    */
   rate: number;
 }
 
-/*
+/**
  * The parameters where the line is nearer than `radius` in plan to a point.
  */
 function disc(
@@ -308,7 +291,7 @@ function disc(
   return { lo: (-b - root) / (2 * a), hi: (-b + root) / (2 * a) };
 }
 
-/*
+/**
  * The parameters where a linear quantity lies between two bounds.
  */
 function between(value: ILinear, lo: number, hi: number): IInterval | null {
@@ -321,7 +304,7 @@ function between(value: ILinear, lo: number, hi: number): IInterval | null {
   return { lo: Math.min(first, second), hi: Math.max(first, second) };
 }
 
-/*
+/**
  * The common part of two intervals, or null when they do not overlap.
  */
 function meet(
@@ -334,7 +317,7 @@ function meet(
   return lo < hi ? { lo, hi } : null;
 }
 
-/*
+/**
  * The least interval holding every given one, or null when none is given;
  * exact for the pieces of one convex set.
  */
