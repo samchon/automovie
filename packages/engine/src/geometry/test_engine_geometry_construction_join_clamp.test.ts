@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionShapes } from "../../../../test/src/features/internal/construction/ConstructionShapes";
+import { ConstructionShapes } from "../../test/fixtures/construction/ConstructionShapes";
 
 /**
  * A clamped join shrinks its chords where they do not fit and keeps them

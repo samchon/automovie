@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionRead } from "../../../../test/src/features/internal/construction/ConstructionRead";
-import { ConstructionSplitSeam as S } from "../../../../test/src/features/internal/construction/ConstructionSplitSeam";
+import { ConstructionRead } from "../../test/fixtures/construction/ConstructionRead";
+import { ConstructionSplitSeam as S } from "../../test/fixtures/construction/ConstructionSplitSeam";
 
 /**
  * `AutoMovieEngineConstructionSplitSeam.create` builds a curved seam on a

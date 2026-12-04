@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionShapes } from "../../../../test/src/features/internal/construction/ConstructionShapes";
+import { ConstructionShapes } from "../../test/fixtures/construction/ConstructionShapes";
 
 /**
  * A part merged onto a cut's wall keeps its side in the cavity: outside the

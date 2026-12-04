@@ -13,8 +13,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionChecks } from "../../../../test/src/features/internal/construction/ConstructionChecks";
-import { ConstructionShapes } from "../../../../test/src/features/internal/construction/ConstructionShapes";
+import { ConstructionChecks } from "../../test/fixtures/construction/ConstructionChecks";
+import { ConstructionShapes } from "../../test/fixtures/construction/ConstructionShapes";
 
 /**
  * A merge join traced by the curve's own arclength puts its traced points on

@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionRead } from "../../../../test/src/features/internal/construction/ConstructionRead";
-import { ConstructionSplitCompose as C } from "../../../../test/src/features/internal/construction/ConstructionSplitCompose";
+import { ConstructionRead } from "../../test/fixtures/construction/ConstructionRead";
+import { ConstructionSplitCompose as C } from "../../test/fixtures/construction/ConstructionSplitCompose";
 
 /**
  * One seam of a composed split is shared by its two bands at every clock.

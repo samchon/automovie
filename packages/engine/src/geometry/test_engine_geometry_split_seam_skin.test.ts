@@ -1,6 +1,6 @@
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionSplitSeam as S } from "../../../../test/src/features/internal/construction/ConstructionSplitSeam";
+import { ConstructionSplitSeam as S } from "../../test/fixtures/construction/ConstructionSplitSeam";
 
 /**
  * The curved-seam split's skin is watertight.

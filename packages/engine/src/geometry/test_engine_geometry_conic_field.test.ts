@@ -16,8 +16,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionConicFieldBoundary } from "../../../../test/src/features/internal/construction/ConstructionConicFieldBoundary";
-import { ConstructionConicFieldOracle } from "../../../../test/src/features/internal/construction/ConstructionConicFieldOracle";
+import { ConstructionConicFieldBoundary } from "../../test/fixtures/construction/ConstructionConicFieldBoundary";
+import { ConstructionConicFieldOracle } from "../../test/fixtures/construction/ConstructionConicFieldOracle";
 
 /**
  * `AutoMovieEngineViewSectionField.prepare` and `read` carry a station's scalar

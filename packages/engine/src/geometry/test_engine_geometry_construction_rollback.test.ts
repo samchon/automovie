@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionChecks } from "../../../../test/src/features/internal/construction/ConstructionChecks";
-import { ConstructionShapes } from "../../../../test/src/features/internal/construction/ConstructionShapes";
+import { ConstructionChecks } from "../../test/fixtures/construction/ConstructionChecks";
+import { ConstructionShapes } from "../../test/fixtures/construction/ConstructionShapes";
 
 /**
  * A join that breaks a premise leaves its part's whole subtree out and its host

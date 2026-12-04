@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionShapes } from "../../../../test/src/features/internal/construction/ConstructionShapes";
+import { ConstructionShapes } from "../../test/fixtures/construction/ConstructionShapes";
 
 /**
  * A construction's fills fair the drawn skin about their datum points.

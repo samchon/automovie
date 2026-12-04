@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionRead } from "../../../../test/src/features/internal/construction/ConstructionRead";
-import { ConstructionSplitFan as F } from "../../../../test/src/features/internal/construction/ConstructionSplitFan";
+import { ConstructionRead } from "../../test/fixtures/construction/ConstructionRead";
+import { ConstructionSplitFan as F } from "../../test/fixtures/construction/ConstructionSplitFan";
 
 /**
  * A profile's `reach` shortens the ribbons at each fork and so the folds the

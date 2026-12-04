@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionRead } from "../../../../test/src/features/internal/construction/ConstructionRead";
-import { ConstructionShapes } from "../../../../test/src/features/internal/construction/ConstructionShapes";
-import { ConstructionSplitFan as F } from "../../../../test/src/features/internal/construction/ConstructionSplitFan";
+import { ConstructionRead } from "../../test/fixtures/construction/ConstructionRead";
+import { ConstructionShapes } from "../../test/fixtures/construction/ConstructionShapes";
+import { ConstructionSplitFan as F } from "../../test/fixtures/construction/ConstructionSplitFan";
 
 /**
  * A profile's `square` makes the outer bands leave the host's ring square to

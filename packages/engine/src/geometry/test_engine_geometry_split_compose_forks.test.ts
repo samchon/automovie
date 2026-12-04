@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionSplitCompose as C } from "../../../../test/src/features/internal/construction/ConstructionSplitCompose";
+import { ConstructionSplitCompose as C } from "../../test/fixtures/construction/ConstructionSplitCompose";
 
 /**
  * A split whose end is composed of its children takes its forks and its seams'

@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionChecks } from "../../../../test/src/features/internal/construction/ConstructionChecks";
-import { ConstructionRead } from "../../../../test/src/features/internal/construction/ConstructionRead";
-import { ConstructionShapes } from "../../../../test/src/features/internal/construction/ConstructionShapes";
+import { ConstructionChecks } from "../../test/fixtures/construction/ConstructionChecks";
+import { ConstructionRead } from "../../test/fixtures/construction/ConstructionRead";
+import { ConstructionShapes } from "../../test/fixtures/construction/ConstructionShapes";
 
 /**
  * A `continue` node realizes its part's end on its host's end: the two faces

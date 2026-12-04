@@ -14,7 +14,7 @@ import { TestValidator } from "../../../../test/src/support/TestValidator";
 import type { Profiler } from "node:inspector";
 import { Session } from "node:inspector/promises";
 
-import { ConstructionConicFieldOracle } from "../../../../test/src/features/internal/construction/ConstructionConicFieldOracle";
+import { ConstructionConicFieldOracle } from "../fixtures/construction/ConstructionConicFieldOracle";
 import { moduleFunctionCoverage } from "../../../../test/src/features/internal/moduleFunctionCoverage";
 import { nclose } from "../../../../test/src/features/internal/predicates";
 

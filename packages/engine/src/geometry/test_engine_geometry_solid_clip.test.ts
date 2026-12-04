@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionBlendFixture as Fixture } from "../../../../test/src/features/internal/construction/ConstructionBlendFixture";
+import { ConstructionBlendFixture as Fixture } from "../../test/fixtures/construction/ConstructionBlendFixture";
 import { nclose } from "../../../../test/src/features/internal/predicates";
 
 /**

@@ -1,6 +1,6 @@
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionSplitCompose as C } from "../../../../test/src/features/internal/construction/ConstructionSplitCompose";
+import { ConstructionSplitCompose as C } from "../../test/fixtures/construction/ConstructionSplitCompose";
 
 /**
  * The composed split's skin is watertight.
