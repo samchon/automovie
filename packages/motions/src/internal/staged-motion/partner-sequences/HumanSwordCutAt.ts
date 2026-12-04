@@ -14,9 +14,9 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { StrikingBlade } from "../../../striking/internal/StrikingBlade";
-import { StrikingHeld } from "../../../striking/internal/StrikingHeld";
-import { StrikingRoll } from "../../../striking/internal/StrikingRoll";
+import { planTracedStrikingBlade } from "../../striking-blade/planTracedStrikingBlade";
+import { prepareReachableStrikingRoll } from "../../striking-held/prepareReachableStrikingRoll";
+import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";
 import {
   humanSwordSetup,
   HUMAN_SWORD_LANDS,
@@ -56,7 +56,7 @@ export function HumanSwordCutAt(
 ): IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSword.ICut> {
   return {
     name: "swordCut",
-    interrupts: StrikingHeld.follows("strokeEnd"),
+    interrupts: readStrikingHeldInterrupts("strokeEnd"),
     plan: (
       context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSword.ICut>,
     ): IAutoMovieMotionHumanActionPlan => {
@@ -95,7 +95,7 @@ export function HumanSwordCutAt(
           posture: a.posture,
         });
       if (context.params.target !== undefined)
-        StrikingRoll.prepareReachable(
+        prepareReachableStrikingRoll(
           context,
           s.tool,
           back,
@@ -104,7 +104,7 @@ export function HumanSwordCutAt(
       // The cut states its edge, so only the blade's lean about its travel
       // through the target is free, inside the cone (`leanReach`). The arm
       // is laid from its entry hold through the cut as one admitted trajectory
-      // (`StrikingBlade.traced`), and the arm planner chooses the lean, the
+      // (`planTracedStrikingBlade`), and the arm planner chooses the lean, the
       // chosen landing's own preferred (the stroke's `family`); where no lean
       // is admitted, the chosen landing's refusal stands, the cut's own.
       const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(travel);
@@ -237,7 +237,7 @@ export function HumanSwordCutAt(
           a.target,
           clock.time("stroke"),
         );
-        return StrikingBlade.traced(
+        return planTracedStrikingBlade(
           context,
           {
             tool: s.tool,

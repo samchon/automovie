@@ -5,9 +5,9 @@
  * The edge must lead, so the blade's lean back toward where the cut came from
  * and its turn about the travel are the only freedoms: the blade lies square to
  * the travel whichever way it is turned about it. Of the poses those give, the
- * arm's fit chooses (`StrikingRoll.chosen`): the blade on the line to the
+ * arm's fit chooses (`prepareStrikingChosenRoll`): the blade on the line to the
  * target first, in the leans' order, then the turned ones least strained first
- * (`StrikingRoll.strain`).
+ * (`prepareStrikingRollStrain`).
  *
  * What the row fixes: the blade leans back toward where the cut came from by
  * 0.35, 0.7, 0.1 and 1 of the line to the target, tried in that order

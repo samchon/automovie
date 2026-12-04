@@ -25,7 +25,7 @@ import { readWardrobeAffordance } from "../../internal/apparel/hands/readWardrob
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { prepareStrikingRegion } from "../../internal/striking-body/prepareStrikingRegion";
 import type { HumanThreadInput } from "./HumanThreadInput";
 import type { IHumanClosedCollarCourse as ICollarCourse } from "./IHumanClosedCollarCourse";
 
@@ -72,7 +72,7 @@ function course(
     context.entry.pose,
   );
   function region(site: AutoMovieHumanoidRegion): IAutoMovieVector3 {
-    return StrikingBody.prepareRegion(context.body, site)(bones).point;
+    return prepareStrikingRegion(context.body, site)(bones).point;
   }
   const neck: IAutoMovieVector3 =
     AutoMovieEngineVector3.prepareLerp(region("nape"), region("throat"))(0.5);

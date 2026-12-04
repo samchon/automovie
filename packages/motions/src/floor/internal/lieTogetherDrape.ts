@@ -26,7 +26,7 @@ import {
   prepareAlignHumanHandSurface,
 } from "../../posture/internal/prepareAlignHumanHandSurface";
 import { prepareHumanCollidersCast } from "../../internal/collider-distance/prepareHumanCollidersCast";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { prepareStrikingRegion } from "../../internal/striking-body/prepareStrikingRegion";
 import { prepareTouchPartnerRest } from "../../internal/partner-contact/prepareTouchPartnerRest";
 
 /*
@@ -156,7 +156,7 @@ export namespace lieTogetherDrape {
     function region(
       name: AutoMovieHumanoidRegion,
     ): IAutoMovieMotionHumanStrikingBody.IRegionResult {
-      return StrikingBody.prepareRegion(partner, name)(bones);
+      return prepareStrikingRegion(partner, name)(bones);
     }
     // The partner's upper arm away from the floor.
     const upperLeft: IAutoMovieMotionHumanStrikingBody.IRegionResult =

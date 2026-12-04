@@ -31,7 +31,7 @@ import { prepareCarryHumanPosture } from "../../posture/internal/prepareCarryHum
 import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { prepareStrikingRegion } from "../../internal/striking-body/prepareStrikingRegion";
 import { LieTogetherData } from "./LieTogetherData";
 import { lieTogetherCurl } from "./lieTogetherCurl";
 import { lieTogetherDrape } from "./lieTogetherDrape";
@@ -136,7 +136,7 @@ function planLieTogether(
   function region(
     name: AutoMovieHumanoidRegion,
   ): IAutoMovieMotionHumanStrikingBody.IRegionResult {
-    return StrikingBody.prepareRegion(partner.body, name)(bones);
+    return prepareStrikingRegion(partner.body, name)(bones);
   }
   function flat(v: IAutoMovieVector3): IAutoMovieVector3 {
     return {

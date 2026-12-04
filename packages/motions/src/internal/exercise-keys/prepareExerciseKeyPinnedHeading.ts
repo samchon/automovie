@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareExerciseKeyMean } from "./prepareExerciseKeyMean";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { prepareStrikingTrunkBones } from "../striking-body/prepareStrikingTrunkBones";
 import { exerciseKeyPosed } from "./exerciseKeyPosed";
 
 /**
@@ -24,8 +24,8 @@ export function prepareExerciseKeyPinnedHeading(
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => IAutoMovieMotionHumanPosture {
   const mean: ReturnType<typeof prepareExerciseKeyMean> = prepareExerciseKeyMean(body, pin);
-  const trunk: ReturnType<typeof StrikingBody.prepareTrunk> =
-    StrikingBody.prepareTrunk(body, requested);
+  const trunk: ReturnType<typeof prepareStrikingTrunkBones> =
+    prepareStrikingTrunkBones(body, requested);
   return (
     key: IAutoMovieMotionHumanExerciseKey.IKey,
     yaw: number,

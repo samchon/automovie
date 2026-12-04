@@ -2,7 +2,7 @@ import { HUMAN_SWORD_THIRDS } from "./HUMAN_SWORD_THIRDS";
 
 /*
  * Where a cut lands, as a share of the held thing's edge from its end by the
- * hand (`StrikingHeld.ITool.span`): the centre of percussion of a uniform bar
+ * hand (`IAutoMovieMotionHumanStrikingHeld.ITool.span`): the centre of percussion of a uniform bar
  * swung about that end, two thirds of it, where the blow leaves no shock in
  * the hand (`I / (m d)` with `I = m L^2 / 3` and `d = L / 2`); and where a
  * parry first receives, as a share of the blade's length from the hand: the

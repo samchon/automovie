@@ -8,8 +8,10 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { StrikingHeld } from "../../../striking/internal/StrikingHeld";
-import { StrikingRoll } from "../../../striking/internal/StrikingRoll";
+import { prepareStrikingChosenRoll } from "../../striking-held/prepareStrikingChosenRoll";
+import { prepareStrikingHeldHand } from "../../striking-held/prepareStrikingHeldHand";
+import { prepareStrikingRollStrain } from "../../striking-held/prepareStrikingRollStrain";
+import { STRIKING_ROLL_LIMITS } from "../../striking-held/STRIKING_ROLL_LIMITS";
 import type { IHumanSwordLandingProps } from "./IHumanSwordLandingProps";
 import { HUMAN_SWORD_LANDING_TURNS } from "./HUMAN_SWORD_LANDING_TURNS";
 import { HUMAN_SWORD_LANDING_LEANS } from "./HUMAN_SWORD_LANDING_LEANS";
@@ -35,13 +37,13 @@ export function humanSwordLandingFrame(
   );
   const turning: (degrees: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle(travel);
-  const strain: ReturnType<typeof StrikingRoll.prepareStrain> =
-    StrikingRoll.prepareStrain(context, tool);
+  const strain: ReturnType<typeof prepareStrikingRollStrain> =
+    prepareStrikingRollStrain(context, tool);
   const leaning = (
     lean: number,
     turn: number,
   ): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
-    StrikingHeld.prepareHand(
+    prepareStrikingHeldHand(
       tool,
       back,
       AutoMovieEngineQuaternion.rotateVector(
@@ -99,7 +101,7 @@ export function humanSwordLandingFrame(
         run,
       ),
     );
-    return StrikingHeld.prepareHand(
+    return prepareStrikingHeldHand(
       tool,
       back,
       leant,
@@ -110,8 +112,8 @@ export function humanSwordLandingFrame(
     )(target);
   }
   // Off the line: the line leaned inside the cone and an edgeless tool
-  // rolled, the least strained first (`StrikingRoll.strain`), the
-  // `StrikingRoll.TRIED` best of them.
+  // rolled, the least strained first (`prepareStrikingRollStrain`), the
+  // `STRIKING_ROLL_LIMITS.TRIED` best of them.
   const off: number[][] = [];
   for (const lean of HUMAN_SWORD_LANDING_LEANS)
     for (
@@ -134,9 +136,9 @@ export function humanSwordLandingFrame(
     .sort(
       (x: [number[], number], y: [number[], number]): number => x[1] - y[1],
     )
-    .slice(0, StrikingRoll.TRIED)
+    .slice(0, STRIKING_ROLL_LIMITS.TRIED)
     .map((c: [number[], number]): number[] => c[0]);
-  return StrikingRoll.prepareChosen(context, tool, back)({
+  return prepareStrikingChosenRoll(context, tool, back)({
     frame: free,
     tried: [
       ...HUMAN_SWORD_LANDING_LEANS.map((lean: number): number[] => [lean, 0, 0, 0, 0]),

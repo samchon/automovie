@@ -27,7 +27,7 @@ import { motionClock } from "../../internal/phase-clock/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { prepareStrikingFistRotation } from "../../internal/striking-body/prepareStrikingFistRotation";
 
 /*
  * Wing chun's rolling chi sau (`IAutoMovieMotionHumanChiSau`): both wrists held
@@ -200,8 +200,8 @@ export namespace chiSau {
         bend: shown[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
         rotation: shown[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation,
       };
-      const fist: ReturnType<typeof StrikingBody.prepareFist> =
-        StrikingBody.prepareFist(body, side);
+      const fist: ReturnType<typeof prepareStrikingFistRotation> =
+        prepareStrikingFistRotation(body, side);
       const radius: number = RADIUS * stature;
       const over: number = side === "left" ? 1 : -1;
       const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.scale(

@@ -29,8 +29,8 @@ import { HumanHand } from "../../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
 import { HumanSkill } from "../../../skill/internal/HumanSkill";
-import { StrikingBlade } from "../../../striking/internal/StrikingBlade";
-import { StrikingHeld } from "../../../striking/internal/StrikingHeld";
+import { planStrikingBlade } from "../../striking-blade/planStrikingBlade";
+import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";
 import {
   humanWeaponHeldSetup,
   humanWeaponHeldHeld,
@@ -54,7 +54,7 @@ import { prepareHumanWeaponPresentPlacedElbows } from "./prepareHumanWeaponPrese
 export const HumanWeaponPresentFire: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanWeaponPresent.IWield> =
   {
     name: "fireWeapon",
-    interrupts: StrikingHeld.follows("relax"),
+    interrupts: readStrikingHeldInterrupts("relax"),
     overlay: true,
     plan: (
       context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWeaponPresent.IWield>,
@@ -118,7 +118,7 @@ export const HumanWeaponPresentFire: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
         // the manner nor the performer times.
         { fixed: ["strokeStart"] },
       );
-      const shot: IAutoMovieMotionHumanActionPlan = StrikingBlade.plan(
+      const shot: IAutoMovieMotionHumanActionPlan = planStrikingBlade(
         context,
         {
           tool: s.tool,

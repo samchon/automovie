@@ -27,7 +27,7 @@ import { prepareHumanFootSockets } from "../../../posture/internal/prepareHumanF
 import { prepareHumanPostureTrajectory } from "../../../posture/internal/prepareHumanPostureTrajectory";
 import { prepareLowerHumanPosture } from "../../../posture/internal/prepareLowerHumanPosture";
 import { GymnasticsFlight } from "../../../sport/internal/GymnasticsFlight";
-import { StrikingBody } from "../../../striking/internal/StrikingBody";
+import { prepareStrikingTrunkBones } from "../../striking-body/prepareStrikingTrunkBones";
 import type { IMotionIntervalPrepared } from "../../../compose/internal/IMotionIntervalPrepared";
 import { prepareMotionClock } from "../../../compose/internal/prepareMotionClock";
 import { standEntry } from "../../../compose/locomotion/standEntry";
@@ -166,7 +166,7 @@ export function motionHumanLieDown<Instant extends string>(
   const readFeet: (
     posture: IAutoMovieMotionHumanPosture,
     projection?: IAutoMovieMotionHumanPosture.Projection,
-  ) => IAutoMovieResolvedBones = StrikingBody.prepareTrunk(body, feetBones);
+  ) => IAutoMovieResolvedBones = prepareStrikingTrunkBones(body, feetBones);
   const rollSide: AutoMovieHumanSide | undefined = lieDownRollSide({
     position,
   });

@@ -22,7 +22,7 @@ import { dress } from "../../internal/apparel/dress";
 import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanCollidersDistance } from "../../internal/collider-distance/prepareHumanCollidersDistance";
-import { StrikingRoll } from "../../striking/internal/StrikingRoll";
+import { STRIKING_ROLL_LIMITS } from "../../internal/striking-held/STRIKING_ROLL_LIMITS";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { dressCaseWearable } from "./internal/dressCaseWearable";
@@ -38,7 +38,7 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  *
  * Every case reports foot slip at most 5 mm and no range-of-motion overshoot.
  * Beyond that: at `stroke` the item's `wear` socket within the held-tool bound
- * (`StrikingRoll.MISS`) of its region on the displayed head, and the left
+ * (`STRIKING_ROLL_LIMITS.MISS`) of its region on the displayed head, and the left
  * hand's surface within the skin's give a hand resting on the body is allowed
  * (`AutoMovieEngineFilmTolerance.SELF`) of its place there; no hand surface
  * inside the head or neck colliders by more than 10 mm through the action
@@ -211,7 +211,7 @@ export function dressCases(
           everydayVerdicts.within(
             "item's wear socket on its region",
             placed,
-            StrikingRoll.MISS,
+            STRIKING_ROLL_LIMITS.MISS,
             "mm",
           ),
           everydayVerdicts.within(

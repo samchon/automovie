@@ -7,7 +7,7 @@ import type {
 import {
   prepareHumanColliderMinima,
 } from "../../../collider-placement/bounds/prepareHumanColliderMinima";
-import { StrikingBody } from "../../../../striking/internal/StrikingBody";
+import { prepareStrikingTrunkBones } from "../../../striking-body/prepareStrikingTrunkBones";
 import type { IKnockdownFloorFold } from "./IKnockdownFloorFold";
 import type { IKnockdownFloorMeasure } from "./IKnockdownFloorMeasure";
 import { foldPosture } from "./foldPosture";
@@ -32,8 +32,8 @@ export function prepareKnockdownFloorMeasure(
     "leftFoot",
     "rightFoot",
   ];
-  const read: ReturnType<typeof StrikingBody.prepareTrunk> =
-    StrikingBody.prepareTrunk(body, requested);
+  const read: ReturnType<typeof prepareStrikingTrunkBones> =
+    prepareStrikingTrunkBones(body, requested);
   const minimum: ReturnType<typeof prepareHumanColliderMinima> =
     prepareHumanColliderMinima(body);
   return (

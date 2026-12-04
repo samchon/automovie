@@ -45,7 +45,7 @@ import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareHumanMaterialContactPair } from "../../posture/internal/prepareHumanMaterialContactPair";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { prepareStrikingRegion } from "../striking-body/prepareStrikingRegion";
 import { prepareKissBody } from "../kiss/prepareKissBody";
 import { requireOtherPerformer } from "./requireOtherPerformer";
 
@@ -279,8 +279,8 @@ function planHeadRest(
   const pair: ReturnType<typeof prepareHumanMaterialContactPair> =
     prepareHumanMaterialContactPair(body, ownBone, partner.body, otherBone);
   const resolve = prepareResolveHumanPosture(body);
-  const ownRegion = StrikingBody.prepareRegion(body, own);
-  const partnerRegion = StrikingBody.prepareRegion(partner.body, p.region);
+  const ownRegion = prepareStrikingRegion(body, own);
+  const partnerRegion = prepareStrikingRegion(partner.body, p.region);
   const variations = clock.variations === undefined
     ? {}
     : { variations: clock.variations };

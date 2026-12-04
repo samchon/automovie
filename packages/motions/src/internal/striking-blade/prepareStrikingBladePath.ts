@@ -63,24 +63,24 @@ export function prepareStrikingBladePath(
 }
 
 interface IStrikingBladePathInput {
-  /*
-   * The `stroke` `StrikingBlade.plan` prepared.
+  /**
+   * The authored path, its normalized stopping point and its travel.
    */
   stroke: Pick<
     IAutoMovieMotionHumanStrikingBlade.IStroke,
     "path" | "stop" | "follow" | "advance"
   >;
 
-  /*
-   * The `shoulderOf` `StrikingBlade.plan` prepared.
+  /**
+   * Read the placed shoulder from the current posture or a prepared bone reading.
    */
   shoulderOf: (
     posture: IAutoMovieMotionHumanPosture,
     read?: () => IAutoMovieResolvedBones,
   ) => IAutoMovieVector3;
 
-  /*
-   * The holding shoulder where the stroke starts and where it lands.
+  /**
+   * World positions of the holding shoulder at stroke start and landing.
    */
   borne: readonly [IAutoMovieVector3, IAutoMovieVector3];
 }

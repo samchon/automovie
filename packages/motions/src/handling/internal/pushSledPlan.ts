@@ -52,7 +52,7 @@ import {
 } from "../../posture/internal/preparePlaceHumanHandSurface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { StrikingRoll } from "../../striking/internal/StrikingRoll";
+import { STRIKING_ROLL_LIMITS } from "../../internal/striking-held/STRIKING_ROLL_LIMITS";
 import { pushSled } from "./pushSled";
 import { pushSledCarry } from "./pushSledCarry";
 import { pushSledHandles } from "./pushSledHandles";
@@ -356,7 +356,7 @@ export function pushSledPlan(
   // A handle the fist does not keep, as the grip closes or through the
   // push, would be held in the air: the push is refused, the body to stand
   // nearer.
-  const most: number = StrikingRoll.MISS;
+  const most: number = STRIKING_ROLL_LIMITS.MISS;
   for (const side of ["left", "right"] as const) {
     const off: number = taken[side].off;
     if (off > most)

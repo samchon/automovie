@@ -15,7 +15,7 @@ import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHu
 import { prepareHumanCollidersLowest } from "../../internal/collider-placement/bounds/prepareHumanCollidersLowest";
 import { AutoMovieMotionHumanReaction } from "../../reaction/AutoMovieMotionHumanReaction";
 import { flinch } from "../../internal/human-reaction/contact-response/flinch";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { prepareStrikingRegion } from "../../internal/striking-body/prepareStrikingRegion";
 import { measureStrikingFistRadius } from "../../internal/striking-contact/measureStrikingFistRadius";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -60,8 +60,8 @@ export function reactionCases(
     const suffix: string = bodies.length === 1 ? "" : `-${id}`;
     const head: number = body.measure.stature * 0.93;
     // The body's face region and lowest collider readers, prepared once.
-    const faceOf: ReturnType<typeof StrikingBody.prepareRegion> =
-      StrikingBody.prepareRegion(body, "face");
+    const faceOf: ReturnType<typeof prepareStrikingRegion> =
+      prepareStrikingRegion(body, "face");
     const lowestOf: ReturnType<typeof prepareHumanCollidersLowest> =
       prepareHumanCollidersLowest(body);
     const threats: [string, IAutoMovieVector3][] = [

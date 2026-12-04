@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { StrikingRoll } from "../../striking/internal/StrikingRoll";
+import { STRIKING_ROLL_LIMITS } from "../../internal/striking-held/STRIKING_ROLL_LIMITS";
 
 /*
  * The world destination a put down asks an earlier pickup to plan for.
@@ -97,7 +97,7 @@ export function preparePutDownRestingDemand(
         tool,
         frame: { point: frame.position, rotation: frame.rotation },
         back: tool.length,
-        bound: StrikingRoll.MISS,
+        bound: STRIKING_ROLL_LIMITS.MISS,
       } satisfies IAutoMovieMotionHumanActionLaw.IDemand,
     ];
   };

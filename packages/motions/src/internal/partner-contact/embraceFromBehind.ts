@@ -59,7 +59,7 @@ import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import { prepareAlignHumanHandSurface } from "../../posture/internal/prepareAlignHumanHandSurface";
 import { prepareHumanCollidersReading } from "../collider-distance/prepareHumanCollidersReading";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { prepareStrikingRegion } from "../striking-body/prepareStrikingRegion";
 import { embraceTrunkClear } from "./embraceTrunkClear";
 import { prepareKissBody } from "../kiss/prepareKissBody";
 import { prepareTouchPartnerRest } from "./prepareTouchPartnerRest";
@@ -164,7 +164,7 @@ function planEmbraceFromBehind(
   }
   // The chin rests on the top of the shoulder, the shoulder's region:
   // rested halfway to the neck's side, the head lay in the partner's neck.
-  const rest: IAutoMovieVector3 = StrikingBody.prepareRegion(partner.body, shoulder)(
+  const rest: IAutoMovieVector3 = prepareStrikingRegion(partner.body, shoulder)(
     bones,
   ).point;
   // The shoulder the head rests on: the colliders of the region's bone.
@@ -191,7 +191,7 @@ function planEmbraceFromBehind(
   // Place both palms from the same abdominal station. A parallel ray outside
   // a narrow abdomen can land on the partner's arm instead of the torso.
   const belly: IAutoMovieMotionHumanStrikingBody.IRegionResult =
-    StrikingBody.prepareRegion(partner.body, "abdomen")(bones);
+    prepareStrikingRegion(partner.body, "abdomen")(bones);
   const abdomen: IAutoMovieResolvedBone =
     bones[
       AutoMovieEngineBoneIndex[bellyBone]
@@ -243,7 +243,7 @@ function planEmbraceFromBehind(
       -sign,
     );
     const site: IAutoMovieMotionHumanStrikingBody.IRegionResult =
-      StrikingBody.prepareRegion(partner.body, "abdomen", {
+      prepareStrikingRegion(partner.body, "abdomen", {
         up: 0,
         out: sign * tips,
       })(bones);

@@ -14,7 +14,9 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { prepareStrikingRegion } from "../striking-body/prepareStrikingRegion";
+import { prepareStrikingTrunkBones } from "../striking-body/prepareStrikingTrunkBones";
+import { readStrikingRegionFrame } from "../striking-body/readStrikingRegionFrame";
 import { measureStrikingFistRadius } from "../striking-contact/measureStrikingFistRadius";
 import { prepareStrikingGloveGoal } from "../striking-guard/prepareStrikingGloveGoal";
 import type { IStrikingDefenceSight } from "./IStrikingDefenceSight";
@@ -50,14 +52,14 @@ export function prepareStrikingDefenceGoals(
   // region's centre and placed frame, each a closed form of the posed bones
   // read where a goal needs it, and the gloves' goals, prepared once with the
   // body and the region the defence meets.
-  const trunk: ReturnType<typeof StrikingBody.prepareTrunk> =
-    StrikingBody.prepareTrunk(body);
+  const trunk: ReturnType<typeof prepareStrikingTrunkBones> =
+    prepareStrikingTrunkBones(body);
   const framed: IAutoMovieHumanoidSurfaces.IFrame | undefined =
     props.frame ??
     (props.kind === "cover" ||
     props.kind === "parry" ||
     props.kind === "elbowBlock"
-      ? StrikingBody.frame(body, props.region, props.aimed)
+      ? readStrikingRegionFrame(body, props.region, props.aimed)
       : undefined);
   const pointAt:
     | ReturnType<
@@ -86,16 +88,16 @@ export function prepareStrikingDefenceGoals(
     left: prepareStrikingGloveGoal(body, "left"),
     right: prepareStrikingGloveGoal(body, "right"),
   };
-  const jawAt: ReturnType<typeof StrikingBody.prepareRegion> | undefined =
+  const jawAt: ReturnType<typeof prepareStrikingRegion> | undefined =
     props.kind === "elbowBlock"
-      ? StrikingBody.prepareRegion(
+      ? prepareStrikingRegion(
           body,
           attackedSide === "left" ? "jawLeft" : "jawRight",
         )
       : undefined;
-  const templeAt: ReturnType<typeof StrikingBody.prepareRegion> | undefined =
+  const templeAt: ReturnType<typeof prepareStrikingRegion> | undefined =
     props.kind === "highBlock"
-      ? StrikingBody.prepareRegion(
+      ? prepareStrikingRegion(
           body,
           attackedSide === "left" ? "templeLeft" : "templeRight",
         )

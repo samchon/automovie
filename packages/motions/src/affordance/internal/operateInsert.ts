@@ -15,8 +15,8 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import {
   preparePlaceHumanHandSurface,
 } from "../../posture/internal/preparePlaceHumanHandSurface";
-import { StrikingHeld } from "../../striking/internal/StrikingHeld";
-import { StrikingRollHand } from "../../striking/internal/StrikingRollHand";
+import { prepareStrikingRollHand } from "../../internal/striking-held/prepareStrikingRollHand";
+import { readStrikingHeldTool } from "../../internal/striking-held/readStrikingHeldTool";
 
 /*
  * Inserting a held prop along a socket's axis: a rammer down a bore, a sword
@@ -28,7 +28,7 @@ import { StrikingRollHand } from "../../striking/internal/StrikingRollHand";
  * socket's mouth when the stroke begins, then pushed in along the axis, the
  * inverse of the socket's outward normal, by `depth`. The prop's line is kept
  * on the axis, so the hand's place and turn follow from the prop's own line as
- * the hand holds it (`StrikingRoll.hand`), and the elbow is placed by the bend
+ * the hand holds it (`prepareStrikingRollHand`), and the elbow is placed by the bend
  * search. With `withdraw` the prop is drawn back out over the second half of
  * the stroke along the same axis: the depth at a progress `p` of the stroke is
  * `depth (1 - cos 2 pi p) / 2`, at rest at the mouth, at the bottom and at the
@@ -77,7 +77,7 @@ export namespace operateInsert {
     mechanism: IAutoMovieMotionHumanOperateInsert.IMechanism,
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanStrikingHeld.ITool {
-    return StrikingHeld.of(context, side, mechanism.prop, {
+    return readStrikingHeldTool(context, side, mechanism.prop, {
       tip: mechanism.tip ?? "tip",
     });
   }
@@ -171,7 +171,7 @@ export namespace operateInsert {
       AutoMovieEngineVector3.normalize(socket.normal),
       -1,
     );
-    const read: ReturnType<typeof StrikingRollHand> = StrikingRollHand(
+    const read: ReturnType<typeof prepareStrikingRollHand> = prepareStrikingRollHand(
       context,
       tool,
       0,

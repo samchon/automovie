@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanColliderMinima } from "../collider-placement/bounds/prepareHumanColliderMinima";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { prepareStrikingTrunkBones } from "../striking-body/prepareStrikingTrunkBones";
 import type { ISupportPinFloor } from "./ISupportPinFloor";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
 
@@ -46,7 +46,7 @@ export function prepareSupportPinFloor(
   const posed: (
     posture: IAutoMovieMotionHumanPosture,
     projection?: IAutoMovieMotionHumanPosture.Projection,
-  ) => IAutoMovieResolvedBones = StrikingBody.prepareTrunk(body, requested);
+  ) => IAutoMovieResolvedBones = prepareStrikingTrunkBones(body, requested);
   const minima: (bones: IAutoMovieResolvedBones) => number[] =
     prepareHumanColliderMinima(body);
   const offset: IAutoMovieVector3 = target.point ?? { x: 0, y: 0, z: 0 };

@@ -26,10 +26,13 @@ import { prepareMotionIntervalProgress } from "../../../compose/internal/prepare
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_FREEDOM_CHOICE_EXACT } from "../../../posture/internal/HUMAN_FREEDOM_CHOICE_EXACT";
 import { HumanHand } from "../../../posture/internal/HumanHand";
-import { StrikingBlade } from "../../../striking/internal/StrikingBlade";
-import { StrikingHeld } from "../../../striking/internal/StrikingHeld";
-import { StrikingRoll } from "../../../striking/internal/StrikingRoll";
-import { StrikingRollHand } from "../../../striking/internal/StrikingRollHand";
+import { planStrikingBlade } from "../../striking-blade/planStrikingBlade";
+import { prepareReachableStrikingRoll } from "../../striking-held/prepareReachableStrikingRoll";
+import { prepareStrikingHeldPoint } from "../../striking-held/prepareStrikingHeldPoint";
+import { prepareStrikingReachMiss } from "../../striking-held/prepareStrikingReachMiss";
+import { prepareStrikingRollHand } from "../../striking-held/prepareStrikingRollHand";
+import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";
+import { STRIKING_ROLL_LIMITS } from "../../striking-held/STRIKING_ROLL_LIMITS";
 import { readStrikingRecoveryFactor } from "../../striking-timing/readStrikingRecoveryFactor";
 import {
   HUMAN_SWORD_THIRDS,
@@ -59,7 +62,7 @@ import { HUMAN_SWORD_PARRY_SLIDE } from "./HUMAN_SWORD_PARRY_SLIDE";
 export const humanSwordParryParry: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSwordParry.IParry> =
   {
     name: "swordParry",
-    interrupts: StrikingHeld.follows("stroke"),
+    interrupts: readStrikingHeldInterrupts("stroke"),
     plan: (
       context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwordParry.IParry>,
     ): IAutoMovieMotionHumanActionPlan => {
@@ -79,7 +82,7 @@ export const humanSwordParryParry: IAutoMovieMotionHumanActionLaw<IAutoMovieMoti
         meeting: IHumanSwordParryMeet,
         ratio: number,
       ): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
-        StrikingRollHand(
+        prepareStrikingRollHand(
           context,
           s.tool,
           (1 - ratio) * s.tool.length,
@@ -118,7 +121,7 @@ export const humanSwordParryParry: IAutoMovieMotionHumanActionLaw<IAutoMovieMoti
       // It meets the attacking blade on its weak, and slides the meeting
       // back along that blade (`SLIDE`) while the arm cannot hold its own
       // blade across it there: the first meeting the fitted hand holds within
-      // `StrikingRoll.MISS`, else the one it holds best.
+      // `STRIKING_ROLL_LIMITS.MISS`, else the one it holds best.
       let m: IHumanSwordParryMeet | undefined;
       let chosen: IParryFound | undefined;
       let least: number = Infinity;
@@ -128,7 +131,7 @@ export const humanSwordParryParry: IAutoMovieMotionHumanActionLaw<IAutoMovieMoti
         : HUMAN_SWORD_PARRY_SLIDE) {
         const meeting: IHumanSwordParryMeet = meet(weak);
         const found: IParryFound = received(meeting);
-        const missed: number = StrikingRoll.prepareMiss(
+        const missed: number = prepareStrikingReachMiss(
           context,
           s.tool,
           (1 - found.share) * s.tool.length,
@@ -141,14 +144,14 @@ export const humanSwordParryParry: IAutoMovieMotionHumanActionLaw<IAutoMovieMoti
           m = meeting;
           chosen = found;
         }
-        if (least <= StrikingRoll.MISS) break;
+        if (least <= STRIKING_ROLL_LIMITS.MISS) break;
       }
       const share: number = chosen!.share;
       const back: number = (1 - share) * s.tool.length;
       const closed: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
         chosen!.frame;
       const met: IHumanSwordParryMeet = m!;
-      StrikingRoll.prepareReachable(
+      prepareReachableStrikingRoll(
         context,
         s.tool,
         back,
@@ -168,7 +171,7 @@ export const humanSwordParryParry: IAutoMovieMotionHumanActionLaw<IAutoMovieMoti
           AutoMovieEngineVector3.length(
             AutoMovieEngineVector3.subtract(
               met.at,
-              StrikingHeld.preparePoint(s.tool, back)(held),
+              prepareStrikingHeldPoint(s.tool, back)(held),
             ),
           )) /
         speed;
@@ -209,7 +212,7 @@ export const humanSwordParryParry: IAutoMovieMotionHumanActionLaw<IAutoMovieMoti
           held.rotation,
           closed.rotation,
         );
-      return StrikingBlade.plan(context, {
+      return planStrikingBlade(context, {
         tool: s.tool,
         clock,
         ...(AutoMovieEngineVector3.length(met.aside) === 0

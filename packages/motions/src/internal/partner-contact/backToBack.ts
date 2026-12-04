@@ -29,7 +29,7 @@ import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrun
 import { prepareHumanTrunkResolve } from "../trunk-pose/prepareHumanTrunkResolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanMaterialContactPair } from "../../posture/internal/prepareHumanMaterialContactPair";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { prepareStrikingRegion } from "../striking-body/prepareStrikingRegion";
 import { backToBackTogether } from "./backToBackTogether";
 import { prepareBackToBackLoad } from "./prepareBackToBackLoad";
 import { prepareKissBody } from "../kiss/prepareKissBody";
@@ -122,7 +122,7 @@ function planBackToBack(
   const otherBone: AutoMovieHumanoidBone = partner.body.surfaces.regions.upperBack.bone;
   const partnerBones = partner.prepareBones([otherBone]);
   const bones: IAutoMovieResolvedBones = partnerBones(context.offset);
-  const otherBack = StrikingBody.prepareRegion(partner.body, "upperBack");
+  const otherBack = prepareStrikingRegion(partner.body, "upperBack");
   const theirs: IAutoMovieVector3 = otherBack(bones).point;
   // Both backs on the displayed bodies at the start, the same reading for
   // both; the lean's own model gives only how far the back moves.
@@ -131,7 +131,7 @@ function planBackToBack(
     region: "upperBack",
   });
   const upright: IAutoMovieVector3 = trunk(entry).point;
-  const ownBack = StrikingBody.prepareRegion(body, "upperBack");
+  const ownBack = prepareStrikingRegion(body, "upperBack");
   const mine: IAutoMovieVector3 = ownBack(
     context.performer(context.subject).prepareBones([ownBone])(context.offset),
   ).point;

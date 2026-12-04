@@ -10,7 +10,7 @@ import type {
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 import { prepareCarryHumanPosture } from "../../posture/internal/prepareCarryHumanPosture";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { StrikingLegGoals } from "../../striking/internal/StrikingLegGoals";
+import { prepareLiftedStrikingLegGoals } from "../striking-legs/prepareLiftedStrikingLegGoals";
 import { readStrikingEntryFeet } from "../striking-target/readStrikingEntryFeet";
 
 /** Prepare the lowered posture and both foot goals at each staged travel sample. */
@@ -25,8 +25,8 @@ export function prepareStrikingAdvanceStance(
     IAutoMovieMotionHumanFoot.IPlacement
   > = readStrikingEntryFeet(context.entry);
   const identity: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
-  const legs: ReturnType<typeof StrikingLegGoals.prepareLifted> =
-    StrikingLegGoals.prepareLifted(context.body, feet, lead);
+  const legs: ReturnType<typeof prepareLiftedStrikingLegGoals> =
+    prepareLiftedStrikingLegGoals(context.body, feet, lead);
   const left: boolean = lead === "left";
   // The entry posture carried by the frame the pelvis follows, and lowered
   // to where the legs reach their feet.

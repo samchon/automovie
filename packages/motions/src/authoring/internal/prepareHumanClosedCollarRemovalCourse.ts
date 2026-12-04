@@ -22,7 +22,7 @@ import { createWardrobeRefusal } from "../../internal/apparel/hands/createWardro
 import { readWardrobeAffordance } from "../../internal/apparel/hands/readWardrobeAffordance";
 import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { prepareStrikingRegion } from "../../internal/striking-body/prepareStrikingRegion";
 import type { HumanThreadInput } from "./HumanThreadInput";
 import type {
   IHumanClosedCollarRemovalCourse as IRemovalCourse,
@@ -81,12 +81,12 @@ function course(
   const bones: IAutoMovieResolvedBones = preparePoseBones(context.body, requested)(
     context.entry.pose,
   );
-  const crown: IAutoMovieVector3 = StrikingBody.prepareRegion(context.body, "crown")(
+  const crown: IAutoMovieVector3 = prepareStrikingRegion(context.body, "crown")(
     bones,
   ).point;
   const neck: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
-    StrikingBody.prepareRegion(context.body, "nape")(bones).point,
-    StrikingBody.prepareRegion(context.body, "throat")(bones).point,
+    prepareStrikingRegion(context.body, "nape")(bones).point,
+    prepareStrikingRegion(context.body, "throat")(bones).point,
   )(0.5);
   const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.subtract(crown, neck),

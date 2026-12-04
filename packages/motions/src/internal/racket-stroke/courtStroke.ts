@@ -33,8 +33,9 @@ import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { prepareMotionClockThrough } from "../../compose/internal/prepareMotionClockThrough";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { StrikingBlade } from "../../striking/internal/StrikingBlade";
-import { StrikingHeld } from "../../striking/internal/StrikingHeld";
+import { prepareTurnedStrikingBlade } from "../striking-blade/prepareTurnedStrikingBlade";
+import { readStrikingHeldGrips } from "../striking-held/readStrikingHeldGrips";
+import { readStrikingHeldProps } from "../striking-held/readStrikingHeldProps";
 import { courtStrokeFeet } from "./courtStrokeFeet";
 import { courtRacketWrist } from "./courtRacketWrist";
 import { readHeldRacket } from "./readHeldRacket";
@@ -169,7 +170,7 @@ export function courtStroke(
   const pitchChange: number = profile.hit[2] - pitch;
   const chamber: number = profile.chamber[1];
   const turnChange: number = profile.hit[1] - chamber;
-  const turned = StrikingBlade.prepareTurned(1);
+  const turned = prepareTurnedStrikingBlade(1);
   function nominalPosture(
     posture: IAutoMovieMotionHumanPosture,
     t: number,
@@ -464,8 +465,8 @@ export function courtStroke(
     ? plan
     : {
         ...plan,
-        contacts: [...plan.contacts, ...StrikingHeld.grips(tool)],
-        holds: StrikingHeld.holds(context, tool),
+        contacts: [...plan.contacts, ...readStrikingHeldGrips(tool)],
+        holds: readStrikingHeldProps(context, tool),
       };
 }
 

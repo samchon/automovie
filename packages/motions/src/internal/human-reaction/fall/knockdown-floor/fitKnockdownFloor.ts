@@ -8,7 +8,7 @@ import { prepareHumanRangeLimit } from "../../../reach-range/prepareHumanRangeLi
 import {
   prepareHumanColliderMinima,
 } from "../../../collider-placement/bounds/prepareHumanColliderMinima";
-import { StrikingBody } from "../../../../striking/internal/StrikingBody";
+import { prepareStrikingTrunkBones } from "../../../striking-body/prepareStrikingTrunkBones";
 import { ANGLES } from "./ANGLES";
 import type { IKnockdownFloorFit } from "./IKnockdownFloorFit";
 import type { IKnockdownFloorFold } from "./IKnockdownFloorFold";
@@ -43,8 +43,8 @@ export function fitKnockdownFloor(body: IAutoMovieMotionHumanBody, landed: numbe
       (bone: AutoMovieHumanoidBone): boolean =>
         part(bone) || support(bone),
     );
-    const trunk: ReturnType<typeof StrikingBody.prepareTrunk> =
-      StrikingBody.prepareTrunk(body, requested);
+    const trunk: ReturnType<typeof prepareStrikingTrunkBones> =
+      prepareStrikingTrunkBones(body, requested);
     const minimum: ReturnType<typeof prepareHumanColliderMinima> =
       prepareHumanColliderMinima(body, [parts, supports]);
     return (folded: IKnockdownFloorFold): number => {

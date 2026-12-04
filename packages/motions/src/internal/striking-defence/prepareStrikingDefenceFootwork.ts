@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanDefend,
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
-import { StrikingLegGoals } from "../../striking/internal/StrikingLegGoals";
+import { prepareLiftedStrikingLegGoals } from "../striking-legs/prepareLiftedStrikingLegGoals";
 import { readStrikingEntryFeet } from "../striking-target/readStrikingEntryFeet";
 import type { IStrikingDefenceTiming } from "./IStrikingDefenceTiming";
 import type { IStrikingDefenceFootwork } from "./IStrikingDefenceFootwork";
@@ -54,7 +54,7 @@ export function prepareStrikingDefenceFootwork(
       timing.end,
     ),
   };
-  const legs = StrikingLegGoals.prepareLifted(context.body, feet);
+  const legs = prepareLiftedStrikingLegGoals(context.body, feet);
   return {
     touchdown,
     release,

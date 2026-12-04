@@ -29,7 +29,10 @@ import { HumanHand } from "../../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
 import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
-import { StrikingHeld } from "../../../striking/internal/StrikingHeld";
+import { prepareStrikingHeldHand } from "../../striking-held/prepareStrikingHeldHand";
+import { readStrikingHeldGrips } from "../../striking-held/readStrikingHeldGrips";
+import { readStrikingHeldProps } from "../../striking-held/readStrikingHeldProps";
+import { readStrikingHeldTool } from "../../striking-held/readStrikingHeldTool";
 import {
   HUMAN_LASSO_DATA_SWING,
   HUMAN_LASSO_DATA_UP,
@@ -88,7 +91,7 @@ function planHumanLasso(context: Context): IAutoMovieMotionHumanActionPlan {
   );
   const origin: IAutoMovieRigidTransform = carrier(context.offset);
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const tool: IAutoMovieMotionHumanStrikingHeld.ITool = StrikingHeld.of(
+  const tool: IAutoMovieMotionHumanStrikingHeld.ITool = readStrikingHeldTool(
     context,
     "right",
     params.lariat,
@@ -140,7 +143,7 @@ function planHumanLasso(context: Context): IAutoMovieMotionHumanActionPlan {
   );
   // The hand turned so the lariat runs out level along a direction, its edge along the circle's way round; the loop's centre from the wrist under that turn.
   function attitude(axis: IAutoMovieVector3): IAutoMovieQuaternion {
-    return StrikingHeld.prepareHand(
+    return prepareStrikingHeldHand(
       tool,
       0,
       axis,
@@ -284,7 +287,7 @@ function planHumanLasso(context: Context): IAutoMovieMotionHumanActionPlan {
         ? circled(t)
         : drawn(Math.min(1, (t - reach) / HUMAN_LASSO_DATA_SWING.throw));
   }
-  const windows: IAutoMovieMotionHumanContactWindow[] = StrikingHeld.grips(
+  const windows: IAutoMovieMotionHumanContactWindow[] = readStrikingHeldGrips(
     tool,
   ).map(
     (
@@ -339,7 +342,7 @@ function planHumanLasso(context: Context): IAutoMovieMotionHumanActionPlan {
       ...windows,
     ],
     base: entered,
-    holds: StrikingHeld.holds(context, tool),
+    holds: readStrikingHeldProps(context, tool),
     launches: [
       {
         prop: params.lariat,

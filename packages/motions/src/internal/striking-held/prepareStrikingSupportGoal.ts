@@ -10,7 +10,8 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
-import { StrikingHeld } from "../../striking/internal/StrikingHeld";
+import { createBareStrikingTool } from "./createBareStrikingTool";
+import { prepareStrikingHeldHandOffset } from "./prepareStrikingHeldHandOffset";
 
 /** Prepare the supporting hand's goal in the held prop's current frame. */
 export function prepareStrikingSupportGoal(
@@ -22,7 +23,7 @@ export function prepareStrikingSupportGoal(
   support: IAutoMovieMotionHumanStrikingBlade.ISupport,
 ) => IAutoMovieHumanLimbGoal {
   const other: AutoMovieHumanSide = tool.side === "left" ? "right" : "left";
-  const bare: IAutoMovieMotionHumanStrikingHeld.ITool = StrikingHeld.bare(
+  const bare: IAutoMovieMotionHumanStrikingHeld.ITool = createBareStrikingTool(
     body,
     other,
   );
@@ -30,8 +31,8 @@ export function prepareStrikingSupportGoal(
     AutoMovieMotionHumanBend.prepareHang(body, other);
   const goal: ReturnType<typeof prepareHumanArmTargetGoal> =
     prepareHumanArmTargetGoal(body, other);
-  const hand: ReturnType<typeof StrikingHeld.prepareHandOffset> =
-    StrikingHeld.prepareHandOffset(bare, 0);
+  const hand: ReturnType<typeof prepareStrikingHeldHandOffset> =
+    prepareStrikingHeldHandOffset(bare, 0);
   return (
     posture: IAutoMovieMotionHumanPosture,
     frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,

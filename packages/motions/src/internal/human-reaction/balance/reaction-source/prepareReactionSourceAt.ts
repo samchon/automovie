@@ -10,7 +10,9 @@ import type {
 import {
   prepareResolveHumanTarget,
 } from "../../../../compose/internal/prepareResolveHumanTarget";
-import { StrikingBody } from "../../../../striking/internal/StrikingBody";
+import { prepareStrikingRegion } from "../../../striking-body/prepareStrikingRegion";
+import { prepareStrikingRegionPlacement } from "../../../striking-body/prepareStrikingRegionPlacement";
+import { readStrikingRegionFrame } from "../../../striking-body/readStrikingRegionFrame";
 
 /*
  * Where the blow a reaction answers comes from: a person's region read where
@@ -48,10 +50,10 @@ export function prepareReactionSourceAt(
     from.subject,
   );
   const frame: IAutoMovieHumanoidSurfaces.IFrame =
-    StrikingBody.frame(other.body, from.region);
+    readStrikingRegionFrame(other.body, from.region);
   const requested: readonly AutoMovieHumanoidBone[] = [frame.bone];
-  const read: ReturnType<typeof StrikingBody.prepareRegion> =
-    StrikingBody.prepareRegionFrame(frame);
+  const read: ReturnType<typeof prepareStrikingRegion> =
+    prepareStrikingRegionPlacement(frame);
   const bones: ReturnType<IAutoMovieMotionHumanPerformerReader["prepareBones"]> =
     other.prepareBones(requested);
   return (t: number): IAutoMovieMotionHumanTarget.IPlace => ({

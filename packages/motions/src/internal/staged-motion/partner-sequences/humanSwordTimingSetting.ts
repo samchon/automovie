@@ -13,7 +13,7 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
 import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
-import { StrikingHeldGoal } from "../../../striking/internal/StrikingHeldGoal";
+import { prepareStrikingHeldGoal } from "../../striking-held/prepareStrikingHeldGoal";
 import { humanSwordTimingTravel } from "./humanSwordTimingTravel";
 
 /*
@@ -41,8 +41,8 @@ export function humanSwordTimingSetting(
     ? AutoMovieEngineBoneIndex.leftLowerArm
     : AutoMovieEngineBoneIndex.rightLowerArm;
   const readElbow = preparePoseBones(context.body, elbows);
-  const goalAt: ReturnType<typeof StrikingHeldGoal.prepare> =
-    StrikingHeldGoal.prepare(context, tool, 0);
+  const goalAt: ReturnType<typeof prepareStrikingHeldGoal> =
+    prepareStrikingHeldGoal(context, tool, 0);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(context.body);
   const elbowOf = (

@@ -14,7 +14,8 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { prepareStrikingRegion } from "../striking-body/prepareStrikingRegion";
+import { readStrikingRegionFrame } from "../striking-body/readStrikingRegionFrame";
 import { prepareStrikingGloveGoal } from "./prepareStrikingGloveGoal";
 import { readStrikingGuardFist } from "./readStrikingGuardFist";
 
@@ -29,7 +30,7 @@ export function prepareStrikingGuard(
   leadBlend?: number,
 ) => Pick<IAutoMovieMotionHumanPosture["limbs"], StrikingGuardResult> {
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
-  const faceFrame: IAutoMovieHumanoidSurfaces.IFrame = StrikingBody.frame(
+  const faceFrame: IAutoMovieHumanoidSurfaces.IFrame = readStrikingRegionFrame(
     body,
     "face",
   );
@@ -49,11 +50,11 @@ export function prepareStrikingGuard(
   const sides: IGuardSide[] = (["left", "right"] as const).map(
     (side: AutoMovieHumanSide): IGuardSide => ({
       lead: side === stance.lead,
-      jaw: StrikingBody.prepareRegion(
+      jaw: prepareStrikingRegion(
         body,
         side === "left" ? "jawLeft" : "jawRight",
       ),
-      ear: StrikingBody.prepareRegion(
+      ear: prepareStrikingRegion(
         body,
         side === "left" ? "earLeft" : "earRight",
       ),
@@ -144,12 +145,12 @@ interface IGuardSide {
   /*
    * The jaw's region on this side.
    */
-  jaw: ReturnType<typeof StrikingBody.prepareRegion>;
+  jaw: ReturnType<typeof prepareStrikingRegion>;
 
   /*
    * The ear's region on this side.
    */
-  ear: ReturnType<typeof StrikingBody.prepareRegion>;
+  ear: ReturnType<typeof prepareStrikingRegion>;
 
   /*
    * The shoulder's bone index.

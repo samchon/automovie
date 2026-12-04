@@ -22,9 +22,10 @@ import { motionMannerTime } from "../../phase-clock/motionMannerTime";
 import { trajectoryArmGoal } from "../../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../../../skill/internal/HumanSkill";
-import { StrikingBlade } from "../../../striking/internal/StrikingBlade";
-import { StrikingHeld } from "../../../striking/internal/StrikingHeld";
-import { StrikingRoll } from "../../../striking/internal/StrikingRoll";
+import { planStrikingBlade } from "../../striking-blade/planStrikingBlade";
+import { prepareReachableStrikingRoll } from "../../striking-held/prepareReachableStrikingRoll";
+import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";
+import { STRIKING_ROLL_LIMITS } from "../../striking-held/STRIKING_ROLL_LIMITS";
 import {
   humanWeaponHeldSetup,
   humanWeaponHeldHeld,
@@ -52,7 +53,7 @@ import { HUMAN_WEAPON_PRESENT_TURN } from "./HUMAN_WEAPON_PRESENT_TURN";
 export const humanWeaponPresentPresent: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanWeaponPresent.IPresent> =
   {
     name: "presentWeapon",
-    interrupts: StrikingHeld.follows("stroke"),
+    interrupts: readStrikingHeldInterrupts("stroke"),
     overlay: true,
     plan: (
       context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWeaponPresent.IPresent>,
@@ -84,7 +85,7 @@ export const humanWeaponPresentPresent: IAutoMovieMotionHumanActionLaw<IAutoMovi
         s,
         context.entry.base.kind === "seated",
       );
-      StrikingRoll.prepareReachable(
+      prepareReachableStrikingRoll(
         context,
         tool,
         carriage === "aim" ? tool.length : back,
@@ -129,7 +130,7 @@ export const humanWeaponPresentPresent: IAutoMovieMotionHumanActionLaw<IAutoMovi
         humanWeaponHeldCarried(
           context,
           s,
-          StrikingBlade.plan(context, {
+          planStrikingBlade(context, {
             tool,
             clock: motionMannerTime(
               motionClockPhrase({
@@ -212,7 +213,7 @@ export const humanWeaponPresentPresent: IAutoMovieMotionHumanActionLaw<IAutoMovi
     },
     // A grip a pick up weighs for this presentation is judged at the pose
     // the plan strokes to, with that grip's weapon, by the bound the plan
-    // refuses it by (`StrikingRoll.reachable`); a presentation the plan
+    // refuses it by (`prepareReachableStrikingRoll`); a presentation the plan
     // refuses whatever the grip (a target past `TURN`) asks nothing of it.
     demands: (
       ahead: IAutoMovieMotionHumanActionLaw.IAhead<IAutoMovieMotionHumanWeaponPresent.IPresent>,
@@ -248,7 +249,7 @@ export const humanWeaponPresentPresent: IAutoMovieMotionHumanActionLaw<IAutoMovi
             tool,
             frame: pose,
             back,
-            bound: StrikingRoll.MISS,
+            bound: STRIKING_ROLL_LIMITS.MISS,
           },
         ];
       } catch (error) {
@@ -279,7 +280,7 @@ export const humanWeaponPresentPresent: IAutoMovieMotionHumanActionLaw<IAutoMovi
                 rotation: frame.rotation,
               },
               back: s.tool.length,
-              bound: StrikingRoll.MISS,
+              bound: STRIKING_ROLL_LIMITS.MISS,
               least: Infinity,
             },
           ];

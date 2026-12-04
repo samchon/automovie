@@ -15,7 +15,7 @@ import type {
  * `seconds`, 1 s by default
  * (`IAutoMovieMotionHumanSwordGuard.IParams.seconds`). The action ends in the
  * guard: what follows is entered from it. The arm is laid from its entry hold
- * to the guard as one admitted trajectory (`StrikingBlade.traced`), and the guard
+ * to the guard as one admitted trajectory (`planTracedStrikingBlade`), and the guard
  * admits its hilt stood forward of the row as far as the arm reaches. The arm
  * planner chooses how far, the nearest the row whose trajectory it admits, so a
  * deep trunk gets the hilt before it, and a guard no stand admits is refused

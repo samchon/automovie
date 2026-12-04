@@ -15,7 +15,7 @@ import type { IMotionPreparedValue } from "../../compose/internal/IMotionPrepare
 import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { StrikingLegGoals } from "../../striking/internal/StrikingLegGoals";
+import { prepareStrikingLegGoals } from "../striking-legs/prepareStrikingLegGoals";
 import { STRIKING_SKILL_TIMING } from "../striking-timing/STRIKING_SKILL_TIMING";
 import { readStrikingDefenceDuration } from "../striking-timing/readStrikingDefenceDuration";
 import { readStrikingRecoveryFactor } from "../striking-timing/readStrikingRecoveryFactor";
@@ -162,8 +162,8 @@ function prepareIdle(
   lead: AutoMovieHumanSide,
   support: IStrikingDefenceFootwork | undefined,
 ): IAutoMovieMotionHumanActionPlan["posture"] {
-  const legs: ReturnType<typeof StrikingLegGoals.prepare> =
-    StrikingLegGoals.prepare(
+  const legs: ReturnType<typeof prepareStrikingLegGoals> =
+    prepareStrikingLegGoals(
       context.body,
       readStrikingEntryFeet(context.entry),
     );

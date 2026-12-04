@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
 import { HumanSkill } from "../../../skill/internal/HumanSkill";
-import { StrikingBlade } from "../../../striking/internal/StrikingBlade";
-import { StrikingHeld } from "../../../striking/internal/StrikingHeld";
+import { prepareStrikingBladeShoulder } from "../../striking-blade/prepareStrikingBladeShoulder";
+import { readStrikingHeldTool } from "../../striking-held/readStrikingHeldTool";
 import { measureStrikingFistRadius } from "../../striking-contact/measureStrikingFistRadius";
 
 /*
@@ -22,7 +22,7 @@ export function humanSwordSetup(
 ): IAutoMovieMotionHumanSword.ISetup {
   const p: IAutoMovieMotionHumanSword.IWield = context.params;
   const side: AutoMovieHumanSide = p.hand ?? "right";
-  const tool: IAutoMovieMotionHumanStrikingHeld.ITool = StrikingHeld.of(
+  const tool: IAutoMovieMotionHumanStrikingHeld.ITool = readStrikingHeldTool(
     context,
     side,
     p.blade,
@@ -58,7 +58,7 @@ export function humanSwordSetup(
           }
         : null,
     arm: context.body.measure.upperArm + context.body.measure.forearm,
-    shoulder: StrikingBlade.shoulder(context, side, "none", {
+    shoulder: prepareStrikingBladeShoulder(context, side, "none", {
       x: 0,
       y: 0,
       z: 1,

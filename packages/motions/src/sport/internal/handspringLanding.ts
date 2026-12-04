@@ -20,7 +20,7 @@ import { exerciseKeyPosed } from "../../internal/exercise-keys/exerciseKeyPosed"
 import { prepareExerciseKeyBlend } from "../../internal/exercise-keys/prepareExerciseKeyBlend";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { prepareStrikingTrunkBones } from "../../internal/striking-body/prepareStrikingTrunkBones";
 
 /*
  * Prepare the planted recovery from a handspring's touchdown posture.
@@ -50,7 +50,7 @@ export function handspringLanding(
   // The landing: feet where they came down, the root carrying the
   // touchdown's velocity out to the standing place over them.
   const touched: IAutoMovieMotionHumanPosture = flying(flight);
-  const shown: IAutoMovieResolvedBones = StrikingBody.prepareTrunk(
+  const shown: IAutoMovieResolvedBones = prepareStrikingTrunkBones(
     body,
     footBones,
   )(touched);

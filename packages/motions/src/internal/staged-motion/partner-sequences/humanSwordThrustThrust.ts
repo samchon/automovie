@@ -18,10 +18,13 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
-import { StrikingBlade } from "../../../striking/internal/StrikingBlade";
-import { StrikingHeld } from "../../../striking/internal/StrikingHeld";
-import { StrikingRoll } from "../../../striking/internal/StrikingRoll";
-import { StrikingRollHand } from "../../../striking/internal/StrikingRollHand";
+import { planTracedStrikingBlade } from "../../striking-blade/planTracedStrikingBlade";
+import { prepareReachableStrikingRoll } from "../../striking-held/prepareReachableStrikingRoll";
+import { prepareStrikingHeldPoint } from "../../striking-held/prepareStrikingHeldPoint";
+import { prepareStrikingReachMiss } from "../../striking-held/prepareStrikingReachMiss";
+import { prepareStrikingRollHand } from "../../striking-held/prepareStrikingRollHand";
+import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";
+import { STRIKING_ROLL_LIMITS } from "../../striking-held/STRIKING_ROLL_LIMITS";
 import {
   humanSwordSetup,
   humanSwordAim,
@@ -58,7 +61,7 @@ import { humanSwordThrustRoll } from "./humanSwordThrustRoll";
 export const humanSwordThrustThrust: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSword.IAttack> =
   {
     name: "swordThrust",
-    interrupts: StrikingHeld.follows("stroke"),
+    interrupts: readStrikingHeldInterrupts("stroke"),
     plan: (
       context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSword.IAttack>,
     ): IAutoMovieMotionHumanActionPlan => {
@@ -72,7 +75,7 @@ export const humanSwordThrustThrust: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
       // A thrust states no edge, so the blade is turned about its own line
       // the way the arm holds it with the least strain.
       const least: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
-        StrikingRollHand(
+        prepareStrikingRollHand(
           context,
           s.tool,
           0,
@@ -81,7 +84,7 @@ export const humanSwordThrustThrust: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
         )(a.target, a.posture);
       if (context.params.target !== undefined)
         try {
-          StrikingRoll.prepareReachable(
+          prepareReachableStrikingRoll(
             context,
             s.tool,
             0,
@@ -178,8 +181,8 @@ export const humanSwordThrustThrust: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
       const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.subtract(a.target, a.reach),
       );
-      const miss: ReturnType<typeof StrikingRoll.prepareMiss> =
-        StrikingRoll.prepareMiss(context, s.tool, 0);
+      const miss: ReturnType<typeof prepareStrikingReachMiss> =
+        prepareStrikingReachMiss(context, s.tool, 0);
       const turned: ReturnType<typeof prepareTurnedHandFrame> =
         prepareTurnedHandFrame(a.target, line);
       // The thrust laid from a landing: its chamber, timing and traced plan.
@@ -191,7 +194,7 @@ export const humanSwordThrustThrust: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
           travel,
         );
         // Drawn that deep, the hand must still hold the tool on its line as
-        // the entry's body stands; the landing does (`StrikingRoll.reachable`
+        // the entry's body stands; the landing does (`prepareReachableStrikingRoll`
         // above), so the chamber is the deepest draw the arm holds within the
         // held-tool bound, found to that bound's own resolution by bisection
         // between the landing and the hilt's depth.
@@ -208,13 +211,13 @@ export const humanSwordThrustThrust: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
         }
         function holds(depth: number): boolean {
           return (
-            miss(drawnAt(depth), context.entry.posture) <= StrikingRoll.MISS
+            miss(drawnAt(depth), context.entry.posture) <= STRIKING_ROLL_LIMITS.MISS
           );
         }
         let deepest: number = chamberDepth(s.shoulder, hilt, reached, line);
         if (!holds(deepest)) {
           let held: number = 0;
-          while (deepest - held > StrikingRoll.MISS) {
+          while (deepest - held > STRIKING_ROLL_LIMITS.MISS) {
             const middle: number = (held + deepest) / 2;
             if (holds(middle)) held = middle;
             else deepest = middle;
@@ -239,13 +242,13 @@ export const humanSwordThrustThrust: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
         );
 
         // A one-handed thrust recovers along its line to the guard
-        // (`StrikingBlade.traced`); a supported one back to the entry hold.
+        // (`planTracedStrikingBlade`); a supported one back to the entry hold.
         const clock: IAutoMovieMotionClock = stageSwordTiming(
           context,
           AutoMovieEngineVector3.length(
             AutoMovieEngineVector3.subtract(
               a.target,
-              StrikingHeld.preparePoint(s.tool)(drawn),
+              prepareStrikingHeldPoint(s.tool)(drawn),
             ),
           ),
           s.skill(HUMAN_SWORD_SPEED.thrust),
@@ -280,7 +283,7 @@ export const humanSwordThrustThrust: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
           point: drawing(ratio),
           rotation: turning(Math.min(1, ratio)),
         });
-        const planned: IAutoMovieMotionHumanActionPlan = StrikingBlade.traced(
+        const planned: IAutoMovieMotionHumanActionPlan = planTracedStrikingBlade(
           context,
           {
             tool: s.tool,

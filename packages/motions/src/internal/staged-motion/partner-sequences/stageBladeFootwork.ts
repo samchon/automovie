@@ -16,7 +16,8 @@ import { prepareMotionClock } from "../../../compose/internal/prepareMotionClock
 import { prepareHumanFootOffset } from "../../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanPostureRawTranslated } from "../../../posture/internal/prepareHumanPostureRawTranslated";
 import { prepareLowerHumanPosture } from "../../../posture/internal/prepareLowerHumanPosture";
-import { StrikingLegGoals } from "../../../striking/internal/StrikingLegGoals";
+import { prepareStrikingLegGoal } from "../../striking-legs/prepareStrikingLegGoal";
+import { readStrikingLegBend } from "../../striking-legs/readStrikingLegBend";
 import {
   stageBladeFootworkSchedule,
   type IStageBladeFootworkScheduleSchedule,
@@ -148,13 +149,13 @@ function prepareLeg(
   foot: IAutoMovieMotionHumanFoot.IPlacement,
 ): (ankle: IAutoMovieVector3, planted: boolean) => IAutoMovieHumanLimbGoal {
   const rotation = { ...foot.rotation };
-  const bend: IAutoMovieVector3 = StrikingLegGoals.bend(body, {
+  const bend: IAutoMovieVector3 = readStrikingLegBend(body, {
     ankle: { x: 0, y: 0, z: 0 },
     rotation,
   });
   const contact = prepareHumanFootOffset(body, side, "mtp")();
   return (ankle: IAutoMovieVector3, planted: boolean): IAutoMovieHumanLimbGoal =>
-    StrikingLegGoals.goal(
+    prepareStrikingLegGoal(
       { ...ankle },
       AutoMovieEngineVector3.add(ankle, bend),
       { ...rotation },

@@ -15,7 +15,7 @@ import type {
 import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { StrikingHeld } from "../../striking/internal/StrikingHeld";
+import { createBareStrikingTool } from "../striking-held/createBareStrikingTool";
 import { readStrikingHeldFrame } from "../striking-held/readStrikingHeldFrame";
 import { measureStrikingFistRadius } from "../striking-contact/measureStrikingFistRadius";
 import type { IPrecisionStrokeFormsForm } from "./PrecisionStrokeForms";
@@ -54,7 +54,7 @@ export function precisionStrokeTool(
 ): IPrecisionStrokeToolStrokeTool {
   const read: IAutoMovieMotionHumanStrikingHeld.ITool =
     held === undefined
-      ? StrikingHeld.bare(body, side)
+      ? createBareStrikingTool(body, side)
       : readStrikingHeldFrame(held, { tip: form.point });
   const face: IAutoMovieVector3 =
     held === undefined

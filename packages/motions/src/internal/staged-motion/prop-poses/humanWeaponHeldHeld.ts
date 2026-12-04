@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionHumanWeaponPresent,
 } from "@automovie/interface";
-import { StrikingHeld } from "../../../striking/internal/StrikingHeld";
+import { readStrikingHeldTool } from "../../striking-held/readStrikingHeldTool";
 import { humanWeaponHeldHand } from "./humanWeaponHeldHand";
 
 /*
@@ -23,7 +23,7 @@ export function humanWeaponHeldHeld(
   return (
     points: IAutoMovieMotionHumanStrikingHeld.IPoints,
   ): IAutoMovieMotionHumanStrikingHeld.ITool =>
-    StrikingHeld.of(context, side, context.params.gun, points);
+    readStrikingHeldTool(context, side, context.params.gun, points);
 }
 
 /*

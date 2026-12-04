@@ -1,5 +1,5 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
-import { StrikingLegGoals } from "../../striking/internal/StrikingLegGoals";
+import { prepareStrikingLegGoals } from "../striking-legs/prepareStrikingLegGoals";
 
 /** The feet, leg targets and support intervals of the staged posture. */
 export interface IStrikingDefenceFootwork {
@@ -18,5 +18,5 @@ export interface IStrikingDefenceFootwork {
   /*
    * The displayed leg goals at a second of the defence.
    */
-  legs(t: number): ReturnType<ReturnType<typeof StrikingLegGoals.prepare>>;
+  legs(t: number): ReturnType<ReturnType<typeof prepareStrikingLegGoals>>;
 }

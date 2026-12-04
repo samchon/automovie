@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { StrikingHeld } from "../../striking/internal/StrikingHeld";
+import { readStrikingHeldTool } from "../../internal/striking-held/readStrikingHeldTool";
 import { throwObjectLaunch } from "../internal/throwObjectLaunch";
 
 /*
@@ -34,7 +34,7 @@ export function throwObjectLever(
   // else the grip itself.
   const tip: IAutoMovieVector3 =
     props.implement !== undefined
-      ? StrikingHeld.of(props.context, props.side, props.implement.prop, {
+      ? readStrikingHeldTool(props.context, props.side, props.implement.prop, {
           tip: props.implement.point,
         }).tip
       : props.prop !== undefined &&

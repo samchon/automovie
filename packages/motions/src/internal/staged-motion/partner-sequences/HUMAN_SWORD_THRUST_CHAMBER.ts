@@ -5,7 +5,7 @@
  * A thrust states where the point goes and about which way the blade runs; the
  * blade's turn about its own line, and a lean of that line inside
  * `HumanSword.CONE`, are the ones the arm holds best with the blade as the hand
- * took it (`StrikingRoll.hand`). The attack lasts as a minimum-jerk unit
+ * took it (`prepareStrikingRollHand`). The attack lasts as a minimum-jerk unit
  * arrested at its peak, at the sword's cited peak speed in a lunge
  * (`HumanSword.SPEED`). Parameters, the advance and the parried outcome are
  * `HumanSword`'s.

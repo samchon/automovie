@@ -30,7 +30,8 @@ import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { StrikingLegGoals } from "../../striking/internal/StrikingLegGoals";
+import { prepareStrikingLegGoal } from "../../internal/striking-legs/prepareStrikingLegGoal";
+import { readStrikingLegBend } from "../../internal/striking-legs/readStrikingLegBend";
 import { oppositeHumanSide } from "../../internal/body-kinematics/oppositeHumanSide";
 import { prepareStrikingStanceSink } from "../../internal/striking-guard/prepareStrikingStanceSink";
 import { readStrikingStanceFacing } from "../../internal/striking-guard/readStrikingStanceFacing";
@@ -125,9 +126,9 @@ export function MartialArtStancePhrase(
     lead === "left"
       ? { left: finish.ankle, right: feet.right.ankle }
       : { left: feet.left.ankle, right: finish.ankle };
-  const bearing: IAutoMovieHumanLimbGoal = StrikingLegGoals.goal(
+  const bearing: IAutoMovieHumanLimbGoal = prepareStrikingLegGoal(
     feet[rear].ankle,
-    StrikingLegGoals.bend(body, feet[rear]),
+    readStrikingLegBend(body, feet[rear]),
     feet[rear].rotation,
     true,
     sole[rear],
@@ -207,9 +208,9 @@ export function MartialArtStancePhrase(
       // These forms bear on the visible sole. The generic striking goals
       // lock the MTP joint above it, so an ankle rotated by the range fit
       // can leave that joint fixed while shifting the ball on the floor.
-      const stepping: IAutoMovieHumanLimbGoal = StrikingLegGoals.goal(
+      const stepping: IAutoMovieHumanLimbGoal = prepareStrikingLegGoal(
         moving.ankle,
-        StrikingLegGoals.bend(body, moving),
+        readStrikingLegBend(body, moving),
         moving.rotation,
         shown === 0 || shown === 1,
         sole[lead],

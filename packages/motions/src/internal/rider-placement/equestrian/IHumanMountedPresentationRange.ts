@@ -5,7 +5,7 @@
  *
  * A standing presentation reaches `HumanWeaponPresent.TURN` off the heading by
  * the arms alone. In the saddle the trunk adds its own axial rotation, which
- * `StrikingBlade.turned` splits `HUMAN_TRUNK_POSE_CHEST` to the chest
+ * `prepareTurnedStrikingBlade` splits `HUMAN_TRUNK_POSE_CHEST` to the chest
  * and the rest to the lumbar spine, so a rider presents as far off the horse's
  * heading as the chest's and the spine's axial ranges (`AutoMovieEngineDefaultHumanoidRom`,
  * the bound `HumanSupportAim` keeps a moving support's aim within) allow plus

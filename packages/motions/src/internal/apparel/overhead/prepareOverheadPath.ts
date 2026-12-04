@@ -16,7 +16,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 import {
   prepareAlignHumanHandSurface,
 } from "../../../posture/internal/prepareAlignHumanHandSurface";
-import { StrikingBody } from "../../../striking/internal/StrikingBody";
+import { prepareStrikingRegion } from "../../striking-body/prepareStrikingRegion";
 import type { IOverheadPathProps } from "./IOverheadPathProps";
 import type { IOverheadHandGap } from "./IOverheadHandGap";
 import type { IOverheadSweep } from "./IOverheadSweep";
@@ -36,7 +36,7 @@ export function prepareOverheadPath(props: IOverheadPathProps): IOverheadPlaceme
   function region(
     name: AutoMovieHumanoidRegion,
   ): IAutoMovieMotionHumanStrikingBody.IRegionResult {
-    return StrikingBody.prepareRegion(props.body, name)(props.bones);
+    return prepareStrikingRegion(props.body, name)(props.bones);
   }
   const crown: IAutoMovieVector3 = region("crown").point;
   const nape: IAutoMovieVector3 = region("nape").point;

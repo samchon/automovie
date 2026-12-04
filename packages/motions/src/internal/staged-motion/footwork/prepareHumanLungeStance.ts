@@ -19,7 +19,7 @@ import type {
 import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotionHumanDefaults";
 import { HUMAN_POSTURE_KNEE } from "../../../posture/internal/HUMAN_POSTURE_KNEE";
 import { prepareLowerHumanPosture } from "../../../posture/internal/prepareLowerHumanPosture";
-import { StrikingLegGoals } from "../../../striking/internal/StrikingLegGoals";
+import { prepareStrikingLegGoals } from "../../striking-legs/prepareStrikingLegGoals";
 import { readStrikingEntryFeet } from "../../striking-target/readStrikingEntryFeet";
 import {
   type IHumanLungePivotSchedule,
@@ -192,7 +192,7 @@ export function prepareHumanLungeStance(
       pitch: entry.pitch,
       roll: entry.roll,
       joints: { ...joints },
-      limbs: StrikingLegGoals.prepare(body, placed, down)(),
+      limbs: prepareStrikingLegGoals(body, placed, down)(),
     });
   }
   return { centre, schedule, at: stance };

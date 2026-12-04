@@ -7,8 +7,8 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { StrikingHeld } from "../../../striking/internal/StrikingHeld";
-import { StrikingRoll } from "../../../striking/internal/StrikingRoll";
+import { prepareStrikingChosenRoll } from "../../striking-held/prepareStrikingChosenRoll";
+import { prepareStrikingHeldHand } from "../../striking-held/prepareStrikingHeldHand";
 import type { IHumanFirearmReadyProps } from "./IHumanFirearmReadyProps";
 import type { IHumanFirearmReadyReady } from "./IHumanFirearmReadyReady";
 import { HUMAN_FIREARM_READY_READY } from "./HUMAN_FIREARM_READY_READY";
@@ -46,7 +46,7 @@ export function humanFirearmReadyPose(
       AutoMovieEngineVector3.scale(line, Math.cos(e)),
       AutoMovieEngineVector3.scale(up, Math.sin(e)),
     );
-    return StrikingHeld.prepareHand(
+    return prepareStrikingHeldHand(
       tool,
       tool.length,
       bore,
@@ -74,7 +74,7 @@ export function humanFirearmReadyPose(
     region.ahead[2],
     region.rise[2],
   ];
-  return StrikingRoll.prepareChosen(context, tool, tool.length)({
+  return prepareStrikingChosenRoll(context, tool, tool.length)({
     frame,
     tried: [
       nominal,

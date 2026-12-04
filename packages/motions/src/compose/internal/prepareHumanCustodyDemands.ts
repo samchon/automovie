@@ -6,7 +6,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { StrikingRoll } from "../../striking/internal/StrikingRoll";
+import { STRIKING_ROLL_LIMITS } from "../../internal/striking-held/STRIKING_ROLL_LIMITS";
 import { preparePutDownRestingDemand } from "./preparePutDownRestingDemand";
 import { preparePutDownSocketTarget } from "./preparePutDownSocketTarget";
 import { putDownTargetTrack } from "./putDownTargetTrack";
@@ -41,7 +41,7 @@ export function prepareHumanCustodyDemands(
         tool,
         frame: { point: frame.position, rotation: frame.rotation },
         back: 0,
-        bound: StrikingRoll.MISS,
+        bound: STRIKING_ROLL_LIMITS.MISS,
       },
     ];
   };

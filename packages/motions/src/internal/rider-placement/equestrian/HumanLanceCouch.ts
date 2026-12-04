@@ -27,9 +27,11 @@ import { trajectoryArmGoal } from "../../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
-import { StrikingHeld } from "../../../striking/internal/StrikingHeld";
-import { StrikingHeldGoal } from "../../../striking/internal/StrikingHeldGoal";
-import { StrikingRoll } from "../../../striking/internal/StrikingRoll";
+import { prepareStrikingHeldGoal } from "../../striking-held/prepareStrikingHeldGoal";
+import { prepareStrikingReachMiss } from "../../striking-held/prepareStrikingReachMiss";
+import { readStrikingHeldGrips } from "../../striking-held/readStrikingHeldGrips";
+import { readStrikingHeldProps } from "../../striking-held/readStrikingHeldProps";
+import { readStrikingHeldTool } from "../../striking-held/readStrikingHeldTool";
 import {
   type IHumanLanceCouchCarriageArm,
   type IHumanLanceCouchCarriageCarriage,
@@ -116,14 +118,14 @@ function planHumanLanceCouch(
     carrier(context.offset),
     HUMAN_MOUNTED_FRAME_LOCAL,
   );
-  const tool: IAutoMovieMotionHumanStrikingHeld.ITool = StrikingHeld.of(
+  const tool: IAutoMovieMotionHumanStrikingHeld.ITool = readStrikingHeldTool(
     context,
     "right",
     params.prop,
     // A round shaft has no edge: the lance rolls freely about its axis in the hand.
     { tip: "tip" },
   );
-  const goal = StrikingHeldGoal.prepare(context, tool, tool.length);
+  const goal = prepareStrikingHeldGoal(context, tool, tool.length);
   const m = context.body.measure;
   // The hand's own line and reach to the grip socket, from the body's hand placed with no turn at the origin.
   const wrist: IAutoMovieVector3 = HumanHand.preparePlace(
@@ -165,8 +167,8 @@ function planHumanLanceCouch(
     seat: seatContact?.frame.translation ?? { x: 0, y: 0, z: 0 },
   };
   // A carriage the arm's own fit holds within the stroke's bound, judged on the seated body in the seat frame.
-  const missed: ReturnType<typeof StrikingRoll.prepareMiss> =
-    StrikingRoll.prepareMiss(context, tool, tool.length);
+  const missed: ReturnType<typeof prepareStrikingReachMiss> =
+    prepareStrikingReachMiss(context, tool, tool.length);
   function reaches(laid: IHumanLanceCouchCarriageCarriage): number {
     return missed(laid.hand, local);
   }
@@ -287,7 +289,7 @@ function planHumanLanceCouch(
   const reach: ReturnType<typeof prepareHumanUnseatPoseReach> =
     prepareHumanUnseatPoseReach("left");
   const windows: IAutoMovieMotionHumanContactWindow[] = [
-    ...StrikingHeld.grips(tool),
+    ...readStrikingHeldGrips(tool),
     {
       part: "leftHand",
       kind: "grip",
@@ -309,7 +311,7 @@ function planHumanLanceCouch(
     contact: "strike",
     contacts: windows,
     base: entered,
-    holds: StrikingHeld.holds(context, tool),
+    holds: readStrikingHeldProps(context, tool),
     mounts: [
       {
         prop: params.target.prop,

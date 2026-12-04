@@ -1,4 +1,4 @@
-import { StrikingRoll } from "../../../striking/internal/StrikingRoll";
+import { STRIKING_ROLL_LIMITS } from "../../striking-held/STRIKING_ROLL_LIMITS";
 import { type IHumanLanceCouchCarriageCarriage } from "./HumanLanceCouchCarriage";
 import type { IHumanLanceCouchPickOption } from "./IHumanLanceCouchPickOption";
 import type { IHumanLanceCouchPickPick } from "./IHumanLanceCouchPickPick";
@@ -6,7 +6,7 @@ import { HUMAN_LANCE_COUCH_PICK_TRIES } from "./HUMAN_LANCE_COUCH_PICK_TRIES";
 
 /*
  * The least-turning carriage the arm's own fit holds within
- * `StrikingRoll.MISS`, of the first `HumanLanceCouchPick.TRIES`, or undefined,
+ * `STRIKING_ROLL_LIMITS.MISS`, of the first `HumanLanceCouchPick.TRIES`, or undefined,
  * with the least miss read, which a refusal reports.
  */
 export function HumanLanceCouchPick<Laid = IHumanLanceCouchCarriageCarriage>(
@@ -23,7 +23,7 @@ export function HumanLanceCouchPick<Laid = IHumanLanceCouchCarriageCarriage>(
   for (const option of ordered.slice(0, HUMAN_LANCE_COUCH_PICK_TRIES)) {
     const read: number = reaches(option.laid);
     miss = Math.min(miss, read);
-    if (read <= StrikingRoll.MISS) return { laid: option.laid, miss };
+    if (read <= STRIKING_ROLL_LIMITS.MISS) return { laid: option.laid, miss };
   }
   return { laid: undefined, miss };
 }

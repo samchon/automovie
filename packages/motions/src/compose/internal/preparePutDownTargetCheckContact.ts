@@ -15,7 +15,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { StrikingRoll } from "../../striking/internal/StrikingRoll";
+import { STRIKING_ROLL_LIMITS } from "../../internal/striking-held/STRIKING_ROLL_LIMITS";
 import { preparePutDownTargetRequireRigid } from "./preparePutDownTargetRequireRigid";
 import { preparePutDownTargetSocketFrame } from "./preparePutDownTargetSocketFrame";
 import { preparePutDownTargetWorldSocket } from "./preparePutDownTargetWorldSocket";
@@ -84,7 +84,7 @@ function check(
   const missed: number = AutoMovieEngineVector3.length(
     AutoMovieEngineVector3.subtract(source.position, target.position),
   );
-  if (missed > StrikingRoll.MISS)
+  if (missed > STRIKING_ROLL_LIMITS.MISS)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "onto",
@@ -92,7 +92,7 @@ function check(
       feasible: {
         kind: "range",
         minimum: 0,
-        maximum: StrikingRoll.MISS,
+        maximum: STRIKING_ROLL_LIMITS.MISS,
         unit: "m",
       },
       reason:

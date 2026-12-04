@@ -23,7 +23,7 @@ import { wardrobeAffordanceFrame } from "../../internal/apparel/hands/wardrobeAf
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { prepareStrikingRegion } from "../../internal/striking-body/prepareStrikingRegion";
 import type { IHelmetRoute } from "./IHelmetRoute";
 import type { RigidOverHeadInput } from "./RigidOverHeadInput";
 import { custodySiteExtent } from "./custodySiteExtent";
@@ -85,8 +85,8 @@ function prepareRoute(
   const bones: IAutoMovieResolvedBones = preparePoseBones(context.body, requested)(
     context.entry.pose,
   );
-  const crown: ReturnType<ReturnType<typeof StrikingBody.prepareRegion>> =
-    StrikingBody.prepareRegion(context.body, "crown")(bones);
+  const crown: ReturnType<ReturnType<typeof prepareStrikingRegion>> =
+    prepareStrikingRegion(context.body, "crown")(bones);
   if (AutoMovieEngineVector3.distance(socket.position, crown.point) > AutoMovieEngineFilmTolerance.SITE ||
       AutoMovieEngineVector3.dot(upward, crown.normal) <
         Math.cos(AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI / 180))

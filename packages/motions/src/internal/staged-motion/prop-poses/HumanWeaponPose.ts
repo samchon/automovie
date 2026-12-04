@@ -23,8 +23,8 @@ import { HumanHand } from "../../../posture/internal/HumanHand";
 import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
-import { StrikingBlade } from "../../../striking/internal/StrikingBlade";
-import { StrikingRollHand } from "../../../striking/internal/StrikingRollHand";
+import { prepareStrikingRollHand } from "../../striking-held/prepareStrikingRollHand";
+import { prepareTurnedStrikingBlade } from "../../striking-blade/prepareTurnedStrikingBlade";
 import { prepareStrikingSupportPosture } from "../../striking-held/prepareStrikingSupportPosture";
 import { readStrikingTargetLine } from "../../striking-target/readStrikingTargetLine";
 import { humanFirearmReadyPose } from "./HumanFirearmReady";
@@ -133,7 +133,7 @@ export function HumanWeaponPose(
       turn,
     );
   })();
-  const bladed: IAutoMovieMotionHumanPosture = StrikingBlade.prepareTurned(
+  const bladed: IAutoMovieMotionHumanPosture = prepareTurnedStrikingBlade(
     turn + mounted,
   )(entry);
 
@@ -241,7 +241,7 @@ export function HumanWeaponPose(
         const sight: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
           AutoMovieEngineVector3.subtract(target, eye),
         );
-        const holdAim: ReturnType<typeof StrikingRollHand> = StrikingRollHand(
+        const holdAim: ReturnType<typeof prepareStrikingRollHand> = prepareStrikingRollHand(
           context,
           s.tool,
           s.tool.length,
@@ -384,7 +384,7 @@ export function HumanWeaponPose(
           AutoMovieEngineVector3.subtract(before, hip),
         );
         const held: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
-          StrikingRollHand(
+          prepareStrikingRollHand(
             context,
             shoulderTool,
             shoulderTool.length,
@@ -453,7 +453,7 @@ export function HumanWeaponPose(
           s.butt === undefined
             ? undefined
             : AutoMovieEngineVector3.subtract(s.tool.tip, s.butt);
-        return StrikingRollHand(
+        return prepareStrikingRollHand(
           context,
           piece === undefined
             ? s.tool

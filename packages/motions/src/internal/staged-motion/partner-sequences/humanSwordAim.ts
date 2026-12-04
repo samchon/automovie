@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import { prepareStrikingAdvanceStance } from "../../striking-travel/prepareStrikingAdvanceStance";
 import { readStrikingAdvanceTravel } from "../../striking-travel/readStrikingAdvanceTravel";
-import { StrikingBlade } from "../../../striking/internal/StrikingBlade";
+import { prepareStrikingBladeShoulder } from "../../striking-blade/prepareStrikingBladeShoulder";
 import { readStrikingTargetLine } from "../../striking-target/readStrikingTargetLine";
 import { HUMAN_SWORD_REACH } from "./HUMAN_SWORD_REACH";
 
@@ -52,7 +52,7 @@ export function humanSwordAim(
       AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
           given,
-          StrikingBlade.shoulder(
+          prepareStrikingBladeShoulder(
             context,
             s.tool.side,
             candidate,
@@ -89,7 +89,7 @@ export function humanSwordAim(
       }
     travel = hi;
   }
-  const reach: IAutoMovieVector3 = StrikingBlade.shoulder(
+  const reach: IAutoMovieVector3 = prepareStrikingBladeShoulder(
     context,
     s.tool.side,
     advance,

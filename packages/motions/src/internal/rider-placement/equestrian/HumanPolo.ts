@@ -32,8 +32,10 @@ import { humanPostureHeading } from "../../../posture/internal/humanPostureHeadi
 import { prepareMixHumanPosture } from "../../../posture/internal/prepareMixHumanPosture";
 import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
-import { StrikingHeld } from "../../../striking/internal/StrikingHeld";
-import { StrikingHeldGoal } from "../../../striking/internal/StrikingHeldGoal";
+import { prepareStrikingHeldGoal } from "../../striking-held/prepareStrikingHeldGoal";
+import { readStrikingHeldGrips } from "../../striking-held/readStrikingHeldGrips";
+import { readStrikingHeldProps } from "../../striking-held/readStrikingHeldProps";
+import { readStrikingHeldTool } from "../../striking-held/readStrikingHeldTool";
 import {
   HumanMountedFrame,
   type IHumanMountedFrameReader,
@@ -115,7 +117,7 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
   );
   const origin: IAutoMovieRigidTransform = carrier(context.offset);
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const tool: IAutoMovieMotionHumanStrikingHeld.ITool = StrikingHeld.of(
+  const tool: IAutoMovieMotionHumanStrikingHeld.ITool = readStrikingHeldTool(
     context,
     "right",
     params.mallet,
@@ -351,7 +353,7 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
   }
 
   const into = (t: number): number => leaningIn(t) * (1 - settling(t));
-  const held = StrikingHeldGoal.prepare(context, tool, 0);
+  const held = prepareStrikingHeldGoal(context, tool, 0);
   const grip: IAutoMovieVector3 = HumanHand.prepareOffset(
     context.body,
     "right",
@@ -366,7 +368,7 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
     atContact.rotation,
     w,
   );
-  const grips: IAutoMovieMotionHumanContactWindow[] = StrikingHeld.grips(tool);
+  const grips: IAutoMovieMotionHumanContactWindow[] = readStrikingHeldGrips(tool);
   // The second the lean begins, and the window the head is held to the ball.
   const leanStart: number = takeAway - HUMAN_POLO_FORM_PHASES.lean;
   const hitStart: number = contact - HUMAN_POLO_FORM_HIT;
@@ -390,7 +392,7 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
         ),
     ],
     base: entered,
-    holds: StrikingHeld.holds(context, tool),
+    holds: readStrikingHeldProps(context, tool),
     launches: [
       {
         prop: params.ball,

@@ -13,8 +13,9 @@ import { motionManner } from "../../../compose/internal/motionManner";
 import { motionMannerTime } from "../../phase-clock/motionMannerTime";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { StrikingBlade } from "../../../striking/internal/StrikingBlade";
-import { StrikingHeld } from "../../../striking/internal/StrikingHeld";
+import { planTracedStrikingBlade } from "../../striking-blade/planTracedStrikingBlade";
+import { prepareStrikingHeldHand } from "../../striking-held/prepareStrikingHeldHand";
+import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";
 import { readStrikingRecoveryFactor } from "../../striking-timing/readStrikingRecoveryFactor";
 import {
   humanSwordSetup,
@@ -30,7 +31,7 @@ import { HUMAN_SWORD_GUARD_GUARDS } from "./HUMAN_SWORD_GUARD_GUARDS";
 export const humanSwordGuardGuard: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSwordGuard.IParams> =
   {
     name: "swordGuard",
-    interrupts: StrikingHeld.follows("stroke"),
+    interrupts: readStrikingHeldInterrupts("stroke"),
     plan: (
       context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwordGuard.IParams>,
     ): IAutoMovieMotionHumanActionPlan => {
@@ -50,8 +51,8 @@ export const humanSwordGuardGuard: IAutoMovieMotionHumanActionLaw<IAutoMovieMoti
         forward: 1,
       });
       // The guard's pose with the hilt stood `advance` forward of its row.
-      const framed: ReturnType<typeof StrikingHeld.prepareHand> =
-        StrikingHeld.prepareHand(
+      const framed: ReturnType<typeof prepareStrikingHeldHand> =
+        prepareStrikingHeldHand(
           s.tool,
           s.tool.length,
           s.world(row.point),
@@ -86,8 +87,8 @@ export const humanSwordGuardGuard: IAutoMovieMotionHumanActionLaw<IAutoMovieMoti
         humanSwordHeld(context, s.tool.side);
       // The arm sets from its entry hold to the guard over its own travel
       // there, the hand's or the elbow's, as one admitted trajectory
-      // (`StrikingBlade.traced`).
-      return StrikingBlade.traced(
+      // (`planTracedStrikingBlade`).
+      return planTracedStrikingBlade(
         context,
         {
           tool: s.tool,

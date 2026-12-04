@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingStance,
 } from "@automovie/interface";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { prepareStrikingTrunkBones } from "../striking-body/prepareStrikingTrunkBones";
 import { readStrikingGuardBones } from "../striking-actions/readStrikingGuardBones";
 import { prepareStrikingGuard } from "./prepareStrikingGuard";
 
@@ -19,8 +19,8 @@ export function prepareStrikingStanceGuard(
   posture: IAutoMovieMotionHumanPosture,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => Pick<IAutoMovieMotionHumanPosture["limbs"], PrepareGuardResult> {
-  const trunk: ReturnType<typeof StrikingBody.prepareTrunk> =
-    StrikingBody.prepareTrunk(body, readStrikingGuardBones(body));
+  const trunk: ReturnType<typeof prepareStrikingTrunkBones> =
+    prepareStrikingTrunkBones(body, readStrikingGuardBones(body));
   const guard: ReturnType<typeof prepareStrikingGuard> =
     prepareStrikingGuard(body, stance, drop, style);
   return (

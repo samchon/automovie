@@ -13,8 +13,8 @@ import { prepareHumanTrunkPoseFooting } from "../trunk-pose/prepareHumanTrunkPos
 import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { StrikingBlade } from "../../striking/internal/StrikingBlade";
-import { StrikingHeldGoal } from "../../striking/internal/StrikingHeldGoal";
+import { prepareStrikingHeldGoal } from "../striking-held/prepareStrikingHeldGoal";
+import { prepareTurnedStrikingBlade } from "../striking-blade/prepareTurnedStrikingBlade";
 import { prepareStrikingSupportGoal } from "../striking-held/prepareStrikingSupportGoal";
 import { type IPrecisionStrokeToolStrokeTool } from "./precisionStrokeTool";
 import { prepareAddressPrecisionStroke } from "./prepareAddressPrecisionStroke";
@@ -56,8 +56,8 @@ export function preparePrecisionStrokeFormsContact(
   const read: ReturnType<typeof preparePoseBones> = preparePoseBones(
     props.body,
   );
-  const strike: ReturnType<typeof StrikingHeldGoal.prepare> =
-    StrikingHeldGoal.prepare(props, stroke.tool, 0);
+  const strike: ReturnType<typeof prepareStrikingHeldGoal> =
+    prepareStrikingHeldGoal(props, stroke.tool, 0);
   const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
     AutoMovieMotionHumanBend.prepareHang(props.body, props.side);
   const supportGoal: ReturnType<typeof prepareStrikingSupportGoal> | undefined =
@@ -69,8 +69,8 @@ export function preparePrecisionStrokeFormsContact(
   );
   const footing: ReturnType<typeof prepareHumanTrunkPoseFooting> =
     prepareHumanTrunkPoseFooting(props.body);
-  const turned: ReturnType<typeof StrikingBlade.prepareTurned> =
-    StrikingBlade.prepareTurned(sign * form.turn);
+  const turned: ReturnType<typeof prepareTurnedStrikingBlade> =
+    prepareTurnedStrikingBlade(sign * form.turn);
   const fitClear: ReturnType<typeof prepareFitClearArmPose> =
     prepareFitClearArmPose({
       body: props.body,

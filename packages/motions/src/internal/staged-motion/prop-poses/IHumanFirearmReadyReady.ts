@@ -6,7 +6,7 @@
  * The region's freedoms are the muzzle's elevation, the weapon's roll about its
  * bore, and the hand's place ahead of and above the chest. The nominal pose is
  * tried first, then its rolls, and the arm's fit chooses and refines inside the
- * bounds (`StrikingRoll.chosen`).
+ * bounds (`prepareStrikingChosenRoll`).
  */
 /*
  * A ready position's region: the muzzle's elevation, the weapon's roll about

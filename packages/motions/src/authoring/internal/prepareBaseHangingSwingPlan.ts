@@ -18,7 +18,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { prepareStrikingRegion } from "../../internal/striking-body/prepareStrikingRegion";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 
 function prepareSwing(
@@ -75,7 +75,7 @@ function prepareSwing(
       refuseHolds();
     const frame: IAutoMovieRigidTransform =
       AutoMovieMotionHumanFrame.prepareAt(context, { target })(0);
-    const palm: IAutoMovieVector3 = StrikingBody.prepareRegion(
+    const palm: IAutoMovieVector3 = prepareStrikingRegion(
       body, effector.side === "left" ? "palmLeft" : "palmRight",
     )(bones).point;
     if (AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(palm, frame.position)) >

@@ -34,7 +34,7 @@ import { prepareCarryHumanPosture } from "../../posture/internal/prepareCarryHum
 import { prepareHumanMaterialContactPair } from "../../posture/internal/prepareHumanMaterialContactPair";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { prepareStrikingRegion } from "../striking-body/prepareStrikingRegion";
 import { admitLapSupport } from "./admitLapSupport";
 import { requireOtherPerformer } from "../partner-contact/requireOtherPerformer";
 
@@ -121,7 +121,7 @@ function planSitOnLap(
   const pelvis: IHumanPoseBones = preparePoseBones(context.body, [own]);
   const thighs: readonly IThigh[] = SIT_ON_LAP_THIGHS.map(
     (region: AutoMovieHumanoidRegion): IThigh => ({
-      surface: StrikingBody.prepareRegion(partner.body, region),
+      surface: prepareStrikingRegion(partner.body, region),
       pair: prepareHumanMaterialContactPair(
         context.body,
         own,
@@ -262,7 +262,7 @@ function planSitOnLap(
  * A receiving thigh and its pairing with the sitter's pelvis.
  */
 interface IThigh {
-  surface: ReturnType<typeof StrikingBody.prepareRegion>;
+  surface: ReturnType<typeof prepareStrikingRegion>;
   pair: ReturnType<typeof prepareHumanMaterialContactPair>;
 }
 
@@ -360,8 +360,8 @@ function prepareLap(
 ): (bones: IAutoMovieResolvedBones) => ILap {
   const { body } = partner;
   const thigh: number = body.measure.thigh;
-  const left = StrikingBody.prepareRegion(body, SIT_ON_LAP_THIGHS[0]);
-  const right = StrikingBody.prepareRegion(body, SIT_ON_LAP_THIGHS[1]);
+  const left = prepareStrikingRegion(body, SIT_ON_LAP_THIGHS[0]);
+  const right = prepareStrikingRegion(body, SIT_ON_LAP_THIGHS[1]);
   const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   return (bones: IAutoMovieResolvedBones): ILap => {
     const hips: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(

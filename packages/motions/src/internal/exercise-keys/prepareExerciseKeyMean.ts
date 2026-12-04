@@ -8,7 +8,7 @@ import type {
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { prepareExerciseKeyAt } from "./prepareExerciseKeyAt";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { prepareStrikingTrunkBones } from "../striking-body/prepareStrikingTrunkBones";
 
 /**
  * Prepare the mean place of bones' origins, or of grip sockets, on a posture.
@@ -33,8 +33,8 @@ export function prepareExerciseKeyMean(
         prepareExerciseKeyAt(body, bone),
     );
   const each: number = 1 / bones.length;
-  const trunk: ReturnType<typeof StrikingBody.prepareTrunk> =
-    StrikingBody.prepareTrunk(body);
+  const trunk: ReturnType<typeof prepareStrikingTrunkBones> =
+    prepareStrikingTrunkBones(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
     resolved?: IAutoMovieResolvedBones,

@@ -4,7 +4,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { prepareStrikingFootRotation } from "../striking-body/prepareStrikingFootRotation";
 
 /** Place the leg target for the checked contact while retaining the stance geometry. */
 export function prepareStrikingDefenceCheck(
@@ -46,7 +46,7 @@ export function prepareStrikingDefenceCheck(
     forward,
     -0.2,
   );
-  const rotation: IAutoMovieQuaternion = StrikingBody.prepareFoot()(
+  const rotation: IAutoMovieQuaternion = prepareStrikingFootRotation()(
     AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.add(
         AutoMovieEngineVector3.scale(forward, -0.6),

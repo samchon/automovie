@@ -13,8 +13,8 @@ import type {
 } from "@automovie/interface";
 import { motionClockPhrase } from "../../../compose/internal/motionClockPhrase";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { StrikingBlade } from "../../../striking/internal/StrikingBlade";
-import { StrikingHeld } from "../../../striking/internal/StrikingHeld";
+import { planStrikingBlade } from "../../striking-blade/planStrikingBlade";
+import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";
 import {
   humanSwordSetup,
   humanSwordHeld,
@@ -43,7 +43,7 @@ import {
 export const humanSwordTakenTaken: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSwordParry.ITaken> =
   {
     name: "swordTaken",
-    interrupts: StrikingHeld.follows("stroke"),
+    interrupts: readStrikingHeldInterrupts("stroke"),
     plan: (
       context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwordParry.ITaken>,
     ): IAutoMovieMotionHumanActionPlan => {
@@ -114,7 +114,7 @@ export const humanSwordTakenTaken: IAutoMovieMotionHumanActionLaw<IAutoMovieMoti
 
       const entered: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
         humanSwordHeld(context, s.tool.side);
-      return StrikingBlade.plan(
+      return planStrikingBlade(
         context,
         {
           tool: s.tool,

@@ -38,7 +38,7 @@ import {
 import {
   preparePlaceHumanHandSurface,
 } from "../../posture/internal/preparePlaceHumanHandSurface";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { prepareStrikingRegion } from "../../internal/striking-body/prepareStrikingRegion";
 import { prepareTouchPartnerRest } from "../../internal/partner-contact/prepareTouchPartnerRest";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 
@@ -169,7 +169,7 @@ export function prepareHumanReachWrap<Instant extends string>(
   const tracks: IAutoMovieMotionHumanPreparedTrack[] = [];
   const trackEnd: number = retract ? duration : Infinity;
   const limb = `${side}Arm` as const;
-  const { point, normal } = StrikingBody.prepareRegion(other.body, region)(
+  const { point, normal } = prepareStrikingRegion(other.body, region)(
     bones,
   );
   const out = AutoMovieEngineVector3.scale(leftward, left ? 1 : -1);

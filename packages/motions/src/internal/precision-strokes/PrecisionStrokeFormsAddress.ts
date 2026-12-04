@@ -19,7 +19,7 @@ import { prepareStandPosture } from "../../compose/locomotion/prepareStandPostur
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { StrikingHeld } from "../../striking/internal/StrikingHeld";
+import { prepareStrikingHeldHand } from "../striking-held/prepareStrikingHeldHand";
 import { PRECISION_STROKE_FORMS } from "./PRECISION_STROKE_FORMS";
 import {
   type IPrecisionStrokeFormsAddress,
@@ -110,7 +110,7 @@ export function PrecisionStrokeFormsAddress(
     resolve(stance).pose,
   );
   const frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
-    StrikingHeld.prepareHand(
+    prepareStrikingHeldHand(
       stroke.tool,
       0,
       working,

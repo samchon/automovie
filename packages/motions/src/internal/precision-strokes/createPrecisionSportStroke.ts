@@ -33,8 +33,10 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { StrikingBlade } from "../../striking/internal/StrikingBlade";
-import { StrikingHeld } from "../../striking/internal/StrikingHeld";
+import { planStrikingBlade } from "../striking-blade/planStrikingBlade";
+import { prepareStrikingHeldPoint } from "../striking-held/prepareStrikingHeldPoint";
+import { prepareTurnedStrikingBlade } from "../striking-blade/prepareTurnedStrikingBlade";
+import { readStrikingHeldInterrupts } from "../striking-held/readStrikingHeldInterrupts";
 import {
   type IPrecisionStrokeFormsForm,
   precisionStrokeFormsClock,
@@ -58,7 +60,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
 ): IAutoMovieMotionHumanActionLaw<P> {
   return {
     name,
-    interrupts: StrikingHeld.follows("strokeEnd"),
+    interrupts: readStrikingHeldInterrupts("strokeEnd"),
     physical: true,
     plan(
       context: IAutoMovieMotionHumanActionContext<P>,
@@ -142,7 +144,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
           shoulder: entryBones[sideBones.upperArmIndex]!.worldPosition,
         });
 
-      const plan: IAutoMovieMotionHumanActionPlan = StrikingBlade.plan(
+      const plan: IAutoMovieMotionHumanActionPlan = planStrikingBlade(
         context,
         {
           tool,
@@ -315,7 +317,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
               // the trunk turned under an arm already back at its entry
               // angles, the forearm through the spine, and the trunk jumped
               // back where the stroke's posture hands over.
-              StrikingBlade.prepareTurned(
+              prepareTurnedStrikingBlade(
                 influence *
                   sign *
                   (PRECISION_STROKE_KEYS_FINISH * finishing.progress(t) -
@@ -356,7 +358,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
         point: gripOf(posed).point,
         rotation: posed[sideBones.handIndex]!.worldRotation,
       };
-      const actual: IAutoMovieVector3 = StrikingHeld.preparePoint(tool)(
+      const actual: IAutoMovieVector3 = prepareStrikingHeldPoint(tool)(
         achieved,
       );
       const error: number = AutoMovieEngineVector3.length(

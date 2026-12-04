@@ -36,7 +36,7 @@ import { HumanHand } from "../../../posture/internal/HumanHand";
 import { prepareHumanArmSetup } from "../../../posture/internal/prepareHumanArmSetup";
 import { prepareHumanLimbReference } from "../../../posture/internal/prepareHumanLimbReference";
 import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
-import { StrikingBody } from "../../../striking/internal/StrikingBody";
+import { prepareStrikingTrunkBones } from "../../striking-body/prepareStrikingTrunkBones";
 import {
   type ICrutchSitKitKit,
   type ICrutchSitKitOrder,
@@ -253,8 +253,8 @@ export function prepareCrutchSitDown(
   );
   const minimum: number = HumanArmWristShell(arm);
   const shoulder: AutoMovieHumanoidBone = arm.bones.upper;
-  const shoulderAt: ReturnType<typeof StrikingBody.prepareTrunk> | undefined =
-    minimum > 0 ? StrikingBody.prepareTrunk(body, [shoulder]) : undefined;
+  const shoulderAt: ReturnType<typeof prepareStrikingTrunkBones> | undefined =
+    minimum > 0 ? prepareStrikingTrunkBones(body, [shoulder]) : undefined;
   const outward: IAutoMovieVector3 = crutchSitKitLateral(seat.yaw, injured);
   const fold: ReturnType<typeof prepareCrutchFoldClearance> =
     prepareCrutchFoldClearance(

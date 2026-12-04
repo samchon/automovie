@@ -33,9 +33,12 @@ import { prepareHumanLimbReference } from "../../../posture/internal/prepareHuma
 import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
 import { HumanResponse } from "../../../skill/internal/HumanResponse";
-import { StrikingBlade } from "../../../striking/internal/StrikingBlade";
-import { StrikingHeld } from "../../../striking/internal/StrikingHeld";
-import { StrikingHeldGoal } from "../../../striking/internal/StrikingHeldGoal";
+import { prepareStrikingHeldGoal } from "../../striking-held/prepareStrikingHeldGoal";
+import { prepareStrikingHeldHand } from "../../striking-held/prepareStrikingHeldHand";
+import { prepareTurnedStrikingBlade } from "../../striking-blade/prepareTurnedStrikingBlade";
+import { readStrikingHeldGrips } from "../../striking-held/readStrikingHeldGrips";
+import { readStrikingHeldProps } from "../../striking-held/readStrikingHeldProps";
+import { readStrikingHeldTool } from "../../striking-held/readStrikingHeldTool";
 import {
   HumanMountedFrame,
   type IHumanMountedFrameReader,
@@ -144,13 +147,13 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
     origin,
     HUMAN_MOUNTED_FRAME_LOCAL,
   );
-  const tool: IAutoMovieMotionHumanStrikingHeld.ITool = StrikingHeld.of(
+  const tool: IAutoMovieMotionHumanStrikingHeld.ITool = readStrikingHeldTool(
     context,
     "right",
     params.prop,
     { tip: "point", edge: "edge" },
   );
-  const goal = StrikingHeldGoal.prepare(context, tool, tool.length);
+  const goal = prepareStrikingHeldGoal(context, tool, tool.length);
   const m = context.body.measure;
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
@@ -313,7 +316,7 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
     ),
   );
   const carried: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
-    StrikingHeld.prepareHand(
+    prepareStrikingHeldHand(
       tool,
       tool.length,
       stations.slope.axis,
@@ -371,7 +374,7 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
     ((): IAutoMovieHumanLimbReference => {
       const at: IStation =
         from === undefined ? stations.slope : stations.engage;
-      const stood: IAutoMovieMotionHumanPosture = StrikingBlade.prepareTurned(
+      const stood: IAutoMovieMotionHumanPosture = prepareTurnedStrikingBlade(
         from === undefined ? 0 : engaged.turn,
       )(local);
       return prepareHumanLimbReference("rightArm")(
@@ -381,7 +384,7 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
             ...stood.limbs,
             rightArm: {
               ...goal(
-                StrikingHeld.prepareHand(
+                prepareStrikingHeldHand(
                   tool,
                   tool.length,
                   at.axis,
@@ -396,7 +399,7 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
       );
     })();
   const windows: IAutoMovieMotionHumanContactWindow[] = [
-    ...StrikingHeld.grips(tool).map(
+    ...readStrikingHeldGrips(tool).map(
       (
         window: IAutoMovieMotionHumanContactWindow,
       ): IAutoMovieMotionHumanContactWindow => ({ ...window, inHand }),
@@ -429,15 +432,15 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
       stations.engage.edge,
     );
   // The trunk turns toward a target off the heading by the engage's share.
-  const turnedBy: ReturnType<typeof StrikingBlade.prepareTurned> =
-    StrikingBlade.prepareTurned(engaged.turn);
+  const turnedBy: ReturnType<typeof prepareTurnedStrikingBlade> =
+    prepareTurnedStrikingBlade(engaged.turn);
   const goals: IAutoMovieMotionHumanActionPlan = {
     end: duration,
     events: humanSabreChargeEvents(params, from),
 
     contacts: windows,
     base: entered,
-    holds: StrikingHeld.holds(context, tool),
+    holds: readStrikingHeldProps(context, tool),
     posture: (t: number): IAutoMovieMotionHumanPosture => {
       const clamped: number = Math.max(0, Math.min(duration, t));
       const film: number = context.offset + clamped;
@@ -463,7 +466,7 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
         HUMAN_MOUNTED_FRAME_LOCAL,
         now,
       );
-      const frame = StrikingHeld.prepareHand(
+      const frame = prepareStrikingHeldHand(
         tool,
         tool.length,
         turn(axis),

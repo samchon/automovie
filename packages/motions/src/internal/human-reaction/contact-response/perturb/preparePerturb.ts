@@ -40,7 +40,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHuma
 import { prepareHumanFrameLocal } from "../../../../posture/internal/prepareHumanFrameLocal";
 import { preparePoseBones } from "../../../../posture/internal/preparePoseBones";
 import { prepareReadHumanFoot } from "../../../../posture/internal/prepareReadHumanFoot";
-import { StrikingLegGoals } from "../../../../striking/internal/StrikingLegGoals";
+import { prepareStrikingLegGoals } from "../../../striking-legs/prepareStrikingLegGoals";
 import { readStrikingEntryFeet } from "../../../striking-target/readStrikingEntryFeet";
 import { AutoMovieMotionHumanReaction } from "../../../../reaction/AutoMovieMotionHumanReaction";
 import { collapse } from "../../fall/collapse";
@@ -389,8 +389,8 @@ function absorb(
     AutoMovieHumanSide,
     IAutoMovieMotionHumanFoot.IPlacement
   > = readStrikingEntryFeet(context.entry);
-  const legsAt: ReturnType<typeof StrikingLegGoals.prepare> =
-    StrikingLegGoals.prepare(body, feet);
+  const legsAt: ReturnType<typeof prepareStrikingLegGoals> =
+    prepareStrikingLegGoals(body, feet);
   const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
     base: humanBaseStill(duration, {
       root: entry.root,

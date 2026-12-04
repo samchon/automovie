@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { StrikingLegGoals } from "../../striking/internal/StrikingLegGoals";
+import { prepareStrikingLegGoals } from "../striking-legs/prepareStrikingLegGoals";
 import { placeStrikingStanceFeet } from "./placeStrikingStanceFeet";
 import { prepareStrikingStanceGuard } from "./prepareStrikingStanceGuard";
 import { prepareStrikingStanceSink } from "./prepareStrikingStanceSink";
@@ -59,7 +59,7 @@ export function resolveHeldStrikingGuard(
       neck: [neck[0], neck[1], faced],
       head: [head[0], head[1], faced],
     },
-    limbs: StrikingLegGoals.prepare(body, to)(),
+    limbs: prepareStrikingLegGoals(body, to)(),
   });
   return {
     ...lowered,

@@ -18,9 +18,10 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { prepareStrikingLegGoals } from "../striking-legs/prepareStrikingLegGoals";
+import { prepareStrikingTrunkBones } from "../striking-body/prepareStrikingTrunkBones";
+import { readStrikingRegionFrame } from "../striking-body/readStrikingRegionFrame";
 import { readStrikingGuardBones } from "../striking-actions/readStrikingGuardBones";
-import { StrikingLegGoals } from "../../striking/internal/StrikingLegGoals";
 import { measureStrikingFistRadius } from "../striking-contact/measureStrikingFistRadius";
 import { readStrikingStanceJoints } from "../striking-guard/readStrikingStanceJoints";
 import { readStrikingEntryFeet } from "../striking-target/readStrikingEntryFeet";
@@ -57,14 +58,14 @@ export function prepareStrikingDefenceGeometry(
 
   // What the defender sees: the attacker's limb moving most toward the
   // struck region, and the line from it to the region.
-  const own: IAutoMovieResolvedBones = StrikingBody.prepareTrunk(body, [
+  const own: IAutoMovieResolvedBones = prepareStrikingTrunkBones(body, [
     body.surfaces.regions[timing.region].bone,
   ])(entry);
   // The point within the region is the strike's own, so the defence goes
   // where the strike is aimed.
   const aimed: IAutoMovieHumanoidSurfaces.ITangent | undefined =
     timing.attack.motion.aimed;
-  const frame: IAutoMovieHumanoidSurfaces.IFrame = StrikingBody.frame(
+  const frame: IAutoMovieHumanoidSurfaces.IFrame = readStrikingRegionFrame(
     body,
     timing.region,
     aimed,
@@ -130,8 +131,8 @@ export function prepareStrikingDefenceGeometry(
       attackedSide === "left" ? "leftUpperLeg" : "rightUpperLeg";
     if (!shownBones.includes(hip)) shownBones.push(hip);
   }
-  const trunk = StrikingBody.prepareTrunk(body, shownBones);
-  const legs = StrikingLegGoals.prepare(body, feet, {
+  const trunk = prepareStrikingTrunkBones(body, shownBones);
+  const legs = prepareStrikingLegGoals(body, feet, {
     left: checking !== "left",
     right: checking !== "right",
   });

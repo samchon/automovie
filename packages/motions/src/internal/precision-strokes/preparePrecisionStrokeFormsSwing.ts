@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { StrikingHeld } from "../../striking/internal/StrikingHeld";
+import { prepareStrikingHeldHand } from "../striking-held/prepareStrikingHeldHand";
 import { prepareHoldPrecisionSwing } from "./prepareHoldPrecisionSwing";
 import type { IPrecisionStrokeFormsSwing } from "./IPrecisionStrokeFormsSwing";
 import { precisionStrokeFormsAxis } from "./precisionStrokeFormsAxis";
@@ -42,8 +42,8 @@ export function preparePrecisionStrokeFormsSwing(
   const forearm: number = body.measure.forearm;
   const radius: number = tool.length + forearm * 0.25;
   if (form.sweep === 0) {
-    const place: ReturnType<typeof StrikingHeld.prepareHand> =
-      StrikingHeld.prepareHand(tool, 0, working, facing);
+    const place: ReturnType<typeof prepareStrikingHeldHand> =
+      prepareStrikingHeldHand(tool, 0, working, facing);
     return (ratio: number): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
       place(
         AutoMovieEngineVector3.add(
@@ -67,7 +67,7 @@ export function preparePrecisionStrokeFormsSwing(
   );
   const path = (ratio: number): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
     const rotation: IAutoMovieQuaternion = turn((ratio - 1) * form.sweep);
-    return StrikingHeld.prepareHand(
+    return prepareStrikingHeldHand(
       tool,
       0,
       AutoMovieEngineQuaternion.rotateVector(rotation, working),

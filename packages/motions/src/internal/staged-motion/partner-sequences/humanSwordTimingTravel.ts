@@ -1,10 +1,10 @@
 import type { IAutoMovieMotionHumanStrikingHeld } from "@automovie/interface";
-import { StrikingHeld } from "../../../striking/internal/StrikingHeld";
+import { prepareStrikingHeldDeviation } from "../../striking-held/prepareStrikingHeldDeviation";
 
 /*
  * How far a held tool goes between two hand frames, metres: the greater
  * displacement of its working point and of its end by the hand
- * (`StrikingHeld.strayed`), the chord a phase's minimum-jerk unit is timed
+ * (`prepareStrikingHeldDeviation`), the chord a phase's minimum-jerk unit is timed
  * on, as the attack is timed on its chord.
  */
 export function humanSwordTimingTravel(
@@ -12,5 +12,5 @@ export function humanSwordTimingTravel(
   from: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
   to: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
 ): number {
-  return StrikingHeld.prepareStrayed(tool, 0)(from, to);
+  return prepareStrikingHeldDeviation(tool, 0)(from, to);
 }

@@ -26,8 +26,10 @@ import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
-import { StrikingBlade } from "../../../striking/internal/StrikingBlade";
-import { StrikingHeld } from "../../../striking/internal/StrikingHeld";
+import { planStrikingBlade } from "../../striking-blade/planStrikingBlade";
+import { prepareStrikingBladeShoulder } from "../../striking-blade/prepareStrikingBladeShoulder";
+import { prepareStrikingHeldHandOffset } from "../../striking-held/prepareStrikingHeldHandOffset";
+import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";
 import { readStrikingHeldEdgeDirection } from "../../striking-held/readStrikingHeldEdgeDirection";
 import { readStrikingHeldFrame } from "../../striking-held/readStrikingHeldFrame";
 import {
@@ -53,7 +55,7 @@ export function HumanStageProp(
     phases: [{ name: "beat", length: motion.end, fixed: true, event: false }],
   });
   return AutoMovieMotionHumanAuthoring.prepare(context, {
-    interrupts: StrikingHeld.follows("stroke"),
+    interrupts: readStrikingHeldInterrupts("stroke"),
     phases,
     base: prepareHumanPlan(motion),
     parts: [],
@@ -131,7 +133,7 @@ function plan(
   const line: IAutoMovieVector3 = world([0, 0, 1]);
   const advance: IAutoMovieMotionHumanStrikingAdvance.Advance =
     at === undefined ? beat.advance : "none";
-  const shoulder: IAutoMovieVector3 = StrikingBlade.shoulder(
+  const shoulder: IAutoMovieVector3 = prepareStrikingBladeShoulder(
     context,
     hand,
     advance,
@@ -141,9 +143,9 @@ function plan(
     context.body.measure.upperArm + context.body.measure.forearm;
   const supported: IAutoMovieVector3 | undefined =
     support === null ? undefined : supportPoint(tool, support);
-  const handAt: ReturnType<typeof StrikingHeld.prepareHandOffset> =
-    StrikingHeld.prepareHandOffset(tool, 0);
-  const staged: IAutoMovieMotionHumanActionPlan = StrikingBlade.plan(context, {
+  const handAt: ReturnType<typeof prepareStrikingHeldHandOffset> =
+    prepareStrikingHeldHandOffset(tool, 0);
+  const staged: IAutoMovieMotionHumanActionPlan = planStrikingBlade(context, {
     tool,
     clock,
     support,
