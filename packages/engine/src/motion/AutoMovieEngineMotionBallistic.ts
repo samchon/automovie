@@ -25,8 +25,9 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineAir } from "../physics/AutoMovieEngineAir";
 import { AutoMovieEnginePhysicalProjectile } from "../physics/AutoMovieEnginePhysicalProjectile";
-import { prepareBallisticProjectileKinematics } from "../physics/internal/prepareBallisticProjectileKinematics";
-import { resolveProjectileTangent } from "../physics/internal/resolveProjectileTangent";
+import { prepareBallisticProjectileKinematics } from "../internal/projectile-flight/prepareBallisticProjectileKinematics";
+import type { IBallisticProjectileKinematics } from "../internal/projectile-flight/IBallisticProjectileKinematics";
+import { resolveProjectileTangent } from "../internal/projectile-flight/resolveProjectileTangent";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { ballisticSpin } from "./internal/ballisticSpin";
 
@@ -706,7 +707,7 @@ export namespace AutoMovieEngineMotionBallistic {
         AutoMovieEngineVector3.subtract(origin, ring.centre),
         n,
       );
-      const motion: prepareBallisticProjectileKinematics.IReader =
+      const motion: IBallisticProjectileKinematics =
         prepareBallisticProjectileKinematics({
           origin,
           velocity,

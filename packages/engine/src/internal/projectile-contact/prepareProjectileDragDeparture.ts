@@ -1,13 +1,13 @@
 import type {
+  IAutoMovieVector3,
   IAutoMovieProjectile,
+  IAutoMovieResolveContactEvents,
   IAutoMovieProjectileDragInterval,
   IAutoMovieProjectileFlight,
-  IAutoMovieResolveContactEvents,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { binary64SumProductsSign } from "../../internal/binary64/binary64SumProductsSign";
-import { ProjectileDragFlightImplementation } from "./ProjectileDragFlightImplementation";
+import { binary64SumProductsSign } from "../binary64/binary64SumProductsSign";
+import { prepareProjectileDragFlight } from "../projectile-flight/prepareProjectileDragFlight";
 
 /*
  * Prepare the search for a clear witness only across certified outward Hermite
@@ -77,7 +77,7 @@ function prepareDragFlight(projectile: IAutoMovieProjectile): IDragFlight {
     return {
       flight:
         projectile.flight ??
-        ProjectileDragFlightImplementation.prepareProjectileDragFlight(
+        prepareProjectileDragFlight(
           projectile,
         ),
     };

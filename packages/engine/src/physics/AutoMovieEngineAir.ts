@@ -13,8 +13,8 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineGravity } from "./AutoMovieEngineGravity";
 import { AIR_DENSITY } from "./internal/AIR_DENSITY";
-import { ProjectileDragFlightImplementation } from "./internal/ProjectileDragFlightImplementation";
-import { prepareBallisticProjectileKinematics } from "./internal/prepareBallisticProjectileKinematics";
+import { prepareProjectileDragFlight } from "../internal/projectile-flight/prepareProjectileDragFlight";
+import { prepareBallisticProjectileKinematics } from "../internal/projectile-flight/prepareBallisticProjectileKinematics";
 
 /**
  * The air's one owner: the density every drag law reads when its caller states
@@ -59,7 +59,7 @@ export namespace AutoMovieEngineAir {
       p.drag === undefined
         ? undefined
         : (p.flight ??
-          ProjectileDragFlightImplementation.prepareProjectileDragFlight(p));
+          prepareProjectileDragFlight(p));
     const state: (t: number) => IAutoMovieProjectileState =
       flight === undefined
         ? prepareBallisticProjectileKinematics(p).state
@@ -127,7 +127,7 @@ export namespace AutoMovieEngineAir {
         ? p
         : {
             ...p,
-            flight: ProjectileDragFlightImplementation.prepareProjectileDragFlight(
+            flight: prepareProjectileDragFlight(
               p,
               duration,
             ),

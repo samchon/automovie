@@ -1,19 +1,18 @@
 import type {
   IAutoMoviePhysicalShape,
-  IAutoMoviePhysicalShapeNearest,
+  IAutoMovieRigidTransform,
+  IAutoMovieProjectileFirstContactContinuousPose,
   IAutoMovieProjectile,
   IAutoMovieProjectileFirstContact,
-  IAutoMovieProjectileFirstContactContinuousPose,
-  IAutoMovieProjectileState,
   IAutoMovieResolveContactEvents,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieProjectileState,
+  IAutoMoviePhysicalShapeNearest,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineAir } from "../AutoMovieEngineAir";
-import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
+import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
+import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 
 /*
  * Prepare a certified separating prefix for one resolved sphere and finite convex shape.
@@ -129,34 +128,6 @@ export function prepareProjectileShapeDeparture(
       ? { kind: "clearance", time: t }
       : undefined;
   };
-}
-
-/*
- * Frame admission for bounded projectile colliders.
- */
-export namespace prepareProjectileShapeDeparture {
-  /*
-   * Admit a sampled rigid frame before the actual shape query uses it. The
-   * returned borrowed metre translation and normalized rotation describe the
-   * sampled pose; a materially non-unit rotation throws RangeError,
-   * even at a claimed clearance endpoint. Admitting individual poses
-   * establishes no bound between them.
-   * Parameter frame: A sampled parent pose in world metres.
-   * Returns: The same translation with the rotation normalized.
-   */
-  export function admitPose(
-    frame: IAutoMovieRigidTransform,
-  ): IAutoMovieRigidTransform {
-    const q: IAutoMovieRigidTransform["rotation"] = frame.rotation;
-    if (Math.abs(Math.hypot(q.x, q.y, q.z, q.w) - 1) > 1e-6)
-      throw new RangeError(
-        "Projectile shape departure needs a unit pose rotation.",
-      );
-    return {
-      position: frame.position,
-      rotation: AutoMovieEngineQuaternion.normalize(q),
-    };
-  }
 }
 
 /*

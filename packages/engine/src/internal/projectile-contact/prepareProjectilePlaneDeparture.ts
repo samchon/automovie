@@ -1,12 +1,12 @@
 import type {
+  IAutoMovieVector3,
   IAutoMovieProjectile,
   IAutoMovieProjectileFirstContact,
   IAutoMovieResolveContactEvents,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineAir } from "../AutoMovieEngineAir";
+import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
 import { prepareProjectileDragDeparture } from "./prepareProjectileDragDeparture";
 
 /*

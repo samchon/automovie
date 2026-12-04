@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieProjectileContinue,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3, IAutoMovieProjectileContinue } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 

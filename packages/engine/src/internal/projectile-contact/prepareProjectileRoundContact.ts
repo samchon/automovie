@@ -4,8 +4,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { type IMotionKeyFraction, toMotionKeyFraction, subtractMotionKeyFractions, makeMotionKeyFraction, scaleMotionKeyFraction, multiplyMotionKeyFractions, addMotionKeyFractions, divideMotionKeyFractions, compareMotionKeyFractions, MOTION_KEY_ONE, minMotionKeyFraction, maxMotionKeyFraction } from "../../internal/exact-polynomials/motionKeyFraction";
-import { encloseUnitPolynomialRoots } from "../../internal/exact-polynomials/solveUnitPolynomialRoots";
+import {
+  toMotionKeyFraction,
+  subtractMotionKeyFractions,
+  makeMotionKeyFraction,
+  scaleMotionKeyFraction,
+  multiplyMotionKeyFractions,
+  addMotionKeyFractions,
+  divideMotionKeyFractions,
+  compareMotionKeyFractions,
+  MOTION_KEY_ONE,
+  minMotionKeyFraction,
+  maxMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
+import type { IMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
+import { encloseUnitPolynomialRoots } from "../exact-polynomials/solveUnitPolynomialRoots";
+import type { IProjectileContactRound } from "./IProjectileContactRound";
 
 /**
  * Bind a constant-acceleration point path for sphere and capsule contact.
@@ -27,7 +41,7 @@ export function prepareProjectileRoundContact(
   span: IAutoMovieProjectileFirstContact.ISpan,
   radius: number,
   tail: IAutoMovieVector3 | undefined,
-): (round: prepareProjectileRoundContact.IProjectileContactRound) => number | undefined {
+): (round: IProjectileContactRound) => number | undefined {
   const epoch: IMotionKeyFraction = toMotionKeyFraction(span.start);
   const duration: IMotionKeyFraction = subtractMotionKeyFractions(toMotionKeyFraction(span.end), epoch);
   const velocity: ExactVector = vector(projectile.velocity);
@@ -47,7 +61,7 @@ export function prepareProjectileRoundContact(
   const tailAxis: ExactVector | undefined = tail === undefined
     ? undefined
     : vector(tail);
-  return ({ a, b, radius }: prepareProjectileRoundContact.IProjectileContactRound): number | undefined => {
+  return ({ a, b, radius }: IProjectileContactRound): number | undefined => {
     const first: ExactVector = vector(a);
     const fixedAxis: ExactVector = subtract(vector(b), first);
     const combined: IMotionKeyFraction = addMotionKeyFractions(extent, toMotionKeyFraction(radius));
@@ -254,15 +268,8 @@ export function prepareProjectileRoundContact(
   }
 }
 
-export namespace prepareProjectileRoundContact {
-  /** The fixed centre segment and radius of a supported convex round shape. */
-  export interface IProjectileContactRound {
-    readonly a: IAutoMovieVector3;
-    readonly b: IAutoMovieVector3;
-    readonly radius: number;
-  }
-}
 type ExactVector = readonly [IMotionKeyFraction, IMotionKeyFraction, IMotionKeyFraction];
+
 type QuadraticPath = readonly [ExactVector, ExactVector, ExactVector];
 
 type Quadratic = readonly [IMotionKeyFraction, IMotionKeyFraction, IMotionKeyFraction];

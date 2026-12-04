@@ -1,15 +1,16 @@
 import type {
   IAutoMovieProjectile,
-  IAutoMovieProjectileState,
   IAutoMovieVector3,
+  IAutoMovieProjectileState,
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type { IBallisticProjectileKinematics } from "./IBallisticProjectileKinematics";
 
 /** Independent reads of a drag-free projectile's centre and velocity. */
 export function prepareBallisticProjectileKinematics(
   projectile: Pick<IAutoMovieProjectile, "origin" | "velocity" | "gravity">,
-): prepareBallisticProjectileKinematics.IReader {
+): IBallisticProjectileKinematics {
   function position(seconds: number): IAutoMovieVector3 {
     return AutoMovieEngineVector3.addScaled(
       AutoMovieEngineVector3.addScaled(
@@ -36,13 +37,4 @@ export function prepareBallisticProjectileKinematics(
       velocity: velocity(seconds),
     }),
   };
-}
-
-export namespace prepareBallisticProjectileKinematics {
-  /** Read fresh geometry or state at a second on the launch clock. */
-  export interface IReader {
-    position(seconds: number): IAutoMovieVector3;
-    velocity(seconds: number): IAutoMovieVector3;
-    state(seconds: number): IAutoMovieProjectileState;
-  }
 }
