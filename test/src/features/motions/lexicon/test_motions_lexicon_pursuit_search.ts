@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPursuit } from "../../../../../packages/motions/src/lexicon/internal/HumanPursuit";
+import { humanPursuitSearch, humanPursuitSweeps } from "../../../../../packages/motions/src/internal/motion-vocabulary/choreography/HumanPursuit";
 
 /** A chain that records the walks and stands it is given. */
 class Recorder {
@@ -38,7 +38,7 @@ class Recorder {
 export function test_motions_lexicon_pursuit_search(): void {
   TestValidator.equals(
     "the search",
-    HumanPursuit.search(new Recorder(), [
+    humanPursuitSearch(new Recorder(), [
       { x: 1, y: 0, z: 2 },
       { x: -1, y: 0, z: 3 },
     ]).steps,
@@ -46,13 +46,13 @@ export function test_motions_lexicon_pursuit_search(): void {
   );
   TestValidator.equals(
     "a named search",
-    HumanPursuit.search(new Recorder(), [{ x: 0, y: 0, z: 1 }], "look", 1)
+    humanPursuitSearch(new Recorder(), [{ x: 0, y: 0, z: 1 }], "look", 1)
       .steps,
     ["walk 0,1", "stand 1 look0"],
   );
   TestValidator.equals(
     "the sweeps",
-    HumanPursuit.sweeps(3).map(({ start, end }): unknown => [start, end]),
+    humanPursuitSweeps(3).map(({ start, end }): unknown => [start, end]),
     [0, 1, 2].map((i: number): unknown => [
       { of: `search${i}` },
       { of: `search${i}`, event: "end" },

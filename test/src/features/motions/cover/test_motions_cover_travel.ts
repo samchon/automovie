@@ -17,7 +17,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
-import { HumanCover } from "../../../../../packages/motions/src/lexicon/internal/HumanCover";
+import { humanCoverMoveInCover } from "../../../../../packages/motions/src/internal/motion-vocabulary/choreography/HumanCover";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
@@ -94,7 +94,7 @@ export async function test_motions_cover_travel(): Promise<void> {
       props: [wall(sill)],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         name: "moveInCover",
-        template: HumanCover.moveInCover,
+        template: humanCoverMoveInCover,
         params,
       }).node,
     });

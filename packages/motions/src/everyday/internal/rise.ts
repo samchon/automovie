@@ -35,7 +35,7 @@ import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLeg
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { HumanMountOff } from "../../lexicon/internal/HumanMountOff";
+import { humanMountOffPlan } from "../../internal/rider-placement/mount-transfers/HumanMountOff";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
@@ -206,7 +206,7 @@ export namespace rise {
         "perch dismounts require the seat and feet together to support the transfer",
         rise,
       );
-      return HumanMountOff.plan(context, start, r);
+      return humanMountOffPlan(context, start, r);
     }
     const rising: number =
       seatedTrajectory.descent(r) *

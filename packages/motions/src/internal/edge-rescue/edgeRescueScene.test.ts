@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { assert, test } from "../../../../../test/src/support/unit";
-import { HumanEdgeRescue } from "../../lexicon/internal/HumanEdgeRescue";
+import { humanEdgeRescueRescue } from "../motion-vocabulary/choreography/HumanEdgeRescue";
 import type { IEdgeRescueTimeline } from "./IEdgeRescueTimeline";
 import { edgeRescueTimeline } from "./edgeRescueTimeline";
 
@@ -40,9 +40,9 @@ test("ends a missed catch at the otherwise shared arrest boundary", () => {
 test("casts reciprocal partners for the same authored rescue", () => {
   const scene = { ledge: "ledge", edge: "lip", outcome: "missed" } as const;
   const cast = { rescuer: "lead", faller: "guest" };
-  assert.deepEqual(HumanEdgeRescue.rescue.roles, ["rescuer", "faller"]);
+  assert.deepEqual(humanEdgeRescueRescue.roles, ["rescuer", "faller"]);
   for (const [role, partner] of [["rescuer", "guest"], ["faller", "lead"]] as const)
-    assert.deepEqual(HumanEdgeRescue.rescue.act(role, scene, cast), {
+    assert.deepEqual(humanEdgeRescueRescue.act(role, scene, cast), {
       name: "edgeRescue",
       params: { ...scene, role, partner },
     });

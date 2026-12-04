@@ -22,8 +22,8 @@ import { planHumanGait } from "../../compose/locomotion/planHumanGait";
 import { runGait } from "../../compose/locomotion/runGait";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanGait } from "../../lexicon/internal/HumanGait";
-import { prepareHumanGaitSneaking } from "../../lexicon/internal/prepareHumanGaitSneaking";
+import { HUMAN_GAIT_SNEAK } from "../../internal/locomotion/HumanGait";
+import { prepareHumanGaitSneaking } from "../../internal/locomotion/prepareHumanGaitSneaking";
 import { AutoMovieMotionHumanEntry } from "../AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanVariation } from "../AutoMovieMotionHumanVariation";
 import { placeStepLocomotion } from "./placeStepLocomotion";
@@ -383,7 +383,7 @@ export namespace prepareStepLocomotion {
       (reverse && typeof pace === "number" && pace > walkLimit);
     const walking: IAutoMovieMotionHumanWalkGait =
       profile?.gait ?? (props.mode === "crouch"
-        ? prepareHumanGaitSneaking({ bob: { mean: -HumanGait.SNEAK.drop, amplitude: 0 } })
+        ? prepareHumanGaitSneaking({ bob: { mean: -HUMAN_GAIT_SNEAK.drop, amplitude: 0 } })
         : walkWalking(WALK_FROUDE[typeof pace === "number" ? "normal" : (pace ?? "normal")]));
     if (typeof pace !== "number") {
       if (run) return running;

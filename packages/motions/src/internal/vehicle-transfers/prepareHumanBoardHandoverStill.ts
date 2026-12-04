@@ -25,7 +25,7 @@ import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHuman
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { IHumanBoardHandoverHold } from "./HumanBoardHandover";
-import { HumanUnseatPose } from "../../lexicon/internal/HumanUnseatPose";
+import { prepareHumanUnseatPoseReach } from "../rider-placement/equestrian/HumanUnseatPose";
 
 /*
  * Whether a boarding holds a set of hands on a partner at a second: the holds
@@ -60,10 +60,10 @@ export function prepareHumanBoardHandoverStill(
     };
   const reaches: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof HumanUnseatPose.prepareReach>
+    ReturnType<typeof prepareHumanUnseatPoseReach>
   > = {
-    left: HumanUnseatPose.prepareReach("left"),
-    right: HumanUnseatPose.prepareReach("right"),
+    left: prepareHumanUnseatPoseReach("left"),
+    right: prepareHumanUnseatPoseReach("right"),
   };
   // The hand-over asks with the first hand alone or with both, the other on
   // the opposite side (`HumanBoardHandover.plan`), so no two holds share a

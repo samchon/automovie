@@ -25,7 +25,7 @@ import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHuman
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanMountRider } from "../../lexicon/internal/HumanMountRider";
+import { prepareHumanMountRiderHold } from "../../internal/rider-placement/mount-transfers/HumanMountRider";
 import { HumanSupportCarry } from "./HumanSupportCarry";
 import { HumanSurfaceBoardData } from "./HumanSurfaceBoardData";
 import { prepareSkateboardPhrase } from "./prepareSkateboardPhrase";
@@ -181,7 +181,7 @@ export function HumanSurfaceBoard(
   let taken: IAutoMovieMotionHumanPosture = posture;
   for (const { side, grip } of grips) {
     const arm: IAutoMovieMotionHumanMountRider.IHoldResult =
-      HumanMountRider.prepareHold(body, side)(taken, grip, 1, {});
+      prepareHumanMountRiderHold(body, side)(taken, grip, 1, {});
     const key: `${AutoMovieHumanSide}Arm` = `${side}Arm`;
     const fingers: IFinger[] = [];
     for (const [bone, closed] of Object.entries(arm.fingers)) {

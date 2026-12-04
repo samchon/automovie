@@ -20,9 +20,14 @@ import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanGait } from "../../lexicon/internal/HumanGait";
-import { run } from "../../lexicon/internal/run";
-import { walk } from "../../lexicon/internal/walk";
+import {
+  HUMAN_GAIT_MARCH,
+  humanGaitDoubleTime,
+  humanGaitMarch,
+  HUMAN_GAIT_DOUBLE,
+} from "../../internal/locomotion/HumanGait";
+import { run } from "../../internal/locomotion/run";
+import { walk } from "../../internal/locomotion/walk";
 import { HUMAN_MANOEUVRES } from "./HUMAN_MANOEUVRES";
 import { HumanFormation } from "./HumanFormation";
 import { manoeuvreCrossings } from "./manoeuvreCrossings";
@@ -54,7 +59,7 @@ export namespace HumanManoeuvre {
    * drill's quick time, 60 over `HumanGait.MARCH.cadence` (provisional: the
    * drill books give the order, not the interval).
    */
-  export const INTERVAL: number = 60 / HumanGait.MARCH.cadence;
+  export const INTERVAL: number = 60 / HUMAN_GAIT_MARCH.cadence;
 
   /*
    * Seconds between two kept points of a steered way (provisional: about a
@@ -286,12 +291,12 @@ export namespace HumanManoeuvre {
   ): C {
     const gait =
       manoeuvre.gait === "double"
-        ? HumanGait.doubleTime
+        ? humanGaitDoubleTime
         : manoeuvre.gait === "walk"
           ? walk
           : manoeuvre.gait === "run"
             ? run
-            : HumanGait.march;
+            : humanGaitMarch;
     const to: IAutoMovieVector3 = part.via[part.via.length - 1]!;
     const travelled: C = chain
       .play({
@@ -429,7 +434,7 @@ function travelSpeeds(
         RUN_GAITS.run.froude * AutoMovieEngineGravity.STANDARD * l,
       );
     const drill: ITravelSpeedsDrill =
-      manoeuvre.gait === "double" ? HumanGait.DOUBLE : HumanGait.MARCH;
+      manoeuvre.gait === "double" ? HUMAN_GAIT_DOUBLE : HUMAN_GAIT_MARCH;
     return (drill.step * drill.cadence) / 60;
   });
 }

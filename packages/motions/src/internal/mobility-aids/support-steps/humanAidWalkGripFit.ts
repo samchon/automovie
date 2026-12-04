@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanHand } from "../../../posture/internal/HumanHand";
-import { HumanMountRider } from "../../../lexicon/internal/HumanMountRider";
+import { prepareHumanMountRiderHold, prepareHumanMountRiderClosed } from "../../rider-placement/mount-transfers/HumanMountRider";
 import type { IHumanAidWalkGripStation } from "./IHumanAidWalkGripStation";
 import type { IHumanAidWalkGripHand } from "./IHumanAidWalkGripHand";
 import { prepareHumanAidWalkGripTarget } from "./prepareHumanAidWalkGripTarget";
@@ -81,8 +81,8 @@ export function humanAidWalkGripFit(
     if (solid === undefined)
       return refuse(id, subject, "the grip has no physical rod");
     const placePalm: ReturnType<typeof prepareHumanAidWalkGripPalm> = prepareHumanAidWalkGripPalm(body, side);
-    const hold: ReturnType<typeof HumanMountRider.prepareHold> =
-      HumanMountRider.prepareHold(body, side);
+    const hold: ReturnType<typeof prepareHumanMountRiderHold> =
+      prepareHumanMountRiderHold(body, side);
     const palmPoint: ReturnType<
       typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
     > =
@@ -141,7 +141,7 @@ export function humanAidWalkGripFit(
       offset: best.offset,
       angle: best.angle,
       ...(measured === undefined ? {} : { palm: measured }),
-      digits: HumanMountRider.prepareClosed(
+      digits: prepareHumanMountRiderClosed(
         body,
         side,
         shapes,

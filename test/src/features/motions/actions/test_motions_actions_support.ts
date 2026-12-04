@@ -6,7 +6,7 @@ import type {
 import {
   prepareSupportLiftTrajectory,
 } from "../../../../../packages/motions/src/compose/locomotion/prepareSupportLiftTrajectory";
-import { HUMAN_SUPPORT_SCRAMBLE } from "../../../../../packages/motions/src/lexicon/presets/HUMAN_SUPPORT_SCRAMBLE";
+import { HUMAN_SUPPORT_SCRAMBLE } from "../../../../../packages/motions/src/internal/ground-contact/support-transitions/HUMAN_SUPPORT_SCRAMBLE";
 import { nclose } from "../../internal/nclose";
 
 namespace part_prepare_support_lift_trajectory {

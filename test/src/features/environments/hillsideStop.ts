@@ -26,7 +26,7 @@ import {
 
 import { AutoMovieArchetypeEnvironment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentFurnishing";
-import { HumanTravelLeaf } from "../../../../packages/motions/src/lexicon/internal/HumanTravelLeaf";
+import { humanTravelLeafOpenDoor } from "../../../../packages/motions/src/internal/door-traversal/HumanTravelLeaf";
 import { bakeEnvironmentPerformance } from "./bakeEnvironmentPerformance";
 import type { compileEnvironmentExample } from "./compileEnvironmentExample";
 import { environmentExampleBody } from "./environmentExampleBody";
@@ -262,7 +262,7 @@ export function hillsideStop(): compileEnvironmentExample.IInput {
       ],
       composition: AutoMovieMotionHumanChain.subject(opener.node).play({
         name: "openDoor",
-        template: HumanTravelLeaf.openDoor,
+        template: humanTravelLeafOpenDoor,
         params: {
           door: doorId,
           handle: "pull",

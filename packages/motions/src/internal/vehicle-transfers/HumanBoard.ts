@@ -38,8 +38,20 @@ import {
   prepareHumanBoardHandoverWaist,
 } from "./HumanBoardHandover";
 import { HumanBoardKey, type IHumanBoardKeyKey } from "./HumanBoardKey";
-import { HumanMountedFrame } from "../../lexicon/internal/HumanMountedFrame";
-import { HumanUnseatPose } from "../../lexicon/internal/HumanUnseatPose";
+import {
+  HumanMountedFrame,
+  type IHumanMountedFrameReader,
+  humanMountedFrameMove,
+  HUMAN_MOUNTED_FRAME_LOCAL,
+  prepareHumanMountedFrameContact,
+  prepareHumanMountedFramePartnerHold,
+  humanMountedFrameTraced,
+} from "../rider-placement/equestrian/HumanMountedFrame";
+import {
+  humanUnseatPoseReachable,
+  prepareHumanUnseatPoseReach,
+  prepareHumanUnseatPoseHang,
+} from "../rider-placement/equestrian/HumanUnseatPose";
 import { prepareHumanBoardHandoverStill } from "./prepareHumanBoardHandoverStill";
 
 /*
@@ -72,17 +84,17 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
   AutoMovieMotionHumanRefusal.Bound.above("duration", flight, 0, "s");
   AutoMovieMotionHumanRefusal.Bound.least("height", height, 0, "m");
   const support: IAutoMovieMotionHumanPropReader = context.prop(params.on);
-  const carrier: HumanMountedFrame.Reader = HumanMountedFrame(
+  const carrier: IHumanMountedFrameReader = HumanMountedFrame(
     support,
     params.on,
     params.seat,
   );
   const start: IAutoMovieRigidTransform = carrier(context.offset);
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const from: IAutoMovieMotionHumanPosture = HumanMountedFrame.move(
+  const from: IAutoMovieMotionHumanPosture = humanMountedFrameMove(
     entry,
     start,
-    HumanMountedFrame.LOCAL,
+    HUMAN_MOUNTED_FRAME_LOCAL,
   );
 
   const { seat, behind, key }: IHumanBoardKeyKey = HumanBoardKey(
@@ -102,9 +114,9 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
     hand === undefined
       ? undefined
       : hand.contact !== undefined
-        ? HumanMountedFrame.prepareContact(support, hand.contact)
+        ? prepareHumanMountedFrameContact(support, hand.contact)
         : hand.partner !== undefined && hand.bone !== undefined
-          ? HumanMountedFrame.preparePartnerHold(
+          ? prepareHumanMountedFramePartnerHold(
               context.performer(hand.partner),
               hand.bone,
             )
@@ -132,9 +144,9 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
         z: 0,
       },
     );
-    return HumanMountedFrame.move(
+    return humanMountedFrameMove(
       shown,
-      HumanMountedFrame.LOCAL,
+      HUMAN_MOUNTED_FRAME_LOCAL,
       carrier(context.offset + clamped),
     );
   }
@@ -146,7 +158,7 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
   const release: number =
     hand === undefined
       ? HUMAN_BOARD_DATA_LET_GO * flight
-      : (HumanUnseatPose.reachable(
+      : (humanUnseatPoseReachable(
           context.body,
           hand.side,
           HUMAN_BOARD_DATA_LET_GO * flight,
@@ -229,16 +241,16 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
     handover === undefined || holding === undefined
       ? undefined
       : prepareHumanBoardHandoverWaist(holding, handover.region);
-  const reachHand: ReturnType<typeof HumanUnseatPose.prepareReach> | undefined =
-    hand === undefined ? undefined : HumanUnseatPose.prepareReach(hand.side);
-  const hangHand: ReturnType<typeof HumanUnseatPose.prepareHang> | undefined =
-    hand === undefined ? undefined : HumanUnseatPose.prepareHang(hand.side);
+  const reachHand: ReturnType<typeof prepareHumanUnseatPoseReach> | undefined =
+    hand === undefined ? undefined : prepareHumanUnseatPoseReach(hand.side);
+  const hangHand: ReturnType<typeof prepareHumanUnseatPoseHang> | undefined =
+    hand === undefined ? undefined : prepareHumanUnseatPoseHang(hand.side);
   const reachOther:
-    | ReturnType<typeof HumanUnseatPose.prepareReach>
+    | ReturnType<typeof prepareHumanUnseatPoseReach>
     | undefined =
     handover === undefined
       ? undefined
-      : HumanUnseatPose.prepareReach(handover.side);
+      : prepareHumanUnseatPoseReach(handover.side);
   const goals: IAutoMovieMotionHumanActionPlan = {
     end: duration,
     events: [
@@ -327,7 +339,7 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
   if (hand === undefined) return goals;
   // The holding arm is laid as a planned trajectory on its hold: the reach at the take-off, the hold to the landing, the return in the settle.
   // The hold is taken before the take-off, from the ground, as a swing-up takes the rider's waist and a running mount the horn: a hold beyond the arm's reach of the shoulder at the take-off is refused.
-  const grasped: number | undefined = HumanUnseatPose.reachable(
+  const grasped: number | undefined = humanUnseatPoseReachable(
     context.body,
     hand.side,
     0,
@@ -350,7 +362,7 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
     relax: Math.max(lets, grasped),
     end: duration,
   };
-  return HumanMountedFrame.traced(
+  return humanMountedFrameTraced(
     goals,
     carrier,
     context.offset,

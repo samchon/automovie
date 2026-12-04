@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { HumanMountedFrame } from "../../lexicon/internal/HumanMountedFrame";
+import type { HumanMountedFrame, IHumanMountedFrameReader } from "../rider-placement/equestrian/HumanMountedFrame";
 import { humanBoardAdmitWay } from "./humanBoardAdmitWay";
 
 /*
@@ -28,7 +28,7 @@ import { humanBoardAdmitWay } from "./humanBoardAdmitWay";
  */
 export function HumanBoardAdmit(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBoard>,
-  carrier: HumanMountedFrame.Reader,
+  carrier: IHumanMountedFrameReader,
   from: IAutoMovieMotionHumanPosture,
   key: IAutoMovieMotionHumanPosture,
 ): void {
@@ -91,7 +91,7 @@ export function HumanBoardAdmit(
  */
 function prepareRelative(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBoard>,
-  carrier: HumanMountedFrame.Reader,
+  carrier: IHumanMountedFrameReader,
 ): (t: number) => IAutoMovieVector3 {
   const performer: IAutoMovieMotionHumanPerformerReader = context.performer(
     context.subject,

@@ -38,9 +38,13 @@ import {
   HUMAN_BICYCLE_EFFORT_DATA_SIDES,
   HUMAN_BICYCLE_EFFORT_DATA_INTERVALS,
 } from "./HumanBicycleEffortData";
-import { HumanMountRider } from "../../lexicon/internal/HumanMountRider";
-import { HumanRide } from "../../lexicon/internal/HumanRide";
-import type { WorkingSeatRidePlan } from "../../lexicon/internal/WorkingSeatRidePlan";
+import { prepareHumanMountRiderAnkled } from "../rider-placement/mount-transfers/HumanMountRider";
+import { humanRideRide, HUMAN_RIDE_TAKE } from "../rider-placement/riding/HumanRide";
+import type {
+  WorkingSeatRidePlan,
+  IWorkingSeatRidePlanPlan,
+  IWorkingSeatRidePlanWritten,
+} from "../rider-placement/equestrian/WorkingSeatRidePlan";
 import { humanBicycleEffortTimeline } from "./humanBicycleEffortTimeline";
 
 /*
@@ -212,8 +216,8 @@ function planHumanBicycleEffort(
     align("feet.left", "ballLeft", leftPedal.point);
     align("feet.right", "ballRight", rightPedal.point);
   }
-  const { postureWithFrame, ...ride }: WorkingSeatRidePlan.IPlan =
-    HumanRide.ride.plan({
+  const { postureWithFrame, ...ride }: IWorkingSeatRidePlanPlan =
+    humanRideRide.plan({
       ...context,
       params: { on, seat, feet, hands, duration },
     });
@@ -224,10 +228,10 @@ function planHumanBicycleEffort(
     prepareHumanTrunkPoseIncline();
   const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
   const ankling: Readonly<
-    Record<AutoMovieHumanSide, ReturnType<typeof HumanMountRider.prepareAnkled>>
+    Record<AutoMovieHumanSide, ReturnType<typeof prepareHumanMountRiderAnkled>>
   > = {
-    left: HumanMountRider.prepareAnkled(body, "left"),
-    right: HumanMountRider.prepareAnkled(body, "right"),
+    left: prepareHumanMountRiderAnkled(body, "left"),
+    right: prepareHumanMountRiderAnkled(body, "right"),
   };
 
   /*
@@ -236,7 +240,7 @@ function planHumanBicycleEffort(
    */
   function posture(t: number): IAutoMovieMotionHumanPosture {
     if (t < seatOff || t >= seatOn) return ride.posture(t);
-    const { posture: riding, frame }: WorkingSeatRidePlan.IWritten =
+    const { posture: riding, frame }: IWorkingSeatRidePlanWritten =
       postureWithFrame(t);
 
     const weight: number =
@@ -345,7 +349,7 @@ function planHumanBicycleEffort(
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
         part: `${side}Hand`,
         kind: "grip",
-        start: HumanRide.TAKE / duration,
+        start: HUMAN_RIDE_TAKE / duration,
         end: 1,
         support: { kind: "prop", subject: on },
       }),

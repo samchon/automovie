@@ -46,9 +46,13 @@ import {
   HUMAN_HANDRIM_STROKE_FORM_PUSH_INTERVALS,
 } from "./HumanHandrimStrokeForm";
 import { HumanHandrimStrokeRefuseRim } from "./HumanHandrimStrokeRefuseRim";
-import { HumanMountRider } from "../../../lexicon/internal/HumanMountRider";
-import { HumanRide } from "../../../lexicon/internal/HumanRide";
-import type { WorkingSeatRidePlan } from "../../../lexicon/internal/WorkingSeatRidePlan";
+import { prepareHumanMountRiderClosed, prepareHumanMountRiderHold } from "../../rider-placement/mount-transfers/HumanMountRider";
+import { humanRideRide } from "../../rider-placement/riding/HumanRide";
+import type {
+  WorkingSeatRidePlan,
+  IWorkingSeatRidePlanPlan,
+  IWorkingSeatRidePlanWritten,
+} from "../../rider-placement/equestrian/WorkingSeatRidePlan";
 import {
   humanHandrimStrokePhases,
   type IHumanHandrimStrokePhasesPhases,
@@ -132,8 +136,8 @@ function planHumanHandrimStroke(
       reason: "a handrim stroke follows a chair on a declared trajectory",
       fix: "bind the chair's trajectory as the prop motion",
     });
-  const { postureWithFrame, ...base }: WorkingSeatRidePlan.IPlan =
-    HumanRide.ride.plan({
+  const { postureWithFrame, ...base }: IWorkingSeatRidePlanPlan =
+    humanRideRide.plan({
       ...context,
       params: { on, duration: end },
     });
@@ -207,7 +211,7 @@ function planHumanHandrimStroke(
   const {
     posture: catchPosture,
     frame: catchFrame,
-  }: WorkingSeatRidePlan.IWritten = postureWithFrame(approach);
+  }: IWorkingSeatRidePlanWritten = postureWithFrame(approach);
   const seatCentre: number = chair.prop.affordances!.find(
     (affordance: IAutoMovieAffordance): boolean => affordance.kind === "seat",
   )!.frame.translation.x;
@@ -303,14 +307,14 @@ function planHumanHandrimStroke(
       ),
     };
     const closed: IAutoMovieMotionHumanPosture["joints"] =
-      HumanMountRider.prepareClosed(
+      prepareHumanMountRiderClosed(
         context.body,
         side,
         chair.prop.shapes ?? [],
       )(catchPosture, caught, catchFrame);
     return {
       side,
-      hold: HumanMountRider.prepareHold(context.body, side),
+      hold: prepareHumanMountRiderHold(context.body, side),
       gripAt,
       caught,
       released,
@@ -351,7 +355,7 @@ function planHumanHandrimStroke(
   function posture(t: number): IAutoMovieMotionHumanPosture {
     const clamped: number = Math.max(0, Math.min(end, t));
     if (clamped === 0 || clamped === end) return base.posture(clamped);
-    const { posture: riding, frame: chairFrame }: WorkingSeatRidePlan.IWritten =
+    const { posture: riding, frame: chairFrame }: IWorkingSeatRidePlanWritten =
       postureWithFrame(clamped);
     const recovering: number = Math.max(0, (clamped - release) / recovery);
     const weight: number =
@@ -391,7 +395,7 @@ function planHumanHandrimStroke(
           ),
         );
       }
-      const held: ReturnType<ReturnType<typeof HumanMountRider.prepareHold>> =
+      const held: ReturnType<ReturnType<typeof prepareHumanMountRiderHold>> =
         hand.hold(riding, grip, weight, hand.closed);
       const arm: IAutoMovieHumanLimbGoal = {
         ...held.arm,
@@ -494,7 +498,7 @@ interface IHand {
   /*
    * The hand's hold on a grip.
    */
-  hold: ReturnType<typeof HumanMountRider.prepareHold>;
+  hold: ReturnType<typeof prepareHumanMountRiderHold>;
 }
 
 /*

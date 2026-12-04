@@ -23,7 +23,7 @@ import {
   HUMAN_BIKE_TRANSFER_DATA_INTERVALS,
   HUMAN_BIKE_TRANSFER_DATA_SIDES,
 } from "./HumanBikeTransferData";
-import { HumanMountOff } from "../../lexicon/internal/HumanMountOff";
+import { humanMountOffPlan } from "../rider-placement/mount-transfers/HumanMountOff";
 import { prepareStoppedBicycle } from "./humanBikeTransferLine";
 import { prepareHumanBikeTransferLine } from "./prepareHumanBikeTransferLine";
 
@@ -134,7 +134,7 @@ function planHumanBikeTransfer(
         ...context,
         params: { seat: { ...seat, footrests: pedals } },
       })
-    : HumanMountOff.plan(
+    : humanMountOffPlan(
         { ...context, params: {} },
         socket,
         socket.y / seated.popliteal(body),

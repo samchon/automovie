@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { humanTravelDoorWay } from "../../lexicon/internal/humanTravelDoorWay";
+import type { IHumanTravelDoorWayWay } from "../../internal/door-traversal/humanTravelDoorWay";
 import {
   prepareHumanTravelDoorWay,
-} from "../../lexicon/internal/prepareHumanTravelDoorWay";
+} from "../../internal/door-traversal/prepareHumanTravelDoorWay";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
@@ -24,7 +24,7 @@ export function readHumanFrameDoorway(
   const { obstacle, aperture } = props;
   try {
     // humanTravelDoorWay.ts owns selection and the direction away from entry.
-    const way: humanTravelDoorWay.IWay = prepareHumanTravelDoorWay(obstacles, {
+    const way: IHumanTravelDoorWayWay = prepareHumanTravelDoorWay(obstacles, {
       through: obstacle,
       ...(aperture === undefined ? {} : { aperture }),
     })(context.entry.posture.root);

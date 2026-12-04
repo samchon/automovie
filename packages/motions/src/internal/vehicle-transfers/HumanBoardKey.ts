@@ -19,8 +19,8 @@ import type {
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
-import type { HumanMountedFrame } from "../../lexicon/internal/HumanMountedFrame";
-import { prepareHangMountedLeg } from "../../lexicon/internal/prepareHangMountedLeg";
+import type { HumanMountedFrame, IHumanMountedFrameReader } from "../rider-placement/equestrian/HumanMountedFrame";
+import { prepareHangMountedLeg } from "../rider-placement/equestrian/prepareHangMountedLeg";
 import type { IHumanBoardKeyKey } from "./IHumanBoardKeyKey";
 
 /*
@@ -39,7 +39,7 @@ import type { IHumanBoardKeyKey } from "./IHumanBoardKeyKey";
 export function HumanBoardKey(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBoard>,
   support: IAutoMovieMotionHumanPropReader,
-  carrier: HumanMountedFrame.Reader,
+  carrier: IHumanMountedFrameReader,
   from: IAutoMovieMotionHumanPosture,
   flight: number,
 ): IHumanBoardKeyKey {

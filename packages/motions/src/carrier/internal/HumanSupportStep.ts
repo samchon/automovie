@@ -21,7 +21,7 @@ import type {
 
 import { planWalk } from "../../compose/locomotion/planWalk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanMountPush } from "../../lexicon/internal/HumanMountPush";
+import { prepareHumanMountPushTip } from "../../internal/rider-placement/mount-transfers/HumanMountPush";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
@@ -513,10 +513,10 @@ export function HumanSupportStep(
   );
   const tips: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof HumanMountPush.prepareTip>
+    ReturnType<typeof prepareHumanMountPushTip>
   > = {
-    left: HumanMountPush.prepareTip(context.body, "left"),
-    right: HumanMountPush.prepareTip(context.body, "right"),
+    left: prepareHumanMountPushTip(context.body, "left"),
+    right: prepareHumanMountPushTip(context.body, "right"),
   };
   return {
     ...walked,

@@ -9,8 +9,8 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { HumanRideHands } from "../../../lexicon/internal/HumanRideHands";
-import { preparePlaceRideReinPalm } from "../../../lexicon/internal/preparePlaceRideReinPalm";
+import type { IHumanRideHandsMaterialGrip } from "../../rider-placement/riding/IHumanRideHandsMaterialGrip";
+import { preparePlaceRideReinPalm } from "../../rider-placement/equestrian/preparePlaceRideReinPalm";
 
 /*
  * Prepare the conversion of a model grip into the world grip role the native
@@ -21,7 +21,7 @@ export function prepareHumanAidWalkGripTarget(
   offset: number,
   angle: number,
   palm?: IAutoMovieMotionHumanHand.IFrame,
-): (world: IAutoMovieRigidTransform) => HumanRideHands.IMaterialGrip {
+): (world: IAutoMovieRigidTransform) => IHumanRideHandsMaterialGrip {
   const approach: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(angle);
   const radius: number = (contact.aperture ?? 0) / 2;
@@ -31,7 +31,7 @@ export function prepareHumanAidWalkGripTarget(
   const placement = palm === undefined
     ? undefined
     : preparePlaceRideReinPalm(palm);
-  return (world: IAutoMovieRigidTransform): HumanRideHands.IMaterialGrip => {
+  return (world: IAutoMovieRigidTransform): IHumanRideHandsMaterialGrip => {
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       world.rotation,
       contact.frame.rotation,

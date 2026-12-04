@@ -18,8 +18,8 @@ import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanStep } from "../authoring/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_SUPPORT_SCRAMBLE } from "../lexicon/presets/HUMAN_SUPPORT_SCRAMBLE";
-import { HUMAN_SUPPORT_SLIDE_OFF } from "../lexicon/presets/HUMAN_SUPPORT_SLIDE_OFF";
+import { HUMAN_SUPPORT_SCRAMBLE } from "../internal/ground-contact/support-transitions/HUMAN_SUPPORT_SCRAMBLE";
+import { HUMAN_SUPPORT_SLIDE_OFF } from "../internal/ground-contact/support-transitions/HUMAN_SUPPORT_SLIDE_OFF";
 
 /**
  * Action templates that move a person across terrain.

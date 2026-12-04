@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanRide } from "../../lexicon/internal/HumanRide";
+import { humanRideRide } from "../../internal/rider-placement/riding/HumanRide";
 import type { IHumanMaterialContactInterval } from "../../posture/internal/IHumanMaterialContactInterval";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
@@ -51,7 +51,7 @@ export function HumanSeesawRide(
     duration: end,
   }: IAutoMovieMotionHumanPlayground.ISeesawRideParams = context.params;
   const ground: number = context.params.ground ?? 0;
-  const ride: IAutoMovieMotionHumanActionPlan = HumanRide.ride.plan({
+  const ride: IAutoMovieMotionHumanActionPlan = humanRideRide.plan({
     ...context,
     params: { on, duration: end, seat, hands },
   });

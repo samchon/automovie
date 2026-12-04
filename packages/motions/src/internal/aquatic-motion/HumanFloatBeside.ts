@@ -51,9 +51,9 @@ import {
   HUMAN_FLOAT_BESIDE_FORM_KICK,
   HUMAN_FLOAT_BESIDE_FORM_REACH,
 } from "./HumanFloatBesideForm";
-import { HumanMountRider } from "../../lexicon/internal/HumanMountRider";
-import { HumanRideHands } from "../../lexicon/internal/HumanRideHands";
-import type { IHumanRideHandsHands } from "../../lexicon/internal/IHumanRideHandsHands";
+import { prepareHumanMountRiderHold, HUMAN_MOUNT_RIDER_CENTRE } from "../rider-placement/mount-transfers/HumanMountRider";
+import { HumanRideHands, type IHumanRideHandsMaterialGrip } from "../rider-placement/riding/HumanRideHands";
+import type { IHumanRideHandsHands } from "../rider-placement/riding/IHumanRideHandsHands";
 import { humanFloatBesideAdmit } from "./humanFloatBesideAdmit";
 
 /*
@@ -279,8 +279,8 @@ function planHumanFloatBeside(
     body,
     requested,
   );
-  const holdHand: ReturnType<typeof HumanMountRider.prepareHold> =
-    HumanMountRider.prepareHold(body, near);
+  const holdHand: ReturnType<typeof prepareHumanMountRiderHold> =
+    prepareHumanMountRiderHold(body, near);
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
 
@@ -327,7 +327,7 @@ function planHumanFloatBeside(
       const clamped: number = Math.max(0, Math.min(duration, t));
       const film: number = context.offset + clamped;
       const frame: IAutoMovieRigidTransform = support.frame(film);
-      const grip: HumanRideHands.IMaterialGrip = gripsAt(film, frame)[near]!;
+      const grip: IHumanRideHandsMaterialGrip = gripsAt(film, frame)[near]!;
       let torso: IAutoMovieMotionHumanPosture;
       if (clamped < transition) {
         // The seated entry is carried with the horse while it blends into the float, lifted over the saddle's side.
@@ -384,13 +384,13 @@ function planHumanFloatBeside(
           ? undefined
           : AutoMovieEngineVector3.cross(grip.axis, grip.normal);
       // The fingers keep the side the hold was taken on (`sideRideGrips`, chosen once where it begins): a side re-taken against the floating torso's heading at every second would turn the hand over on the part.
-      const turn: NonNullable<HumanRideHands.IMaterialGrip["across"]> =
+      const turn: NonNullable<IHumanRideHandsMaterialGrip["across"]> =
         grip.across ??
         (across !== undefined &&
         AutoMovieEngineVector3.dot(across, humanFrameForward(torso.yaw)) < 0
           ? -1
           : 1);
-      const seated: HumanRideHands.IMaterialGrip =
+      const seated: IHumanRideHandsMaterialGrip =
         across === undefined || AutoMovieEngineVector3.length(across) < 1e-6
           ? { ...grip, palmDepth: depth }
           : {
@@ -403,10 +403,10 @@ function planHumanFloatBeside(
                   AutoMovieEngineVector3.normalize(across),
                   turn,
                 ),
-                HumanMountRider.CENTRE * body.measure.hand - ahead,
+                HUMAN_MOUNT_RIDER_CENTRE * body.measure.hand - ahead,
               ),
             };
-      const hand: ReturnType<ReturnType<typeof HumanMountRider.prepareHold>> =
+      const hand: ReturnType<ReturnType<typeof prepareHumanMountRiderHold>> =
         holdHand(
           torso,
           seated,

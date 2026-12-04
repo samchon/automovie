@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanTravelCarExit,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { HumanMount } from "../../lexicon/internal/HumanMount";
+import type { IHumanMountFoot } from "../rider-placement/mount-transfers/HumanMount";
 
 /*
  * Companion types of `admitCarExitSill`.
@@ -16,7 +16,7 @@ export interface IAdmitCarExitSillInput {
   /*
    * Each foot as the seated turn starts.
    */
-  starts: Record<AutoMovieHumanSide, HumanMount.IFoot>;
+  starts: Record<AutoMovieHumanSide, IHumanMountFoot>;
 
   /*
    * The rise's first posture, whose leg goals are the landings.

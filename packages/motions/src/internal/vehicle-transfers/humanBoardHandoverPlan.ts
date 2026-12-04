@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanMountedFrame } from "../../lexicon/internal/HumanMountedFrame";
+import { HumanMountedFrame, prepareHumanMountedFramePartnerHold } from "../rider-placement/equestrian/HumanMountedFrame";
 import type { IHumanBoardHandoverStands } from "./IHumanBoardHandoverStands";
 import type { IHumanBoardHandoverHandover } from "./IHumanBoardHandoverHandover";
 import type { IHumanBoardHandoverHold } from "./IHumanBoardHandoverHold";
@@ -45,7 +45,7 @@ export function humanBoardHandoverPlan(
     return (flight * k) / 16;
   }
   const firstAt: (t: number) => IAutoMovieVector3 =
-    HumanMountedFrame.preparePartnerHold(partner, bone);
+    prepareHumanMountedFramePartnerHold(partner, bone);
   function first(t: number): IHumanBoardHandoverHold {
     return {
       side: hand.side,

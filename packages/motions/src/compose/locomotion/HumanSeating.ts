@@ -49,7 +49,7 @@ import { sitHandSpans } from "../../everyday/internal/sitHandSpans";
 import { sitPlace } from "../../everyday/internal/sitPlace";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { HumanMountOn } from "../../lexicon/internal/HumanMountOn";
+import { planMountOn } from "../../internal/rider-placement/mount-transfers/HumanMountOn";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -173,7 +173,7 @@ export namespace HumanSeating {
       );
     }
     if (seated.high(body, seat, under) || seat.astride === true)
-      return HumanMountOn.plan(
+      return planMountOn(
         context,
         seat,
         sitPlace.BACKS[back],

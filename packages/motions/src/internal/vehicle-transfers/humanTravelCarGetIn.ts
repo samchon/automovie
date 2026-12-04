@@ -40,7 +40,7 @@ import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFrame
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { HumanMountRider } from "../../lexicon/internal/HumanMountRider";
+import { prepareHumanMountRiderWrist } from "../rider-placement/mount-transfers/HumanMountRider";
 import { HUMAN_TRAVEL_CAR_LAND } from "./HUMAN_TRAVEL_CAR_LAND";
 import { HUMAN_TRAVEL_CAR_SEATED } from "./HUMAN_TRAVEL_CAR_SEATED";
 import { HUMAN_TRAVEL_CAR_STAND } from "./HUMAN_TRAVEL_CAR_STAND";
@@ -243,8 +243,8 @@ export const humanTravelCarGetIn: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
       if (hold !== undefined) {
         const normal: IAutoMovieVector3 =
           AutoMovieEngineQuaternion.rotateVector(hold.rotation, UP);
-        const wrist: ReturnType<ReturnType<typeof HumanMountRider.prepareWrist>> =
-          HumanMountRider.prepareWrist(body)(
+        const wrist: ReturnType<ReturnType<typeof prepareHumanMountRiderWrist>> =
+          prepareHumanMountRiderWrist(body)(
             { ...context.entry.posture, yaw: seat.yaw, pitch: 0, roll: 0 },
             {
               point: hold.position,

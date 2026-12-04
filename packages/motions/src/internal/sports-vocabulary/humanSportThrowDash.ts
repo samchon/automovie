@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { run } from "../../lexicon/internal/run";
+import { run } from "../locomotion/run";
 
 /*
  * A sprint: the acceleration out of the start, a base run or a run-up, at

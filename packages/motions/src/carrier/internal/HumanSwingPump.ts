@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanRide } from "../../lexicon/internal/HumanRide";
+import { humanRideRide, HUMAN_RIDE_TAKE } from "../../internal/rider-placement/riding/HumanRide";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanSwingPumpData } from "./HumanSwingPumpData";
 
@@ -66,7 +66,7 @@ export function HumanSwingPump(
       reason: `the rider's seated breadth of ${breadth.toFixed(3)} m exceeds the ${width.toFixed(3)} m seat`,
       fix: "seat a smaller rider or choose a wider seat",
     });
-  const ride: IAutoMovieMotionHumanActionPlan = HumanRide.ride.plan({
+  const ride: IAutoMovieMotionHumanActionPlan = humanRideRide.plan({
     ...context,
     params: { on, duration: end, seat, hands },
   });
@@ -120,7 +120,7 @@ export function HumanSwingPump(
     // The pumping posture grows from the seated entry while the hands take
     // the chains, so the ride begins where the sit ended.
     const weight: number =
-      pumped(t) * share(Math.min(1, t / HumanRide.TAKE));
+      pumped(t) * share(Math.min(1, t / HUMAN_RIDE_TAKE));
     const spine: readonly [number, number, number] = posture.joints.spine ?? [
       0, 0, 0,
     ];

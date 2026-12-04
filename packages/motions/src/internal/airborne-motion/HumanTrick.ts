@@ -21,8 +21,15 @@ import type {
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareMixHumanPosture } from "../../posture/internal/prepareMixHumanPosture";
-import { HumanMountedFrame } from "../../lexicon/internal/HumanMountedFrame";
-import { HumanUnseatPose } from "../../lexicon/internal/HumanUnseatPose";
+import {
+  HumanMountedFrame,
+  type IHumanMountedFrameReader,
+  humanMountedFrameMove,
+  HUMAN_MOUNTED_FRAME_LOCAL,
+  prepareHumanMountedFrameContact,
+  humanMountedFrameTraced,
+} from "../rider-placement/equestrian/HumanMountedFrame";
+import { prepareHumanUnseatPoseReach } from "../rider-placement/equestrian/HumanUnseatPose";
 import { type IHumanTrickSchedule, type IHumanTrickFigureAt } from "./humanTrickSchedule";
 import { prepareHumanTrickSchedule } from "./prepareHumanTrickSchedule";
 
@@ -94,16 +101,16 @@ function planHumanTrick(context: Context): IAutoMovieMotionHumanActionPlan {
     figures,
   );
   const support: IAutoMovieMotionHumanPropReader = context.prop(on);
-  const carrier: HumanMountedFrame.Reader = HumanMountedFrame(
+  const carrier: IHumanMountedFrameReader = HumanMountedFrame(
     support,
     on,
     frame,
   );
   const origin: IAutoMovieRigidTransform = carrier(context.offset);
-  const entry: IAutoMovieMotionHumanPosture = HumanMountedFrame.move(
+  const entry: IAutoMovieMotionHumanPosture = humanMountedFrameMove(
     context.entry.posture,
     origin,
-    HumanMountedFrame.LOCAL,
+    HUMAN_MOUNTED_FRAME_LOCAL,
   );
   const keys: IKey[] = figures.map((figure) =>
     key(context.body, entry, figure),
@@ -116,7 +123,7 @@ function planHumanTrick(context: Context): IAutoMovieMotionHumanActionPlan {
     figure: IAutoMovieMotionHumanTrick.IFigure,
   ): ((film: number) => IAutoMovieVector3) => {
     if (contact !== "object")
-      return HumanMountedFrame.prepareContact(support, contact);
+      return prepareHumanMountedFrameContact(support, contact);
     const prop: IAutoMovieMotionHumanPropReader = context.prop(figure.object!);
     return (film: number): IAutoMovieVector3 => prop.frame(film).position;
   };
@@ -125,9 +132,9 @@ function planHumanTrick(context: Context): IAutoMovieMotionHumanActionPlan {
   figures.forEach((figure, i: number): void => {
     if (figure.kind !== "pickup") return;
     const film: number = context.offset + starts[i]! + figure.transfer;
-    const shown: IAutoMovieMotionHumanPosture = HumanMountedFrame.move(
+    const shown: IAutoMovieMotionHumanPosture = humanMountedFrameMove(
       keys[i]!.posture,
-      HumanMountedFrame.LOCAL,
+      HUMAN_MOUNTED_FRAME_LOCAL,
       carrier(film),
     );
     const m = context.body.measure;
@@ -188,8 +195,8 @@ function planHumanTrick(context: Context): IAutoMovieMotionHumanActionPlan {
       });
   });
   // Each key's bound limbs with the reader of their contact's place, and the reach of each arm.
-  const reachLeft = HumanUnseatPose.prepareReach("left");
-  const reachRight = HumanUnseatPose.prepareReach("right");
+  const reachLeft = prepareHumanUnseatPoseReach("left");
+  const reachRight = prepareHumanUnseatPoseReach("right");
   const bound: IBound[][] = keys.map((k: IKey, i: number): IBound[] =>
     k.binds.map(
       (bind: IBind): IBound => ({
@@ -217,9 +224,9 @@ function planHumanTrick(context: Context): IAutoMovieMotionHumanActionPlan {
       const film: number = context.offset + clamped;
       const { index, ratio } = at(clamped);
       const now: IAutoMovieRigidTransform = carrier(film);
-      let shown: IAutoMovieMotionHumanPosture = HumanMountedFrame.move(
+      let shown: IAutoMovieMotionHumanPosture = humanMountedFrameMove(
         mixes[index]!(ratio),
-        HumanMountedFrame.LOCAL,
+        HUMAN_MOUNTED_FRAME_LOCAL,
         now,
       );
       // Bound limbs take their contacts as the figure arrives.
@@ -288,7 +295,7 @@ function planHumanTrick(context: Context): IAutoMovieMotionHumanActionPlan {
   };
   const side: AutoMovieHumanSide = figures[p]!.side ?? "left";
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
-  return HumanMountedFrame.traced(
+  return humanMountedFrameTraced(
     goals,
     carrier,
     context.offset,

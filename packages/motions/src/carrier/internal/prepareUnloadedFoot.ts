@@ -5,7 +5,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanMountPush } from "../../lexicon/internal/HumanMountPush";
+import {
+  prepareHumanMountPushBend,
+  type IHumanMountPushBend,
+  HUMAN_MOUNT_PUSH_DORSAL,
+} from "../../internal/rider-placement/mount-transfers/HumanMountPush";
 
 /*
  * A leg goal whose foot bears nothing, turned toes down about its ankle as far
@@ -29,22 +33,22 @@ export function prepareUnloadedFoot(
   goal: IAutoMovieHumanLimbGoal,
   weight?: number,
 ) => IAutoMovieHumanLimbGoal {
-  const bend: ReturnType<typeof HumanMountPush.prepareBend> =
-    HumanMountPush.prepareBend(body);
+  const bend: ReturnType<typeof prepareHumanMountPushBend> =
+    prepareHumanMountPushBend(body);
   return (
     hip: IAutoMovieVector3,
     goal: IAutoMovieHumanLimbGoal,
     weight: number = 1,
   ): IAutoMovieHumanLimbGoal => {
     if (goal.rotation === undefined) return goal;
-    const bent: HumanMountPush.IBend | null = bend(
+    const bent: IHumanMountPushBend | null = bend(
       hip,
       goal.point,
       goal.bend,
       goal.rotation,
     );
     if (bent === null) return goal;
-    const excess: number = weight * (bent.dorsiflexion - HumanMountPush.DORSAL);
+    const excess: number = weight * (bent.dorsiflexion - HUMAN_MOUNT_PUSH_DORSAL);
     if (excess <= 0) return goal;
     return {
       ...goal,

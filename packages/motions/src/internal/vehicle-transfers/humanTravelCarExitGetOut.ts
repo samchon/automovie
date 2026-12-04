@@ -29,7 +29,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { HumanMount } from "../../lexicon/internal/HumanMount";
+import { type IHumanMountFoot, humanMountHeld } from "../rider-placement/mount-transfers/HumanMount";
 import { admitCarExitSill } from "./admitCarExitSill";
 import { prepareCarExitAnkleAt } from "./prepareCarExitAnkleAt";
 import { verifyCarExitSill } from "./verifyCarExitSill";
@@ -273,9 +273,9 @@ export const humanTravelCarExitGetOut: IAutoMovieMotionHumanActionLaw<IAutoMovie
       };
       const prepare: number = turnSeconds * (context.tempo ?? 1);
       const end: number = prepare + up.end;
-      const starts: Record<AutoMovieHumanSide, HumanMount.IFoot> = {
-        left: HumanMount.held(entry, "left"),
-        right: HumanMount.held(entry, "right"),
+      const starts: Record<AutoMovieHumanSide, IHumanMountFoot> = {
+        left: humanMountHeld(entry, "left"),
+        right: humanMountHeld(entry, "right"),
       };
       const sill: Ankles = admitCarExitSill({
         starts,
@@ -325,7 +325,7 @@ export const humanTravelCarExitGetOut: IAutoMovieMotionHumanActionLaw<IAutoMovie
         (side: AutoMovieHumanSide): IExitFoot => {
           const left: boolean = side === "left";
           const [from, to]: readonly [number, number] = timing[side];
-          const initial: HumanMount.IFoot = starts[side];
+          const initial: IHumanMountFoot = starts[side];
           const landed: IAutoMovieHumanLimbGoal = (
             left ? riseEntry.limbs.leftLeg : riseEntry.limbs.rightLeg
           )!;
@@ -531,7 +531,7 @@ interface IExitFoot {
   left: boolean;
   start: number;
   end: number;
-  initial: HumanMount.IFoot;
+  initial: IHumanMountFoot;
   landed: IAutoMovieHumanLimbGoal;
   contact: IAutoMovieVector3 | undefined;
   rotation: IAutoMovieQuaternion;

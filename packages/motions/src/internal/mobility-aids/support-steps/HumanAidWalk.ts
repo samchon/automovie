@@ -22,7 +22,7 @@ import { planSupport } from "../../../compose/locomotion/planSupport";
 import { prepareSupportContactOnFloors } from "../../../compose/locomotion/prepareSupportContactOnFloors";
 import { standQuietKey } from "../../../compose/locomotion/standQuietKey";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HumanMountRider } from "../../../lexicon/internal/HumanMountRider";
+import { prepareHumanMountRiderHold } from "../../rider-placement/mount-transfers/HumanMountRider";
 import {
   type IHumanAidWalkGripStation,
   type IHumanAidWalkGripHand,
@@ -310,11 +310,11 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const grips: readonly {
       hand: IHumanAidWalkGripHand;
-      hold: ReturnType<typeof HumanMountRider.prepareHold>;
+      hold: ReturnType<typeof prepareHumanMountRiderHold>;
       target: ReturnType<typeof prepareHumanAidWalkGripTarget>;
     }[] = hands.map((hand: IHumanAidWalkGripHand) => ({
       hand,
-      hold: HumanMountRider.prepareHold(body, hand.side),
+      hold: prepareHumanMountRiderHold(body, hand.side),
       target: prepareHumanAidWalkGripTarget(
         hand.affordance,
         hand.offset,

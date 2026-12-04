@@ -39,13 +39,13 @@ import { planHumanAction } from "../compose/prepared/planHumanAction";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { HumanSword } from "../lexicon/internal/HumanSword";
-import { HumanSwordGuard } from "../lexicon/internal/HumanSwordGuard";
-import { HumanSwordParry } from "../lexicon/internal/HumanSwordParry";
-import { HumanSwordTaken } from "../lexicon/internal/HumanSwordTaken";
-import { HumanSwordThrust } from "../lexicon/internal/HumanSwordThrust";
-import { stageBladeFootwork } from "../lexicon/internal/stageBladeFootwork";
-import { HUMAN_BLADE_BIND } from "../lexicon/presets/HUMAN_BLADE_BIND";
+import { humanSwordCut } from "../internal/staged-motion/partner-sequences/humanSwordCut";
+import { humanSwordGuardGuard } from "../internal/staged-motion/partner-sequences/humanSwordGuardGuard";
+import { humanSwordParryParry } from "../internal/staged-motion/partner-sequences/humanSwordParryParry";
+import { humanSwordTakenTaken } from "../internal/staged-motion/partner-sequences/humanSwordTakenTaken";
+import { humanSwordThrustThrust } from "../internal/staged-motion/partner-sequences/humanSwordThrustThrust";
+import { stageBladeFootwork } from "../internal/staged-motion/partner-sequences/stageBladeFootwork";
+import { HUMAN_BLADE_BIND } from "../internal/staged-motion/partner-sequences/presets/HUMAN_BLADE_BIND";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
@@ -84,31 +84,31 @@ export namespace AutoMovieMotionHumanWeapon {
       case "stageBladeFootwork":
         return prepareBlade(context, stageBladeFootwork, staging.params);
       case "enGarde":
-        return prepareBlade(context, HumanSwordGuard.guard, {
+        return prepareBlade(context, humanSwordGuardGuard, {
           ...staging.params,
           guard: "middle",
         });
       case "cut":
-        return prepareBlade(context, HumanSword.cut, {
+        return prepareBlade(context, humanSwordCut, {
           ...staging.params,
           from: "above",
         });
       case "lunge":
-        return prepareBlade(context, HumanSwordThrust.thrust, {
+        return prepareBlade(context, humanSwordThrustThrust, {
           ...staging.params,
           advance: "lunge",
         });
       case "parry":
-        return prepareBlade(context, HumanSwordParry.parry, staging.params);
+        return prepareBlade(context, humanSwordParryParry, staging.params);
       case "bind":
-        return prepareBlade(context, HumanSwordParry.parry, {
+        return prepareBlade(context, humanSwordParryParry, {
           ...staging.params,
           ...HUMAN_BLADE_BIND,
         });
       case "riposte":
-        return prepareBlade(context, HumanSwordThrust.thrust, staging.params);
+        return prepareBlade(context, humanSwordThrustThrust, staging.params);
       case "taken":
-        return prepareBlade(context, HumanSwordTaken.taken, staging.params);
+        return prepareBlade(context, humanSwordTakenTaken, staging.params);
     }
   }
 

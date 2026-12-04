@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanGait } from "../../../../../packages/motions/src/lexicon/internal/HumanGait";
+import { humanGaitMarch } from "../../../../../packages/motions/src/internal/locomotion/HumanGait";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -67,7 +67,7 @@ export async function test_motions_authoring_step_called_gait(): Promise<void> {
   );
 
   function march(seed: string): IAutoMovieMotionHumanActionPlan {
-    return HumanGait.march.plan(motionActionContext(body, params, { seed }));
+    return humanGaitMarch.plan(motionActionContext(body, params, { seed }));
   }
 }
 

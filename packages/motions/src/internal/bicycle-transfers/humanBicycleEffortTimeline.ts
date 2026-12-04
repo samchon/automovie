@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanRide } from "../../lexicon/internal/HumanRide";
+import { HUMAN_RIDE_TAKE } from "../rider-placement/riding/HumanRide";
 
 /*
  * A bicycle effort's timeline: the rider rises off the seat no sooner than the
@@ -26,13 +26,13 @@ export function humanBicycleEffortTimeline(
   AutoMovieMotionHumanRefusal.Bound.above(
     "duration",
     duration,
-    HumanRide.TAKE,
+    HUMAN_RIDE_TAKE,
     "s",
   );
   AutoMovieMotionHumanRefusal.Bound.least(
     "seatOff",
     seatOff,
-    HumanRide.TAKE,
+    HUMAN_RIDE_TAKE,
     "s",
   );
   AutoMovieMotionHumanRefusal.Bound.above("up", up, seatOff, "s");

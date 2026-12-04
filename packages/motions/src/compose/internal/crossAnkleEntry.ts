@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanMount } from "../../lexicon/internal/HumanMount";
+import { humanMountGrounded } from "../../internal/rider-placement/mount-transfers/HumanMount";
 
 /*
  * Read the grounded supports for crossing an ankle from a chair. A moving or
@@ -38,8 +38,8 @@ export function crossAnkleEntry(
     (seat.support.kind === "prop" && context.prop(seat.support.subject).prop.motion !== undefined) ||
     !feet.some((item: IAutoMovieMotionHumanEntryState.ISupport): boolean => item.part === "leftFoot") ||
     !feet.some((item: IAutoMovieMotionHumanEntryState.ISupport): boolean => item.part === "rightFoot") ||
-    !HumanMount.grounded(body, entry.feet[side]) ||
-    !HumanMount.grounded(body, entry.feet[side === "left" ? "right" : "left"])
+    !humanMountGrounded(body, entry.feet[side]) ||
+    !humanMountGrounded(body, entry.feet[side === "left" ? "right" : "left"])
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",

@@ -24,11 +24,11 @@ import { approach } from "../../everyday/internal/approach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanAidWalk } from "../../internal/mobility-aids/support-steps/HumanAidWalk";
 import { HumanHandrimStroke } from "../../internal/mobility-aids/handrim/HumanHandrimStroke";
-import { HumanTravelLeaf } from "../../lexicon/internal/HumanTravelLeaf";
-import type { humanTravelDoorWay } from "../../lexicon/internal/humanTravelDoorWay";
+import { humanTravelLeafOpenDoor } from "../../internal/door-traversal/HumanTravelLeaf";
+import type { IHumanTravelDoorWayWay } from "../../internal/door-traversal/humanTravelDoorWay";
 import {
   prepareHumanTravelDoorWay,
-} from "../../lexicon/internal/prepareHumanTravelDoorWay";
+} from "../../internal/door-traversal/prepareHumanTravelDoorWay";
 
 /*
  * Mobility aids in shared everyday spaces: a manual wheelchair through a
@@ -84,7 +84,7 @@ export namespace sceneMobility {
       route.leaf.type === "held"
         ? AutoMovieMotionHumanChain.subject(route.leaf.helper).play({
             name: "openDoor",
-            template: HumanTravelLeaf.openDoor,
+            template: humanTravelLeafOpenDoor,
             params: {
               door: route.leaf.door,
               handle: route.leaf.handle,
@@ -267,7 +267,7 @@ function admitDoorway(
       reason: `${stroke.on} names no rim sites ${stroke.rims.left} and ${stroke.rims.right}`,
       fix: "stage a manual wheelchair with both handrim affordances",
     });
-  const way: humanTravelDoorWay.IWay = prepareHumanTravelDoorWay(
+  const way: IHumanTravelDoorWayWay = prepareHumanTravelDoorWay(
     context.obstacles(),
     { through, ...(aperture === undefined ? {} : { aperture }) },
   )(context.entry.posture.root);
