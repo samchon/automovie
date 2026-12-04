@@ -11,7 +11,18 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanForce } from "../../../../../packages/motions/src/perform/internal/HumanForce";
-import { HumanPerformanceSoft } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceSoft";
+import {
+  readHumanSoftHeldAnchors,
+} from "../../../../../packages/motions/src/internal/soft-prop-display/readHumanSoftHeldAnchors";
+import {
+  prepareHumanSoftParticlePositions,
+} from "../../../../../packages/motions/src/internal/soft-prop-display/prepareHumanSoftParticlePositions";
+import {
+  prepareHumanSoftGripLoad,
+} from "../../../../../packages/motions/src/internal/soft-prop-display/prepareHumanSoftGripLoad";
+import {
+  readHumanSoftSustainedForces,
+} from "../../../../../packages/motions/src/internal/soft-prop-display/readHumanSoftSustainedForces";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { softPanel } from "../../internal/softPanel";
 
@@ -139,7 +150,7 @@ export async function test_motions_perform_soft_readers(): Promise<void> {
   // 1. Held hands.
   TestValidator.equals(
     "the anchored hands",
-    HumanPerformanceSoft.held(domain),
+    readHumanSoftHeldAnchors(domain),
     [
       { particle: 0, person: "actor", side: "left" },
       { particle: 7, person: "other", side: "right" },
@@ -147,7 +158,7 @@ export async function test_motions_perform_soft_readers(): Promise<void> {
   );
 
   // 2. Particles.
-  const at = HumanPerformanceSoft.prepareAt(self, "cloth");
+  const at = prepareHumanSoftParticlePositions(self, "cloth");
   TestValidator.predicate(
     "interpolated particles",
     close(at(0.25), [0.5, 1, 1.5]) &&
@@ -158,8 +169,8 @@ export async function test_motions_perform_soft_readers(): Promise<void> {
   );
 
   // 3. Loads.
-  const load = HumanPerformanceSoft.prepareLoad(self, "cloth", "actor", "left");
-  const unanchored = HumanPerformanceSoft.prepareLoad(
+  const load = prepareHumanSoftGripLoad(self, "cloth", "actor", "left");
+  const unanchored = prepareHumanSoftGripLoad(
     self,
     "cloth",
     "actor",
@@ -175,7 +186,7 @@ export async function test_motions_perform_soft_readers(): Promise<void> {
   );
 
   // 4. Sustained forces.
-  const forces = HumanPerformanceSoft.sustained(self);
+  const forces = readHumanSoftSustainedForces(self);
   TestValidator.equals(
     "one force per anchored hand and other grip",
     forces.map((f) => [f.subject, f.at, f.start, f.end]),
@@ -184,7 +195,7 @@ export async function test_motions_perform_soft_readers(): Promise<void> {
       ["other", { type: "region", region: "palmRight" }, 0, state.end],
     ],
   );
-  const gripped = HumanPerformanceSoft.sustained({
+  const gripped = readHumanSoftSustainedForces({
     ...self,
     props: [
       { ...clothState, prop: { ...cloth, soft: { ...domain, anchors: [] } } },
@@ -205,7 +216,7 @@ export async function test_motions_perform_soft_readers(): Promise<void> {
 
   let missing: boolean = false;
   try {
-    HumanPerformanceSoft.prepareAt(self, "missing");
+    prepareHumanSoftParticlePositions(self, "missing");
   } catch (error: unknown) {
     missing =
       error instanceof AutoMovieMotionHumanRefusal &&
@@ -222,7 +233,7 @@ export async function test_motions_perform_soft_readers(): Promise<void> {
   const outlastsBudget: number =
     (domain.solver.maxSteps + 1) * domain.solver.fixedStepDuration;
   try {
-    HumanPerformanceSoft.prepareLoad(
+    prepareHumanSoftGripLoad(
       { ...state, end: outlastsBudget, props: [unpreparedCloth] },
       "cloth",
       "actor",

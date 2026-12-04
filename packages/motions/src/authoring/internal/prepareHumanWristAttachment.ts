@@ -10,7 +10,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { HumanPropHold } from "../../perform/internal/HumanPropHold";
+import { prepareHumanGripFrame } from "../../internal/object-grips/prepareHumanGripFrame";
 
 /** Convert a wrist-local displacement to the grip frame used in playback. */
 export function prepareHumanWristAttachment(
@@ -18,7 +18,7 @@ export function prepareHumanWristAttachment(
   side: AutoMovieHumanSide,
 ): (bones: IAutoMovieResolvedBones) => IAutoMovieMotionHumanCustody.IWristAttachment {
   const hand: number = AutoMovieEngineBoneIndex[`${side}Hand`];
-  const grip: ReturnType<typeof HumanPropHold.prepareFrame> = HumanPropHold.prepareFrame(
+  const grip: ReturnType<typeof prepareHumanGripFrame> = prepareHumanGripFrame(
     body,
     { side },
   );

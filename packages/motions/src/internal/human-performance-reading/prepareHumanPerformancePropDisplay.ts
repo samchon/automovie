@@ -2,15 +2,15 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { HumanPerformanceTether } from "../../perform/internal/HumanPerformanceTether";
+import { prepareHumanTetherPull } from "../tethered-props/prepareHumanTetherPull";
 
 /** Bind a declared prop's frame to the lines that can pull it. */
 export function prepareHumanPerformancePropDisplay(
   self: IAutoMovieMotionHumanPerformanceState,
   state: IAutoMovieMotionHumanPerformanceState.IPropState,
 ): IAutoMovieMotionHumanPerformanceState.IPropDisplay {
-  const tied: ReturnType<typeof HumanPerformanceTether.preparePull> =
-    HumanPerformanceTether.preparePull(self, state);
+  const tied: ReturnType<typeof prepareHumanTetherPull> =
+    prepareHumanTetherPull(self, state);
   if (tied.refuse !== undefined)
     return { frame: tied.refuse, refuse: tied.refuse };
   return {

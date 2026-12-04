@@ -29,7 +29,9 @@ import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCu
 import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPerformanceObject } from "../../perform/internal/HumanPerformanceObject";
+import {
+  prepareHumanObjectAffordance,
+} from "../../internal/object-articulation/prepareHumanObjectAffordance";
 import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";
 import { AutoMovieMotionHumanHand } from "../AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanSlot } from "../AutoMovieMotionHumanSlot";
@@ -91,8 +93,8 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
   const reader: IAutoMovieMotionHumanPropReader = readProp(context, subject);
   const prop: IAutoMovieMotionHumanProp = reader.prop;
   const sites: readonly IAutoMovieAffordance[] = prop.affordances ?? [];
-  const contact: ReturnType<typeof HumanPerformanceObject.prepareAffordance> =
-    HumanPerformanceObject.prepareAffordance(prop, target.site);
+  const contact: ReturnType<typeof prepareHumanObjectAffordance> =
+    prepareHumanObjectAffordance(prop, target.site);
   const handle: IAutoMovieAffordance | undefined = contact.rest;
   const hinge: IAutoMovieAffordance | undefined = sites.find(
     (site: IAutoMovieAffordance): boolean => site.id === handle?.rides,

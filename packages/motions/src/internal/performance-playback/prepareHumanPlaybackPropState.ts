@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
-import { HumanPerformanceObject } from "../../perform/internal/HumanPerformanceObject";
+import { prepareHumanObjectState } from "../object-articulation/prepareHumanObjectState";
 import {
   findHumanProp,
 } from "../action-placement";
@@ -22,5 +22,5 @@ export function prepareHumanPlaybackPropState(
     throw refuseHumanMissing("prop", subject, [
       ...state.props.map(({ prop }): string => prop.subject),
     ]);
-  return HumanPerformanceObject.prepareState(state, prop);
+  return prepareHumanObjectState(state, prop);
 }

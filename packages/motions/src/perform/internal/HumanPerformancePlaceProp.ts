@@ -13,7 +13,9 @@ import type {
 import { HUMAN_PERFORMANCE_PROP_FLIGHT } from "./HUMAN_PERFORMANCE_PROP_FLIGHT";
 import { HUMAN_PERFORMANCE_PROP_MATERIAL } from "./HUMAN_PERFORMANCE_PROP_MATERIAL";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
-import { HumanPerformanceObject } from "./HumanPerformanceObject";
+import {
+  prepareHumanObjectState,
+} from "../../internal/object-articulation/prepareHumanObjectState";
 import {
   prepareHumanPerformanceProp,
 } from "../../internal/human-performance-reading/prepareHumanPerformanceProp";
@@ -97,7 +99,7 @@ export function HumanPerformancePlaceProp(
             },
       );
     const travels: (t: number) => Readonly<Record<string, number>> =
-      HumanPerformanceObject.prepareState(self, prop);
+      prepareHumanObjectState(self, prop);
     const active: ReturnType<typeof HumanPropFlight.prepareActive> =
       HumanPropFlight.prepareActive(self, subject);
 

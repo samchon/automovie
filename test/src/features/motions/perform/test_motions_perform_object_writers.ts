@@ -3,7 +3,21 @@ import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanCurve } from "../../../../../packages/motions/src/internal/prepared-tracks/prepareHumanCurve";
-import { HumanPerformanceObject } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceObject";
+import {
+  collectHumanObjectWriters,
+} from "../../../../../packages/motions/src/internal/object-articulation/collectHumanObjectWriters";
+import {
+  prepareHumanObjectState,
+} from "../../../../../packages/motions/src/internal/object-articulation/prepareHumanObjectState";
+import {
+  prepareHumanObjectPoint,
+} from "../../../../../packages/motions/src/internal/object-articulation/prepareHumanObjectPoint";
+import {
+  prepareHumanObjectPose,
+} from "../../../../../packages/motions/src/internal/object-articulation/prepareHumanObjectPose";
+import {
+  prepareHumanObjectSettlement,
+} from "../../../../../packages/motions/src/internal/object-articulation/prepareHumanObjectSettlement";
 import { drivenDoorState } from "../../internal/fixtures/drivenDoorState";
 
 /**
@@ -120,7 +134,7 @@ export async function test_motions_perform_object_writers(): Promise<void> {
   };
 
   // 1. Collect.
-  const writers = HumanPerformanceObject.collect(self, tracked);
+  const writers = collectHumanObjectWriters(self, tracked);
   TestValidator.equals(
     "the writers, clipped and ordered",
     writers.map((w) => [w.articulation, w.leader, w.start, w.end]),
@@ -139,14 +153,14 @@ export async function test_motions_perform_object_writers(): Promise<void> {
   const [doorState, boxState] = self.props;
   const staged = { ...doorState!, prop: tracked, writers: () => writers };
   const prepared = { ...self, props: [staged, boxState!] };
-  HumanPerformanceObject.prepareSettlement(prepared)();
+  prepareHumanObjectSettlement(prepared)();
   TestValidator.predicate(
     "settlement retains the prepared writers",
     staged.writers() === writers && doorState!.writers().length === 2,
   );
 
   // 3. State.
-  const at = HumanPerformanceObject.prepareState(prepared, tracked);
+  const at = prepareHumanObjectState(prepared, tracked);
   TestValidator.predicate(
     "the latest begun writer of each degree",
     Object.keys(at(1)).length === 0 &&
@@ -159,9 +173,9 @@ export async function test_motions_perform_object_writers(): Promise<void> {
   );
 
   // 4. Points.
-  const readPull = HumanPerformanceObject.preparePoint(tracked, "pull")!;
+  const readPull = prepareHumanObjectPoint(tracked, "pull")!;
   const pull = readPull.articulated!(at(2));
-  const posed = HumanPerformanceObject.preparePose(prepared, tracked);
+  const posed = prepareHumanObjectPose(prepared, tracked);
   const still: IAutoMovieMotionHumanProp = { ...door };
   delete still.articulate;
   TestValidator.predicate(
@@ -170,14 +184,14 @@ export async function test_motions_perform_object_writers(): Promise<void> {
       Math.abs(pull.normal.y - 1) <= TRAVEL &&
       posed(2).affordances.find((a) => a.id === "pull")!.frame.translation.x ===
         pull.point.x &&
-      HumanPerformanceObject.preparePoint(box, "lid")?.rest === box.points.lid &&
-      HumanPerformanceObject.preparePoint(still, "pull")?.rest === door.points.pull &&
-      HumanPerformanceObject.preparePoint(still, "pull")?.articulated === undefined &&
-      HumanPerformanceObject.preparePoint(tracked, "knob") === undefined,
+      prepareHumanObjectPoint(box, "lid")?.rest === box.points.lid &&
+      prepareHumanObjectPoint(still, "pull")?.rest === door.points.pull &&
+      prepareHumanObjectPoint(still, "pull")?.articulated === undefined &&
+      prepareHumanObjectPoint(tracked, "knob") === undefined,
   );
 
   // 5. Admission.
-  HumanPerformanceObject.prepareSettlement(self)();
+  prepareHumanObjectSettlement(self)();
   const overlapping = await drivenDoorState([
     {
       start: 0,
@@ -254,11 +268,11 @@ export async function test_motions_perform_object_writers(): Promise<void> {
       ],
     },
   ]);
-  const profiledWriters = HumanPerformanceObject.collect(
+  const profiledWriters = collectHumanObjectWriters(
     profiled.self,
     profiled.door,
   );
-  const profiledAt = HumanPerformanceObject.prepareState(
+  const profiledAt = prepareHumanObjectState(
     profiled.self,
     profiled.door,
   );
@@ -276,7 +290,7 @@ export async function test_motions_perform_object_writers(): Promise<void> {
   TestValidator.predicate(
     "overlapping and out-of-range drives",
     refused(
-      () => HumanPerformanceObject.prepareSettlement(overlapping.self)(),
+      () => prepareHumanObjectSettlement(overlapping.self)(),
       (error: AutoMovieMotionHumanRefusal): boolean =>
         error.kind === "cut" &&
         error.axis === "drives" &&
@@ -286,7 +300,7 @@ export async function test_motions_perform_object_writers(): Promise<void> {
         error.feasible.minimum === 1.247,
     ) &&
       refused(
-        () => HumanPerformanceObject.prepareSettlement(overrun.self)(),
+        () => prepareHumanObjectSettlement(overrun.self)(),
         (error: AutoMovieMotionHumanRefusal): boolean =>
           error.kind === "parameter" &&
           error.axis === "drives" &&

@@ -7,7 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanObstacle } from "../../perform/internal/HumanObstacle";
+import {
+  prepareHumanObstacleBlocking,
+} from "../../internal/object-obstacles/prepareHumanObstacleBlocking";
 
 /*
  * Refuses a walked way that goes through something solid: a wall with no
@@ -40,8 +42,8 @@ export function walkClear(
     breadth: body.measure.chestBreadth,
     height: body.measure.stature,
   };
-  const blocking: ReturnType<typeof HumanObstacle.prepareBlocking> =
-    HumanObstacle.prepareBlocking(obstacles, need);
+  const blocking: ReturnType<typeof prepareHumanObstacleBlocking> =
+    prepareHumanObstacleBlocking(obstacles, need);
   for (let i: number = 0; i + 1 < way.length; ++i) {
     const block: IAutoMovieMotionHumanObstacle.IBlock | null = blocking(
       way[i]!,

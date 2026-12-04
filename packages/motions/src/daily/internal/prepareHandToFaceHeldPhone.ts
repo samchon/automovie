@@ -27,7 +27,7 @@ import type {
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPropHold } from "../../perform/internal/HumanPropHold";
+import { prepareHumanGripFrame } from "../../internal/object-grips/prepareHumanGripFrame";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanColliderPlacementPlaced } from "../../internal/collider-placement/IHumanColliderPlacementPlaced";
 import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
@@ -131,8 +131,8 @@ export function prepareHandToFaceHeldPhone(
   > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
     ear,
   );
-  const frameOf: ReturnType<typeof HumanPropHold.prepareFrame> =
-    HumanPropHold.prepareFrame(context.body, { side });
+  const frameOf: ReturnType<typeof prepareHumanGripFrame> =
+    prepareHumanGripFrame(context.body, { side });
 
   const ready: number = context.offset + clock.time("ready");
   const strokeEnd: number = context.offset + clock.time("strokeEnd");

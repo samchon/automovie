@@ -1,45 +1,47 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEnginePlanarGeometry,
-  AutoMovieEnginePlanarRegion,
-  AutoMovieEngineQuaternion,
   AutoMovieEngineRigidCarrierSample,
   AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieAffordanceKind,
-  AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanObjectChecked,
   IAutoMovieMotionHumanObjectOver,
-  IAutoMovieMotionHumanObjectPlacementSelection,
   IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionObstacleAperture,
-  IAutoMoviePhysicalShape,
-  IAutoMoviePlanarPoint,
-  IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
-  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeadingAngles";
-import { HumanObjectCord } from "./internal/HumanObjectCord";
-import { HumanObstacle } from "./internal/HumanObstacle";
-import { HumanPropHold } from "./internal/HumanPropHold";
+import { createHumanObjectCord } from "../internal/object-cords/createHumanObjectCord";
+import {
+  prepareHumanObstacleBlocking,
+} from "../internal/object-obstacles/prepareHumanObstacleBlocking";
+import { prepareHumanGripFrame } from "../internal/object-grips/prepareHumanGripFrame";
+import { prepareHumanObjectFrame } from "../internal/object-placement/prepareHumanObjectFrame";
+import {
+  prepareHumanObjectApertures,
+} from "../internal/object-placement/prepareHumanObjectApertures";
+import { createHumanObjectProp } from "../internal/object-articulation/createHumanObjectProp";
+import {
+  readHumanObjectArticulateSite,
+} from "../internal/object-articulation/readHumanObjectArticulateSite";
+import { prepareHumanObjectSeat } from "../internal/object-placement/prepareHumanObjectSeat";
+import {
+  prepareHumanObjectHeldFit,
+} from "../internal/object-placement/prepareHumanObjectHeldFit";
+import { readHumanObjectSite } from "../internal/object-affordances/readHumanObjectSite";
+import {
+  checkHumanObjectAdmission,
+} from "../internal/object-affordances/checkHumanObjectAdmission";
+import {
+  readHumanObjectOverSurface,
+} from "../internal/object-affordances/readHumanObjectOverSurface";
 
 /**
  * Attach actions to an object: an object says where a person meets it through
@@ -61,17 +63,7 @@ export namespace AutoMovieMotionHumanObject {
   export function prepareFrame(): (
     placement: IAutoMovieMotionHumanObject.IPlacement,
   ) => IAutoMovieRigidTransform {
-    const turn: (angleDeg: number) => IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-    return (
-      placement: IAutoMovieMotionHumanObject.IPlacement,
-    ): IAutoMovieRigidTransform => {
-      const selected: IAutoMovieMotionHumanObjectPlacementSelection =
-        admitPlacement(placement);
-      return selected.type === "rigid"
-        ? { position: selected.position, rotation: selected.rotation }
-        : { position: selected.at, rotation: turn(selected.yaw) };
-    };
+    return prepareHumanObjectFrame();
   }
 
   /**
@@ -91,51 +83,7 @@ export namespace AutoMovieMotionHumanObject {
   ): (
     placement: IAutoMovieMotionHumanObject.IPlacement,
   ) => IAutoMovieMotionObstacleAperture[] {
-    const affordances: readonly IAutoMovieAffordance[] =
-      model.affordances ?? [];
-    const frame: ReturnType<typeof prepareFrame> = prepareFrame();
-    return (
-      placement: IAutoMovieMotionHumanObject.IPlacement,
-    ): IAutoMovieMotionObstacleAperture[] => {
-      const placed: IAutoMovieRigidTransform = frame(placement);
-      const out: IAutoMovieMotionObstacleAperture[] = [];
-      for (const affordance of affordances) {
-        if (
-          affordance.kind !== "aperture" ||
-          affordance.width === undefined ||
-          affordance.height === undefined
-        )
-          continue;
-        const local: IAutoMovieAffordance["frame"] = affordance.frame;
-        const origin: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          placed.rotation,
-          local.translation,
-        );
-        const x: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          placed.rotation,
-          AutoMovieEngineQuaternion.rotateVector(local.rotation, {
-            x: 1,
-            y: 0,
-            z: 0,
-          }),
-        );
-        const level: number = Math.hypot(x.x, x.z);
-        // A vertical width axis can acquire a horizontal component from rounding.
-        if (level <= 1e-9) continue;
-        out.push({
-          id: affordance.id,
-          at: {
-            x: placed.position.x + origin.x,
-            y: placed.position.y + origin.y,
-            z: placed.position.z + origin.z,
-          },
-          across: { x: x.x / level, y: 0, z: x.z / level },
-          width: affordance.width,
-          height: affordance.height,
-        });
-      }
-      return out;
-    };
+    return prepareHumanObjectApertures(model);
   }
 
   /**
@@ -181,102 +129,7 @@ export namespace AutoMovieMotionHumanObject {
       state: Readonly<Record<string, number>>,
     ) => IAutoMovieMotionHumanObject.IModel,
   ): IAutoMovieMotionHumanProp {
-    const affordances: readonly IAutoMovieAffordance[] =
-      model.affordances ?? [];
-    const frame: ReturnType<typeof prepareFrame> = prepareFrame();
-    const ids: readonly string[] = affordances.map(
-      (affordance: IAutoMovieAffordance): string => affordance.id,
-    );
-    const points: Record<string, IAutoMovieMotionHumanProp.IPointsEntry> = {};
-    for (const affordance of affordances)
-      points[affordance.id] = {
-        point: affordance.frame.translation,
-        normal: AutoMovieEngineQuaternion.rotateVector(
-          affordance.frame.rotation,
-          { x: 0, y: 1, z: 0 },
-        ),
-      };
-    const shapes: IAutoMoviePhysicalShape[] | undefined = model.shapes?.();
-    const articulateSite: IAutoMovieMotionHumanProp["articulateSite"] =
-      model.prepareArticulateSite?.();
-    const articulate: IAutoMovieMotionHumanProp["articulate"] =
-      model.articulate === undefined
-        ? undefined
-        : Object.assign(
-            (
-              state: Readonly<Record<string, number>>,
-            ): IAutoMovieMotionHumanProp.IPosed =>
-              posedModel(model.articulate!(state)),
-            articulateSite === undefined ? {} : { site: articulateSite },
-          );
-    const prop: IAutoMovieMotionHumanProp = {
-      subject,
-      frame: frame(placement),
-      points,
-      affordances,
-      ...(placement.fixed === true ? { fixed: true } : {}),
-      ...(shapes === undefined ? {} : { shapes }),
-      ...(tracks === undefined || tracks.length === 0 ? {} : { tracks }),
-      ...(articulate === undefined && articulateSite !== undefined
-        ? { articulateSite }
-        : {}),
-      ...(model.body === undefined || model.body === null
-        ? {}
-        : { body: model.body }),
-
-      ...(model.hasArticulations === undefined
-        ? {}
-        : { hasArticulations: model.hasArticulations }),
-      // An object whose parts move is posed by the performance's state.
-      ...(articulate === undefined ? {} : { articulate }),
-      ...(modelAt === undefined
-        ? {}
-        : {
-            poseAt: (
-              t: number,
-              state: Readonly<Record<string, number>>,
-            ): IAutoMovieMotionHumanProp.IPosed =>
-              posedModel(modelAt(t, state)),
-          }),
-      ...(motion === undefined
-        ? {}
-        : {
-            motion: (t: number): IAutoMovieRigidTransform => frame(motion(t)),
-          }),
-      ...(contact === undefined
-        ? {}
-        : {
-            point: (
-              id: string,
-            ): ((
-              t: number,
-              state: Readonly<Record<string, number>>,
-            ) => IAutoMovieMotionHumanProp.IPlacedPoint | undefined) => {
-              if (!ids.includes(id)) return (): undefined => undefined;
-              const read: ReturnType<typeof contact> = contact(id);
-              return (
-                t: number,
-                state: Readonly<Record<string, number>>,
-              ): IAutoMovieMotionHumanProp.IPlacedPoint => {
-                const placed: IAutoMovieTransform = read(t, state);
-                return {
-                  point: placed.translation,
-                  rotation: placed.rotation,
-                  normal: AutoMovieEngineQuaternion.rotateVector(
-                    placed.rotation,
-                    { x: 0, y: 1, z: 0 },
-                  ),
-                };
-              };
-            },
-          }),
-    };
-    return AutoMovieEngineRigidCarrierSample.adapt(
-      prop,
-      model,
-      motion,
-      contact,
-    );
+    return createHumanObjectProp(subject, model, placement, motion, contact, tracks, modelAt);
   }
 
   /**
@@ -287,7 +140,7 @@ export namespace AutoMovieMotionHumanObject {
   export function articulateSite(
     prop: Pick<IAutoMovieMotionHumanProp, "articulate" | "articulateSite">,
   ): IAutoMovieMotionHumanProp["articulateSite"] {
-    return prop.articulateSite ?? prop.articulate?.site;
+    return readHumanObjectArticulateSite(prop);
   }
 
   /**
@@ -304,7 +157,7 @@ export namespace AutoMovieMotionHumanObject {
     span: string,
     props: IAutoMovieMotionHumanObject.ICord,
   ): IAutoMovieMotionHumanProp {
-    return HumanObjectCord(model, span, props);
+    return createHumanObjectCord(model, span, props);
   }
 
   /**
@@ -331,88 +184,7 @@ export namespace AutoMovieMotionHumanObject {
   ): (
     placement: IAutoMovieMotionHumanObject.IPlacement,
   ) => IAutoMovieMotionHumanSeated.ISeat {
-    const seats: IAutoMovieAffordance[] = (model.affordances ?? []).filter(
-      (affordance: IAutoMovieAffordance): boolean => affordance.kind === "seat",
-    );
-    const found: IAutoMovieAffordance | undefined =
-      id === undefined
-        ? seats.length === 1
-          ? seats[0]
-          : undefined
-        : seats.find(
-            (affordance: IAutoMovieAffordance): boolean => affordance.id === id,
-          );
-    if (found === undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "seat",
-        value: id,
-        feasible: {
-          kind: "alternatives",
-          values: seats.map(
-            (affordance: IAutoMovieAffordance): string => affordance.id,
-          ),
-        },
-        reason:
-          id !== undefined
-            ? `the object has no seat named ${id}`
-            : seats.length === 0
-              ? "the object declares no seat"
-              : `the object has ${seats.length} seats, and none is named`,
-        fix: "name one of the object's seats, or sit on an object that has one",
-      });
-    const footrests: (world: IAutoMovieRigidTransform) => ISeatDeclared =
-      prepareDeclared(model.affordances ?? [], found, "footrests");
-    const handholds: (world: IAutoMovieRigidTransform) => ISeatDeclared =
-      prepareDeclared(model.affordances ?? [], found, "handholds");
-    const frame: ReturnType<typeof prepareFrame> = prepareFrame();
-    return (
-      placement: IAutoMovieMotionHumanObject.IPlacement,
-    ): IAutoMovieMotionHumanSeated.ISeat => {
-      const world: IAutoMovieRigidTransform = frame(placement);
-      const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.multiply(world.rotation, found.frame.rotation),
-        { x: 0, y: 0, z: 1 },
-      );
-      const rests: ISeatDeclared = footrests(world);
-      const holds: ISeatDeclared = handholds(world);
-      return {
-        at: AutoMovieEngineVector3.add(
-          world.position,
-          AutoMovieEngineQuaternion.rotateVector(
-            world.rotation,
-            found.frame.translation,
-          ),
-        ),
-        yaw: (Math.atan2(forward.x, forward.z) * 180) / Math.PI,
-        ...tilted(
-          AutoMovieEngineQuaternion.multiply(
-            world.rotation,
-            found.frame.rotation,
-          ),
-        ),
-        ...(found.depth === undefined ? {} : { depth: found.depth }),
-        ...(found.back === undefined ? {} : { back: found.back }),
-        ...(found.workingSeat === undefined
-          ? {}
-          : { workingSeat: found.workingSeat }),
-        ...(found.astride === undefined ? {} : { astride: found.astride }),
-        ...(found.mount === undefined ? {} : { mount: found.mount }),
-        ...(rests.at.left === undefined && rests.at.right === undefined
-          ? {}
-          : {
-              footrests: rests.at,
-              ...(carrier === undefined ? {} : { footrestPoints: rests.ids }),
-            }),
-        ...(holds.at.left === undefined && holds.at.right === undefined
-          ? {}
-          : {
-              handholds: holds.frames,
-              ...(carrier === undefined ? {} : { handholdPoints: holds.ids }),
-            }),
-        ...(carrier === undefined ? {} : { carrier, point: found.id }),
-      };
-    };
+    return prepareHumanObjectSeat(model, id, carrier);
   }
 
   /**
@@ -426,7 +198,7 @@ export namespace AutoMovieMotionHumanObject {
     body: IAutoMovieMotionHumanBody,
     grip: IAutoMovieMotionHumanObject.IGrip,
   ): (bones: IAutoMovieResolvedBones) => IAutoMovieRigidTransform {
-    return HumanPropHold.prepareFrame(body, grip);
+    return prepareHumanGripFrame(body, grip);
   }
 
   /** Bind the displayed grip at closure to measure a prop's fixed hand-local offset. */
@@ -458,10 +230,7 @@ export namespace AutoMovieMotionHumanObject {
     handA: IAutoMovieRigidTransform,
     handB: IAutoMovieRigidTransform,
   ) => IAutoMovieRigidTransform {
-    return HumanPropHold.prepareFit(
-      HumanPropHold.prepareOffset<[]>(offsetA),
-      HumanPropHold.prepareOffset<[]>(offsetB),
-    );
+    return prepareHumanObjectHeldFit(offsetA, offsetB);
   }
 
   /**
@@ -489,7 +258,7 @@ export namespace AutoMovieMotionHumanObject {
     from: IAutoMovieVector3,
     to: IAutoMovieVector3,
   ) => IAutoMovieMotionHumanObstacle.IBlock | null {
-    return HumanObstacle.prepareBlocking(obstacles, need);
+    return prepareHumanObstacleBlocking(obstacles, need);
   }
 
   /**
@@ -515,32 +284,7 @@ export namespace AutoMovieMotionHumanObject {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanObject.ISite,
   ): IAutoMovieAffordance {
-    const usable: IAutoMovieAffordance[] = (
-      context.prop(props.prop).prop.affordances ?? []
-    ).filter(
-      (affordance: IAutoMovieAffordance): boolean =>
-        props.kinds === undefined || props.kinds.includes(affordance.kind),
-    );
-    const found: IAutoMovieAffordance | undefined = usable.find(
-      (affordance: IAutoMovieAffordance): boolean =>
-        affordance.id === props.site,
-    );
-    if (found !== undefined) return found;
-    const what: string =
-      props.kinds === undefined ? "site" : props.kinds.join(" or ");
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "affordance",
-      axis: props.axis,
-      value: props.site,
-      feasible: {
-        kind: "alternatives",
-        values: usable.map(
-          (affordance: IAutoMovieAffordance): string => affordance.id,
-        ),
-      },
-      reason: `${props.prop} declares no ${what} "${props.site}"`,
-      fix: `name a ${what} of ${props.prop}, or declare one on it`,
-    });
+    return readHumanObjectSite(context, props);
   }
 
   /**
@@ -581,116 +325,7 @@ export namespace AutoMovieMotionHumanObject {
   ):
     | IAutoMovieMotionHumanObjectChecked
     | IAutoMovieMotionHumanMeasureFailure {
-    const t: number = context.offset + (props.time ?? 0);
-    let reader: IAutoMovieMotionHumanPropReader;
-    try {
-      reader = context.prop(props.prop);
-    } catch {
-      // The context throws for a subject it lacks; the check reports it as
-      // the measure's own failure instead.
-      return failure({
-        axis: "prop",
-        value: props.prop,
-        feasible: null,
-        reason: `the performance has no prop "${props.prop}"`,
-        fix: "name a prop the performance places",
-      });
-    }
-    const prop: IAutoMovieMotionHumanProp = reader.prop;
-    if (props.kind !== undefined) {
-      const kind: "ball" | "portable" | "fixture" = kindOf(prop);
-      if (props.kind !== kind && !(props.kind === "portable" && kind === "ball"))
-        return failure({
-          axis: "kind",
-          value: kind,
-          feasible: { kind: "alternatives", values: [props.kind] },
-          reason: `"${props.prop}" is a ${kind}, not a ${props.kind}`,
-          fix: `give the act a ${props.kind}, or declare "${props.prop}" as one`,
-        });
-    }
-    const affordances: readonly IAutoMovieAffordance[] = prop.affordances ?? [];
-    const sites: string[] = [
-      ...Object.keys(prop.points),
-      ...affordances.map(
-        (affordance: IAutoMovieAffordance): string => affordance.id,
-      ),
-    ];
-    for (const [i, site] of (props.sites ?? []).entries())
-      if (!sites.includes(site))
-        return failure({
-          axis: `sites[${i}]`,
-          value: site,
-          feasible: { kind: "alternatives", values: sites },
-          reason: `"${props.prop}" declares no site "${site}"`,
-          fix: "name one of the prop's sites, or declare the site on it",
-        });
-    const travels: Readonly<Record<string, number>> =
-      reader.state?.(t) ?? {};
-    for (const [i, joint] of (props.joints ?? []).entries()) {
-      const articulation: IAutoMovieAffordance | undefined = affordances.find(
-        (affordance: IAutoMovieAffordance): boolean =>
-          affordance.id === joint.articulation &&
-          TRAVEL[affordance.kind] !== undefined,
-      );
-      if (articulation === undefined)
-        return failure({
-          axis: `joints[${i}].articulation`,
-          value: joint.articulation,
-          feasible: {
-            kind: "alternatives",
-            values: affordances
-              .filter(
-                (affordance: IAutoMovieAffordance): boolean =>
-                  TRAVEL[affordance.kind] !== undefined,
-              )
-              .map((affordance: IAutoMovieAffordance): string => affordance.id),
-          },
-          reason: `"${props.prop}" has no articulation "${joint.articulation}"`,
-          fix: "name one of the prop's articulations",
-        });
-      const tolerance: ITravelTolerance = TRAVEL[articulation.kind]!;
-      const travel: number = travels[joint.articulation] ?? 0;
-      if (Math.abs(travel - joint.travel) > tolerance.within)
-        return failure({
-          axis: `joints[${i}].travel`,
-          value: travel,
-          feasible: {
-            kind: "range",
-            minimum: joint.travel - tolerance.within,
-            maximum: joint.travel + tolerance.within,
-            unit: tolerance.unit,
-          },
-          reason: `"${props.prop}"'s ${joint.articulation} stands at ${travel} ${tolerance.unit}, beyond ${tolerance.within} ${tolerance.unit} of ${joint.travel} ${tolerance.unit}`,
-          fix: "move the articulation to the travel first, or check the travel it stands at",
-        });
-    }
-    if (props.held !== undefined) {
-      const holder: IAutoMovieMotionHumanPropReader.IHolder | undefined =
-        reader.holderAt?.(t);
-      const held: AutoMovieHumanSide | "none" | undefined =
-        holder === undefined
-          ? "none"
-          : holder.subject === context.subject
-            ? holder.side
-            : undefined;
-      if (held !== props.held)
-        return failure({
-          axis: "held",
-          value: held ?? holder!.subject,
-          feasible:
-            held === undefined
-              ? null
-              : { kind: "alternatives", values: [held] },
-          reason:
-            held === undefined
-              ? `"${props.prop}" is held by ${holder!.subject}`
-              : held === "none"
-                ? `no hand holds "${props.prop}"`
-                : `the ${held} hand holds "${props.prop}"`,
-          fix: "take the prop in the hand the act needs first, or check the hand that holds it",
-        });
-    }
-    return { success: true };
+    return checkHumanObjectAdmission(context, props);
   }
 
   /**
@@ -726,310 +361,6 @@ export namespace AutoMovieMotionHumanObject {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanObject.IOver,
   ): IAutoMovieMotionHumanObjectOver | IAutoMovieMotionHumanMeasureFailure {
-    const face: IAutoMovieMotionHumanFrame.IFace | null =
-      AutoMovieMotionHumanFrame.prepareFace(context, {
-        prop: props.prop,
-        site: props.site,
-      })(props.time);
-    if (face === null)
-      return failure({
-        axis: "site",
-        value: props.site,
-        feasible: null,
-        reason: `"${props.prop}" has no surface "${props.site}" with an extent`,
-        fix: "name a surface affordance of the prop that states its outline or extent",
-      });
-    const outline: readonly IAutoMoviePlanarPoint[] = face.outline.map(
-      ({ x, z }: IAutoMovieVector3): IAutoMoviePlanarPoint => ({ x, y: z }),
-    );
-    const invalid: string | null = AutoMovieEnginePlanarRegion.failure({
-      outer: outline,
-    });
-    if (invalid !== null)
-      return failure({
-        axis: "site",
-        value: props.site,
-        feasible: null,
-        reason: invalid,
-        fix: "give the surface a simple outline with nonzero area",
-      });
-    const local: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint(
-      face.frame,
-    )(
-      AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target })(
-        props.time,
-      ).position,
-    );
-    const flat: IAutoMovieVector3 = { x: local.x, y: 0, z: local.z };
-    const edge: number = Math.min(
-      ...face.outline.map((corner: IAutoMovieVector3, i: number): number => {
-        const next: IAutoMovieVector3 =
-          face.outline[(i + 1) % face.outline.length]!;
-        return AutoMovieEngineMath.preparePointSegmentDistance(
-          { x: corner.x, y: 0, z: corner.z },
-          { x: next.x, y: 0, z: next.z },
-        )(flat);
-      }),
-    );
-    if (
-      !AutoMovieEnginePlanarGeometry.pointInPolygon(
-        { x: local.x, y: local.z },
-        outline,
-      )
-    )
-      return {
-        success: false,
-        kind: "reach",
-        axis: "target",
-        value: edge,
-        feasible: null,
-        reason: `the point lies ${edge} m outside the outline of "${props.prop}"'s ${props.site}`,
-        fix: "move the point onto the surface, or read another surface",
-      };
-    return { success: true, height: local.y, inside: edge };
+    return readHumanObjectOverSurface(context, props);
   }
-
-  /*
-   * The affordances a seat names for its sitter's sides, placed in the world:
-   * where its feet rest (`IAutoMovieAffordance.footrests`) or what its hands
-   * hold (`IAutoMovieAffordance.handholds`), each of any kind. A seat states
-   * its own: one that names none rests the feet and holds the hands on
-   * nothing of the object, and whether a leg or an arm reaches what it names
-   * is the sitting law's to judge on the body that sits.
-   * Throws: A refusal when the seat names an id the object does not have,
-   * listing the ids it has.
-   */
-  function prepareDeclared(
-    affordances: readonly IAutoMovieAffordance[],
-    seat: IAutoMovieAffordance,
-    field: "footrests" | "handholds",
-  ): (world: IAutoMovieRigidTransform) => ISeatDeclared {
-    const names: Partial<Record<AutoMovieHumanSide, string>> =
-      (field === "footrests" ? seat.footrests : seat.handholds) ?? {};
-    const left: ISeatNamed | undefined = prepareNamed(
-      affordances,
-      seat,
-      field,
-      "left",
-      names.left,
-    );
-    const right: ISeatNamed | undefined = prepareNamed(
-      affordances,
-      seat,
-      field,
-      "right",
-      names.right,
-    );
-    return (world: IAutoMovieRigidTransform): ISeatDeclared => {
-      const l: IAutoMovieMotionHumanSeated.IHandhold | undefined =
-        left?.frame(world);
-      const r: IAutoMovieMotionHumanSeated.IHandhold | undefined =
-        right?.frame(world);
-      return {
-        at: {
-          ...(l === undefined ? {} : { left: l.position }),
-          ...(r === undefined ? {} : { right: r.position }),
-        },
-        ids: {
-          ...(left === undefined ? {} : { left: left.id }),
-          ...(right === undefined ? {} : { right: right.id }),
-        },
-        frames: {
-          ...(l === undefined ? {} : { left: l }),
-          ...(r === undefined ? {} : { right: r }),
-        },
-      };
-    };
-  }
-
-  /*
-   * One affordance a seat names for a side of its sitter, resolved once; none
-   * where it names none.
-   */
-  function prepareNamed(
-    affordances: readonly IAutoMovieAffordance[],
-    seat: IAutoMovieAffordance,
-    field: "footrests" | "handholds",
-    side: AutoMovieHumanSide,
-    id: string | undefined,
-  ): ISeatNamed | undefined {
-    if (id === undefined) return undefined;
-    const named: IAutoMovieAffordance | undefined = affordances.find(
-      (affordance: IAutoMovieAffordance): boolean => affordance.id === id,
-    );
-    if (named === undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: field,
-        value: id,
-        feasible: {
-          kind: "alternatives",
-          values: affordances.map(
-            (affordance: IAutoMovieAffordance): string => affordance.id,
-          ),
-        },
-        reason: `the seat ${seat.id} names ${id} for its sitter's ${side} ${field === "footrests" ? "foot" : "hand"}, and the object has no such affordance`,
-        fix: "name one of the object's affordances, or give the object the one it names",
-      });
-    return {
-      id: named.id,
-      frame: (
-        world: IAutoMovieRigidTransform,
-      ): IAutoMovieMotionHumanSeated.IHandhold => ({
-        position: AutoMovieEngineVector3.add(
-          world.position,
-          AutoMovieEngineQuaternion.rotateVector(
-            world.rotation,
-            named.frame.translation,
-          ),
-        ),
-        rotation: AutoMovieEngineQuaternion.multiply(
-          world.rotation,
-          named.frame.rotation,
-        ),
-        ...(named.aperture === undefined
-          ? {}
-          : { aperture: named.aperture }),
-      }),
-    };
-  }
-}
-
-/*
- * One affordance a seat names for a side of its sitter.
- */
-interface ISeatNamed {
-  /*
-   * Its id.
-   */
-  id: string;
-
-  /*
-   * Its frame in the world, where the object is.
-   */
-  frame: (
-    world: IAutoMovieRigidTransform,
-  ) => IAutoMovieMotionHumanSeated.IHandhold;
-}
-
-/*
- * The tagged frame of a placement, for authored props and sampled placement
- * callbacks alike. Untagged frames predate the tag; the type gives each the
- * other frame's fields as `never`, so its `position` tells them apart. The
- * caller's nested rigid components and options are retained.
- */
-function admitPlacement(
-  placement: IAutoMovieMotionHumanObject.IPlacement,
-): IAutoMovieMotionHumanObjectPlacementSelection {
-  if (placement.type !== undefined) return placement;
-  return placement.position === undefined
-    ? { ...placement, type: "floor" }
-    : { ...placement, type: "rigid" };
-}
-/*
- * The affordances a seat names for its sitter's sides: where each is placed,
- * which affordance it is and its world frame.
- */
-interface ISeatDeclared {
-  /*
-   * Each named affordance's point in the world.
-   */
-  at: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>;
-
-  /*
-   * Each named affordance's id.
-   */
-  ids: Partial<Record<AutoMovieHumanSide, string>>;
-
-  /*
-   * Each named affordance's frame in the world and the width across its grip.
-   */
-  frames: Partial<
-    Record<AutoMovieHumanSide, IAutoMovieMotionHumanSeated.IHandhold>
-  >;
-}
-
-/*
- * The alternatives of `TiltedResult`'s site.
- */
-type TiltedResult = "pitch" | "roll";
-
-/*
- * A seat's pitch and roll in the world, as a posture's, when the seat is not
- * level.
- * Parameter rotation: The seat's world rotation.
- * Returns: The tilt, empty for a level seat.
- */
-function tilted(
-  rotation: IAutoMovieQuaternion,
-): Pick<IAutoMovieMotionHumanSeated.ISeat, TiltedResult> {
-  const angles: ReturnType<typeof humanPostureHeadingAngles> =
-    humanPostureHeadingAngles(rotation);
-  return Math.abs(angles.pitch) < 1e-6 && Math.abs(angles.roll) < 1e-6
-    ? {}
-    : { pitch: angles.pitch, roll: angles.roll };
-}
-
-/*
- * An `affordance` failure of a measure (`check`, `over`).
- */
-function failure(
-  props: Omit<IAutoMovieMotionHumanMeasureFailure, "success" | "kind">,
-): IAutoMovieMotionHumanMeasureFailure {
-  return { success: false, kind: "affordance", ...props };
-}
-
-/*
- * What a prop is to a hand: a fixture when declared fixed, a ball when it is
- * one sphere, and portable otherwise.
- */
-function kindOf(
-  prop: IAutoMovieMotionHumanProp,
-): "ball" | "portable" | "fixture" {
-  if (prop.fixed === true) return "fixture";
-  return prop.shapes?.length === 1 && prop.shapes[0]!.kind === "sphere"
-    ? "ball"
-    : "portable";
-}
-
-/*
- * How far an articulation's travel may stand from the one checked, in its own
- * unit (`IAutoMovieAffordance.travel`): the film's site attitude for a turn,
- * its site distance for a run.
- */
-interface ITravelTolerance {
-  /* The tolerance. */
-  within: number;
-
-  /* Its unit. */
-  unit: "deg" | "m";
-}
-
-/*
- * The tolerance of each articulation kind; none for a kind that does not
- * articulate.
- */
-const TRAVEL: Readonly<Partial<Record<AutoMovieAffordanceKind, ITravelTolerance>>> = {
-  hinge: { within: AutoMovieEngineFilmTolerance.SITE_ATTITUDE, unit: "deg" },
-  knob: { within: AutoMovieEngineFilmTolerance.SITE_ATTITUDE, unit: "deg" },
-  wheel: { within: AutoMovieEngineFilmTolerance.SITE_ATTITUDE, unit: "deg" },
-  crank: { within: AutoMovieEngineFilmTolerance.SITE_ATTITUDE, unit: "deg" },
-  slider: { within: AutoMovieEngineFilmTolerance.SITE, unit: "m" },
-  button: { within: AutoMovieEngineFilmTolerance.SITE, unit: "m" },
-  pedal: { within: AutoMovieEngineFilmTolerance.SITE, unit: "m" },
-  trigger: { within: AutoMovieEngineFilmTolerance.SITE, unit: "m" },
-};
-
-/*
- * Read the posed affordances, colliders and span endpoints in model space.
- */
-function posedModel(
-  model: IAutoMovieMotionHumanObject.IModel,
-): IAutoMovieMotionHumanProp.IPosed {
-  const shapes: IAutoMoviePhysicalShape[] | undefined = model.shapes?.();
-  return {
-    affordances: model.affordances ?? [],
-    ...(shapes === undefined ? {} : { shapes }),
-    ...(model.span === undefined ? {} : { span: model.span.bind(model) }),
-  };
 }

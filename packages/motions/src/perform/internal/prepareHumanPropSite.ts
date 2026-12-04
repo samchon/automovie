@@ -13,7 +13,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPerformanceObject } from "./HumanPerformanceObject";
+import {
+  prepareHumanObjectAffordance,
+} from "../../internal/object-articulation/prepareHumanObjectAffordance";
 import type { IHumanPerformancePropSnapshot } from "./IHumanPerformancePropSnapshot";
 
 /* One named site, with each sample sharing a single articulation state. */
@@ -29,8 +31,8 @@ export function prepareHumanPropSite(
 ) => IAutoMovieRigidTransform {
   const { prop }: IAutoMovieMotionHumanPerformanceState.IPropState = state;
   const { subject }: IAutoMovieMotionHumanProp = prop;
-  const siteOf: ReturnType<typeof HumanPerformanceObject.prepareAffordance> =
-    HumanPerformanceObject.prepareAffordance(prop, id);
+  const siteOf: ReturnType<typeof prepareHumanObjectAffordance> =
+    prepareHumanObjectAffordance(prop, id);
   const stated: IAutoMovieVector3 | undefined = prop.points[id]?.point;
   const moves: ReturnType<NonNullable<typeof prop.point>> | undefined =
     prop.point?.(id);

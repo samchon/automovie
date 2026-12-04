@@ -5,7 +5,15 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { HumanPerformanceObject } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceObject";
+import {
+  prepareHumanObjectState,
+} from "../../../../../packages/motions/src/internal/object-articulation/prepareHumanObjectState";
+import {
+  readProvisionalHumanObjectTravel,
+} from "../../../../../packages/motions/src/internal/object-articulation/readProvisionalHumanObjectTravel";
+import {
+  prepareHumanObjectSettlement,
+} from "../../../../../packages/motions/src/internal/object-articulation/prepareHumanObjectSettlement";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 
 /**
@@ -69,8 +77,8 @@ export async function test_motions_perform_prop_writer_index(): Promise<void> {
     writer("latch", "latch", 3.5, Infinity, 60),
   ];
   const self = withWriters(ordered);
-  HumanPerformanceObject.prepareSettlement(self)();
-  const prepared = HumanPerformanceObject.prepareState(self, prop);
+  prepareHumanObjectSettlement(self)();
+  const prepared = prepareHumanObjectState(self, prop);
   const seconds: number[] = [
     2.5, -1, 0, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 3.25, 3.5, 4, 9, 0.5, -1,
   ];
@@ -81,7 +89,7 @@ export async function test_motions_perform_prop_writer_index(): Promise<void> {
         Object.entries(prepared(at)),
       ) ===
         JSON.stringify(
-          Object.entries(HumanPerformanceObject.provisionalTravel(ordered, at)!),
+          Object.entries(readProvisionalHumanObjectTravel(ordered, at)!),
         ),
     );
 
@@ -104,7 +112,7 @@ export async function test_motions_perform_prop_writer_index(): Promise<void> {
     drives: IAutoMovieMotionHumanPerformanceState.IWriter[],
   ): AutoMovieMotionHumanRefusal | undefined {
     try {
-      HumanPerformanceObject.prepareSettlement(withWriters(drives))();
+      prepareHumanObjectSettlement(withWriters(drives))();
       return undefined;
     } catch (error) {
       if (error instanceof AutoMovieMotionHumanRefusal) return error;

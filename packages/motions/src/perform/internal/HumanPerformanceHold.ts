@@ -13,7 +13,9 @@ import {
   readHumanPerformancePerson,
 } from "../../internal/human-performance-reading/readHumanPerformancePerson";
 import { HumanPropFlight } from "./HumanPropFlight";
-import { HumanPropHold } from "./HumanPropHold";
+import { prepareHumanObjectHeldFit } from "../../internal/object-placement/prepareHumanObjectHeldFit";
+import { bindHumanGripFrame } from "../../internal/object-grips/bindHumanGripFrame";
+import { placeHumanHeldProp } from "../../internal/object-grips/placeHumanHeldProp";
 import type { IHumanCustody } from "./IHumanCustody";
 import { continuesHumanDrive } from "./continuesHumanDrive";
 import {
@@ -437,8 +439,8 @@ export namespace HumanPerformanceHold {
           self,
           own.subject,
         ).performer.body;
-        const read: ReturnType<typeof HumanPropHold.bindFrame> =
-          HumanPropHold.bindFrame(body, w);
+        const read: ReturnType<typeof bindHumanGripFrame> =
+          bindHumanGripFrame(body, w);
         return read.frame(own.bones(read.index));
       }
       function fit(
@@ -449,10 +451,7 @@ export namespace HumanPerformanceHold {
         const offsetA: IAutoMovieRigidTransform = moved(a, handA);
         const handB: IAutoMovieRigidTransform = handOf(b);
         const offsetB: IAutoMovieRigidTransform = moved(b, handB);
-        return HumanPropHold.prepareFit(
-          HumanPropHold.prepareOffset<[]>(offsetA),
-          HumanPropHold.prepareOffset<[]>(offsetB),
-        )(handA, handB);
+        return prepareHumanObjectHeldFit(offsetA, offsetB)(handA, handB);
       }
       // Taken in both of the performer's hands at once, it is one rigid thing
       // between the two fists; a hand closing on it later only steadies it.
@@ -483,7 +482,7 @@ export namespace HumanPerformanceHold {
           return fit(ending.active, ending.steady);
       }
       const hand: IAutoMovieRigidTransform = handOf(window);
-      return HumanPropHold.place(hand, moved(window, hand));
+      return placeHumanHeldProp(hand, moved(window, hand));
     };
   }
 }

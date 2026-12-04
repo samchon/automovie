@@ -55,8 +55,12 @@ import {
   readHumanPerformanceOverlays,
 } from "../internal/human-performance-reading/readHumanPerformanceOverlays";
 import type { IHumanSimulationReading } from "../internal/simulation-playback/IHumanSimulationReading";
-import { HumanPerformanceSoft } from "./internal/HumanPerformanceSoft";
-import { HumanPerformanceTether } from "./internal/HumanPerformanceTether";
+import {
+  prepareHumanSoftParticlePositions,
+} from "../internal/soft-prop-display/prepareHumanSoftParticlePositions";
+import { prepareHumanSoftRim } from "../internal/soft-prop-display/prepareHumanSoftRim";
+import { prepareHumanSoftGripLoad } from "../internal/soft-prop-display/prepareHumanSoftGripLoad";
+import { prepareHumanTetherSpan } from "../internal/tethered-props/prepareHumanTetherSpan";
 import { HumanSegmentClock } from "./internal/HumanSegmentClock";
 import { prepareHumanPerformanceSite } from "./internal/prepareHumanPerformanceSite";
 
@@ -298,7 +302,7 @@ export class AutoMovieMotionHumanPerformance
     subject: string,
     id: string,
   ): (t: number) => IAutoMovieMotionHumanTether.ISpan {
-    return HumanPerformanceTether.prepareSpan(this.resolved, subject, id);
+    return prepareHumanTetherSpan(this.resolved, subject, id);
   }
 
   /**
@@ -381,7 +385,7 @@ export class AutoMovieMotionHumanPerformance
    *   performance outlasts its domain's step budget.
    */
   public soft(subject: string): (t: number) => number[] {
-    return HumanPerformanceSoft.prepareAt(this.resolved, subject);
+    return prepareHumanSoftParticlePositions(this.resolved, subject);
   }
 
   /**
@@ -398,12 +402,12 @@ export class AutoMovieMotionHumanPerformance
     subject: string,
     name: string,
   ): (t: number) => IAutoMovieVector3[] {
-    return HumanPerformanceSoft.prepareRim(this.resolved, subject, name);
+    return prepareHumanSoftRim(this.resolved, subject, name);
   }
 
   /**
    * The force a soft prop pulls a gripping hand with at a film second
-   * (`HumanPerformanceSoft.prepareLoad`): the compliant solver's force on the particle
+   * (`prepareHumanSoftGripLoad`): the compliant solver's force on the particle
    * the hand holds, held over its step.
    *
    * @param subject The soft prop.
@@ -418,7 +422,7 @@ export class AutoMovieMotionHumanPerformance
     person: string,
     side: AutoMovieHumanSide,
   ): (t: number) => IAutoMovieVector3 {
-    return HumanPerformanceSoft.prepareLoad(
+    return prepareHumanSoftGripLoad(
       this.resolved,
       subject,
       person,

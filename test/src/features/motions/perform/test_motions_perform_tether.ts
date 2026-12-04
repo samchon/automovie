@@ -11,7 +11,15 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPerformanceTether } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceTether";
+import {
+  prepareHumanTetherSpan,
+} from "../../../../../packages/motions/src/internal/tethered-props/prepareHumanTetherSpan";
+import {
+  prepareHumanTetherPull,
+} from "../../../../../packages/motions/src/internal/tethered-props/prepareHumanTetherPull";
+import {
+  readHumanTetherStretch,
+} from "../../../../../packages/motions/src/internal/tethered-props/readHumanTetherStretch";
 import { actingPerformanceState } from "../../internal/fixtures/actingPerformanceState";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 import { preparedCurve } from "../../internal/prepared/preparedCurve";
@@ -109,7 +117,7 @@ export async function test_motions_perform_tether(): Promise<void> {
     within: IAutoMovieMotionHumanPerformanceState = self,
     subject: string = "reel",
   ): IAutoMovieMotionHumanTether.ISpan {
-    return HumanPerformanceTether.prepareSpan(
+    return prepareHumanTetherSpan(
       {
         ...within,
         props: within.props.map((state) => ({
@@ -132,10 +140,10 @@ export async function test_motions_perform_tether(): Promise<void> {
       free.length === 2 &&
       free.taut &&
       free.points.length === 2 &&
-      Math.abs(HumanPerformanceTether.stretch(free) - 1) <= LINE &&
+      Math.abs(readHumanTetherStretch(free) - 1) <= LINE &&
       full.length === 3 &&
       full.taut &&
-      HumanPerformanceTether.stretch(full) === 0,
+      readHumanTetherStretch(full) === 0,
   );
 
   // 2. A driven line.
@@ -196,7 +204,7 @@ export async function test_motions_perform_tether(): Promise<void> {
     within: IAutoMovieMotionHumanPerformanceState,
     seconds: number,
   ): IAutoMovieVector3 {
-    return HumanPerformanceTether.preparePull(within, within.props[1]!)
+    return prepareHumanTetherPull(within, within.props[1]!)
       .apply(seconds, rest, undefined, []).position;
   }
   const held: IAutoMovieMotionHumanPerformanceState = tethered(
@@ -215,7 +223,7 @@ export async function test_motions_perform_tether(): Promise<void> {
         P(0, 1, 2.5),
       ) &&
       near(pulled(held, 0.5), P(0, 1, 3)) &&
-      HumanPerformanceTether.preparePull(self, reelState!)
+      prepareHumanTetherPull(self, reelState!)
         .apply(0.5, reel.frame, undefined, []) === reel.frame,
   );
 

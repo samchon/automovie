@@ -19,8 +19,11 @@ import {
   prepareHumanPerformanceBones,
 } from "../../../../../packages/motions/src/internal/human-performance-reading/prepareHumanPerformanceBones";
 import {
-  HumanPerformanceSoft,
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceSoft";
+  prepareHumanSoftParticlePositions,
+} from "../../../../../packages/motions/src/internal/soft-prop-display/prepareHumanSoftParticlePositions";
+import {
+  prepareHumanSoftGripLoad,
+} from "../../../../../packages/motions/src/internal/soft-prop-display/prepareHumanSoftGripLoad";
 import {
   solveHumanPerformanceSoft,
 } from "../../../../../packages/motions/src/perform/internal/solveHumanPerformanceSoft";
@@ -117,9 +120,9 @@ export async function test_motions_perform_soft_settlement_work(): Promise<void>
     props: [...self.props, { ...cord, soft: solved }],
   };
   const read: (t: number) => number[] =
-    HumanPerformanceSoft.prepareAt(recorded, "cord");
+    prepareHumanSoftParticlePositions(recorded, "cord");
   const leftLoad: (t: number) => IAutoMovieVector3 =
-    HumanPerformanceSoft.prepareLoad(recorded, "cord", "actor", "left");
+    prepareHumanSoftGripLoad(recorded, "cord", "actor", "left");
   const bones: ReturnType<typeof prepareHumanPerformanceBones> =
     prepareHumanPerformanceBones(self, "actor");
   const { sockets } = self.people[0]!.performer.body.surfaces;

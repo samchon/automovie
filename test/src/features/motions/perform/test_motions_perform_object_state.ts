@@ -1,10 +1,12 @@
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPerformanceObject } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceObject";
+import {
+  readProvisionalHumanObjectTravel,
+} from "../../../../../packages/motions/src/internal/object-articulation/readProvisionalHumanObjectTravel";
 
 /**
- * `HumanPerformanceObject.provisionalTravel` gives one input per coupled degree of freedom
+ * `readProvisionalHumanObjectTravel` gives one input per coupled degree of freedom
  * of a prop at a second from its writers in film order: the latest writer begun
  * of each degree, read within its window and held at its last travel after it;
  * a later writer of another coordinate of the same degree replaces the old
@@ -42,7 +44,7 @@ export function test_motions_perform_object_state(): void {
     },
   ];
   function at(seconds: number): Record<string, number> {
-    const travel = HumanPerformanceObject.provisionalTravel(writers, seconds);
+    const travel = readProvisionalHumanObjectTravel(writers, seconds);
     if (travel === undefined) throw new Error("Expected the declared writers");
     return travel;
   }

@@ -19,7 +19,10 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerception } from "../../law/internal/HumanPerception";
-import { HumanPerformanceObject } from "../../perform/internal/HumanPerformanceObject";
+import {
+  prepareHumanObjectActiveTravel,
+} from "../object-articulation/prepareHumanObjectActiveTravel";
+import { prepareHumanObjectPoint } from "../object-articulation/prepareHumanObjectPoint";
 import {
   prepareHumanPerformanceBones,
 } from "../human-performance-reading/prepareHumanPerformanceBones";
@@ -228,15 +231,15 @@ function preparePropAim(
       ...self.props.map(({ prop }): string => prop.subject),
     ]);
   };
-  const point: ReturnType<typeof HumanPerformanceObject.preparePoint> =
-    HumanPerformanceObject.preparePoint(prop, target.point);
+  const point: ReturnType<typeof prepareHumanObjectPoint> =
+    prepareHumanObjectPoint(prop, target.point);
   const displayed: ReturnType<typeof prepareHumanPerformanceProp> =
     prepareHumanPerformanceProp(self, target.subject);
   const moves: ReturnType<NonNullable<typeof prop.point>> | undefined =
     prop.point?.(target.point);
-  const travel: ReturnType<typeof HumanPerformanceObject.prepareActiveTravel> | undefined =
+  const travel: ReturnType<typeof prepareHumanObjectActiveTravel> | undefined =
     point !== undefined && (point.articulated !== undefined || moves !== undefined)
-      ? HumanPerformanceObject.prepareActiveTravel(self, prop)
+      ? prepareHumanObjectActiveTravel(self, prop)
       : undefined;
   const bones = own.subject === undefined
     ? undefined

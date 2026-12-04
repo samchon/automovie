@@ -34,7 +34,15 @@ import {
 import {
   prepareHumanLayerWindow,
 } from "../../internal/performance-layers/prepareHumanLayerWindow";
-import { HumanPerformanceObject } from "./HumanPerformanceObject";
+import {
+  collectHumanObjectWriters,
+} from "../../internal/object-articulation/collectHumanObjectWriters";
+import {
+  readProvisionalHumanObjectTravel,
+} from "../../internal/object-articulation/readProvisionalHumanObjectTravel";
+import {
+  prepareHumanObjectSettlement,
+} from "../../internal/object-articulation/prepareHumanObjectSettlement";
 import { HumanPerformanceOverlays } from "./HumanPerformanceOverlays";
 import {
   prepareHumanPerformancePropDisplay,
@@ -46,7 +54,7 @@ import {
   resolveHumanPerformanceSchedule,
 } from "../../internal/performance-schedule/resolveHumanPerformanceSchedule";
 import { HumanPerformanceSoftBudget } from "./HumanPerformanceSoftBudget";
-import { HumanPerformanceTether } from "./HumanPerformanceTether";
+import { listHumanTethersForProp } from "../../internal/tethered-props/listHumanTethersForProp";
 import { HumanPropFlight } from "./HumanPropFlight";
 import { admitHumanSharedCarry } from "./admitHumanSharedCarry";
 import {
@@ -251,11 +259,11 @@ export class HumanPerformanceState {
           prop,
           sharedCarry: [],
           driven: prepareHumanDrivenProp(prop.subject),
-          tethered: HumanPerformanceTether.lines(prop, props),
+          tethered: listHumanTethersForProp(prop, props),
           writers: (): readonly IAutoMovieMotionHumanPerformanceState.IWriter[] =>
-            HumanPerformanceObject.collect(this, prop),
+            collectHumanObjectWriters(this, prop),
           travel: (t: number): Record<string, number> | undefined =>
-            HumanPerformanceObject.provisionalTravel(state.writers(), t),
+            readProvisionalHumanObjectTravel(state.writers(), t),
           flights: (
             through?: number,
           ): readonly IAutoMovieMotionHumanPropFlight.IFlight[] =>
@@ -406,7 +414,7 @@ export class HumanPerformanceState {
       person.entered = prepareFindSettledHumanSegment(person.segments);
     for (const state of this.props) state.driven?.admit();
     // Every action ends where it is placed, so the props' drives are known.
-    const settleWriters: () => void = HumanPerformanceObject.prepareSettlement(
+    const settleWriters: () => void = prepareHumanObjectSettlement(
       this,
     );
     this.end = this.schedule.end;

@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanObstacle,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanObstacle } from "../../perform/internal/HumanObstacle";
+import { prepareHumanObstacleBlocking } from "../object-obstacles/prepareHumanObstacleBlocking";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { measureStrikingStanceLength } from "../striking-guard/measureStrikingStanceLength";
 
@@ -42,7 +42,7 @@ export function prepareStrikingClearanceBehind(
       const heel: IAutoMovieVector3 = heelAt(feet[side]);
       // The scene's solids as they stand at this read.
       const block: IAutoMovieMotionHumanObstacle.IBlock | null =
-        HumanObstacle.prepareBlocking(
+        prepareHumanObstacleBlocking(
           context.obstacles(),
           size,
         )(heel, AutoMovieEngineVector3.subtract(heel, back));

@@ -5,7 +5,12 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanObstacle } from "../../../../../packages/motions/src/perform/internal/HumanObstacle";
+import {
+  createHumanObstacleWall,
+} from "../../../../../packages/motions/src/internal/object-obstacles/createHumanObstacleWall";
+import {
+  prepareHumanObstacleBlocking,
+} from "../../../../../packages/motions/src/internal/object-obstacles/prepareHumanObstacleBlocking";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -44,7 +49,7 @@ const DOOR: IAutoMovieMotionObstacleAperture = {
  * @evidence contracts/development/testing.md#independent-expectations A 0.2 m wall centered at Z 1 has near face Z 0.9. The doorway center clears a 0.5 m body, but at its side the available width is zero. A 2 m aperture or beam fails a 2.2 m body and clears a 1.8 m body in the tested centered route.
  */
 export function test_motions_perform_obstacle(): void {
-  const plain: IAutoMovieMotionHumanObstacle = HumanObstacle.wall(
+  const plain: IAutoMovieMotionHumanObstacle = createHumanObstacleWall(
     "wall",
     at(-2, 1),
     at(2, 1),
@@ -61,7 +66,7 @@ export function test_motions_perform_obstacle(): void {
       plain.bottom === 0 &&
       plain.top === 2.5,
   );
-  const plainWall = HumanObstacle.prepareBlocking([plain], NEED);
+  const plainWall = prepareHumanObstacleBlocking([plain], NEED);
   const block: IAutoMovieMotionHumanObstacle.IBlock | null =
     plainWall(at(0, 0), at(0, 3));
   TestValidator.predicate(
@@ -72,7 +77,7 @@ export function test_motions_perform_obstacle(): void {
       nclose(block.at.z, 0.9, 1e-12),
   );
 
-  const doored: IAutoMovieMotionHumanObstacle = HumanObstacle.wall(
+  const doored: IAutoMovieMotionHumanObstacle = createHumanObstacleWall(
     "wall",
     at(-2, 1),
     at(2, 1),
@@ -80,12 +85,12 @@ export function test_motions_perform_obstacle(): void {
     2.5,
     [DOOR],
   );
-  const doorway = HumanObstacle.prepareBlocking([doored], NEED);
+  const doorway = prepareHumanObstacleBlocking([doored], NEED);
   const tall: IAutoMovieMotionHumanObstacle.INeed = { ...NEED, height: 2.2 };
   const edge: IAutoMovieMotionHumanObstacle.IBlock | null =
     doorway(at(0, 0), at(0, 3));
   const low: IAutoMovieMotionHumanObstacle.IBlock | null =
-    HumanObstacle.prepareBlocking([doored], tall)(at(0.5, 0), at(0.5, 3));
+    prepareHumanObstacleBlocking([doored], tall)(at(0.5, 0), at(0.5, 3));
   TestValidator.predicate(
     "the doorway",
     doorway(at(0.5, 0), at(0.5, 3)) === null &&
@@ -101,9 +106,9 @@ export function test_motions_perform_obstacle(): void {
   const beam: IAutoMovieMotionHumanObstacle = { ...plain, bottom: 2 };
   TestValidator.predicate(
     "a beam",
-    HumanObstacle.prepareBlocking([beam], tall)(at(0, 0), at(0, 3))?.cause ===
+    prepareHumanObstacleBlocking([beam], tall)(at(0, 0), at(0, 3))?.cause ===
       "headroom" &&
-      HumanObstacle.prepareBlocking([beam], NEED)(at(0, 0), at(0, 3)) === null,
+      prepareHumanObstacleBlocking([beam], NEED)(at(0, 0), at(0, 3)) === null,
   );
 
   TestValidator.predicate(
@@ -111,7 +116,7 @@ export function test_motions_perform_obstacle(): void {
     plainWall(at(3, 0), at(3, 3)) === null,
   );
   TestValidator.error("one end", () =>
-    HumanObstacle.wall("wall", at(0, 1), at(0, 1), 0.2, 2.5),
+    createHumanObstacleWall("wall", at(0, 1), at(0, 1), 0.2, 2.5),
   );
 }
 

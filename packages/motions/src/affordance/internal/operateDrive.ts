@@ -19,7 +19,9 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
-import { HumanPerformanceObject } from "../../perform/internal/HumanPerformanceObject";
+import {
+  prepareHumanObjectAffordance,
+} from "../../internal/object-articulation/prepareHumanObjectAffordance";
 
 /*
  * The part an operation moves on a prop that articulates, and the drive the
@@ -167,8 +169,8 @@ export namespace operateDrive {
     > = held.prop.articulate;
     const sites: readonly IAutoMovieAffordance[] = held.prop.affordances ?? [];
     const contactSite: ReturnType<
-      typeof HumanPerformanceObject.prepareAffordance
-    > = HumanPerformanceObject.prepareAffordance(held.prop, at.point);
+      typeof prepareHumanObjectAffordance
+    > = prepareHumanObjectAffordance(held.prop, at.point);
     const contact: IAutoMovieAffordance | undefined = contactSite.rest;
     if (contact === undefined) return undefined;
     const contactId: string = contact.id;
@@ -239,7 +241,7 @@ export namespace operateDrive {
       if (moving.includes(leading(id))) followers.push(id);
     function prepareSite(
       id: string,
-      site: ReturnType<typeof HumanPerformanceObject.prepareAffordance>,
+      site: ReturnType<typeof prepareHumanObjectAffordance>,
     ): (state: Readonly<Record<string, number>>) => IAutoMovieAffordance {
       return (state: Readonly<Record<string, number>>): IAutoMovieAffordance => {
         const found: IAutoMovieAffordance | undefined =
@@ -272,7 +274,7 @@ export namespace operateDrive {
           ? contactAt
           : prepareSite(
               articulation,
-              HumanPerformanceObject.prepareAffordance(held.prop, articulation),
+              prepareHumanObjectAffordance(held.prop, articulation),
             );
       const pin: IAutoMovieAffordance = hingeAt(before);
       const placed: IAutoMovieMotionHumanOperateDrive.IPlace = place(

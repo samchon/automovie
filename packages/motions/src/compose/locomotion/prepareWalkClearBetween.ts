@@ -5,7 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanObstacle } from "../../perform/internal/HumanObstacle";
+import {
+  prepareHumanObstacleBlocking,
+} from "../../internal/object-obstacles/prepareHumanObstacleBlocking";
 
 /*
  * Refuses a place to stand by a person when something solid lies between the
@@ -26,8 +28,8 @@ export function prepareWalkClearBetween(
     breadth: context.body.measure.chestBreadth,
     height: context.body.measure.stature,
   };
-  const blocking: ReturnType<typeof HumanObstacle.prepareBlocking> =
-    HumanObstacle.prepareBlocking(obstacles, need);
+  const blocking: ReturnType<typeof prepareHumanObstacleBlocking> =
+    prepareHumanObstacleBlocking(obstacles, need);
   return (place: IAutoMovieVector3, person: IAutoMovieVector3): void => {
     const block: IAutoMovieMotionHumanObstacle.IBlock | null = blocking(
       place,

@@ -6,7 +6,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { HumanPropHold } from "../../perform/internal/HumanPropHold";
+import { bindHumanGripFrame } from "../object-grips/bindHumanGripFrame";
 import { findHumanPerson } from "../action-placement";
 import { prepareReadHumanFrame } from "../../perform/internal/prepareReadHumanFrame";
 import { prepareMissingHumanPerformanceRead } from "./prepareMissingHumanPerformanceRead";
@@ -30,8 +30,8 @@ export function prepareHumanPerformanceHand(
     prepareReadHumanFrame(person),
     [(side === "left" ? gripLeft : gripRight).bone],
   );
-  const attachment: ReturnType<typeof HumanPropHold.bindFrame> =
-    HumanPropHold.bindFrame(body, { side });
+  const attachment: ReturnType<typeof bindHumanGripFrame> =
+    bindHumanGripFrame(body, { side });
   return (t, carrierBones): IAutoMovieRigidTransform =>
     attachment.frame(
       carrierBones?.(t, subject, attachment.index) ?? bones(t),

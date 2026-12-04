@@ -13,7 +13,12 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { HumanPerformanceObject } from "./HumanPerformanceObject";
+import {
+  prepareHumanObjectState,
+} from "../../internal/object-articulation/prepareHumanObjectState";
+import {
+  prepareHumanObjectPose,
+} from "../../internal/object-articulation/prepareHumanObjectPose";
 import {
   prepareHumanPerformanceBones,
 } from "../../internal/human-performance-reading/prepareHumanPerformanceBones";
@@ -94,10 +99,10 @@ function prepareSocket(
     onto.articulate === undefined ? declared : undefined;
   const moves: ReturnType<NonNullable<typeof onto.point>> | undefined =
     onto.point?.(mount.point);
-  const stateOf: ReturnType<typeof HumanPerformanceObject.prepareState> =
-    HumanPerformanceObject.prepareState(self, onto);
-  const poseOf: ReturnType<typeof HumanPerformanceObject.preparePose> =
-    HumanPerformanceObject.preparePose(self, onto);
+  const stateOf: ReturnType<typeof prepareHumanObjectState> =
+    prepareHumanObjectState(self, onto);
+  const poseOf: ReturnType<typeof prepareHumanObjectPose> =
+    prepareHumanObjectPose(self, onto);
   return (
     t: number,
     own: IAutoMovieMotionHumanPerformanceHold.IPropOwn | undefined,

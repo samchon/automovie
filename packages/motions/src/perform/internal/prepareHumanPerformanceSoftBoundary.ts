@@ -21,7 +21,12 @@ import type {
 import {
   prepareHumanPerformanceProp,
 } from "../../internal/human-performance-reading/prepareHumanPerformanceProp";
-import { HumanPerformanceSoftBoundary } from "./HumanPerformanceSoftBoundary";
+import type {
+  IHumanSoftGripAnchor,
+} from "../../internal/soft-prop-boundary/IHumanSoftGripAnchor";
+import type {
+  HumanSoftBoundaryBoneReader,
+} from "../../internal/soft-prop-boundary/HumanSoftBoundaryBoneReader";
 import { placeHumanSoftBoundaryAnchor as place } from "./placeHumanSoftBoundaryAnchor";
 import type { prepareHumanPerformanceCuffHandoff } from "./prepareHumanPerformanceCuffHandoff";
 
@@ -32,7 +37,7 @@ import type { prepareHumanPerformanceCuffHandoff } from "./prepareHumanPerforman
 export function prepareHumanPerformanceSoftBoundary(
   state: IAutoMovieMotionHumanPerformanceState,
   domain: IAutoMovieMotionHumanProp.ISoftDomain,
-  bones: HumanPerformanceSoftBoundary.BoneReader,
+  bones: HumanSoftBoundaryBoneReader,
   dt: number,
   spans: readonly IAutoMovieMotionHumanObject.ISpanEnds[] | undefined,
   handoff: ReturnType<typeof prepareHumanPerformanceCuffHandoff> | undefined,
@@ -40,7 +45,7 @@ export function prepareHumanPerformanceSoftBoundary(
   declared: readonly IAutoMovieSoftAnchor[],
 ) => (
   k: number,
-  active: readonly HumanPerformanceSoftBoundary.IGripAnchor[],
+  active: readonly IHumanSoftGripAnchor[],
 ) => IAutoMovieSoftBodyBoundarySample {
   const capsules: readonly ICapsule[] = domain.colliders
     .filter(
@@ -154,7 +159,7 @@ export function prepareHumanPerformanceSoftBoundary(
 function prepareAnchor(
   state: IAutoMovieMotionHumanPerformanceState,
   domain: IAutoMovieMotionHumanProp.ISoftDomain,
-  bones: HumanPerformanceSoftBoundary.BoneReader,
+  bones: HumanSoftBoundaryBoneReader,
   particle: number,
   binding: IAutoMovieSoftAnchorBinding,
 ): Anchored {

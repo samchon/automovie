@@ -8,7 +8,13 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { HumanPropHold } from "./HumanPropHold";
+import {
+  prepareHumanPropGripOffset,
+} from "../../internal/object-grips/prepareHumanPropGripOffset";
+import { prepareHumanPropGripFit } from "../../internal/object-grips/prepareHumanPropGripFit";
+import { bindHumanGripFrame } from "../../internal/object-grips/bindHumanGripFrame";
+import { bindHumanWornGripFrame } from "../../internal/object-grips/bindHumanWornGripFrame";
+import { placeHumanHeldProp } from "../../internal/object-grips/placeHumanHeldProp";
 import type { IHumanCustody } from "./IHumanCustody";
 import type { IHumanHoldCarrier } from "./IHumanHoldCarrier";
 import { continuesHumanDrive } from "./continuesHumanDrive";
@@ -321,14 +327,14 @@ function prepareHold(
     grip.mount === undefined && grip.bone === undefined
       ? findHumanPerson(self, subject)?.performer.body
       : undefined;
-  const read: ReturnType<typeof HumanPropHold.bindFrame> | undefined =
+  const read: ReturnType<typeof bindHumanGripFrame> | undefined =
     grip.mount !== undefined
       ? undefined
       : grip.bone !== undefined
-        ? HumanPropHold.bindWorn(grip.bone)
+        ? bindHumanWornGripFrame(grip.bone)
         : body === undefined
           ? undefined
-          : HumanPropHold.bindFrame(body, grip);
+          : bindHumanGripFrame(body, grip);
   const hand: Place = (t, own, path, carried, carrierBones) =>
     carried && read !== undefined && subject === own?.subject
       ? read.frame(own.bones(read.index))
@@ -347,7 +353,7 @@ function prepareHoldOffset(grip: Grip, hand: Place): IHold {
   );
   return {
     hand,
-    contact: HumanPropHold.prepareOffset<[t: number]>(
+    contact: prepareHumanPropGripOffset<[t: number]>(
       fixed ? kept : (shown, t): IAutoMovieRigidTransform => moved(t, shown),
     ),
     place: (t, own, path, carried, carrierBones): IAutoMovieRigidTransform => {
@@ -358,15 +364,15 @@ function prepareHoldOffset(grip: Grip, hand: Place): IHold {
         carried,
         carrierBones,
       );
-      return HumanPropHold.place(shown, moved(t, shown));
+      return placeHumanHeldProp(shown, moved(t, shown));
     },
   };
 }
 
 /** Fit simultaneous grips using the offsets bound to their occurrences. */
 function preparePair(a: IHold, b: IHold): Place {
-  const fit: ReturnType<typeof HumanPropHold.prepareFit<[t: number]>> =
-    HumanPropHold.prepareFit(a.contact, b.contact);
+  const fit: ReturnType<typeof prepareHumanPropGripFit<[t: number]>> =
+    prepareHumanPropGripFit(a.contact, b.contact);
   return (t, own, path, carried, carrierBones): IAutoMovieRigidTransform =>
     fit(
       a.hand(t, own, path, carried, carrierBones),
@@ -408,7 +414,7 @@ interface IPreparedPropFrame {
 /** One prepared grip occurrence. */
 interface IHold {
   hand: Place;
-  contact: ReturnType<typeof HumanPropHold.prepareOffset<[t: number]>>;
+  contact: ReturnType<typeof prepareHumanPropGripOffset<[t: number]>>;
   place: Place;
 }
 
