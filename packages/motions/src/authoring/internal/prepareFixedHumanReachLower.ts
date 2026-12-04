@@ -22,6 +22,7 @@ import { prepareHumanTrunkPoseKneeAngles } from "../../compose/internal/prepareH
 import { prepareHumanLegPlantTrack } from "../../compose/prepared/prepareHumanLegPlantTrack";
 import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
 import { prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
+import { humanOutgoingTrackSecond } from "../../perform/internal/humanOutgoingTrackSecond";
 import { prepareAssembleHumanPosture } from "../../posture/internal/prepareAssembleHumanPosture";
 import type { prepareFitHumanFixedWrist } from "../../posture/internal/prepareFitHumanFixedWrist";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
@@ -48,13 +49,14 @@ export function prepareFixedHumanReachLower(
     "back" | "depth" | "legs" | "pitch"
   >,
   time: number,
+  baseTime: number,
   reach: number,
   read: HumanReachTrajectoryRead,
 ) => IAutoMovieMotionHumanPreparedPart | undefined {
   const { body, entry } = context;
   const assemble = prepareAssembleHumanPosture(body);
   const check = prepareCheckHumanReach(body, `${side}Arm`);
-  return (window, time, reach, read) => {
+  return (window, time, baseTime, reach, read) => {
     if (entry.base.kind !== "standing") return undefined;
     const shown = body.poseResolution.resolveMap(entry.pose);
     const support = new Map<"leftLeg" | "rightLeg", IPlant>();
@@ -154,7 +156,7 @@ export function prepareFixedHumanReachLower(
           continue;
         const plant = support.get(track.limb)!;
         const times = new Set([
-          time,
+          baseTime,
           ...track.position.times,
           ...AutoMovieMotionHumanAuditMotion.grid(
             track.start,
@@ -162,7 +164,8 @@ export function prepareFixedHumanReachLower(
             1 / HUMAN_ARM_TRAJECTORY_STEP,
           ),
         ]);
-        for (const at of times) {
+        for (const key of times) {
+          const at = humanOutgoingTrackSecond(key, track.end);
           let bones = displayed.get(at);
           if (bones === undefined) {
             bones = body.poseResolution.resolveMap(assemble(posed(at)).pose);
@@ -183,7 +186,7 @@ export function prepareFixedHumanReachLower(
           pitch,
         });
         const posed = beneath(part);
-        if (!grips(posed(time))) continue;
+        if (!grips(posed(baseTime))) continue;
         const unplanted = released(part, posed);
         if (unplanted.size === 0) return part;
         const trunk = beneath({
@@ -204,7 +207,7 @@ export function prepareFixedHumanReachLower(
           }),
         };
         const correctedAt = beneath(corrected);
-        if (grips(correctedAt(time)) && released(corrected, correctedAt).size === 0) {
+        if (grips(correctedAt(baseTime)) && released(corrected, correctedAt).size === 0) {
           return corrected;
         }
       }

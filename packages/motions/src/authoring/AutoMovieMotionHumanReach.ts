@@ -104,6 +104,7 @@ import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { HumanHandShape } from "../posture/internal/HumanHandShape";
+import { humanOutgoingTrackSecond } from "../perform/internal/humanOutgoingTrackSecond";
 import {
   prepareAssembleHumanPosture,
 } from "../posture/internal/prepareAssembleHumanPosture";
@@ -2663,17 +2664,20 @@ function recourse(
         humanReachTrajectoryPartner(context, goal.target) === undefined;
       if (!own && stated && ladder[0] === "lean")
         return { ...passed, leans: [...passed.leans, leaning] };
-      const posture: IAutoMovieMotionHumanPosture = (
-        so.fixedLower === undefined
-          ? beneath
-          : prepareHumanBeneath(withParts(context, [so.fixedLower]))
-      )(reachTime);
       // A fixed touch lies at a wrist with an assigned turn. Its grip offset
       // extends the limb only in the direction that turn gives it.
       const fixedWrist: boolean =
         stage.touch === true &&
         goal.effector.type === "hand" &&
         goal.freedom?.type === "fixed";
+      const baseTime: number = fixedWrist
+        ? humanOutgoingTrackSecond(reachTime, props.phases.end)
+        : reachTime;
+      const posture: IAutoMovieMotionHumanPosture = (
+        so.fixedLower === undefined
+          ? beneath
+          : prepareHumanBeneath(withParts(context, [so.fixedLower]))
+      )(baseTime);
       const fixed: IAutoMovieHumanLimbGoal | undefined = fixedWrist
         ? trajectory.read(posture, reachTime)
         : undefined;
@@ -2740,6 +2744,7 @@ function recourse(
                 fall: Math.max(0, upright - Math.max(leaveTime, reachTime)),
               },
               reachTime,
+              baseTime,
               reach,
               trajectory.read,
             );
@@ -3270,12 +3275,8 @@ function keyedLimb(
     return { ...goal, rotation: goal.rotation ?? entry.rotation };
   }
   function keyAt(key: ITrajectoryKey): IHumanLimbKey {
-    // The base stops writing at the action end. Fit the closing key against
-    // its outgoing pose, while still reading the goal at its authored second.
     const posture: IAutoMovieMotionHumanPosture = under(
-      key.time === props.end
-        ? AutoMovieEngineMath.adjacentFloat64(key.time, false)
-        : key.time,
+      humanOutgoingTrackSecond(key.time, props.end),
     );
     const goal: IHumanLimbKey["goal"] = goalAt(posture, key.time);
     const placed: IHumanLimbKey = {

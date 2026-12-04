@@ -1,5 +1,7 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -26,6 +28,8 @@ import { AutoMovieMotionHumanReach } from "../../../../../packages/motions/src/a
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
+import { preparedCurve } from "../../internal/prepared/preparedCurve";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 
 /**
  * A goal stage marked `touch` is met exactly at its instant: two hands that
@@ -40,6 +44,8 @@ import { motionActionContext } from "../../internal/motionActionContext";
  *    touch's precision default (`contact.touch`).
  * 2. Composed into an act, the touching palm lies on the point at the contact
  *    within 1 mm, far inside the 1 cm ball the plain goal may use.
+ * 3. A fixed touch at the very last key reaches from the outgoing translated
+ *    trunk, using the palm's world frame at the authored end.
  */
 export async function test_motions_authoring_reach_touch(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -117,10 +123,75 @@ export async function test_motions_authoring_reach_touch(): Promise<void> {
   const bones = body.poseResolution.prepareBones(surface.requiredBones()).map(
     pose,
   );
-  const palm = surface.read(bones).point;
+  const contact = surface.read(bones);
+  const palm = contact.point;
   const miss: number = AutoMovieEngineVector3.distance(palm, point);
   TestValidator.predicate(
     `the touching palm lies on the point at the contact, ${(miss * 1000).toFixed(3)} mm off`,
     miss < 0.001,
+  );
+
+  const displacement = { x: 1, y: 0, z: 0 };
+  const outbound = preparedMotion.part({
+    tracks: [
+      {
+        type: "root",
+        blend: "add",
+        start: 0,
+        end: phases.end,
+        position: preparedCurve.line(phases.end, [0, 0, 0], [1, 0, 0]),
+        rotation: preparedCurve.yaw(phases.end, 0),
+      },
+    ],
+  });
+  const terminal = AutoMovieEngineVector3.add(contact.point, displacement);
+  const rotation = AutoMovieEngineMath.quaternionFromBasis(
+    AutoMovieEngineVector3.cross(contact.normal, contact.forward),
+    contact.normal,
+    contact.forward,
+  );
+  const fixed = AutoMovieMotionHumanReach.arm(
+    AutoMovieMotionHumanAuthoring.over(context, [outbound]),
+    {
+      phases,
+      side: "right",
+      start: "start",
+      recourse: [],
+      stages: [
+        {
+          type: "goal",
+          start: "end",
+          touch: true,
+          goal: {
+            effector: { type: "hand", side: "right", surface: "palm" },
+            target: { type: "world", transform: { position: terminal, rotation } },
+            freedom: { type: "fixed" },
+            margin: { type: "share", share: 1 },
+          },
+        },
+      ],
+    },
+  );
+  const terminalPlan = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base: outbound,
+    parts: [fixed],
+  });
+  const terminalPosture = AutoMovieMotionHumanEvaluator.prepareRead(body, terminalPlan)(
+    AutoMovieEngineMath.adjacentFloat64(phases.end, false),
+    [],
+    undefined,
+    context.entry.posture,
+  );
+  const lastPalm = surface.read(
+    body.poseResolution.prepareBones(surface.requiredBones()).map(
+      AutoMovieMotionHumanPosture.prepareDisplay(body)(terminalPosture),
+    ),
+  );
+  TestValidator.predicate(
+    "the outgoing translated base meets the final fixed palm contact",
+    AutoMovieEngineVector3.distance(lastPalm.point, terminal) <= AutoMovieEngineFilmTolerance.REFINEMENT &&
+      AutoMovieEngineVector3.distance(lastPalm.normal, contact.normal) <= AutoMovieEngineFilmTolerance.REFINEMENT &&
+      AutoMovieEngineVector3.distance(lastPalm.forward, contact.forward) <= AutoMovieEngineFilmTolerance.REFINEMENT,
   );
 }

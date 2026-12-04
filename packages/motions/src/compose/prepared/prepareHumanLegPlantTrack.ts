@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IPreparedLimbGoal } from "../../perform/internal/IPreparedLimbGoal";
+import { humanOutgoingTrackSecond } from "../../perform/internal/humanOutgoingTrackSecond";
 import { prepareClosePreparedLimb } from "../../perform/internal/prepareClosePreparedLimb";
 import { preparePlacePreparedBone } from "../../perform/internal/preparePlacePreparedBone";
 import { prepareReadPreparedLimb } from "../../perform/internal/prepareReadPreparedLimb";
@@ -41,7 +42,7 @@ export function prepareHumanLegPlantTrack(
       absolute: AutoMovieEngineFilmTolerance.REFINEMENT,
     },
     evaluate: (time: number): readonly number[] => {
-      const posture = read(time);
+      const posture = read(humanOutgoingTrackSecond(time, track.end));
       const parent = place(posture);
       const offset = socket(posture);
       const asked: IPreparedLimbGoal = {
