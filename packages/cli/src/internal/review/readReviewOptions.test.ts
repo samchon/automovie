@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { AutoMovieCliReview, type AutoMovieCliReviewTypes } from "../index.ts";
+import { AutoMovieCliReview } from "../../review/AutoMovieCliReview";
+import type { AutoMovieCliReviewTypes } from "../../review/AutoMovieCliReviewTypes";
+import { readReviewOptions } from "./readReviewOptions";
 
-describe("AutoMovieCliReview.readOptions", () => {
+describe("readReviewOptions", () => {
   const file: readonly [string, string] = ["file", "film.mp4"];
   const mark: readonly [string, string] = ["mark", "old/review.json"];
   const at: readonly [string, string] = ["at", "0.12"];
@@ -26,7 +28,7 @@ describe("AutoMovieCliReview.readOptions", () => {
       const input: [string, string][] = [["url", address], ["seconds", duration]];
       if (out !== null) input.push(["out", out]);
       const result: AutoMovieCliReviewTypes.Options =
-        AutoMovieCliReview.readOptions(new Map(input));
+        readReviewOptions(new Map(input));
       assert.ok(result.type === "inspector");
       assert.equal(result.url, address);
       assert.equal(result.out, out);
@@ -58,7 +60,7 @@ describe("AutoMovieCliReview.readOptions", () => {
       [[url, ["seconds", "3"], module], /--module needs --file or --mark/u],
     ];
     for (const [input, reason] of cases)
-      assert.throws(() => AutoMovieCliReview.readOptions(new Map(input)), reason);
+      assert.throws(() => readReviewOptions(new Map(input)), reason);
   });
 
   test("distinguishes point, interval and replay operations and preserves pick inputs", () => {
@@ -75,17 +77,17 @@ describe("AutoMovieCliReview.readOptions", () => {
       [[["file", "archive.mp4"], mark], "replay"],
     ];
     for (const [input, expected] of cases)
-      assert.equal(AutoMovieCliReview.readOptions(new Map(input)).type, expected);
+      assert.equal(readReviewOptions(new Map(input)).type, expected);
 
     const picked: AutoMovieCliReviewTypes.Options =
-      AutoMovieCliReview.readOptions(new Map([file, at, note, pick, module, props]));
+      readReviewOptions(new Map([file, at, note, pick, module, props]));
     assert.ok(picked.type === "create");
     assert.deepEqual(
       [picked.pick, picked.module, picked.props],
       ["0.42:0.61,0.5:0.9", "src/subjects.ts", "case.json"],
     );
     const plain: AutoMovieCliReviewTypes.Options =
-      AutoMovieCliReview.readOptions(new Map([file, at, note]));
+      readReviewOptions(new Map([file, at, note]));
     assert.ok(!("pick" in plain) && !("module" in plain) && !("props" in plain));
     assert.deepEqual(
       [...AutoMovieCliReview.OPTIONS].sort(),
@@ -120,6 +122,6 @@ describe("AutoMovieCliReview.readOptions", () => {
       [[mark, pick], /--pick needs --file and --at/u],
     ];
     for (const [input, reason] of cases)
-      assert.throws(() => AutoMovieCliReview.readOptions(new Map(input)), reason);
+      assert.throws(() => readReviewOptions(new Map(input)), reason);
   });
 });

@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { AutoMovieCliCommand, type AutoMovieCommand } from "../index.ts";
+import type { AutoMovieCommand } from "../../command/AutoMovieCommand";
+import { readCliArguments } from "./readCliArguments";
 
-describe("AutoMovieCliCommand.readArguments", () => {
+describe("readCliArguments", () => {
   test("admits standalone help and version aliases", () => {
     const cases: readonly [readonly string[], AutoMovieCommand][] = [
       [[], { command: "help" }],
@@ -13,7 +14,7 @@ describe("AutoMovieCliCommand.readArguments", () => {
       [["--version"], { command: "version" }],
     ];
     for (const [args, expected] of cases)
-      assert.deepEqual(AutoMovieCliCommand.readArguments(args), expected);
+      assert.deepEqual(readCliArguments(args), expected);
   });
 
   test("routes scaffold commands to their typed requests", () => {
@@ -33,7 +34,7 @@ describe("AutoMovieCliCommand.readArguments", () => {
       ],
     ];
     for (const [args, expected] of cases)
-      assert.deepEqual(AutoMovieCliCommand.readArguments(args), expected);
+      assert.deepEqual(readCliArguments(args), expected);
   });
 
   test("forwards production arguments in their original order", () => {
@@ -55,7 +56,7 @@ describe("AutoMovieCliCommand.readArguments", () => {
       ["build", ["--outDir", "out"]],
     ];
     for (const [command, args] of cases)
-      assert.deepEqual(AutoMovieCliCommand.readArguments([command, ...args]), {
+      assert.deepEqual(readCliArguments([command, ...args]), {
         command,
         args,
       });
@@ -63,21 +64,35 @@ describe("AutoMovieCliCommand.readArguments", () => {
 
   test("leaves an empty request to the receiving production command", () => {
     for (const command of ["capture", "inspect", "check", "test", "build"] as const)
-      assert.deepEqual(AutoMovieCliCommand.readArguments([command]), {
+      assert.deepEqual(readCliArguments([command]), {
         command,
         args: [],
       });
   });
 
+  test("gives the receiving command its own ordered token array", () => {
+    const tokens: string[] = [
+      "check", "--subject", "first", "--subject", "last", "--json",
+    ];
+    const command: AutoMovieCommand = readCliArguments(tokens);
+    assert.ok(command.command === "check");
+    assert.deepEqual(command.args, [
+      "--subject", "first", "--subject", "last", "--json",
+    ]);
+    command.args.splice(1, 1, "another");
+    assert.equal(tokens[2], "first");
+    assert.equal(readCliArguments(tokens).command, "check");
+  });
+
   test("refuses unknown commands and flags used beside another token", () => {
     for (const command of ["unknown", "start", "sync", "inspect-external"])
       assert.throws(
-        () => AutoMovieCliCommand.readArguments([command]),
+        () => readCliArguments([command]),
         /See automovie --help\./u,
       );
     for (const flag of ["--help", "--version", "-v"])
       assert.throws(
-        () => AutoMovieCliCommand.readArguments([flag, "extra"]),
+        () => readCliArguments([flag, "extra"]),
         { message: flag + " must be the only argument." },
       );
   });

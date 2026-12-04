@@ -1,0 +1,103 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+
+import type { AutoMovieCliCaptureTypes } from "../../capture/AutoMovieCliCaptureTypes";
+import { readCaptureHostOptions } from "./readCaptureHostOptions";
+
+describe("readCaptureHostOptions", () => {
+  const digest: string = "a".repeat(64);
+
+  test("assigns distinct view defaults to drawn and decoded retained frames", () => {
+    const cases: readonly [
+      ReadonlyArray<readonly [string, string]>,
+      AutoMovieCliCaptureTypes.IRetainedQuery,
+    ][] = [
+      [
+        [
+          ["retained", "record.json"], ["record-sha256", digest], ["frames", "143:146"],
+          ["subject", "fixture"], ["projection-key", "key"],
+        ],
+        {
+          record: "record.json",
+          recordSha256: digest,
+          subject: "fixture",
+          view: "film",
+          pass: "beauty",
+          fromFrame: 143,
+          endFrame: 146,
+          source: { type: "drawn", projectionKey: "key" },
+        },
+      ],
+      [
+        [
+          ["retained", "record.json"], ["record-sha256", digest], ["frames", "0:2"],
+          ["subject", "clip"], ["video-sha256", digest], ["stream", "1"], ["limit", "2"],
+        ],
+        {
+          record: "record.json",
+          recordSha256: digest,
+          subject: "clip",
+          view: "file",
+          pass: "beauty",
+          fromFrame: 0,
+          endFrame: 2,
+          limit: 2,
+          source: { type: "video", fileSha256: digest, streamIndex: 1 },
+        },
+      ],
+    ];
+    for (const [options, expected] of cases)
+      assert.deepEqual(
+        readCaptureHostOptions(new Map(options)).retained,
+        expected,
+      );
+  });
+
+  test("keeps the review rate rational and retains the decisive frame intervals", () => {
+    const result: AutoMovieCliCaptureTypes.HostOptions =
+      readCaptureHostOptions(new Map([
+        ["review-rate", "30000/1001"],
+        ["review-frames", "0:299"],
+        ["decisive", "143:145,200:201"],
+      ]));
+    const expected: AutoMovieCliCaptureTypes.IReviewQuery = {
+      frameRate: [30000, 1001],
+      frames: [0, 299],
+      decisive: [[143, 145], [200, 201]],
+    };
+    assert.deepEqual(result.review, expected);
+  });
+
+  test("rejects incomplete lookups, fractional indices and incompatible read modes", () => {
+    const drawn: ReadonlyArray<readonly [string, string]> = [
+      ["retained", "r.json"], ["subject", "s"], ["projection-key", "k"], ["frames", "0:1"],
+    ];
+    const review: ReadonlyArray<readonly [string, string]> = [
+      ["review-rate", "24"], ["review-frames", "0:23"],
+    ];
+    const cases: readonly [
+      ReadonlyArray<readonly [string, string]>,
+      RegExp,
+    ][] = [
+      [drawn, /needs --record-sha256/u],
+      [
+        [...drawn, ["record-sha256", digest], ["frames", "0.5:1"]],
+        /--frames .* is not a whole number/u,
+      ],
+      [
+        [
+          ["retained", "r.json"], ["record-sha256", digest], ["frames", "0:1"],
+          ["subject", "s"], ["video-sha256", digest],
+        ],
+        /--video-sha256 and --stream go together/u,
+      ],
+      [[["module", "scene.ts"], ...review], /read no --module or --file/u],
+      [[...drawn, ["record-sha256", digest], ...review], /not both/u],
+    ];
+    for (const [options, reason] of cases)
+      assert.throws(
+        () => readCaptureHostOptions(new Map(options)),
+        reason,
+      );
+  });
+});

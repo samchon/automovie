@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { AutoMovieCliTest } from "../index.ts";
+import { selectProductionTestFiles } from "./selectProductionTestFiles";
 
-describe("AutoMovieCliTest.select", () => {
+describe("selectProductionTestFiles", () => {
   const walk: string = "test_walk.ts";
   const turn: string = "test_turn.ts";
   const lift: string = "test_lift.ts";
@@ -25,7 +25,7 @@ describe("AutoMovieCliTest.select", () => {
       [["--include=walk"], [walk, walk], [walk]],
     ];
     for (const [args, available, expected] of cases)
-      assert.deepEqual([...AutoMovieCliTest.select(args, available)], expected);
+      assert.deepEqual([...selectProductionTestFiles(args, available)], expected);
     assert.deepEqual(names, [walk, turn, lift]);
   });
 
@@ -44,10 +44,29 @@ describe("AutoMovieCliTest.select", () => {
       [["--include=walk", "--exclude=walk"], /selection matched nothing/u],
     ];
     for (const [args, reason] of cases)
-      assert.throws(() => AutoMovieCliTest.select(args, names), reason);
+      assert.throws(() => selectProductionTestFiles(args, names), reason);
     assert.throws(
-      () => AutoMovieCliTest.select([], []),
+      () => selectProductionTestFiles([], []),
       /selection matched nothing/u,
     );
+  });
+
+  test("preserves case-sensitive discovery order and returns an independent selection", () => {
+    const available: readonly string[] = [
+      "test_walk_fast.ts", "test_WALK.ts", "test_walk_slow.ts",
+    ];
+    const selected: Set<string> = selectProductionTestFiles(
+      ["--include=walk"],
+      available,
+    );
+    assert.deepEqual([...selected], ["test_walk_fast.ts", "test_walk_slow.ts"]);
+    selected.delete("test_walk_fast.ts");
+    assert.deepEqual(
+      [...selectProductionTestFiles(["--include=walk"], available)],
+      ["test_walk_fast.ts", "test_walk_slow.ts"],
+    );
+    assert.deepEqual(available, [
+      "test_walk_fast.ts", "test_WALK.ts", "test_walk_slow.ts",
+    ]);
   });
 });

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { AutoMovieCliFfmpeg } from "../index.ts";
+import { resolveFfmpeg } from "./resolveFfmpeg";
 
-describe("AutoMovieCliFfmpeg.resolve", () => {
+describe("resolveFfmpeg", () => {
   test("uses the trimmed environment override without loading a package", () => {
     assert.equal(
-      AutoMovieCliFfmpeg.resolve({
+      resolveFfmpeg({
         env: { FFMPEG_PATH: " /opt/ffmpeg " },
         load: () => assert.fail("an explicit executable requires no package"),
       }),
@@ -21,7 +21,7 @@ describe("AutoMovieCliFfmpeg.resolve", () => {
     ];
     for (const env of environments)
       assert.equal(
-        AutoMovieCliFfmpeg.resolve({
+        resolveFfmpeg({
           env,
           load: (name: "ffmpeg-static"): string => {
             assert.equal(name, "ffmpeg-static");
@@ -36,7 +36,7 @@ describe("AutoMovieCliFfmpeg.resolve", () => {
     const missing: Error = new Error("Cannot find module 'ffmpeg-static'");
     assert.throws(
       () =>
-        AutoMovieCliFfmpeg.resolve({
+        resolveFfmpeg({
           env: {},
           load: () => {
             throw missing;
@@ -45,7 +45,7 @@ describe("AutoMovieCliFfmpeg.resolve", () => {
       (error: unknown): boolean => error === missing,
     );
     assert.throws(
-      () => AutoMovieCliFfmpeg.resolve({ env: {}, load: () => null }),
+      () => resolveFfmpeg({ env: {}, load: () => null }),
       /FFMPEG_PATH.*ffmpeg-static/u,
     );
   });

@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { AutoMovieCliRender, type AutoMovieCliRenderTypes } from "../index.ts";
+import { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
+import type { AutoMovieCliRenderTypes } from "../../render/AutoMovieCliRenderTypes";
+import { readRenderOptions } from "./readRenderOptions";
 
-describe("AutoMovieCliRender.readOptions", () => {
+describe("readRenderOptions", () => {
   test("uses software rendering and the normal scene when given only a module", () => {
     const expected: AutoMovieCliRenderTypes.Options = {
       module: "scene.ts",
@@ -16,7 +18,7 @@ describe("AutoMovieCliRender.readOptions", () => {
       request: new Map(),
     };
     assert.deepEqual(
-      AutoMovieCliRender.readOptions(new Map([["module", "scene.ts"]])),
+      readRenderOptions(new Map([["module", "scene.ts"]])),
       expected,
     );
   });
@@ -45,7 +47,7 @@ describe("AutoMovieCliRender.readOptions", () => {
       checkpoint: { directory: "media/cache", identity },
       request: new Map([["subject", "starter"], ["at", "1"]]),
     };
-    assert.deepEqual(AutoMovieCliRender.readOptions(new Map(input)), expected);
+    assert.deepEqual(readRenderOptions(new Map(input)), expected);
     assert.deepEqual(
       [...AutoMovieCliRender.OPTIONS].sort(),
       input.filter(([option]) => option !== "subject" && option !== "at")
@@ -72,6 +74,6 @@ describe("AutoMovieCliRender.readOptions", () => {
       ],
     ];
     for (const [input, reason] of cases)
-      assert.throws(() => AutoMovieCliRender.readOptions(new Map(input)), reason);
+      assert.throws(() => readRenderOptions(new Map(input)), reason);
   });
 });
