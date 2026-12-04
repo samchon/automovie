@@ -1,3 +1,7 @@
+import { meetHumanSeatedReachGoal } from "../../internal/seated-reach/meetHumanSeatedReachGoal";
+import { HUMAN_SEATED_REACH_SPINE } from "../../internal/seated-reach/HUMAN_SEATED_REACH_SPINE";
+import { measureHumanSeatedReachNeed } from "../../internal/seated-reach/measureHumanSeatedReachNeed";
+import { prepareHumanSeatedReachPose } from "../../internal/seated-reach/prepareHumanSeatedReachPose";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
@@ -24,7 +28,7 @@ import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAU
 import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
+
 import { handshakeOffer } from "./handshakeOffer";
 
 /*
@@ -74,7 +78,7 @@ export namespace handshakeMeeting {
             props.side,
             props.pump,
           );
-        const met: handshakeOffer.IMeeting = HumanSeatedReach.goal<
+        const met: handshakeOffer.IMeeting = meetHumanSeatedReachGoal<
           handshakeOffer.ISide,
           handshakeOffer.IMeeting
         >(
@@ -159,7 +163,7 @@ export namespace handshakeMeeting {
             "neck",
             "leftUpperLeg",
             "leftLowerLeg",
-            ...HumanSeatedReach.SPINE,
+            ...HUMAN_SEATED_REACH_SPINE,
           ] as const)
         : []),
     ];
@@ -177,7 +181,7 @@ export namespace handshakeMeeting {
             ? along
             : AutoMovieEngineVector3.scale(along, -1),
       },
-      lean: HumanSeatedReach.need(
+      lean: measureHumanSeatedReachNeed(
         {
           name: ROLE,
           subject: context.subject,
@@ -213,7 +217,7 @@ export namespace handshakeMeeting {
     const { reach, shake, back } = phases;
     const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
-    const posed = HumanSeatedReach.preparePosed(body, lean.joints);
+    const posed = prepareHumanSeatedReachPose(body, lean.joints);
     function prepareLean(read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read {
       return (time, projection, evaluation) => {
         const t: number = Math.min(reach + shake + back, Math.max(0, time));

@@ -1,3 +1,4 @@
+import { meetHumanSeatedReachGoal } from "../../internal/seated-reach/meetHumanSeatedReachGoal";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineCompositionPose,
@@ -22,7 +23,7 @@ import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
 import { prepareHumanGraspSpan } from "../../compose/internal/prepareHumanGraspSpan";
 import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
+
 import { handshake } from "./handshake";
 
 /*
@@ -218,7 +219,7 @@ export namespace HumanHandoverMeeting {
           typeof AutoMovieEngineCompositionPose.prepareMutualGoal
         > = AutoMovieEngineCompositionPose.prepareMutualGoal(inputs);
         return {
-          meet: HumanSeatedReach.goal(
+          meet: meetHumanSeatedReachGoal(
             [giver, receiver],
             [inputs.a, inputs.b],
             (

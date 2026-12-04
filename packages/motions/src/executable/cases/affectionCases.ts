@@ -1,3 +1,4 @@
+import { HUMAN_TOUCH_EFFECTORS } from "../../internal/touch-contact/HUMAN_TOUCH_EFFECTORS";
 import {
   AutoMovieEngineChain,
   AutoMovieEngineVector3,
@@ -18,7 +19,7 @@ import { prepareHumanTouchEffectorPoint } from "../../compose/internal/prepareHu
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
-import { touch } from "../../touch/internal/touch";
+
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -127,7 +128,7 @@ export function affectionCases(
       const performance: IAutoMovieMotionHumanPerformance.IView = attempted;
       const kind: IAutoMovieMotionHumanTouchForm.Kind = params.kind ?? "pat";
       const effector: IAutoMovieMotionHumanTouchEffector.IEffector =
-        touch.EFFECTORS[params.effector ?? "palm"];
+        HUMAN_TOUCH_EFFECTORS[params.effector ?? "palm"];
       if (params.target.kind !== "person") continue;
       const region: TouchVerdicts.IRegion = {
         subject: "b",

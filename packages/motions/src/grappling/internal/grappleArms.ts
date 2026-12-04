@@ -1,3 +1,4 @@
+import { prepareHeldHumanTouchOthers } from "../../internal/touch-contact/prepareHeldHumanTouchOthers";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineVector3,
@@ -34,7 +35,7 @@ import {
   prepareHumanHandMovingTarget,
 } from "../../posture/internal/prepareHumanHandMovingTarget";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { touchHold } from "../../touch/internal/touchHold";
+
 import { clinch } from "./clinch";
 
 /*
@@ -122,8 +123,8 @@ export function grappleArms(
     posture: IAutoMovieMotionHumanPosture,
     t: number,
   ) => IAutoMovieHumanLimbGoal {
-    const others: ReturnType<typeof touchHold.prepareOthers> =
-      touchHold.prepareOthers(context, { subject: p.partner, region }, held);
+    const others: ReturnType<typeof prepareHeldHumanTouchOthers> =
+      prepareHeldHumanTouchOthers(context, { subject: p.partner, region }, held);
     const placeOn: ReturnType<typeof clinch.preparePlace> = clinch.preparePlace(
       partner.body,
       region,

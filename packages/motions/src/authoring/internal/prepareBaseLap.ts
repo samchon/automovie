@@ -8,7 +8,7 @@ import type {
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { sitOnLap } from "../../touch/internal/sitOnLap";
+import { sitOnLap } from "../../internal/lap-support/sitOnLap";
 
 /** Bind the existing bilateral lap fit to its authored contact clock. */
 export function prepareBaseLap<Instant extends string>(

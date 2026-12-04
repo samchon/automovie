@@ -1,3 +1,4 @@
+import { HUMAN_TOUCH_FLICK_SECONDS } from "../touch-contact/HUMAN_TOUCH_FLICK_SECONDS";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLexiconParams,
@@ -5,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { MOTION_MANNER_PRESETS } from "../../compose/internal/MOTION_MANNER_PRESETS";
 import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
-import { touch } from "../../touch/internal/touch";
+
 
 /*
  * A light, quick flick of the fingertips on the partner, as brushing lint off
@@ -29,6 +30,6 @@ export function humanSocialFlickOff(
         manner: MOTION_MANNER_PRESETS.flick,
       },
     },
-    touch.FLICK,
+    HUMAN_TOUCH_FLICK_SECONDS,
   );
 }

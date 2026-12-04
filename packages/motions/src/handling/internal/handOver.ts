@@ -1,3 +1,5 @@
+import { measureHumanSeatedReachNeed } from "../../internal/seated-reach/measureHumanSeatedReachNeed";
+import { prepareHumanSeatedReachPose } from "../../internal/seated-reach/prepareHumanSeatedReachPose";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineKeyframeSearch,
@@ -41,7 +43,7 @@ import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFrame
 import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
+
 import { HumanHandover } from "./HumanHandover";
 import { HumanHandoverMeeting } from "./HumanHandoverMeeting";
 import { HumanHandoverUpright } from "./HumanHandoverUpright";
@@ -189,7 +191,7 @@ export namespace handOver {
     );
     const shoulder: IAutoMovieVector3 =
       entered[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
-    const lean: IPlanLean = HumanSeatedReach.need(
+    const lean: IPlanLean = measureHumanSeatedReachNeed(
       {
         name: HumanHandoverMeeting.GIVER,
         subject: context.subject,
@@ -205,8 +207,8 @@ export namespace handOver {
       shared.giverAt.point,
       handshake.prepareArm(body, side)(shoulder).limit,
     );
-    const posed: ReturnType<typeof HumanSeatedReach.preparePosed> =
-      HumanSeatedReach.preparePosed(body, lean.joints);
+    const posed: ReturnType<typeof prepareHumanSeatedReachPose> =
+      prepareHumanSeatedReachPose(body, lean.joints);
     function leaned(ratio: number): IAutoMovieMotionHumanPosture {
       return posed(held, lean.share * ratio);
     }
