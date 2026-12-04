@@ -23,10 +23,10 @@ import {
 } from "../../../../test/src/support/recovery/createRecoveryConflictingSceneFixture";
 import {
   createRecoveryMapInput,
-} from "../../../../test/src/support/recovery/createRecoveryMapNumericalFixture";
+} from "../../../../test/src/support/recovery/createRecoveryMapInput";
 import {
   createRecoverySceneInput,
-} from "../../../../test/src/support/recovery/createRecoverySceneNumericalFixture";
+} from "../../../../test/src/support/recovery/createRecoverySceneInput";
 import {
   recoveryImageFixture,
 } from "../../../../test/src/support/recovery/recoveryImageFixture";

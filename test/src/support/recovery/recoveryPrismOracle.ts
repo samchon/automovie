@@ -2,10 +2,10 @@ import type {
   IAutoMovieMesh,
   IAutoMovieRecoveryTensorFamiliesInput,
 } from "@automovie/interface";
-import type { AutoMovieRecoveryReconstruction } from "../../../../../packages/recovery/src";
+import type { AutoMovieRecoveryReconstruction } from "../../../../packages/recovery/src";
 import { assert } from "../unit";
 
-import { nclose } from "../../../../../test/src/features/internal/nclose";
+import { nclose } from "../../features/internal/nclose";
 
 /** Geometric incidence accumulated from generated prism edges. */
 interface RecoveryPrismEdge {

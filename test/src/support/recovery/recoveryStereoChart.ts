@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryMapPose,
 } from "@automovie/interface";
-import type { AutoMovieRecoveryCameraGeometry } from "../../../../../packages/recovery/src";
+import type { AutoMovieRecoveryCameraGeometry } from "../../../../packages/recovery/src";
 
 /**
  * A stereo chart with unequal focal scales, different centres and a

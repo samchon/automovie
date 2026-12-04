@@ -25,10 +25,8 @@ import {
 import {
   createRecoveryConflictingSceneFixture,
 } from "../../../../test/src/support/recovery/createRecoveryConflictingSceneFixture";
-import {
-  createRecoverySceneInput,
-  createRecoverySceneNumericalFixture,
-} from "../../../../test/src/support/recovery/createRecoverySceneNumericalFixture";
+import { createRecoverySceneInput } from "../../../../test/src/support/recovery/createRecoverySceneInput";
+import { createRecoverySceneNumericalFixture } from "../../../../test/src/support/recovery/createRecoverySceneNumericalFixture";
 import {
   recoveryStereoChart as chart,
 } from "../../../../test/src/support/recovery/recoveryStereoChart";
