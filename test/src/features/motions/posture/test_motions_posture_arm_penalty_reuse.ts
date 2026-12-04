@@ -14,6 +14,8 @@ import { nclose } from "../../internal/nclose";
  * 2. Zero penalty solves the hard-only model and does not disturb the first
  *    compiled model. A return to positive penalty reuses that structure.
  * 3. The model value charges each solution with its current penalty.
+ * 4. A soft interval that holds everywhere in the original trust box still
+ *    charges a violation after the box expands past it.
  */
 export function test_motions_posture_arm_penalty_reuse(): void {
   const rows: readonly IAutoMovieMotionHumanQuadraticProgram.IRow[] = [
@@ -60,5 +62,25 @@ export function test_motions_posture_arm_penalty_reuse(): void {
       1 + preparations,
       "one read for value and one per sparse structure",
     );
+  }
+
+  // The upper bound on -x is inactive in the first box and active in the
+  // larger one. The first box also exercises a retry using a narrower box.
+  const widen: ReturnType<typeof prepareHumanArmTrajectoryQuadratic> =
+    prepareHumanArmTrajectoryQuadratic({
+      n: 1,
+      band: 0,
+      p: [Float64Array.of(1)],
+      q: Float64Array.of(1),
+      rows: [{ index: [0], coef: [-1], l: -Infinity, u: 0.5, weight: 1 }],
+    });
+  for (const [bound, expected] of [
+    [0.1, -0.1],
+    [0.05, -0.05],
+    [2, -0.5],
+  ] as const) {
+    const x: Float64Array | undefined = widen([{ l: -bound, u: bound }], 1.5);
+    assert.ok(x !== undefined);
+    assert.ok(nclose(x[0]!, expected, 1e-7));
   }
 }
