@@ -7,8 +7,8 @@ import type {
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { SwipeTouchscreenStrokeData } from "./SwipeTouchscreenStrokeData";
-import { swipeTouchscreenStroke } from "./swipeTouchscreenStroke";
+import type { ISwipeTouchscreenStroke } from "./ISwipeTouchscreenStroke";
+import type { ISwipeTouchscreenStrokeProps } from "./ISwipeTouchscreenStrokeProps";
 
 /*
  * Prepare the touchscreen stroke's clock and its straight path. The hand
@@ -20,8 +20,8 @@ import { swipeTouchscreenStroke } from "./swipeTouchscreenStroke";
  * If the film clock cannot distinguish the three phases.
  */
 export function prepareSwipeTouchscreenStroke(
-  props: swipeTouchscreenStroke.IProps,
-): swipeTouchscreenStroke.IStroke {
+  props: ISwipeTouchscreenStrokeProps,
+): ISwipeTouchscreenStroke {
   const {
     first,
     last,
@@ -29,7 +29,7 @@ export function prepareSwipeTouchscreenStroke(
     duration,
     start,
     tempo,
-  }: swipeTouchscreenStroke.IProps = props;
+  }: ISwipeTouchscreenStrokeProps = props;
   function travel(point: IAutoMovieVector3): number {
     return (
       tempo *
@@ -55,8 +55,7 @@ export function prepareSwipeTouchscreenStroke(
     !moves("start", "ready") ||
     !moves("strokeStart", "strokeEnd") ||
     !moves("relax", "end") ||
-    touchOut / clock.end >=
-      1 - SwipeTouchscreenStrokeData.CONTACT_SHARE_TOLERANCE
+    touchOut / clock.end >= 1 - TOUCH_END_SHARE_SLACK
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -73,3 +72,6 @@ export function prepareSwipeTouchscreenStroke(
     point: AutoMovieEngineVector3.prepareLerp(first, last),
   };
 }
+
+/** Keep a normalized withdrawal interval beyond the last touch. */
+const TOUCH_END_SHARE_SLACK: number = 1e-9;

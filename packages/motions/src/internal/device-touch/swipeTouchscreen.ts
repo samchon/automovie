@@ -30,9 +30,11 @@ import {
   prepareHumanHandPlacedTarget,
 } from "../../posture/internal/prepareHumanHandPlacedTarget";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { ISwipeTouchscreenScreen } from "./ISwipeTouchscreenScreen";
+import type { ISwipeTouchscreenStroke } from "./ISwipeTouchscreenStroke";
 import { prepareSwipeTouchscreenStroke } from "./prepareSwipeTouchscreenStroke";
+import { readSwipeContactDuration } from "./readSwipeContactDuration";
 import { swipeTouchscreenScreen } from "./swipeTouchscreenScreen";
-import { swipeTouchscreenStroke } from "./swipeTouchscreenStroke";
 
 /*
  * One fingertip reaches a named touchscreen, swipes in its local X direction
@@ -84,14 +86,14 @@ function planSwipeTouchscreen(
           : `The ${side} hand already holds ${held}`,
       fix: "release the hand contact before the swipe or choose the other hand",
     });
-  const duration: number = swipeTouchscreenStroke.duration(params.duration);
+  const duration: number = readSwipeContactDuration(params.duration);
   const {
     center,
     first,
     last,
     normal,
     forward,
-  }: swipeTouchscreenScreen.IScreen = swipeTouchscreenScreen(
+  }: ISwipeTouchscreenScreen = swipeTouchscreenScreen(
     context.prop(params.prop),
     params,
     start,
@@ -142,7 +144,7 @@ function planSwipeTouchscreen(
   const rest: IAutoMovieVector3 = prepareHumanArmTargetPoint(origin)(
     entry.posture,
   );
-  const { clock, touchIn, touchOut, point }: swipeTouchscreenStroke.IStroke =
+  const { clock, touchIn, touchOut, point }: ISwipeTouchscreenStroke =
     prepareSwipeTouchscreenStroke({
       first,
       last,

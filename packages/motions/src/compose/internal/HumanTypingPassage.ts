@@ -31,7 +31,7 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { easeHumanArms } from "../../everyday/internal/easeHumanArms";
-import { prepareTypeTextPresses } from "../../everyday/internal/prepareTypeTextPresses";
+import { prepareTypeTextPresses } from "../../internal/device-touch/prepareTypeTextPresses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
 import { HumanHand } from "../../posture/internal/HumanHand";

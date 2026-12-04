@@ -2,7 +2,7 @@ import { coverFace } from "../../daily/internal/coverFace";
 import { wipeTears } from "../../daily/internal/wipeTears";
 import { tipHat } from "../../dressing/internal/tipHat";
 import { curtsy } from "./curtsy";
-import { swipeTouchscreen } from "./swipeTouchscreen";
+import { swipeTouchscreen } from "../../internal/device-touch/swipeTouchscreen";
 
 /*
  * Installable action laws for everyday gestures. Use the keys to extend an

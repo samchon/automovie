@@ -1,6 +1,6 @@
 import {
   AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
+  AutoMovieEngineRigidTransform,
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { ISwipeTouchscreenScreen } from "./ISwipeTouchscreenScreen";
 
 /*
  * A swipe's screen in the world at the action's start (`swipeTouchscreen`): the
@@ -33,7 +34,7 @@ export function swipeTouchscreenScreen(
     "prop" | "screen" | "from" | "to"
   >,
   start: number,
-): swipeTouchscreenScreen.IScreen {
+): ISwipeTouchscreenScreen {
   const from: number = AutoMovieMotionHumanRefusal.Bound.within(
     "from",
     params.from,
@@ -83,22 +84,12 @@ export function swipeTouchscreenScreen(
     frame.rotation,
     screen.frame.rotation,
   );
-  const center: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    frame.position,
-    AutoMovieEngineQuaternion.rotateVector(
-      frame.rotation,
-      screen.frame.translation,
-    ),
-  );
+  const center: IAutoMovieVector3 =
+    AutoMovieEngineRigidTransform.preparePoint(frame)(screen.frame.translation);
+  const screenPoint: (local: IAutoMovieVector3) => IAutoMovieVector3 =
+    AutoMovieEngineRigidTransform.preparePoint({ position: center, rotation });
   function site(share: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      center,
-      AutoMovieEngineQuaternion.rotateVector(rotation, {
-        x: share * width,
-        y: 0,
-        z: 0,
-      }),
-    );
+    return screenPoint({ x: share * width, y: 0, z: 0 });
   }
   return {
     center,
@@ -115,39 +106,4 @@ export function swipeTouchscreenScreen(
       z: 1,
     }),
   };
-}
-
-/*
- * Companion types of swipeTouchscreenScreen.
- */
-export namespace swipeTouchscreenScreen {
-  /*
-   * A swipe's screen in the world.
-   */
-  export interface IScreen {
-    /*
-     * The surface's centre, world metres.
-     */
-    center: IAutoMovieVector3;
-
-    /*
-     * The stroke's first point, world metres.
-     */
-    first: IAutoMovieVector3;
-
-    /*
-     * Its last point, world metres.
-     */
-    last: IAutoMovieVector3;
-
-    /*
-     * The surface's outward normal.
-     */
-    normal: IAutoMovieVector3;
-
-    /*
-     * The surface's forward, the fingertip's pointing.
-     */
-    forward: IAutoMovieVector3;
-  }
 }
