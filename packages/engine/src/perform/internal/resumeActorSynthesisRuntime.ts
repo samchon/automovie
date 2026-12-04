@@ -1,50 +1,42 @@
 import type {
+  IAutoMovieActionSynthesizer,
   IAutoMovieActorContext,
   IAutoMovieBeatEndActorState,
   IAutoMovieBeatEndState,
-  IAutoMovieResumeActorSynthesisRuntime,
 } from "@automovie/interface";
 
-/*
- * Build an action's staged nodes from a verified previous beat, when supplied.
- * Carried pose, facing, root position and gait phase replace the staged values;
- * horizontal speed below 1e-6 m/s keeps the authored speed. Nested pose data are
- * borrowed.
- */
-export function resumeActorSynthesisRuntime(
-  staged: readonly IAutoMovieResumeActorSynthesisRuntime.IStaged[],
+export const PREPARE_PREVIOUS_ACTOR_SYNTHESIS: unique symbol = Symbol();
+
+type IReferenceActorSynthesizer = IAutoMovieActionSynthesizer & {
+  [PREPARE_PREVIOUS_ACTOR_SYNTHESIS]?: (
+    previous: IAutoMovieBeatEndState | null | undefined,
+  ) => IAutoMovieActionSynthesizer;
+};
+
+/** Let the reference synthesizer bind the shot's verified prior rows once. */
+export function bindPreviousActorSynthesis(
+  synthesize: IReferenceActorSynthesizer,
   previous: IAutoMovieBeatEndState | null | undefined,
-): IAutoMovieResumeActorSynthesisRuntime.IResult {
-  if (previous === null || previous === undefined) return staged;
-  return staged.map(
-    (
-      one: IAutoMovieResumeActorSynthesisRuntime.IStaged,
-    ): IAutoMovieResumeActorSynthesisRuntime.IStaged => {
-      // The previous beat's authored ids resolve once, to the staged nodes.
-      const state: IAutoMovieBeatEndActorState | undefined =
-        previous.actors.reduce<IAutoMovieBeatEndActorState | undefined>(
-          (
-            last: IAutoMovieBeatEndActorState | undefined,
-            actor: IAutoMovieBeatEndActorState,
-          ): IAutoMovieBeatEndActorState | undefined =>
-            actor.node === one.node ? actor : last,
-          undefined,
-        );
-      if (state === undefined) return one;
-      return {
-        node: one.node,
-        position: one.position === null ? null : state.transform.translation,
-        context:
-          one.context === null ? null : resumeActorContext(one.context, state),
-      };
-    },
-  );
+): IAutoMovieActionSynthesizer {
+  return synthesize[PREPARE_PREVIOUS_ACTOR_SYNTHESIS]?.(previous) ?? synthesize;
 }
 
-function resumeActorContext(
+/** Index prior rows by node, with a later row winning a duplicate. */
+export function indexPreviousActorSynthesis(
+  previous: IAutoMovieBeatEndState | null | undefined,
+): ReadonlyMap<string, IAutoMovieBeatEndActorState> | undefined {
+  if (previous === null || previous === undefined) return undefined;
+  const actors: Map<string, IAutoMovieBeatEndActorState> = new Map();
+  previous.actors.forEach((actor) => actors.set(actor.node, actor));
+  return actors;
+}
+
+/** Resume a demanded actor, borrowing its prior articulation when available. */
+export function resumeActorSynthesisRuntime(
   context: IAutoMovieActorContext,
-  previous: IAutoMovieBeatEndActorState,
+  previous: IAutoMovieBeatEndActorState | undefined,
 ): IAutoMovieActorContext {
+  if (previous === undefined) return context;
   const carriedSpeed: number =
     previous.rootVelocity === null
       ? 0

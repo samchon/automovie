@@ -2,11 +2,10 @@ import {
   AutoMovieBodyRegion,
   AutoMovieHumanoidBone,
   IAutoMovieMotion,
-  IAutoMovieTransform,
-  type AutoMovieEasing,
   type IAutoMovieExpression,
   type IAutoMovieJointPose,
   type IAutoMovieKeyframe,
+  type IAutoMoviePose,
 } from "@automovie/interface";
 
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
@@ -18,6 +17,7 @@ export function maskMotionToRegion(
   motion: IAutoMovieMotion,
   region: AutoMovieBodyRegion,
   keepRoot: boolean,
+  ownsKeyframes: boolean,
 ): IAutoMovieMaskedChannels & { motion: IAutoMovieMotion } {
   const bones: AutoMovieHumanoidBone[] = [
     ...AutoMovieEngineKinematics.bodyRegionBones(region),
@@ -33,42 +33,45 @@ export function maskMotionToRegion(
   const dropped: AutoMovieHumanoidBone[] = [];
   let droppedRoot: boolean = false;
   let droppedExpression: boolean = false;
-  const keyframes: IMaskedKeyframe[] = motion.keyframes.map(
-    (
-      keyframe: IAutoMovieKeyframe,
-    ): {
-      expression: IAutoMovieExpression | null;
-      pose: {
-        root: IAutoMovieTransform | null;
-        joints: IAutoMovieJointPose[];
-        skeleton: string;
-      };
-      time: number;
-      easing: AutoMovieEasing;
-      bezier: [number, number, number, number] | null;
-    } => {
-      if (!keepRoot && keyframe.pose.root !== null) droppedRoot = true;
-      if (!keepExpression && keyframe.expression !== null)
-        droppedExpression = true;
-      return {
-        ...keyframe,
-        expression: keepExpression ? keyframe.expression : null,
-        pose: {
-          ...keyframe.pose,
-          root: keepRoot ? keyframe.pose.root : null,
-          joints: keyframe.pose.joints.filter(
-            (joint: IAutoMovieJointPose): boolean => {
-              if (bones.includes(joint.bone)) return true;
-              if (!dropped.includes(joint.bone)) dropped.push(joint.bone);
-              return false;
-            },
-          ),
-        },
-      };
-    },
-  );
+  function filterJoints(pose: IAutoMoviePose): IAutoMovieJointPose[] {
+    return pose.joints.filter((joint: IAutoMovieJointPose): boolean => {
+      if (bones.includes(joint.bone)) return true;
+      if (!dropped.includes(joint.bone)) dropped.push(joint.bone);
+      return false;
+    });
+  }
+  // Sequencing borrows poses across cycles. Filter each borrowed pose once,
+  // keeping a separate joint array on every output key.
+  const cycleJoints: Map<IAutoMoviePose, IAutoMovieJointPose[]> | undefined =
+    ownsKeyframes ? new Map() : undefined;
+  function maskKeyframe(keyframe: IAutoMovieKeyframe): IMaskedKeyframe {
+    const source: IAutoMoviePose = keyframe.pose;
+    if (!keepRoot && source.root !== null) droppedRoot = true;
+    if (!keepExpression && keyframe.expression !== null) droppedExpression = true;
+    let joints: IAutoMovieJointPose[] | undefined = cycleJoints?.get(source);
+    if (joints === undefined) {
+      joints = filterJoints(source);
+      cycleJoints?.set(source, joints);
+    }
+    const pose: IAutoMoviePose = {
+      ...source,
+      root: keepRoot ? source.root : null,
+      joints: cycleJoints === undefined ? joints : [...joints],
+    };
+    const expression: IAutoMovieExpression | null = keepExpression
+      ? keyframe.expression
+      : null;
+    if (!ownsKeyframes) return { ...keyframe, pose, expression };
+    keyframe.pose = pose;
+    keyframe.expression = expression;
+    return keyframe;
+  }
+  const masked: IAutoMovieMotion = ownsKeyframes
+    ? motion
+    : { ...motion, keyframes: motion.keyframes.map(maskKeyframe) };
+  if (ownsKeyframes) motion.keyframes.forEach(maskKeyframe);
   return {
-    motion: { ...motion, keyframes },
+    motion: masked,
     // Sorted so the reported list is stable whatever order the keyframes
     // happened to name the bones in (the engine is deterministic, and its
     // diagnostics are part of that).

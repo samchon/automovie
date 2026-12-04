@@ -39,6 +39,7 @@ import {
 import { AutoMovieEngineSkeletonPose } from "../kinematics/AutoMovieEngineSkeletonPose";
 import { AutoMovieEnginePositionalTargetShape } from "../perform/AutoMovieEnginePositionalTargetShape";
 import { positionalTargetFault } from "../perform/internal/positionalTargetFault";
+import { bindPreviousActorSynthesis } from "../perform/internal/resumeActorSynthesisRuntime";
 import { AutoMovieEnginePopulationFormation } from "../populationRuntime/AutoMovieEnginePopulationFormation";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineProductionValidation } from "../validation/AutoMovieEngineProductionValidation";
@@ -69,7 +70,7 @@ import { gatePerformShotScript } from "./internal/gatePerformShotScript";
 import { memoizePerformShotSynthesis } from "./internal/memoizePerformShotSynthesis";
 import { performShotFootfalls } from "./internal/performShotFootfalls";
 import { plantPerformShotStanceFeet } from "./internal/plantPerformShotStanceFeet";
-import { resolvedPerformShotPoint } from "./internal/resolvedPerformShotPoint";
+import { readTargetPoint } from "./internal/readTargetPoint";
 import { scenePlacements } from "./internal/scenePlacements";
 import { validateTargetIds } from "./internal/validateTargetIds";
 
@@ -166,10 +167,6 @@ export namespace AutoMovieEngineShot {
           formation: IAutoMovieCompiledFormation,
         ): [string, IAutoMovieCompiledFormation] => [formation.id, formation],
       ),
-    );
-    const synthesize: IAutoMovieActionSynthesizer = memoizePerformShotSynthesis(
-      props.synthesize,
-      props.previous,
     );
     const rotations: Map<string, IAutoMovieQuaternion> = new Map(
       staged.scene.nodes.map(
@@ -281,6 +278,10 @@ export namespace AutoMovieEngineShot {
       actions,
     );
     gatePerformShotFrameOverlaps(context, plan.frames);
+    const synthesize: IAutoMovieActionSynthesizer = memoizePerformShotSynthesis(
+      bindPreviousActorSynthesis(props.synthesize, props.previous),
+      props.previous,
+    );
     gatePerformShotRegionOverlaps(context, actions, synthesize);
     if (props.blocking !== undefined)
       gatePerformShotBlocking(
@@ -577,24 +578,5 @@ export namespace AutoMovieEngineShot {
     }
     return (target: IAutoMovieActionTarget): IAutoMovieVector3 | null =>
       readTargetPoint(target, pointOf);
-  }
-
-  function readTargetPoint(
-    target: IAutoMovieActionTarget,
-    pointOf: (node: string) => IAutoMovieVector3 | undefined,
-    formations?: ReadonlyMap<string, IAutoMovieVector3>,
-  ): IAutoMovieVector3 | null {
-    if (target.kind === "node") return pointOf(target.node) ?? null;
-    if (target.kind === "point") return target.point;
-    if (target.kind !== "group") return null;
-    const nodes: readonly string[] = target.nodes;
-    const units: readonly string[] = target.formations ?? [];
-    return resolvedPerformShotPoint.readPerformShotCentroid(
-      nodes.length + units.length,
-      (index) =>
-        index < nodes.length
-          ? pointOf(nodes[index]!)
-          : formations?.get(units[index - nodes.length]!),
-    );
   }
 }

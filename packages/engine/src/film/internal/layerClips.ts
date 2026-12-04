@@ -36,9 +36,10 @@ export function layerClips(id: string, clips: IAutoMovieMotion[]): IAutoMovieMot
     }),
   );
   const blend = AutoMovieEngineMotionSampling.prepareBlendPoses();
-  const keyTimes: number[] = clips.flatMap((c: IAutoMovieMotion): number[] =>
-    c.keyframes.map((k: IAutoMovieKeyframe): number => k.time),
-  );
+  // Keep first occurrence before sorting, including for unordered NaN input.
+  const keyTimes: Set<number> = new Set();
+  for (const clip of clips)
+    for (const key of clip.keyframes) keyTimes.add(key.time);
   const earliest: number = Math.min(
     ...envelopes.map((envelope): number => envelope.start),
   );
@@ -47,23 +48,10 @@ export function layerClips(id: string, clips: IAutoMovieMotion[]): IAutoMovieMot
   );
   for (const { start, end } of envelopes) {
     if (start - earliest > BOUNDARY_EPSILON)
-      keyTimes.push(start - BOUNDARY_EPSILON);
-    if (latest - end > BOUNDARY_EPSILON) keyTimes.push(end + BOUNDARY_EPSILON);
+      keyTimes.add(start - BOUNDARY_EPSILON);
+    if (latest - end > BOUNDARY_EPSILON) keyTimes.add(end + BOUNDARY_EPSILON);
   }
-  // Filter malformed NaN-bearing input before sorting to retain first-occurrence
-  // order when the original numeric comparator cannot order two entries.
-  let times: number[];
-  if (keyTimes.some(Number.isNaN)) {
-    times = [];
-    for (const time of keyTimes)
-      if (!times.includes(time)) times.push(time === 0 ? 0 : time);
-    times.sort((a, b) => a - b);
-  } else {
-    times = keyTimes
-      .sort((a, b) => a - b)
-      .filter((time, index, sorted) => index === 0 || time !== sorted[index - 1])
-      .map((time) => time === 0 ? 0 : time);
-  }
+  const times: number[] = [...keyTimes].sort((a, b) => a - b);
   const keyframes: IAutoMovieKeyframe[] = times.map(
     (
       t: number,
