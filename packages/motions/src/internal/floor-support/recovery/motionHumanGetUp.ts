@@ -31,9 +31,10 @@ import { planSupport } from "../../../compose/locomotion/planSupport";
 import { standQuietKey } from "../../../compose/locomotion/standQuietKey";
 import type { IHumanPlan } from "../../../compose/prepared/IHumanPlan";
 import { planHumanAction } from "../../../compose/prepared/planHumanAction";
-import { floorEntry } from "../floorEntry";
-import { getUpPoses } from "./getUpPoses";
-import { lieDownPoses } from "./lieDownPoses";
+import { readFloorEntryPosture } from "../readFloorEntryPosture";
+import { getUpHalfKneelingPose } from "./getUpHalfKneelingPose";
+import { GET_UP_POSES } from "./GET_UP_POSES";
+import { LIE_DOWN_POSES } from "./LIE_DOWN_POSES";
 import { requireFloorRiseEntry } from "./requireFloorRiseEntry";
 
 /*
@@ -75,7 +76,7 @@ export function motionHumanGetUp<Instant extends string>(
       reason: "a rise from the floor ends standing",
       fix: "end the route with the stood stance",
     });
-  const entered: IAutoMovieMotionHumanPosture = floorEntry.displayed(context);
+  const entered: IAutoMovieMotionHumanPosture = readFloorEntryPosture(context);
   // On the back the chest faces up.
   const supine: boolean =
     kind === "lying" &&
@@ -156,8 +157,8 @@ export function motionHumanGetUp<Instant extends string>(
           stage === "stood"
             ? stood
             : stage === "halfKneel"
-              ? getUpPoses.halfKneeling(lead)
-              : getUpPoses.POSES[stage],
+              ? getUpHalfKneelingPose(lead)
+              : GET_UP_POSES[stage],
         turn: rolls ? 180 : 0,
         event: s.time,
       };
@@ -216,9 +217,9 @@ const BEARS: Readonly<
  * press.
  */
 const PUSH: IAutoMovieMotionHumanLieDown.IPose = {
-  ...lieDownPoses.POSES.prone,
+  ...LIE_DOWN_POSES.prone,
   joints: {
-    ...lieDownPoses.POSES.prone.joints,
+    ...LIE_DOWN_POSES.prone.joints,
     leftLowerArm: [90, 0, 0],
     rightLowerArm: [90, 0, 0],
   },
@@ -259,7 +260,7 @@ function prepareSymmetricFeet(
     const sitting = toes(
       resolve({
         ...entry,
-        ...getUpPoses.POSES.sit,
+        ...GET_UP_POSES.sit,
         limbs: {},
       }).pose,
     );

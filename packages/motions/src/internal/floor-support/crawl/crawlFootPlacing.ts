@@ -1,10 +1,6 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanBody,
-} from "@automovie/interface";
-
+import type { IPreparedCrawlFootPlacement } from "./IPreparedCrawlFootPlacement";
+import type { AutoMovieHumanSide } from "@automovie/interface";
 import { prepareHumanFootAt } from "../../../posture/internal/prepareHumanFootAt";
-import { crawlFeet } from "./crawlFeet";
 
 /*
  * Each tucked foot's placement reader at its toe joint (`HumanFoot.prepareAt`
@@ -16,31 +12,11 @@ import { crawlFeet } from "./crawlFeet";
  * Returns: The plan's `placing`.
  */
 export function crawlFootPlacing(
-  prepared: crawlFootPlacing.IPrepared,
+  prepared: IPreparedCrawlFootPlacement,
 ): (side: AutoMovieHumanSide) => ReturnType<ReturnType<typeof prepareHumanFootAt>> {
-  const { body, tucks }: crawlFootPlacing.IPrepared = prepared;
+  const { body, tucks }: IPreparedCrawlFootPlacement = prepared;
   return (side: AutoMovieHumanSide) => {
     const { heading, pitch } = tucks[side].foot;
     return prepareHumanFootAt(body, side, "mtp")(heading, pitch);
   };
-}
-
-/*
- * The `placing` of `crawl.plan`, built from what that plan prepared.
- */
-export namespace crawlFootPlacing {
-  /*
-   * What `crawl.plan` prepared for its `placing`.
-   */
-  export interface IPrepared {
-    /*
-     * The `body` `crawl.plan` prepared.
-     */
-    body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The `tucks` `crawl.plan` prepared.
-     */
-    tucks: ReturnType<typeof crawlFeet.planted>["tucks"];
-  }
 }

@@ -1,16 +1,9 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanCrawl,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { CrawlData } from "./CrawlData";
+import type { IPreparedCrawlDescent } from "./IPreparedCrawlDescent";
+import type { ICrawlDescentInput } from "./ICrawlDescentInput";
 import { crawlDown } from "./crawlDown";
-import { crawlFeet } from "./crawlFeet";
-import type { floorEntry } from "../floorEntry";
-import { kneel } from "../kneeling/kneel";
+import { KNEEL_PHASE_SECONDS } from "../kneeling/KNEEL_PHASE_SECONDS";
+import { CRAWL_CYCLE } from "./CRAWL_CYCLE";
+import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 /*
  * The way down from standing onto all fours (`crawlDown`), or none when the
@@ -23,8 +16,8 @@ import { kneel } from "../kneeling/kneel";
  * Returns: The plan's `down`.
  */
 export function crawlWayDown(
-  prepared: crawlWayDown.IPrepared,
-): crawlDown.IDown | null {
+  prepared: IPreparedCrawlDescent,
+): ICrawlDescentInput | null {
   const {
     entered,
     body,
@@ -36,7 +29,7 @@ export function crawlWayDown(
     pitch,
     tucks,
     bear,
-  }: crawlWayDown.IPrepared = prepared;
+  }: IPreparedCrawlDescent = prepared;
   return entered !== null
     ? null
     : crawlDown({
@@ -44,7 +37,7 @@ export function crawlWayDown(
         standing,
         entry: context.entry.pose,
         sit:
-          ((kneel.PHASES.lower + kneel.PHASES.sit) * period) / CrawlData.CYCLE,
+          ((KNEEL_PHASE_SECONDS.lower + KNEEL_PHASE_SECONDS.sit) * period) / CRAWL_CYCLE,
         kneeling: (
           posture: IAutoMovieMotionHumanPosture,
           back: number,
@@ -64,71 +57,4 @@ export function crawlWayDown(
         hover: bear,
         balanced: context.params.balance?.by === "hips",
       });
-}
-
-/*
- * The `down` of `crawl.plan`, built from what that plan prepared.
- */
-export namespace crawlWayDown {
-  /*
-   * What `crawl.plan` prepared for its `down`.
-   */
-  export interface IPrepared {
-    /*
-     * The `entered` `crawl.plan` prepared.
-     */
-    entered: floorEntry.IStart["entered"];
-
-    /*
-     * The `body` `crawl.plan` prepared.
-     */
-    body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The `standing` `crawl.plan` prepared.
-     */
-    standing: floorEntry.IStart["standing"];
-
-    /*
-     * The `context` `crawl.plan` prepared.
-     */
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrawl.IParams>;
-
-    /*
-     * The `period` `crawl.plan` prepared.
-     */
-    period: number;
-
-    /*
-     * The `kneeling` `crawl.plan` prepared.
-     */
-    kneeling: (
-      posture: IAutoMovieMotionHumanPosture,
-      at: Readonly<Record<IAutoMovieMotionHumanCrawl.Limb, IAutoMovieVector3>>,
-      level: number,
-      back: number,
-      lean: number,
-      palms?: boolean,
-    ) => IAutoMovieMotionHumanPosture;
-
-    /*
-     * The `print` `crawl.plan` prepared.
-     */
-    first: Readonly<Record<IAutoMovieMotionHumanCrawl.Limb, IAutoMovieVector3>>;
-
-    /*
-     * The `pitch` `crawl.plan` prepared.
-     */
-    pitch: number;
-
-    /*
-     * The `tucks` `crawl.plan` prepared.
-     */
-    tucks: ReturnType<typeof crawlFeet.planted>["tucks"];
-
-    /*
-     * The `bear` `crawl.plan` prepared.
-     */
-    bear: boolean;
-  }
 }

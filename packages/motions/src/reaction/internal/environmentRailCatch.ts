@@ -22,7 +22,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { getUpPoses } from "../../internal/floor-support/recovery/getUpPoses";
+import { GET_UP_POSES } from "../../internal/floor-support/recovery/GET_UP_POSES";
 import { planSupport } from "../../compose/locomotion/planSupport";
 import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -164,7 +164,7 @@ export function environmentRailCatch(
           contacts: [anchor, recovered],
           duration: LET_GO,
           event: "railReleased",
-          prefer: getUpPoses.POSES.stood,
+          prefer: GET_UP_POSES.stood,
         },
       ],
     },

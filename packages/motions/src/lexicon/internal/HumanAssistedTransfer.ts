@@ -27,7 +27,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { getUpPoses } from "../../internal/floor-support/recovery/getUpPoses";
+import { GET_UP_POSES } from "../../internal/floor-support/recovery/GET_UP_POSES";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -204,7 +204,7 @@ function act(
   const stood: IAutoMovieMotionHumanBase.IHangStance<TransferInstant>["prefer"] =
     standQuietKey(context.body);
   const sit: IAutoMovieMotionHumanBase.IHangStance<TransferInstant>["prefer"] =
-    getUpPoses.POSES.sit;
+    GET_UP_POSES.sit;
   const turn: number = to.turn;
   // The clasp rides the helped trunk once it is made: held at the front of
   // the body through the stand, the step and pivot and the sit, as the

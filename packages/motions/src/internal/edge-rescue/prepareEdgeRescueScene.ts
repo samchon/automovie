@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { lieDownPoses } from "../floor-support/recovery/lieDownPoses";
+import { LIE_DOWN_POSES } from "../floor-support/recovery/LIE_DOWN_POSES";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
@@ -122,9 +122,9 @@ function proneShoulder(body: IAutoMovieMotionHumanBody): number {
   const prone: IAutoMovieMotionHumanPosture = {
     root: { x: 0, y: 0, z: 0 },
     yaw: 0,
-    pitch: lieDownPoses.POSES.prone.pitch,
-    roll: lieDownPoses.POSES.prone.roll,
-    joints: lieDownPoses.POSES.prone.joints,
+    pitch: LIE_DOWN_POSES.prone.pitch,
+    roll: LIE_DOWN_POSES.prone.roll,
+    joints: LIE_DOWN_POSES.prone.joints,
     limbs: {},
   };
   const bones: IAutoMovieResolvedBones = preparePoseBones(body)(

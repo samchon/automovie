@@ -1,14 +1,18 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { kneelFootArrival } from "./kneelFootArrival";
+import { kneelFootDeparture } from "./kneelFootDeparture";
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
-
+import type { IKneelFootKey } from "./IKneelFootKey";
+import { isKneelFootStill } from "./isKneelFootStill";
 import { prepareHumanFootPivot } from "../../../posture/internal/prepareHumanFootPivot";
-import { prepareHumanFootPivotPlacement } from "../../../posture/internal/prepareHumanFootPivotPlacement";
+import {
+  prepareHumanFootPivotPlacement,
+} from "../../../posture/internal/prepareHumanFootPivotPlacement";
 import { prepareHumanLegArc } from "../../../compose/internal/prepareHumanLegArc";
-import { kneelKeys } from "./kneelKeys";
+import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
 /*
  * Prepare one foot's trajectory between fixed kneeling keys. A stationary toe joint
@@ -30,11 +34,11 @@ import { kneelKeys } from "./kneelKeys";
 export function prepareKneelFoot(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  from: kneelKeys.IFoot,
-  to: kneelKeys.IFoot,
+  from: IKneelFootKey,
+  to: IKneelFootKey,
   clearance: number,
 ): (ratio: number, linear: number) => IPrepareKneelFootResult2 {
-  const moves: boolean = !kneelKeys.still(from, to);
+  const moves: boolean = !isKneelFootStill(from, to);
   const place: (
     ratio: number,
     linear: number,
@@ -87,8 +91,8 @@ export function prepareKneelFoot(
   // bears on its toe pads from then on, while the knee comes down and the
   // ankle rolls over them; one that leaves heel up bears on its toe pads
   // until the knee has risen as long, then lifts.
-  const strike: number = prepareKneelFoot.arrival(from, to);
-  const lift: number = prepareKneelFoot.departure(from, to);
+  const strike: number = kneelFootArrival(from, to);
+  const lift: number = kneelFootDeparture(from, to);
   const { share }: ReturnType<
     typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
   > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
@@ -104,46 +108,6 @@ export function prepareKneelFoot(
       toes: from.toes + (to.toes - from.toes) * s,
     };
   };
-}
-
-/*
- * Companion constants and readers of prepareKneelFoot: the share by
- * which a foot landing heel up has struck its toes, and when a foot's trajectory
- * ends and starts within its phase.
- */
-export namespace prepareKneelFoot {
-  /*
-   * The share of a phase's linear time by which a foot landing heel up has
-   * struck its toes, the rest left for the knee to come down over them
-   * (provisional).
-   */
-  export const STRIKE: number = 0.8;
-
-  /*
-   * When a foot's trajectory ends, as a share of its phase: `STRIKE` for a foot
-   * that moves and lands heel up on its toes, the phase's end otherwise.
-   * Parameter from: The foot's entry key.
-   * Parameter to: The foot's exit key.
-   * Returns: The share.
-   */
-  export function arrival(from: kneelKeys.IFoot, to: kneelKeys.IFoot): number {
-    return !kneelKeys.still(from, to) && to.pitch < 0 ? STRIKE : 1;
-  }
-
-  /*
-   * When a foot's trajectory starts, as a share of its phase: `1 - STRIKE` for a
-   * foot that moves off a heel-up stance on its toes, the phase's start
-   * otherwise.
-   * Parameter from: The foot's entry key.
-   * Parameter to: The foot's exit key.
-   * Returns: The share.
-   */
-  export function departure(
-    from: kneelKeys.IFoot,
-    to: kneelKeys.IFoot,
-  ): number {
-    return !kneelKeys.still(from, to) && from.pitch < 0 ? 1 - STRIKE : 0;
-  }
 }
 
 /*

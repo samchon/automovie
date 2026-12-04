@@ -1,8 +1,5 @@
-import type {
-  IAutoMovieMotionHumanCrawl,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IPreparedCrawlCrawling } from "./IPreparedCrawlCrawling";
+import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 /*
  * The crawl's posture once down: the hips travelling at a constant speed
@@ -14,7 +11,7 @@ import type {
  * Returns: The plan's `crawling`.
  */
 export function crawlCrawling(
-  prepared: crawlCrawling.IPrepared,
+  prepared: IPreparedCrawlCrawling,
 ): (
   posture: IAutoMovieMotionHumanPosture,
   t: number,
@@ -26,7 +23,7 @@ export function crawlCrawling(
     cycles,
     period,
     downAt,
-  }: crawlCrawling.IPrepared = prepared;
+  }: IPreparedCrawlCrawling = prepared;
   const length: number = cycles * period;
   return (
     posture: IAutoMovieMotionHumanPosture,
@@ -44,51 +41,4 @@ export function crawlCrawling(
       0,
       1,
     );
-}
-
-/*
- * The `crawling` of `crawl.plan`, built from what that plan prepared.
- */
-export namespace crawlCrawling {
-  /*
-   * What `crawl.plan` prepared for its `crawling`.
-   */
-  export interface IPrepared {
-    /*
-     * The `kneeling` `crawl.plan` prepared.
-     */
-    kneeling: (
-      posture: IAutoMovieMotionHumanPosture,
-      at: Readonly<Record<IAutoMovieMotionHumanCrawl.Limb, IAutoMovieVector3>>,
-      level: number,
-      back: number,
-      lean: number,
-      palms?: boolean,
-    ) => IAutoMovieMotionHumanPosture;
-
-    /*
-     * The `place` `crawl.plan` prepared.
-     */
-    places: Readonly<Record<IAutoMovieMotionHumanCrawl.Limb, (t: number) => IAutoMovieVector3>>;
-
-    /*
-     * The `speed` `crawl.plan` prepared.
-     */
-    speed: number;
-
-    /*
-     * The `cycles` `crawl.plan` prepared.
-     */
-    cycles: number;
-
-    /*
-     * The `period` `crawl.plan` prepared.
-     */
-    period: number;
-
-    /*
-     * The `downAt` `crawl.plan` prepared.
-     */
-    downAt: number;
-  }
 }

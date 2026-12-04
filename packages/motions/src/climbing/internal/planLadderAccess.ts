@@ -22,7 +22,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { getUpPoses } from "../../internal/floor-support/recovery/getUpPoses";
+import { GET_UP_POSES } from "../../internal/floor-support/recovery/GET_UP_POSES";
 import type { ISupportContactPlaced } from "../../compose/locomotion/ISupportContactPlaced";
 import type { ISupportContactStance } from "../../compose/locomotion/ISupportContactStance";
 import type {
@@ -437,7 +437,7 @@ export function planLadderAccess(
             ),
             event: "landingEntry",
             duration: planLadderAccessBounds.SETTLE,
-            prefer: getUpPoses.POSES.stood,
+            prefer: GET_UP_POSES.stood,
           },
           placings: entry[0]!,
         },
@@ -450,7 +450,7 @@ export function planLadderAccess(
             ),
             event: "leftEdge",
             duration: planLadderAccessBounds.BEAT,
-            prefer: getUpPoses.POSES.stood,
+            prefer: GET_UP_POSES.stood,
           },
           placings: entry[1]!,
         },
@@ -459,7 +459,7 @@ export function planLadderAccess(
         // stance prefers the upright stand over its feet.
         ...[...history].reverse().map(
           ({ stance, placings }: ILadderStanced): ILadderStanced => ({
-            stance: { ...stance, prefer: getUpPoses.POSES.stood },
+            stance: { ...stance, prefer: GET_UP_POSES.stood },
             placings,
           }),
         ),
@@ -658,7 +658,7 @@ function ladderStances(steps: readonly ILadderStep[]): ILadderStanced[] {
         ),
         event: step.event,
         duration: step.duration ?? planLadderAccessBounds.BEAT,
-        ...(step.stood === true ? { prefer: getUpPoses.POSES.stood } : {}),
+        ...(step.stood === true ? { prefer: GET_UP_POSES.stood } : {}),
       },
       placings,
     });

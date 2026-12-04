@@ -34,14 +34,24 @@ import { prepareHumanFootOffset } from "../../../posture/internal/prepareHumanFo
 import { prepareHumanFrameLocal } from "../../../posture/internal/prepareHumanFrameLocal";
 import type { IHumanPlan } from "../../../compose/prepared/IHumanPlan";
 import { planHumanAction } from "../../../compose/prepared/planHumanAction";
-import { CrawlData } from "./CrawlData";
+import { CRAWL_HOVER } from "./CRAWL_HOVER";
+import { CRAWL_ARM } from "./CRAWL_ARM";
+import { CRAWL_CYCLE } from "./CRAWL_CYCLE";
+import { CRAWL_STRIDE } from "./CRAWL_STRIDE";
+import { CRAWL_DUTY } from "./CRAWL_DUTY";
+import { CRAWL_PHASES } from "./CRAWL_PHASES";
+import { CRAWL_DOWN } from "./CRAWL_DOWN";
+import { CRAWL_LIFT } from "./CRAWL_LIFT";
+import { CRAWL_KNEE_LIFT } from "./CRAWL_KNEE_LIFT";
 import { crawlContacts } from "./crawlContacts";
 import { crawlCorrected } from "./crawlCorrected";
 import { crawlCrawling } from "./crawlCrawling";
-import { crawlDown } from "./crawlDown";
-import { crawlFeet } from "./crawlFeet";
+import type { ICrawlDescentInput } from "./ICrawlDescentInput";
+import { resolvePlantedCrawlFoot } from "./resolvePlantedCrawlFoot";
 import { crawlFootPlacing } from "./crawlFootPlacing";
-import { crawlFrame } from "./crawlFrame";
+import { findCrawlWristOffsets } from "./findCrawlWristOffsets";
+import { prepareCrawlLaidPalms } from "./prepareCrawlLaidPalms";
+import { prepareCrawlRootForHips } from "./prepareCrawlRootForHips";
 import { crawlKneeling } from "./crawlKneeling";
 import { crawlLanded } from "./crawlLanded";
 import { crawlNominal } from "./crawlNominal";
@@ -50,10 +60,12 @@ import { crawlPosed } from "./crawlPosed";
 import { crawlPrint } from "./crawlPrint";
 import { crawlSolvedPitch } from "./crawlSolvedPitch";
 import { crawlTrajectory } from "./crawlTrajectory";
+import type { ICrawlSwing } from "./ICrawlSwing";
 import { crawlUnder } from "./crawlUnder";
 import { crawlWayDown } from "./crawlWayDown";
 import { crawlWhole } from "./crawlWhole";
-import { floorEntry } from "../floorEntry";
+import type { IFloorEntryStart } from "../IFloorEntryStart";
+import { prepareFloorEntryReference } from "../prepareFloorEntryReference";
 import { prepareDryKneeSupport } from "../kneeling/prepareDryKneeSupport";
 
 /*
@@ -77,7 +89,7 @@ export function motionHumanCrawl(
 
   // Entered on the knees or crouched over the hands, the crawl measures
   // from a stance over the entry's hips and gets down from the entry.
-  const { standing, entered }: floorEntry.IStart = floorEntry.start(
+  const { standing, entered }: IFloorEntryStart = prepareFloorEntryReference(
     context,
     "crawl",
     "hips",
@@ -94,24 +106,24 @@ export function motionHumanCrawl(
   // Each wrist over its flat palm on the floor, floor frame from the palm;
   // the body tilted by a pitch, and the root under its hip joints.
   const wrists: Record<AutoMovieHumanSide, IAutoMovieVector3> =
-    crawlFrame.wrists(body, standing, forward);
-  const laid: ReturnType<typeof crawlFrame.prepareLaid> =
-    crawlFrame.prepareLaid(body, forward);
+    findCrawlWristOffsets(body, standing, forward);
+  const laid: ReturnType<typeof prepareCrawlLaidPalms> =
+    prepareCrawlLaidPalms(body, forward);
   const posed: (
     degrees: number,
   ) => (ratio: number, hike?: number) => IAutoMovieMotionHumanPosture =
     crawlPosed({ body, yaw });
-  const rootFor: ReturnType<typeof crawlFrame.prepareRootFor> =
-    crawlFrame.prepareRootFor(body);
+  const rootFor: ReturnType<typeof prepareCrawlRootForHips> =
+    prepareCrawlRootForHips(body);
 
   // The trunk's pitch: the one that puts the posed shoulders an arm at
   // `CrawlData.ARM` of its length over the wrists, the hip joints a thigh over the
   // knees, which a bear crawl holds `CrawlData.HOVER` off the floor.
-  const knee: number = m.shankRadius + (bear ? CrawlData.HOVER : 0);
+  const knee: number = m.shankRadius + (bear ? CRAWL_HOVER : 0);
   const hipY: number = knee + m.thigh;
   const shoulderY: number =
     (wrists.left.y + wrists.right.y) / 2 +
-    CrawlData.ARM * (m.upperArm + m.forearm);
+    CRAWL_ARM * (m.upperArm + m.forearm);
   const solved: ReturnType<typeof crawlPitch> = crawlSolvedPitch({
     body,
     measured,
@@ -139,22 +151,22 @@ export function motionHumanCrawl(
 
   // The gait: the cycle, the stride, the swing.
   const period: number =
-    CrawlData.CYCLE * Math.sqrt(m.hipHeight / 0.93) * modifiers.tempo;
-  const stride: number = CrawlData.STRIDE * m.thigh;
+    CRAWL_CYCLE * Math.sqrt(m.hipHeight / 0.93) * modifiers.tempo;
+  const stride: number = CRAWL_STRIDE * m.thigh;
   const speed: number = stride / period;
-  const swing: number = (1 - CrawlData.DUTY) * period;
+  const swing: number = (1 - CRAWL_DUTY) * period;
 
   // A limb's floor point: footprint j sits a stride ahead of j - 1, centred
   // on its stance, the first ones side by side where the limbs land. A
   // stance runs from the swing's end, `CrawlData.PHASES + 1 - CrawlData.DUTY`, for `CrawlData.DUTY` of
   // the cycle, so its middle is `CrawlData.DUTY / 2` before the next swing's start.
   function prepareCentred(phase: number): (j: number) => number {
-    return (j: number): number => j + phase - CrawlData.DUTY / 2;
+    return (j: number): number => j + phase - CRAWL_DUTY / 2;
   }
-  const leftHandPhase: number = CrawlData.PHASES.leftHand;
-  const rightHandPhase: number = CrawlData.PHASES.rightHand;
-  const leftKneePhase: number = CrawlData.PHASES.leftKnee;
-  const rightKneePhase: number = CrawlData.PHASES.rightKnee;
+  const leftHandPhase: number = CRAWL_PHASES.leftHand;
+  const rightHandPhase: number = CRAWL_PHASES.rightHand;
+  const leftKneePhase: number = CRAWL_PHASES.leftKnee;
+  const rightKneePhase: number = CRAWL_PHASES.rightKnee;
   const leftHandCentre = prepareCentred(leftHandPhase);
   const rightHandCentre = prepareCentred(rightHandPhase);
   const leftKneeCentre = prepareCentred(leftKneePhase);
@@ -169,8 +181,8 @@ export function motionHumanCrawl(
   // Each foot tucked on its toes behind its knee, solved once and carried
   // with the knee, the crawl standing where the tucked balls are the
   // standing ones, so the feet stay where they stood as the body gets down.
-  const { frame, tucks }: ReturnType<typeof crawlFeet.planted> =
-    crawlFeet.planted(
+  const { frame, tucks }: ReturnType<typeof resolvePlantedCrawlFoot> =
+    resolvePlantedCrawlFoot(
       body,
       standing,
       measured,
@@ -242,7 +254,7 @@ export function motionHumanCrawl(
   // From standing the supports take the body in turn, each foot rolling
   // onto its tucked place; the sit lowers the hips onto the knees and back
   // over the heels, the kneel's lowering and sitting back.
-  const down: crawlDown.IDown | null = crawlWayDown({
+  const down: ICrawlDescentInput | null = crawlWayDown({
     entered,
     body,
     standing,
@@ -254,8 +266,8 @@ export function motionHumanCrawl(
     tucks,
     bear,
   });
-  const downAt: number = down?.end ?? CrawlData.DOWN;
-  const handsDown: number = down?.handsTime ?? CrawlData.DOWN;
+  const downAt: number = down?.end ?? CRAWL_DOWN;
+  const handsDown: number = down?.handsTime ?? CRAWL_DOWN;
 
   // The clock: getting down, the cycles, a settle.
   const instants: IAutoMovieMotionClockInstant[] = [
@@ -264,10 +276,10 @@ export function motionHumanCrawl(
   function prepareSwings(
     limb: IAutoMovieMotionHumanCrawl.Limb,
     phase: number,
-  ): crawlTrajectory.ISwing[] {
+  ): ICrawlSwing[] {
     return Array.from(
       { length: cycles },
-      (_, index): crawlTrajectory.ISwing => {
+      (_, index): ICrawlSwing => {
         const start: number = downAt + (index + phase) * period;
         const end: number = start + swing;
         instants.push(
@@ -305,28 +317,28 @@ export function motionHumanCrawl(
       print: prints.leftHand,
       swings: swings.leftHand,
       swing,
-      height: CrawlData.LIFT,
+      height: CRAWL_LIFT,
     }),
     rightHand: crawlTrajectory({
       first: first.rightHand,
       print: prints.rightHand,
       swings: swings.rightHand,
       swing,
-      height: CrawlData.LIFT,
+      height: CRAWL_LIFT,
     }),
     leftKnee: crawlTrajectory({
       first: first.leftKnee,
       print: prints.leftKnee,
       swings: swings.leftKnee,
       swing,
-      height: CrawlData.KNEE_LIFT,
+      height: CRAWL_KNEE_LIFT,
     }),
     rightKnee: crawlTrajectory({
       first: first.rightKnee,
       print: prints.rightKnee,
       swings: swings.rightKnee,
       swing,
-      height: CrawlData.KNEE_LIFT,
+      height: CRAWL_KNEE_LIFT,
     }),
   };
   // The hips travel at a constant speed once down.
@@ -355,7 +367,7 @@ export function motionHumanCrawl(
   });
   const kneesDown: number =
     down?.kneesTime ??
-    (context.entry.base.kind === "kneeling" ? 0 : CrawlData.DOWN);
+    (context.entry.base.kind === "kneeling" ? 0 : CRAWL_DOWN);
   const contacts: IAutoMovieMotionHumanContactWindow[] = crawlContacts({
     handsDown,
     swings,

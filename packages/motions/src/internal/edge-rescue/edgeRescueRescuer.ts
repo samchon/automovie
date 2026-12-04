@@ -20,8 +20,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { getUpPoses } from "../floor-support/recovery/getUpPoses";
-import { lieDownPoses } from "../floor-support/recovery/lieDownPoses";
+import { GET_UP_POSES } from "../floor-support/recovery/GET_UP_POSES";
+import { LIE_DOWN_POSES } from "../floor-support/recovery/LIE_DOWN_POSES";
 import { planSupport } from "../../compose/locomotion/planSupport";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
@@ -131,7 +131,7 @@ export function edgeRescueRescuer(
   // lying pose holds it: the reaching arm hangs below the top, over the lip.
   const low: number = stuntFallPose.prepareLowest(context.body)({
     ...prone0,
-    joints: lieDownPoses.POSES.prone.joints,
+    joints: LIE_DOWN_POSES.prone.joints,
   });
   function surface(region: AutoMovieHumanoidRegion): IAutoMovieVector3 {
     const area: IAutoMovieMotionHumanActionContext["body"]["surfaces"]["regions"][AutoMovieHumanoidRegion] =
@@ -194,7 +194,7 @@ export function edgeRescueRescuer(
       contacts: feet,
       duration: 0.3,
       event: "stand",
-      prefer: getUpPoses.POSES.stood,
+      prefer: GET_UP_POSES.stood,
     },
     {
       contacts: [
@@ -248,7 +248,7 @@ export function edgeRescueRescuer(
         contacts: knees(kneelAt),
         duration: scene.end - scene.kneel,
         event: "kneel",
-        prefer: getUpPoses.POSES.halfKneel,
+        prefer: GET_UP_POSES.halfKneel,
       },
     );
   }
@@ -383,9 +383,9 @@ const KNEES: number = 0.12;
  * clear of the hips (provisional angles, degrees).
  */
 const REACHING: IAutoMovieMotionHumanLieDown.IPose = {
-  ...lieDownPoses.POSES.prone,
+  ...LIE_DOWN_POSES.prone,
   joints: {
-    ...lieDownPoses.POSES.prone.joints,
+    ...LIE_DOWN_POSES.prone.joints,
     rightUpperArm: [90, 0, 0],
     rightLowerArm: [10, 0, 0],
     leftUpperArm: [0, 25, 0],

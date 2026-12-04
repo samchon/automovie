@@ -22,7 +22,7 @@ import type {
 
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { getUpPoses } from "../../internal/floor-support/recovery/getUpPoses";
+import { GET_UP_POSES } from "../../internal/floor-support/recovery/GET_UP_POSES";
 import { HUMAN_TARGET_DEFAULTS } from "../internal/HUMAN_TARGET_DEFAULTS";
 import { prepareMotionMeetingPlace } from "../internal/prepareMotionMeetingPlace";
 import { SUPPORT_ASSIST_CONTACTS } from "./SUPPORT_ASSIST_CONTACTS";
@@ -133,7 +133,7 @@ function kind(side: AutoMovieHumanSide): IAutoMovieMotionMeetingKind {
         entry,
         {
           contacts: [{ part: "seat", kind: "bear" }],
-          prefer: getUpPoses.POSES.sit,
+          prefer: GET_UP_POSES.sit,
         },
       )(entry, (): IAutoMovieVector3 => seat);
 
@@ -203,7 +203,7 @@ function prepareSquat(
         { part: "leftFoot", kind: "bear" },
         { part: "rightFoot", kind: "bear" },
       ],
-      prefer: getUpPoses.POSES.squat,
+      prefer: GET_UP_POSES.squat,
     });
   return (from: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture => {
     const [left, right]: IAutoMovieVector3[] = floor(from);

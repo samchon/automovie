@@ -17,7 +17,7 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
-import { lieDownPoses } from "../../internal/floor-support/recovery/lieDownPoses";
+import { LIE_DOWN_POSES } from "../../internal/floor-support/recovery/LIE_DOWN_POSES";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -71,10 +71,10 @@ const TURNS: Readonly<Record<IAutoMovieMotionHumanTurnOver.Position, number>> =
  * The limb postures at each quarter turn, from the back over the left side.
  */
 const KEYS: readonly IAutoMovieMotionHumanPosture["joints"][] = [
-  lieDownPoses.POSES.supine.joints,
-  lieDownPoses.POSES.lateralLeft.joints,
-  lieDownPoses.POSES.prone.joints,
-  lieDownPoses.POSES.lateralRight.joints,
+  LIE_DOWN_POSES.supine.joints,
+  LIE_DOWN_POSES.lateralLeft.joints,
+  LIE_DOWN_POSES.prone.joints,
+  LIE_DOWN_POSES.lateralRight.joints,
 ];
 
 /*

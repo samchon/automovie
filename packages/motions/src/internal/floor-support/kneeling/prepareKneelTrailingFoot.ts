@@ -12,7 +12,7 @@ import type {
 import { prepareHumanFootOffset } from "../../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootPivotPlacement } from "../../../posture/internal/prepareHumanFootPivotPlacement";
 import { prepareHumanRangeLimit } from "../../../compose/internal/prepareHumanRangeLimit";
-import type { kneelKeys } from "./kneelKeys";
+import type { IKneelFootKey } from "./IKneelFootKey";
 
 /*
  * A planted foot left behind its hip as the other knee comes down ahead of it,
@@ -34,9 +34,9 @@ export function prepareKneelTrailingFoot(
   side: AutoMovieHumanSide,
 ): (
   hip: IAutoMovieVector3,
-  foot: kneelKeys.IFoot,
+  foot: IKneelFootKey,
   forward: IAutoMovieVector3,
-) => kneelKeys.IFoot {
+) => IKneelFootKey {
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const range: number =
     prepareHumanRangeLimit(`${side}Foot`)("flexion") ?? 20;
@@ -55,10 +55,10 @@ export function prepareKneelTrailingFoot(
     });
   return (
     hip: IAutoMovieVector3,
-    foot: kneelKeys.IFoot,
+    foot: IKneelFootKey,
     forward: IAutoMovieVector3,
-  ): kneelKeys.IFoot => {
-    function raised(rise: number): kneelKeys.IFoot {
+  ): IKneelFootKey => {
+    function raised(rise: number): IKneelFootKey {
       return {
         ...foot,
         at: {
@@ -74,7 +74,7 @@ export function prepareKneelTrailingFoot(
     // The ankle's dorsiflexion at a heel rise: the shank, from the ankle to
     // the knee, leaning forward over the foot's up axis.
     function flexion(rise: number): number {
-      const placed: kneelKeys.IFoot = raised(rise);
+      const placed: IKneelFootKey = raised(rise);
       const pose: IAutoMovieMotionHumanFoot.IPlacement = pivotAt(
         placed.at,
         placed.heading,

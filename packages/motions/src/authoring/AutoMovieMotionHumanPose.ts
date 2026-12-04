@@ -35,9 +35,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import {
+  readLyingOrientation,
+} from "../internal/floor-support/recovery/readLyingOrientation";
+import {
+  writeLyingOrientation,
+} from "../internal/floor-support/recovery/writeLyingOrientation";
 import { readHumanBone } from "../body/internal/readHumanBone";
-import { getUpPoses } from "../internal/floor-support/recovery/getUpPoses";
-import { lieDownPoses } from "../internal/floor-support/recovery/lieDownPoses";
+import { GET_UP_POSES } from "../internal/floor-support/recovery/GET_UP_POSES";
+import { LIE_DOWN_POSES } from "../internal/floor-support/recovery/LIE_DOWN_POSES";
 import { HUMAN_CHANNEL_ORDER } from "../compose/internal/HUMAN_CHANNEL_ORDER";
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
 import type { IHumanGoalKey } from "../compose/prepared/IHumanGoalKey";
@@ -270,22 +276,22 @@ export namespace AutoMovieMotionHumanPose {
     Record<IAutoMovieMotionHumanGetUp.Stage, IAutoMovieMotionHumanJoints.Angles>
   > = {
     get sit(): IAutoMovieMotionHumanJoints.Angles {
-      return getUpPoses.POSES.sit.joints;
+      return GET_UP_POSES.sit.joints;
     },
     get squat(): IAutoMovieMotionHumanJoints.Angles {
-      return getUpPoses.POSES.squat.joints;
+      return GET_UP_POSES.squat.joints;
     },
     get prone(): IAutoMovieMotionHumanJoints.Angles {
-      return getUpPoses.POSES.prone.joints;
+      return GET_UP_POSES.prone.joints;
     },
     get quadruped(): IAutoMovieMotionHumanJoints.Angles {
-      return getUpPoses.POSES.quadruped.joints;
+      return GET_UP_POSES.quadruped.joints;
     },
     get halfKneel(): IAutoMovieMotionHumanJoints.Angles {
-      return getUpPoses.POSES.halfKneel.joints;
+      return GET_UP_POSES.halfKneel.joints;
     },
     get stood(): IAutoMovieMotionHumanJoints.Angles {
-      return getUpPoses.POSES.stood.joints;
+      return GET_UP_POSES.stood.joints;
     },
   };
 
@@ -337,16 +343,16 @@ export namespace AutoMovieMotionHumanPose {
     >
   > = {
     get supine(): IAutoMovieMotionHumanJoints.Angles {
-      return lieDownPoses.POSES.supine.joints;
+      return LIE_DOWN_POSES.supine.joints;
     },
     get prone(): IAutoMovieMotionHumanJoints.Angles {
-      return lieDownPoses.POSES.prone.joints;
+      return LIE_DOWN_POSES.prone.joints;
     },
     get lateralLeft(): IAutoMovieMotionHumanJoints.Angles {
-      return lieDownPoses.POSES.lateralLeft.joints;
+      return LIE_DOWN_POSES.lateralLeft.joints;
     },
     get lateralRight(): IAutoMovieMotionHumanJoints.Angles {
-      return lieDownPoses.POSES.lateralRight.joints;
+      return LIE_DOWN_POSES.lateralRight.joints;
     },
   };
 
@@ -748,14 +754,7 @@ export namespace AutoMovieMotionHumanPose {
   export function lying(
     props: IAutoMovieMotionHumanPose.ILying,
   ): Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll"> {
-    const about: (angleDeg: number) => IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle(UP);
-    return humanPostureHeadingAngles(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.multiply(about(props.yaw), LAID),
-        about(props.turn),
-      ),
-    );
+    return writeLyingOrientation(props);
   }
 
   /**
@@ -773,27 +772,7 @@ export namespace AutoMovieMotionHumanPose {
   export function lain(
     posture: Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll">,
   ): IAutoMovieMotionHumanPose.ILying {
-    const rotation: IAutoMovieQuaternion = humanPostureHeading(posture);
-    const head: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      rotation,
-      UP,
-    );
-    const chest: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      rotation,
-      FORWARD,
-    );
-    const yaw: number = (Math.atan2(-head.x, -head.z) * 180) / Math.PI;
-    const left: IAutoMovieVector3 = {
-      x: Math.cos((yaw * Math.PI) / 180),
-      y: 0,
-      z: -Math.sin((yaw * Math.PI) / 180),
-    };
-    return {
-      yaw,
-      turn:
-        (Math.atan2(AutoMovieEngineVector3.dot(chest, left), chest.y) * 180) /
-        Math.PI,
-    };
+    return readLyingOrientation(posture);
   }
 
   /**
@@ -1420,18 +1399,6 @@ interface IAdded {
  */
 const ZERO_VECTOR: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-
-/*
- * The body's axes at rest: up the long axis (+Y), across to its left (+X) and
- * forward out of its chest (+Z).
- */
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-const ACROSS: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-
-/* The quarter turn back that lays a standing body down. */
-const LAID: IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle(ACROSS)(-90);
 
 /*
  * A key's instant, which every keyed command orders.

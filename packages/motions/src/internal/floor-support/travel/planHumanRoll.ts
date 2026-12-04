@@ -27,7 +27,7 @@ import {
 import type { IHumanPlan } from "../../../compose/prepared/IHumanPlan";
 import { HUMAN_ROLL_SAMPLES } from "./HUMAN_ROLL_SAMPLES";
 import { HUMAN_ROLL_TUCK } from "./HUMAN_ROLL_TUCK";
-import { floorEntry } from "../floorEntry";
+import { prepareFloorEntryFeetCheck } from "../prepareFloorEntryFeetCheck";
 
 /*
  * Plan a roll.
@@ -60,7 +60,7 @@ export function planHumanRoll<Instant extends string>(
   const turnRatio: (t: number) => number = phases.ratio(tucked, over);
   const riseRatio: (t: number) => number = phases.ratio(over, risen);
   const feet = context.entry.feet;
-  floorEntry.prepareBothFeet(
+  prepareFloorEntryFeetCheck(
     "a roll crouches from both feet on the floor",
     "stand before the roll",
   )(feet.left.planted, feet.right.planted);

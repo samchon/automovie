@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { WALK_ROOT_REFERENCE_HIP } from "../../../compose/locomotion/WALK_ROOT_REFERENCE_HIP";
-import type { kneel } from "./kneel";
-import { kneelPhaseTable } from "./kneelPhaseTable";
+import { KNEEL_PHASE_SECONDS } from "./KNEEL_PHASE_SECONDS";
+import type { IKneelPhase } from "./IKneelPhase";
 
 /*
  * A kneel's phase table: down through its keys (`stepBack`, `lowering`,
@@ -27,8 +27,8 @@ export function prepareKneelPhaseTable(
   keys: number,
   kind: IAutoMovieMotionHumanKneel.Kind,
   marks: readonly string[],
-  durations: typeof kneel.PHASES,
-): (hold: number, rise: boolean) => kneelPhaseTable.IPhase[] {
+  durations: typeof KNEEL_PHASE_SECONDS,
+): (hold: number, rise: boolean) => IKneelPhase[] {
   const scale: number = Math.sqrt(m.hipHeight / WALK_ROOT_REFERENCE_HIP);
   const downNames: readonly [string, number][] = [
     ["stepBack", durations.step],
@@ -44,7 +44,7 @@ export function prepareKneelPhaseTable(
         : ["seatOff", "kneeOff", "frontUp", "stepForward"];
   const bottom: number = keys - 1;
   // The way down through the keys, then the marks at the bottom key.
-  const down: kneelPhaseTable.IPhase[] = [];
+  const down: IKneelPhase[] = [];
   for (let i: number = 0; i + 1 < keys; i++)
     down.push({
       name: downNames[i]![0],
@@ -52,8 +52,8 @@ export function prepareKneelPhaseTable(
       from: i,
       to: i + 1,
     });
-  const marked: kneelPhaseTable.IPhase[] = marks.map(
-    (mark: string): kneelPhaseTable.IPhase => ({
+  const marked: IKneelPhase[] = marks.map(
+    (mark: string): IKneelPhase => ({
       name: mark,
       duration: 0,
       from: bottom,
@@ -61,7 +61,7 @@ export function prepareKneelPhaseTable(
     }),
   );
   // The way back up through the same keys at the same lengths.
-  const up: kneelPhaseTable.IPhase[] = [];
+  const up: IKneelPhase[] = [];
   for (let i: number = bottom; i > 0; i--)
     up.push({
       name: upNames[bottom - i]!,
@@ -70,7 +70,7 @@ export function prepareKneelPhaseTable(
       to: i - 1,
     });
   up.push({ name: "stood", duration: 0, from: 0, to: 0 });
-  return (hold: number, rise: boolean): kneelPhaseTable.IPhase[] => [
+  return (hold: number, rise: boolean): IKneelPhase[] => [
     ...down,
     ...marked,
     { name: "settled", duration: hold, from: bottom, to: bottom },

@@ -14,7 +14,9 @@ import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPose";
-import { lieDownPoses } from "../../../../../packages/motions/src/internal/floor-support/recovery/lieDownPoses";
+import {
+  LIE_DOWN_POSES,
+} from "../../../../../packages/motions/src/internal/floor-support/recovery/LIE_DOWN_POSES";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -40,7 +42,7 @@ import { nclose } from "../../internal/nclose";
 export async function test_motions_authoring_base_get_up(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const lying: IAutoMovieMotionHumanPosture = {
-    ...lieDownPoses.POSES.supine,
+    ...LIE_DOWN_POSES.supine,
     ...AutoMovieMotionHumanPose.lying({ yaw: 0, turn: 0 }),
     root: { x: 0, y: 0.12, z: 0 },
     limbs: {},

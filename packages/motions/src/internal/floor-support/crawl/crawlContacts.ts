@@ -1,10 +1,9 @@
+import type { IPreparedCrawlContacts } from "./IPreparedCrawlContacts";
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanCrawl,
+  AutoMovieHumanSide,
 } from "@automovie/interface";
-
-import type { crawlTrajectory } from "./crawlTrajectory";
+import type { ICrawlSwing } from "./ICrawlSwing";
 
 /*
  * Build the crawl's contact windows from what its plan prepared.
@@ -12,7 +11,7 @@ import type { crawlTrajectory } from "./crawlTrajectory";
  * Returns: The windows, hands and feet first, then the knees.
  */
 export function crawlContacts(
-  prepared: crawlContacts.IPrepared,
+  prepared: IPreparedCrawlContacts,
 ): IAutoMovieMotionHumanContactWindow[] {
   const {
     handsDown,
@@ -21,7 +20,7 @@ export function crawlContacts(
     kneesDown,
     bear,
     support,
-  }: crawlContacts.IPrepared = prepared;
+  }: IPreparedCrawlContacts = prepared;
   // The hands bear from landing. Each foot keeps its standing contact
   // through the descent, then bears while its knee is in stance, in both
   // the kneeling and the bear crawl: rolling onto the toes does not unload
@@ -29,7 +28,7 @@ export function crawlContacts(
   const contacts: IAutoMovieMotionHumanContactWindow[] = [];
   const bearing: (readonly [
     IAutoMovieMotionHumanContactWindow["part"],
-    readonly crawlTrajectory.ISwing[],
+    readonly ICrawlSwing[],
     AutoMovieHumanSide,
   ])[] = [
     ["leftHand", swings.leftHand, "left"],
@@ -73,48 +72,4 @@ export function crawlContacts(
       }
     }
   return contacts;
-}
-
-/*
- * The crawl's contact windows: each hand from its landing and each foot from
- * the start bear while its limb is in stance, the foot rolling about its toes'
- * tip without unloading (`crawlFeet.prepareRoll`); on the hands and knees each
- * knee bears from the instant it lands while it is in stance, and a bear crawl
- * holds its knees over the floor, bearing nothing.
- */
-export namespace crawlContacts {
-  /*
-   * What `crawl.plan` prepared for its contact windows.
-   */
-  export interface IPrepared {
-    /*
-     * Seconds at which the hands are down.
-     */
-    handsDown: number;
-
-    /** Each limb's swing intervals in action seconds. */
-    swings: Readonly<Record<IAutoMovieMotionHumanCrawl.Limb, readonly crawlTrajectory.ISwing[]>>;
-
-    /*
-     * The crawl's seconds.
-     */
-    duration: number;
-
-    /*
-     * Seconds at which the knees are down.
-     */
-    kneesDown: number;
-
-    /*
-     * Whether it is a bear crawl, its knees held over the floor.
-     */
-    bear: boolean;
-    /*
-     * Material inherited from each side's entering plant.
-     */
-    support: Record<
-      AutoMovieHumanSide,
-      IAutoMovieMotionHumanContactWindow.ISupport
-    >;
-  }
 }

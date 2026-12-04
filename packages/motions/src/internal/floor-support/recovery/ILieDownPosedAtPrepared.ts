@@ -1,4 +1,4 @@
-import type { floorEntry } from "../floorEntry";
+import type { IFloorEntryStart } from "../IFloorEntryStart";
 import type {
   IAutoMovieMotionHumanLieDown,
   AutoMovieHumanSide,
@@ -12,7 +12,7 @@ export interface ILieDownPosedAtPrepared {
   /*
    * The `standing` `lieDown.plan` prepared.
    */
-  standing: floorEntry.IStart["standing"];
+  standing: IFloorEntryStart["standing"];
 
   /*
    * The stage's first key.

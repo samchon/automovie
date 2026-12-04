@@ -1,9 +1,6 @@
+import type { IKneelPlacementInput } from "./IKneelPlacementInput";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  IAutoMovieBodyMeasure,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -18,7 +15,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
  * knee ahead of its foot, or the front foot would be out of the front leg's
  * reach.
  */
-export function kneelPlace(input: kneelPlace.IInput): IAutoMovieVector3 {
+export function kneelPlace(input: IKneelPlacementInput): IAutoMovieVector3 {
   const {
     body,
     hip,
@@ -28,7 +25,7 @@ export function kneelPlace(input: kneelPlace.IInput): IAutoMovieVector3 {
     height,
     across,
     at,
-  }: kneelPlace.IInput = input;
+  }: IKneelPlacementInput = input;
   if (at === undefined)
     return {
       ...AutoMovieEngineVector3.add(
@@ -72,60 +69,4 @@ export function kneelPlace(input: kneelPlace.IInput): IAutoMovieVector3 {
       fix: "name a knee point within a leg's length of the other foot",
     });
   return placed;
-}
-
-/*
- * Inputs of kneelPlace.
- */
-export namespace kneelPlace {
-  /*
-   * What the placement reads.
-   */
-  export interface IInput {
-    /*
-     * The performer.
-     */
-    body: IInputBody;
-
-    /*
-     * The kneeling leg's standing hip joint, world metres.
-     */
-    hip: IAutoMovieVector3;
-
-    /*
-     * The planted front ankle, world metres.
-     */
-    front: IAutoMovieVector3;
-
-    /*
-     * The heading's unit direction.
-     */
-    forward: IAutoMovieVector3;
-
-    /*
-     * How far the reverse lunge's hip stands behind the front ankle, metres.
-     */
-    behind: number;
-
-    /*
-     * The kneeling hip joint's height, metres.
-     */
-    height: number;
-
-    /*
-     * The front hip joint less the kneeling one, world metres.
-     */
-    across: IAutoMovieVector3;
-
-    /*
-     * The floor point the knee comes down on, world metres; the reverse lunge's
-     * when absent.
-     */
-    at?: IAutoMovieVector3;
-  }
-
-  /** The `body` of `IInput`. */
-  export interface IInputBody {
-    measure: Pick<IAutoMovieBodyMeasure, "thigh" | "shank">;
-  }
 }

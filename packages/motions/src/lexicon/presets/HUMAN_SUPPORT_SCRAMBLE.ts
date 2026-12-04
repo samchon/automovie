@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
 
-import { getUpPoses } from "../../internal/floor-support/recovery/getUpPoses";
+import { GET_UP_POSES } from "../../internal/floor-support/recovery/GET_UP_POSES";
 import { HumanSupportContacts } from "./HumanSupportContacts";
 import { HumanSupportScrambleData } from "./HumanSupportScrambleData";
 
@@ -59,7 +59,7 @@ function createScramble(): IAutoMovieMotionHumanSupport.IPreset {
           HumanSupportContacts.on("leftFoot", 0.5),
           HumanSupportContacts.on("rightFoot", 0.5),
         ],
-        prefer: getUpPoses.POSES.stood,
+        prefer: GET_UP_POSES.stood,
         duration: 0.75,
         event: "stance3",
       },

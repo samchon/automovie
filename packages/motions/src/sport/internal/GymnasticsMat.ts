@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { lieDownPoses } from "../../internal/floor-support/recovery/lieDownPoses";
+import { LIE_DOWN_POSES } from "../../internal/floor-support/recovery/LIE_DOWN_POSES";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { GymnasticsFlight } from "./GymnasticsFlight";
@@ -73,8 +73,8 @@ export namespace GymnasticsMat {
     const tip: number = 180 * Math.round((from.pitch - 90) / 180) + 90;
     const back: boolean = Math.abs((((tip + 90) % 360) + 360) % 360) < 1;
     const lain: IAutoMovieMotionHumanLieDown.IPose = back
-      ? lieDownPoses.POSES.supine
-      : lieDownPoses.POSES.prone;
+      ? LIE_DOWN_POSES.supine
+      : LIE_DOWN_POSES.prone;
     const centre: IAutoMovieVector3 = GymnasticsFlight.prepareCentre(
       body,
       model,

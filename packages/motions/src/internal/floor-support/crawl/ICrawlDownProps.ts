@@ -5,7 +5,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import type { crawlFeet } from "./crawlFeet";
+import type { ICrawlTuckedFoot } from "./ICrawlTuckedFoot";
 
 /*
  * What the way down onto all fours (`crawlDown`) is built from.
@@ -58,7 +58,7 @@ export interface ICrawlDownProps {
   /*
    * Each foot tucked behind its knee where the way down ends.
    */
-  tucks: Record<AutoMovieHumanSide, crawlFeet.ITuck>;
+  tucks: Record<AutoMovieHumanSide, ICrawlTuckedFoot>;
 
   /*
    * Whether the knees hover and the tucked toes bear before the palms land.

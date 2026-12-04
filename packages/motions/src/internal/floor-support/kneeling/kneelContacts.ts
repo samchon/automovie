@@ -6,8 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../../carrier/internal/HumanSupportFrame";
-import { kneelKeys } from "./kneelKeys";
-import { prepareKneelFoot } from "./prepareKneelFoot";
+import type { IKneelKey } from "./IKneelKey";
+import { isKneelFootStill } from "./isKneelFootStill";
+import { kneelFootArrival } from "./kneelFootArrival";
+import { kneelFootDeparture } from "./kneelFootDeparture";
 
 /*
  * A kneel's contact windows: each foot plants while it keeps its floor point
@@ -28,7 +30,7 @@ import { prepareKneelFoot } from "./prepareKneelFoot";
  */
 export function kneelContacts(
   context: Pick<IAutoMovieMotionHumanActionContext, "entry">,
-  keys: readonly kneelKeys.IKey[],
+  keys: readonly IKneelKey[],
   phases: readonly IKneelContactsSpanPhase[],
   clock: IAutoMovieMotionClock,
   k: AutoMovieHumanSide,
@@ -80,17 +82,17 @@ export function kneelContacts(
       "plant",
       floor,
       (phase: IKneelContactsPhase4): boolean =>
-        kneelKeys.still(
+        isKneelFootStill(
           keys[phase.from]!.feet[side],
           keys[phase.to]!.feet[side],
         ),
       (phase: IKneelContactsPhase4): number =>
-        prepareKneelFoot.arrival(
+        kneelFootArrival(
           keys[phase.from]!.feet[side],
           keys[phase.to]!.feet[side],
         ),
       (phase: IKneelContactsPhase4): number =>
-        prepareKneelFoot.departure(
+        kneelFootDeparture(
           keys[phase.from]!.feet[side],
           keys[phase.to]!.feet[side],
         ),

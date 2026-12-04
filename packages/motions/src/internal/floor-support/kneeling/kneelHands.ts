@@ -1,19 +1,20 @@
+import type { IKneelHandScope } from "./IKneelHandScope";
+import type { IKneelHands } from "./IKneelHands";
+import type { IKneelPhase } from "./IKneelPhase";
+import { prepareMotionClock } from "../../../compose/internal/prepareMotionClock";
 import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionClock,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmPlanned,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanKneel,
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-
+import {
+  humanArmPlannedTogether,
+} from "../../../compose/internal/humanArmPlannedTogether";
 import { braceOnThigh } from "../../../everyday/internal/braceOnThigh";
+import {
+  prepareHumanArmAnglesAngles,
+} from "../../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareBendFloorHand } from "../../../everyday/internal/prepareBendFloorHand";
-import { humanArmPlannedTogether } from "../../../compose/internal/humanArmPlannedTogether";
-import { prepareHumanArmAnglesAngles } from "../../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareMotionClock } from "../../../compose/internal/prepareMotionClock";
-import type { kneelPhaseTable } from "./kneelPhaseTable";
 
 /*
  * A kneel's hands (`kneel.plan`): onto the thighs while the hips lower and off
@@ -23,13 +24,13 @@ import type { kneelPhaseTable } from "./kneelPhaseTable";
  * Parameter scope: What the plan's hands are laid from.
  * Returns: Each hand's arm and opening primitives.
  */
-export function kneelHands(scope: kneelHands.IScope): kneelHands.IHands {
-  const { context, body, clock, phases, next, duration }: kneelHands.IScope =
+export function kneelHands(scope: IKneelHandScope): IKneelHands {
+  const { context, body, clock, phases, next, duration }: IKneelHandScope =
     scope;
   // A half kneel can reach the raised thigh as the first knee lands. With
   // neither thigh raised, the upright trunk cannot reach the distal site.
   // Land half a hand length below the hip instead, after both thighs settle.
-  const firstUp: kneelPhaseTable.IPhase | undefined = next;
+  const firstUp: IKneelPhase | undefined = next;
   const half: boolean = (context.params.kind ?? "one") === "one";
   const contact: string = half ? phases[2]!.name : "settled";
   const segmentShare: number | undefined = half
@@ -93,63 +94,4 @@ export function kneelHands(scope: kneelHands.IScope): kneelHands.IHands {
   }
 
   return { hand, open };
-}
-
-/*
- * What a kneel's hands read and what they are.
- */
-export namespace kneelHands {
-  /*
-   * What a kneel plan lays its hands from.
-   */
-  export interface IScope {
-    /*
-     * The action's context.
-     */
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKneel.IParams>;
-
-    /*
-     * The body.
-     */
-    body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The travel clock.
-     */
-    clock: IAutoMovieMotionClock;
-
-    /*
-     * The phases.
-     */
-    phases: kneelPhaseTable.IPhase[];
-
-    /*
-     * The first phase after the settled hold, if the kneel rises.
-     */
-    next: kneelPhaseTable.IPhase | undefined;
-
-    /*
-     * The travel seconds.
-     */
-    duration: number;
-  }
-
-  /*
-   * Each hand's primitives.
-   */
-  export interface IHands {
-    /*
-     * The hand's arm onto the thigh.
-     * Parameter side: The hand.
-     * Returns: The primitive.
-     */
-    hand: (side: AutoMovieHumanSide) => IAutoMovieMotionHumanPrimitive;
-
-    /*
-     * The hand opened onto the thigh.
-     * Parameter side: The hand.
-     * Returns: The primitive.
-     */
-    open: (side: AutoMovieHumanSide) => IAutoMovieMotionHumanPrimitive;
-  }
 }

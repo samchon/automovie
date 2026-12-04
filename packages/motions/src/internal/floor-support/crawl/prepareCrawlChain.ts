@@ -35,9 +35,18 @@ import {
   prepareResolveHumanPosture,
 } from "../../../posture/internal/prepareResolveHumanPosture";
 import { prepareHumanRangeLimit } from "../../../compose/internal/prepareHumanRangeLimit";
-import { CrawlChainData } from "./CrawlChainData";
-import { crawlChain } from "./crawlChain";
-import { crawlFrame } from "./crawlFrame";
+import { CRAWL_CHAIN_MEASURED } from "./CRAWL_CHAIN_MEASURED";
+import type { ICrawlChain } from "./ICrawlChain";
+import { CRAWL_CHAIN_LEG } from "./CRAWL_CHAIN_LEG";
+import { CRAWL_CHAIN_ARM } from "./CRAWL_CHAIN_ARM";
+import type { ICrawlChainPlanar } from "./ICrawlChainPlanar";
+import type { ICrawlChainLeg } from "./ICrawlChainLeg";
+import { CRAWL_CHAIN_LOWEST } from "./CRAWL_CHAIN_LOWEST";
+import type { ICrawlChainShape } from "./ICrawlChainShape";
+import { CRAWL_CHAIN_REACH } from "./CRAWL_CHAIN_REACH";
+import { CRAWL_CHAIN_RESOLUTION } from "./CRAWL_CHAIN_RESOLUTION";
+import { prepareCrawlTrunkPosture } from "./prepareCrawlTrunkPosture";
+import { findCrawlWristOffsets } from "./findCrawlWristOffsets";
 
 /*
  * Build the chain for a body.
@@ -52,14 +61,14 @@ export function prepareCrawlChain(
   standing: IAutoMovieMotionHumanPosture,
   frame: IAutoMovieMotionHumanFrame,
   forward: IAutoMovieVector3,
-): crawlChain.IChain {
+): ICrawlChain {
   const yaw: number = frame.yaw;
   const DEG: number = 180 / Math.PI;
-  const bones = preparePoseBones(body, CrawlChainData.MEASURED);
+  const bones = preparePoseBones(body, CRAWL_CHAIN_MEASURED);
   const resolve = prepareResolveHumanPosture(body);
   const upright: IAutoMovieResolvedBones = bones(
     resolve({
-      ...crawlFrame.preparePosed(body, yaw)(0, 0, 0, 0),
+      ...prepareCrawlTrunkPosture(body, yaw)(0, 0, 0, 0),
       root: standing.root,
     }).pose,
   );
@@ -84,11 +93,11 @@ export function prepareCrawlChain(
   const thigh: number = body.measure.thigh;
   const shank: number = body.measure.shank;
   const t: number = AutoMovieEngineVector3.length(chest);
-  const l: number = crawlChain.LEG * (thigh + shank);
+  const l: number = CRAWL_CHAIN_LEG * (thigh + shank);
   const r: number =
-    crawlChain.ARM * (body.measure.upperArm + body.measure.forearm);
+    CRAWL_CHAIN_ARM * (body.measure.upperArm + body.measure.forearm);
   const wrists: Record<AutoMovieHumanSide, IAutoMovieVector3> =
-    crawlFrame.wrists(body, standing, forward);
+    findCrawlWristOffsets(body, standing, forward);
   const wv: number = (wrists.left.y + wrists.right.y) / 2;
   function ball(side: AutoMovieHumanSide): IAutoMovieVector3 {
     const from: IAutoMovieHumanLimbGoal = standing.limbs[`${side}Leg`]!;
@@ -161,12 +170,12 @@ export function prepareCrawlChain(
     u: number,
     v: number,
     geometry: IGeometry,
-  ): crawlChain.IPlanar {
+  ): ICrawlChainPlanar {
     return { u: u + geometry.along, v: v + geometry.up };
   }
-  function legAt(mu: number, lam: number): crawlChain.ILeg {
+  function legAt(mu: number, lam: number): ICrawlChainLeg {
     const geometry: IGeometry = geometryAt(lam);
-    const a: crawlChain.IPlanar = {
+    const a: ICrawlChainPlanar = {
       u: mu + geometry.ankle.z,
       v: ballY + geometry.ankle.y,
     };
@@ -177,19 +186,19 @@ export function prepareCrawlChain(
       hips: upper(a.u, a.v, geometry),
     };
   }
-  function planar(p: IAutoMovieVector3): crawlChain.IPlanar {
+  function planar(p: IAutoMovieVector3): ICrawlChainPlanar {
     return {
       u: p.z,
       v: p.y,
     };
   }
   function angle(
-    a: crawlChain.IPlanar,
-    vertex: crawlChain.IPlanar,
-    b: crawlChain.IPlanar,
+    a: ICrawlChainPlanar,
+    vertex: ICrawlChainPlanar,
+    b: ICrawlChainPlanar,
   ): number {
-    const x: crawlChain.IPlanar = { u: a.u - vertex.u, v: a.v - vertex.v };
-    const y: crawlChain.IPlanar = { u: b.u - vertex.u, v: b.v - vertex.v };
+    const x: ICrawlChainPlanar = { u: a.u - vertex.u, v: a.v - vertex.v };
+    const y: ICrawlChainPlanar = { u: b.u - vertex.u, v: b.v - vertex.v };
     const cosine: number =
       (x.u * y.u + x.v * y.v) / (Math.hypot(x.u, x.v) * Math.hypot(y.u, y.v));
     return Math.acos(Math.max(-1, Math.min(1, cosine))) * DEG;
@@ -210,7 +219,7 @@ export function prepareCrawlChain(
       lam: from,
       residual: Infinity,
     };
-    for (let lam: number = from; lam >= crawlChain.LOWEST; lam -= 1) {
+    for (let lam: number = from; lam >= CRAWL_CHAIN_LOWEST; lam -= 1) {
       const value: number = residual(lam);
       if (value <= 0) {
         lo = lam;
@@ -235,7 +244,7 @@ export function prepareCrawlChain(
   while (hi - lo > elevation) {
     const mid: number = (lo + hi) / 2;
     const geometry: IGeometry = geometryAt(mid);
-    const hips: crawlChain.IPlanar = upper(
+    const hips: ICrawlChainPlanar = upper(
       0 + geometry.ankle.z,
       ballY + geometry.ankle.y,
       geometry,
@@ -243,21 +252,21 @@ export function prepareCrawlChain(
     if (hips.v + t * Math.sin(mid / DEG) > wv + r) hi = mid;
     else lo = mid;
   }
-  const straight: crawlChain.ILeg = legAt(0, (lo + hi) / 2);
+  const straight: ICrawlChainLeg = legAt(0, (lo + hi) / 2);
   const plank: number = straight.hips.u + t * Math.cos(straight.lam / DEG);
 
   // The shoulders plumb over the wrists, no further out than the plank;
   // the hips a trunk from them on the leg's arc, the higher place.
-  function shape(mu: number, wristU: number): crawlChain.IShape {
-    const shoulders: crawlChain.IPlanar = {
+  function shape(mu: number, wristU: number): ICrawlChainShape {
+    const shoulders: ICrawlChainPlanar = {
       u: Math.min(wristU, mu + plank),
       v: wv + r,
     };
-    const leg: crawlChain.ILeg = legAt(
+    const leg: ICrawlChainLeg = legAt(
       mu,
       descend((lam: number): number => {
         const geometry: IGeometry = geometryAt(lam);
-        const hips: crawlChain.IPlanar = upper(
+        const hips: ICrawlChainPlanar = upper(
           mu + geometry.ankle.z,
           ballY + geometry.ankle.y,
           geometry,
@@ -279,11 +288,11 @@ export function prepareCrawlChain(
   const lean: number = Math.atan2(chest.z, chest.y) * DEG;
   const leftKnee: IAutoMovieVector3 = at("leftLowerLeg");
   const rightKnee: IAutoMovieVector3 = at("rightLowerLeg");
-  const rest: crawlChain.IPlanar = {
+  const rest: ICrawlChainPlanar = {
     u: (leftKnee.z + rightKnee.z) / 2,
     v: (leftKnee.y + rightKnee.y) / 2,
   };
-  const hipRest: crawlChain.IPlanar = planar(hipMid);
+  const hipRest: ICrawlChainPlanar = planar(hipMid);
   const resting: number =
     Math.atan2(rest.u - hipRest.u, hipRest.v - rest.v) * DEG;
   const turn: number =
@@ -304,7 +313,7 @@ export function prepareCrawlChain(
     Math.min(meets("left")(range), meets("right")(range));
   lo = 0;
   hi = plank;
-  while (hi - lo > crawlChain.REACH) {
+  while (hi - lo > CRAWL_CHAIN_REACH) {
     const mid: number = (lo + hi) / 2;
     if (shape(0, mid).hip < fold) lo = mid;
     else hi = mid;
@@ -424,7 +433,7 @@ function prepareThighMeetsTrunk(
       if (within(range)) return range;
       let lo: number = 0;
       let hi: number = range;
-      while (hi - lo > crawlChain.RESOLUTION) {
+      while (hi - lo > CRAWL_CHAIN_RESOLUTION) {
         const mid: number = (lo + hi) / 2;
         if (within(mid)) lo = mid;
         else hi = mid;

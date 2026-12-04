@@ -18,7 +18,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { floorEntry } from "../../internal/floor-support/floorEntry";
+import {
+  readFloorEntryPosture,
+} from "../../internal/floor-support/readFloorEntryPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
@@ -44,7 +46,7 @@ export function planProneOpening(
   far: number,
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
-  const entry: IAutoMovieMotionHumanPosture = floorEntry.displayed(context);
+  const entry: IAutoMovieMotionHumanPosture = readFloorEntryPosture(context);
   const rootFrame: IAutoMovieMotionHumanActionContext["entry"]["pose"]["root"] =
     context.entry.pose.root;
   if (

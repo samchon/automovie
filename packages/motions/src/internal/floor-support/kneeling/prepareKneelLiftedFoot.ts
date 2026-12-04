@@ -15,7 +15,8 @@ import {
   prepareHumanFootPoint,
 } from "../../../posture/internal/prepareHumanFootPoint";
 import { prepareHumanRangeLimit } from "../../../compose/internal/prepareHumanRangeLimit";
-import { kneelLiftedFoot } from "./kneelLiftedFoot";
+import type { IKneelLiftedFoot } from "./IKneelLiftedFoot";
+import type { KneelFootPivot } from "./KneelFootPivot";
 
 /*
  * A kneel's foot turned toes down by a share of any excess of its ankle's
@@ -46,7 +47,7 @@ export function prepareKneelLiftedFoot(
   toes: number,
   weight: number,
   pole: IAutoMovieVector3,
-) => kneelLiftedFoot.IFoot {
+) => IKneelLiftedFoot {
   const thigh: number = body.measure.thigh;
   const shank: number = body.measure.shank;
   // The toes' range of extension, the same at every call.
@@ -57,8 +58,8 @@ export function prepareKneelLiftedFoot(
     toes: number,
     weight: number,
     pole: IAutoMovieVector3,
-  ): kneelLiftedFoot.IFoot => {
-    const kept: kneelLiftedFoot.IFoot = { goal, toes };
+  ): IKneelLiftedFoot => {
+    const kept: IKneelLiftedFoot = { goal, toes };
     if (goal.rotation === undefined || weight <= 0) return kept;
     const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       goal.point,
@@ -141,7 +142,7 @@ export function prepareKneelLiftedFoot(
       AutoMovieEngineQuaternion.prepareAxisAngle(axis);
     function about(
       foot: IAutoMovieHumanLimbGoal,
-      pivot: kneelLiftedFoot.Pivot,
+      pivot: KneelFootPivot,
       angle: number,
       bent: number,
     ): IAutoMovieHumanLimbGoal {

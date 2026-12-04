@@ -48,7 +48,7 @@ import {
 } from "../../../posture/internal/readHumanMaterialContactSnapshot";
 import { prepareMotionIntervalLinear } from "../../../compose/internal/prepareMotionIntervalLinear";
 import type { IHumanPlan } from "../../../compose/prepared/IHumanPlan";
-import { lieDownPoses } from "./lieDownPoses";
+import { LIE_DOWN_POSES } from "./LIE_DOWN_POSES";
 import { prepareLieOnSurfaceFits } from "./prepareLieOnSurfaceFits";
 import type { ILieOnSurfaceSeatKey } from "./ILieOnSurfaceSeatKey";
 import { prepareLieOnSurfaceSeatKey } from "./prepareLieOnSurfaceSeatKey";
@@ -206,8 +206,8 @@ export function motionHumanLieOn<Instant extends string>(
   const lateral: IKey = {
     pose: {
       ...(side === "left"
-        ? lieDownPoses.POSES.lateralLeft
-        : lieDownPoses.POSES.lateralRight),
+        ? LIE_DOWN_POSES.lateralLeft
+        : LIE_DOWN_POSES.lateralRight),
       pitch: -2,
       roll,
     },
@@ -216,7 +216,7 @@ export function motionHumanLieOn<Instant extends string>(
     lying: true,
   };
   const supine: IKey = {
-    pose: { ...lieDownPoses.POSES.supine, pitch: -90, roll },
+    pose: { ...LIE_DOWN_POSES.supine, pitch: -90, roll },
     yaw,
     hips: lyingHips,
     lying: true,

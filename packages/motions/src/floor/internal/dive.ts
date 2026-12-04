@@ -20,7 +20,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { floorEntry } from "../../internal/floor-support/floorEntry";
+import {
+  prepareFloorEntryFeetCheck,
+} from "../../internal/floor-support/prepareFloorEntryFeetCheck";
 import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
 import { HUMAN_BONES_HIPS } from "../../posture/internal/HUMAN_BONES_HIPS";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
@@ -188,7 +190,7 @@ export namespace dive {
     const toLeft: number = (context.params.side ?? "left") === "left" ? 1 : -1;
     const feet: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDive.IParams>["entry"]["feet"] =
       context.entry.feet;
-    floorEntry.prepareBothFeet(
+    prepareFloorEntryFeetCheck(
       `a ${kind} starts from both feet on the floor`,
       "stand before it",
     )(feet.left.planted, feet.right.planted);

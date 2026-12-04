@@ -1,55 +1,73 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import type { ICrawlDescentInput } from "./ICrawlDescentInput";
+import type { ICrawlDownProps } from "./ICrawlDownProps";
 import type {
-  AutoMovieHumanSide,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanArmAngles,
   IAutoMovieVector3,
+  IAutoMovieHumanLimbGoal,
 } from "@automovie/interface";
-
-import { HUMAN_FOOT_BEARING } from "../../../posture/internal/HUMAN_FOOT_BEARING";
-import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
+import type { IKneelFootKey } from "../kneeling/IKneelFootKey";
+import {
+  AutoMovieEngineVector3,
+  AutoMovieEngineMath,
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineKeyframeSearch,
+} from "@automovie/engine";
+import {
+  prepareHumanArmAnglesAngles,
+} from "../../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareCrawlRootForHips } from "./prepareCrawlRootForHips";
+import { prepareCrawlFlatHands } from "./prepareCrawlFlatHands";
+import { prepareCrawlFootRoll } from "./prepareCrawlFootRoll";
 import { humanFrameTurn } from "../../../posture/internal/humanFrameTurn";
-import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
-import { prepareHipJoints } from "../../../posture/internal/prepareHipJoints";
-import { prepareHumanFootOffset } from "../../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootPivotPlacement } from "../../../posture/internal/prepareHumanFootPivotPlacement";
-import { prepareHumanShapeBlend } from "../../../posture/internal/prepareHumanShapeBlend";
-import { HUMAN_BALANCE_TOLERANCE } from "../../../compose/internal/HUMAN_BALANCE_TOLERANCE";
-import { prepareHumanArmAnglesAngles } from "../../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareHumanBalanceCentre } from "../../../compose/internal/prepareHumanBalanceCentre";
-import { prepareHumanBalanceShift } from "../../../compose/internal/prepareHumanBalanceShift";
-import type { ICrawlDownProps } from "./ICrawlDownProps";
-import { crawlDownTiming } from "./crawlDownTiming";
-import { crawlFeet } from "./crawlFeet";
-import { crawlFrame } from "./crawlFrame";
-import { kneelKeys } from "../kneeling/kneelKeys";
+import {
+  prepareHumanFootOffset,
+} from "../../../posture/internal/prepareHumanFootOffset";
+import { prepareCrawlArmPosture } from "./prepareCrawlArmPosture";
 import { prepareCrawlDownResolution } from "./prepareCrawlDownResolution";
+import {
+  prepareHumanFootPivotPlacement,
+} from "../../../posture/internal/prepareHumanFootPivotPlacement";
+import {
+  HUMAN_BALANCE_TOLERANCE,
+} from "../../../compose/internal/HUMAN_BALANCE_TOLERANCE";
+import { KNEEL_SIT_FLEXION } from "../kneeling/KNEEL_SIT_FLEXION";
+import { CRAWL_MAX_TRUNK_PITCH } from "./CRAWL_MAX_TRUNK_PITCH";
+import { HUMAN_FOOT_BEARING } from "../../../posture/internal/HUMAN_FOOT_BEARING";
+import {
+  prepareHumanBalanceShift,
+} from "../../../compose/internal/prepareHumanBalanceShift";
+import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
+import {
+  prepareHumanBalanceCentre,
+} from "../../../compose/internal/prepareHumanBalanceCentre";
+import { crawlDownTiming } from "./crawlDownTiming";
+import {
+  prepareHumanShapeBlend,
+} from "../../../posture/internal/prepareHumanShapeBlend";
+import { prepareHipJoints } from "../../../posture/internal/prepareHipJoints";
+import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
 
 /*
  * Build the way down.
  * Parameter props: What it is built from.
  * Returns: The way down.
  */
-export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
+export function crawlDown(props: ICrawlDownProps): ICrawlDescentInput {
   const body: IAutoMovieMotionHumanBody = props.body;
   const m = body.measure;
   const sides = ["left", "right"] as const;
   const S: IAutoMovieMotionHumanPosture = props.standing;
   const crawling: IAutoMovieMotionHumanPosture = props.kneeling(S, 0, 1);
   // Each tucked foot where the way down ends, carried with its knee.
-  const tucked: Record<AutoMovieHumanSide, kneelKeys.IFoot> = {
+  const tucked: Record<AutoMovieHumanSide, IKneelFootKey> = {
     left: placed("left"),
     right: placed("right"),
   };
-  function placed(side: AutoMovieHumanSide): kneelKeys.IFoot {
+  function placed(side: AutoMovieHumanSide): IKneelFootKey {
     return {
       ...props.tucks[side].foot,
       at: AutoMovieEngineVector3.add(
@@ -74,18 +92,18 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
     prepareHipsOf(body);
   // The hips' middle of the standing posture, the same at every moment.
   const standingHips: IAutoMovieVector3 = hipsOf(S);
-  const rootFor: ReturnType<typeof crawlFrame.prepareRootFor> =
-    crawlFrame.prepareRootFor(body);
-  const flatHands: ReturnType<typeof crawlFrame.prepareFlatHands> =
-    crawlFrame.prepareFlatHands();
+  const rootFor: ReturnType<typeof prepareCrawlRootForHips> =
+    prepareCrawlRootForHips(body);
+  const flatHands: ReturnType<typeof prepareCrawlFlatHands> =
+    prepareCrawlFlatHands();
 
   // Each standing foot rolled onto its toes (`crawlFeet.prepareRoll`), what
   // the roll leaves short of the tucked foot taken up on the way.
   function prepareRoll(
     side: AutoMovieHumanSide,
-  ): ReturnType<typeof crawlFeet.prepareRoll> {
+  ): ReturnType<typeof prepareCrawlFootRoll> {
     const goal: IAutoMovieHumanLimbGoal = S.limbs[`${side}Leg`]!;
-    return crawlFeet.prepareRoll(
+    return prepareCrawlFootRoll(
       body,
       side,
       {
@@ -98,7 +116,7 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
   }
   const rollers: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof crawlFeet.prepareRoll>
+    ReturnType<typeof prepareCrawlFootRoll>
   > = { left: prepareRoll("left"), right: prepareRoll("right") };
   function short(side: AutoMovieHumanSide): IAutoMovieVector3 {
     return AutoMovieEngineVector3.subtract(
@@ -114,8 +132,8 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
   };
 
   // The arms held at their entry angles.
-  const armed: ReturnType<typeof crawlFrame.prepareArmed> =
-    crawlFrame.prepareArmed(body, holding, holding);
+  const armed: ReturnType<typeof prepareCrawlArmPosture> =
+    prepareCrawlArmPosture(body, holding, holding);
 
   /*
    * Both palm goals are overwritten here; keep their original flat fingers.
@@ -206,7 +224,7 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
     let hi: number = m.thigh;
     while (hi - lo > HUMAN_BALANCE_TOLERANCE) {
       const mid: number = (lo + hi) / 2;
-      if (flexion(mid) < kneelKeys.SIT) lo = mid;
+      if (flexion(mid) < KNEEL_SIT_FLEXION) lo = mid;
       else hi = mid;
     }
     const deepest: number = lo;
@@ -240,12 +258,12 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
           ) - reach
         );
       }
-      if (short(crawlFrame.PITCH) > 0) return crawlFrame.PITCH / props.pitch;
+      if (short(CRAWL_MAX_TRUNK_PITCH) > 0) return CRAWL_MAX_TRUNK_PITCH / props.pitch;
       return (
         AutoMovieEngineMath.bracketedRoot(
           short,
           0,
-          crawlFrame.PITCH,
+          CRAWL_MAX_TRUNK_PITCH,
           ((HUMAN_BALANCE_TOLERANCE / trunk) * 180) / Math.PI,
         ) / props.pitch
       );
@@ -433,8 +451,8 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
     return out;
   }
 
-  const carriedArms: ReturnType<typeof crawlFrame.prepareArmed> =
-    crawlFrame.prepareArmed(body, holding, s.angles);
+  const carriedArms: ReturnType<typeof prepareCrawlArmPosture> =
+    prepareCrawlArmPosture(body, holding, s.angles);
   const { share: ease } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const landing: number = s.ends[s.ends.length - 2]!;
   // The first stretch that has not ended by a time.
@@ -496,66 +514,6 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
     handsTime: landing,
     end: s.ends[s.ends.length - 1]!,
   };
-}
-
-/*
- * The way down from standing onto the hands and the knees, or onto the hands
- * and the feet of a bear crawl, as the supports take the body one after
- * another.
- *
- * Each foot rolls onto its toes where it stood (`crawlFeet.prepareRoll`), into the
- * tucked foot the crawl kneels on, so no sole contact slides and no toe sinks.
- * Until a second support bears, the feet alone carry the body: the body first
- * sits down onto its knees with the trunk upright, the hips as far back as the
- * knee's sitting flexion lets (`kneelKeys.SIT`) and the knees still land, and
- * with the balance option (`IAutoMovieMotionHumanBalance`, off by default) no
- * further back than keeps the centre of mass over the feet
- * (`humanBalanceShift`). With the knees down, the feet and the knees bear, so
- * the trunk leans until the palms reach their places, the shoulders as far from
- * the wrists as the crawl holds them, with the hips as far back as keeps the
- * centre of mass behind the knees, or behind the feet's toes when a bear crawl
- * holds its knees over the floor and the feet alone bear until the hands land.
- * With the hands down the hips come forward over the knees into the crawl. A
- * bear crawl comes down the same way, as it is cued from all fours, its knees
- * stopping where it holds them over the floor. The knees and the hands land
- * side by side, the symmetric stance the crawl's first steps leave from.
- *
- * Between these states the joints and the trunk's lean are carried in joint
- * space and the hips by how far back they sit, each stretch on its own
- * minimum-jerk progress, so each support lands at rest. The sit takes the time
- * it is given and the other stretches go at its pace, each in proportion to how
- * far the limbs' joints travel over it.
- */
-export namespace crawlDown {
-  /*
-   * The way down built.
-   */
-  export interface IDown {
-    /*
-     * The posture over a base at a second before the way down ends.
-     */
-    write(
-      base: IAutoMovieMotionHumanPosture,
-      t: number,
-      weight?: number,
-    ): IAutoMovieMotionHumanPosture;
-
-    /*
-     * The second the knees land, or come to where a bear crawl holds them over
-     * the floor.
-     */
-    kneesTime: number;
-
-    /*
-     * The second the hands land.
-     */
-    handsTime: number;
-
-    /*
-     * The end of the way down in action seconds.
-     */
-    end: number;
-  }
 }
 
 /*

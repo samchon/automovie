@@ -18,7 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { lieDownPoses } from "../../internal/floor-support/recovery/lieDownPoses";
+import { LIE_DOWN_POSES } from "../../internal/floor-support/recovery/LIE_DOWN_POSES";
 import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
@@ -118,9 +118,9 @@ export function stuntFallHigh(
   const lying: IAutoMovieMotionHumanPosture = {
     root: { x: 0, y: 0, z: 0 },
     yaw,
-    pitch: lieDownPoses.POSES.supine.pitch,
-    roll: lieDownPoses.POSES.supine.roll,
-    joints: lieDownPoses.POSES.supine.joints,
+    pitch: LIE_DOWN_POSES.supine.pitch,
+    roll: LIE_DOWN_POSES.supine.roll,
+    joints: LIE_DOWN_POSES.supine.joints,
     limbs: {},
   };
   const offsetOf: ReturnType<typeof stuntFallPose.prepareOffset> =

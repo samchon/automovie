@@ -1,15 +1,13 @@
+import type { IPreparedCrawl } from "./IPreparedCrawl";
 import type {
-  IAutoMovieMotionClock,
-  IAutoMovieMotionHumanBalance,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-
+import { prepareFloorEntryDescent } from "../prepareFloorEntryDescent";
+import { CRAWL_DOWN } from "./CRAWL_DOWN";
+import type { ICrawlDescentInput } from "./ICrawlDescentInput";
 import { HumanPhysics } from "../../../law/internal/HumanPhysics";
-import { CrawlData } from "./CrawlData";
-import { crawlDown } from "./crawlDown";
-import { floorEntry } from "../floorEntry";
 
 /*
  * The crawl's one primitive over every channel: the way down (`crawlDown`)
@@ -22,7 +20,7 @@ import { floorEntry } from "../floorEntry";
  * Returns: The plan's `whole`.
  */
 export function crawlWhole(
-  prepared: crawlWhole.IPrepared,
+  prepared: IPreparedCrawl,
 ): IAutoMovieMotionHumanPrimitive {
   const {
     duration,
@@ -34,12 +32,12 @@ export function crawlWhole(
     entered,
     clock,
     standing,
-  }: crawlWhole.IPrepared = prepared;
+  }: IPreparedCrawl = prepared;
   const write = down === null
-    ? floorEntry.prepareDown(
+    ? prepareFloorEntryDescent(
         body,
         entered,
-        CrawlData.DOWN,
+        CRAWL_DOWN,
         clock.ratio("start", "down"),
         crawling,
         standing,
@@ -65,73 +63,14 @@ export function crawlWhole(
 
 /* The standing entry's descent and stride, with hip balance on its window. */
 function prepareDescent(
-  down: crawlDown.IDown,
+  down: ICrawlDescentInput,
   downAt: number,
   window: IAutoMovieMotionHumanBalance.Window,
-  crawl: crawlWhole.IPrepared["crawling"],
+  crawl: IPreparedCrawl["crawling"],
 ): IAutoMovieMotionHumanPrimitive["write"] {
   const weight = HumanPhysics.prepareWeightAt(
     window?.by === "hips" ? window : null,
   );
   return (posture, t): IAutoMovieMotionHumanPosture =>
     t < downAt ? down.write(posture, t, weight(t)) : crawl(posture, t);
-}
-
-/*
- * The `whole` of `crawl.plan`, built from what that plan prepared.
- */
-export namespace crawlWhole {
-  /*
-   * What `crawl.plan` prepared for its `whole`.
-   */
-  export interface IPrepared {
-    /*
-     * The `duration` `crawl.plan` prepared.
-     */
-    duration: number;
-
-    /*
-     * The `down` `crawl.plan` prepared.
-     */
-    down: crawlDown.IDown | null;
-
-    /*
-     * The `downAt` `crawl.plan` prepared.
-     */
-    downAt: number;
-
-    /*
-     * The `window` `crawl.plan` prepared.
-     */
-    window: IAutoMovieMotionHumanBalance.Window;
-
-    /*
-     * The `crawling` `crawl.plan` prepared.
-     */
-    crawling: (
-      posture: IAutoMovieMotionHumanPosture,
-      t: number,
-    ) => IAutoMovieMotionHumanPosture;
-
-    /*
-     * The `body` `crawl.plan` prepared.
-     */
-    body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The `entered` `crawl.plan` prepared.
-     */
-    entered: floorEntry.IStart["entered"];
-
-    /*
-     * The `clock` `crawl.plan` prepared.
-     */
-    clock: IAutoMovieMotionClock;
-
-    /*
-     * The standing posture the crawl's base holds, its way down written over
-     * it.
-     */
-    standing: IAutoMovieMotionHumanPosture;
-  }
 }

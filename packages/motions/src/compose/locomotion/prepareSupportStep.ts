@@ -20,7 +20,7 @@ import type {
 import { prepareShankTilt } from "../../carrier/internal/prepareShankTilt";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { CrawlData } from "../../internal/floor-support/crawl/CrawlData";
+import { CRAWL_LIFT } from "../../internal/floor-support/crawl/CRAWL_LIFT";
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
 import { type ISupportContactPoint } from "./ISupportContactPoint";
 import type { ISupportStepFixed } from "./ISupportStepFixed";
@@ -101,7 +101,7 @@ export function prepareSupportStep(
           old,
           onto,
           foot,
-          swing: prepareSupportContactSwing(form, contact, CrawlData.LIFT),
+          swing: prepareSupportContactSwing(form, contact, CRAWL_LIFT),
           // A foot stepping across the floor with no trajectory clears it at
           // both ends, whether its new place is named on the floor (a crutch
           // walk's footfall) or left to the set-down's solve.
@@ -262,7 +262,7 @@ export function prepareSupportStep(
       return heelTarget(
         foot,
         heel,
-        CrawlData.LIFT +
+        CRAWL_LIFT +
           Math.hypot(toe.x - heel.x, toe.z - heel.z) *
             Math.sin(excess * AutoMovieEngineQuaternion.DEG2RAD),
       );
@@ -277,7 +277,7 @@ export function prepareSupportStep(
       return heelTarget(
         foot,
         foot.heel(bones[foot.heelIndex]!),
-        CrawlData.LIFT,
+        CRAWL_LIFT,
       );
     }
     const keys: ISupportStepKey[] = [];
@@ -390,7 +390,7 @@ export function prepareSupportStep(
  * A point a stepping limb's rise up.
  */
 function up(point: IAutoMovieVector3): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(point, { x: 0, y: CrawlData.LIFT, z: 0 });
+  return AutoMovieEngineVector3.add(point, { x: 0, y: CRAWL_LIFT, z: 0 });
 }
 
 /*

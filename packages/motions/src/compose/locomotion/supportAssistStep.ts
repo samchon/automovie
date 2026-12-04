@@ -1,4 +1,4 @@
-import { getUpPoses } from "../../internal/floor-support/recovery/getUpPoses";
+import { GET_UP_SECONDS } from "../../internal/floor-support/recovery/GET_UP_SECONDS";
 import { SUPPORT_ASSIST_CONTACTS } from "./SUPPORT_ASSIST_CONTACTS";
 
 /*
@@ -6,5 +6,5 @@ import { SUPPORT_ASSIST_CONTACTS } from "./SUPPORT_ASSIST_CONTACTS";
  * Returns: A stance's share in seconds.
  */
 export function supportAssistStep(): number {
-  return getUpPoses.SECONDS / (SUPPORT_ASSIST_CONTACTS.length + 1);
+  return GET_UP_SECONDS / (SUPPORT_ASSIST_CONTACTS.length + 1);
 }

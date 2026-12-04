@@ -20,11 +20,17 @@ import { prepareHumanTrunkPoseTip } from "../../../compose/internal/prepareHuman
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../../../compose/internal/prepareLiveHumanLegGoal";
-import { kneelKeys } from "./kneelKeys";
-import { type kneelLiftedFoot } from "./kneelLiftedFoot";
-import type { kneelPhaseTable } from "./kneelPhaseTable";
-import { kneelWrite } from "./kneelWrite";
-import { prepareKneelFoot } from "./prepareKneelFoot";
+import { prepareKneelLean } from "./prepareKneelLean";
+import type { IKneelFootKey } from "./IKneelFootKey";
+import { isKneelFootStill } from "./isKneelFootStill";
+import type { IKneelLiftedFoot } from "./IKneelLiftedFoot";
+import type { IKneelPhase } from "./IKneelPhase";
+import type { IKneelWriteScope } from "./IKneelWriteScope";
+import type { IKneelLanding } from "./IKneelLanding";
+import type { KneelFootTrajectory } from "./KneelFootTrajectory";
+import type { KneelWriter } from "./KneelWriter";
+import { kneelFootDeparture } from "./kneelFootDeparture";
+import { kneelFootArrival } from "./kneelFootArrival";
 import { prepareKneelLiftedFoot } from "./prepareKneelLiftedFoot";
 import type { prepareKneelPhases } from "./prepareKneelPhases";
 
@@ -40,11 +46,11 @@ import type { prepareKneelPhases } from "./prepareKneelPhases";
  * Returns: The writer of the body at a second.
  */
 export function prepareKneelWrite(
-  scope: kneelWrite.IScope,
+  scope: IKneelWriteScope,
 ): (
-  landing: kneelWrite.ILanding,
-  trajectories: readonly (kneelWrite.Trajectory | undefined)[],
-) => kneelWrite.Write {
+  landing: IKneelLanding,
+  trajectories: readonly (KneelFootTrajectory | undefined)[],
+) => KneelWriter {
   const {
     body,
     standing,
@@ -60,9 +66,9 @@ export function prepareKneelWrite(
     weightAt,
     REACH,
     EASE,
-  }: kneelWrite.IScope = scope;
+  }: IKneelWriteScope = scope;
   // The pelvis's forward tip, and each moving foot's turn, fixed by the body.
-  const lean: ReturnType<typeof kneelKeys.prepareLean> = kneelKeys.prepareLean(
+  const lean: ReturnType<typeof prepareKneelLean> = prepareKneelLean(
     body,
     solved.forward,
   );
@@ -90,14 +96,14 @@ export function prepareKneelWrite(
   // Each phase's feet between its two keys: whether a foot stays, and where in
   // the phase it lifts off and strikes.
   const transitions: Record<AutoMovieHumanSide, ITransition>[] = phases.map(
-    (phase: kneelPhaseTable.IPhase): Record<AutoMovieHumanSide, ITransition> => {
+    (phase: IKneelPhase): Record<AutoMovieHumanSide, ITransition> => {
       const transition = (side: AutoMovieHumanSide): ITransition => {
-        const leftKey: kneelKeys.IFoot = keys[phase.from]!.feet[side];
-        const nextKey: kneelKeys.IFoot = keys[phase.to]!.feet[side];
+        const leftKey: IKneelFootKey = keys[phase.from]!.feet[side];
+        const nextKey: IKneelFootKey = keys[phase.to]!.feet[side];
         return {
-          still: kneelKeys.still(leftKey, nextKey),
-          lift: prepareKneelFoot.departure(leftKey, nextKey),
-          strike: prepareKneelFoot.arrival(leftKey, nextKey),
+          still: isKneelFootStill(leftKey, nextKey),
+          lift: kneelFootDeparture(leftKey, nextKey),
+          strike: kneelFootArrival(leftKey, nextKey),
         };
       };
       return { left: transition("left"), right: transition("right") };
@@ -154,9 +160,9 @@ export function prepareKneelWrite(
     return ankle.y + Math.sqrt(Math.max(0, reach * reach - distance * distance)) - hip.y;
   }
   return (
-    landing: kneelWrite.ILanding,
-    trajectories: readonly (kneelWrite.Trajectory | undefined)[],
-  ): kneelWrite.Write => {
+    landing: IKneelLanding,
+    trajectories: readonly (KneelFootTrajectory | undefined)[],
+  ): KneelWriter => {
     function place(
     posture: IAutoMovieMotionHumanPosture,
     t: number,
@@ -250,7 +256,7 @@ export function prepareKneelWrite(
           frame[side].placement,
           frame[side].planted && weight === 0,
         );
-        const turned: kneelLiftedFoot.IFoot = lifted[side](
+        const turned: IKneelLiftedFoot = lifted[side](
           AutoMovieEngineVector3.add(root, solved.rest[side]),
           goal,
           frame[side].toes,
@@ -284,7 +290,7 @@ export function prepareKneelWrite(
 }
 
 interface IKneelWriteFrame {
-  phase: kneelPhaseTable.IPhase;
+  phase: IKneelPhase;
   u: number;
   left: ReturnType<ReturnType<typeof prepareKneelPhases>[number]["feet"]["left"]>;
   right: ReturnType<ReturnType<typeof prepareKneelPhases>[number]["feet"]["right"]>;

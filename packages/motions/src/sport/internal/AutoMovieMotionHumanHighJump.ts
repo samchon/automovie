@@ -21,7 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { lieDownPoses } from "../../internal/floor-support/recovery/lieDownPoses";
+import { LIE_DOWN_POSES } from "../../internal/floor-support/recovery/LIE_DOWN_POSES";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
@@ -257,9 +257,9 @@ export namespace AutoMovieMotionHumanHighJump {
     const supine: IAutoMovieMotionHumanPosture = {
       root: { x: 0, y: 0, z: 0 },
       yaw: context.entry.posture.yaw,
-      pitch: lieDownPoses.POSES.supine.pitch,
+      pitch: LIE_DOWN_POSES.supine.pitch,
       roll: 0,
-      joints: lieDownPoses.POSES.supine.joints,
+      joints: LIE_DOWN_POSES.supine.joints,
       limbs: {},
     };
     const lying: number =

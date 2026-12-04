@@ -1,9 +1,6 @@
-import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-} from "@automovie/interface";
-
-import { crawlFrame } from "./crawlFrame";
+import type { IPreparedCrawlPose } from "./IPreparedCrawlPose";
+import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import { prepareCrawlTrunkPosture } from "./prepareCrawlTrunkPosture";
 
 /*
  * The crawl's frame posture (`crawlFrame.preparePosed`) at a ratio of its pitch
@@ -16,34 +13,14 @@ import { crawlFrame } from "./crawlFrame";
  * the ratio and the hike.
  */
 export function crawlPosed(
-  prepared: crawlPosed.IPrepared,
+  prepared: IPreparedCrawlPose,
 ): (
   degrees: number,
 ) => (ratio: number, hike?: number) => IAutoMovieMotionHumanPosture {
-  const { body, yaw }: crawlPosed.IPrepared = prepared;
-  const posed: ReturnType<typeof crawlFrame.preparePosed> =
-    crawlFrame.preparePosed(body, yaw);
+  const { body, yaw }: IPreparedCrawlPose = prepared;
+  const posed: ReturnType<typeof prepareCrawlTrunkPosture> =
+    prepareCrawlTrunkPosture(body, yaw);
   return (degrees: number) =>
     (ratio: number, hike: number = 0): IAutoMovieMotionHumanPosture =>
       posed(degrees, -40, ratio, hike);
-}
-
-/*
- * The `posed` of `crawl.plan`, built from what that plan prepared.
- */
-export namespace crawlPosed {
-  /*
-   * What `crawl.plan` prepared for its `posed`.
-   */
-  export interface IPrepared {
-    /*
-     * The `body` `crawl.plan` prepared.
-     */
-    body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The `yaw` `crawl.plan` prepared.
-     */
-    yaw: number;
-  }
 }

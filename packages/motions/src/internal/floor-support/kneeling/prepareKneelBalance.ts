@@ -10,8 +10,9 @@ import { prepareHumanFootPivotPlacement } from "../../../posture/internal/prepar
 import { prepareHumanFootPoint } from "../../../posture/internal/prepareHumanFootPoint";
 import { prepareHumanBalanceCentre } from "../../../compose/internal/prepareHumanBalanceCentre";
 import { prepareHumanTrajectorySolver } from "../../../compose/internal/prepareHumanTrajectorySolver";
-import type { kneelKeys } from "./kneelKeys";
-import type { kneelWrite } from "./kneelWrite";
+import type { IKneelFootKey } from "./IKneelFootKey";
+import type { IKneelKey } from "./IKneelKey";
+import type { KneelWriter } from "./KneelWriter";
 
 /*
  * Resolve the fixed heading's initial centre and the middle of the planted
@@ -44,7 +45,7 @@ export function prepareKneelBalance(props: IFixed): IKneelBalance {
   const trajectory: ReturnType<typeof prepareHumanTrajectorySolver> =
     prepareHumanTrajectorySolver(body, yaw, balanceCentre);
   // How far along the step a foot's sole stands, in metres.
-  function soleAlong(side: AutoMovieHumanSide, foot: kneelKeys.IFoot): number {
+  function soleAlong(side: AutoMovieHumanSide, foot: IKneelFootKey): number {
     const point: ReturnType<ReturnType<typeof prepareHumanFootPoint>> =
       prepareHumanFootPoint(body, side, "sole")(foot.toes);
     return AutoMovieEngineVector3.dot(
@@ -67,7 +68,7 @@ export function prepareKneelBalance(props: IFixed): IKneelBalance {
     return stood + (middle - stood) * ratio(t);
   }
   return {
-    landing: (write: kneelWrite.Write, end: number): number =>
+    landing: (write: KneelWriter, end: number): number =>
       trajectory.end({
         posture: (t: number) => write.prepare(standing, t),
         target,
@@ -75,7 +76,7 @@ export function prepareKneelBalance(props: IFixed): IKneelBalance {
         end,
         startPosition: 0,
       }),
-    trajectory: (write: kneelWrite.Write): Solver =>
+    trajectory: (write: KneelWriter): Solver =>
       (start, end, startPosition, through): Trajectory =>
         trajectory.prepare(
           {
@@ -103,8 +104,8 @@ type Solver = (
 ) => Trajectory;
 
 interface IKneelBalance {
-  landing: (write: kneelWrite.Write, end: number) => number;
-  trajectory: (write: kneelWrite.Write) => Solver;
+  landing: (write: KneelWriter, end: number) => number;
+  trajectory: (write: KneelWriter) => Solver;
 }
 
 /*
@@ -124,7 +125,7 @@ interface IFixed {
   body: IAutoMovieMotionHumanBody;
   standing: IAutoMovieMotionHumanPosture;
   forward: IAutoMovieVector3;
-  feet: kneelKeys.IKey["feet"];
+  feet: IKneelKey["feet"];
   yaw: number;
   at: (t: number) => IPhaseReading;
 }

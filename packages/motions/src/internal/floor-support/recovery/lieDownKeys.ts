@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import type { floorEntry } from "../floorEntry";
+import type { IFloorEntryStart } from "../IFloorEntryStart";
 
 /*
  * The route's keys: the entry's own tilt and joints (the frozen stand, or the
@@ -40,7 +40,7 @@ interface ILieDownKeysPrepared {
   /*
    * The `entered` `lieDown.plan` prepared.
    */
-  entered: floorEntry.IStart["entered"];
+  entered: IFloorEntryStart["entered"];
 
   /*
    * The `stoodPose` `lieDown.plan` prepared.

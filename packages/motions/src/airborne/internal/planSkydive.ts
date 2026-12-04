@@ -18,7 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { lieDownPoses } from "../../internal/floor-support/recovery/lieDownPoses";
+import { LIE_DOWN_POSES } from "../../internal/floor-support/recovery/LIE_DOWN_POSES";
 import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -172,7 +172,7 @@ export function planSkydive(
       };
     },
   );
-  const lying: IAutoMovieMotionHumanLieDown.IPose = lieDownPoses.POSES.lateralLeft;
+  const lying: IAutoMovieMotionHumanLieDown.IPose = LIE_DOWN_POSES.lateralLeft;
   const keys: skydivePoses.IKey[] = [
     { ratio: 0, pose: skydivePoses.FLARE },
     ...skydivePoses.PLF,

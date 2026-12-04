@@ -1,7 +1,7 @@
 import type { ILieDownReleasePrepared } from "./ILieDownReleasePrepared";
 import type { LieDownReleaseRelease } from "./LieDownReleaseRelease";
 import { GymnasticsFlight } from "../../../sport/internal/GymnasticsFlight";
-import { floorEntry } from "../floorEntry";
+import { prepareFloorEntryBlend } from "../prepareFloorEntryBlend";
 import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
 import type {
   IAutoMovieResolvedBones,
@@ -43,7 +43,7 @@ export function prepareLieDownRelease(
   const freeze: ReturnType<typeof GymnasticsFlight.prepareFreeze> =
     GymnasticsFlight.prepareFreeze(body);
   const entry: ReturnType<typeof freeze> = freeze(from);
-  const between: LieDownReleaseRelease = floorEntry.prepareBetween(
+  const between: LieDownReleaseRelease = prepareFloorEntryBlend(
     body,
     entry.posture,
     to,

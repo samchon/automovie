@@ -5,7 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { kneelKeys } from "./kneelKeys";
+import type { IKneelKey } from "./IKneelKey";
+import { prepareKneelFootTurn } from "./prepareKneelFootTurn";
 import { prepareKneelFoot } from "./prepareKneelFoot";
 
 /*
@@ -21,15 +22,15 @@ import { prepareKneelFoot } from "./prepareKneelFoot";
  */
 export function prepareKneelPhases(
   body: IAutoMovieMotionHumanBody,
-  keys: readonly kneelKeys.IKey[],
+  keys: readonly IKneelKey[],
   phases: readonly IPair[],
   clearance: number,
   pivot: IAutoMovieVector3,
   sitBack: boolean,
 ): IPhase[] {
   return phases.map((phase: IPair): IPhase => {
-    const from: kneelKeys.IKey = keys[phase.from]!;
-    const to: kneelKeys.IKey = keys[phase.to]!;
+    const from: IKneelKey = keys[phase.from]!;
+    const to: IKneelKey = keys[phase.to]!;
     return {
       feet: {
         left: prepareKneelFoot(
@@ -51,7 +52,7 @@ export function prepareKneelPhases(
         phase.from !== phase.to && phase.from + phase.to <= 3
           ? undefined
           : sitBack && Math.max(phase.from, phase.to) === 4
-            ? kneelKeys.prepareTurn(pivot, from.root, to.root)
+            ? prepareKneelFootTurn(pivot, from.root, to.root)
             : AutoMovieEngineVector3.prepareLerp(from.root, to.root),
     };
   });

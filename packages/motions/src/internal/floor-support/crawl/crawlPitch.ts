@@ -13,7 +13,9 @@ import type { IHumanPosturePreparationPrepared } from "../../../posture/internal
 import { humanPosturePreparationPrepare } from "../../../posture/internal/humanPosturePreparationPrepare";
 import { prepareHumanPosturePreparationRigid } from "../../../posture/internal/prepareHumanPosturePreparationRigid";
 import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
-import { crawlFrame } from "./crawlFrame";
+import { prepareCrawlRootForHips } from "./prepareCrawlRootForHips";
+import { CRAWL_MAX_TRUNK_PITCH } from "./CRAWL_MAX_TRUNK_PITCH";
+import { findCrawlTrunkPitch } from "./findCrawlTrunkPitch";
 
 /*
  * Solve the crawl's trunk pitch with the hip joints at a fixed world point and
@@ -32,8 +34,8 @@ export function crawlPitch(
   template: IAutoMovieMotionHumanPosture,
 ): ICrawlPitchResult {
   const read: IHumanPoseBones = preparePoseBones(body, MEASURED);
-  const rootFor: ReturnType<typeof crawlFrame.prepareRootFor> =
-    crawlFrame.prepareRootFor(body);
+  const rootFor: ReturnType<typeof prepareCrawlRootForHips> =
+    prepareCrawlRootForHips(body);
   function postureAt(degrees: number): IAutoMovieMotionHumanPosture {
     const tilted: IAutoMovieMotionHumanPosture = {
       ...template,
@@ -43,7 +45,7 @@ export function crawlPitch(
   }
   // The first probe of the search is the middle of its bracket; every other
   // probe moves that posture rigidly.
-  const first: number = crawlFrame.PITCH / 2;
+  const first: number = CRAWL_MAX_TRUNK_PITCH / 2;
   const source: IHumanPosturePreparationPrepared =
     humanPosturePreparationPrepare(body, "ordinary")(postureAt(first), {});
   const rigid = prepareHumanPosturePreparationRigid(source);
@@ -60,7 +62,7 @@ export function crawlPitch(
           ).solved.pose;
     return read(pose);
   }
-  const pitch: number = crawlFrame.pitched((degrees: number): boolean => {
+  const pitch: number = findCrawlTrunkPitch((degrees: number): boolean => {
     const bones: IAutoMovieResolvedBones = at(degrees);
     return (
       (bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition.y +

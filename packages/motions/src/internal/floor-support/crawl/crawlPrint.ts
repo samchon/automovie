@@ -1,8 +1,9 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IPreparedCrawlPrint } from "./IPreparedCrawlPrint";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-
-import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
-import { crawlFeet } from "./crawlFeet";
+import {
+  prepareHumanFramePoint,
+} from "../../../posture/internal/prepareHumanFramePoint";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 /*
  * A limb's print on the floor frame: its nominal place moved along the heading
@@ -13,12 +14,12 @@ import { crawlFeet } from "./crawlFeet";
  * Returns: The plan's `print`.
  */
 export function crawlPrint(
-  prepared: crawlPrint.IPrepared,
+  prepared: IPreparedCrawlPrint,
 ): (
   at: IAutoMovieVector3,
   centred: (j: number) => number,
 ) => (j: number) => IAutoMovieVector3 {
-  const { frame, stride, landed }: crawlPrint.IPrepared = prepared;
+  const { frame, stride, landed }: IPreparedCrawlPrint = prepared;
   const point = prepareHumanFramePoint(frame);
   return (
     at,
@@ -31,30 +32,4 @@ export function crawlPrint(
           z: stride * (j === 0 ? landed : centred(j)),
         }),
       );
-}
-
-/*
- * The `print` of `crawl.plan`, built from what that plan prepared.
- */
-export namespace crawlPrint {
-  /*
-   * What `crawl.plan` prepared for its `print`.
-   */
-  export interface IPrepared {
-    /*
-     * The `frame` `crawl.plan` prepared.
-     */
-    frame: ReturnType<typeof crawlFeet.planted>["frame"];
-
-    /*
-     * The `stride` `crawl.plan` prepared.
-     */
-    stride: number;
-
-    /*
-     * The `landed` `crawl.plan` prepared.
-     */
-    landed: number;
-
-  }
 }

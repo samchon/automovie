@@ -32,8 +32,10 @@ import type { IMotionIntervalPrepared } from "../../../compose/internal/IMotionI
 import { prepareMotionClock } from "../../../compose/internal/prepareMotionClock";
 import { standEntry } from "../../../compose/locomotion/standEntry";
 import type { IHumanPlan } from "../../../compose/prepared/IHumanPlan";
-import { floorArmRoom } from "../floorArmRoom";
-import { floorEntry } from "../floorEntry";
+import { prepareFloorArmClearance } from "../prepareFloorArmClearance";
+import { prepareFloorArmSampleCount } from "../prepareFloorArmSampleCount";
+import type { IFloorEntryStart } from "../IFloorEntryStart";
+import { prepareFloorEntryReference } from "../prepareFloorEntryReference";
 import type { FloorSeatKind } from "../FloorSeatKind";
 import { prepareFloorSeat } from "../prepareFloorSeat";
 import { prepareLieDownBearing } from "./prepareLieDownBearing";
@@ -46,7 +48,7 @@ import { prepareLieDownPelvis } from "./prepareLieDownPelvis";
 import { prepareLieDownPins } from "./prepareLieDownPins";
 import type { LieDownPinsPins } from "./LieDownPinsPins";
 import { prepareLieDownPosedAt } from "./prepareLieDownPosedAt";
-import { lieDownPoses } from "./lieDownPoses";
+import { LIE_DOWN_POSES } from "./LIE_DOWN_POSES";
 import type { LieDownReleaseRelease } from "./LieDownReleaseRelease";
 import { prepareLieDownRelease } from "./prepareLieDownRelease";
 import { lieDownRollSide } from "./lieDownRollSide";
@@ -107,7 +109,7 @@ export function motionHumanLieDown<Instant extends string>(
   // Entered standing, the body goes down the route; entered on the knees or
   // crouched over the hands, from the posture the entry displays
   // (`floorEntry`).
-  const { standing, entered }: floorEntry.IStart = floorEntry.start(
+  const { standing, entered }: IFloorEntryStart = prepareFloorEntryReference(
     context,
     "lieDown",
     "hips",
@@ -128,7 +130,7 @@ export function motionHumanLieDown<Instant extends string>(
     route: props.route.map(
       (
         s: IAutoMovieMotionHumanBase.IFloorStage<Instant>,
-      ): IAutoMovieMotionHumanLieDown.IPose => lieDownPoses.POSES[s.posture],
+      ): IAutoMovieMotionHumanLieDown.IPose => LIE_DOWN_POSES[s.posture],
     ),
   });
   const blend: ((weight: number) => IAutoMovieMotionHumanPosture["joints"])[] =
@@ -334,14 +336,14 @@ export function motionHumanLieDown<Instant extends string>(
         release !== undefined && i === 1 ? release : read,
     );
   const arms: ((weight: number) => IAutoMovieMotionHumanPosture)[] =
-    floorArmRoom.prepare(body, keyed);
+    prepareFloorArmClearance(body, keyed);
 
   // Each stage is a posture trajectory through its exact postures at evenly
   // spaced times, as many as keep every arm within the audit's allowance
   // between two of them (`prepareFloorArmRoomCount`), at rest at both ends as
   // the stage's minimum-jerk progress is.
-  const counted: ReturnType<typeof floorArmRoom.count> =
-    floorArmRoom.count(body);
+  const counted: ReturnType<typeof prepareFloorArmSampleCount> =
+    prepareFloorArmSampleCount(body);
   const bakeRelease: ReturnType<typeof GymnasticsFlight.prepareFrozen> | undefined =
     release !== undefined && unloadFeet
       ? GymnasticsFlight.prepareFrozen(body)

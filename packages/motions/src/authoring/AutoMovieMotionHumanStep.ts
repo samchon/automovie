@@ -26,7 +26,6 @@ import type {
   IAutoMovieMotionHumanProxemics,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanStep,
-  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieQuaternion,
   IAutoMovieResolveBalanceOutcome,
@@ -34,6 +33,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { measureStairClimb } from "../internal/stair-contact/measureStairClimb";
+import { prepareStairClimb } from "../internal/stair-contact/prepareStairClimb";
 import type { IHumanBalanceReadingPlaced } from "../compose/internal/IHumanBalanceReadingPlaced";
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
 import { prepareHumanBalanceReadingPlacement } from "../compose/internal/prepareHumanBalanceReadingPlacement";
@@ -60,8 +61,6 @@ import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
 import { prepareHumanShuffle } from "../compose/prepared/prepareHumanShuffle";
-import { climbStairsStepTiming } from "../internal/stair-contact/climbStairsStepTiming";
-import { planHumanClimb } from "../internal/stair-contact/planHumanClimb";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPosture } from "../posture/AutoMovieMotionHumanPosture";
 import { HUMAN_POSTURE_KNEE } from "../posture/internal/HUMAN_POSTURE_KNEE";
@@ -74,7 +73,6 @@ import { AutoMovieMotionHumanBase } from "./AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { humanGap } from "./internal/humanGap";
 import { placeStepLocomotion } from "./internal/placeStepLocomotion";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
@@ -1122,18 +1120,7 @@ export namespace AutoMovieMotionHumanStep {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IClimbing,
   ): IAutoMovieMotionHumanStep.IClimbed {
-    const timed: { steps: number; period: number } = climbStairsStepTiming(
-      context.body,
-      props,
-    );
-    const settle: number = AutoMovieMotionHumanDefaults.number(context, {
-      key: "stairs.settle",
-    }).value;
-    return {
-      steps: timed.steps,
-      duration: timed.steps * timed.period,
-      settle: settle * timed.period,
-    };
+    return measureStairClimb(context, props);
   }
 
   /**
@@ -1198,75 +1185,7 @@ export namespace AutoMovieMotionHumanStep {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IClimb<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    function read(key: IAutoMovieMotionHumanDefault.Key): IAutoMovieMotionHumanDefault.INumbered {
-      return AutoMovieMotionHumanDefaults.number(context, { key });
-    }
-    const clearance: IAutoMovieMotionHumanDefault.INumbered =
-      read("stairs.clearance");
-    const edge: IAutoMovieMotionHumanDefault.INumbered = read("stairs.edge");
-    const swing: IAutoMovieMotionHumanDefault.INumbered =
-      read("stairs.swingShare");
-    const lean: IAutoMovieMotionHumanDefault.INumbered = read("stairs.lean");
-    const settle: IAutoMovieMotionHumanDefault.INumbered =
-      read("stairs.settle");
-    const start: IAutoMovieMotionHumanDefault.INumbered = read("stairs.start");
-    // Each step's own time, drawn step by step around the cadence's.
-    const durations: IAutoMovieMotionHumanVariation.IQuantified[] = Array.from(
-      { length: climbStairsStepTiming(context.body, props).steps },
-      (_: unknown, j: number): IAutoMovieMotionHumanVariation.IQuantified =>
-        AutoMovieMotionHumanVariation.quantity(context, {
-          range: STAIR_STEP,
-          repeat: j,
-        }),
-    );
-    const plan: IHumanPlan = planHumanClimb(context, props, {
-      clearance: clearance.value,
-      edge: edge.value,
-      swing: swing.value,
-      lean: lean.value,
-      start: start.value,
-      durations: durations.map(
-        (d: IAutoMovieMotionHumanVariation.IQuantified): number => d.value,
-      ),
-    });
-    return prepareHumanPlan(
-      {
-        ...plan,
-        variations: durations.map(
-          (
-            d: IAutoMovieMotionHumanVariation.IQuantified,
-          ): IAutoMovieMotionHumanVariation.IUse => d.use,
-        ),
-        defaults: [
-          clearance.use,
-          edge.use,
-          swing.use,
-          ...(props.direction === "down" ? [] : [lean.use]),
-          settle.use,
-          ...(props.start === undefined ? [start.use] : []),
-        ],
-      },
-      {
-        name: "climb",
-        channels: [
-          "root",
-          "trunk",
-          "leftLeg",
-          "rightLeg",
-          "leftArm",
-          "rightArm",
-          ...(props.rail === undefined
-            ? []
-            : [
-                props.rail.hand === "left"
-                  ? ("leftHand" as const)
-                  : ("rightHand" as const),
-              ]),
-        ],
-        start: 0,
-        end: plan.end,
-      },
-    );
+    return prepareStairClimb(context, props);
   }
 
   /**
@@ -1596,25 +1515,6 @@ export namespace AutoMovieMotionHumanStep {
     ]);
   }
 }
-
-/*
- * A stair step's relative duration: the cadence's own step at every skill,
- * scattered from step to step, more for a novice than for an elite.
- */
-const STAIR_STEP: IAutoMovieMotionHumanVariation.IRange = {
-  key: "stairs.step",
-  novice: 1,
-  elite: 1,
-  unit: "",
-  source: {
-    type: "provisional",
-    missing:
-      "the step-to-step variability of stair stepping time by skill; level walking's stride time varies by a few per cent (Hausdorff 2005)",
-  },
-  axis: "timing",
-  scatter: [0.06, 0.03],
-  style: 0,
-};
 
 /*
  * A goal's needed step and its horizontal direction from the entry root.

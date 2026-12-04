@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { lieDownPoses } from "../../internal/floor-support/recovery/lieDownPoses";
+import { LIE_DOWN_POSES } from "../../internal/floor-support/recovery/LIE_DOWN_POSES";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
@@ -121,7 +121,7 @@ export function prepareSurfboardPhrase(
     yaw: 180,
     pitch: PrepareSurfboardPhraseData.PRONE_PITCH,
     roll: 0,
-    joints: lieDownPoses.POSES.prone.joints,
+    joints: LIE_DOWN_POSES.prone.joints,
     limbs: {},
   };
   const proneBones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(

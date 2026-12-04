@@ -22,7 +22,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { lieDownPoses } from "../../internal/floor-support/recovery/lieDownPoses";
+import { LIE_DOWN_POSES } from "../../internal/floor-support/recovery/LIE_DOWN_POSES";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareHumanShapeBlendTo,
@@ -171,14 +171,14 @@ export function stuntFallStairs(
     rightLowerArm: [30, 0, 0],
   };
   const lying: IAutoMovieMotionHumanPosture = pose(
-    p.slide === true ? lieDownPoses.POSES.sit : lieDownPoses.POSES.supine,
+    p.slide === true ? LIE_DOWN_POSES.sit : LIE_DOWN_POSES.supine,
   );
   const resting: IAutoMovieMotionHumanPosture =
     p.slide === true
       ? lying
       : { ...lying, joints: { ...lying.joints, ...braced } };
   const rolled: IAutoMovieMotionHumanPosture = pose(
-    lieDownPoses.POSES.lateralLeft,
+    LIE_DOWN_POSES.lateralLeft,
   );
   const side: IAutoMovieMotionHumanPosture = {
     ...rolled,

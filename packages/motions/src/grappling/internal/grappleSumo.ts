@@ -8,8 +8,8 @@ import type {
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
 
-import { getUpPoses } from "../../internal/floor-support/recovery/getUpPoses";
-import { lieDownPoses } from "../../internal/floor-support/recovery/lieDownPoses";
+import { GET_UP_POSES } from "../../internal/floor-support/recovery/GET_UP_POSES";
+import { LIE_DOWN_POSES } from "../../internal/floor-support/recovery/LIE_DOWN_POSES";
 import { grappleFront } from "./grappleFront";
 
 /*
@@ -272,7 +272,7 @@ export namespace grappleSumo {
             ? {
                 event: "matTransfer",
                 contacts: [{ part: "seat", kind: "bear" }],
-                prefer: lieDownPoses.POSES.sit,
+                prefer: LIE_DOWN_POSES.sit,
                 turn: 60,
               }
             : {
@@ -288,7 +288,7 @@ export namespace grappleSumo {
             ? {
                 event: "thrown",
                 contacts: [{ part: "back", kind: "bear" }],
-                prefer: lieDownPoses.POSES.supine,
+                prefer: LIE_DOWN_POSES.supine,
                 turn: 90,
               }
             : {
@@ -334,7 +334,7 @@ export namespace grappleSumo {
         ? {
             event: "recoveredOnMat",
             contacts: [{ part: "back", kind: "bear" }],
-            prefer: lieDownPoses.POSES.supine,
+            prefer: LIE_DOWN_POSES.supine,
             turn: 90,
           }
         : {
@@ -343,7 +343,7 @@ export namespace grappleSumo {
               { part: "leftFoot", kind: "bear" },
               { part: "rightFoot", kind: "bear" },
             ],
-            prefer: getUpPoses.POSES.stood,
+            prefer: GET_UP_POSES.stood,
           },
     });
     const stances: IAutoMovieMotionHumanSupport.IStance[] = [];

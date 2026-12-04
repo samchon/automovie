@@ -14,7 +14,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { kneelKeys } from "../../internal/floor-support/kneeling/kneelKeys";
+import type {
+  IKneelFootKey,
+} from "../../internal/floor-support/kneeling/IKneelFootKey";
+import {
+  prepareKneelTuckedFoot,
+} from "../../internal/floor-support/kneeling/prepareKneelTuckedFoot";
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
@@ -428,7 +433,7 @@ export namespace HumanMountedSeats {
         rotation: humanFrameTurn(facing),
       };
       const toe: number = prepareHumanFootPoint(body, side, "mtp")()(flat).y;
-      const foot: kneelKeys.IFoot = kneelKeys.prepareTucked(body, side)(
+      const foot: IKneelFootKey = prepareKneelTuckedFoot(body, side)(
         knee,
         facing,
         pad.y + toe,

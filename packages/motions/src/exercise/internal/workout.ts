@@ -24,7 +24,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { floorEntry } from "../../internal/floor-support/floorEntry";
+import {
+  prepareFloorEntryDescent,
+} from "../../internal/floor-support/prepareFloorEntryDescent";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { motionClockSequence } from "../../compose/internal/motionClockSequence";
@@ -371,7 +373,7 @@ export namespace workout {
     const enterPosture: IAutoMovieMotionHumanPrimitive["write"] =
       entered === null
         ? workoutPosture
-        : floorEntry.prepareDown(
+        : prepareFloorEntryDescent(
             body,
             entered,
             workAt,

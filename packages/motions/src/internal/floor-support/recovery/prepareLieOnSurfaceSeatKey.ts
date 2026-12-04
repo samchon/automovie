@@ -1,6 +1,6 @@
 import type { ILieOnSurfaceSeatKey } from "./ILieOnSurfaceSeatKey";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
-import { lieDownPoses } from "./lieDownPoses";
+import { LIE_DOWN_POSES } from "./LIE_DOWN_POSES";
 
 /*
  * The seated key on the edge: upright, the thighs level along the seat and
@@ -27,7 +27,7 @@ export function prepareLieOnSurfaceSeatKey(
         pitch: 0,
         roll: 0,
         joints: {
-          ...lieDownPoses.POSES.sit.joints,
+          ...LIE_DOWN_POSES.sit.joints,
           leftUpperLeg: [90, 5, 0],
           rightUpperLeg: [90, 5, 0],
           leftLowerLeg: [knee, 0, 0],
