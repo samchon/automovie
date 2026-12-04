@@ -2,6 +2,7 @@ import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -36,6 +37,7 @@ import { footwearEntryFixture } from "./footwearEntryFixture";
  * 2. The heel moves from above the opening to its seat as custody changes.
  * 3. The pelvis and opposite foot keep their supports through insertion.
  * 4. Seeking through the prepared passage does not read the entry shoe again.
+ *    The retreat starts on the hand pose at the custody transfer.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describe the held entry, independently placed passage and supports that stay planted.
  * @evidence contracts/development/testing.md#behavioral-verification Prepare the timed passage on a seated entry and resolve the displayed bones and shoe displacement.
@@ -235,6 +237,18 @@ export async function test_motions_authoring_reach_thread_footwear(): Promise<vo
     }).position;
     if (time === opening) assert.ok(heel.y > apertureHeight);
     else assert.ok(nclose(heel.y, heelSeatHeight, AutoMovieEngineFilmTolerance.SITE));
+  }
+  const release = gripFrame(readBones(clear));
+  for (const time of [clear + 1e-6, clear - 1e-6]) {
+    const hand = gripFrame(readBones(time));
+    assert.ok(
+      AutoMovieEngineVector3.distance(hand.position, release.position) <=
+        AutoMovieEngineFilmTolerance.SITE,
+    );
+    assert.ok(
+      AutoMovieEngineQuaternion.angle(hand.rotation, release.rotation) <=
+        AutoMovieEngineFilmTolerance.SITE_ATTITUDE,
+    );
   }
   assert.equal(entryFrames, preparedFrames);
 }

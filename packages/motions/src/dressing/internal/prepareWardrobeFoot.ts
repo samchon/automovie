@@ -1135,8 +1135,11 @@ export function prepareWardrobeFoot(
         plan,
       } as const;
       if (holdSeed !== undefined) {
-        // Continue the approach's displayed arm onto the fitted pull. The
-        // wrist leaves the shoe's site as soon as the foot takes custody.
+        // Continue the approach's displayed arm onto the fitted pull. Donning
+        // releases the shoe before the hand retreats, as MoveIt Task Constructor
+        // detaches the placed object before moving the hand away (8762faeab116,
+        // demo/src/pick_place_task.cpp, BSD-3-Clause).
+        const retreats: boolean = !remove && finish < base.end - 1e-9;
         return trajectoryArmGoal({
           ...props,
           hold: holdSeed,
@@ -1151,10 +1154,21 @@ export function prepareWardrobeFoot(
               start: gripTime,
               ready: gripTime,
               relax: finish,
-              end: base.end,
-              knots: knots.filter((time) => gripTime < time),
+              end: retreats ? finish : base.end,
+              knots: knots.filter(
+                (time) => gripTime < time && (!retreats || time < finish),
+              ),
               hold: holdSeed,
             },
+            ...(retreats
+              ? [{
+                  start: finish,
+                  ready: finish,
+                  relax: finish,
+                  end: base.end,
+                  knots: knots.filter((time) => finish < time),
+                }]
+              : []),
           ],
         });
       }
