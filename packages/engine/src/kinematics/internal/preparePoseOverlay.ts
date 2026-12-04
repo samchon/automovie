@@ -48,62 +48,106 @@ export function preparePoseOverlay(
     if (rows[ordinal] === row) ++ordinal;
   }
 
-  const affected: number[] = [];
   const articulations: Float64Array = baseline.slice();
   const work: composePoseFrames.IFrames = {
     local: baseFrames.local.slice(),
     rotation: baseFrames.rotation.slice(),
     position: baseFrames.position.slice(),
   };
-  const compose: ReturnType<typeof prepareComposePreparedPose> =
-    prepareComposePreparedPose(rig, affected, work);
   const read: prepareReadPreparedPoseBones.IFrameReaders =
     prepareReadPreparedPoseBones.frames(rig, demand);
   const needed: readonly boolean[] | undefined = demand.needed;
+  let schedule: IEditSchedule | undefined;
+  let reusable: IAutoMovieQuaternion[] | undefined;
+
+  function bind(edits: readonly IEditBinding[]): IEditSchedule {
+    const writes: Map<number, IEditWrite> = new Map();
+    for (const [index, { joint, demanded }] of edits.entries())
+      if (demanded) writes.set(joint.row, { joint, index });
+
+    const affected: number[] = [];
+    const starts: number[] = [...writes.keys()].sort(
+      (left: number, right: number): number => left - right,
+    );
+    let end: number = 0;
+    for (const row of starts) {
+      const start: number = ordinalAt[row]!;
+      if (start < end) continue;
+      end = ordinalAt[row + rig.tables.spans[row]!]!;
+      for (let at: number = start; at < end; ++at) affected.push(rows[at]!);
+    }
+    return {
+      edits,
+      writes: [...writes.values()],
+      affected,
+      compose:
+        writes.size === 0
+          ? undefined
+          : prepareComposePreparedPose(rig, affected, work),
+    };
+  }
 
   function resolve<T>(
     edits: readonly IAutoMovieJointPose[],
     project: (frames: composePoseFrames.IFrames) => T,
   ): T {
-    // Admit every record in order before borrowing the workspace. An edit's
-    // accessor can enter this reader again, or its admission can refuse.
-    const admitted: Map<number, IAdmittedEdit> = new Map();
-    for (const record of edits) {
-      const joint: IPreparedSkeletonRig.IJoint =
-        rig.joints[AutoMovieEngineBoneIndex[record.bone]] ?? rig.unnamed;
-      const { flexion, abduction, twist }: IAutoMovieJointPose = record;
-      if (joint.row < 0 || (needed !== undefined && needed[joint.row] !== true))
-        joint.check(flexion, abduction, twist);
-      else
-        admitted.set(joint.row, {
-          joint,
-          articulation: joint.admit(flexion, abduction, twist),
-        });
-    }
-    if (admitted.size === 0) return project(baseFrames);
-
-    const starts: number[] = [...admitted.keys()].sort(
-      (left: number, right: number): number => left - right,
-    );
+    const prior: IEditSchedule | undefined = schedule;
+    const admitted: IAutoMovieQuaternion[] = reusable ?? [];
+    reusable = undefined;
     try {
-      for (const { joint, articulation } of admitted.values())
-        joint.write(articulations, articulation);
-      let end: number = 0;
-      for (const row of starts) {
-        const start: number = ordinalAt[row]!;
-        if (start < end) continue;
-        end = ordinalAt[row + rig.tables.spans[row]!]!;
-        for (let at: number = start; at < end; ++at) affected.push(rows[at]!);
+      // An accessor can enter this reader again. Each admission holds its own
+      // live values and finishes before any candidate writes the frame buffers.
+      let changed: IEditBinding[] | undefined;
+      let index: number = 0;
+      for (const record of edits) {
+        const bone: AutoMovieHumanoidBone = record.bone;
+        let binding: IEditBinding | undefined = prior?.edits[index];
+        if (binding === undefined || binding.bone !== bone) {
+          const joint: IPreparedSkeletonRig.IJoint =
+            rig.joints[AutoMovieEngineBoneIndex[bone]] ?? rig.unnamed;
+          binding = {
+            bone,
+            joint,
+            demanded:
+              joint.row >= 0 &&
+              (needed === undefined || needed[joint.row] === true),
+          };
+          changed ??= prior?.edits.slice(0, index) ?? [];
+        }
+        changed?.push(binding);
+        const { joint, demanded }: IEditBinding = binding;
+        const { flexion, abduction, twist }: IAutoMovieJointPose = record;
+        if (demanded) admitted[index] = joint.admit(flexion, abduction, twist);
+        else joint.check(flexion, abduction, twist);
+        ++index;
       }
-      return project(compose(articulations, root));
+      if (index === 0) return project(baseFrames);
+
+      // Repeated layouts reuse their ordered writes and merged subtree rows.
+      // A shorter layout binds just the records this candidate supplied.
+      const current: IEditSchedule =
+        changed === undefined && prior?.edits.length === index
+          ? prior
+          : bind(changed ?? prior!.edits.slice(0, index));
+      schedule = current;
+      if (current.compose === undefined) return project(baseFrames);
+
+      try {
+        for (const { joint, index } of current.writes)
+          joint.write(articulations, admitted[index]!);
+        return project(current.compose(articulations, root));
+      } finally {
+        for (const row of current.affected) {
+          restoreRow(baseFrames.local, work.local, row, 4);
+          restoreRow(baseFrames.rotation, work.rotation, row, 4);
+          restoreRow(baseFrames.position, work.position, row, 3);
+        }
+        for (const { joint } of current.writes)
+          restoreRow(baseline, articulations, joint.row, 4);
+      }
     } finally {
-      for (const row of affected) {
-        restoreRow(baseFrames.local, work.local, row, 4);
-        restoreRow(baseFrames.rotation, work.rotation, row, 4);
-        restoreRow(baseFrames.position, work.position, row, 3);
-      }
-      for (const row of starts) restoreRow(baseline, articulations, row, 4);
-      affected.length = 0;
+      admitted.length = 0;
+      reusable = admitted;
     }
   }
   return {
@@ -116,10 +160,22 @@ export function preparePoseOverlay(
   };
 }
 
-/** A live edit staged independently of the frame workspace. */
-interface IAdmittedEdit {
-  joint: IPreparedSkeletonRig.IJoint;
-  articulation: IAutoMovieQuaternion;
+interface IEditBinding {
+  readonly bone: AutoMovieHumanoidBone;
+  readonly joint: IPreparedSkeletonRig.IJoint;
+  readonly demanded: boolean;
+}
+
+interface IEditWrite {
+  readonly joint: IPreparedSkeletonRig.IJoint;
+  readonly index: number;
+}
+
+interface IEditSchedule {
+  readonly edits: readonly IEditBinding[];
+  readonly writes: readonly IEditWrite[];
+  readonly affected: readonly number[];
+  readonly compose: ReturnType<typeof prepareComposePreparedPose> | undefined;
 }
 
 /** Restore only the components overwritten by a candidate. */
