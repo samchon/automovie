@@ -5,7 +5,7 @@ import type {
 
 /** Bind a prop for a Frame measure that reports absence as data. */
 export function readHumanFrameProp(
-  context: IAutoMovieMotionHumanActionContext,
+  context: Pick<IAutoMovieMotionHumanActionContext, "prop">,
   subject: string,
 ): IAutoMovieMotionHumanPropReader | undefined {
   try {

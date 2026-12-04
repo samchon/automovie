@@ -37,7 +37,7 @@ import { AutoMovieMotionHumanEntry } from "../AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 import { prepareBaseEntryGrip } from "./prepareBaseEntryGrip";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
-import { readHumanFrameProp } from "./readHumanFrameProp";
+import { readHumanFrameProp } from "../../internal/reference-frames/readHumanFrameProp";
 
 /**
  * Prepare continuous support transfers on stationary named overhead holds.

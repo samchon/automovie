@@ -18,7 +18,7 @@ import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepa
 import type { IHumanClearanceSubjectReader } from "./IHumanClearanceSubjectReader";
 import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
 import { humanClearanceSubjectsPerformerOf } from "../../compose/internal/humanClearanceSubjectsPerformerOf";
-import { readHumanFrameProp } from "../../authoring/internal/readHumanFrameProp";
+import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 
 /*
  * Bind another entity's collider profile on first demand. Only its pose or

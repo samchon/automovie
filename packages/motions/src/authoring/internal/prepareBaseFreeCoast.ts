@@ -28,7 +28,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
-import { readHumanFrameProp } from "./readHumanFrameProp";
+import { readHumanFrameProp } from "../../internal/reference-frames/readHumanFrameProp";
 
 /** Prepare weightless drift and its optional fixed-rail arrest. */
 export function prepareBaseFreeCoast<Instant extends string>(

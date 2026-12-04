@@ -1,12 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFrame, IAutoMovieMotionHumanPropReader, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareFirstHumanBinding } from "../../authoring/internal/prepareFirstHumanBinding";
-import { readHumanFrameProp } from "../../authoring/internal/readHumanFrameProp";
+import { readHumanFrameProp } from "./readHumanFrameProp";
 import { prepareHumanBoardSites } from "./prepareHumanBoardSites";
 
 /** Bind the board's sole sites once before reading their displayed frames. */
 export function prepareReferenceBoardBindings(
-  context: IAutoMovieMotionHumanActionContext,
+  context: Pick<IAutoMovieMotionHumanActionContext, "offset" | "prop"> & {
+    entry: { feet: Record<"left" | "right", { ankle: IAutoMovieVector3 }> };
+  },
   props: Pick<IAutoMovieMotionHumanFrame.IBindingProps, "board">,
 ): (t: number) => IAutoMovieMotionHumanFrame.IBindingResult {
   const offset: number = context.offset;

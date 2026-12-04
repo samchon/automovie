@@ -39,7 +39,7 @@ import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHandFrame } from "../AutoMovieMotionHumanHandFrame";
 import { admitBasePhaseSupport } from "./admitBasePhaseSupport";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
-import { readHumanFrameProp } from "./readHumanFrameProp";
+import { readHumanFrameProp } from "../../internal/reference-frames/readHumanFrameProp";
 
 const OPPOSITION: number = -Math.cos(
   (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,

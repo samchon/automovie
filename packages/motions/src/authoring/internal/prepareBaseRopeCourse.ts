@@ -35,7 +35,7 @@ import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 import { prepareBaseEntryGrip } from "./prepareBaseEntryGrip";
 import { prepareBaseRopeStations } from "./prepareBaseRopeStations";
 import { readBaseRopeTranslation } from "./readBaseRopeTranslation";
-import { readHumanFrameProp } from "./readHumanFrameProp";
+import { readHumanFrameProp } from "../../internal/reference-frames/readHumanFrameProp";
 
 /** Fit a signed station change in the vertical line's opening frame. */
 export function prepareBaseRopeCourse(

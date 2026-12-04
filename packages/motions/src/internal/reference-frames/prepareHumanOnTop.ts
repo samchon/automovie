@@ -16,7 +16,7 @@ import type {
 
 import { humanMaterialContactPerimeter } from "../../posture/internal/humanMaterialContactPerimeter";
 import { prepareFirstHumanBinding } from "../../authoring/internal/prepareFirstHumanBinding";
-import { readHumanFrameProp } from "../../authoring/internal/readHumanFrameProp";
+import { readHumanFrameProp } from "./readHumanFrameProp";
 
 /** Test points in the displayed top's own plane and footprint. */
 export function prepareHumanOnTop(

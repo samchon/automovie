@@ -52,7 +52,7 @@ import { AutoMovieMotionHumanReach } from "../AutoMovieMotionHumanReach";
 import type { admitBasePhaseSupport } from "./admitBasePhaseSupport";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareReadHumanStance } from "./prepareReadHumanStance";
-import { readHumanFrameProp } from "./readHumanFrameProp";
+import { readHumanFrameProp } from "../../internal/reference-frames/readHumanFrameProp";
 
 const LEGS = [
   "leftLowerLeg",

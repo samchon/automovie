@@ -22,7 +22,7 @@ import { ropeLine } from "../../rope/internal/ropeLine";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanEntry } from "../AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
-import { readHumanFrameProp } from "./readHumanFrameProp";
+import { readHumanFrameProp } from "../../internal/reference-frames/readHumanFrameProp";
 
 /*
  * Traverse a level rope hand over hand, hanging below it, or in a monkey

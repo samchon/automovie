@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanFrame,
 } from "@automovie/interface";
 import { portableHumanPropSphere } from "../../authoring/internal/portableHumanPropSphere";
-import { readHumanFrameProp } from "../../authoring/internal/readHumanFrameProp";
+import { readHumanFrameProp } from "./readHumanFrameProp";
 
 /** Check the named prop's sites, holding and travel limits at the action second. */
 export function readHumanPropReferenceConditions(

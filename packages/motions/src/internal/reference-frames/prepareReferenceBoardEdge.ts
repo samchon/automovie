@@ -1,11 +1,11 @@
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFrame, IAutoMovieMotionHumanPropReader } from "@automovie/interface";
 import { prepareFirstHumanBinding } from "../../authoring/internal/prepareFirstHumanBinding";
-import { readHumanFrameProp } from "../../authoring/internal/readHumanFrameProp";
+import { readHumanFrameProp } from "./readHumanFrameProp";
 import { prepareHumanBoardSites } from "./prepareHumanBoardSites";
 
 /** Read the board edge lower than its opposite within the authored snow tolerance. */
 export function prepareReferenceBoardEdge(
-  context: IAutoMovieMotionHumanActionContext,
+  context: Pick<IAutoMovieMotionHumanActionContext, "offset" | "prop">,
   props: IAutoMovieMotionHumanFrame.IBoardEdgeProps,
 ): (query: IAutoMovieMotionHumanFrame.IBoardEdgeQuery) => boolean {
   const bind = prepareFirstHumanBinding(() => {
