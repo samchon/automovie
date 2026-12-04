@@ -1,14 +1,9 @@
-import type {
-  IAutoMoviePhysicalHullFaces,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMoviePhysicalHullFaces, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { physicalHullEdges } from "./internal/physicalHullEdges";
-import { physicalHullFlat } from "./internal/physicalHullFlat";
-import { physicalHullPlanes } from "./internal/physicalHullPlanes";
-import { physicalHullTriangles } from "./internal/physicalHullTriangles";
-import { preparePhysicalHullLoop } from "./internal/preparePhysicalHullLoop";
+import { buildPhysicalHullFaces } from "../internal/convex-hull/physical-hull/buildPhysicalHullFaces";
+import { mirrorPhysicalHullFaces } from "../internal/convex-hull/physical-hull/mirrorPhysicalHullFaces";
+import { mirrorPhysicalHullPoints } from "../internal/convex-hull/physical-hull/mirrorPhysicalHullPoints";
+import { shiftPhysicalHullPoints } from "../internal/convex-hull/physical-hull/shiftPhysicalHullPoints";
 
 /** The hull record and its face. */
 export namespace AutoMovieEnginePhysicalHullFaces {
@@ -36,37 +31,7 @@ export namespace AutoMovieEnginePhysicalHullFaces {
   export function build(
     points: readonly IAutoMovieVector3[],
   ): IAutoMoviePhysicalHullFaces.IHull {
-    const count: number = points.length;
-    let extent: number = 0;
-    for (let i: number = 0; i < count; i++)
-      for (let j: number = i + 1; j < count; j++)
-        extent = Math.max(
-          extent,
-          AutoMovieEngineVector3.distance(points[i]!, points[j]!),
-        );
-    const tolerance: number = 1e-9 * extent;
-
-    const planes: physicalHullPlanes.IResult = physicalHullPlanes(
-      points,
-      extent,
-      tolerance,
-      physicalHullTriangles(points, tolerance),
-      false,
-    )!;
-    const used: boolean[] = points.map((): boolean => false);
-    const faces: IAutoMoviePhysicalHullFaces.IFace[] = planes.faces.map(
-      (face: physicalHullPlanes.IFace): IAutoMoviePhysicalHullFaces.IFace => {
-        for (const index of face.loop) used[index] = true;
-        return {
-          normal: face.normal,
-          offset: face.offset,
-          loop: face.loop.map(
-            (index: number): IAutoMovieVector3 => points[index]!,
-          ),
-        };
-      },
-    );
-    return summarize(points, faces, used, tolerance);
+    return buildPhysicalHullFaces(points);
   }
 
   /**
@@ -78,14 +43,7 @@ export namespace AutoMovieEnginePhysicalHullFaces {
   export function mirrorX(
     points: readonly IAutoMovieVector3[],
   ): IAutoMovieVector3[] {
-    const reflected: IAutoMovieVector3[] = points.map(
-      (point: IAutoMovieVector3): IAutoMovieVector3 => ({
-        x: -point.x,
-        y: point.y,
-        z: point.z,
-      }),
-    );
-    return reflected;
+    return mirrorPhysicalHullPoints(points);
   }
 
   /**
@@ -99,14 +57,7 @@ export namespace AutoMovieEnginePhysicalHullFaces {
     points: readonly IAutoMovieVector3[],
     by: IAutoMovieVector3,
   ): IAutoMovieVector3[] {
-    const moved: IAutoMovieVector3[] = points.map(
-      (point: IAutoMovieVector3): IAutoMovieVector3 => ({
-        x: point.x - by.x,
-        y: point.y - by.y,
-        z: point.z - by.z,
-      }),
-    );
-    return moved;
+    return shiftPhysicalHullPoints(points, by);
   }
 
   /**
@@ -122,93 +73,6 @@ export namespace AutoMovieEnginePhysicalHullFaces {
     points: readonly IAutoMovieVector3[],
     source: IAutoMoviePhysicalHullFaces.IHull,
   ): IAutoMoviePhysicalHullFaces.IHull {
-    /*
-     * Use actual reflected coordinates in the same face membership, loop and
-     * summary owners.
-     */
-    const used: boolean[] = points.map((): boolean => false);
-    const readLoop: ReturnType<typeof preparePhysicalHullLoop> =
-      preparePhysicalHullLoop(points);
-    const faces: IAutoMoviePhysicalHullFaces.IFace[] = source.faces.map(
-      (
-        face: IAutoMoviePhysicalHullFaces.IFace,
-      ): IAutoMoviePhysicalHullFaces.IFace => {
-        const normal: IAutoMovieVector3 = {
-          x: -face.normal.x,
-          y: face.normal.y,
-          z: face.normal.z,
-        };
-        const member: boolean[] = points.map(
-          (point: IAutoMovieVector3): boolean =>
-            AutoMovieEngineVector3.dot(normal, point) - face.offset >=
-            -source.tolerance,
-        );
-        const loop: number[] = readLoop(member, normal);
-        for (const index of loop) used[index] = true;
-        return {
-          normal,
-          offset: face.offset,
-          loop: loop.map((index: number): IAutoMovieVector3 => points[index]!),
-        };
-      },
-    );
-    return summarize(points, faces, used, source.tolerance);
+    return mirrorPhysicalHullFaces(points, source);
   }
-}
-
-/*
- * Preserve the same ordered vertex, sphere and face-distance reductions for
- * both producers.
- */
-function summarize(
-  points: readonly IAutoMovieVector3[],
-  faces: IAutoMoviePhysicalHullFaces.IFace[],
-  used: readonly boolean[],
-  tolerance: number,
-): IAutoMoviePhysicalHullFaces.IHull {
-  const vertices: IAutoMovieVector3[] = points.filter(
-    (_: IAutoMovieVector3, index: number): boolean => used[index]!,
-  );
-  const centre: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const share: number = 1 / vertices.length;
-  for (const vertex of vertices) {
-    // Preserve scale's three reads/products before the original ordered sums.
-    const x: number = vertex.x * share;
-    const y: number = vertex.y * share;
-    const z: number = vertex.z * share;
-    centre.x += x;
-    centre.y += y;
-    centre.z += z;
-  }
-  let radius: number = 0;
-  for (const vertex of vertices)
-    radius = Math.max(radius, AutoMovieEngineVector3.distance(vertex, centre));
-  let depth: number = faces.length ? Infinity : 0;
-  for (const face of faces)
-    depth = Math.min(
-      depth,
-      face.offset - AutoMovieEngineVector3.dot(face.normal, centre),
-    );
-  let buried: number = 0;
-  if (faces.length)
-    for (const p of points) {
-      let outermost: number = -Infinity;
-      for (const face of faces)
-        outermost = Math.max(
-          outermost,
-          AutoMovieEngineVector3.dot(face.normal, p) - face.offset,
-        );
-      buried = Math.max(buried, -outermost);
-    }
-  return {
-    faces,
-    vertices,
-    centre,
-    radius,
-    depth,
-    buried,
-    tolerance,
-    flat: physicalHullFlat({ faces }),
-    edges: physicalHullEdges({ faces }),
-  };
 }

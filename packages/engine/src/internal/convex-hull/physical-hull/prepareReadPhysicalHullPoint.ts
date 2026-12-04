@@ -1,9 +1,6 @@
-import type {
-  IAutoMoviePhysicalHullNearest,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMoviePhysicalHullNearest, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEnginePhysicalHullFaces } from "../AutoMovieEnginePhysicalHullFaces";
+import { buildPhysicalHullFaces } from "./buildPhysicalHullFaces";
 import { prepareReadPhysicalHullFacesPoint } from "./prepareReadPhysicalHullFacesPoint";
 
 /*
@@ -31,7 +28,7 @@ export function prepareReadPhysicalHullPoint(
   details: boolean,
 ): (p: IAutoMovieVector3) => IAutoMoviePhysicalHullNearest.IResult | number {
   return prepareReadPhysicalHullFacesPoint(
-    AutoMovieEnginePhysicalHullFaces.build(points),
+    buildPhysicalHullFaces(points),
     details,
   );
 }

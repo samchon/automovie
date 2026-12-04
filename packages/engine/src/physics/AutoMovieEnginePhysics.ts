@@ -166,7 +166,7 @@ import { prepareSeedPhysicalChainTarget } from "./internal/prepareSeedPhysicalCh
 import { prepareSolvePhysicalTargetForest } from "./internal/prepareSolvePhysicalTargetForest";
 import type { prepareTrackPhysicalCoupledTargets } from "./internal/prepareTrackPhysicalCoupledTargets";
 import { segmentBoxBound } from "./internal/segmentBoxBound";
-import { solveHullSegment } from "./internal/solveHullSegment";
+import { prepareSolveHullSegment } from "../internal/convex-hull/physical-hull/prepareSolveHullSegment";
 import { tagPhysicalMotionAnchor } from "./internal/tagPhysicalMotionAnchor";
 import { tagPhysicalPointReference } from "./internal/tagPhysicalPointReference";
 
@@ -3004,7 +3004,7 @@ export namespace AutoMovieEnginePhysics {
   export function preparePhysicalHullFacesSegment(
     hull: IAutoMoviePhysicalHullFaces.IHull,
   ): (a: IAutoMovieVector3, b: IAutoMovieVector3) => number {
-    return solveHullSegment.prepareSolveHullSegment(hull);
+    return prepareSolveHullSegment(hull);
   }
 
   /**

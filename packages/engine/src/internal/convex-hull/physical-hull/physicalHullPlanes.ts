@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import type { IPhysicalHullPlaneResult } from "./IPhysicalHullPlaneResult";
 import { preparePhysicalHullLoop } from "./preparePhysicalHullLoop";
 
 /*
@@ -34,7 +35,7 @@ export function physicalHullPlanes(
   tolerance: number,
   triangles: readonly number[],
   carried: boolean,
-): physicalHullPlanes.IResult | null {
+): IPhysicalHullPlaneResult | null {
   const minimumArea: number = tolerance * extent;
   const found: IPlane[] = [];
   for (let at: number = 0; at < triangles.length; at += 3) {
@@ -89,7 +90,7 @@ export function physicalHullPlanes(
       a.triple[2] - b.triple[2],
   );
   const accepted: IPlane[] = [];
-  const result: physicalHullPlanes.IResult = { triples: [], faces: [] };
+  const result: IPhysicalHullPlaneResult = { triples: [], faces: [] };
   const loop: ReturnType<typeof preparePhysicalHullLoop> =
     preparePhysicalHullLoop(points);
   for (const plane of found) {
@@ -130,46 +131,6 @@ export function physicalHullPlanes(
     }
   }
   return accepted.length === 0 ? null : result;
-}
-
-/*
- * The records physicalHullPlanes returns.
- */
-export namespace physicalHullPlanes {
-  /*
-   * The faces of one hull.
-   */
-  export interface IResult {
-    /*
-     * Each face's first triple of point indices, consecutively, in face order.
-     */
-    triples: number[];
-
-    /*
-     * The faces, in the order of their triples.
-     */
-    faces: IFace[];
-  }
-
-  /*
-   * One face by its plane and its boundary's indices.
-   */
-  export interface IFace {
-    /*
-     * Outward unit normal, shape-local.
-     */
-    normal: IAutoMovieVector3;
-
-    /*
-     * The plane's distance from the origin along the normal, metres.
-     */
-    offset: number;
-
-    /*
-     * Boundary point indices, counter clockwise seen from outside.
-     */
-    loop: number[];
-  }
 }
 
 /*

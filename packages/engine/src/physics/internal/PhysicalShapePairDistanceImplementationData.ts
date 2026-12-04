@@ -6,7 +6,7 @@ import type {
 
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import type { AutoMovieEnginePhysicsPairDistanceTypes } from "../AutoMovieEnginePhysicsPairDistanceTypes";
-import { physicalHullEdges } from "./physicalHullEdges";
+import { physicalHullEdges } from "../../internal/convex-hull/physical-hull/physicalHullEdges";
 
 export namespace PhysicalShapePairDistanceImplementationData {
   /* Corner bits select the positive X, Y and Z half-extents. */

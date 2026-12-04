@@ -12,10 +12,11 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { solveClosestSegmentParameters, type IPreparedClosestSegment, prepareClosestSegment } from "../../internal/segment-geometry/solveClosestSegmentParameters";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
-import { physicalHullFlat } from "./physicalHullFlat";
+import { physicalHullFlat } from "../../internal/convex-hull/physical-hull/physicalHullFlat";
 import { physicalShapeFrame } from "./physicalShapeFrame";
-import { prepareReadPhysicalHullFacesPoint } from "./prepareReadPhysicalHullFacesPoint";
-import { solveHullSegment } from "./solveHullSegment";
+import { prepareReadPhysicalHullFacesPoint } from "../../internal/convex-hull/physical-hull/prepareReadPhysicalHullFacesPoint";
+import { prepareSolveHullSegment } from "../../internal/convex-hull/physical-hull/prepareSolveHullSegment";
+import { prepareDeepestHullSegment } from "../../internal/convex-hull/physical-hull/prepareDeepestHullSegment";
 
 /*
  * Internal typed entry points for full and scalar shape proximity.
@@ -153,7 +154,7 @@ function prepareQuery(
     | undefined =
     hull === undefined
       ? undefined
-      : solveHullSegment.prepareSolveHullSegment(hull);
+      : prepareSolveHullSegment(hull);
   const localShape: IAutoMoviePhysicalShape =
     shape.kind === "box"
       ? { ...shape, halfExtents: { ...shape.halfExtents } }
@@ -401,8 +402,8 @@ function prepareBoxMinimum(
 ) => number | undefined {
   const endpoint: ReturnType<typeof prepareBoxEndpoint> =
     prepareBoxEndpoint(half);
-  const deepest: ReturnType<typeof solveHullSegment.prepareDeepestSegment> =
-    solveHullSegment.prepareDeepestSegment(
+  const deepest: ReturnType<typeof prepareDeepestHullSegment> =
+    prepareDeepestHullSegment(
       BOX_AXES.flatMap((axis) =>
         [-1, 1].map((sign) => ({
           normal: { x: 0, y: 0, z: 0, [axis]: sign },

@@ -1,7 +1,6 @@
-import type {
-  IAutoMoviePhysicalHullFaces,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMoviePhysicalHullFaces, IAutoMovieVector3 } from "@automovie/interface";
+
+import { physicalHullFlatEdgeStride } from "./physicalHullFlatEdgeStride";
 
 /*
  * A hull's planes and edges as flat arrays: per face its normal and offset; per
@@ -21,7 +20,7 @@ export function physicalHullFlat(
       sum + face.loop.length,
     0,
   );
-  const edges: number[] = new Array<number>(physicalHullFlat.EDGE * total).fill(
+  const edges: number[] = new Array<number>(physicalHullFlatEdgeStride * total).fill(
     0,
   );
   let e: number = 0;
@@ -55,21 +54,11 @@ export function physicalHullFlat(
           mx * from.x + my * from.y + mz * from.z,
         ];
         for (let k: number = 0; k < row.length; k++)
-          edges[physicalHullFlat.EDGE * e + k] = row[k]!;
+          edges[physicalHullFlatEdgeStride * e + k] = row[k]!;
         e++;
       });
     },
   );
   starts[hull.faces.length] = e;
   return { planes, starts, edges };
-}
-
-/*
- * Companion constants of physicalHullFlat.
- */
-export namespace physicalHullFlat {
-  /*
-   * The numbers stored per edge.
-   */
-  export const EDGE: number = 11;
 }

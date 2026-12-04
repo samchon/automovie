@@ -8,7 +8,7 @@ import type {
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalHullFaces } from "./AutoMovieEnginePhysicalHullFaces";
-import { prepareReadPhysicalHullPoint } from "./internal/prepareReadPhysicalHullPoint";
+import { prepareReadPhysicalHullPoint } from "../internal/convex-hull/physical-hull/prepareReadPhysicalHullPoint";
 
 /** Queries a convex hull in its shape-local frame. */
 export namespace AutoMovieEnginePhysicalHull {

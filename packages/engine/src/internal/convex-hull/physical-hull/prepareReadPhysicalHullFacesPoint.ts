@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { physicalHullFlat } from "./physicalHullFlat";
+import { physicalHullFlatEdgeStride } from "./physicalHullFlatEdgeStride";
 
 /*
  * The full-contact signature: the signed distance, surface point and normal.
@@ -97,7 +98,7 @@ function prepareNearest(
       if (d <= 0) continue;
       let within: boolean = true;
       for (let e: number = flat.starts[f]!; e < flat.starts[f + 1]!; e++) {
-        const o: number = physicalHullFlat.EDGE * e;
+        const o: number = physicalHullFlatEdgeStride * e;
 
         // The projection is on the inner side of a counter clockwise edge.
         if (
