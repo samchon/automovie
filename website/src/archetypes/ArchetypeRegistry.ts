@@ -473,31 +473,63 @@ export namespace ArchetypeRegistry {
     factories: readonly IFactory[];
   }
 
+  /** A package export associated with a stable authored root ID. */
+  type IRoot = Pick<IFactory, "id" | "expression" | "call">;
+
+  /** Registration order and direct lookup of the same installed producers. */
+  interface IRegistration {
+    families: { id: string; roots: IRoot[] }[];
+    byId: ReadonlyMap<string, IRoot>;
+    ids: readonly string[];
+  }
+
+  let registration: IRegistration | undefined;
+
+  /** Register the installed function bindings when a factory is first requested. */
+  function registered(): IRegistration {
+    if (registration !== undefined) return registration;
+    const byId: Map<string, IRoot> = new Map();
+    const ids: string[] = [];
+    const families: IRegistration["families"] = Object.entries(
+      ARCHETYPE_FAMILY_EXPORTS,
+    ).map(([id, names]) => {
+      const roots: IRoot[] = [];
+      for (const name of names) {
+        // Only the stable ID tables name producers, so renaming an SDK owner cannot change a saved ID.
+        const owner: unknown = Reflect.get(archetypes, name);
+        if (!isRecord(owner)) continue;
+        function add(id: string, member: string): void {
+          const factory: unknown = Reflect.get(owner, member);
+          if (!isFactory(factory)) return;
+          const root: IRoot = {
+            id,
+            expression: `archetypes.${name}.${member}`,
+            call: factory,
+          };
+          roots.push(root);
+          ids.push(id);
+          if (!byId.has(id)) byId.set(id, root);
+        }
+        const stableId: string | undefined = STABLE_PRODUCER_IDS[name];
+        if (stableId !== undefined) add(stableId, "create");
+        for (const [member, memberId] of Object.entries(
+          STABLE_MEMBER_IDS[name] ?? {},
+        ))
+          add(memberId, member);
+      }
+      return { id, roots };
+    });
+    return (registration = { families, byId, ids });
+  }
+
   /** Resolves the package's model-producing exports by their source family. */
   export function families(): readonly IFamily[] {
-    return Object.entries(ARCHETYPE_FAMILY_EXPORTS).map(
-      ([id, names]: [string, readonly string[]]): IFamily => ({
+    return registered().families.map(
+      ({ id, roots }): IFamily => ({
         id,
-        factories: names.flatMap((name: string): IFactory[] => {
-          // Only the stable ID tables name producers, so renaming an SDK owner cannot change a saved ID.
-          const owner: unknown = Reflect.get(archetypes, name);
-          if (!isRecord(owner)) return [];
-          const factories: IFactory[] = [];
-          const stableId: string | undefined = STABLE_PRODUCER_IDS[name];
-          const create: unknown = Reflect.get(owner, "create");
-          if (stableId !== undefined && isFactory(create))
-            factories.push(
-              record(stableId, `archetypes.${name}.create`, create),
-            );
-          for (const [member, id] of Object.entries(
-            STABLE_MEMBER_IDS[name] ?? {},
-          )) {
-            const made: unknown = Reflect.get(owner, member);
-            if (isFactory(made))
-              factories.push(record(id, `archetypes.${name}.${member}`, made));
-          }
-          return factories;
-        }),
+        factories: roots.map(({ id, expression, call }): IFactory =>
+          record(id, expression, call),
+        ),
       }),
     );
   }
@@ -514,9 +546,10 @@ export namespace ArchetypeRegistry {
       }
       return found;
     }
-    return families()
-      .flatMap((family: IFamily) => family.factories)
-      .find((factory: IFactory) => factory.id === id);
+    const root: IRoot | undefined = registered().byId.get(id);
+    return root === undefined
+      ? undefined
+      : record(root.id, root.expression, root.call);
   }
 
   /** Every stable root and nested factory ID in the family table. */
@@ -531,9 +564,7 @@ export namespace ArchetypeRegistry {
 
   /** Stable top-level producer IDs available through the installed package. */
   export function rootIds(): string[] {
-    return families().flatMap((family: IFamily): string[] =>
-      family.factories.map((factory: IFactory): string => factory.id),
-    );
+    return [...registered().ids];
   }
 
   /** Builds through the same lookup used for readiness and gallery rendering. */

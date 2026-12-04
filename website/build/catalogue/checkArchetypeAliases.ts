@@ -61,12 +61,29 @@ const SAVED_LINK: string =
 
 /** Check the site's saved links, seeded animal samples and restored objects. */
 export function checkArchetypeAliases(): void {
+  const families: readonly ArchetypeRegistry.IFamily[] =
+    ArchetypeRegistry.families();
+  const registeredRoots: ArchetypeRegistry.IFactory[] = families.flatMap(
+    (family: ArchetypeRegistry.IFamily): readonly ArchetypeRegistry.IFactory[] =>
+      family.factories,
+  );
+  assert.deepEqual(
+    ArchetypeRegistry.rootIds(),
+    registeredRoots.map((root: ArchetypeRegistry.IFactory): string => root.id),
+  );
+  for (const root of registeredRoots)
+    assert.deepEqual(ArchetypeRegistry.get(root.id), root);
+  const boat: ArchetypeRegistry.IFactory | undefined =
+    ArchetypeRegistry.get("createBoat");
+  assert.ok(boat);
+  boat.id = "modified";
+  assert.equal(ArchetypeRegistry.get("createBoat")?.id, "createBoat");
   assert.equal(ArchetypeRegistry.get("createCar.toString"), undefined);
   assert.equal(ArchetypeRegistry.get("constructor"), undefined);
   assert.equal(sceneTrajectoryBuilder("createCar"), "AutoMovieMotionVehicle.drive");
   assert.equal(
     ArchetypeRegistry.get("createBoat.rowboat")?.expression,
-    'archetypes.AutoMovieArchetypeBoat.PRODUCERS["rowboat"]',
+    "archetypes.AutoMovieArchetypeRowboat.create",
   );
   assert.throws(
     () => sceneTrajectoryBuilder("constructor"),
