@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
-import { HumanPerformanceIndex } from "./HumanPerformanceIndex";
+import { countPlacedHumanActionOccurrences } from "../../internal/action-placement/humanPerformanceIndex";
 import { findHumanPerson } from "./findHumanPerson";
 
 /*
@@ -25,7 +25,9 @@ export function HumanPerformanceReadWhere(
     findHumanPerson(self, intent.subject);
   const instance: number =
     1 +
-    (person === undefined ? 0 : HumanPerformanceIndex.occurrence(self, person, id));
+    (person === undefined
+      ? 0
+      : countPlacedHumanActionOccurrences(self, person, id));
   return {
     performer: intent.subject,
     act: intent.capability,

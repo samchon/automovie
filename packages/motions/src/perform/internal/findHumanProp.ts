@@ -1,6 +1,9 @@
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
 
-import { HumanPerformanceIndex } from "./HumanPerformanceIndex";
+import {
+  type IHumanPerformanceIndex,
+  getHumanPerformanceIndex,
+} from "../../internal/action-placement/humanPerformanceIndex";
 
 /*
  * A prop's state in the list of the props the performance declares; none for a
@@ -18,8 +21,8 @@ export function findHumanPropSlot(
   self: Pick<IAutoMovieMotionHumanPerformanceState, "props">,
   subject: string,
 ): number {
-  const indexed: HumanPerformanceIndex.IIndex | undefined =
-    HumanPerformanceIndex.of(self);
+  const indexed: IHumanPerformanceIndex | undefined =
+    getHumanPerformanceIndex(self);
   return indexed === undefined
     ? self.props.findIndex(
         ({ prop }: IAutoMovieMotionHumanPerformanceState.IPropState): boolean =>

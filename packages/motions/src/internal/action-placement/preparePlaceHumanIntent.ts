@@ -20,7 +20,7 @@ import type {
 import { StationarySeatAdmission } from "../../compose/locomotion/StationarySeatAdmission";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceContacts } from "../../perform/internal/HumanPerformanceContacts";
-import { HumanPerformanceIndex } from "../../perform/internal/HumanPerformanceIndex";
+import { indexPlacedHumanAction } from "./humanPerformanceIndex";
 import { HumanPerformanceOverlays } from "../../perform/internal/HumanPerformanceOverlays";
 import { HumanPerformanceRead } from "../../perform/internal/HumanPerformanceRead";
 import { HumanPerformanceReadWhere } from "../../perform/internal/HumanPerformanceReadWhere";
@@ -231,7 +231,7 @@ export function preparePlaceHumanIntent(
         ? undefined
         : Object.assign(segment, { subject: intent.subject });
     if (anchor !== undefined) self.anchors.push(anchor);
-    HumanPerformanceIndex.place(
+    indexPlacedHumanAction(
       self,
       person,
       segment,

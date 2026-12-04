@@ -25,7 +25,11 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanForce } from "./HumanForce";
 import { HumanPerformanceBonds } from "./HumanPerformanceBonds";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
-import { HumanPerformanceIndex } from "./HumanPerformanceIndex";
+import {
+  type IHumanActionIndex,
+  type IHumanPerformanceIndex,
+  bindHumanPerformanceIndex,
+} from "../../internal/action-placement/humanPerformanceIndex";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformanceOverlays } from "./HumanPerformanceOverlays";
@@ -213,7 +217,7 @@ export class HumanPerformanceState {
     exerted: readonly IAutoMovieMotionHumanForce[] = [],
   ) {
     this.entities = entities;
-    const indexed: HumanPerformanceIndex.IIndex = HumanPerformanceIndex.bind(this);
+    const indexed: IHumanPerformanceIndex = bindHumanPerformanceIndex(this);
     const declared: Map<string, IAutoMovieMotionHumanProp> = new Map();
     // The last declaration of a prop owns its first declaration's position.
     for (const prop of input.props ?? []) declared.set(prop.subject, prop);
@@ -379,7 +383,7 @@ export class HumanPerformanceState {
     for (const entry of this.schedule.entries) {
       const person: IAutoMovieMotionHumanSegment.IPerson =
         HumanPerformanceRead.person(this, entry.subject);
-      const placed: HumanPerformanceIndex.IActions | undefined =
+      const placed: IHumanActionIndex | undefined =
         indexed.actions.get(person);
       const segment: IAutoMovieMotionHumanSegment | undefined = (
         this.riding[entry.index] === true ? placed?.overlays : placed?.segments

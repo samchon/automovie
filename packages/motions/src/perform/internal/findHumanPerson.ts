@@ -3,7 +3,10 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
-import { HumanPerformanceIndex } from "./HumanPerformanceIndex";
+import {
+  type IHumanPerformanceIndex,
+  getHumanPerformanceIndex,
+} from "../../internal/action-placement/humanPerformanceIndex";
 
 /*
  * A person in the list of the people the performance declares; none for a
@@ -21,8 +24,8 @@ export function findHumanPersonSlot(
   self: Pick<IAutoMovieMotionHumanPerformanceState, "people">,
   subject: string,
 ): number {
-  const indexed: HumanPerformanceIndex.IIndex | undefined =
-    HumanPerformanceIndex.of(self);
+  const indexed: IHumanPerformanceIndex | undefined =
+    getHumanPerformanceIndex(self);
   return indexed === undefined
     ? self.people.findIndex(
         ({ performer }: IAutoMovieMotionHumanSegment.IPerson): boolean =>
