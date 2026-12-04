@@ -66,6 +66,10 @@ jobs:
         run: pnpm --filter @automovie/test esbuild --shard=${{ matrix.shard }}/${{ matrix.count }}
         env:
           NODE_OPTIONS: --max-old-space-size=8192
+      - name: Run package unit tests
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: pnpm test:unit --shard=${{ matrix.shard }}/${{ matrix.count }}
       # ttsc builds its plugins before it checks a type or runs a test, so a
       # run that fails still saves them; the next push then skips the
       # minutes a plugin build costs.

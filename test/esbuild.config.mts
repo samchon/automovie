@@ -3,13 +3,6 @@ import { selectScenarioNames } from "#scenario-selection/selectScenarioNames";
 import { skipVanishedEntries } from "#scenario-selection/skipVanishedEntries";
 import {
   type BuildResult,
-  type OnLoadArgs,
-  type OnLoadResult,
-  type OnResolveArgs,
-  type OnResolveResult,
-  type Plugin,
-  type PluginBuild,
-  type ResolveResult,
   build,
   version,
 } from "esbuild";
@@ -19,6 +12,8 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { getHeapStatistics } from "node:v8";
+
+import { workspaceSourcePlugins } from "./src/esbuildWorkspacePlugins.mjs";
 
 /**
  * Builds the test program and runs it: `src/index.ts` and the test files the
@@ -71,80 +66,6 @@ import { getHeapStatistics } from "node:v8";
 const root: string = import.meta.dirname;
 const runs: string = path.join(root, "bin");
 const output: string = path.join(runs, String(process.pid));
-
-/**
- * Leaves installed packages to Node and bundles the workspace's own sources.
- *
- * A workspace package resolves through its symlink to TypeScript under
- * `packages/`, which only a bundler can load; an installed package resolves
- * inside a `node_modules` directory and stays an import of that resolved file,
- * so native addons and packages with their own assets load as they do under
- * `ttsx`, and a package installed only beside the source importing it still
- * loads from the bundle's own directory.
- */
-const installed: Plugin = {
-  name: "installed-packages",
-  setup(setup: PluginBuild): void {
-    const resolving: unique symbol = Symbol("resolving");
-    setup.onResolve(
-      { filter: /^[^./]/ },
-      async (args: OnResolveArgs): Promise<OnResolveResult | undefined> => {
-        // The nested resolve below reaches this hook again; let it through.
-        if ((args.pluginData as symbol | undefined) === resolving)
-          return undefined;
-        const resolved: ResolveResult = await setup.resolve(args.path, {
-          kind: args.kind,
-          importer: args.importer,
-          resolveDir: args.resolveDir,
-          pluginData: resolving,
-        });
-        if (resolved.errors.length !== 0) return { errors: resolved.errors };
-        // A built-in stays its specifier. An installed package stays an
-        // import of the file it resolved to from its importer: the bundle
-        // runs from `bin/`, where the bare name may not resolve (a package
-        // installed only beside the workspace source that imports it).
-        if (resolved.external) return { path: args.path, external: true };
-        return resolved.path.split(/[\\/]/).includes("node_modules")
-          ? { path: pathToFileURL(resolved.path).href, external: true }
-          : { path: resolved.path };
-      },
-    );
-  },
-};
-
-/**
- * Keeps a workspace package's own location: a package that reads its files
- * relative to its source (`__dirname`, `__filename`), as `template` reads its
- * scaffold, reads them where they lie, not beside the bundle in `bin/`.
- *
- * Each such source under `packages/` reads both names from constants of its own
- * path, declared under names of its own so the bundle's banner, which gives the
- * tests and the runner their built location, keeps its two.
- */
-const packageLocation: Plugin = {
-  name: "package-location",
-  setup(setup: PluginBuild): void {
-    setup.onLoad(
-      { filter: /[\\/]packages[\\/].*\.tsx?$/ },
-      async (args: OnLoadArgs): Promise<OnLoadResult | undefined> => {
-        if (args.path.split(/[\\/]/).includes("node_modules")) return undefined;
-        const source: string = await fs.promises.readFile(args.path, "utf8");
-        if (!/\b__(?:dirname|filename)\b/.test(source)) return undefined;
-        return {
-          contents: [
-            `const __sourceFilename = ${JSON.stringify(args.path)};`,
-            `const __sourceDirname = ${JSON.stringify(path.dirname(args.path))};`,
-            source
-              .replace(/\b__dirname\b/g, "__sourceDirname")
-              .replace(/\b__filename\b/g, "__sourceFilename"),
-          ].join("\n"),
-          loader: args.path.endsWith(".tsx") ? "tsx" : "ts",
-          resolveDir: path.dirname(args.path),
-        };
-      },
-    );
-  },
-};
 
 /**
  * Whether a process of this machine is still alive.
@@ -384,7 +305,7 @@ const vanished: Set<string> = new Set();
     splitting: true,
     format: "esm",
     platform: "node",
-    plugins: [skipVanishedEntries(root, vanished), installed, packageLocation],
+    plugins: [skipVanishedEntries(root, vanished), ...workspaceSourcePlugins],
 
     // The sources are CommonJS and read these two names; an ES module has
     // neither, so each output file defines them from its own location.
