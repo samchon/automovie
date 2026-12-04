@@ -4,6 +4,20 @@ import type {
   IAutoMovieMotionHumanRefusalRange,
 } from "@automovie/interface";
 
+import { HUMAN_REFUSAL_KINDS } from "../internal/human-refusal-diagnostics/HUMAN_REFUSAL_KINDS";
+import { admitHumanFloor } from "../internal/human-refusal-diagnostics/admitHumanFloor";
+import { admitHumanRefusalAlternative } from "../internal/human-refusal-diagnostics/admitHumanRefusalAlternative";
+import { admitHumanRefusalBand } from "../internal/human-refusal-diagnostics/admitHumanRefusalBand";
+import { admitHumanRefusalInteger } from "../internal/human-refusal-diagnostics/admitHumanRefusalInteger";
+import { admitHumanRefusalReach } from "../internal/human-refusal-diagnostics/admitHumanRefusalReach";
+import { describeHumanRefusalFeasible } from "../internal/human-refusal-diagnostics/describeHumanRefusalFeasible";
+import { formatHumanRefusal } from "../internal/human-refusal-diagnostics/formatHumanRefusal";
+import { locateHumanRefusal } from "../internal/human-refusal-diagnostics/locateHumanRefusal";
+import { readHumanRefusalFacts } from "../internal/human-refusal-diagnostics/readHumanRefusalFacts";
+import { roundHumanRefusalCount } from "../internal/human-refusal-diagnostics/roundHumanRefusalCount";
+import { runLocatedHumanRefusal } from "../internal/human-refusal-diagnostics/runLocatedHumanRefusal";
+import { unwrapHumanMeasure } from "../internal/human-refusal-diagnostics/unwrapHumanMeasure";
+
 /**
  * A composition the vocabulary refuses to perform, as a value its author can
  * act on: who was to act, which action, which axis of it is at fault, the value
@@ -80,16 +94,18 @@ export class AutoMovieMotionHumanRefusal extends Error {
   public constructor(props: IAutoMovieMotionHumanRefusal.IProps) {
     super(AutoMovieMotionHumanRefusal.message(props));
     this.name = "HumanRefusal";
-    this.kind = props.kind;
-    this.performer = props.performer ?? "";
-    this.act = props.act ?? "";
-    this.instance = props.instance ?? 0;
-    this.group = props.group;
-    this.axis = props.axis;
-    this.value = props.value;
-    this.feasible = props.feasible ?? null;
-    this.reason = props.reason;
-    this.fix = props.fix;
+    const facts: ReturnType<typeof readHumanRefusalFacts> =
+      readHumanRefusalFacts(props);
+    this.kind = facts.kind;
+    this.performer = facts.performer;
+    this.act = facts.act;
+    this.instance = facts.instance;
+    this.group = facts.group;
+    this.axis = facts.axis;
+    this.value = facts.value;
+    this.feasible = facts.feasible;
+    this.reason = facts.reason;
+    this.fix = facts.fix;
   }
 
   /**
@@ -102,20 +118,7 @@ export class AutoMovieMotionHumanRefusal extends Error {
   public locate(
     where: IAutoMovieMotionHumanRefusal.IWhere,
   ): IAutoMovieMotionHumanRefusal {
-    if (this.performer !== "" && this.act !== "" && this.instance !== 0)
-      return this;
-    return new AutoMovieMotionHumanRefusal({
-      kind: this.kind,
-      performer: this.performer === "" ? where.performer : this.performer,
-      act: this.act === "" ? where.act : this.act,
-      instance: this.instance === 0 ? where.instance : this.instance,
-      ...(this.group === undefined ? {} : { group: this.group }),
-      axis: this.axis,
-      value: this.value,
-      feasible: this.feasible,
-      reason: this.reason,
-      fix: this.fix,
-    });
+    return locateHumanRefusal(this, where, AutoMovieMotionHumanRefusal);
   }
 
   /**
@@ -133,13 +136,7 @@ export class AutoMovieMotionHumanRefusal extends Error {
     where: IAutoMovieMotionHumanRefusal.IWhere,
     run: () => T,
   ): T {
-    try {
-      return run();
-    } catch (error) {
-      throw error instanceof AutoMovieMotionHumanRefusal
-        ? error.locate(where)
-        : error;
-    }
+    return runLocatedHumanRefusal(where, run, AutoMovieMotionHumanRefusal);
   }
 
   /**
@@ -150,17 +147,11 @@ export class AutoMovieMotionHumanRefusal extends Error {
    * @returns The message.
    */
   public static message(props: IAutoMovieMotionHumanRefusal.IProps): string {
-    const place: string =
-      (props.performer ?? "") === "" && (props.act ?? "") === ""
-        ? ""
-        : `${props.performer ?? ""}${props.performer && props.act ? "." : ""}${props.act ?? ""}${
-            (props.instance ?? 0) === 0 ? "" : `#${props.instance}`
-          } `;
-    const feasible: IAutoMovieMotionHumanRefusal.IFeasible | null =
-      props.feasible ?? null;
-    return `${place}${props.axis}: ${props.reason}${
-      feasible === null ? "" : `; feasible: ${AutoMovieMotionHumanRefusal.describe(feasible)}`
-    }; fix: ${props.fix}`;
+    return formatHumanRefusal(
+      props,
+      (feasible: IAutoMovieMotionHumanRefusal.IFeasible): string =>
+        AutoMovieMotionHumanRefusal.describe(feasible),
+    );
   }
 
   /**
@@ -173,21 +164,7 @@ export class AutoMovieMotionHumanRefusal extends Error {
   public static describe(
     feasible: IAutoMovieMotionHumanRefusal.IFeasible,
   ): string {
-    if (feasible.kind === "alternatives")
-      return feasible.values.length === 0 ? "none" : feasible.values.join(", ");
-    const unit: string = feasible.unit === "" ? "" : ` ${feasible.unit}`;
-    const whole: string = feasible.whole === true ? " (a whole number)" : "";
-    const above: boolean =
-      feasible.open === "minimum" || feasible.open === "both";
-    const below: boolean =
-      feasible.open === "maximum" || feasible.open === "both";
-    if (feasible.minimum !== null && feasible.maximum !== null)
-      return `${above ? "more than " : ""}${feasible.minimum} to ${below ? "less than " : ""}${feasible.maximum}${unit}${whole}`;
-    if (feasible.minimum !== null)
-      return `${above ? "more than" : "at least"} ${feasible.minimum}${unit}${whole}`;
-    if (feasible.maximum !== null)
-      return `${below ? "less than" : "at most"} ${feasible.maximum}${unit}${whole}`;
-    return `any${unit}${whole}`;
+    return describeHumanRefusalFeasible(feasible);
   }
 }
 
@@ -197,16 +174,8 @@ export namespace AutoMovieMotionHumanRefusal {
    * The classes of refusal as data, from which {@link Kind} is derived: what a
    * page and a test generator list.
    */
-  export const KINDS: readonly IAutoMovieMotionHumanRefusal.Kind[] = [
-    "parameter",
-    "reach",
-    "affordance",
-    "channel",
-    "cut",
-    "participant",
-    "base",
-    "rule",
-  ];
+  export const KINDS: readonly IAutoMovieMotionHumanRefusal.Kind[] =
+    HUMAN_REFUSAL_KINDS;
 
   /**
    * Take a measure's answer, or refuse with the facts it failed on.
@@ -228,15 +197,7 @@ export namespace AutoMovieMotionHumanRefusal {
     result: Result | IAutoMovieMotionHumanMeasureFailure,
     axis?: string,
   ): Result {
-    if (result.success) return result;
-    throw new AutoMovieMotionHumanRefusal({
-      kind: result.kind,
-      axis: axis ?? result.axis,
-      value: result.value,
-      feasible: result.feasible,
-      reason: result.reason,
-      fix: result.fix,
-    });
+    return unwrapHumanMeasure(result, axis, AutoMovieMotionHumanRefusal);
   }
 
   /**
@@ -282,9 +243,12 @@ export namespace AutoMovieMotionHumanRefusal {
       value: number,
       minimum: number = 1,
     ): number {
-      const count: number = Math.round(value);
-      if (count >= minimum) return count;
-      throw countRefusal(axis, value, minimum);
+      return roundHumanRefusalCount(
+        axis,
+        value,
+        minimum,
+        AutoMovieMotionHumanRefusal,
+      );
     }
 
     /**
@@ -303,8 +267,12 @@ export namespace AutoMovieMotionHumanRefusal {
       value: number,
       minimum: number = 1,
     ): number {
-      if (Number.isInteger(value) && value >= minimum) return value;
-      throw countRefusal(axis, value, minimum);
+      return admitHumanRefusalInteger(
+        axis,
+        value,
+        minimum,
+        AutoMovieMotionHumanRefusal,
+      );
     }
 
     /**
@@ -324,13 +292,14 @@ export namespace AutoMovieMotionHumanRefusal {
       minimum: number,
       unit: string = "",
     ): number {
-      if (value >= minimum) return value;
-      throw refuse(axis, value, {
-        kind: "range",
+      return admitHumanFloor(
+        axis,
+        value,
         minimum,
-        maximum: null,
         unit,
-      });
+        false,
+        AutoMovieMotionHumanRefusal,
+      );
     }
 
     /**
@@ -350,14 +319,14 @@ export namespace AutoMovieMotionHumanRefusal {
       minimum: number,
       unit: string = "",
     ): number {
-      if (value > minimum) return value;
-      throw refuse(axis, value, {
-        kind: "range",
+      return admitHumanFloor(
+        axis,
+        value,
         minimum,
-        maximum: null,
         unit,
-        open: "minimum",
-      });
+        true,
+        AutoMovieMotionHumanRefusal,
+      );
     }
 
     /**
@@ -382,22 +351,15 @@ export namespace AutoMovieMotionHumanRefusal {
       unit: string = "",
       open?: IAutoMovieMotionHumanRefusalRange["open"],
     ): number {
-      const low: boolean =
-        open === "minimum" || open === "both"
-          ? value > minimum
-          : value >= minimum;
-      const high: boolean =
-        open === "maximum" || open === "both"
-          ? value < maximum
-          : value <= maximum;
-      if (low && high) return value;
-      throw refuse(axis, value, {
-        kind: "range",
-        minimum: minimum === -Infinity ? null : minimum,
-        maximum: maximum === Infinity ? null : maximum,
+      return admitHumanRefusalBand(
+        axis,
+        value,
+        minimum,
+        maximum,
         unit,
-        ...(open === undefined ? {} : { open }),
-      });
+        open,
+        AutoMovieMotionHumanRefusal,
+      );
     }
 
     /**
@@ -421,21 +383,13 @@ export namespace AutoMovieMotionHumanRefusal {
       maximum: number,
       minimum: number = 0,
     ): number {
-      if (value >= minimum && value <= maximum) return value;
-      const feasible: IAutoMovieMotionHumanRefusalRange = {
-        kind: "range",
-        minimum,
-        maximum: maximum === Infinity ? null : maximum,
-        unit: "m",
-      };
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "reach",
+      return admitHumanRefusalReach(
         axis,
         value,
-        feasible,
-        reason: `${axis} lies ${value} m away, outside what this body reaches`,
-        fix: `place ${axis} at ${AutoMovieMotionHumanRefusal.describe(feasible)} from the body`,
-      });
+        maximum,
+        minimum,
+        AutoMovieMotionHumanRefusal,
+      );
     }
 
     /**
@@ -454,53 +408,12 @@ export namespace AutoMovieMotionHumanRefusal {
       value: string,
       values: readonly Value[],
     ): Value {
-      const found: Value | undefined = values.find(
-        (candidate: Value): boolean => candidate === value,
+      return admitHumanRefusalAlternative(
+        axis,
+        value,
+        values,
+        AutoMovieMotionHumanRefusal,
       );
-      if (found !== undefined) return found;
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis,
-        value,
-        feasible: { kind: "alternatives", values },
-        reason: `${axis} has no "${value}"`,
-        fix:
-          values.length === 0
-            ? `leave ${axis} out`
-            : `set ${axis} to one of ${values.join(", ")}`,
-      });
-    }
-
-    /* The refusal of a count below its floor. */
-    function countRefusal(
-      axis: string,
-      value: number,
-      minimum: number,
-    ): AutoMovieMotionHumanRefusal {
-      return refuse(axis, value, {
-        kind: "range",
-        minimum,
-        maximum: null,
-        unit: "",
-        whole: true,
-      });
-    }
-
-    /* The refusal of a value outside a range. */
-    function refuse(
-      axis: string,
-      value: number,
-      feasible: IAutoMovieMotionHumanRefusalRange,
-    ): AutoMovieMotionHumanRefusal {
-      const accepted: string = AutoMovieMotionHumanRefusal.describe(feasible);
-      return new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis,
-        value,
-        feasible,
-        reason: `${value}${feasible.unit === "" ? "" : ` ${feasible.unit}`} is outside what ${axis} accepts`,
-        fix: `set ${axis} to ${accepted}`,
-      });
     }
   }
 }
