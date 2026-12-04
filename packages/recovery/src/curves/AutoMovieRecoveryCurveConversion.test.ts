@@ -145,3 +145,11 @@ describe("AutoMovieRecoveryCurveConversion", (): void => {
     },
   );
 });
+
+test("rebinds an unbound publication through the public entry without touching either record", (): void => {
+  const source = Object.freeze({});
+  const result = Object.freeze({});
+  assert.equal(AutoMovieRecoveryCurveConversion.rebindRecoveryCurveAuthorities(source, result), undefined);
+  assert.deepEqual(source, {});
+  assert.deepEqual(result, {});
+});

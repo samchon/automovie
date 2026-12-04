@@ -2033,6 +2033,17 @@ describe("AutoMovieRecoveryObservation", (): void => {
   });
 
   describe("chart operations", (): void => {
+    test("returns an empty canonical registry through the public chart assembly entry", (): void => {
+      assert.deepEqual(AutoMovieRecoveryObservation.assembleRecoveryChart([]), {
+        controlsMm: [],
+        patches: [],
+        diagnostics: [],
+        maximumCanonicalRestrictionDifferenceMm: 0,
+        sharedBoundarySpans: 0,
+        unmatchedBoundarySpans: 0,
+      });
+    });
+
     test("bounds signed affine rows and refuses out-of-domain controls", (): void => {
       const bound: typeof AutoMovieRecoveryObservation.computeReachableChartBox =
         AutoMovieRecoveryObservation.computeReachableChartBox;

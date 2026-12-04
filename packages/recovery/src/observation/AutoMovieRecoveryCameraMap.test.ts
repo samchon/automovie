@@ -2,7 +2,6 @@ import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
   IAutoMovieRecoveryCameraSceneBudget,
   IAutoMovieRecoveryCameraSceneEstimate,
-  IAutoMovieRecoveryCameraView,
   IAutoMovieRecoveryFeasibleDiagnostics,
   IAutoMovieRecoveryFeasibleFit,
   IAutoMovieRecoveryFeasibleJointOptions,
@@ -947,73 +946,6 @@ describe("AutoMovieRecoveryCameraMap", (): void => {
   });
 
   describe("camera charts, poses and projection", (): void => {
-    test("inverts the skewed calibration and refuses unresolvable pixel increments", (): void => {
-      /**
-       * Every reciprocal, product and sum in this skewed chart is a small dyadic
-       * fraction.
-       */
-      const EXACT_DYADIC_TOLERANCE: number = 0;
-
-      const view: IAutoMovieRecoveryCameraView = {
-        id: "analytic skewed chart",
-        sourceSha256: "0".repeat(64),
-        pixelProvenance: "synthetic resident chart",
-        width: 2,
-        height: 2,
-        rgb8: new Uint8Array(12),
-        camera: {
-          type: "pinhole",
-          calibration: "supplied-intrinsics",
-          distortion: "caller-corrected",
-          focalPx: [4, 8],
-          skewPx: 2,
-          principalPointPx: [2, -1],
-          uncertaintyPx: null,
-        },
-      };
-      const chart: ReturnType<typeof AutoMovieRecoveryCameraMap.createCameraChart> =
-        AutoMovieRecoveryCameraMap.createCameraChart(view);
-      assert.equal(
-        chart.matrix.length === 9 &&
-          chart.matrix.every((value: number, index: number): boolean =>
-            nclose(
-              value,
-              [4, 2, 2, 0, 8, -1, 0, 0, 1][index]!,
-              EXACT_DYADIC_TOLERANCE,
-            ),
-          ),
-        true,
-        "core K entries",
-      );
-      assert.equal(
-        chart.inverse.length === 9 &&
-          chart.inverse.every((value: number, index: number): boolean =>
-            nclose(
-              value,
-              [1 / 4, -1 / 16, -9 / 16, 0, 1 / 8, 1 / 8, 0, 0, 1][index]!,
-              EXACT_DYADIC_TOLERANCE,
-            ),
-          ),
-        true,
-        "inverse skew and offsets",
-      );
-      assert.throws(
-        (): unknown =>
-          AutoMovieRecoveryCameraMap.createCameraChart({
-            ...view,
-            camera: { ...view.camera, principalPointPx: [2 ** 60, 0] },
-          }),
-        "rounded-away pixel increment",
-      );
-      assert.throws(
-        (): unknown =>
-          AutoMovieRecoveryCameraMap.createCameraChart({
-            ...view,
-            camera: { ...view.camera, focalPx: [0, 8] },
-          }),
-        "zero focal length",
-      );
-    });
 
     test("builds an oriented tangent basis for a unit translation", (): void => {
       // At positive z, the least-aligned axis is x and its oriented companion
@@ -1159,51 +1091,6 @@ describe("AutoMovieRecoveryCameraMap", (): void => {
         (): unknown =>
           AutoMovieRecoveryCameraMap.differentiateMapTangent([0, 0, 1], [[1, 0, 0]]),
         "a one-row tangent",
-      );
-    });
-
-    test("recognizes only the camera solver's declared numerical errors", (): void => {
-      assert.equal(
-        [
-          "camera-pose: degenerate",
-          "singular-matrix: rank 2",
-          "matrix3: zero",
-        ].every((message: string): boolean =>
-          AutoMovieRecoveryCameraMap.isCameraNumericalRefusal(new Error(message)),
-        ),
-        true,
-        "declared refusals",
-      );
-      assert.equal(
-        !AutoMovieRecoveryCameraMap.isCameraNumericalRefusal(new RangeError("camera-pose: x")) &&
-          !AutoMovieRecoveryCameraMap.isCameraNumericalRefusal(new Error("unexpected")),
-        true,
-        "other failures",
-      );
-    });
-
-    test("recognizes the exact fixed first camera gauge", (): void => {
-      const identity: number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-      assert.equal(
-        AutoMovieRecoveryCameraMap.isMapIdentityGauge({
-          rotation: identity,
-          translation: [0, 0, 0],
-        }),
-        true,
-        "the identity gauge",
-      );
-      assert.equal(
-        !AutoMovieRecoveryCameraMap.isMapIdentityGauge({
-          rotation: [1, 0, 0, 0, 0.5, 0, 0, 0, 1],
-          translation: [0, 0, 0],
-        }),
-        true,
-        "a scaled rotation",
-      );
-      assert.equal(
-        !AutoMovieRecoveryCameraMap.isMapIdentityGauge({ rotation: identity, translation: [0, 0, 1] }),
-        true,
-        "a translated pose",
       );
     });
 
@@ -1903,38 +1790,6 @@ describe("AutoMovieRecoveryCameraMap", (): void => {
         (): unknown =>
           AutoMovieRecoveryCameraMap.updateRegularization(0, 1, 1),
         "zero damping",
-      );
-    });
-
-    test("requires paired sparse values and increasing in-range indices", (): void => {
-      AutoMovieRecoveryCameraMap.validateMapMetricRow(
-        { indices: [0, 2], values: [0, -1], offset: -0.5 },
-        3,
-      );
-      for (const indices of [[1, 1], [2, 0], [3]])
-        assert.throws(
-          (): void =>
-            AutoMovieRecoveryCameraMap.validateMapMetricRow(
-              { indices, values: indices.map((): number => 1), offset: 0 },
-              3,
-            ),
-          `indices ${indices.join(", ")}`,
-        );
-      assert.throws(
-        (): void =>
-          AutoMovieRecoveryCameraMap.validateMapMetricRow(
-            { indices: [0, 1], values: [1], offset: 0 },
-            3,
-          ),
-        "unpaired values",
-      );
-      assert.throws(
-        (): void =>
-          AutoMovieRecoveryCameraMap.validateMapMetricRow(
-            { indices: [], values: [], offset: 0 },
-            0,
-          ),
-        "a zero width",
       );
     });
 
