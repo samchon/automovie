@@ -1,6 +1,6 @@
+import { prepareDeferredMotionSampler } from "./prepareDeferredMotionSampler";
 import {
   AutoMovieEngineKinematics,
-  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -34,7 +34,7 @@ import { prepareApplyPose } from "./prepareApplyPose";
 export class AutoMovieRenderPlayer {
   private lastSample: IAutoMovieMotionSample | null = null;
   private lastUpdateSeconds: number | null = null;
-  private sampleMotion: ReturnType<typeof AutoMovieEngineMotionSampling.prepareSampleMotion>;
+  private sampleMotion: ReturnType<typeof prepareDeferredMotionSampler>;
   private readonly look: ReturnType<typeof AutoMovieEngineKinematics.prepareResolveLookAt>;
   private readonly clamp: ReturnType<typeof AutoMovieEngineKinematics.prepareClampPose> | undefined;
   private readonly place: ReturnType<typeof prepareApplyPose>;
@@ -75,7 +75,7 @@ export class AutoMovieRenderPlayer {
       Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>
     >,
   ) {
-    this.sampleMotion = preparePlayerMotion(motion);
+    this.sampleMotion = prepareDeferredMotionSampler(motion);
     this.look = AutoMovieEngineKinematics.prepareResolveLookAt(target.lookAt);
     this.clamp = clampToRom
       ? AutoMovieEngineKinematics.prepareClampPose(skeleton)
@@ -85,7 +85,7 @@ export class AutoMovieRenderPlayer {
 
   /** Swap the clip being played. */
   public setMotion(motion: IAutoMovieMotion): void {
-    this.sampleMotion = preparePlayerMotion(motion);
+    this.sampleMotion = prepareDeferredMotionSampler(motion);
   }
 
   /** Sample the clip at local seconds and apply pose and expression. */
@@ -113,18 +113,5 @@ export class AutoMovieRenderPlayer {
   /** The most recently sampled facial expression, or `null`. */
   public get lastExpression(): IAutoMovieExpression | null {
     return this.lastSample?.expression ?? null;
-  }
-}
-
-function preparePlayerMotion(
-  motion: IAutoMovieMotion,
-): ReturnType<typeof AutoMovieEngineMotionSampling.prepareSampleMotion> {
-  try {
-    return AutoMovieEngineMotionSampling.prepareSampleMotion(motion);
-  } catch (error) {
-    // Assigning a clip does not sample it. Refuse it on the first update.
-    return (): never => {
-      throw error;
-    };
   }
 }

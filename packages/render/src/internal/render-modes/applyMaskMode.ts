@@ -7,7 +7,7 @@ import { AutoMovieRenderSemanticMask } from "../../scene/AutoMovieRenderSemantic
 import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
 import type { AutoMovieRenderModeMesh } from "./AutoMovieRenderModeMesh";
-import { collectRenderModeMeshes } from "./collectRenderModeMeshes";
+import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 
 /*
@@ -30,7 +30,7 @@ export function applyMaskMode(scene: THREE.Scene): IAutoMovieRenderModeHandle {
   const created: THREE.Material[] = [];
   scene.children.forEach(
     (child: THREE.Object3D<THREE.Object3DEventMap>, index: number): void => {
-      const meshes: AutoMovieRenderModeMesh[] = collectRenderModeMeshes(child);
+      const meshes: AutoMovieRenderModeMesh[] = collectSceneMeshes(child);
       // Create only for mesh-bearing children (a camera/light child would leak
       // an unassigned material); the palette index stays the CHILD index, so the
       // deterministic node→color mapping is unchanged.

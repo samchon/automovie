@@ -1,10 +1,10 @@
-import type { IAutoMovieSubjectBox } from "@automovie/interface";
 import { Box3, Frustum, Matrix4, Plane, Vector3 } from "three";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import { boundCameraSubject } from "./boundCameraSubject";
 import { crossesFrustumPlane } from "./crossesFrustumPlane";
 import { measureCameraFrameEdgeSurface } from "./measureCameraFrameEdgeSurface";
+import { copyCameraSubjectBox } from "./copyCameraSubjectBox";
 
 /*
  * Measure where the sides of the delivered frame cut a required subject.
@@ -46,7 +46,7 @@ export function measureCameraFrameEdge(
       ? meshes === undefined
         ? undefined
         : boundCameraSubject(meshes)
-      : toBox(props.bounds);
+      : copyCameraSubjectBox(props.bounds);
   if (box === undefined)
     return {
       success: false,
@@ -123,17 +123,6 @@ export function measureCameraFrameEdge(
  */
 const SIDES: readonly AutoMovieRenderInspectionCamera.IAutoMovieRenderInspectionFrameEdgeSide[] =
   ["right", "left", "bottom", "top"];
-
-/*
- * Copy a certified envelope, rejecting an empty one, which has no extent.
- */
-function toBox(input: IAutoMovieSubjectBox): Box3 | undefined {
-  const box: Box3 = new Box3(
-    new Vector3(input.min.x, input.min.y, input.min.z),
-    new Vector3(input.max.x, input.max.y, input.max.z),
-  );
-  return box.isEmpty() ? undefined : box;
-}
 
 /*
  * The vertices of the box's part on the inner side of the plane: kept corners

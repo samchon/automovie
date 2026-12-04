@@ -1,5 +1,5 @@
 import { AutoMovieEngineProductionValidation } from "@automovie/engine";
-import type { IAutoMovieCameraInspection, IAutoMovieSubjectBox } from "@automovie/interface";
+import type { IAutoMovieCameraInspection } from "@automovie/interface";
 import * as THREE from "three";
 import {
   Box3,
@@ -9,7 +9,6 @@ import {
   Object3D,
   Plane,
   Scene,
-  Vector3,
 } from "three";
 import { AutoMovieRenderSkinnedMesh } from "../../scene/AutoMovieRenderSkinnedMesh";
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
@@ -19,6 +18,7 @@ import { listCameraSubjectMeshes } from "./listCameraSubjectMeshes";
 import { sampleCameraOcclusion } from "./sampleCameraOcclusion";
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import type { IPreparedCameraSubject } from "./IPreparedCameraSubject";
+import { copyCameraSubjectBox } from "./copyCameraSubjectBox";
 
 /*
  * Requires an unsuppressed chain all the way to the supplied beauty scene.
@@ -33,17 +33,6 @@ function isDisplayed(scene: Scene, target: Object3D): boolean {
     if (object === scene) return true;
   }
   return false;
-}
-
-/*
- * Copies and admits an externally certified enclosing world box.
- */
-function toBounds(input: IAutoMovieSubjectBox): Box3 | undefined {
-  const result: Box3 = new Box3(
-    new Vector3(input.min.x, input.min.y, input.min.z),
-    new Vector3(input.max.x, input.max.y, input.max.z),
-  );
-  return result.isEmpty() ? undefined : result;
 }
 
 /* Keep overridden geometry and skin queries on the live surface path. */
@@ -129,7 +118,7 @@ export function observeCameraSubject(
       ? meshes === undefined
         ? undefined
         : boundCameraSubject(meshes)
-      : toBounds(props.targetBounds);
+      : copyCameraSubjectBox(props.targetBounds);
   const projection: Matrix4 = new Matrix4().multiplyMatrices(
     camera.projectionMatrix,
     camera.matrixWorldInverse,

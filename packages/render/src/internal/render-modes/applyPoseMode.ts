@@ -5,7 +5,7 @@ import { AutoMovieRenderSceneRenderMode } from "../../scene/AutoMovieRenderScene
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
 import type { AutoMovieRenderModeMesh } from "./AutoMovieRenderModeMesh";
-import { collectRenderModeMeshes } from "./collectRenderModeMeshes";
+import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 
 /*
@@ -28,7 +28,7 @@ export function applyPoseMode(scene: THREE.Scene): IAutoMovieRenderModeHandle {
     | THREE.Texture<unknown, THREE.TextureEventMap>
     | null = scene.background;
   scene.background = new THREE.Color(0x000000);
-  const hidden: IApplyPoseModeHiddenItem[] = collectRenderModeMeshes(scene).map(
+  const hidden: IApplyPoseModeHiddenItem[] = collectSceneMeshes(scene).map(
     (
       mesh: AutoMovieRenderModeMesh,
     ): { mesh: AutoMovieRenderModeMesh; visible: boolean } => {

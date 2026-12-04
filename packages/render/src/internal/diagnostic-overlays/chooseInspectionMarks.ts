@@ -1,3 +1,4 @@
+import { isObjectVisibleInHierarchy } from "../displayed-geometry/isObjectVisibleInHierarchy";
 import type { IAutoMovieMark } from "@automovie/interface";
 import type * as THREE from "three";
 import type { AutoMovieRenderInspectionMarks } from "../../scene/AutoMovieRenderInspectionMarks";
@@ -32,7 +33,7 @@ export function chooseInspectionMarks(
         throw new Error(
           `Mark "${mark.path}" follows "${mark.anchor}", which no object of the scene is`,
         );
-      if (!shown(anchor) || props.hidden(mark.anchor)) continue;
+      if (!isObjectVisibleInHierarchy(anchor) || props.hidden(mark.anchor)) continue;
     }
     marks.push(mark);
     const set: IAutoMovieMark[] = sets.get(anchor) ?? [];
@@ -40,17 +41,4 @@ export function chooseInspectionMarks(
     sets.set(anchor, set);
   }
   return { marks, sets };
-}
-
-/*
- * Whether an object and every ancestor are visible.
- */
-function shown(object: THREE.Object3D): boolean {
-  for (
-    let current: THREE.Object3D | null = object;
-    current !== null;
-    current = current.parent
-  )
-    if (!current.visible) return false;
-  return true;
 }

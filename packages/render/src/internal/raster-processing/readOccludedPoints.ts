@@ -1,3 +1,4 @@
+import { isObjectVisibleInHierarchy } from "../displayed-geometry/isObjectVisibleInHierarchy";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -34,13 +35,6 @@ export function readOccludedPoints(
     raycaster.far = distance - tolerance;
     return raycaster
       .intersectObject(scene, true)
-      .some((hit: THREE.Intersection): boolean => shown(hit.object));
+      .some((hit: THREE.Intersection): boolean => isObjectVisibleInHierarchy(hit.object));
   });
-}
-
-// The raycaster tests hidden objects too; only displayed geometry hides.
-function shown(object: THREE.Object3D): boolean {
-  for (let at: THREE.Object3D | null = object; at !== null; at = at.parent)
-    if (!at.visible) return false;
-  return true;
 }

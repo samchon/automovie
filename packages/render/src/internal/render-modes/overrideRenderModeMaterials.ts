@@ -5,7 +5,7 @@ import { AutoMovieRenderDualQuaternionSkinning } from "../../scene/AutoMovieRend
 import { AutoMovieRenderFormationCycle } from "../../scene/AutoMovieRenderFormationCycle";
 import { AutoMovieRenderSceneRenderMode } from "../../scene/AutoMovieRenderSceneRenderMode";
 import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
-import { collectRenderModeMeshes } from "./collectRenderModeMeshes";
+import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 
 /*
@@ -56,7 +56,7 @@ export function overrideRenderModeMaterials(
     ]);
   }
   try {
-    for (const mesh of collectRenderModeMeshes(scene)) {
+    for (const mesh of collectSceneMeshes(scene)) {
       if (keep?.(mesh) === true) continue;
       const original: THREE.Material | THREE.Material[] = mesh.material;
       const override: THREE.Material | THREE.Material[] = make(original);
@@ -96,6 +96,6 @@ export function overrideRenderModeMaterials(
 }
 
 interface IOverrideRenderModeMaterialsSwap {
-  mesh: ReturnType<typeof collectRenderModeMeshes>[number];
+  mesh: ReturnType<typeof collectSceneMeshes>[number];
   original: THREE.Material | THREE.Material[];
 }

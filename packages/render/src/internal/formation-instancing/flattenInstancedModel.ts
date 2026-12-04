@@ -11,7 +11,7 @@ import type { IAutoMovieRenderBakeFormationCycleProps } from "../../scene/IAutoM
 import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderFormationCycleTake } from "../../scene/IAutoMovieRenderFormationCycleTake";
 import { flattenRigidParts } from "./flattenRigidParts";
-import { instancedModelParts } from "./instancedModelParts";
+import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 
 /*
  * Flatten one runtime model for a chunked instancing consumer.
@@ -54,7 +54,7 @@ export function flattenInstancedModel(
   let cycle: IAutoMovieRenderFormationCycle | null = null;
   try {
     built.object.updateMatrixWorld(true);
-    const parts: ReturnType<typeof instancedModelParts> = instancedModelParts(
+    const parts: ReturnType<typeof collectSceneMeshes> = collectSceneMeshes(
       built.object,
     );
     representation = flattenRigidParts(parts, owner);

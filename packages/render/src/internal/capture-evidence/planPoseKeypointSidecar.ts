@@ -1,17 +1,16 @@
+import { prepareDeferredMotionSampler } from "../skeletal-pose/prepareDeferredMotionSampler";
 import {
   AutoMovieEngineBeat,
   AutoMovieEngineCamera,
   AutoMovieEngineDefaultKeypointBones,
   AutoMovieEngineEditorial,
   AutoMovieEngineKinematics,
-  AutoMovieEngineMotionSampling,
   AutoMovieEnginePlayback,
   AutoMovieEngineProjection,
   AutoMovieEngineScene,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieMotion,
   IAutoMoviePlanPoseKeypointSidecarProps,
   IAutoMoviePlaybackLayer,
   IAutoMoviePlaybackTimeline,
@@ -104,7 +103,7 @@ function prepareActors(
     );
     if (skeleton === undefined) return [];
     const offset = performance.startOffset;
-    const read = prepareSidecarPose(motion);
+    const read = prepareDeferredMotionSampler(motion);
     const project = prepareSidecarProjection(skeleton, node.transform);
     return [
       {
@@ -167,19 +166,6 @@ function prepareSidecarCamera(
     return () => fixed;
   } catch (error) {
     // Surface camera preparation errors after the actor's pose and rig.
-    return (): never => {
-      throw error;
-    };
-  }
-}
-
-function prepareSidecarPose(
-  motion: IAutoMovieMotion,
-): ReturnType<typeof AutoMovieEngineMotionSampling.prepareSampleMotion> {
-  try {
-    return AutoMovieEngineMotionSampling.prepareSampleMotion(motion);
-  } catch (error) {
-    // A source that never appears in a frame never samples its motion.
     return (): never => {
       throw error;
     };

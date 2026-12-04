@@ -8,7 +8,7 @@ import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
 import type { AutoMovieRenderModeMesh } from "./AutoMovieRenderModeMesh";
-import { collectRenderModeMeshes } from "./collectRenderModeMeshes";
+import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { overrideRenderModeMaterials } from "./overrideRenderModeMaterials";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 
@@ -66,7 +66,7 @@ export function applyEdgeMode(
   // own parent, grouped by name for a recognizable scene. The local transform
   // and the other values the clone copied are refreshed by `update` below.
   const shells: IApplyEdgeModeShell[] = [];
-  for (const mesh of collectRenderModeMeshes(scene)) {
+  for (const mesh of collectSceneMeshes(scene)) {
     const cycle: IAutoMovieRenderFormationCycle | null =
       AutoMovieRenderFormationCycle.formationCycleOf(mesh);
     const dual: boolean = AutoMovieRenderDualQuaternionSkinning.of(mesh);

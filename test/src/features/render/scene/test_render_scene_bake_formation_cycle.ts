@@ -4,7 +4,7 @@ import {
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { instancedModelParts } from "../../../../../packages/render/src/internal/formation-instancing/instancedModelParts";
+import { collectSceneMeshes } from "../../../../../packages/render/src/internal/scene-assembly/collectSceneMeshes";
 import { createSkinnedTubeModel } from "../../internal/createSkinnedTubeModel";
 
 /**
@@ -25,7 +25,7 @@ export function test_render_scene_bake_formation_cycle(): void {
   const model = createSkinnedTubeModel();
   const built = AutoMovieRenderSceneLayout.buildModel(model);
   built.object.updateMatrixWorld(true);
-  const parts = instancedModelParts(built.object);
+  const parts = collectSceneMeshes(built.object);
   const rest = { skeleton: "tube-rig", root: null, joints: [] };
   const cycle = AutoMovieRenderFormationCycle.bakeFormationCycle({
     model,

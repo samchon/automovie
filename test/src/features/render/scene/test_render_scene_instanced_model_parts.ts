@@ -1,10 +1,10 @@
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { instancedModelParts } from "../../../../../packages/render/src/internal/formation-instancing/instancedModelParts";
+import { collectSceneMeshes } from "../../../../../packages/render/src/internal/scene-assembly/collectSceneMeshes";
 
 /**
- * `instancedModelParts` lists the meshes of a model in traversal order.
+ * `collectSceneMeshes` lists the meshes of a model in traversal order.
  *
  * Scenarios:
  *
@@ -22,7 +22,7 @@ export function test_render_scene_instanced_model_parts(): void {
   const second: THREE.Mesh = new THREE.Mesh();
   root.add(first, nested, new THREE.Line());
   nested.add(second);
-  const parts: THREE.Mesh[] = instancedModelParts(root);
+  const parts: THREE.Mesh[] = collectSceneMeshes(root);
   TestValidator.predicate(
     "meshes in order",
     parts.length === 2 && parts[0] === first && parts[1] === second,

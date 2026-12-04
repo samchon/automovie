@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieEnginePhysics, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMoviePhysicalShape, IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
 import type { ICollisionMotionPose } from "./ICollisionMotionPose";
@@ -22,7 +22,7 @@ export function readCollisionMotion(
   if (geometry.kind === "envelope") {
     const { min, max } = geometry.bounds;
     return {
-      points: corners(min, max),
+      points: AutoMovieEngineVector3.boxCorners(min, max),
       box: geometry.bounds,
       thickness: Math.min(max.x - min.x, max.y - min.y, max.z - min.z),
     };
@@ -55,7 +55,7 @@ export function readCollisionMotion(
         new THREE.Vector3(1, 1, 1),
       ),
     );
-  const local: IReadCollisionMotionLocal = features(shape);
+  const local: IFeaturesResult = features(shape);
   return {
     points: local.points.map(
       (point: THREE.Vector3): { x: number; y: number; z: number } => {
@@ -86,7 +86,7 @@ function features(shape: IAutoMoviePhysicalShape): IFeaturesResult {
     case "box": {
       const h = shape.halfExtents;
       return {
-        points: corners(
+        points: AutoMovieEngineVector3.boxCorners(
           { x: -h.x, y: -h.y, z: -h.z },
           { x: h.x, y: h.y, z: h.z },
         ).map((p) => new THREE.Vector3(p.x, p.y, p.z)),
@@ -106,47 +106,7 @@ function features(shape: IAutoMoviePhysicalShape): IFeaturesResult {
   }
 }
 
-/*
- * The eight corners of a box in a fixed order.
- */
-function corners(min: ICornersMin, max: ICornersMax): ICornersResultItem[] {
-  const out: ICornersOutItem[] = [];
-  for (const x of [min.x, max.x])
-    for (const y of [min.y, max.y])
-      for (const z of [min.z, max.z]) out.push({ x, y, z });
-  return out;
-}
-
-interface IReadCollisionMotionLocal {
-  points: THREE.Vector3[];
-  thickness: number;
-}
-
 interface IFeaturesResult {
   points: THREE.Vector3[];
   thickness: number;
-}
-
-interface ICornersMin {
-  x: number;
-  y: number;
-  z: number;
-}
-
-interface ICornersMax {
-  x: number;
-  y: number;
-  z: number;
-}
-
-interface ICornersResultItem {
-  x: number;
-  y: number;
-  z: number;
-}
-
-interface ICornersOutItem {
-  x: number;
-  y: number;
-  z: number;
 }

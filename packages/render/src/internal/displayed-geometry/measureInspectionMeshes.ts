@@ -1,3 +1,4 @@
+import { isObjectVisibleInHierarchy } from "./isObjectVisibleInHierarchy";
 import type { IAutoMovieMeshDefect } from "@automovie/interface";
 import * as THREE from "three";
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
@@ -16,7 +17,7 @@ export function measureInspectionMeshes(
       AutoMovieRenderThreeKind.isMesh(object) &&
       !AutoMovieRenderThreeKind.isBatchedMesh(object) &&
       object.geometry.hasAttribute("position") &&
-      shown(object)
+      isObjectVisibleInHierarchy(object)
     )
       meshes.push({ path, mesh: object });
 
@@ -53,19 +54,6 @@ export function measureInspectionMeshes(
       );
   }
   return { meshes, measured };
-}
-
-/*
- * Whether an object and every ancestor are visible.
- */
-function shown(object: THREE.Object3D): boolean {
-  for (
-    let current: THREE.Object3D | null = object;
-    current !== null;
-    current = current.parent
-  )
-    if (!current.visible) return false;
-  return true;
 }
 
 interface IMeasureInspectionMeshesImplementationMesh {

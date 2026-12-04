@@ -1,7 +1,7 @@
 import type { IAutoMovieInstancedModelRepresentation } from "./IAutoMovieInstancedModelRepresentation";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import { flattenRigidParts } from "./flattenRigidParts";
-import { instancedModelParts } from "./instancedModelParts";
+import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 
 /*
  * Flatten one already-loaded rigid generated or imported model prototype.
@@ -16,7 +16,7 @@ export function flattenInstancedObject(
 ): IAutoMovieInstancedModelRepresentation<null> {
   built.object.updateMatrixWorld(true);
   return {
-    ...flattenRigidParts(instancedModelParts(built.object), owner),
+    ...flattenRigidParts(collectSceneMeshes(built.object), owner),
     cycle: null,
   };
 }
