@@ -59,19 +59,24 @@ import { AutoMovieEngineSoftMaxIterations } from "./AutoMovieEngineSoftMaxIterat
 import { AutoMovieEngineSoftMaxParticles } from "./AutoMovieEngineSoftMaxParticles";
 import { AutoMovieEngineSoftMaxSteps } from "./AutoMovieEngineSoftMaxSteps";
 import { prepareIndexedClothSelfContact } from "./internal/prepareIndexedClothSelfContact";
-import { prepareIndexedSoftCloth } from "./internal/prepareIndexedSoftCloth";
-import { prepareProjectSoftBodySkin } from "./internal/prepareProjectSoftBodySkin";
+import type { ISoftBodySkinProjection } from "../internal/soft-body-skin/ISoftBodySkinProjection";
+import type { ISoftBodySkinTargets } from "../internal/soft-body-skin/ISoftBodySkinTargets";
+import { prepareProjectSoftBodySkin } from "../internal/soft-body-skin/prepareProjectSoftBodySkin";
+import { prepareSoftBodySkinTargets } from "../internal/soft-body-skin/prepareSoftBodySkinTargets";
+import type { ISoftBodyTetherState } from "../internal/soft-body-tethers/ISoftBodyTetherState";
+import { prepareSoftBodyTethers } from "../internal/soft-body-tethers/prepareSoftBodyTethers";
+import type { IIndexedSoftClothTopology } from "../internal/soft-body-topology/IIndexedSoftClothTopology";
+import type { ISoftClothEdge } from "../internal/soft-body-topology/ISoftClothEdge";
+import { prepareIndexedSoftCloth } from "../internal/soft-body-topology/prepareIndexedSoftCloth";
 import { prepareProjectSoftBodyTethers } from "./internal/prepareProjectSoftBodyTethers";
 import { prepareSoftBodyAerodynamics } from "./internal/prepareSoftBodyAerodynamics";
 import { prepareSoftBodyDihedralAngle } from "./internal/prepareSoftBodyDihedralAngle";
 import { prepareSoftBodyDihedralGradient } from "./internal/prepareSoftBodyDihedralGradient";
 import { prepareSoftBodyPressure } from "./internal/prepareSoftBodyPressure";
 import { prepareSoftBodySkinOffsets } from "./internal/prepareSoftBodySkinOffsets";
-import { prepareSoftBodySkinTargets } from "./internal/prepareSoftBodySkinTargets";
-import { prepareSoftBodyTethers } from "./internal/prepareSoftBodyTethers";
 import { prepareSoftClothSelfContact } from "./internal/prepareSoftClothSelfContact";
 import { prepareSolveSoftBodyDihedralSweep } from "./internal/prepareSolveSoftBodyDihedralSweep";
-import { softBodyClosedVolume } from "./internal/softBodyClosedVolume";
+import { prepareSoftBodyClosedVolume } from "../internal/soft-body-volume/prepareSoftBodyClosedVolume";
 import { softBodyDihedralBends } from "./internal/softBodyDihedralBends";
 import { validateSoftAnchors } from "./internal/validateSoftAnchors";
 import { validateSoftBounded } from "./internal/validateSoftBounded";
@@ -456,7 +461,7 @@ export namespace AutoMovieEngineSoftBody {
   export function prepareSoftBodyVolume(
     domain: IAutoMovieSoftBodyDomain,
   ): (position: ArrayLike<number>) => number {
-    return softBodyClosedVolume.prepareSoftBodyClosedVolume(
+    return prepareSoftBodyClosedVolume(
       domain.lattice.columns,
       domain.lattice.rows,
       domain.pressure?.closure ?? "tube",
@@ -680,7 +685,7 @@ export namespace AutoMovieEngineSoftBody {
     domain: ISoftDomain,
   ): IAutoMovieSoftBodyBudget {
     if (!("lattice" in domain)) {
-      const topology: prepareIndexedSoftCloth.ITopology = prepareIndexedSoftCloth(
+      const topology: IIndexedSoftClothTopology = prepareIndexedSoftCloth(
         domain,
       );
       const particles: number = domain.mass.length;
@@ -2254,7 +2259,7 @@ export namespace AutoMovieEngineSoftBody {
     const indexed: IAutoMovieIndexedSoftCloth | null = "lattice" in domain
       ? null
       : domain;
-    const topology: prepareIndexedSoftCloth.ITopology | null =
+    const topology: IIndexedSoftClothTopology | null =
       indexed === null ? null : prepareIndexedSoftCloth(indexed);
     const columns: number = lattice?.lattice.columns ?? 0;
     const rows: number = lattice?.lattice.rows ?? 0;
@@ -2367,7 +2372,7 @@ export namespace AutoMovieEngineSoftBody {
     const tether:
       | ((
           inverseMass: Float64Array<ArrayBufferLike>,
-        ) => prepareSoftBodyTethers.IResult)
+        ) => ISoftBodyTetherState)
       | null = tethers === null
         ? null
         : prepareSoftBodyTethers(lattice!, tethers);
@@ -2535,12 +2540,12 @@ export namespace AutoMovieEngineSoftBody {
         : new Array<IAutoMovieSoftBodyResolvedAnchor | undefined>(count);
       const boundaryReleased = first === null ? null : new Uint8Array(count);
       const skinTargets:
-      | ((bones: IAutoMovieResolvedBones) => prepareSoftBodySkinTargets.IResult)
+      | ((bones: IAutoMovieResolvedBones) => ISoftBodySkinTargets)
       | null =
       skinned === null
         ? null
         : skinned.targets(skinned.offsets(bonesByIndex(first!.bones!)));
-      const skinProjection: prepareProjectSoftBodySkin.IResult | undefined =
+      const skinProjection: ISoftBodySkinProjection | undefined =
       skinned?.projection();
       const external: Set<number> = new Set();
       if (authored !== undefined && first !== null)
@@ -2624,7 +2629,7 @@ export namespace AutoMovieEngineSoftBody {
       // The tethers are built again when a moving anchor is held or released.
         if (tether !== null && (tethered === null || changed))
         tethered = buildTethers(inverseMass);
-        const posed: prepareSoftBodySkinTargets.IResult | null =
+        const posed: ISoftBodySkinTargets | null =
         skinTargets === null
           ? null
           : skinTargets(bonesByIndex(boundary!.bones!));
@@ -3150,7 +3155,7 @@ function softBodyEdges(
 /** Bind each indexed stretch edge to one multiplier at its lower particle. */
 function indexedSoftBodyEdges(
   count: number,
-  edges: readonly prepareIndexedSoftCloth.IEdge[],
+  edges: readonly ISoftClothEdge[],
 ): ISoftBodyEdge[][] {
   const out: ISoftBodyEdge[][] = Array.from(
     { length: count },
@@ -3188,8 +3193,8 @@ interface ISoftBodySkinned {
   offsets: (bind: IAutoMovieResolvedBones) => number[];
   targets: (
     offsets: readonly number[],
-  ) => (bones: IAutoMovieResolvedBones) => prepareSoftBodySkinTargets.IResult;
-  projection: () => prepareProjectSoftBodySkin.IResult;
+  ) => (bones: IAutoMovieResolvedBones) => ISoftBodySkinTargets;
+  projection: () => ISoftBodySkinProjection;
 }
 
 /*

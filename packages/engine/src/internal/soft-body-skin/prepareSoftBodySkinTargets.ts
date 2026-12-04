@@ -7,8 +7,9 @@ import {
 
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import type { ISoftBodySkinTargets } from "./ISoftBodySkinTargets";
 
-/*
+/**
  * Prepare a skin's positions: every skinned particle skinned to one step's
  * bones, with its surface normal, both in skin order, three coordinates each.
  *
@@ -33,7 +34,7 @@ export function prepareSoftBodySkinTargets(
   slot: Int32Array<ArrayBufferLike>,
 ): (
   offsets: readonly number[],
-) => (bones: IAutoMovieResolvedBones) => prepareSoftBodySkinTargets.IResult {
+) => (bones: IAutoMovieResolvedBones) => ISoftBodySkinTargets {
   // Gather only faces touching the skin, even for a sparse skin on a large
   // lattice. Record every incident particle's normal destination.
   const facesByOrder: Map<number, IFace> = new Map();
@@ -93,7 +94,7 @@ export function prepareSoftBodySkinTargets(
     offsets: readonly number[],
   ): ((
     bones: IAutoMovieResolvedBones,
-  ) => prepareSoftBodySkinTargets.IResult) => {
+  ) => ISoftBodySkinTargets) => {
     const bound = particles.map(({ at, weights }) => ({
       at,
       blend: weights.map(
@@ -111,7 +112,7 @@ export function prepareSoftBodySkinTargets(
     const components = bound.length * 3;
     return (
       bones: IAutoMovieResolvedBones,
-    ): prepareSoftBodySkinTargets.IResult => {
+    ): ISoftBodySkinTargets => {
       const target: Float64Array<ArrayBuffer> = new Float64Array(components);
       const normal: Float64Array<ArrayBuffer> = new Float64Array(target.length);
       for (const { at, blend } of bound) {
@@ -169,26 +170,6 @@ export function prepareSoftBodySkinTargets(
   };
 }
 
-/*
- * Companion types of prepareSoftBodySkinTargets.
- */
-export namespace prepareSoftBodySkinTargets {
-  /*
-   * One step's skinned positions and normals.
-   */
-  export interface IResult {
-    /*
-     * Each skinned particle's position, in skin order, metres.
-     */
-    target: Float64Array<ArrayBufferLike>;
-
-    /*
-     * Each skinned particle's unit surface normal, in skin order; zero without
-     * one.
-     */
-    normal: Float64Array<ArrayBufferLike>;
-  }
-}
 
 /*
  * One weight of a skinned particle: its bone's index, its share of the blend

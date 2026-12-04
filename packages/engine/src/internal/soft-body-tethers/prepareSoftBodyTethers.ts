@@ -3,10 +3,11 @@ import {
   IAutoMovieSoftTethers,
 } from "@automovie/interface";
 
-import { AutoMovieEngineSoftBody } from "../AutoMovieEngineSoftBody";
-import { AutoMovieEngineSoftBodyNeighbours } from "../AutoMovieEngineSoftBodyNeighbours";
+import { AutoMovieEngineSoftBody } from "../../soft/AutoMovieEngineSoftBody";
+import { AutoMovieEngineSoftBodyNeighbours } from "../../soft/AutoMovieEngineSoftBodyNeighbours";
+import type { ISoftBodyTetherState } from "./ISoftBodyTetherState";
 
-/*
+/**
  * Prepare a domain's tethers, read by the particles a step holds. Each free
  * particle is tethered to its geodesically nearest held particle, with the
  * tether's length from the domain's rest coordinates: each particle's root (-1
@@ -30,7 +31,7 @@ export function prepareSoftBodyTethers(
   tethers: IAutoMovieSoftTethers,
 ): (
   inverseMass: Float64Array<ArrayBufferLike>,
-) => prepareSoftBodyTethers.IResult {
+) => ISoftBodyTetherState {
   const columns: number = domain.lattice.columns;
   const rows: number = domain.lattice.rows;
   const count: number = columns * rows;
@@ -67,7 +68,7 @@ export function prepareSoftBodyTethers(
   }
   return (
     inverseMass: Float64Array<ArrayBufferLike>,
-  ): prepareSoftBodyTethers.IResult => {
+  ): ISoftBodyTetherState => {
     const root: Int32Array<ArrayBuffer> = new Int32Array(count).fill(-1);
     const length: Float64Array<ArrayBuffer> = new Float64Array(count);
     const distance: Float64Array<ArrayBuffer> = new Float64Array(count).fill(
@@ -113,25 +114,6 @@ export function prepareSoftBodyTethers(
   };
 }
 
-/*
- * Companion types of prepareSoftBodyTethers.
- */
-export namespace prepareSoftBodyTethers {
-  /*
-   * The tethers of one set of held particles, by particle.
-   */
-  export interface IResult {
-    /*
-     * Each particle's root, -1 for none.
-     */
-    root: Int32Array<ArrayBufferLike>;
-
-    /*
-     * Each particle's largest distance from its root, metres.
-     */
-    length: Float64Array<ArrayBufferLike>;
-  }
-}
 
 /*
  * One surface edge of a particle.

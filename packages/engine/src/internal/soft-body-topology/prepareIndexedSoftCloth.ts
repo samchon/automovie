@@ -1,11 +1,13 @@
 import type { IAutoMovieIndexedSoftCloth } from "@automovie/interface";
 
-import { AutoMovieEngineSoftMaxParticles } from "../AutoMovieEngineSoftMaxParticles";
+import { AutoMovieEngineSoftMaxParticles } from "../../soft/AutoMovieEngineSoftMaxParticles";
+import type { ISoftClothEdge } from "./ISoftClothEdge";
+import type { IIndexedSoftClothTopology } from "./IIndexedSoftClothTopology";
 
 /** Stretch along triangle edges and bend where two oriented faces meet. */
 export function prepareIndexedSoftCloth(
   { id, rest, mass, indices, solver }: IAutoMovieIndexedSoftCloth,
-): prepareIndexedSoftCloth.ITopology {
+): IIndexedSoftClothTopology {
   const count: number = mass.length;
   if (
     count < 3 ||
@@ -111,22 +113,8 @@ export function prepareIndexedSoftCloth(
   };
 }
 
-interface IIncidentEdge extends prepareIndexedSoftCloth.IEdge {
+interface IIncidentEdge extends ISoftClothEdge {
   forward: boolean;
   opposite: number;
   shared: boolean;
-}
-
-export namespace prepareIndexedSoftCloth {
-  export interface IEdge {
-    vertices: [number, number];
-    length: number;
-  }
-
-  export interface ITopology {
-    triangles: [number, number, number][];
-    edges: IEdge[];
-    bends: Int32Array<ArrayBuffer>;
-    shortest: number;
-  }
 }

@@ -1,8 +1,9 @@
 import { IAutoMovieSoftSkin } from "@automovie/interface";
 
 import { prepareProjectSoftBodySkinParticle } from "./prepareProjectSoftBodySkinParticle";
+import type { ISoftBodySkinProjection } from "./ISoftBodySkinProjection";
 
-/*
+/**
  * Prepare the projection of every skinned particle against its skin, in place,
  * in skin order: within `maxDistance` of its skinned position, then out of its
  * back-stop sphere, or onto the skinned position when `maxDistance` is zero
@@ -28,7 +29,7 @@ import { prepareProjectSoftBodySkinParticle } from "./prepareProjectSoftBodySkin
  */
 export function prepareProjectSoftBodySkin(
   skin: IAutoMovieSoftSkin,
-): () => prepareProjectSoftBodySkin.IResult {
+): () => ISoftBodySkinProjection {
   const prepareParticles = skin.particles.map((entry, index) => ({
     particle: entry.particle,
     open: prepareProjectSoftBodySkinParticle(entry, index),
@@ -53,38 +54,4 @@ export function prepareProjectSoftBodySkin(
       },
     };
   };
-}
-
-/*
- * Companion types of prepareProjectSoftBodySkin.
- */
-export namespace prepareProjectSoftBodySkin {
-  /*
-   * A skin's projections.
-   */
-  export interface IResult {
-    /*
-     * Each skinned particle's projection, in skin order.
-     */
-    particles: readonly {
-      particle: number;
-      project: prepareProjectSoftBodySkinParticle.IProjection["project"];
-    }[];
-
-    /* Place the free particles' back stops once for all passes on this step. */
-    placeBackStops(
-      inverseMass: Float64Array<ArrayBufferLike>,
-      target: Float64Array<ArrayBufferLike>,
-      normal: Float64Array<ArrayBufferLike>,
-    ): void;
-
-    /*
-     * Project every free skinned particle, in skin order.
-     */
-    project(
-      predicted: Float64Array<ArrayBufferLike>,
-      inverseMass: Float64Array<ArrayBufferLike>,
-      target: Float64Array<ArrayBufferLike>,
-    ): void;
-  }
 }

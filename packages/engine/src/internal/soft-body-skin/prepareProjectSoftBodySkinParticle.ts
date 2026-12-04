@@ -1,6 +1,7 @@
 import { IAutoMovieSoftSkin } from "@automovie/interface";
+import type { ISoftBodySkinParticleProjection } from "./ISoftBodySkinParticleProjection";
 
-/*
+/**
  * Prepare one free skinned particle's projection against its skin, in place: within
  * `maxDistance` of its skinned position, then out of its back-stop sphere, or
  * onto the skinned position when `maxDistance` is zero. `index` is the
@@ -14,7 +15,7 @@ import { IAutoMovieSoftSkin } from "@automovie/interface";
 export function prepareProjectSoftBodySkinParticle(
   entry: IAutoMovieSoftSkin.IParticle,
   index: number,
-): () => prepareProjectSoftBodySkinParticle.IProjection {
+): () => ISoftBodySkinParticleProjection {
   const x: number = entry.particle * 3;
   const y: number = x + 1;
   const z: number = x + 2;
@@ -97,21 +98,4 @@ export function prepareProjectSoftBodySkinParticle(
       },
     };
   };
-}
-
-export namespace prepareProjectSoftBodySkinParticle {
-  /* One particle's projection for an independent integration. */
-  export interface IProjection {
-    /* Place an enabled back stop at the current step's skin. */
-    placeBackStop?: (
-      target: Float64Array<ArrayBufferLike>,
-      normal: Float64Array<ArrayBufferLike>,
-    ) => void;
-
-    /* Apply the distance limit, then the placed back stop. */
-    project: (
-      predicted: Float64Array<ArrayBufferLike>,
-      target: Float64Array<ArrayBufferLike>,
-    ) => void;
-  }
 }
