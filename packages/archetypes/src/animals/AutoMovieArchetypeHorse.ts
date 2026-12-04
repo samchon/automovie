@@ -3,10 +3,10 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeEquineGaitedProfile } from "./AutoMovieArchetypeEquineGaitedProfile";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { EquineIcelandicProfile } from "../internal/equine-animation-data/EquineIcelandicProfile";
+import { shape } from "../internal/equine-animation-data/EquineIcelandicProfile";
 import { HORSE_BANDS } from "../internal/equine-animation-data/HORSE_BANDS";
 import { HorseRecipe } from "../internal/quadruped-anatomy/HorseRecipe";
-import { type QuadrupedProportions } from "../internal/quadruped-anatomy/QuadrupedProportions";
+import type * as QuadrupedProportions from "../internal/quadruped-anatomy/QuadrupedProportions";
 
 /** Public operations for Auto Movie Archetype Horse. */
 export namespace AutoMovieArchetypeHorse {
@@ -99,7 +99,7 @@ export namespace AutoMovieArchetypeHorse {
           }).name;
     const profile: AutoMovieArchetypeEquine.IProfile =
       breed === "icelandic"
-        ? EquineIcelandicProfile.shape(HorseRecipe.PROFILE)
+        ? shape(HorseRecipe.PROFILE)
         : breed === undefined || breed === "warmblood"
           ? HorseRecipe.PROFILE
           : AutoMovieArchetypeEquineGaitedProfile.shape(

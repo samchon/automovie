@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
-import { furnishRoom } from "./furnishRoom";
-import type { resolveFurnishingPieces } from "./resolveFurnishingPieces";
+import { furnishRoom, measure } from "./furnishRoom";
+import type { IPiece } from "./resolveFurnishingPieces";
 
 /*
  * Furnish a room by relations: pieces against walls, after one another along a
@@ -39,12 +39,12 @@ export function createFurnishedRoom(
         Object.entries(params.pieces).map(
           ([role, piece]: [string, IAutoMovieFurnishingPiece]): [
             string,
-            resolveFurnishingPieces.IPiece,
+            IPiece,
           ] => [
             role,
             {
               ...piece,
-              bounds: furnishRoom.measure(piece.model),
+              bounds: measure(piece.model),
             },
           ],
         ),

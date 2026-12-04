@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { StationeryDraw } from "../internal/handheld-accessories/StationeryDraw";
+import { prepare, addPanelContacts } from "../internal/handheld-accessories/StationeryDraw";
 
 /** Constructs a loose sheet or a map with a hinged panel. */
 export namespace AutoMovieArchetypePaper {
@@ -84,10 +84,10 @@ export namespace AutoMovieArchetypePaper {
       builder,
       d,
     }: ReturnType<
-      typeof StationeryDraw.prepare<
+      typeof prepare<
         "grip" | "face" | "fold" | "fold-edge" | "support-grip"
       >
-    > = StationeryDraw.prepare<
+    > = prepare<
       "grip" | "face" | "fold" | "fold-edge" | "support-grip"
     >(format === "sheet" ? "paper" : "map", params, seed);
     const width: number = d.width!;
@@ -152,7 +152,7 @@ export namespace AutoMovieArchetypePaper {
         rides: "fold",
       });
     }
-    StationeryDraw.addPanelContacts(
+    addPanelContacts(
       builder,
       { width, length, thick },
       folded ? 0 : 0.02,

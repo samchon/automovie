@@ -4,11 +4,11 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeFriction } from "../core/AutoMovieArchetypeFriction";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
-import { QuadrupedAttachments } from "../internal/quadruped-equipment/QuadrupedAttachments";
-import { QuadrupedBarrel } from "../internal/quadruped-anatomy/QuadrupedBarrel";
-import { QuadrupedHead } from "../internal/quadruped-anatomy/QuadrupedHead";
-import type { QuadrupedProportions } from "../internal/quadruped-anatomy/QuadrupedProportions";
-import { QuadrupedScapula } from "../internal/quadruped-anatomy/QuadrupedScapula";
+import * as QuadrupedAttachments from "../internal/quadruped-equipment/QuadrupedAttachments";
+import * as QuadrupedBarrel from "../internal/quadruped-anatomy/QuadrupedBarrel";
+import { lay as quadrupedHeadLay } from "../internal/quadruped-anatomy/QuadrupedHead";
+import type * as QuadrupedProportions from "../internal/quadruped-anatomy/QuadrupedProportions";
+import * as QuadrupedScapula from "../internal/quadruped-anatomy/QuadrupedScapula";
 
 /**
  * A four-legged animal's body as one bar per bone, built from its species'
@@ -572,7 +572,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
       color: coat,
       share: share === undefined ? undefined : scale * share.neck,
     });
-    QuadrupedHead.lay(
+    quadrupedHeadLay(
       builder,
       rig,
       h,

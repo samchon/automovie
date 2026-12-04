@@ -5,9 +5,7 @@ import {
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
-import {
-  QuadrupedChange,
-} from "../../../../../packages/archetypes/src/internal/quadruped-gait/QuadrupedChange";
+import * as QuadrupedChange from "../../../../../packages/archetypes/src/internal/quadruped-gait/QuadrupedChange";
 import { nclose } from "../../internal/nclose";
 
 /** Roundoff in SI threshold arithmetic with these metre/kilogram inputs. */

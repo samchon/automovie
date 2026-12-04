@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
-import { MuleRecipe } from "../internal/quadruped-anatomy/MuleRecipe";
+import * as MuleRecipe from "../internal/quadruped-anatomy/MuleRecipe";
 
 /** Public operations for Auto Movie Archetype Mule. */
 export namespace AutoMovieArchetypeMule {

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { LongImplementDraw } from "../internal/hand-tool-geometry/LongImplementDraw";
-import { Throwers } from "../internal/handheld-accessories/Throwers";
+import { type IParams, prepare } from "../internal/hand-tool-geometry/LongImplementDraw";
+import { sling } from "../internal/handheld-accessories/Throwers";
 
 /** Public operations for Auto Movie Archetype Stage Sling. */
 export namespace AutoMovieArchetypeStageSling {
@@ -17,7 +17,7 @@ export namespace AutoMovieArchetypeStageSling {
    */
   export function create(
     params: Pick<
-      LongImplementDraw.IParams,
+      IParams,
       "id" | "length" | "shaftDiameter" | "pouchLength" | "pouchWidth" | "mass"
     > = {},
     seed?: number,
@@ -29,13 +29,13 @@ export namespace AutoMovieArchetypeStageSling {
       builder,
       d,
     }: ReturnType<
-      typeof LongImplementDraw.prepare<AutoMovieArchetypeStageSling.Affordance>
-    > = LongImplementDraw.prepare<AutoMovieArchetypeStageSling.Affordance>(
+      typeof prepare<AutoMovieArchetypeStageSling.Affordance>
+    > = prepare<AutoMovieArchetypeStageSling.Affordance>(
       "sling",
       params,
       seed,
     );
-    Throwers.sling(builder, d);
+    sling(builder, d);
     return builder.build(d.mass!);
   }
 

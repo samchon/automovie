@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { SmokingPropDraw } from "../internal/handheld-accessories/SmokingPropDraw";
+import { prepare, type Model } from "../internal/handheld-accessories/SmokingPropDraw";
 
 /** Constructs the digital pocket lighter from its recipe. */
 export namespace AutoMovieArchetypeLighter {
@@ -27,8 +27,8 @@ export namespace AutoMovieArchetypeLighter {
       builder,
       d,
     }: ReturnType<
-      typeof SmokingPropDraw.prepare<AutoMovieArchetypeLighter.Affordance>
-    > = SmokingPropDraw.prepare<AutoMovieArchetypeLighter.Affordance>(
+      typeof prepare<AutoMovieArchetypeLighter.Affordance>
+    > = prepare<AutoMovieArchetypeLighter.Affordance>(
       "lighter",
       params,
       seed,
@@ -126,6 +126,6 @@ export namespace AutoMovieArchetypeLighter {
     /** The model's id, unique in a scene; `smoking` when absent. */
     id?: string;
     /** BIC lighter model; drawn from the seed when omitted. */
-    model?: SmokingPropDraw.Model;
+    model?: Model;
   }
 }

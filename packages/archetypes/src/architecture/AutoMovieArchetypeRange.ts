@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
 import { APPLIANCE_BANDS } from "./constants/APPLIANCE_BANDS";
-import { ApplianceConstruction } from "../internal/cabinet-and-appliance/ApplianceConstruction";
-import { FixtureDraw } from "../internal/mounted-fixtures/FixtureDraw";
+import { cooker } from "../internal/cabinet-and-appliance/ApplianceConstruction";
+import { installed, appliance } from "../internal/mounted-fixtures/FixtureDraw";
 
 /** Public operations for Auto Movie Archetype Range. */
 export namespace AutoMovieArchetypeRange {
@@ -27,18 +27,18 @@ export namespace AutoMovieArchetypeRange {
     AutoMovieArchetypeRange.Affordance,
     AutoMovieArchetypeRange.Dimension
   > {
-    return FixtureDraw.installed<
+    return installed<
       AutoMovieArchetypeRange.Affordance,
       AutoMovieArchetypeAppliance.Dimension
     >(
       "appliance",
       "cooker",
-      FixtureDraw.appliance,
+      appliance,
       APPLIANCE_BANDS.cooker,
       APPLIANCE_BANDS,
       params,
       seed,
-      ApplianceConstruction.cooker,
+      cooker,
     );
   }
 

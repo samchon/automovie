@@ -2,7 +2,7 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeSeat } from "../AutoMovieArchetypeSeat";
 import { AutoMovieArchetypeTable } from "../AutoMovieArchetypeTable";
-import { SeatBandsData } from "./internal/SeatBandsData";
+import * as SeatBandsData from "./internal/SeatBandsData";
 
 /*
  * The band of each free dimension of a seat, by kind, with the source it was

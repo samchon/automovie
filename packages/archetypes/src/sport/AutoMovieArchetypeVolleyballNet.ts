@@ -4,7 +4,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { type AutoMovieArchetypeGoal } from "./AutoMovieArchetypeGoal";
-import { GoalBuild } from "../internal/field-and-court/GoalBuild";
+import { draw, posts } from "../internal/field-and-court/GoalBuild";
 
 /** Public operations for Auto Movie Archetype Volleyball Net. */
 export namespace AutoMovieArchetypeVolleyballNet {
@@ -33,8 +33,8 @@ export namespace AutoMovieArchetypeVolleyballNet {
       builder,
       d,
     }: ReturnType<
-      typeof GoalBuild.draw<AutoMovieArchetypeVolleyballNet.Affordance>
-    > = GoalBuild.draw("volleyballNet", params, seed);
+      typeof draw<AutoMovieArchetypeVolleyballNet.Affordance>
+    > = draw("volleyballNet", params, seed);
     volleyball(builder, d);
     return builder.build(d.mass!);
   }
@@ -187,5 +187,5 @@ function volleyball(builder: Builder, d: Drawn): void {
     extent: null,
     length: d.width!,
   });
-  GoalBuild.posts(builder, x, d.post!);
+  posts(builder, x, d.post!);
 }

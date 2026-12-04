@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeCanoePaddleData } from "../internal/watercraft-geometry/AutoMovieArchetypeCanoePaddleData";
-import { PaddleBlade } from "../internal/watercraft-geometry/PaddleBlade";
+import * as PaddleBlade from "../internal/watercraft-geometry/PaddleBlade";
 
 /** Constructs the canoe paddle archetype from its recipe. */
 export namespace AutoMovieArchetypeCanoePaddle {

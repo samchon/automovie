@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { QuadrupedBodyProfile } from "./QuadrupedBodyProfile";
+import { QuadrupedBodyProfile, type IConstruction } from "./QuadrupedBodyProfile";
 import { OX_BODY_MEASURES } from "./OX_BODY_MEASURES";
 
 /*
@@ -112,7 +112,7 @@ const CONSTRUCTION: Readonly<IOxConstruction> = {
   barRadii: [0.055, 0.033, 0.025, 0.03],
 };
 
-interface IOxConstruction extends QuadrupedBodyProfile.IConstruction {
+interface IOxConstruction extends IConstruction {
   /*
    * Unmeasured fourth limb bar / withers height.
    */

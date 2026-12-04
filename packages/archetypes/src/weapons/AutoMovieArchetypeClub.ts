@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { admitVariantOption } from "../internal/seeded-parameters/admitVariantOption";
 import { AutoMovieArchetypeBaseballBat } from "../sport/AutoMovieArchetypeBaseballBat";
 import { AutoMovieArchetypePracticeBaton } from "./AutoMovieArchetypePracticeBaton";
-import { ClubBuild } from "../internal/stage-prop-geometry/ClubBuild";
+import * as ClubBuild from "../internal/stage-prop-geometry/ClubBuild";
 
 /** Constructs the club archetype from its recipe. */
 export namespace AutoMovieArchetypeClub {

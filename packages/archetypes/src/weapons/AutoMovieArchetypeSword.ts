@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { SWORD_BANDS } from "./constants/SWORD_BANDS";
 import { SwordRecipe } from "../internal/stage-prop-geometry/SwordRecipe";
-import { createSwordShapes } from "../internal/stage-prop-geometry/createSwordShapes";
+import * as createSwordShapes from "../internal/stage-prop-geometry/createSwordShapes";
 
 /** Public operations for Auto Movie Archetype Sword. */
 export namespace AutoMovieArchetypeSword {

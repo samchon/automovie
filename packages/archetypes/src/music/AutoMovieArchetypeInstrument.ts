@@ -4,7 +4,10 @@ import { AutoMovieArchetypeGuitar } from "./AutoMovieArchetypeGuitar";
 import { AutoMovieArchetypeSideDrum } from "./AutoMovieArchetypeSideDrum";
 import { AutoMovieArchetypeUprightPiano } from "./AutoMovieArchetypeUprightPiano";
 import { AutoMovieArchetypeViolin } from "./AutoMovieArchetypeViolin";
-import { InstrumentBuild } from "../internal/instrument-construction/InstrumentBuild";
+import {
+  UNITS as INSTRUMENT_BUILD_UNITS,
+  BANDS as INSTRUMENT_BUILD_BANDS,
+} from "../internal/instrument-construction/InstrumentBuild";
 import { createCymbal as createCymbalImplementation } from "../internal/percussion-geometry/createCymbal";
 import { createDrumstick as createDrumstickImplementation } from "../internal/percussion-geometry/createDrumstick";
 import { createViolinBow as createViolinBowImplementation } from "../internal/stringed-instruments/createViolinBow";
@@ -190,7 +193,7 @@ export namespace AutoMovieArchetypeInstrument {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof InstrumentBuild.UNITS = InstrumentBuild.UNITS;
+  export const UNITS: typeof INSTRUMENT_BUILD_UNITS = INSTRUMENT_BUILD_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -205,7 +208,7 @@ export namespace AutoMovieArchetypeInstrument {
   }
 
   /** The band of each free dimension, by kind. */
-  export const BANDS: typeof InstrumentBuild.BANDS = InstrumentBuild.BANDS;
+  export const BANDS: typeof INSTRUMENT_BUILD_BANDS = INSTRUMENT_BUILD_BANDS;
 
   /** Each saved selector's named producer. */
   export interface IProducers {

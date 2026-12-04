@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeGoal } from "./AutoMovieArchetypeGoal";
-import { GoalBuild } from "../internal/field-and-court/GoalBuild";
+import { draw } from "../internal/field-and-court/GoalBuild";
 import { buildBasketballHoop } from "../internal/field-and-court/buildBasketballHoop";
 
 /** Public operations for Auto Movie Archetype Basketball Hoop. */
@@ -30,8 +30,8 @@ export namespace AutoMovieArchetypeBasketballHoop {
       builder,
       d,
     }: ReturnType<
-      typeof GoalBuild.draw<AutoMovieArchetypeBasketballHoop.Affordance>
-    > = GoalBuild.draw("basketballHoop", params, seed);
+      typeof draw<AutoMovieArchetypeBasketballHoop.Affordance>
+    > = draw("basketballHoop", params, seed);
     buildBasketballHoop(builder, d);
     return builder.build(d.mass!);
   }

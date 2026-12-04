@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeClub } from "./AutoMovieArchetypeClub";
-import { ClubBuild } from "../internal/stage-prop-geometry/ClubBuild";
+import { draw, contacts } from "../internal/stage-prop-geometry/ClubBuild";
 
 /** Public operations for Auto Movie Archetype Practice Baton. */
 export namespace AutoMovieArchetypePracticeBaton {
@@ -28,7 +28,7 @@ export namespace AutoMovieArchetypePracticeBaton {
     AutoMovieArchetypePracticeBaton.Affordance,
     AutoMovieArchetypePracticeBaton.Dimension
   > {
-    const { builder, d }: ReturnType<typeof ClubBuild.draw> = ClubBuild.draw(
+    const { builder, d }: ReturnType<typeof draw> = draw(
       "baton",
       params,
       seed,
@@ -45,7 +45,7 @@ export namespace AutoMovieArchetypePracticeBaton {
       AutoMovieEngineVector3.create(0, length, 0),
       { color: "#2c2f33" },
     );
-    ClubBuild.contacts(builder, length, thick, thick, 0.08, 0.12, "power");
+    contacts(builder, length, thick, thick, 0.08, 0.12, "power");
     return builder.build(d.mass!);
   }
 

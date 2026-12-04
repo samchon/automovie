@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { GroomingPropDraw } from "../internal/handheld-accessories/GroomingPropDraw";
+import { type IParams, prepare } from "../internal/handheld-accessories/GroomingPropDraw";
 
 /** Constructs a flat tissue with a centred pinch and upward wiping surface. */
 export namespace AutoMovieArchetypeTissue {
@@ -21,7 +21,7 @@ export namespace AutoMovieArchetypeTissue {
    */
   export function create(
     params: Pick<
-      GroomingPropDraw.IParams,
+      IParams,
       "id" | "length" | "width" | "mass" | "thickness"
     > = {},
     seed?: number,
@@ -33,8 +33,8 @@ export namespace AutoMovieArchetypeTissue {
       builder,
       d,
     }: ReturnType<
-      typeof GroomingPropDraw.prepare<AutoMovieArchetypeTissue.Affordance>
-    > = GroomingPropDraw.prepare<AutoMovieArchetypeTissue.Affordance>(
+      typeof prepare<AutoMovieArchetypeTissue.Affordance>
+    > = prepare<AutoMovieArchetypeTissue.Affordance>(
       "tissue",
       params,
       seed,

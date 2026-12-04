@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { TabletopStack } from "../internal/handheld-accessories/TabletopStack";
+import { contacts, type Contact } from "../internal/handheld-accessories/TabletopStack";
 
 /** Constructs a flat plastic gaming chip with centered stacking sockets. */
 export namespace AutoMovieArchetypeGamingChip {
@@ -47,7 +47,7 @@ export namespace AutoMovieArchetypeGamingChip {
       AutoMovieEngineVector3.create(0, CHIP.thickness, 0),
       { color: "#2a6db2" },
     );
-    TabletopStack.contacts(builder, CHIP.thickness, CHIP.diameter);
+    contacts(builder, CHIP.thickness, CHIP.diameter);
     return builder.build(CHIP.mass);
   }
 
@@ -62,7 +62,7 @@ export namespace AutoMovieArchetypeGamingChip {
    * - `top`: the upper face's centre, one thickness up, an unrotated socket
    *   another chip stacks on.
    */
-  export type Affordance = TabletopStack.Contact;
+  export type Affordance = Contact;
 
   /** Disc diameter and thickness in metres, and whole mass in kilograms. */
   export type Dimension = "diameter" | "thickness" | "mass";

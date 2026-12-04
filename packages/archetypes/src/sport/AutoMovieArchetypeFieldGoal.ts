@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilde
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { type AutoMovieArchetypeGoal } from "./AutoMovieArchetypeGoal";
 import { FieldGoalRecipe } from "../internal/field-and-court/FieldGoalRecipe";
-import { GoalBuild } from "../internal/field-and-court/GoalBuild";
+import { draw, posts } from "../internal/field-and-court/GoalBuild";
 
 /** Public operations for Auto Movie Archetype Field Goal. */
 export namespace AutoMovieArchetypeFieldGoal {
@@ -37,8 +37,8 @@ export namespace AutoMovieArchetypeFieldGoal {
       builder,
       d,
     }: ReturnType<
-      typeof GoalBuild.draw<AutoMovieArchetypeFieldGoal.Affordance>
-    > = GoalBuild.draw(kind, params, seed);
+      typeof draw<AutoMovieArchetypeFieldGoal.Affordance>
+    > = draw(kind, params, seed);
     rectangularGoal(
       builder,
       d,
@@ -176,7 +176,7 @@ function rectangularGoal(builder: Builder, d: Drawn, round: boolean): void {
     aperture: bar,
     length: d.width! + 2 * bar,
   });
-  GoalBuild.posts(builder, x, height, bar);
+  posts(builder, x, height, bar);
   builder.affordance({
     id: "mouth",
     kind: "aperture",

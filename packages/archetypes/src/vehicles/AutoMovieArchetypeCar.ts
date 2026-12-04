@@ -7,11 +7,11 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { CAR_BANDS } from "./constants/CAR_BANDS";
 import { CAR_MODELS } from "./constants/CAR_MODELS";
 import type { CarAffordance } from "../internal/road-vehicle-geometry/CarAffordance";
-import { CarBody } from "../internal/road-vehicle-geometry/CarBody";
-import { CarCabin } from "../internal/road-vehicle-geometry/CarCabin";
+import * as CarBody from "../internal/road-vehicle-geometry/CarBody";
+import * as CarCabin from "../internal/road-vehicle-geometry/CarCabin";
 import type { CarDimension } from "../internal/road-vehicle-geometry/CarDimension";
-import { CarRear } from "../internal/road-vehicle-geometry/CarRear";
-import { CarRecipe } from "../internal/road-vehicle-geometry/CarRecipe";
+import { build } from "../internal/road-vehicle-geometry/CarRear";
+import * as CarRecipe from "../internal/road-vehicle-geometry/CarRecipe";
 
 /** The canonical producer and authoring contract for cars. */
 export namespace AutoMovieArchetypeCar {
@@ -92,7 +92,7 @@ export namespace AutoMovieArchetypeCar {
     });
     const layout: CarBody.ILayout = CarBody.layout(kind, side, d);
     CarBody.shell(builder, layout);
-    CarRear.build(builder, layout);
+    build(builder, layout);
     CarBody.wheels(builder, layout);
     CarCabin.doors(builder, layout);
     CarCabin.seats(builder, layout);

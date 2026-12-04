@@ -4,11 +4,13 @@ import type { AutoMovieArchetypeScenicShip } from "../../vehicles/AutoMovieArche
  * The recipe values AutoMovieArchetypeScenicShip publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-export namespace ScenicShipRecipe {
-  /* Kind choices in historical sequence. */
-  export const KINDS: readonly AutoMovieArchetypeScenicShip.Kind[] = [
-    "oared",
-    "squareSail",
-    "wheelhouse",
-  ];
-}
+/* Kind choices in historical sequence. */
+const KINDS: readonly AutoMovieArchetypeScenicShip.Kind[] = [
+  "oared",
+  "squareSail",
+  "wheelhouse",
+];
+
+export const ScenicShipRecipe = {
+  KINDS,
+} as const;

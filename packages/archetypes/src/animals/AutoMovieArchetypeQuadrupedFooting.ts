@@ -16,9 +16,12 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeConvexCell } from "../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
-import { QuadrupedFootingClip } from "../internal/quadruped-footing/QuadrupedFootingClip";
+import {
+  prepare as quadrupedFootingClipPrepare,
+  solid as quadrupedFootingClipSolid,
+} from "../internal/quadruped-footing/QuadrupedFootingClip";
 import { QuadrupedObstacleShape } from "../internal/quadruped-footing/QuadrupedObstacleShape";
-import { QuadrupedRestFloor } from "../internal/quadruped-footing/QuadrupedRestFloor";
+import { prepare as quadrupedRestFloorPrepare } from "../internal/quadruped-footing/QuadrupedRestFloor";
 
 /** Authored world footing evaluated against emitted rigid parts. */
 export namespace AutoMovieArchetypeQuadrupedFooting {
@@ -193,7 +196,7 @@ export namespace AutoMovieArchetypeQuadrupedFooting {
         plane,
         normal,
         frame,
-        clearance: QuadrupedFootingClip.prepare(plane, frame),
+        clearance: quadrupedFootingClipPrepare(plane, frame),
       };
     });
     for (const pole of poles) {
@@ -285,10 +288,10 @@ export namespace AutoMovieArchetypeQuadrupedFooting {
       part: IAutoMovieModelPart,
       cells: AutoMovieArchetypeConvexCell.Table | undefined,
     ): SolidCheck {
-      const lowest: ReturnType<typeof QuadrupedRestFloor.prepare> =
-        QuadrupedRestFloor.prepare(part, cells);
+      const lowest: ReturnType<typeof quadrupedRestFloorPrepare> =
+        quadrupedRestFloorPrepare(part, cells);
       const solid: AutoMovieEnginePhysicsFaceContactTypes.Shape | undefined =
-        QuadrupedFootingClip.solid(part, cells);
+        quadrupedFootingClipSolid(part, cells);
       const patches: readonly IPatch[] = surfaces.map(
         ({ plane, frame, clearance }: IPrepareSurface): IPatch => ({
           plane,
@@ -421,7 +424,7 @@ export namespace AutoMovieArchetypeQuadrupedFooting {
     plane: IPlane;
     normal: IAutoMovieVector3;
     frame: IAutoMovieTransform;
-    clearance: ReturnType<typeof QuadrupedFootingClip.prepare>;
+    clearance: ReturnType<typeof quadrupedFootingClipPrepare>;
   }
 
   interface IPatch {

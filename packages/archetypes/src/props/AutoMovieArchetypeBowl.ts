@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeVessel } from "./AutoMovieArchetypeVessel";
-import { VesselConstruction } from "../internal/container-geometry/VesselConstruction";
+import { bowl } from "../internal/container-geometry/VesselConstruction";
 
 /** Constructs a ceramic model bowl with a supported interior and underside grip. */
 export namespace AutoMovieArchetypeBowl {
@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeBowl {
     AutoMovieArchetypeBowl.Affordance,
     AutoMovieArchetypeBowl.Dimension
   > {
-    return VesselConstruction.bowl(params, seed);
+    return bowl(params, seed);
   }
   /** Recorded bowl labels `ikea365`, `sunnyDay18` and `sunnyDayCereal`. */
   export type Model = "ikea365" | "sunnyDay18" | "sunnyDayCereal";

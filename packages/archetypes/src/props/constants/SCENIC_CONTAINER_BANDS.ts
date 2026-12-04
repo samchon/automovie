@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { createScenicContainer } from "../../internal/container-geometry/createScenicContainer";
+import type { Kind, Dimension } from "../../internal/container-geometry/createScenicContainer";
 import { ScenicContainerBandsData } from "./internal/ScenicContainerBandsData";
 
 /*
@@ -11,8 +11,8 @@ import { ScenicContainerBandsData } from "./internal/ScenicContainerBandsData";
  */
 export const SCENIC_CONTAINER_BANDS: Readonly<
   Record<
-    createScenicContainer.Kind,
-    Readonly<Record<createScenicContainer.Dimension, IAutoMovieArchetypeBand>>
+    Kind,
+    Readonly<Record<Dimension, IAutoMovieArchetypeBand>>
   >
 > = {
   coilBasket: {

@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { BoardDimensions } from "../internal/mounted-fixtures/BoardDimensions";
+import * as BoardDimensions from "../internal/mounted-fixtures/BoardDimensions";
 
 /**
  * Creates a deterministic board fixture and exposes its construction

@@ -20,8 +20,8 @@ import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedRest } from "./AutoMovieArchetypeQuadrupedRest";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
-import { EquineRecumbency } from "../internal/equine-body-placement/EquineRecumbency";
-import { QuadrupedBarrel } from "../internal/quadruped-anatomy/QuadrupedBarrel";
+import { after, type ICue } from "../internal/equine-body-placement/EquineRecumbency";
+import * as QuadrupedBarrel from "../internal/quadruped-anatomy/QuadrupedBarrel";
 
 /**
  * A mare and her foal: following at her flank, suckling, and the foaling.
@@ -218,7 +218,7 @@ export namespace AutoMovieArchetypeEquineFoal {
      */
     type Dimension = D | AutoMovieArchetypeQuadrupedBody.Dimension;
     const lying: AutoMovieArchetypeRide.IRide<Id, Dimension> =
-      EquineRecumbency.after(mare, ride, { from: timing.from, ...timing.mare });
+      after(mare, ride, { from: timing.from, ...timing.mare });
     const halt: AutoMovieArchetypeRide.ISample<Id, Dimension> = ride.at(
       ride.duration,
     );
@@ -499,7 +499,7 @@ interface INurseShape {
 }
 
 /** A mare's lying for the foaling: everything but its start. */
-type Lying = Omit<EquineRecumbency.ICue, "from">;
+type Lying = Omit<ICue, "from">;
 
 /*
  * A named instant of a ride.

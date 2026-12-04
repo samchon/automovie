@@ -4,7 +4,7 @@ import {
 } from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
-import { ArchetypeTowing } from "../../../../../packages/archetypes/src/internal/towing-geometry/ArchetypeTowing";
+import * as ArchetypeTowing from "../../../../../packages/archetypes/src/internal/towing-geometry/ArchetypeTowing";
 import { nclose } from "../../internal/nclose";
 
 /**

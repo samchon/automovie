@@ -1,0 +1,172 @@
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  IAutoMovieArticulatedRig,
+  IAutoMovieQuaternion,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedSkeleton } from "../../../animals/AutoMovieArchetypeQuadrupedSkeleton";
+import { prepareQuadrupedFrames } from "../prepareQuadrupedFrames";
+
+import type { ICarriers } from "./ICarriers";
+import type { IPrepared } from "./IPrepared";
+import type { ILink } from "./ILink";
+import type { IPose } from "./IPose";
+import { frames } from "./frames";
+
+/*
+ * A quadruped's displayed pose as a world root frame and parent-local bone
+ * rotations, the form an inertialized cut between two of its performances is
+ * blended in.
+ *
+ * A performance of the shared quadruped body poses its 21 bars about fixed
+ * parent-local attachments (`AutoMovieArchetypeQuadrupedSkeleton`), so its pose
+ * at one second is the trunk's world frame and each bone's rotation relative to
+ * its parent. `read` takes that pose from any emitted model and its placement;
+ * `emit` lays a pose back onto the source animal through the same carriers,
+ * under a chosen placement. `capture` binds the transitions between the two
+ * performances using the engine's world-frame and local rotation
+ * inertialization. The cuts keep the full bounded follow-through.
+ * Parameter animal: The source animal in its neutral pose, never changed.
+ * Parameter carriers: The bone carrying each non-bone part and each contact, as
+ * `QuadrupedCarriage.of` gives them.
+ * Returns: The prepared reader, emitter and blender.
+ * When the animal lacks a bar of the shared quadruped
+ * body.
+ */
+export function QuadrupedWorldPose<Id extends string, D extends string>(
+  animal: AutoMovieArchetype<Id, D>,
+  carriers: ICarriers,
+): IPrepared<Id, D> {
+  const framesOf: ReturnType<typeof prepareQuadrupedFrames> =
+    prepareQuadrupedFrames(animal, AutoMovieArchetypeQuadrupedSkeleton.BONES);
+  const rig: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> =
+    AutoMovieArchetypeQuadrupedSkeleton.prepareOf(animal)(animal);
+  const neutral: readonly (IAutoMovieTransform | undefined)[] =
+    AutoMovieEngineKinematics.prepareArticulatedRig(rig).demand().read();
+  const bones: readonly ILink[] = rig.bones.map(
+    (
+      bone: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone>["bones"][number],
+    ): ILink => ({
+      bone: bone.bone,
+      parent: bone.parent,
+      attachment: { ...bone.rest.translation },
+    }),
+  );
+  const joints: readonly IRotationRead[] = bones.flatMap(
+    ({ bone, parent }: ILink): IRotationRead[] =>
+      parent === null
+        ? []
+        : [
+            {
+              index: AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone],
+              parent: AutoMovieArchetypeQuadrupedSkeleton.INDEX[parent],
+            },
+          ],
+  );
+  return { neutral, read, emit, capture };
+
+  /*
+   * The trunk's world frame and every bone's rotation relative to its parent.
+   */
+  function read(
+    model: AutoMovieArchetype<Id, D>,
+    placement: IAutoMovieTransform,
+  ): IPose {
+    const frames: readonly IAutoMovieTransform[] = framesOf(model);
+    const local: IAutoMovieQuaternion[] = [];
+    for (const { index, parent } of joints)
+      local[index] = AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.inverse(frames[parent]!.rotation),
+        frames[index]!.rotation,
+      );
+    return {
+      root: AutoMovieArchetypeFrame.compose(
+        placement,
+        frames[AutoMovieArchetypeQuadrupedSkeleton.INDEX.trunk]!,
+      ),
+      local,
+    };
+  }
+
+  /*
+   * Lay a world pose on the source animal under a placement.
+   */
+  function emit(
+    pose: IPose,
+    placement: IAutoMovieTransform,
+  ): AutoMovieArchetype<Id, D> {
+    return AutoMovieArchetypeQuadrupedSkeleton.apply(
+      animal,
+      neutral,
+      frames(bones, pose, placement),
+      carriers.parts,
+      carriers.contacts,
+    );
+  }
+
+  /*
+   * Bind the two frames at the cut and their one-sided samples. Reading the
+   * transition needs only the incoming pose at the requested second.
+   */
+  function capture(
+    source: IPose,
+    sourceBefore: IPose,
+    target: IPose,
+    targetAfter: IPose,
+    step: number,
+    duration: number,
+  ): (
+    elapsed: number,
+    pose: IPose,
+  ) => IPose {
+    const root: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareInertialTransform
+    > = AutoMovieEngineMotionSampling.prepareInertialTransform(
+      [sourceBefore.root, source.root],
+      [target.root, targetAfter.root],
+      step,
+      duration,
+      true,
+    );
+    const rotations: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareInertialRotation
+    >[] = [];
+    source.local.forEach(
+      (rotation: IAutoMovieQuaternion | undefined, k: number): void => {
+        if (rotation === undefined) return;
+        rotations[k] = AutoMovieEngineMotionSampling.prepareInertialRotation(
+          [sourceBefore.local[k]!, rotation],
+          [target.local[k]!, targetAfter.local[k]!],
+          step,
+          duration,
+          true,
+        );
+      },
+    );
+    return (
+      elapsed: number,
+      pose: IPose,
+    ): IPose => {
+      const local: IAutoMovieQuaternion[] = [];
+      pose.local.forEach(
+        (rotation: IAutoMovieQuaternion | undefined, k: number): void => {
+          if (rotation === undefined) return;
+          local[k] = rotations[k]?.(elapsed, rotation) ?? rotation;
+        },
+      );
+      return { root: root(elapsed, pose.root), local };
+    };
+  }
+}
+
+interface IRotationRead {
+  index: number;
+  parent: number;
+}

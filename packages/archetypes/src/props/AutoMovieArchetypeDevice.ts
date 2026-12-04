@@ -6,7 +6,7 @@ import { AutoMovieArchetypeRadio } from "./AutoMovieArchetypeRadio";
 import { AutoMovieArchetypeRemote } from "./AutoMovieArchetypeRemote";
 import { AutoMovieArchetypeTablet } from "./AutoMovieArchetypeTablet";
 import { DeviceRecipe } from "../internal/handheld-electronics/DeviceRecipe";
-import { HandheldDevice } from "../internal/handheld-electronics/HandheldDevice";
+import * as HandheldDevice from "../internal/handheld-electronics/HandheldDevice";
 
 /** Replays saved handheld device recipes through their named producers. */
 export namespace AutoMovieArchetypeDevice {

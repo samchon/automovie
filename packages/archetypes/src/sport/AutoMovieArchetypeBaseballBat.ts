@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeClub } from "../weapons/AutoMovieArchetypeClub";
-import { ClubBuild } from "../internal/stage-prop-geometry/ClubBuild";
+import * as ClubBuild from "../internal/stage-prop-geometry/ClubBuild";
 
 /** Canonical producer and authoring contract for BaseballBat. */
 export namespace AutoMovieArchetypeBaseballBat {

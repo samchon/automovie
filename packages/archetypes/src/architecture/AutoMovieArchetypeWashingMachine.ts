@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
 import { APPLIANCE_BANDS } from "./constants/APPLIANCE_BANDS";
-import { ApplianceConstruction } from "../internal/cabinet-and-appliance/ApplianceConstruction";
-import { FixtureDraw } from "../internal/mounted-fixtures/FixtureDraw";
+import { washingMachine } from "../internal/cabinet-and-appliance/ApplianceConstruction";
+import { installed, appliance } from "../internal/mounted-fixtures/FixtureDraw";
 
 /** Public operations for Auto Movie Archetype Washing Machine. */
 export namespace AutoMovieArchetypeWashingMachine {
@@ -30,18 +30,18 @@ export namespace AutoMovieArchetypeWashingMachine {
     AutoMovieArchetypeWashingMachine.Affordance,
     AutoMovieArchetypeWashingMachine.Dimension
   > {
-    return FixtureDraw.installed<
+    return installed<
       AutoMovieArchetypeWashingMachine.Affordance,
       AutoMovieArchetypeAppliance.Dimension
     >(
       "appliance",
       "washing machine",
-      FixtureDraw.appliance,
+      appliance,
       APPLIANCE_BANDS.washingMachine,
       APPLIANCE_BANDS,
       params,
       seed,
-      ApplianceConstruction.washingMachine,
+      washingMachine,
     );
   }
 

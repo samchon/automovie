@@ -15,8 +15,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { QuadrupedJoints } from "../../../../../packages/archetypes/src/internal/quadruped-anatomy/QuadrupedJoints";
-import { QuadrupedRidePose as Pose } from "../../../../../packages/archetypes/src/internal/quadruped-placement/QuadrupedRidePose";
+import * as QuadrupedJoints from "../../../../../packages/archetypes/src/internal/quadruped-anatomy/QuadrupedJoints";
+import * as Pose from "../../../../../packages/archetypes/src/internal/quadruped-placement/QuadrupedRidePose";
 import { animalAttachmentObserver as observe } from "../../internal/animalAttachmentObserver";
 import { nclose } from "../../internal/nclose";
 

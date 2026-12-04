@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { FIELD_IMPLEMENTS } from "./constants/FIELD_IMPLEMENTS";
-import { LongImplementDraw } from "../internal/hand-tool-geometry/LongImplementDraw";
+import { type IParams, prepare } from "../internal/hand-tool-geometry/LongImplementDraw";
 
 /** Public operations for Auto Movie Archetype Stage Trail Handspike. */
 export namespace AutoMovieArchetypeStageTrailHandspike {
@@ -16,7 +16,7 @@ export namespace AutoMovieArchetypeStageTrailHandspike {
    *   lies outside its admitted recipe.
    */
   export function create(
-    params: Pick<LongImplementDraw.IParams, "id" | "length" | "mass"> = {},
+    params: Pick<IParams, "id" | "length" | "mass"> = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeStageTrailHandspike.Affordance,
@@ -26,9 +26,9 @@ export namespace AutoMovieArchetypeStageTrailHandspike {
       builder,
       d,
     }: ReturnType<
-      typeof LongImplementDraw.prepare<AutoMovieArchetypeStageTrailHandspike.Affordance>
+      typeof prepare<AutoMovieArchetypeStageTrailHandspike.Affordance>
     > =
-      LongImplementDraw.prepare<AutoMovieArchetypeStageTrailHandspike.Affordance>(
+      prepare<AutoMovieArchetypeStageTrailHandspike.Affordance>(
         "trailHandspike",
         params,
         seed,

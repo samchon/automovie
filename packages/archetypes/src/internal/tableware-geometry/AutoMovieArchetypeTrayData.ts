@@ -1,6 +1,8 @@
-export namespace AutoMovieArchetypeTrayData {
-  /*
-   * What no source read gives.
-   */
-  export const UNREAD: string = "the IKEA pages read give no weight of the item alone";
-}
+/*
+ * What no source read gives.
+ */
+const UNREAD: string = "the IKEA pages read give no weight of the item alone";
+
+export const AutoMovieArchetypeTrayData = {
+  UNREAD,
+} as const;

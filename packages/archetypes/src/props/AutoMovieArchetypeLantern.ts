@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
-import { PracticalLightConstruction } from "../internal/practical-lighting/PracticalLightConstruction";
+import { lantern } from "../internal/practical-lighting/PracticalLightConstruction";
 
 /**
  * Constructs a hurricane lantern with a fixed raised bail and upward burner
@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeLantern {
     AutoMovieArchetypeLantern.Affordance,
     AutoMovieArchetypeLantern.Dimension
   > {
-    return PracticalLightConstruction.lantern(params, seed);
+    return lantern(params, seed);
   }
 
   /**

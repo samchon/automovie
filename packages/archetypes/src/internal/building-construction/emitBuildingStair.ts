@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { buildingPlans } from "./buildingPlans";
+import type { IStair } from "./buildingPlans";
 import { createPassage } from "./createPassage";
 
 /*
@@ -22,7 +22,7 @@ export function emitBuildingStair(
   environment: IAutoMovieBuiltEnvironment,
   root: string,
   buildingFrame: IAutoMovieTransform,
-  stair: buildingPlans.IStair,
+  stair: IStair,
 ): void {
   const key: string = `stairs/${stair.id}`;
   const makeStair: IAutoMovieEnvironmentModule = createPassage({

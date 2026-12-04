@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { ArchetypeMassArithmetic } from "./ArchetypeMassArithmetic";
+import { product, sum } from "./ArchetypeMassArithmetic";
 
 /*
  * A primitive's volume, centre and central moments per unit mass in its own
@@ -63,7 +63,7 @@ function evaluate(shape: IAutoMoviePrimitiveShape): ILocal | null {
   switch (shape.type) {
     case "box":
       return {
-        volume: ArchetypeMassArithmetic.product(
+        volume: product(
           shape.width,
           shape.height,
           shape.depth,
@@ -77,7 +77,7 @@ function evaluate(shape: IAutoMoviePrimitiveShape): ILocal | null {
       };
     case "sphere":
       return {
-        volume: ArchetypeMassArithmetic.product(
+        volume: product(
           (4 / 3) * Math.PI,
           shape.radius,
           shape.radius,
@@ -85,18 +85,18 @@ function evaluate(shape: IAutoMoviePrimitiveShape): ILocal | null {
         ),
         centroid: zero,
         unit: {
-          x: ArchetypeMassArithmetic.product(0.4, shape.radius, shape.radius),
-          y: ArchetypeMassArithmetic.product(0.4, shape.radius, shape.radius),
-          z: ArchetypeMassArithmetic.product(0.4, shape.radius, shape.radius),
+          x: product(0.4, shape.radius, shape.radius),
+          y: product(0.4, shape.radius, shape.radius),
+          z: product(0.4, shape.radius, shape.radius),
         },
       };
     case "cylinder": {
-      const across: number = ArchetypeMassArithmetic.sum([
-        ArchetypeMassArithmetic.product(0.25, shape.radius, shape.radius),
-        ArchetypeMassArithmetic.product(1 / 12, shape.height, shape.height),
+      const across: number = sum([
+        product(0.25, shape.radius, shape.radius),
+        product(1 / 12, shape.height, shape.height),
       ]);
       return {
-        volume: ArchetypeMassArithmetic.product(
+        volume: product(
           Math.PI,
           shape.radius,
           shape.radius,
@@ -105,19 +105,19 @@ function evaluate(shape: IAutoMoviePrimitiveShape): ILocal | null {
         centroid: zero,
         unit: {
           x: across,
-          y: ArchetypeMassArithmetic.product(0.5, shape.radius, shape.radius),
+          y: product(0.5, shape.radius, shape.radius),
           z: across,
         },
       };
     }
     case "cone": {
       // Apex at -h/2 and base at +h/2: the centroid lies a quarter of the height from the base.
-      const across: number = ArchetypeMassArithmetic.sum([
-        ArchetypeMassArithmetic.product(3 / 20, shape.radius, shape.radius),
-        ArchetypeMassArithmetic.product(3 / 80, shape.height, shape.height),
+      const across: number = sum([
+        product(3 / 20, shape.radius, shape.radius),
+        product(3 / 80, shape.height, shape.height),
       ]);
       return {
-        volume: ArchetypeMassArithmetic.product(
+        volume: product(
           Math.PI / 3,
           shape.radius,
           shape.radius,
@@ -126,7 +126,7 @@ function evaluate(shape: IAutoMoviePrimitiveShape): ILocal | null {
         centroid: { x: 0, y: shape.height / 4, z: 0 },
         unit: {
           x: across,
-          y: ArchetypeMassArithmetic.product(0.3, shape.radius, shape.radius),
+          y: product(0.3, shape.radius, shape.radius),
           z: across,
         },
       };
@@ -135,13 +135,13 @@ function evaluate(shape: IAutoMoviePrimitiveShape): ILocal | null {
       // A cylinder of length h and two hemispheres, each with its centroid 3r/8 beyond the cylinder's end and a transverse central moment of 83/320 m r^2.
       const r: number = shape.radius;
       const h: number = shape.height;
-      const cylinder: number = ArchetypeMassArithmetic.product(
+      const cylinder: number = product(
         Math.PI,
         r,
         r,
         h,
       );
-      const hemisphere: number = ArchetypeMassArithmetic.product(
+      const hemisphere: number = product(
         (2 / 3) * Math.PI,
         r,
         r,
@@ -151,15 +151,15 @@ function evaluate(shape: IAutoMoviePrimitiveShape): ILocal | null {
       const cylinderShare: number = cylinder / volume;
       const hemisphereShare: number = (2 * hemisphere) / volume;
       const shift: number = h / 2 + (3 * r) / 8;
-      const across: number = ArchetypeMassArithmetic.sum([
-        ArchetypeMassArithmetic.product(cylinderShare, 0.25, r, r),
-        ArchetypeMassArithmetic.product(cylinderShare, 1 / 12, h, h),
-        ArchetypeMassArithmetic.product(hemisphereShare, 83 / 320, r, r),
-        ArchetypeMassArithmetic.product(hemisphereShare, shift, shift),
+      const across: number = sum([
+        product(cylinderShare, 0.25, r, r),
+        product(cylinderShare, 1 / 12, h, h),
+        product(hemisphereShare, 83 / 320, r, r),
+        product(hemisphereShare, shift, shift),
       ]);
-      const along: number = ArchetypeMassArithmetic.sum([
-        ArchetypeMassArithmetic.product(cylinderShare, 0.5, r, r),
-        ArchetypeMassArithmetic.product(hemisphereShare, 0.4, r, r),
+      const along: number = sum([
+        product(cylinderShare, 0.5, r, r),
+        product(hemisphereShare, 0.4, r, r),
       ]);
       return {
         volume,
@@ -179,8 +179,8 @@ function transverse(a: number, b: number): number {
   const ordinary: number = (a * a + b * b) / 12;
   return Math.abs(ordinary) !== Infinity
     ? ordinary
-    : ArchetypeMassArithmetic.sum([
-        ArchetypeMassArithmetic.product(1 / 12, a, a),
-        ArchetypeMassArithmetic.product(1 / 12, b, b),
+    : sum([
+        product(1 / 12, a, a),
+        product(1 / 12, b, b),
       ]);
 }

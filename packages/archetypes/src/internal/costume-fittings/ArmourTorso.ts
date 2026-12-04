@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { ArmourCell } from "./ArmourCell";
-import { ArmourProfile } from "./ArmourProfile";
+import { box } from "./ArmourCell";
+import * as ArmourProfile from "./ArmourProfile";
 
 /*
  * Open torso walls and, for mail, a coarse shirt's hollow sleeves.
@@ -94,6 +94,6 @@ export function ArmourTorso(
   ): void {
     const low: IAutoMovieVector3 = { x: x0, y: y0, z: z0 };
     const high: IAutoMovieVector3 = { x: x1, y: y1, z: z1 };
-    cells.push(ArmourCell.box(id, low, high));
+    cells.push(box(id, low, high));
   }
 }

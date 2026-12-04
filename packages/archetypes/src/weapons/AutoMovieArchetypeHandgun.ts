@@ -5,7 +5,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { HandgunActions } from "../internal/stage-mechanisms/HandgunActions";
+import * as HandgunActions from "../internal/stage-mechanisms/HandgunActions";
 import { HandgunRecipe } from "../internal/stage-mechanisms/HandgunRecipe";
 
 /** Public operations for Auto Movie Archetype Handgun. */

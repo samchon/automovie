@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
-import { BedConstruction } from "../internal/bed-geometry/BedConstruction";
+import { platform } from "../internal/bed-geometry/BedConstruction";
 
 /** Constructs a loose mattress with a UK catalogue footprint. */
 export namespace AutoMovieArchetypeMattress {
@@ -22,7 +22,7 @@ export namespace AutoMovieArchetypeMattress {
     AutoMovieArchetypeMattress.Affordance,
     AutoMovieArchetypeMattress.Dimension
   > {
-    return BedConstruction.platform("mattress", params, seed);
+    return platform("mattress", params, seed);
   }
 
   /**

@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
-import { ArmourCell } from "./ArmourCell";
-import type { ArmourProfile } from "./ArmourProfile";
+import { minimumDistance, radial } from "./ArmourCell";
+import type { IProfile, ICell } from "./ArmourProfile";
 
 /*
  * A real faceted bowl, its declared face/neck openings and a brim.
@@ -24,12 +24,12 @@ import type { ArmourProfile } from "./ArmourProfile";
  * specimen.
  */
 export function ArmourHelmet(
-  profile: ArmourProfile.IProfile,
-): readonly ArmourProfile.ICell[] {
-  const cells: ArmourProfile.ICell[] = [];
+  profile: IProfile,
+): readonly ICell[] {
+  const cells: ICell[] = [];
   // The prepared bowl cells at row * columns + canonical, the brim cells at canonical.
-  const bowls: (ArmourProfile.ICell | undefined)[] = [];
-  const brims: (ArmourProfile.ICell | undefined)[] = [];
+  const bowls: (ICell | undefined)[] = [];
+  const brims: (ICell | undefined)[] = [];
   const brimmed: boolean = profile.kind === "brimmedHelmet";
   const cavity: number | undefined = profile.fitted
     ? profile.inner.x / 2
@@ -73,7 +73,7 @@ export function ArmourHelmet(
     }
   const minimum: number | undefined = profile.fitted
     ? undefined
-    : ArmourCell.minimumDistance(lattice, centre);
+    : minimumDistance(lattice, centre);
   for (let row: number = 0; row < rows; row++) {
     const latitude: number = lower + row * step;
     for (let index: number = 0; index < count; index++) {
@@ -127,7 +127,7 @@ export function ArmourHelmet(
           ((index - canonical) * step * 180) / Math.PI,
         );
       const key: string = `brim-${canonical}`;
-      const base: ArmourProfile.ICell = bowls[canonical]!;
+      const base: ICell = bowls[canonical]!;
       const innerA: IAutoMovieVector3 = base.points[4]!;
       const innerB: IAutoMovieVector3 = base.points[5]!;
       const high: number = innerA.y;
@@ -198,7 +198,7 @@ export function ArmourHelmet(
         id,
         bowls,
         at,
-        ArmourCell.radial(
+        radial(
           `bowl-${row}-${canonical}`,
           lattice[at]!,
           centre,
@@ -218,9 +218,9 @@ export function ArmourHelmet(
    */
   function place(
     id: string,
-    prepared: (ArmourProfile.ICell | undefined)[],
+    prepared: (ICell | undefined)[],
     at: number,
-    cell: ArmourProfile.ICell,
+    cell: ICell,
     rotation: IAutoMovieQuaternion,
   ): void {
     if (prepared[at] === undefined)

@@ -12,8 +12,8 @@ import type {
 import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeUnits } from "./AutoMovieArchetypeUnits";
-import { ArchetypeTrajectoryLegs } from "../internal/trajectory/ArchetypeTrajectoryLegs";
-import { ArchetypeTrajectoryTimed } from "../internal/trajectory/ArchetypeTrajectoryTimed";
+import { plan as archetypeTrajectoryLegsPlan } from "../internal/trajectory/ArchetypeTrajectoryLegs";
+import { plan as archetypeTrajectoryTimedPlan } from "../internal/trajectory/ArchetypeTrajectoryTimed";
 
 /**
  * The path a moving support follows and how fast it goes along it: straight
@@ -336,7 +336,7 @@ export namespace AutoMovieArchetypeTrajectory {
    *   positive or falls where the support does not stop.
    */
   export function plan(archetype: string, trajectory: ITrajectory): IPlan {
-    return ArchetypeTrajectoryLegs.plan(archetype, trajectory);
+    return archetypeTrajectoryLegsPlan(archetype, trajectory);
   }
 
   /**
@@ -408,7 +408,7 @@ export namespace AutoMovieArchetypeTrajectory {
    *   seconds do not increase, or an interior hold cannot preserve its facing.
    */
   export function timed(archetype: string, samples: readonly ISample[]): IPlan {
-    return ArchetypeTrajectoryTimed.plan(archetype, samples);
+    return archetypeTrajectoryTimedPlan(archetype, samples);
   }
 
   /**

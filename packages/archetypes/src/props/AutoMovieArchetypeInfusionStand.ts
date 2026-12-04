@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobilityAid";
-import { MobilityAidConstruction } from "../internal/mobility-aid-geometry/MobilityAidConstruction";
+import { infusionStand } from "../internal/mobility-aid-geometry/MobilityAidConstruction";
 
 /** Public operations for Auto Movie Archetype Infusion Stand. */
 export namespace AutoMovieArchetypeInfusionStand {
@@ -22,7 +22,7 @@ export namespace AutoMovieArchetypeInfusionStand {
     AutoMovieArchetypeInfusionStand.Affordance,
     AutoMovieArchetypeInfusionStand.Dimension
   > {
-    return MobilityAidConstruction.infusionStand(params, seed);
+    return infusionStand(params, seed);
   }
 
   /**

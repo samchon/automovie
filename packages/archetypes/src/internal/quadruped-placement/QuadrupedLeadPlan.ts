@@ -10,7 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/AutoMovieArchetypeQuadrupedLead";
-import { AnnularFitting } from "../equine-equipment/AnnularFitting";
+import { prepare, emit as annularFittingEmit } from "../equine-equipment/AnnularFitting";
 
 /*
  * One admitted collar/lead assembly, prepared without changing a model builder.
@@ -106,7 +106,7 @@ export class QuadrupedLeadPlan {
     );
     this.#from = AutoMovieEngineVector3.subtract(centre, half);
     this.#to = AutoMovieEngineVector3.add(centre, half);
-    this.#collar = AnnularFitting.prepare(
+    this.#collar = prepare(
       rig.neckRadius,
       rig.neckRadius + tack.thickness,
       tack.width,
@@ -133,7 +133,7 @@ export class QuadrupedLeadPlan {
     builder: AutoMovieArchetypeBuilder<Id, Dimension>,
     id: Id,
   ): void {
-    AnnularFitting.emit(
+    annularFittingEmit(
       builder,
       "collar",
       this.#collar,

@@ -5,7 +5,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeDiscusData } from "../internal/sport-implements/AutoMovieArchetypeDiscusData";
+import { band } from "../internal/sport-implements/AutoMovieArchetypeDiscusData";
 
 /** Canonical producer and authoring contract for Discus. */
 export namespace AutoMovieArchetypeDiscus {
@@ -63,19 +63,19 @@ export namespace AutoMovieArchetypeDiscus {
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
   > = {
     men: {
-      diameter: AutoMovieArchetypeDiscusData.band(
+      diameter: band(
         "m",
         0.219,
         0.221,
         "the men's 219 to 221 mm across",
       ),
-      thickness: AutoMovieArchetypeDiscusData.band(
+      thickness: band(
         "m",
         0.044,
         0.046,
         "the men's 44 to 46 mm thick at the centre",
       ),
-      mass: AutoMovieArchetypeDiscusData.band(
+      mass: band(
         "kg",
         2,
         2,
@@ -83,19 +83,19 @@ export namespace AutoMovieArchetypeDiscus {
       ),
     },
     women: {
-      diameter: AutoMovieArchetypeDiscusData.band(
+      diameter: band(
         "m",
         0.18,
         0.182,
         "the women's 180 to 182 mm across",
       ),
-      thickness: AutoMovieArchetypeDiscusData.band(
+      thickness: band(
         "m",
         0.037,
         0.039,
         "the women's 37 to 39 mm thick at the centre",
       ),
-      mass: AutoMovieArchetypeDiscusData.band(
+      mass: band(
         "kg",
         1,
         1,

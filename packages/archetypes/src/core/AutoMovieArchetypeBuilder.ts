@@ -21,7 +21,10 @@ import { AutoMovieArchetypeMaterial } from "./AutoMovieArchetypeMaterial";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeRecord } from "./IAutoMovieArchetypeRecord";
 import { ArchetypeBuilderParts } from "../internal/model-assembly/ArchetypeBuilderParts";
-import type { ArchetypeBuilderTypes } from "../internal/model-assembly/ArchetypeBuilderTypes";
+import type {
+  IProps as IArchetypeBuilderTypesProps,
+  IOptions as IArchetypeBuilderTypesOptions,
+} from "../internal/model-assembly/ArchetypeBuilderTypes";
 import { archetypeSpanAnchor } from "../internal/articulated-placement/archetypeSpanAnchor";
 import { buildNativeArchetype } from "../internal/model-assembly/buildNativeArchetype";
 
@@ -470,10 +473,10 @@ export namespace AutoMovieArchetypeBuilder {
 
   /** The producer identity and draw record, with an explicit physical material. */
   export type IProps<Dimension extends string> =
-    ArchetypeBuilderTypes.IProps<Dimension>;
+    IArchetypeBuilderTypesProps<Dimension>;
 
   /** The primitive-part options, preserving the existing public builder name. */
-  export type IOptions = ArchetypeBuilderTypes.IOptions;
+  export type IOptions = IArchetypeBuilderTypesOptions;
 
   /** The `contact` argument of `AutoMovieArchetypeBuilder.build`. */
   export interface IBuildContact {

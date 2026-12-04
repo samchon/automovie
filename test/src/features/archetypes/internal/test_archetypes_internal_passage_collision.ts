@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieArchetypePassageSearch as search } from "../../../../../packages/archetypes/src/internal/path-clearance/AutoMovieArchetypePassageSearch";
+import * as search from "../../../../../packages/archetypes/src/internal/path-clearance/AutoMovieArchetypePassageSearch";
 import { nclose } from "../../internal/nclose";
 
 /** A two-second bracket contracts by 2⁻⁴⁰ through bisection. */

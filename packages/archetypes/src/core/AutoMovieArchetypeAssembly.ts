@@ -16,8 +16,8 @@ import { AutoMovieArchetypeMass } from "./AutoMovieArchetypeMass";
 import type { AutoMovieArchetypeMaterial } from "./AutoMovieArchetypeMaterial";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
-import { ArchetypeMassArithmetic } from "../internal/physical-properties/ArchetypeMassArithmetic";
-import type { ArchetypeShapes } from "../internal/path-clearance/ArchetypeShapes";
+import { mean } from "../internal/physical-properties/ArchetypeMassArithmetic";
+import type { Reader } from "../internal/path-clearance/ArchetypeShapes";
 import { ownArchetypeRecordKeys } from "../internal/seeded-parameters/ownArchetypeRecordKeys";
 import type { preparePoseArchetype } from "../internal/articulated-placement/preparePoseArchetype";
 
@@ -70,7 +70,7 @@ export class AutoMovieArchetypeAssembly<
     members: M,
     props: AutoMovieArchetype.IProps<AutoMovieArchetypeAssembly.Ids<M>, never>,
     state: Partial<Record<AutoMovieArchetypeAssembly.Ids<M>, number>>,
-    readShapes?: ArchetypeShapes.Reader,
+    readShapes?: Reader,
     pose?: ReturnType<typeof preparePoseArchetype<AutoMovieArchetypeAssembly.Ids<M>>>,
   ) {
     super(props, state, readShapes, pose);
@@ -262,9 +262,9 @@ export class AutoMovieArchetypeAssembly<
     let frictionValue: number | null =
       friction === null
         ? null
-        : ArchetypeMassArithmetic.mean(friction, weights);
+        : mean(friction, weights);
     let kineticValue: number | null =
-      kinetic === null ? null : ArchetypeMassArithmetic.mean(kinetic, weights);
+      kinetic === null ? null : mean(kinetic, weights);
     if (
       friction !== null &&
       kinetic !== null &&
@@ -272,8 +272,8 @@ export class AutoMovieArchetypeAssembly<
       kineticValue !== null &&
       kineticValue > frictionValue
     ) {
-      frictionValue = ArchetypeMassArithmetic.mean(friction, weights, true);
-      kineticValue = ArchetypeMassArithmetic.mean(kinetic, weights, true);
+      frictionValue = mean(friction, weights, true);
+      kineticValue = mean(kinetic, weights, true);
     }
     return new AutoMovieArchetypeAssembly<M>(
       members,

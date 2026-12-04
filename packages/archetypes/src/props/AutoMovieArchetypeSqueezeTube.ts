@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { GroomingPropDraw } from "../internal/handheld-accessories/GroomingPropDraw";
+import { prepare, type Model } from "../internal/handheld-accessories/GroomingPropDraw";
 
 /** Constructs an Alltub squeeze tube with a body grip and rotating cap. */
 export namespace AutoMovieArchetypeSqueezeTube {
@@ -32,8 +32,8 @@ export namespace AutoMovieArchetypeSqueezeTube {
       builder,
       d,
     }: ReturnType<
-      typeof GroomingPropDraw.prepare<AutoMovieArchetypeSqueezeTube.Affordance>
-    > = GroomingPropDraw.prepare<AutoMovieArchetypeSqueezeTube.Affordance>(
+      typeof prepare<AutoMovieArchetypeSqueezeTube.Affordance>
+    > = prepare<AutoMovieArchetypeSqueezeTube.Affordance>(
       "tube",
       params,
       seed,
@@ -107,7 +107,7 @@ export namespace AutoMovieArchetypeSqueezeTube {
     /** Finite mass in kilograms within the tube band. */
     mass?: number;
     /** Selects one Alltub diameter. Without a model or seed, uses `alltub13_5`. */
-    model?: Exclude<GroomingPropDraw.Model, "edwinJagger" | "gilletteMach3">;
+    model?: Exclude<Model, "edwinJagger" | "gilletteMach3">;
   }
 
   /** Round body `grip`, two-turn `cap` control and fixed axial nozzle `face`. */

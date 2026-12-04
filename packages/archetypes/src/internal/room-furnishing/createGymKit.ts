@@ -9,7 +9,7 @@ import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { AutoMovieArchetypeBench } from "../../gym/AutoMovieArchetypeBench";
 import { AutoMovieArchetypeDumbbell } from "../../gym/AutoMovieArchetypeDumbbell";
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
-import { furnishRoom } from "./furnishRoom";
+import { furnishRoom, measure } from "./furnishRoom";
 
 /*
  * Furnish a room with bench and free-weight stations.
@@ -38,8 +38,8 @@ export function createGymKit(
       {},
       seed === undefined ? undefined : deriveArchetypeSeed(seed, "dumbbell"),
     );
-    const benchBox: IAutoMoviePropBox = furnishRoom.measure(bench);
-    const weightBox: IAutoMoviePropBox = furnishRoom.measure(dumbbell);
+    const benchBox: IAutoMoviePropBox = measure(bench);
+    const weightBox: IAutoMoviePropBox = measure(dumbbell);
     return furnishRoom(context, {
       layout: params,
       grid: {

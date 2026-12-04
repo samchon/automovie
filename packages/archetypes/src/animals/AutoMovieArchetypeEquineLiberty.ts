@@ -12,7 +12,7 @@ import { AutoMovieArchetypeQuadrupedLateralRest } from "./AutoMovieArchetypeQuad
 import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "./AutoMovieArchetypeQuadrupedLateralRestPlan";
 import { AutoMovieArchetypeQuadrupedRest } from "./AutoMovieArchetypeQuadrupedRest";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
-import { QuadrupedCarriage } from "../internal/quadruped-placement/QuadrupedCarriage";
+import { of } from "../internal/quadruped-placement/QuadrupedCarriage";
 
 /**
  * A trained horse's liberty work after it halts: the bow, kneel and sit as
@@ -133,8 +133,8 @@ export namespace AutoMovieArchetypeEquineLiberty {
     placement: IAutoMovieTransform,
     rest: AutoMovieArchetypeEquineLibertyCue.Rest,
   ): AutoMovieArchetypeQuadrupedRestPlan.IParams {
-    const carriers: ReturnType<typeof QuadrupedCarriage.of> =
-      QuadrupedCarriage.of(animal, AutoMovieArchetypeQuadruped.species(animal));
+    const carriers: ReturnType<typeof of> =
+      of(animal, AutoMovieArchetypeQuadruped.species(animal));
     return {
       ...rest,
       floorY: -placement.translation.y,

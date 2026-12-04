@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeJavelinData } from "../internal/sport-implements/AutoMovieArchetypeJavelinData";
+import { m, RULE } from "../internal/sport-implements/AutoMovieArchetypeJavelinData";
 
 /** Canonical producer and authoring contract for Javelin. */
 export namespace AutoMovieArchetypeJavelin {
@@ -81,17 +81,17 @@ export namespace AutoMovieArchetypeJavelin {
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
   > = {
     men: {
-      length: AutoMovieArchetypeJavelinData.m(
+      length: m(
         2.6,
         2.7,
         "the men's 2.60 to 2.70 m long",
       ),
-      diameter: AutoMovieArchetypeJavelinData.m(
+      diameter: m(
         0.025,
         0.03,
         "the men's shaft 25 to 30 mm across at its thickest",
       ),
-      balance: AutoMovieArchetypeJavelinData.m(
+      balance: m(
         0.9,
         1.06,
         "the men's centre of gravity 0.90 to 1.06 m from the point",
@@ -100,21 +100,21 @@ export namespace AutoMovieArchetypeJavelin {
         "kg",
         0.8,
         0.8,
-        `${AutoMovieArchetypeJavelinData.RULE}: the men's at least 800 g for admission, the minimum the model takes`,
+        `${RULE}: the men's at least 800 g for admission, the minimum the model takes`,
       ),
     },
     women: {
-      length: AutoMovieArchetypeJavelinData.m(
+      length: m(
         2.2,
         2.3,
         "the women's 2.20 to 2.30 m long",
       ),
-      diameter: AutoMovieArchetypeJavelinData.m(
+      diameter: m(
         0.02,
         0.025,
         "the women's shaft 20 to 25 mm across at its thickest",
       ),
-      balance: AutoMovieArchetypeJavelinData.m(
+      balance: m(
         0.8,
         0.92,
         "the women's centre of gravity 0.80 to 0.92 m from the point",
@@ -123,7 +123,7 @@ export namespace AutoMovieArchetypeJavelin {
         "kg",
         0.6,
         0.6,
-        `${AutoMovieArchetypeJavelinData.RULE}: the women's at least 600 g for admission, the minimum the model takes`,
+        `${RULE}: the women's at least 600 g for admission, the minimum the model takes`,
       ),
     },
   };

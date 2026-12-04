@@ -4,8 +4,12 @@ import type { AutoMovieArchetypeCamel } from "../../animals/AutoMovieArchetypeCa
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
 import { CamelRecipe } from "./CamelRecipe";
-import { createCohortQuadruped } from "../quadruped-placement/createCohortQuadruped";
-import { CamelCohorts } from "./CamelCohorts";
+import {
+  createCohortQuadruped,
+  type Affordance,
+  type Addition,
+} from "../quadruped-placement/createCohortQuadruped";
+import * as CamelCohorts from "./CamelCohorts";
 import { buildCamelBody } from "./buildCamelBody";
 
 /*
@@ -23,7 +27,7 @@ export function createCamel(
   params: AutoMovieArchetypeCamel.IParams,
   seed?: number,
 ): AutoMovieArchetype<
-  createCohortQuadruped.Affordance,
+  Affordance,
   AutoMovieArchetypeQuadrupedBody.Dimension
 > {
   return createCohortQuadruped<CamelCohorts.Name>({
@@ -41,7 +45,7 @@ export function createCamel(
     prepare: (
       rig: AutoMovieArchetypeQuadrupedBody.IRig,
       cohort: CamelCohorts.Name,
-    ): createCohortQuadruped.Addition => {
+    ): Addition => {
       const m: Readonly<CamelCohorts.IMeasures> = CamelCohorts.MEASURES[cohort];
       const hump: AutoMovieArchetypeQuadrupedEquipment.ISphere = {
         id: "hump",
@@ -65,7 +69,7 @@ export function createCamel(
             );
       return (
         builder: AutoMovieArchetypeBuilder<
-          createCohortQuadruped.Affordance,
+          Affordance,
           AutoMovieArchetypeQuadrupedBody.Dimension
         >,
       ): void => {

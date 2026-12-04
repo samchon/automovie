@@ -11,8 +11,8 @@ import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
-import { EquinePitch } from "../internal/equine-body-placement/EquinePitch";
-import type { QuadrupedStridePlan } from "../internal/quadruped-gait/QuadrupedStridePlan";
+import { type ITilt, about } from "../internal/equine-body-placement/EquinePitch";
+import type { IPlan } from "../internal/quadruped-gait/QuadrupedStridePlan";
 
 /**
  * An authored forelimb or hindlimb lameness at the walk or trot: the head and
@@ -84,12 +84,12 @@ export namespace AutoMovieArchetypeQuadrupedLameness {
     /** Nod change, degrees, positive nose-down. */
     nod: number;
     /** Trunk tilt. */
-    tilt: EquinePitch.ITilt;
+    tilt: ITilt;
   }
 
   /** A prepared lameness for one animal's ride. */
   export type Offset = (
-    strides: QuadrupedStridePlan.IPlan,
+    strides: IPlan,
     phase: number,
     timing: AutoMovieArchetypeQuadrupedGait.ITiming,
   ) => IOffset;
@@ -159,7 +159,7 @@ export namespace AutoMovieArchetypeQuadrupedLameness {
         ? 0
         : raise(parts, fore ? head(lameness.grade) : head("subtle") - passive);
     return (
-      strides: QuadrupedStridePlan.IPlan,
+      strides: IPlan,
       phase: number,
       timing: AutoMovieArchetypeQuadrupedGait.ITiming,
     ): IOffset => {
@@ -175,7 +175,7 @@ export namespace AutoMovieArchetypeQuadrupedLameness {
         : share(strides, phase, lameness.limb, duty(lameness.limb));
       return {
         nod: (-nodAngle * nodShare * 180) / Math.PI,
-        tilt: EquinePitch.about({ y: 0, z: pivot }, -tiltAngle * tiltShare),
+        tilt: about({ y: 0, z: pivot }, -tiltAngle * tiltShare),
       };
     };
 
@@ -199,7 +199,7 @@ export namespace AutoMovieArchetypeQuadrupedLameness {
    * The sin² weight of a limb's current stance, zero in swing.
    */
   function share(
-    strides: QuadrupedStridePlan.IPlan,
+    strides: IPlan,
     phase: number,
     limb: AutoMovieArchetypeQuadrupedBody.Limb,
     duty: number,

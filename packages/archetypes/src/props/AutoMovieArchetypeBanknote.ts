@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { TabletopStack } from "../internal/handheld-accessories/TabletopStack";
+import { contacts, type Contact } from "../internal/handheld-accessories/TabletopStack";
 
 /** Public operations for Auto Movie Archetype Banknote. */
 export namespace AutoMovieArchetypeBanknote {
@@ -49,7 +49,7 @@ export namespace AutoMovieArchetypeBanknote {
       AutoMovieEngineVector3.create(0, NOTE.thickness / 2, 0),
       { color: "#7f9b72" },
     );
-    TabletopStack.contacts(builder, NOTE.thickness, NOTE.thickness);
+    contacts(builder, NOTE.thickness, NOTE.thickness);
     return builder.build(NOTE.mass);
   }
 
@@ -64,7 +64,7 @@ export namespace AutoMovieArchetypeBanknote {
    * - `top`: the upper face's centre, one thickness up, an unrotated socket
    *   another note stacks on.
    */
-  export type Affordance = TabletopStack.Contact;
+  export type Affordance = Contact;
 
   /** The note's length, width, thickness and mass. */
   export type Dimension = "length" | "width" | "thickness" | "mass";

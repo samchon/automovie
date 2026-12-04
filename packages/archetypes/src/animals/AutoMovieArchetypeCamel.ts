@@ -1,10 +1,13 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedEquipment } from "./AutoMovieArchetypeQuadrupedEquipment";
-import { CamelCohorts } from "../internal/quadruped-anatomy/CamelCohorts";
+import { type Name } from "../internal/quadruped-anatomy/CamelCohorts";
 import { createCamel } from "../internal/quadruped-anatomy/createCamel";
 import { CamelRecipe } from "../internal/quadruped-anatomy/CamelRecipe";
-import { createCohortQuadruped } from "../internal/quadruped-placement/createCohortQuadruped";
+import {
+  type Affordance,
+  type IParams as IcreateCohortQuadrupedParams,
+} from "../internal/quadruped-placement/createCohortQuadruped";
 
 /** Public operations for Auto Movie Archetype Camel. */
 export namespace AutoMovieArchetypeCamel {
@@ -24,7 +27,7 @@ export namespace AutoMovieArchetypeCamel {
     params: AutoMovieArchetypeCamel.IParams,
     seed?: number,
   ): AutoMovieArchetype<
-    createCohortQuadruped.Affordance,
+    Affordance,
     AutoMovieArchetypeQuadrupedBody.Dimension
   > {
     return createCamel(params, seed);
@@ -44,7 +47,7 @@ export namespace AutoMovieArchetypeCamel {
    * The source gives no body weight, so complete model kilograms remain
    * required.
    */
-  export interface IParams extends createCohortQuadruped.IParams {
+  export interface IParams extends IcreateCohortQuadrupedParams {
     /** Required authored complete kilograms; no reference row supplies mass. */
     mass: number;
 
@@ -52,7 +55,7 @@ export namespace AutoMovieArchetypeCamel {
      * Fix one whole source vector; seeded omission draws five groups and
      * equipment must fit the whole unfixed palette.
      */
-    cohort?: CamelCohorts.Name;
+    cohort?: Name;
 
     /** Authored side pack; its fit is checked against the body. */
     equipment?: Pick<AutoMovieArchetypeQuadrupedEquipment.IParams, "pack">;

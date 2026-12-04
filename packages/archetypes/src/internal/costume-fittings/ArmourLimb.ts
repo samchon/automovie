@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
-import { ArmourCell } from "./ArmourCell";
-import type { ArmourProfile } from "./ArmourProfile";
+import * as ArmourCell from "./ArmourCell";
+import type { IProfile, ICell } from "./ArmourProfile";
 
 /*
  * Hollow forearm/shank guards and a cuff with a coarse mitten/thumb defense.
@@ -18,10 +18,10 @@ import type { ArmourProfile } from "./ArmourProfile";
  * authored normal gauge instead of claiming uniform specimen thickness.
  */
 export function ArmourLimb(
-  profile: ArmourProfile.IProfile,
-): readonly ArmourProfile.ICell[] {
-  const cells: ArmourProfile.ICell[] = [];
-  const prepared: (ArmourProfile.ICell | undefined)[] = [];
+  profile: IProfile,
+): readonly ICell[] {
+  const cells: ICell[] = [];
+  const prepared: (ICell | undefined)[] = [];
   const rx: number = profile.outer.x / 2;
   const rz: number = profile.outer.z / 2;
   const half: number = profile.outer.y / 2;
@@ -60,7 +60,7 @@ export function ArmourLimb(
         (-360 * (index - canonical)) / count,
       );
     if (prepared[canonical] === undefined) {
-      const cell: ArmourProfile.ICell = ArmourCell.radial(
+      const cell: ICell = ArmourCell.radial(
         prefix,
         lattice[canonical]!,
         centre,
@@ -85,7 +85,7 @@ export function ArmourLimb(
     hand("thumb", rx / 2, rx, -half / 3, half / 3, -rz / 2, rz / 2);
     if (profile.model === "met23256")
       return cells.map(
-        (cell: ArmourProfile.ICell): ArmourProfile.ICell =>
+        (cell: ICell): ICell =>
           cell.id.startsWith("cuff")
             ? cell
             : {

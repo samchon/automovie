@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
-import { ArmourProfile } from "./ArmourProfile";
+import * as ArmourProfile from "./ArmourProfile";
 import { ArmourRecipe } from "./ArmourRecipe";
 
 /*

@@ -1,6 +1,8 @@
-export namespace AutoMovieArchetypeLariatData {
-  /*
-   * What no source read gives.
-   */
-  export const UNREAD: string = "no source read gives it; provisional";
-}
+/*
+ * What no source read gives.
+ */
+const UNREAD: string = "no source read gives it; provisional";
+
+export const AutoMovieArchetypeLariatData = {
+  UNREAD,
+} as const;

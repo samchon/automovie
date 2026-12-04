@@ -6,8 +6,8 @@ import type {
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
-import { EquineHarness } from "../../internal/equine-equipment/EquineHarness";
-import { EquineSaddle } from "../../internal/equine-equipment/EquineSaddle";
+import * as EquineHarness from "../../internal/equine-equipment/EquineHarness";
+import * as EquineSaddle from "../../internal/equine-equipment/EquineSaddle";
 import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
 import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
 

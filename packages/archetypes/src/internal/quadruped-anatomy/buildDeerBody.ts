@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { QuadrupedBodyProfile } from "./QuadrupedBodyProfile";
-import { DeerCohorts } from "./DeerCohorts";
+import { QuadrupedBodyProfile, type IConstruction } from "./QuadrupedBodyProfile";
+import * as DeerCohorts from "./DeerCohorts";
 
 /*
  * A coarse adult Boso sika body with separately sampled same-sex skeletal
@@ -92,7 +92,7 @@ const CONSTRUCTION: Readonly<IDeerConstruction> = {
   barRadii: [0.035, 0.022, 0.014, 0.019],
 };
 
-interface IDeerConstruction extends QuadrupedBodyProfile.IConstruction {
+interface IDeerConstruction extends IConstruction {
   /*
    * Unmeasured distal limb control / height.
    */

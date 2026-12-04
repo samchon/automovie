@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { PRIMING_WIRE } from "./constants/PRIMING_WIRE";
-import { HandToolDraw } from "../internal/hand-tool-geometry/HandToolDraw";
+import { type IParams, prepare } from "../internal/hand-tool-geometry/HandToolDraw";
 
 /** Public operations for Auto Movie Archetype Stage Priming Wire. */
 export namespace AutoMovieArchetypeStagePrimingWire {
@@ -19,7 +19,7 @@ export namespace AutoMovieArchetypeStagePrimingWire {
    *   lies outside its admitted recipe.
    */
   export function create(
-    params: Pick<HandToolDraw.IParams, "id" | "length" | "mass"> = {},
+    params: Pick<IParams, "id" | "length" | "mass"> = {},
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeStagePrimingWire.Affordance,
@@ -29,8 +29,8 @@ export namespace AutoMovieArchetypeStagePrimingWire {
       builder,
       d,
     }: ReturnType<
-      typeof HandToolDraw.prepare<AutoMovieArchetypeStagePrimingWire.Affordance>
-    > = HandToolDraw.prepare<AutoMovieArchetypeStagePrimingWire.Affordance>(
+      typeof prepare<AutoMovieArchetypeStagePrimingWire.Affordance>
+    > = prepare<AutoMovieArchetypeStagePrimingWire.Affordance>(
       "primingWire",
       params,
       seed,

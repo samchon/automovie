@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
-import { InstrumentBuild } from "../internal/instrument-construction/InstrumentBuild";
-import { StringedConstruction } from "../internal/stringed-instruments/StringedConstruction";
+import { create as instrumentBuildCreate } from "../internal/instrument-construction/InstrumentBuild";
+import { guitar } from "../internal/stringed-instruments/StringedConstruction";
 
 /** Public operations for Auto Movie Archetype Guitar. */
 export namespace AutoMovieArchetypeGuitar {
@@ -27,12 +27,12 @@ export namespace AutoMovieArchetypeGuitar {
     AutoMovieArchetypeGuitar.Affordance,
     AutoMovieArchetypeGuitar.Dimension
   > {
-    return InstrumentBuild.create<AutoMovieArchetypeGuitar.Affordance>(
+    return instrumentBuildCreate<AutoMovieArchetypeGuitar.Affordance>(
       "guitar",
       "guitar",
       params,
       seed,
-      StringedConstruction.guitar,
+      guitar,
     );
   }
 

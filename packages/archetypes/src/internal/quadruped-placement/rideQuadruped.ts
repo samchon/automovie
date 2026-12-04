@@ -14,28 +14,34 @@ import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetyp
 import { AutoMovieArchetypeQuadrupedLameness } from "../../animals/AutoMovieArchetypeQuadrupedLameness";
 import { AutoMovieArchetypeQuadrupedLocomotion } from "../../animals/AutoMovieArchetypeQuadrupedLocomotion";
 import { AutoMovieArchetypeQuadrupedMotion } from "../../animals/AutoMovieArchetypeQuadrupedMotion";
-import { EquineFlightClock } from "../equine-flight/EquineFlightClock";
-import { EquineFootwork } from "../equine-footing/EquineFootwork";
-import { EquineJump } from "../equine-flight/EquineJump";
-import { EquineLateral } from "../equine-body-placement/EquineLateral";
-import { EquinePitch } from "../equine-body-placement/EquinePitch";
-import { EquineRideTerrain } from "../equine-footing/EquineRideTerrain";
-import { EquineTuck } from "../equine-footing/EquineTuck";
+import { type IClock, of } from "../equine-flight/EquineFlightClock";
+import * as EquineFootwork from "../equine-footing/EquineFootwork";
+import * as EquineJump from "../equine-flight/EquineJump";
+import { prepareHeading, crossing } from "../equine-body-placement/EquineLateral";
+import * as EquinePitch from "../equine-body-placement/EquinePitch";
+import { type ITerrain, prepare } from "../equine-footing/EquineRideTerrain";
+import * as EquineTuck from "../equine-footing/EquineTuck";
 import { planEquineFlight } from "../equine-flight/planEquineFlight";
 import { trialEquineFlight } from "../equine-flight/trialEquineFlight";
-import { QuadrupedChange } from "../quadruped-gait/QuadrupedChange";
-import { QuadrupedHoofTrack } from "../quadruped-gait/QuadrupedHoofTrack";
-import { QuadrupedJoints } from "../quadruped-anatomy/QuadrupedJoints";
-import { QuadrupedPoleSwing } from "../quadruped-gait/QuadrupedPoleSwing";
+import { called } from "../quadruped-gait/QuadrupedChange";
+import {
+  departure as quadrupedHoofTrackDeparture,
+  stances,
+} from "../quadruped-gait/QuadrupedHoofTrack";
+import { read } from "../quadruped-anatomy/QuadrupedJoints";
+import { prepareCrossings } from "../quadruped-gait/QuadrupedPoleSwing";
 import { QuadrupedRecord } from "./QuadrupedRecord";
-import { QuadrupedRideAdmission } from "./QuadrupedRideAdmission";
-import { QuadrupedRideClock } from "./QuadrupedRideClock";
-import { QuadrupedRidePose } from "./QuadrupedRidePose";
-import { QuadrupedStridePlan } from "../quadruped-gait/QuadrupedStridePlan";
-import { QuadrupedSwingGoal } from "../quadruped-gait/QuadrupedSwingGoal";
-import { QuadrupedTail } from "../quadruped-anatomy/QuadrupedTail";
-import type { QuadrupedTimedCues } from "../quadruped-gait/QuadrupedTimedCues";
-import { QuadrupedTimedRoute } from "../quadruped-gait/QuadrupedTimedRoute";
+import { admit, legIndex } from "./QuadrupedRideAdmission";
+import { type IClock as IQuadrupedRideClockClock, create } from "./QuadrupedRideClock";
+import * as QuadrupedRidePose from "./QuadrupedRidePose";
+import * as QuadrupedStridePlan from "../quadruped-gait/QuadrupedStridePlan";
+import {
+  type Read,
+  prepare as quadrupedSwingGoalPrepare,
+} from "../quadruped-gait/QuadrupedSwingGoal";
+import { type Follow, follow as quadrupedTailFollow } from "../quadruped-anatomy/QuadrupedTail";
+import type { ICued } from "../quadruped-gait/QuadrupedTimedCues";
+import { type IRoute, of as quadrupedTimedRouteOf } from "../quadruped-gait/QuadrupedTimedRoute";
 import { refuseQuadrupedReach } from "./refuseQuadrupedReach";
 
 /*
@@ -128,7 +134,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
   route:
     | AutoMovieArchetypeQuadruped.IRideTrajectory
     | AutoMovieArchetypeTrajectory.IPlan
-    | QuadrupedTimedCues.ICued,
+    | ICued,
   gait?: AutoMovieArchetypeQuadrupedGait.Gait,
   table?: AutoMovieArchetypeQuadrupedGait.ITable,
 ): AutoMovieArchetypeRide.IRide<
@@ -153,7 +159,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     /*
      * The clock, with any hold.
      */
-    clock: QuadrupedRideClock.IClock;
+    clock: IQuadrupedRideClockClock;
     /*
      * The stride plan.
      */
@@ -238,17 +244,17 @@ export function rideQuadruped<Affordance extends string, D extends string>(
   > = animal.dimensions;
   const tempo: number = dimensions.tempo ?? 0;
   const withers: number = dimensions.withersHeight!;
-  const rig: ReturnType<typeof QuadrupedJoints.read> =
-    QuadrupedJoints.read(animal);
-  const { plan, trajectory, holds }: QuadrupedTimedRoute.IRoute =
-    QuadrupedTimedRoute.of(species, route, withers, gait);
+  const rig: ReturnType<typeof read> =
+    read(animal);
+  const { plan, trajectory, holds }: IRoute =
+    quadrupedTimedRouteOf(species, route, withers, gait);
   const departure: AutoMovieArchetypeTrajectory.IState | undefined =
-    QuadrupedHoofTrack.departure(
+    quadrupedHoofTrackDeparture(
       plan,
       trajectory.startFromStanding,
       species.archetype,
     );
-  QuadrupedRideAdmission.admit(
+  admit(
     species,
     trajectory,
     plan,
@@ -258,8 +264,8 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     rig,
     dimensions,
   );
-  const terrain: EquineRideTerrain.ITerrain<Affordance, Dimension> =
-    EquineRideTerrain.prepare(
+  const terrain: ITerrain<Affordance, Dimension> =
+    prepare(
       animal,
       species,
       trajectory,
@@ -272,7 +278,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
   const sit: (t: number) => number = EquineFootwork.prepareSit(footwork);
   const tuckWeight: ReturnType<typeof EquineTuck.prepareWeight> =
     EquineTuck.prepareWeight();
-  const heading: (t: number) => number = EquineLateral.prepareHeading(
+  const heading: (t: number) => number = prepareHeading(
     footwork.lateral,
   );
   const ground: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined =
@@ -285,7 +291,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     state: AutoMovieArchetypeTrajectory.IState,
     from: QuadrupedStridePlan.IStride,
   ): QuadrupedStridePlan.IStride {
-    const index: number = QuadrupedRideAdmission.legIndex(plan, state.distance);
+    const index: number = legIndex(plan, state.distance);
     const leg: AutoMovieArchetypeQuadruped.IRideLeg = trajectory.legs[index]!;
     if (footwork.backing.has(index))
       return { gait: "walk", lead: "left", reinBack: true };
@@ -293,7 +299,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       gait:
         leg.gait ??
         gait ??
-        QuadrupedChange.called(
+        called(
           species,
           state.speed,
           from.gait,
@@ -341,7 +347,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     flight?: EquineJump.IFlight,
     trial: boolean = false,
   ): IAssembly {
-    const clock: QuadrupedRideClock.IClock = QuadrupedRideClock.create(
+    const clock: IQuadrupedRideClockClock = create(
       species,
       trajectory,
       plan,
@@ -400,12 +406,12 @@ export function rideQuadruped<Affordance extends string, D extends string>(
         footwork.slide?.contact ?? Infinity,
       ),
     ];
-    const flown: EquineFlightClock.IClock = EquineFlightClock.of(
+    const flown: IClock = of(
       flight,
       strides,
       animal.properties.centerOfMass,
     );
-    const { takeoff, landing, pitch }: EquineFlightClock.IClock = flown;
+    const { takeoff, landing, pitch }: IClock = flown;
     instants.push(...flown.instants);
     const tiltAt: ((t: number) => EquinePitch.ITilt) | undefined =
       pitch === undefined ? undefined : EquinePitch.prepareAt(pitch);
@@ -453,8 +459,8 @@ export function rideQuadruped<Affordance extends string, D extends string>(
             },
       );
     }
-    const stance: ReturnType<typeof QuadrupedHoofTrack.stances> =
-      QuadrupedHoofTrack.stances(
+    const stance: ReturnType<typeof stances> =
+      stances(
         plan,
         strides.secondsAt,
         plan.bends.length > 0 ||
@@ -462,7 +468,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
           pitch !== undefined
           ? anchor
           : undefined,
-        EquineLateral.crossing(footwork.lateral, rig.limbs, animal.parts),
+        crossing(footwork.lateral, rig.limbs, animal.parts),
       );
 
     /*
@@ -501,13 +507,13 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       return { ...state, placement: place(state, seconds) };
     }
 
-    const crossings: ReturnType<typeof QuadrupedPoleSwing.prepareCrossings> =
+    const crossings: ReturnType<typeof prepareCrossings> =
       trial
         ? undefined
-        : QuadrupedPoleSwing.prepareCrossings(ground, animal.parts, shown);
-    function prepareGoal(limb: AutoMovieArchetypeQuadrupedBody.Limb): QuadrupedSwingGoal.Read {
+        : prepareCrossings(ground, animal.parts, shown);
+    function prepareGoal(limb: AutoMovieArchetypeQuadrupedBody.Limb): Read {
       const rest: readonly IAutoMovieVector3[] = rig.limbs[limb];
-      return QuadrupedSwingGoal.prepare(
+      return quadrupedSwingGoalPrepare(
         {
           species,
           withers,
@@ -534,10 +540,10 @@ export function rideQuadruped<Affordance extends string, D extends string>(
         },
       );
     }
-    const leftFore: QuadrupedSwingGoal.Read = prepareGoal("leftFore");
-    const rightFore: QuadrupedSwingGoal.Read = prepareGoal("rightFore");
-    const leftHind: QuadrupedSwingGoal.Read = prepareGoal("leftHind");
-    const rightHind: QuadrupedSwingGoal.Read = prepareGoal("rightHind");
+    const leftFore: Read = prepareGoal("leftFore");
+    const rightFore: Read = prepareGoal("rightFore");
+    const leftHind: Read = prepareGoal("leftHind");
+    const rightHind: Read = prepareGoal("rightHind");
 
     /*
      * The hindquarters' displayed world frame at a second: the displayed
@@ -560,7 +566,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       });
     }
     const tailFollow: boolean = trajectory.tailFollow === true && !trial;
-    let tail: { follow: QuadrupedTail.Follow<Affordance, Dimension> | undefined } | undefined;
+    let tail: { follow: Follow<Affordance, Dimension> | undefined } | undefined;
 
     /*
      * Read the trajectory and derive the four current footprint demands before any
@@ -654,7 +660,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
             throw refuseQuadrupedReach(species.archetype, seconds, error);
           }
           if (tailFollow) {
-            tail ??= { follow: QuadrupedTail.follow(animal, species, quarters, plan.end) };
+            tail ??= { follow: quadrupedTailFollow(animal, species, quarters, plan.end) };
             archetype = tail.follow?.(archetype, placement, seconds) ?? archetype;
           }
           archetype = terrain.tail(archetype, placement);

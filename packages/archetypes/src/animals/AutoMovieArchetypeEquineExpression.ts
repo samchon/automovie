@@ -18,13 +18,13 @@ import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetypeEquineExpressionCue";
 import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrupedSkeleton";
-import { EquineExpressionAdmission } from "../internal/equine-body-placement/EquineExpressionAdmission";
-import { EquineExpressionConstants } from "../internal/equine-animation-data/EquineExpressionConstants";
-import { EquineExpressionPose } from "../internal/equine-body-placement/EquineExpressionPose";
-import { EquineHeadReach } from "../internal/equine-body-placement/EquineHeadReach";
-import { EquineHeadTrajectory } from "../internal/equine-body-placement/EquineHeadTrajectory";
+import * as EquineExpressionAdmission from "../internal/equine-body-placement/EquineExpressionAdmission";
+import * as EquineExpressionConstants from "../internal/equine-animation-data/EquineExpressionConstants";
+import * as EquineExpressionPose from "../internal/equine-body-placement/EquineExpressionPose";
+import * as EquineHeadReach from "../internal/equine-body-placement/EquineHeadReach";
+import * as EquineHeadTrajectory from "../internal/equine-body-placement/EquineHeadTrajectory";
 import { prepareEquineHeadClearance } from "../internal/equine-body-placement/prepareEquineHeadClearance";
-import { QuadrupedBarrel } from "../internal/quadruped-anatomy/QuadrupedBarrel";
+import * as QuadrupedBarrel from "../internal/quadruped-anatomy/QuadrupedBarrel";
 import { prepareQuadrupedFrames } from "../internal/quadruped-placement/prepareQuadrupedFrames";
 
 /**

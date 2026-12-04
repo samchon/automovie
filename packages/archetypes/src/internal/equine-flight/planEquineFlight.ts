@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
-import type { QuadrupedStridePlan } from "../quadruped-gait/QuadrupedStridePlan";
-import { EquineJump } from "./EquineJump";
-import { EquineObstacle } from "./EquineObstacle";
+import type { IMoved } from "../quadruped-gait/QuadrupedStridePlan";
+import * as EquineJump from "./EquineJump";
+import { shortfall } from "./EquineObstacle";
 
 /*
  * Plan a jump's flight and confirm it on the flown body: the closed-form plan
@@ -23,7 +23,7 @@ export function planEquineFlight(
   request: EquineJump.IRequest,
   plan: AutoMovieArchetypeTrajectory.IPlan,
   trial: (
-    moved: readonly QuadrupedStridePlan.IMoved[],
+    moved: readonly IMoved[],
     flight: EquineJump.IFlight | undefined,
   ) => EquineJump.ITrial,
 ): EquineJump.IFlight {
@@ -35,7 +35,7 @@ export function planEquineFlight(
   );
   for (let round: number = 0; ; round++) {
     const flown: EquineJump.ITrial = trial(flight.moved, flight);
-    const extra: number = EquineObstacle.shortfall(
+    const extra: number = shortfall(
       plan,
       request.start,
       request.obstacles,

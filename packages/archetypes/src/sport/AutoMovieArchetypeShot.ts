@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeShotData } from "../internal/sport-implements/AutoMovieArchetypeShotData";
+import { band } from "../internal/sport-implements/AutoMovieArchetypeShotData";
 
 /** Canonical producer and authoring contract for Shot. */
 export namespace AutoMovieArchetypeShot {
@@ -57,13 +57,13 @@ export namespace AutoMovieArchetypeShot {
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
   > = {
     men: {
-      diameter: AutoMovieArchetypeShotData.band(
+      diameter: band(
         "m",
         0.11,
         0.13,
         "the men's 110 to 130 mm across",
       ),
-      mass: AutoMovieArchetypeShotData.band(
+      mass: band(
         "kg",
         7.26,
         7.26,
@@ -71,13 +71,13 @@ export namespace AutoMovieArchetypeShot {
       ),
     },
     women: {
-      diameter: AutoMovieArchetypeShotData.band(
+      diameter: band(
         "m",
         0.095,
         0.11,
         "the women's 95 to 110 mm across",
       ),
-      mass: AutoMovieArchetypeShotData.band(
+      mass: band(
         "kg",
         4,
         4,

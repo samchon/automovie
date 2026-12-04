@@ -4,12 +4,14 @@ import type { AutoMovieArchetypeCraftTool } from "../../props/AutoMovieArchetype
  * The recipe values AutoMovieArchetypeCraftTool publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-export namespace CraftToolRecipe {
-  /* Every kind. */
-  export const KINDS: readonly AutoMovieArchetypeCraftTool.Kind[] = [
-    "paintbrush",
-    "baton",
-    "needle",
-    "knittingNeedle",
-  ];
-}
+/* Every kind. */
+const KINDS: readonly AutoMovieArchetypeCraftTool.Kind[] = [
+  "paintbrush",
+  "baton",
+  "needle",
+  "knittingNeedle",
+];
+
+export const CraftToolRecipe = {
+  KINDS,
+} as const;

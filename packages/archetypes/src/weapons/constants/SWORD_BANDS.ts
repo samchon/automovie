@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeSword } from "../AutoMovieArchetypeSword";
-import { SwordBandsData } from "./internal/SwordBandsData";
+import * as SwordBandsData from "./internal/SwordBandsData";
 
 /*
  * The band of each free dimension of a blade that its kind's read model leaves,

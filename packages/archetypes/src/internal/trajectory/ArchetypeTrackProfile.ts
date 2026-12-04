@@ -1,7 +1,7 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import { ArchetypeMassArithmetic } from "../physical-properties/ArchetypeMassArithmetic";
+import { product, ratio } from "../physical-properties/ArchetypeMassArithmetic";
 
 /*
  * Compile the same minimum-jerk quintic in a scale-aware, endpoint-anchored
@@ -37,7 +37,7 @@ export function ArchetypeTrackProfile(
     if (r < 0 || r > 1)
       refuse("seconds", r, "the mechanism phase must be inside its interval");
     if (r === 0) return fromEnd ? to : from;
-    const offset: number = ArchetypeMassArithmetic.product(
+    const offset: number = product(
       span,
       r,
       r,
@@ -87,7 +87,7 @@ export function ArchetypeTrackProfile(
       }
       root = Math.exp(high);
     }
-    const offset: number = ArchetypeMassArithmetic.product(duration, root);
+    const offset: number = product(duration, root);
     if (offset <= 0 || offset >= duration)
       refuse(
         "launch",
@@ -96,7 +96,7 @@ export function ArchetypeTrackProfile(
       );
     const rate: number =
       Math.sign(span) *
-      ArchetypeMassArithmetic.ratio(
+      ratio(
         distance,
         30 * (1 - root) * (1 - root),
         duration,

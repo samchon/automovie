@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { HandheldDevice } from "../internal/handheld-electronics/HandheldDevice";
+import * as HandheldDevice from "../internal/handheld-electronics/HandheldDevice";
 
 /** Constructs an upright remote with two grasp frames and a front thumb contact. */
 export namespace AutoMovieArchetypeRemote {

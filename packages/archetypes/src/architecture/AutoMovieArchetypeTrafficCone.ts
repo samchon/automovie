@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { StreetFixtureDraw } from "../internal/street-fixtures/StreetFixtureDraw";
+import { type IFixture, begin } from "../internal/street-fixtures/StreetFixtureDraw";
 
 /** Public operations for Auto Movie Archetype Traffic Cone. */
 export namespace AutoMovieArchetypeTrafficCone {
@@ -29,8 +29,8 @@ export namespace AutoMovieArchetypeTrafficCone {
     const {
       builder,
       d,
-    }: StreetFixtureDraw.IFixture<AutoMovieArchetypeTrafficCone.Affordance> =
-      StreetFixtureDraw.begin(
+    }: IFixture<AutoMovieArchetypeTrafficCone.Affordance> =
+      begin(
         "trafficCone",
         "traffic cone",
         "composite",

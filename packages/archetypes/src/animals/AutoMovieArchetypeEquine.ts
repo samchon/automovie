@@ -10,11 +10,15 @@ import type { AutoMovieArchetypeEquineGaitedProfile } from "./AutoMovieArchetype
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 import { EquineNodding } from "../internal/equine-body-placement/EquineNodding";
-import { EquinePack } from "../internal/equine-equipment/EquinePack";
-import { EquineTack } from "../internal/equine-equipment/EquineTack";
+import { BANDS } from "../internal/equine-equipment/EquinePack";
+import {
+  EquineTack,
+  type Selection,
+  type Dimensions,
+} from "../internal/equine-equipment/EquineTack";
 import { selectEquineTack } from "../internal/equine-equipment/selectEquineTack";
 import { HorseRecipe } from "../internal/quadruped-anatomy/HorseRecipe";
-import { QuadrupedBarrel } from "../internal/quadruped-anatomy/QuadrupedBarrel";
+import { across } from "../internal/quadruped-anatomy/QuadrupedBarrel";
 
 /**
  * The equid model `AutoMovieArchetypeHorse`, `AutoMovieArchetypePony`,
@@ -309,7 +313,7 @@ export namespace AutoMovieArchetypeEquine {
       AutoMovieArchetypeQuadrupedBody.rig(body, dimensions);
     const shoulder: IAutoMovieVector3 = rest.limbs.leftFore[0]!;
     const axis: number = rest.back - rest.barrel.halfDepth;
-    const side: number = QuadrupedBarrel.across(rest.barrel, shoulder.y - axis);
+    const side: number = across(rest.barrel, shoulder.y - axis);
     return {
       ...rest,
       draft: AutoMovieEngineVector3.create(
@@ -345,7 +349,7 @@ export namespace AutoMovieArchetypeEquine {
     // A pack saddle draws its own dimension beside the equid's.
     const bands: Readonly<Partial<Record<Free, IAutoMovieArchetypeBand>>> =
       tack === "pack"
-        ? { ...profile.bands, ...EquinePack.BANDS }
+        ? { ...profile.bands, ...BANDS }
         : profile.bands;
     const drawn: Partial<Record<Free, number>> = {
       ...draw.dimensions(bands),
@@ -359,7 +363,7 @@ export namespace AutoMovieArchetypeEquine {
         );
       return value;
     }
-    const selected: EquineTack.Selection = selectEquineTack(
+    const selected: Selection = selectEquineTack(
       tack,
       drawn.croupClearance,
       profile.archetype,
@@ -375,7 +379,7 @@ export namespace AutoMovieArchetypeEquine {
       "girth",
       profile.girth(free.withersHeight),
     );
-    const d: EquineTack.Dimensions = {
+    const d: Dimensions = {
       ...free,
       girth,
       mass: draw.derive(

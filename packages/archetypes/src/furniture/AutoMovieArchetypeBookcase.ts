@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
-import { StorageMechanisms } from "../internal/storage-mechanisms/StorageMechanisms";
+import { bookcase } from "../internal/storage-mechanisms/StorageMechanisms";
 
 /** Constructs an open bookcase with individually addressable shelves. */
 export namespace AutoMovieArchetypeBookcase {
@@ -30,7 +30,7 @@ export namespace AutoMovieArchetypeBookcase {
     AutoMovieArchetypeBookcase.Affordance,
     AutoMovieArchetypeBookcase.Dimension
   > {
-    return StorageMechanisms.bookcase(params, seed);
+    return bookcase(params, seed);
   }
 
   /* The authorable settings and local contact IDs of {@link AutoMovieArchetypeBookcase}. */

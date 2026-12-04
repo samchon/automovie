@@ -1,8 +1,12 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
-import { BoatConstruction } from "../internal/watercraft-geometry/BoatConstruction";
-import { BoatHull } from "../internal/watercraft-geometry/BoatHull";
-import { BoatRecipe } from "../internal/watercraft-geometry/BoatRecipe";
+import {
+  BoatConstruction,
+  type Outfit,
+  type IHull,
+} from "../internal/watercraft-geometry/BoatConstruction";
+import { thwart } from "../internal/watercraft-geometry/BoatHull";
+import * as BoatRecipe from "../internal/watercraft-geometry/BoatRecipe";
 
 /** Public operations for Auto Movie Archetype Pulling Boat. */
 export namespace AutoMovieArchetypePullingBoat {
@@ -54,8 +58,8 @@ export namespace AutoMovieArchetypePullingBoat {
  * Record this hull's fixed seats.
  */
 function outfit(
-  builder: Parameters<BoatConstruction.Outfit>[0],
-  { beam, gunwale }: BoatConstruction.IHull,
+  builder: Parameters<Outfit>[0],
+  { beam, gunwale }: IHull,
 ): void {
   const seat: number = gunwale - BoatRecipe.LAUNCH.below;
   const thwarts: readonly AutoMovieArchetypeBoat.Affordance[] = [
@@ -66,7 +70,7 @@ function outfit(
     "thwart4",
   ];
   for (let k: number = 0; k < BoatRecipe.LAUNCH.thwarts; k++)
-    BoatHull.thwart(
+    thwart(
       builder,
       thwarts[k]!,
       seat,

@@ -10,7 +10,12 @@ import { AutoMovieArchetypeQuadrupedHeadAttachment } from "./AutoMovieArchetypeQ
 import { OxRecipe } from "../internal/quadruped-anatomy/OxRecipe";
 import { buildOxBody } from "../internal/quadruped-anatomy/buildOxBody";
 import { OX_BODY_MEASURES } from "../internal/quadruped-anatomy/OX_BODY_MEASURES";
-import { createCohortQuadruped } from "../internal/quadruped-placement/createCohortQuadruped";
+import {
+  createCohortQuadruped,
+  type Affordance,
+  type Addition,
+  type IParams as IcreateCohortQuadrupedParams,
+} from "../internal/quadruped-placement/createCohortQuadruped";
 
 /** Public operations for Auto Movie Archetype Ox. */
 export namespace AutoMovieArchetypeOx {
@@ -32,7 +37,7 @@ export namespace AutoMovieArchetypeOx {
     params: AutoMovieArchetypeOx.IParams,
     seed?: number,
   ): AutoMovieArchetype<
-    createCohortQuadruped.Affordance,
+    Affordance,
     AutoMovieArchetypeQuadrupedBody.Dimension
   > {
     return createCohortQuadruped<"kathani-working-bullock">({
@@ -47,7 +52,7 @@ export namespace AutoMovieArchetypeOx {
       seed,
       prepare: (
         rig: AutoMovieArchetypeQuadrupedBody.IRig,
-      ): createCohortQuadruped.Addition => {
+      ): Addition => {
         const equipment:
           | ReturnType<typeof AutoMovieArchetypeQuadrupedEquipment.prepare>
           | undefined =
@@ -60,7 +65,7 @@ export namespace AutoMovieArchetypeOx {
               );
         return (
           builder: AutoMovieArchetypeBuilder<
-            createCohortQuadruped.Affordance,
+            Affordance,
             AutoMovieArchetypeQuadrupedBody.Dimension
           >,
         ): void => {
@@ -162,7 +167,7 @@ export namespace AutoMovieArchetypeOx {
    * Positive total mass is authored; no live weight was read for the source
    * cohort.
    */
-  export interface IParams extends createCohortQuadruped.IParams {
+  export interface IParams extends IcreateCohortQuadrupedParams {
     /** Required authored complete kilograms; no working-ox mass was measured. */
     mass: number;
 

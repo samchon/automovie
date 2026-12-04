@@ -12,7 +12,7 @@ import { AutoMovieArchetypeMass } from "./AutoMovieArchetypeMass";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import { ArchetypeFractureEnergy } from "../internal/physical-properties/ArchetypeFractureEnergy";
-import { ArchetypeMassArithmetic } from "../internal/physical-properties/ArchetypeMassArithmetic";
+import { sum } from "../internal/physical-properties/ArchetypeMassArithmetic";
 
 /**
  * How an archetype breaks: the sets of its parts a hit breaks off as fragments,
@@ -184,7 +184,7 @@ export namespace AutoMovieArchetypeFracture {
           );
         return value;
       });
-      const mass: number = ArchetypeMassArithmetic.sum(masses);
+      const mass: number = sum(masses);
       if (mass <= 0 || Math.abs(mass) === Infinity)
         throw massRefusal(
           rest.archetype,
@@ -260,7 +260,7 @@ export namespace AutoMovieArchetypeFracture {
         ),
       }),
     );
-    const total: number = ArchetypeMassArithmetic.sum(
+    const total: number = sum(
       fragments.map((f: FragmentRecord): number => f.props.properties.mass),
     );
     if (total <= 0 || Math.abs(total) === Infinity)

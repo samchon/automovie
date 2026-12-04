@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { ForestAxe } from "../internal/hand-tool-geometry/ForestAxe";
-import { LongImplementDraw } from "../internal/hand-tool-geometry/LongImplementDraw";
+import { build } from "../internal/hand-tool-geometry/ForestAxe";
+import { type IParams, prepare } from "../internal/hand-tool-geometry/LongImplementDraw";
 
 /** Public operations for Auto Movie Archetype Forest Axe. */
 export namespace AutoMovieArchetypeForestAxe {
@@ -17,7 +17,7 @@ export namespace AutoMovieArchetypeForestAxe {
    */
   export function create(
     params: Pick<
-      LongImplementDraw.IParams,
+      IParams,
       "id" | "length" | "edge" | "headLength" | "headMass" | "mass"
     > = {},
     seed?: number,
@@ -29,13 +29,13 @@ export namespace AutoMovieArchetypeForestAxe {
       builder,
       d,
     }: ReturnType<
-      typeof LongImplementDraw.prepare<AutoMovieArchetypeForestAxe.Affordance>
-    > = LongImplementDraw.prepare<AutoMovieArchetypeForestAxe.Affordance>(
+      typeof prepare<AutoMovieArchetypeForestAxe.Affordance>
+    > = prepare<AutoMovieArchetypeForestAxe.Affordance>(
       "forestAxe",
       params,
       seed,
     );
-    ForestAxe.build(builder, d);
+    build(builder, d);
     return builder.build(d.mass!);
   }
 

@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { ObstacleDraw } from "../internal/mounted-fixtures/ObstacleDraw";
+import { type IObstacle, begin } from "../internal/mounted-fixtures/ObstacleDraw";
 import { RopeStanchionsRecipe } from "../internal/street-fixtures/RopeStanchionsRecipe";
 
 /** Public operations for Auto Movie Archetype Rope Stanchions. */
@@ -32,8 +32,8 @@ export namespace AutoMovieArchetypeRopeStanchions {
     const {
       builder,
       d,
-    }: ObstacleDraw.IObstacle<AutoMovieArchetypeRopeStanchions.Affordance> =
-      ObstacleDraw.begin(
+    }: IObstacle<AutoMovieArchetypeRopeStanchions.Affordance> =
+      begin(
         "ropeAndPosts",
         "rope and posts",
         "composite",

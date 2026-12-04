@@ -5,8 +5,11 @@ import { AutoMovieArchetypeShower } from "./AutoMovieArchetypeShower";
 import { AutoMovieArchetypeToilet } from "./AutoMovieArchetypeToilet";
 import { AutoMovieArchetypeWashbasin } from "./AutoMovieArchetypeWashbasin";
 import { SANITARY_BANDS } from "./constants/SANITARY_BANDS";
-import { FixtureDraw } from "../internal/mounted-fixtures/FixtureDraw";
-import { SanitaryConstruction } from "../internal/plumbing-fixtures/SanitaryConstruction";
+import { sanitary } from "../internal/mounted-fixtures/FixtureDraw";
+import {
+  LIFT as SANITARY_CONSTRUCTION_LIFT,
+  ESTIMATES as SANITARY_CONSTRUCTION_ESTIMATES,
+} from "../internal/plumbing-fixtures/SanitaryConstruction";
 
 /** Constructs the sanitary archetype from its recipe. */
 export namespace AutoMovieArchetypeSanitary {
@@ -132,7 +135,7 @@ export namespace AutoMovieArchetypeSanitary {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof FixtureDraw.sanitary = FixtureDraw.sanitary;
+  export const UNITS: typeof sanitary = sanitary;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -150,7 +153,7 @@ export namespace AutoMovieArchetypeSanitary {
    * A toilet lid's travel, degrees: the quarter turn about its level hinge that
    * lays the lid, upright at rest, flat on the ring.
    */
-  export const LIFT: number = SanitaryConstruction.LIFT;
+  export const LIFT: number = SANITARY_CONSTRUCTION_LIFT;
 
   /**
    * The construction sizes no source gives, metres, each an estimate that no
@@ -158,8 +161,8 @@ export namespace AutoMovieArchetypeSanitary {
    * `wall`, a shower stall's wall thickness; `seatThickness`, a shower's
    * folding seat's thickness.
    */
-  export const ESTIMATES: typeof SanitaryConstruction.ESTIMATES =
-    SanitaryConstruction.ESTIMATES;
+  export const ESTIMATES: typeof SANITARY_CONSTRUCTION_ESTIMATES =
+    SANITARY_CONSTRUCTION_ESTIMATES;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<

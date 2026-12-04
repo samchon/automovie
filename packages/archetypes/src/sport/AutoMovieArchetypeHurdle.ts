@@ -6,7 +6,10 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeHurdleData } from "../internal/track-apparatus/AutoMovieArchetypeHurdleData";
+import {
+  height as autoMovieArchetypeHurdleDataHeight,
+  RULE,
+} from "../internal/track-apparatus/AutoMovieArchetypeHurdleData";
 
 /** Constructs the hurdle archetype from its recipe. */
 export namespace AutoMovieArchetypeHurdle {
@@ -211,10 +214,10 @@ export namespace AutoMovieArchetypeHurdle {
 
   /** The height band of each race. */
   export const HEIGHTS: Readonly<Record<Kind, IAutoMovieArchetypeBand>> = {
-    men110: AutoMovieArchetypeHurdleData.height(1.067, "men's 110 m"),
-    women100: AutoMovieArchetypeHurdleData.height(0.838, "women's 100 m"),
-    men400: AutoMovieArchetypeHurdleData.height(0.914, "men's 400 m"),
-    women400: AutoMovieArchetypeHurdleData.height(0.762, "women's 400 m"),
+    men110: autoMovieArchetypeHurdleDataHeight(1.067, "men's 110 m"),
+    women100: autoMovieArchetypeHurdleDataHeight(0.838, "women's 100 m"),
+    men400: autoMovieArchetypeHurdleDataHeight(0.914, "men's 400 m"),
+    women400: autoMovieArchetypeHurdleDataHeight(0.762, "women's 400 m"),
   };
 
   /** The bands every race shares. */
@@ -224,13 +227,13 @@ export namespace AutoMovieArchetypeHurdle {
     width: AutoMovieArchetypeBand.metres(
       1.18,
       1.2,
-      `${AutoMovieArchetypeHurdleData.RULE}: 1.18 to 1.20 m wide`,
+      `${RULE}: 1.18 to 1.20 m wide`,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       10,
       12,
-      `${AutoMovieArchetypeHurdleData.RULE}: not less than 10 kg; the rule sets no upper end, and no maker's weight was read`,
+      `${RULE}: not less than 10 kg; the rule sets no upper end, and no maker's weight was read`,
       true,
     ),
   };

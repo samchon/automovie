@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeConsoleData } from "../internal/table-geometry/AutoMovieArchetypeConsoleData";
+import { CONSOLE, WINSTED } from "../internal/table-geometry/AutoMovieArchetypeConsoleData";
 
 /** Constructs a Winsted-style control console with a deep front work surface. */
 export namespace AutoMovieArchetypeConsole {
@@ -61,23 +61,23 @@ export namespace AutoMovieArchetypeConsole {
     });
     const panel: number = ESTIMATES.panel;
     const rear: number =
-      AutoMovieArchetypeConsoleData.CONSOLE.depth -
-      AutoMovieArchetypeConsoleData.CONSOLE.surface;
+      CONSOLE.depth -
+      CONSOLE.surface;
     const front: number =
-      rear + AutoMovieArchetypeConsoleData.CONSOLE.surface / 2;
+      rear + CONSOLE.surface / 2;
     const under: number =
-      d.height - AutoMovieArchetypeConsoleData.CONSOLE.thickness;
+      d.height - CONSOLE.thickness;
     const grey: string = "#5a5f66";
     builder.box(
       "surface",
       AutoMovieEngineVector3.create(
         width,
-        AutoMovieArchetypeConsoleData.CONSOLE.thickness,
-        AutoMovieArchetypeConsoleData.CONSOLE.surface,
+        CONSOLE.thickness,
+        CONSOLE.surface,
       ),
       AutoMovieEngineVector3.create(
         0,
-        d.height - AutoMovieArchetypeConsoleData.CONSOLE.thickness / 2,
+        d.height - CONSOLE.thickness / 2,
         front,
       ),
       { color: "#c9c4b8" },
@@ -91,7 +91,7 @@ export namespace AutoMovieArchetypeConsole {
         AutoMovieEngineVector3.create(
           panel,
           under,
-          AutoMovieArchetypeConsoleData.CONSOLE.surface,
+          CONSOLE.surface,
         ),
         AutoMovieEngineVector3.create(
           sign * (width / 2 - panel / 2),
@@ -116,7 +116,7 @@ export namespace AutoMovieArchetypeConsole {
       ),
       extent: null,
       width: width,
-      depth: AutoMovieArchetypeConsoleData.CONSOLE.surface,
+      depth: CONSOLE.surface,
     });
     builder.affordance({
       id: "edge",
@@ -125,7 +125,7 @@ export namespace AutoMovieArchetypeConsole {
         AutoMovieEngineVector3.create(
           0,
           d.height,
-          AutoMovieArchetypeConsoleData.CONSOLE.depth,
+          CONSOLE.depth,
         ),
         AutoMovieEngineVector3.create(0, 1, 0),
         AutoMovieEngineVector3.create(1, 0, 0),
@@ -187,7 +187,7 @@ export namespace AutoMovieArchetypeConsole {
     height: AutoMovieArchetypeBand.metres(
       (28 + 9 / 16) * AutoMovieArchetypeUnits.INCH,
       29 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeConsoleData.WINSTED,
+      WINSTED,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",

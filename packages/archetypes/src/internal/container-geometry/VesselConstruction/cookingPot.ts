@@ -1,0 +1,125 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeVessel } from "../../../props/AutoMovieArchetypeVessel";
+import { AutoMovieArchetypeVesselData } from "../AutoMovieArchetypeVesselData";
+
+import type { CookingPotKind } from "./CookingPotKind";
+import type { CookingPotContact } from "./CookingPotContact";
+import { draw } from "./draw";
+
+/*
+ * Build a cooking pot with its own grasp arrangement.
+ */
+export function cookingPot(
+  kind: CookingPotKind,
+  params: Omit<AutoMovieArchetypeVessel.IParams, "kind">,
+  seed?: number,
+): AutoMovieArchetype<CookingPotContact, AutoMovieArchetypeVessel.Dimension> {
+  const { builder, d }: ReturnType<typeof draw<CookingPotContact>> =
+    draw<CookingPotContact>(kind, params, seed);
+  const r: number = d.diameter / 2;
+  if (kind === "saucepan") {
+    builder.rod(
+      "handle",
+      AutoMovieArchetypeVesselData.GRIP / 2,
+      AutoMovieEngineVector3.create(
+        r,
+        d.height - AutoMovieArchetypeVesselData.GRIP,
+        0,
+      ),
+      AutoMovieEngineVector3.create(
+        r + AutoMovieArchetypeVesselData.HANDLE,
+        d.height - AutoMovieArchetypeVesselData.GRIP,
+        0,
+      ),
+      {
+        color: "#2c2f33",
+      },
+    );
+    builder.affordance({
+      id: "handle",
+      kind: "handle",
+      symmetry: "none",
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(
+          r + AutoMovieArchetypeVesselData.HANDLE / 2,
+          d.height - AutoMovieArchetypeVesselData.GRIP,
+          0,
+        ),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
+      ),
+      extent: null,
+      grip: "power",
+      aperture: AutoMovieArchetypeVesselData.GRIP,
+      length: AutoMovieArchetypeVesselData.HANDLE,
+    });
+  } else {
+    for (const [id, sign] of [
+      ["leftHandle", 1],
+      ["rightHandle", -1],
+    ] as const) {
+      const x: number = sign * (r + 0.03);
+      builder.rod(
+        id,
+        AutoMovieArchetypeVesselData.GRIP / 2,
+        AutoMovieEngineVector3.create(
+          x,
+          d.height - AutoMovieArchetypeVesselData.GRIP,
+          -0.05,
+        ),
+        AutoMovieEngineVector3.create(
+          x,
+          d.height - AutoMovieArchetypeVesselData.GRIP,
+          0.05,
+        ),
+        {
+          color: "#2c2f33",
+        },
+      );
+      builder.affordance({
+        id,
+        kind: "handle",
+        symmetry: "none",
+        frame: AutoMovieArchetypeFrame.facing(
+          AutoMovieEngineVector3.create(
+            x,
+            d.height - AutoMovieArchetypeVesselData.GRIP,
+            0,
+          ),
+          AutoMovieEngineVector3.create(0, 1, 0),
+          AutoMovieEngineVector3.create(0, 0, 1),
+        ),
+        extent: null,
+        grip: "hook",
+        aperture: AutoMovieArchetypeVesselData.GRIP,
+        length: 0.1,
+      });
+    }
+    for (const [id, side, end] of [
+      ["leftHandleFront", 1, 1],
+      ["leftHandleBack", 1, -1],
+      ["rightHandleFront", -1, 1],
+      ["rightHandleBack", -1, -1],
+    ] as const) {
+      const z: number = end * (0.05 - AutoMovieArchetypeVesselData.GRIP / 2);
+      builder.rod(
+        id,
+        AutoMovieArchetypeVesselData.GRIP / 2,
+        AutoMovieEngineVector3.create(
+          side * (r - AutoMovieArchetypeVesselData.WALL / 2),
+          d.height - AutoMovieArchetypeVesselData.GRIP,
+          z,
+        ),
+        AutoMovieEngineVector3.create(
+          side * (r + 0.03),
+          d.height - AutoMovieArchetypeVesselData.GRIP,
+          z,
+        ),
+        { color: "#2c2f33" },
+      );
+    }
+  }
+  return builder.build(d.mass);
+}

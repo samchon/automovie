@@ -25,11 +25,11 @@ import type {
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
-import { buildingDoor } from "./buildingDoor";
+import { buildingDoor, type IDoor } from "./buildingDoor";
 import { buildingModel } from "./buildingModel";
-import type { buildingPlans } from "./buildingPlans";
+import type { IPlan, ILevel } from "./buildingPlans";
 import { buildingRegionModel } from "./buildingRegionModel";
-import { buildingWalls } from "./buildingWalls";
+import { buildingWalls, type IWall, type IBinding } from "./buildingWalls";
 import { emitBuildingRoom } from "./emitBuildingRoom";
 import { emitBuildingStair } from "./emitBuildingStair";
 
@@ -38,7 +38,7 @@ import { emitBuildingStair } from "./emitBuildingStair";
  * records.
  */
 export function assembleBuilding(
-  plan: buildingPlans.IPlan,
+  plan: IPlan,
   context: IAutoMovieEnvironmentModule.IContext,
 ): IAutoMovieEnvironmentContribution {
   const assembly: IAssembly = {
@@ -99,7 +99,7 @@ export function assembleBuilding(
           plan.color,
           context.frame,
         );
-      const walls: buildingWalls.IWall[] = buildingWalls(level);
+      const walls: IWall[] = buildingWalls(level);
       const joints: IWallJoints = planWallJoints(walls, plan.wall);
       for (const [place, wall] of walls.entries())
         addWall(
@@ -180,8 +180,8 @@ interface IAssembly {
  */
 function addWall(
   assembly: IAssembly,
-  level: buildingPlans.ILevel,
-  wall: buildingWalls.IWall,
+  level: ILevel,
+  wall: IWall,
   thickness: number,
   color: string,
   context: IAutoMovieEnvironmentModule.IContext,
@@ -263,11 +263,11 @@ function addWall(
  */
 function addOpening(
   assembly: IAssembly,
-  level: buildingPlans.ILevel,
+  level: ILevel,
   wall: string,
   wallWidth: number,
   thickness: number,
-  binding: buildingWalls.IBinding,
+  binding: IBinding,
   local: IAutoMovieTransform,
   context: IAutoMovieEnvironmentModule.IContext,
 ): void {
@@ -275,7 +275,7 @@ function addOpening(
   const leafKey: string = `${level.id}/${opening.id}`;
   const id: string = `${context.id}/${leafKey}`;
   const room: string = `${level.id}/${opening.between.from}`;
-  const door: buildingDoor.IDoor | null =
+  const door: IDoor | null =
     opening.kind === "door"
       ? buildingDoor(
           id,
@@ -510,7 +510,7 @@ interface IWallJoints {
  * with the bevel of the uncut walls' outside corner.
  */
 function planWallJoints(
-  walls: readonly buildingWalls.IWall[],
+  walls: readonly IWall[],
   thickness: number,
 ): IWallJoints {
   const half: number = thickness / 2;
@@ -613,7 +613,7 @@ interface IWallEnd {
  */
 function addWallJoints(
   assembly: IAssembly,
-  level: buildingPlans.ILevel,
+  level: ILevel,
   joints: IWallJoints,
   color: string,
 ): void {

@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
 import { APPLIANCE_BANDS } from "./constants/APPLIANCE_BANDS";
-import { ApplianceConstruction } from "../internal/cabinet-and-appliance/ApplianceConstruction";
-import { FixtureDraw } from "../internal/mounted-fixtures/FixtureDraw";
+import { microwave } from "../internal/cabinet-and-appliance/ApplianceConstruction";
+import { installed, appliance } from "../internal/mounted-fixtures/FixtureDraw";
 
 /** Public operations for Auto Movie Archetype Microwave. */
 export namespace AutoMovieArchetypeMicrowave {
@@ -28,18 +28,18 @@ export namespace AutoMovieArchetypeMicrowave {
     AutoMovieArchetypeMicrowave.Affordance,
     AutoMovieArchetypeMicrowave.Dimension
   > {
-    return FixtureDraw.installed<
+    return installed<
       AutoMovieArchetypeMicrowave.Affordance,
       AutoMovieArchetypeAppliance.Dimension
     >(
       "appliance",
       "microwave",
-      FixtureDraw.appliance,
+      appliance,
       APPLIANCE_BANDS.microwave,
       APPLIANCE_BANDS,
       params,
       seed,
-      ApplianceConstruction.microwave,
+      microwave,
     );
   }
 

@@ -18,10 +18,10 @@ import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { copyArchetypePose } from "../internal/articulated-placement/copyArchetypePose";
 import type { AutoMovieArchetypeEquineStanceCue } from "./AutoMovieArchetypeEquineStanceCue";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { EquineBodyPose } from "../internal/equine-body-placement/EquineBodyPose";
-import { EquineStanceRows } from "../internal/equine-footing/EquineStanceRows";
-import { EquineStanceSupport } from "../internal/equine-footing/EquineStanceSupport";
-import { QuadrupedBarrel } from "../internal/quadruped-anatomy/QuadrupedBarrel";
+import { type IPrepared, prepare } from "../internal/equine-body-placement/EquineBodyPose";
+import * as EquineStanceRows from "../internal/equine-footing/EquineStanceRows";
+import { still } from "../internal/equine-footing/EquineStanceSupport";
+import { type IBar, find } from "../internal/quadruped-anatomy/QuadrupedBarrel";
 
 /**
  * An equid's standing performance after its ride halts: authored whole-body
@@ -55,17 +55,17 @@ export namespace AutoMovieArchetypeEquineStance {
     ride: AutoMovieArchetypeRide.IRide<Id, D>,
     cues: readonly AutoMovieArchetypeEquineStanceCue.Cue[],
   ): AutoMovieArchetypeRide.IRide<Id, D> {
-    const body: EquineBodyPose.IPrepared<Id, D> =
-      EquineBodyPose.prepare(animal);
+    const body: IPrepared<Id, D> =
+      prepare(animal);
     const halt: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(ride.duration);
     const parts: readonly IAutoMovieModelPart[] = halt.archetype.parts;
     const trunkPart: IAutoMovieModelPart = partOf(parts, "trunk");
     // The rig's origin is at the barrel's rear centre, while its drawn frame
     // is centred on the axis. The producer records the oval mesh's bar ends.
-    const barrel: QuadrupedBarrel.IBar | undefined =
+    const barrel: IBar | undefined =
       trunkPart.geometry.type !== "primitive" &&
       halt.archetype.record?.kind === "quadruped"
-        ? QuadrupedBarrel.find(halt.archetype, "trunk")
+        ? find(halt.archetype, "trunk")
         : undefined;
     const trunk: IAutoMovieTransform =
       barrel === undefined
@@ -231,7 +231,7 @@ export namespace AutoMovieArchetypeEquineStance {
     function prepareStanding(state: EquineStanceRows.IState): () => AutoMovieArchetype<Id, D> {
       try {
         const model: AutoMovieArchetype<Id, D> = body.solve(
-          EquineStanceSupport.still(state),
+          still(state),
           halt.placement,
         );
         return () => copyArchetypePose(model);

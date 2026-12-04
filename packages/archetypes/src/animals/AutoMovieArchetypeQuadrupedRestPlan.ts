@@ -5,7 +5,7 @@ import type {
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import type { QuadrupedPosePlan } from "../internal/quadruped-placement/QuadrupedPosePlan";
+import type { Rotation as quadrupedPosePlanRotation } from "../internal/quadruped-placement/QuadrupedPosePlan";
 
 /**
  * Specifies authored timings, support goals and samples for a sternal-rest
@@ -37,7 +37,7 @@ export namespace AutoMovieArchetypeQuadrupedRestPlan {
    * Local flexion, abduction and twist in degrees. Null is neutral on each
    * axis.
    */
-  export type Rotation = QuadrupedPosePlan.Rotation;
+  export type Rotation = quadrupedPosePlanRotation;
 
   /**
    * Authors the full stand, lower, hold and rise cycle at fixed footprints.

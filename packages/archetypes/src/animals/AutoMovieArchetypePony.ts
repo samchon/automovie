@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
-import { PonyRecipe } from "../internal/quadruped-anatomy/PonyRecipe";
+import * as PonyRecipe from "../internal/quadruped-anatomy/PonyRecipe";
 
 /** Public operations for Auto Movie Archetype Pony. */
 export namespace AutoMovieArchetypePony {

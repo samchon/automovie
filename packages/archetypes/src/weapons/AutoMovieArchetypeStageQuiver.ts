@@ -3,7 +3,10 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { type AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
-import { StageCarrierConstruction } from "../internal/stage-prop-geometry/StageCarrierConstruction";
+import {
+  StageCarrierConstruction,
+  facingWearer,
+} from "../internal/stage-prop-geometry/StageCarrierConstruction";
 
 /** Public operations for Auto Movie Archetype Stage Quiver. */
 export namespace AutoMovieArchetypeStageQuiver {
@@ -72,7 +75,7 @@ export namespace AutoMovieArchetypeStageQuiver {
         builder.affordance({
           id: "belt",
           kind: "hook",
-          frame: StageCarrierConstruction.facingWearer(
+          frame: facingWearer(
             AutoMovieEngineVector3.create(-r, length, 0),
           ),
           extent: null,
@@ -80,7 +83,7 @@ export namespace AutoMovieArchetypeStageQuiver {
         builder.affordance({
           id: "strap",
           kind: "hook",
-          frame: StageCarrierConstruction.facingWearer(
+          frame: facingWearer(
             AutoMovieEngineVector3.create(-r, length / 2, 0),
           ),
           extent: null,

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeEquine } from "../animals/AutoMovieArchetypeEquine";
-import { EquineHarness } from "../internal/equine-equipment/EquineHarness";
+import * as EquineHarness from "../internal/equine-equipment/EquineHarness";
 import { HORSE_BANDS } from "../internal/equine-animation-data/HORSE_BANDS";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
@@ -16,7 +16,7 @@ import type { AutoMovieArchetypeSpan } from "../core/AutoMovieArchetypeSpan";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { admitVariantOption } from "../internal/seeded-parameters/admitVariantOption";
-import type { ArchetypeTowing } from "../internal/towing-geometry/ArchetypeTowing";
+import type { Support } from "../internal/towing-geometry/ArchetypeTowing";
 import { towingAxle } from "../internal/towing-geometry/towingAxle";
 import { AutoMovieArchetypeCarriage } from "./AutoMovieArchetypeCarriage";
 import { AutoMovieArchetypeChariot } from "./AutoMovieArchetypeChariot";
@@ -1053,7 +1053,7 @@ export namespace AutoMovieArchetypeCart {
    */
   export function towing(
     cart: AutoMovieArchetype<Affordance, Dimension>,
-  ): ArchetypeTowing.Support<Affordance> {
+  ): Support<Affordance> {
     if (cart.archetype !== "cart")
       throw new RangeError(
         "Cart towing geometry requires the actual cart producer",

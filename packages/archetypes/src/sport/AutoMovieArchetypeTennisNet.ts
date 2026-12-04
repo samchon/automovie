@@ -5,7 +5,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { type AutoMovieArchetypeGoal } from "./AutoMovieArchetypeGoal";
-import { GoalBuild } from "../internal/field-and-court/GoalBuild";
+import { draw, posts } from "../internal/field-and-court/GoalBuild";
 import { buildTennisNet } from "../internal/racquet-geometry/buildTennisNet";
 
 /** Public operations for Auto Movie Archetype Tennis Net. */
@@ -35,8 +35,8 @@ export namespace AutoMovieArchetypeTennisNet {
       builder,
       d,
     }: ReturnType<
-      typeof GoalBuild.draw<AutoMovieArchetypeTennisNet.Affordance>
-    > = GoalBuild.draw("tennisNet", params, seed);
+      typeof draw<AutoMovieArchetypeTennisNet.Affordance>
+    > = draw("tennisNet", params, seed);
     tennis(builder, d);
     return builder.build(d.mass!);
   }
@@ -167,7 +167,7 @@ function tennis(builder: Builder, d: Drawn): void {
     extent: null,
     length: STRAP,
   });
-  GoalBuild.posts(builder, x, tall, bar);
+  posts(builder, x, tall, bar);
 }
 
 interface ITennisNet {

@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
-import { InstrumentBuild } from "../internal/instrument-construction/InstrumentBuild";
-import { MarchingConstruction } from "../internal/percussion-geometry/MarchingConstruction";
+import { create as instrumentBuildCreate } from "../internal/instrument-construction/InstrumentBuild";
+import { sideDrum } from "../internal/percussion-geometry/MarchingConstruction";
 
 /** Public operations for Auto Movie Archetype Side Drum. */
 export namespace AutoMovieArchetypeSideDrum {
@@ -26,12 +26,12 @@ export namespace AutoMovieArchetypeSideDrum {
     AutoMovieArchetypeSideDrum.Affordance,
     AutoMovieArchetypeSideDrum.Dimension
   > {
-    return InstrumentBuild.create<AutoMovieArchetypeSideDrum.Affordance>(
+    return instrumentBuildCreate<AutoMovieArchetypeSideDrum.Affordance>(
       "sideDrum",
       "side drum",
       params,
       seed,
-      MarchingConstruction.sideDrum,
+      sideDrum,
     );
   }
 

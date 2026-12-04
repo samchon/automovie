@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { HandToolDraw } from "../internal/hand-tool-geometry/HandToolDraw";
+import * as HandToolDraw from "../internal/hand-tool-geometry/HandToolDraw";
 
 /** Constructs a steel spoon with a precision grip and outward bowl contact. */
 export namespace AutoMovieArchetypeSpoon {

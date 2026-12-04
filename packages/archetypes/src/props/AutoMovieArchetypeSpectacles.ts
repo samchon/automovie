@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { WornPropDraw } from "../internal/wearable-geometry/WornPropDraw";
+import * as WornPropDraw from "../internal/wearable-geometry/WornPropDraw";
 
 /** Constructs spectacles with a front bridge pinch and rear nose socket. */
 export namespace AutoMovieArchetypeSpectacles {

@@ -3,9 +3,9 @@ import type { IAutoMovieGaitTable } from "@automovie/interface";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
-import { CamelGait } from "../internal/quadruped-gait/CamelGait";
-import { DeerGait } from "../internal/quadruped-gait/DeerGait";
-import { QuadrupedGaitAdmission } from "../internal/quadruped-gait/QuadrupedGaitAdmission";
+import { TABLE } from "../internal/quadruped-gait/CamelGait";
+import { TABLE as DEER_GAIT_TABLE } from "../internal/quadruped-gait/DeerGait";
+import { elevation, collected } from "../internal/quadruped-gait/QuadrupedGaitAdmission";
 
 /**
  * Builds camel and sika speed tables from authored periods and contact times
@@ -70,11 +70,11 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
     params: ICamel,
   ): AutoMovieArchetypeQuadrupedGait.ITable {
     return admit({
-      ...CamelGait.TABLE,
+      ...TABLE,
       order: ["walk", "pace"],
       gaits: {
-        walk: CamelGait.TABLE.gaits.walk!,
-        pace: authored(params.pace, PACE, CamelGait.TABLE.gaits.walk!, "pace"),
+        walk: TABLE.gaits.walk!,
+        pace: authored(params.pace, PACE, TABLE.gaits.walk!, "pace"),
       },
     });
   }
@@ -103,7 +103,7 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
         AutoMovieArchetypeQuadrupedGait.IGait
       >
     > = {
-      walk: DeerGait.TABLE.gaits.walk!,
+      walk: DEER_GAIT_TABLE.gaits.walk!,
     };
     if (params.trot !== undefined) {
       order.push("trot");
@@ -113,7 +113,7 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
       order.push("gallop");
       gaits.gallop = authored(params.gallop, ROTARY, gaits.walk!, "gallop");
     }
-    return admit({ ...DeerGait.TABLE, order, gaits });
+    return admit({ ...DEER_GAIT_TABLE, order, gaits });
   }
 
   /**
@@ -243,7 +243,7 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
         nod: { range: source.nod.range, timing: source.nod.timing },
         fold: { ...source.fold },
         lift: { ...source.lift },
-        ...QuadrupedGaitAdmission.elevation(source.elevation, axis),
+        ...elevation(source.elevation, axis),
         ...(change === undefined ? {} : { change }),
       };
       if (automatic) {
@@ -277,7 +277,7 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
       order,
       ...(explicit.length === 0 ? {} : { explicit }),
       ...(table.backward === undefined ? {} : { backward: table.backward }),
-      ...QuadrupedGaitAdmission.collected(table.collected, order, explicit),
+      ...collected(table.collected, order, explicit),
       gaits,
       reference: table.reference,
       hysteresis: table.hysteresis,

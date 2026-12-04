@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBall } from "./AutoMovieArchetypeBall";
-import { BallBuild } from "../internal/ball-equipment/BallBuild";
+import * as BallBuild from "../internal/ball-equipment/BallBuild";
 
 /** Canonical producer and authoring contract for Spherical Ball. */
 export namespace AutoMovieArchetypeSphericalBall {

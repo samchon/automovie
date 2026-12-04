@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import { JerseyBarrierRecipe } from "../internal/street-fixtures/JerseyBarrierRecipe";
-import { ObstacleDraw } from "../internal/mounted-fixtures/ObstacleDraw";
+import * as ObstacleDraw from "../internal/mounted-fixtures/ObstacleDraw";
 
 /** Public operations for Auto Movie Archetype Jersey Barrier. */
 export namespace AutoMovieArchetypeJerseyBarrier {

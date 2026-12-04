@@ -9,7 +9,7 @@ import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBui
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeLaptop } from "../../props/AutoMovieArchetypeLaptop";
-import { KeyboardHardware } from "./KeyboardHardware";
+import * as KeyboardHardware from "./KeyboardHardware";
 
 /*
  * Construct the laptop's open geometry once for both entry points. A named

@@ -15,7 +15,10 @@ import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { QuadrupedBarrel } from "../internal/quadruped-anatomy/QuadrupedBarrel";
+import {
+  type IBar as IQuadrupedBarrelBar,
+  posed as quadrupedBarrelPosed,
+} from "../internal/quadruped-anatomy/QuadrupedBarrel";
 
 /**
  * The places a handler touches when caring for an equid, read from its parts:
@@ -82,7 +85,7 @@ export namespace AutoMovieArchetypeEquineCare {
     }
 
     // The barrel's flanks at the middle of the trunk, stroked backward.
-    const trunk: QuadrupedBarrel.IBar = QuadrupedBarrel.posed(animal, "trunk");
+    const trunk: IQuadrupedBarrelBar = quadrupedBarrelPosed(animal, "trunk");
     const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       trunk.from,
       trunk.to,

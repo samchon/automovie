@@ -3,7 +3,10 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { QuadrupedEquipmentBearing } from "../internal/quadruped-equipment/QuadrupedEquipmentBearing";
+import {
+  yoke as quadrupedEquipmentBearingYoke,
+  pack as quadrupedEquipmentBearingPack,
+} from "../internal/quadruped-equipment/QuadrupedEquipmentBearing";
 import { QuadrupedEquipmentPlan } from "../internal/quadruped-equipment/QuadrupedEquipmentPlan";
 
 /**
@@ -307,7 +310,7 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
       yoke.clearance,
     );
     plan.hook("yoke-hitch", "hitch", hook, yoke.hook, METAL, yoke.clearance);
-    QuadrupedEquipmentBearing.yoke(plan, rig, yoke, centre, WOOD);
+    quadrupedEquipmentBearingYoke(plan, rig, yoke, centre, WOOD);
   }
 
   /*
@@ -383,7 +386,7 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
         WOOD,
         pack.clearance,
       );
-      QuadrupedEquipmentBearing.pack(
+      quadrupedEquipmentBearingPack(
         plan,
         rig,
         pack,

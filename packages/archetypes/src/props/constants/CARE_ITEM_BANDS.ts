@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeCareItem } from "../AutoMovieArchetypeCareItem";
-import { CareItemBandsData } from "./internal/CareItemBandsData";
+import * as CareItemBandsData from "./internal/CareItemBandsData";
 
 /*
  * The band of each free dimension of `createCareItem`, by kind, with the

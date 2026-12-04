@@ -15,10 +15,10 @@ import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrupedSkeleton";
-import { QuadrupedJoints } from "../internal/quadruped-anatomy/QuadrupedJoints";
+import { read } from "../internal/quadruped-anatomy/QuadrupedJoints";
 import { QuadrupedPose } from "../internal/quadruped-placement/QuadrupedPose";
-import type { QuadrupedPosePlan } from "../internal/quadruped-placement/QuadrupedPosePlan";
-import { QuadrupedRestFloor } from "../internal/quadruped-footing/QuadrupedRestFloor";
+import type * as QuadrupedPosePlan from "../internal/quadruped-placement/QuadrupedPosePlan";
+import { type PartFloor, preparePose } from "../internal/quadruped-footing/QuadrupedRestFloor";
 import { QuadrupedRestLimb } from "../internal/quadruped-anatomy/QuadrupedRestLimb";
 
 /** Plans an authored standing, sternal-rest and rise cycle for a quadruped. */
@@ -116,12 +116,12 @@ export namespace AutoMovieArchetypeQuadrupedRest {
         tailTurn,
         AutoMovieEngineQuaternion.identity(),
       );
-    const source: ReturnType<typeof QuadrupedJoints.read> =
-      QuadrupedJoints.read(animal);
+    const source: ReturnType<typeof read> =
+      read(animal);
     const parts: readonly IAutoMovieModelPart[] = animal.parts.map(
       (part: IAutoMovieModelPart): IAutoMovieModelPart => structuredClone(part),
     );
-    const floors: readonly QuadrupedRestFloor.PartFloor[] = QuadrupedRestFloor.preparePose(
+    const floors: readonly PartFloor[] = preparePose(
       animal,
     );
     for (const [place, part] of animal.parts.entries())

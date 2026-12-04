@@ -1,4 +1,4 @@
-import { EquineHarness } from "../equine-equipment/EquineHarness";
+import { HEAD } from "../equine-equipment/EquineHarness";
 
 /*
  * Equid head-carried vocabulary: neck, head, bridle, optional ear plates, the
@@ -6,7 +6,7 @@ import { EquineHarness } from "../equine-equipment/EquineHarness";
  */
 export const EquineNodding: readonly string[] = [
   "neck",
-  ...EquineHarness.HEAD,
+  ...HEAD,
   "leftEar",
   "rightEar",
   "jaw",

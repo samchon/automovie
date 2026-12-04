@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { GroomingPropDraw } from "../internal/handheld-accessories/GroomingPropDraw";
+import { type IParams, prepare } from "../internal/handheld-accessories/GroomingPropDraw";
 
 /**
  * Constructs a pocket comb with a sideways spine grip and downward working
@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeComb {
    */
   export function create(
     params: Pick<
-      GroomingPropDraw.IParams,
+      IParams,
       "id" | "length" | "width" | "mass" | "thickness"
     > = {},
     seed?: number,
@@ -36,8 +36,8 @@ export namespace AutoMovieArchetypeComb {
       builder,
       d,
     }: ReturnType<
-      typeof GroomingPropDraw.prepare<AutoMovieArchetypeComb.Affordance>
-    > = GroomingPropDraw.prepare<AutoMovieArchetypeComb.Affordance>(
+      typeof prepare<AutoMovieArchetypeComb.Affordance>
+    > = prepare<AutoMovieArchetypeComb.Affordance>(
       "comb",
       params,
       seed,

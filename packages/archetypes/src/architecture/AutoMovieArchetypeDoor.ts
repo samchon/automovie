@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { DOOR_BANDS } from "./constants/DOOR_BANDS";
 import { DOOR_SIZES } from "./constants/DOOR_SIZES";
-import { createDoorMeasures } from "../internal/building-openings/createDoorMeasures";
+import * as createDoorMeasures from "../internal/building-openings/createDoorMeasures";
 
 /** Creates framed doors with articulated leaves and named hand contacts. */
 export namespace AutoMovieArchetypeDoor {

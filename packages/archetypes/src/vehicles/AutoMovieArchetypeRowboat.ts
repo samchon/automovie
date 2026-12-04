@@ -1,9 +1,13 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
-import { BoatConstruction } from "../internal/watercraft-geometry/BoatConstruction";
-import { BoatHull } from "../internal/watercraft-geometry/BoatHull";
-import { BoatOars } from "../internal/watercraft-geometry/BoatOars";
-import { BoatRecipe } from "../internal/watercraft-geometry/BoatRecipe";
+import {
+  BoatConstruction,
+  type Outfit,
+  type IHull,
+} from "../internal/watercraft-geometry/BoatConstruction";
+import { thwart } from "../internal/watercraft-geometry/BoatHull";
+import * as BoatOars from "../internal/watercraft-geometry/BoatOars";
+import * as BoatRecipe from "../internal/watercraft-geometry/BoatRecipe";
 
 /** Public operations for Auto Movie Archetype Rowboat. */
 export namespace AutoMovieArchetypeRowboat {
@@ -68,8 +72,8 @@ export namespace AutoMovieArchetypeRowboat {
  * Record this hull's fixed seats and articulated rowing station.
  */
 function outfit(
-  builder: Parameters<BoatConstruction.Outfit>[0],
-  { d, length, beam, gunwale, stern }: BoatConstruction.IHull,
+  builder: Parameters<Outfit>[0],
+  { d, length, beam, gunwale, stern }: IHull,
 ): void {
   const span: number = beam;
   const pivot: number = gunwale + BoatRecipe.LOCK;
@@ -77,7 +81,7 @@ function outfit(
   const aft: number = BoatOars.AFT * span;
   // The rowing station's height comes from the oarlock geometry rather
   // than chair ergonomics. Its rower's joints admit the working seat.
-  BoatHull.thwart(
+  thwart(
     builder,
     "thwart0",
     seat,
@@ -86,7 +90,7 @@ function outfit(
     -1,
     true,
   );
-  BoatHull.thwart(
+  thwart(
     builder,
     "thwart1",
     seat,
@@ -94,7 +98,7 @@ function outfit(
     beam * BoatRecipe.ESTIMATES.seats.forward,
     -1,
   );
-  BoatHull.thwart(
+  thwart(
     builder,
     "sternSeat",
     seat,

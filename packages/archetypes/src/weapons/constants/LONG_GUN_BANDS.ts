@@ -2,9 +2,9 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeLongGun } from "../AutoMovieArchetypeLongGun";
-import { AutoMovieArchetypeFirearm } from "../../internal/stage-mechanisms/AutoMovieArchetypeFirearm";
+import * as AutoMovieArchetypeFirearm from "../../internal/stage-mechanisms/AutoMovieArchetypeFirearm";
 import { LONG_GUN_MODELS } from "./LONG_GUN_MODELS";
-import { LongGunBandsData } from "./internal/LongGunBandsData";
+import * as LongGunBandsData from "./internal/LongGunBandsData";
 
 /*
  * The band of each free dimension of `createLongGun` a model leaves, by kind,

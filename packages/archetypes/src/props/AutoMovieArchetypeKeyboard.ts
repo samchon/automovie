@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { admitVariantOption } from "../internal/seeded-parameters/admitVariantOption";
 import { AutoMovieArchetypeDesktopKeyboard } from "./AutoMovieArchetypeDesktopKeyboard";
 import { AutoMovieArchetypeLaptop } from "./AutoMovieArchetypeLaptop";
-import { KeyboardHardware } from "../internal/handheld-electronics/KeyboardHardware";
+import * as KeyboardHardware from "../internal/handheld-electronics/KeyboardHardware";
 import { KeyboardRecipe } from "../internal/handheld-electronics/KeyboardRecipe";
 import { createLaptop } from "../internal/handheld-electronics/createLaptop";
 

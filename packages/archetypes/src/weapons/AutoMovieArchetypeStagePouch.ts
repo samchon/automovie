@@ -1,7 +1,10 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
-import { CartridgeBox } from "../internal/stage-mechanisms/CartridgeBox";
-import { StageCarrierConstruction } from "../internal/stage-prop-geometry/StageCarrierConstruction";
+import { lay } from "../internal/stage-mechanisms/CartridgeBox";
+import {
+  StageCarrierConstruction,
+  facingWearer,
+} from "../internal/stage-prop-geometry/StageCarrierConstruction";
 
 /** Public operations for Auto Movie Archetype Stage Pouch. */
 export namespace AutoMovieArchetypeStagePouch {
@@ -31,11 +34,11 @@ export namespace AutoMovieArchetypeStagePouch {
       params,
       seed,
       (builder, d, slots) => {
-        CartridgeBox.lay(
+        lay(
           builder,
           d,
           slots,
-          StageCarrierConstruction.facingWearer,
+          facingWearer,
         );
       },
     );

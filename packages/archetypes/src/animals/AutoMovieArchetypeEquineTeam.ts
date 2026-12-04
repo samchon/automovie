@@ -15,7 +15,7 @@ import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeEquineTeamPlan } from "./AutoMovieArchetypeEquineTeamPlan";
 import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
-import { EquineHarness } from "../internal/equine-equipment/EquineHarness";
+import * as EquineHarness from "../internal/equine-equipment/EquineHarness";
 import { EquineTeamTrajectory } from "../internal/equine-body-placement/EquineTeamTrajectory";
 
 /** Operations for harnessing a team of equines to one pole vehicle. */

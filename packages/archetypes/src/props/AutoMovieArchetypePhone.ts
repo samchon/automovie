@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { HandheldDevice } from "../internal/handheld-electronics/HandheldDevice";
+import * as HandheldDevice from "../internal/handheld-electronics/HandheldDevice";
 
 /**
  * Constructs an upright smartphone case with front screen and rear lens

@@ -9,7 +9,7 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedHeadAttachment } from "./AutoMovieArchetypeQuadrupedHeadAttachment";
 import { AutoMovieArchetypeQuadrupedLead } from "./AutoMovieArchetypeQuadrupedLead";
-import { DogRecipe } from "../internal/quadruped-anatomy/DogRecipe";
+import * as DogRecipe from "../internal/quadruped-anatomy/DogRecipe";
 import { buildDogBody } from "../internal/quadruped-anatomy/buildDogBody";
 import { DOG_BODY_MEASURES } from "../internal/quadruped-anatomy/DOG_BODY_MEASURES";
 import type { IDogBodyMeasures } from "../internal/quadruped-anatomy/IDogBodyMeasures";

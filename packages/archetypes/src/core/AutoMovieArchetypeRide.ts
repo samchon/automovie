@@ -12,8 +12,11 @@ import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
-import type { ArchetypeTowedGeometry } from "../internal/towing-geometry/ArchetypeTowedGeometry";
-import { ArchetypeTowing } from "../internal/towing-geometry/ArchetypeTowing";
+import type {
+  ITowedSample as IArchetypeTowedGeometryTowedSample,
+  ITowedRide as IArchetypeTowedGeometryTowedRide,
+} from "../internal/towing-geometry/ArchetypeTowedGeometry";
+import * as ArchetypeTowing from "../internal/towing-geometry/ArchetypeTowing";
 
 /**
  * A moving support in time: an archetype following a trajectory, with whatever of
@@ -192,13 +195,13 @@ export namespace AutoMovieArchetypeRide {
 
   /** The world placement and selected contact frames at one tow instant. */
   export type ITowedSample<Id extends string> =
-    ArchetypeTowedGeometry.ITowedSample<Id>;
+    IArchetypeTowedGeometryTowedSample<Id>;
 
   /** A ride with an exact arbitrary-time contact query for the towed support. */
   export type ITowedRide<
     Id extends string,
     Dimension extends string,
-  > = ArchetypeTowedGeometry.ITowedRide<Id, Dimension>;
+  > = IArchetypeTowedGeometryTowedRide<Id, Dimension>;
 
   /** A tow that can return the leader it read when placing the trailer. */
   export interface ITowedWithLeader<

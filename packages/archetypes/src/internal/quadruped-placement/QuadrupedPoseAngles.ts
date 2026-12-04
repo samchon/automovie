@@ -16,8 +16,8 @@ import type {
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
-import type { QuadrupedPosePlan } from "./QuadrupedPosePlan";
-import { QuadrupedScapula } from "../quadruped-anatomy/QuadrupedScapula";
+import type * as QuadrupedPosePlan from "./QuadrupedPosePlan";
+import { BONES } from "../quadruped-anatomy/QuadrupedScapula";
 
 /*
  * Prepare shared world-goal lowering for the quadruped rigid tree.
@@ -118,8 +118,8 @@ export function QuadrupedPoseAngles(
           bone === "neck" ||
           bone === "head" ||
           bone === "tail" ||
-          bone === QuadrupedScapula.BONES.leftFore ||
-          bone === QuadrupedScapula.BONES.rightFore
+          bone === BONES.leftFore ||
+          bone === BONES.rightFore
         )
       )
         throw new RangeError(`Unknown quadruped axial goal ${bone}`);

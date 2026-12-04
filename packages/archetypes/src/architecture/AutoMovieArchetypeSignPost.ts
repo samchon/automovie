@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { StreetFixtureDraw } from "../internal/street-fixtures/StreetFixtureDraw";
+import { type IFixture, begin } from "../internal/street-fixtures/StreetFixtureDraw";
 
 /** Public operations for Auto Movie Archetype Sign Post. */
 export namespace AutoMovieArchetypeSignPost {
@@ -36,8 +36,8 @@ export namespace AutoMovieArchetypeSignPost {
     const {
       builder,
       d,
-    }: StreetFixtureDraw.IFixture<AutoMovieArchetypeSignPost.Affordance> =
-      StreetFixtureDraw.begin(
+    }: IFixture<AutoMovieArchetypeSignPost.Affordance> =
+      begin(
         "signPost",
         "sign post",
         "composite",

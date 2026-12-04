@@ -1,5 +1,5 @@
 import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { ArchetypeMassArithmetic as Arithmetic } from "./ArchetypeMassArithmetic";
+import * as Arithmetic from "./ArchetypeMassArithmetic";
 
 describe("Mass arithmetic", (): void => {
   test("preserves a subnormal product and admits exact local weights", (): void => {

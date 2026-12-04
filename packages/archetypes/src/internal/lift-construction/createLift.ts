@@ -7,8 +7,8 @@ import type {
 
 import { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
-import { buildLiftEnvironment } from "./buildLiftEnvironment";
-import { liftStopHeights } from "./liftStopHeights";
+import { buildLiftEnvironment, type IResult } from "./buildLiftEnvironment";
+import { liftStopHeights, type IStop } from "./liftStopHeights";
 import { liftObjectMotion } from "./liftObjectMotion";
 
 /*
@@ -39,12 +39,12 @@ export function createLift(
   ): IAutoMovieEnvironmentContribution => {
     const car: ReturnType<typeof AutoMovieArchetypeElevator.create> =
       AutoMovieArchetypeElevator.create(props.car, context.seed);
-    const stops: liftStopHeights.IStop[] = liftStopHeights(
+    const stops: IStop[] = liftStopHeights(
       context,
       props.stops,
       car.affordance("entrance").height!,
     );
-    const built: buildLiftEnvironment.IResult = buildLiftEnvironment({
+    const built: IResult = buildLiftEnvironment({
       context,
       car,
       stops,

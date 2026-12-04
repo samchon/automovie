@@ -4,7 +4,7 @@ import { AutoMovieArchetypeBasketballHoop } from "./AutoMovieArchetypeBasketball
 import { AutoMovieArchetypeFieldGoal } from "./AutoMovieArchetypeFieldGoal";
 import { AutoMovieArchetypeTennisNet } from "./AutoMovieArchetypeTennisNet";
 import { AutoMovieArchetypeVolleyballNet } from "./AutoMovieArchetypeVolleyballNet";
-import { GoalBuild } from "../internal/field-and-court/GoalBuild";
+import * as GoalBuild from "../internal/field-and-court/GoalBuild";
 
 /** Constructs the goal archetype from its recipe. */
 export namespace AutoMovieArchetypeGoal {

@@ -16,10 +16,13 @@ import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetypeEquineExpressionCue";
 import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrupedSkeleton";
-import { EquineExpressionAdmission } from "../internal/equine-body-placement/EquineExpressionAdmission";
-import { EquineExpressionPose } from "../internal/equine-body-placement/EquineExpressionPose";
-import { EquineHeadReach } from "../internal/equine-body-placement/EquineHeadReach";
-import { EquineHeadTrajectory } from "../internal/equine-body-placement/EquineHeadTrajectory";
+import { prepareTarget, local } from "../internal/equine-body-placement/EquineExpressionAdmission";
+import * as EquineExpressionPose from "../internal/equine-body-placement/EquineExpressionPose";
+import * as EquineHeadReach from "../internal/equine-body-placement/EquineHeadReach";
+import {
+  rest as equineHeadTrajectoryRest,
+  prepareLeg,
+} from "../internal/equine-body-placement/EquineHeadTrajectory";
 import { prepareQuadrupedFrames } from "../internal/quadruped-placement/prepareQuadrupedFrames";
 
 /**
@@ -118,13 +121,13 @@ export namespace AutoMovieArchetypeCanineAttention {
       EquineExpressionPose.preparePose(prepared);
     const inverseTrunk: IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.inverse(prepared.trunk);
-    const still: EquineHeadReach.ITurn = EquineHeadTrajectory.rest();
+    const still: EquineHeadReach.ITurn = equineHeadTrajectoryRest();
     const windows: readonly IWindow[] = sorted.map(
       (cue: IAttend): IWindow => ({
         start: cue.from,
         end: cue.to,
         cue,
-        aim: EquineExpressionAdmission.prepareTarget(cue),
+        aim: prepareTarget(cue),
       }),
     );
     const find: (t: number) => IWindow | undefined =
@@ -144,11 +147,11 @@ export namespace AutoMovieArchetypeCanineAttention {
       );
       const goal: EquineHeadReach.ITurn = EquineHeadReach.face(
         bars(current),
-        EquineExpressionAdmission.local(base, hit.aim(t)),
+        local(base, hit.aim(t)),
       );
       const posed: AutoMovieArchetypeRide.IPose<Id, D> = pose(base, current, {
         head: {
-          turn: EquineHeadTrajectory.prepareLeg(still, goal)(ratio),
+          turn: prepareLeg(still, goal)(ratio),
           share: 1,
         },
         ears: {},

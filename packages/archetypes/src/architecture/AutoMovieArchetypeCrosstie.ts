@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
-import { ObstacleDraw } from "../internal/mounted-fixtures/ObstacleDraw";
+import * as ObstacleDraw from "../internal/mounted-fixtures/ObstacleDraw";
 
 /** Public operations for Auto Movie Archetype Crosstie. */
 export namespace AutoMovieArchetypeCrosstie {

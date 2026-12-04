@@ -12,7 +12,7 @@ import type {
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
-import { EquineLine } from "../internal/equine-equipment/EquineLine";
+import { layer as equineLineLayer } from "../internal/equine-equipment/EquineLine";
 
 /**
  * An equid tied by its lead to a ring or rail and untied again: the lead's held
@@ -189,7 +189,7 @@ export namespace AutoMovieArchetypeEquineTie {
           )
         : carried(1 - (local - winding) / phase.carry);
     }
-    const laid: AutoMovieArchetypeRide.IRide<Id, D> = EquineLine.layer(
+    const laid: AutoMovieArchetypeRide.IRide<Id, D> = equineLineLayer(
       ride,
       lead,
       held,

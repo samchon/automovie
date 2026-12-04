@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeVessel } from "./AutoMovieArchetypeVessel";
-import { VesselConstruction } from "../internal/container-geometry/VesselConstruction";
+import { ashtray } from "../internal/container-geometry/VesselConstruction";
 
 /** Constructs a glass ashtray with a supported inner floor and underside pinch. */
 export namespace AutoMovieArchetypeAshtray {
@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeAshtray {
     AutoMovieArchetypeAshtray.Affordance,
     AutoMovieArchetypeAshtray.Dimension
   > {
-    return VesselConstruction.ashtray(params, seed);
+    return ashtray(params, seed);
   }
 
   /** Recorded glass ashtray labels `nachtmann` and `harris`. */

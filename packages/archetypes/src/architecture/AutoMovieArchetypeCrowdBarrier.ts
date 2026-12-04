@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { CrowdBarrierRecipe } from "../internal/street-fixtures/CrowdBarrierRecipe";
-import { ObstacleDraw } from "../internal/mounted-fixtures/ObstacleDraw";
+import { type IObstacle, begin } from "../internal/mounted-fixtures/ObstacleDraw";
 
 /** Public operations for Auto Movie Archetype Crowd Barrier. */
 export namespace AutoMovieArchetypeCrowdBarrier {
@@ -30,8 +30,8 @@ export namespace AutoMovieArchetypeCrowdBarrier {
     const {
       builder,
       d,
-    }: ObstacleDraw.IObstacle<AutoMovieArchetypeCrowdBarrier.Affordance> =
-      ObstacleDraw.begin(
+    }: IObstacle<AutoMovieArchetypeCrowdBarrier.Affordance> =
+      begin(
         "crowdBarrier",
         "crowd barrier",
         "steel",

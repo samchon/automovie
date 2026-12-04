@@ -12,7 +12,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { AnnularFitting } from "../internal/equine-equipment/AnnularFitting";
+import { ids } from "../internal/equine-equipment/AnnularFitting";
 
 /**
  * A fore hobble (`AutoMovieArchetypeHobble`) worn by a moving equid: at each
@@ -42,8 +42,8 @@ export namespace AutoMovieArchetypeEquineHobble {
     hobble: AutoMovieArchetype<never, never>,
     ride: AutoMovieArchetypeRide.IRide<Id, D>,
   ): AutoMovieArchetypeRide.IRide<never, never> {
-    const left: ReadonlySet<string> = new Set(AnnularFitting.ids("leftCuff"));
-    const right: ReadonlySet<string> = new Set(AnnularFitting.ids("rightCuff"));
+    const left: ReadonlySet<string> = new Set(ids("leftCuff"));
+    const right: ReadonlySet<string> = new Set(ids("rightCuff"));
     function at(seconds: number): AutoMovieArchetypeRide.ISample<never, never> {
       const horse: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(seconds);
       const leftCuff: IAutoMovieTransform = cuff(horse, "leftFore");

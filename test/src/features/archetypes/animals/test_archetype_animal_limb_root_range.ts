@@ -2,7 +2,7 @@ import { type AutoMovieArchetypeQuadrupedBody } from "@automovie/archetypes";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { QuadrupedRootRange } from "../../../../../packages/archetypes/src/internal/quadruped-anatomy/QuadrupedRootRange";
+import * as QuadrupedRootRange from "../../../../../packages/archetypes/src/internal/quadruped-anatomy/QuadrupedRootRange";
 import { nclose } from "../../internal/nclose";
 
 /**

@@ -7,8 +7,8 @@ import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQua
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedRest } from "../../animals/AutoMovieArchetypeQuadrupedRest";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
-import { QuadrupedBarrel } from "../../internal/quadruped-anatomy/QuadrupedBarrel";
-import { QuadrupedCarriage } from "../../internal/quadruped-placement/QuadrupedCarriage";
+import * as QuadrupedBarrel from "../../internal/quadruped-anatomy/QuadrupedBarrel";
+import * as QuadrupedCarriage from "../../internal/quadruped-placement/QuadrupedCarriage";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
 

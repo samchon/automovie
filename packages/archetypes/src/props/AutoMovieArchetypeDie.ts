@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { TabletopStack } from "../internal/handheld-accessories/TabletopStack";
+import { contacts, type Contact } from "../internal/handheld-accessories/TabletopStack";
 
 /** Constructs a plain plastic die cube with upper pinch and stacking sockets. */
 export namespace AutoMovieArchetypeDie {
@@ -45,7 +45,7 @@ export namespace AutoMovieArchetypeDie {
       AutoMovieEngineVector3.create(0, DIE.side / 2, 0),
       { color: "#f2f0ea" },
     );
-    TabletopStack.contacts(builder, DIE.side, DIE.side);
+    contacts(builder, DIE.side, DIE.side);
     return builder.build(DIE.mass);
   }
 
@@ -60,7 +60,7 @@ export namespace AutoMovieArchetypeDie {
    * - `top`: the upper face's centre, one side up, an unrotated socket another
    *   die stacks on.
    */
-  export type Affordance = TabletopStack.Contact;
+  export type Affordance = Contact;
 
   /** Cube side in metres and estimated whole mass in kilograms. */
   export type Dimension = "side" | "mass";

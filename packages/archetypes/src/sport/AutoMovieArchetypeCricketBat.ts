@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStick } from "./AutoMovieArchetypeStick";
-import { StickBuild } from "../internal/sport-implements/StickBuild";
+import { draw, contacts } from "../internal/sport-implements/StickBuild";
 
 /** Canonical producer and authoring contract for CricketBat. */
 export namespace AutoMovieArchetypeCricketBat {
@@ -32,8 +32,8 @@ export namespace AutoMovieArchetypeCricketBat {
       builder,
       d,
     }: ReturnType<
-      typeof StickBuild.draw<AutoMovieArchetypeCricketBat.Affordance>
-    > = StickBuild.draw("cricketBat", params, seed);
+      typeof draw<AutoMovieArchetypeCricketBat.Affordance>
+    > = draw("cricketBat", params, seed);
     const length: number = d.length!;
     const head: number = d.head!;
     const width: number = d.width!;
@@ -62,7 +62,7 @@ export namespace AutoMovieArchetypeCricketBat {
       depth / 2,
     );
     const faceWidth: number = width;
-    StickBuild.contacts(builder, length, head, face, faceWidth, "round");
+    contacts(builder, length, head, face, faceWidth, "round");
     return builder.build(d.mass!);
   }
   /**

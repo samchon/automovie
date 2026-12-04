@@ -1,7 +1,11 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { SEAT_BANDS } from "./constants/SEAT_BANDS";
-import { createSeat } from "../internal/seat-geometry/createSeat";
+import {
+  createSeat,
+  KINDS as CREATE_SEAT_KINDS,
+  UNITS as CREATE_SEAT_UNITS,
+} from "../internal/seat-geometry/createSeat";
 
 /** Creates chairs, stools and shared seats with named body contacts. */
 export namespace AutoMovieArchetypeSeat {
@@ -59,7 +63,7 @@ export namespace AutoMovieArchetypeSeat {
     | "sofa";
 
   /** Lists the kinds accepted by the factory at runtime. */
-  export const KINDS: readonly Kind[] = createSeat.KINDS;
+  export const KINDS: readonly Kind[] = CREATE_SEAT_KINDS;
 
   /**
    * The affordance ids:
@@ -112,7 +116,7 @@ export namespace AutoMovieArchetypeSeat {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = createSeat.UNITS;
+  > = CREATE_SEAT_UNITS;
 
   /** Selects a seat and any fixed dimensions for that kind. */
   export type IParams = ISingleParams | ISharedSeatParams;

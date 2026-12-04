@@ -20,8 +20,8 @@ import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
-import { QuadrupedBarrel } from "../internal/quadruped-anatomy/QuadrupedBarrel";
-import { QuadrupedCarriage } from "../internal/quadruped-placement/QuadrupedCarriage";
+import * as QuadrupedBarrel from "../internal/quadruped-anatomy/QuadrupedBarrel";
+import { of } from "../internal/quadruped-placement/QuadrupedCarriage";
 
 /**
  * An equid's breathing, a layer over any of its rides: the barrel's displayed
@@ -119,8 +119,8 @@ export namespace AutoMovieArchetypeEquineBreathing {
     );
     const record: AutoMovieArchetypeQuadruped.IRecord =
       AutoMovieArchetypeQuadruped.record(animal);
-    const carriers: ReturnType<typeof QuadrupedCarriage.of> =
-      QuadrupedCarriage.of(animal, record.species);
+    const carriers: ReturnType<typeof of> =
+      of(animal, record.species);
     const landings: readonly number[] = ride.instants
       .filter((instant: Instant): boolean => instant.label === "leftForeOn")
       .map((instant: Instant): number => instant.time);

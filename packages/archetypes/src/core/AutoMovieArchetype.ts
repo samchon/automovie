@@ -24,7 +24,7 @@ import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeProps } from "./IAutoMovieArchetypeProps";
 import type { IAutoMovieArchetypeRecord } from "./IAutoMovieArchetypeRecord";
 import { ArchetypeBody } from "../internal/model-assembly/ArchetypeBody";
-import { ArchetypeShapes } from "../internal/path-clearance/ArchetypeShapes";
+import { type Reader, prepare } from "../internal/path-clearance/ArchetypeShapes";
 import { archetypeAffordance } from "../internal/model-assembly/archetypeAffordance";
 import { preparePoseArchetype } from "../internal/articulated-placement/preparePoseArchetype";
 import { reposeArchetype } from "../internal/articulated-placement/reposeArchetype";
@@ -119,7 +119,7 @@ export class AutoMovieArchetype<
   readonly #rest: AutoMovieArchetype.IProps<Id, Dimension, Physical>;
 
   /** Local shape data shared by this model's articulation states. */
-  readonly #readShapes: ArchetypeShapes.Reader | undefined;
+  readonly #readShapes: Reader | undefined;
 
   /** The rest model's fixed articulation inputs. */
   readonly #pose: ReturnType<typeof preparePoseArchetype<Id>>;
@@ -128,7 +128,7 @@ export class AutoMovieArchetype<
   readonly #shapes: (() => IAutoMoviePhysicalShape[]) | undefined;
 
   /** Local shape data for a subclass that creates a new articulation state. */
-  protected get preparedShapes(): ArchetypeShapes.Reader | undefined {
+  protected get preparedShapes(): Reader | undefined {
     return this.#readShapes;
   }
 
@@ -158,7 +158,7 @@ export class AutoMovieArchetype<
   public constructor(
     props: AutoMovieArchetype.IProps<Id, Dimension, Physical>,
     state: Partial<Record<Id, number>> = {},
-    readShapes?: ArchetypeShapes.Reader,
+    readShapes?: Reader,
     pose?: ReturnType<typeof preparePoseArchetype<Id>>,
   ) {
     this.#pose = pose ?? preparePoseArchetype(props);
@@ -175,7 +175,7 @@ export class AutoMovieArchetype<
     this.#readShapes =
       props.properties === null
         ? undefined
-        : (readShapes ?? ArchetypeShapes.prepare(props.parts, props.cells));
+        : (readShapes ?? prepare(props.parts, props.cells));
     this.#shapes = this.#readShapes?.(
       this.parts,
       props.parts,

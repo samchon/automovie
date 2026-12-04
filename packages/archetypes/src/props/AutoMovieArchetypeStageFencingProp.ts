@@ -2,7 +2,12 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStageBladeProp";
-import { StageBladeConstruction } from "../internal/stage-prop-geometry/StageBladeConstruction";
+import {
+  StageBladeConstruction,
+  roundGuard,
+  type IProfile,
+  type Span,
+} from "../internal/stage-prop-geometry/StageBladeConstruction";
 import { StageFencingPropRecipe } from "../internal/stage-prop-geometry/StageFencingPropRecipe";
 
 /** Public operations for Auto Movie Archetype Stage Fencing Prop. */
@@ -37,13 +42,13 @@ export namespace AutoMovieArchetypeStageFencingProp {
       seed,
       false,
       (builder, profile) => {
-        StageBladeConstruction.roundGuard(builder, profile);
+        roundGuard(builder, profile);
         if (kind === "sabre") {
           const {
             gripLength,
             guardRadius,
             guardDepth,
-          }: StageBladeConstruction.IProfile = profile;
+          }: IProfile = profile;
           builder.rod(
             "guardBow",
             guardDepth,
@@ -84,7 +89,7 @@ export namespace AutoMovieArchetypeStageFencingProp {
    * Technical Rules, the sabre's valid hit), taken from the guard's end at
    * 0.2.
    */
-  export const SABRE_EDGE: StageBladeConstruction.Span =
+  export const SABRE_EDGE: Span =
     StageFencingPropRecipe.SABRE_EDGE;
 
   /** Accepted profiles sharing this producer's geometry and actor contacts. */

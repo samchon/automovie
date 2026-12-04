@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-import type { QuadrupedStridePlan } from "../quadruped-gait/QuadrupedStridePlan";
-import type { EquineJump } from "./EquineJump";
-import type { EquineObstacle } from "./EquineObstacle";
+import type { IMoved } from "../quadruped-gait/QuadrupedStridePlan";
+import type * as EquineJump from "./EquineJump";
+import type { ISample, IObstacle } from "./EquineObstacle";
 import { leastEquineFlight } from "./leastEquineFlight";
 
 /*
@@ -28,7 +28,7 @@ export function spotEquineTakeoff(
   request: EquineJump.IRequest,
   plan: AutoMovieArchetypeTrajectory.IPlan,
   trial: (
-    moved: readonly QuadrupedStridePlan.IMoved[],
+    moved: readonly IMoved[],
     flight: EquineJump.IFlight | undefined,
   ) => EquineJump.ITrial,
   candidate: EquineJump.ICandidate,
@@ -42,7 +42,7 @@ export function spotEquineTakeoff(
   if (plan.at(at(candidate.takeoff)).distance >= request.obstacles[0]!.from)
     return undefined;
   const nominal: EquineJump.IFlight = flown(unflown, candidate, LONGEST);
-  const midair: EquineObstacle.ISample = trial(candidate.moved, nominal).sample(
+  const midair: ISample = trial(candidate.moved, nominal).sample(
     nominal.hold.start + nominal.hold.duration / 2,
   );
 
@@ -63,8 +63,8 @@ export function spotEquineTakeoff(
     }
 
   // A gap's landing is read once, where the unheld ride lands its first fore.
-  const landed: EquineObstacle.ISample | undefined = request.obstacles.some(
-    (obstacle: EquineObstacle.IObstacle): boolean => obstacle.top === 0,
+  const landed: ISample | undefined = request.obstacles.some(
+    (obstacle: IObstacle): boolean => obstacle.top === 0,
   )
     ? unflown.sample(at(candidate.landing))
     : undefined;

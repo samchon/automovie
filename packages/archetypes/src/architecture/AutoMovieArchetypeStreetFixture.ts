@@ -8,7 +8,7 @@ import { AutoMovieArchetypeSignPost } from "./AutoMovieArchetypeSignPost";
 import { AutoMovieArchetypeTrafficCone } from "./AutoMovieArchetypeTrafficCone";
 import { STREET_FIXTURE_BANDS } from "./constants/STREET_FIXTURE_BANDS";
 import { STREET_FIXTURE_MODELS } from "./constants/STREET_FIXTURE_MODELS";
-import { FixtureDraw } from "../internal/mounted-fixtures/FixtureDraw";
+import { streetFixture } from "../internal/mounted-fixtures/FixtureDraw";
 
 /**
  * Creates a deterministic street fixture fixture and exposes its construction
@@ -161,8 +161,8 @@ export namespace AutoMovieArchetypeStreetFixture {
     | "headHeight"
     | "mass";
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof FixtureDraw.streetFixture =
-    FixtureDraw.streetFixture;
+  export const UNITS: typeof streetFixture =
+    streetFixture;
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind
    * without read models.

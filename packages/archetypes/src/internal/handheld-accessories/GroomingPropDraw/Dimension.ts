@@ -1,0 +1,5 @@
+/**
+ * Length follows Z. Width measures a span or diameter depending on the kind.
+ * Geometry uses metres and mass uses kilograms.
+ */
+export type Dimension = "length" | "width" | "thickness" | "mass";

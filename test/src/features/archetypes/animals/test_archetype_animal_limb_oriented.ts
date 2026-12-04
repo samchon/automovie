@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { QuadrupedLimb } from "../../../../../packages/archetypes/src/internal/quadruped-anatomy/QuadrupedLimb";
+import * as QuadrupedLimb from "../../../../../packages/archetypes/src/internal/quadruped-anatomy/QuadrupedLimb";
 import { nclose } from "../../internal/nclose";
 
 /**

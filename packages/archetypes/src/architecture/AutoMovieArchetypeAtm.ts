@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilde
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeMachine } from "./AutoMovieArchetypeMachine";
-import { ServiceCabinet } from "../internal/cabinet-and-appliance/ServiceCabinet";
+import * as ServiceCabinet from "../internal/cabinet-and-appliance/ServiceCabinet";
 
 /** Public operations for Auto Movie Archetype Atm. */
 export namespace AutoMovieArchetypeAtm {

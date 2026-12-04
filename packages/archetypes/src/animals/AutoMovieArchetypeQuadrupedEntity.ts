@@ -24,10 +24,10 @@ import { AutoMovieArchetypeMass } from "../core/AutoMovieArchetypeMass";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrupedSkeleton";
-import { QuadrupedCarriage } from "../internal/quadruped-placement/QuadrupedCarriage";
-import { QuadrupedJoints } from "../internal/quadruped-anatomy/QuadrupedJoints";
+import { of as quadrupedCarriageOf } from "../internal/quadruped-placement/QuadrupedCarriage";
+import { read } from "../internal/quadruped-anatomy/QuadrupedJoints";
 import { QuadrupedRecord } from "../internal/quadruped-placement/QuadrupedRecord";
-import { QuadrupedScapula } from "../internal/quadruped-anatomy/QuadrupedScapula";
+import { BONES } from "../internal/quadruped-anatomy/QuadrupedScapula";
 
 /**
  * A quadruped as an entity: its rig, the four feet it touches the ground with
@@ -101,7 +101,7 @@ export namespace AutoMovieArchetypeQuadrupedEntity {
     }).pose({ root: IDENTITY, links: {}, travels: {} }).links;
     const soles: Readonly<
       Record<AutoMovieArchetypeQuadrupedBody.Limb, readonly IAutoMovieVector3[]>
-    > = QuadrupedJoints.read(animal).limbs;
+    > = read(animal).limbs;
     const effectors: IAutoMovieEffector<AutoMovieQuadrupedLink>[] =
       AutoMovieArchetypeQuadrupedBody.LIMBS.map(
         (
@@ -112,7 +112,7 @@ export namespace AutoMovieArchetypeQuadrupedEntity {
           const pastern: AutoMovieQuadrupedLink = bones[bones.length - 1]!;
           const scapula: AutoMovieQuadrupedLink | null =
             limb === "leftFore" || limb === "rightFore"
-              ? QuadrupedScapula.BONES[limb]
+              ? BONES[limb]
               : null;
           const sole: IAutoMovieVector3 = lowest(
             animal.parts.find(
@@ -296,7 +296,7 @@ function bodies<Affordance extends string, Dimension extends string>(
       ],
     ),
   );
-  for (const [place, bone] of QuadrupedCarriage.of(
+  for (const [place, bone] of quadrupedCarriageOf(
     animal,
     species,
   ).parts.entries())

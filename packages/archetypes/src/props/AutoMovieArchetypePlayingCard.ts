@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { TabletopStack } from "../internal/handheld-accessories/TabletopStack";
+import { contacts, type Contact } from "../internal/handheld-accessories/TabletopStack";
 
 /** Constructs a flat red playing-card proxy with centered stacking sockets. */
 export namespace AutoMovieArchetypePlayingCard {
@@ -47,7 +47,7 @@ export namespace AutoMovieArchetypePlayingCard {
       AutoMovieEngineVector3.create(0, CARD.thickness / 2, 0),
       { color: "#b22a2a" },
     );
-    TabletopStack.contacts(builder, CARD.thickness, CARD.thickness);
+    contacts(builder, CARD.thickness, CARD.thickness);
     return builder.build(CARD.mass);
   }
 
@@ -62,7 +62,7 @@ export namespace AutoMovieArchetypePlayingCard {
    * - `top`: the upper face's centre, one thickness up, an unrotated socket
    *   another card stacks on.
    */
-  export type Affordance = TabletopStack.Contact;
+  export type Affordance = Contact;
 
   /**
    * Width along X, length along Z and thickness along Y in metres. Mass is in

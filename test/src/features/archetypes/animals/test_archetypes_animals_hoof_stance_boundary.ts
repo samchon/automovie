@@ -10,10 +10,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { EquineTuck } from "../../../../../packages/archetypes/src/internal/equine-footing/EquineTuck";
-import { QuadrupedHoofTrack as Hoof } from "../../../../../packages/archetypes/src/internal/quadruped-gait/QuadrupedHoofTrack";
-import type { QuadrupedStridePlan } from "../../../../../packages/archetypes/src/internal/quadruped-gait/QuadrupedStridePlan";
-import { QuadrupedSwingGoal } from "../../../../../packages/archetypes/src/internal/quadruped-gait/QuadrupedSwingGoal";
+import * as EquineTuck from "../../../../../packages/archetypes/src/internal/equine-footing/EquineTuck";
+import * as Hoof from "../../../../../packages/archetypes/src/internal/quadruped-gait/QuadrupedHoofTrack";
+import type * as QuadrupedStridePlan from "../../../../../packages/archetypes/src/internal/quadruped-gait/QuadrupedStridePlan";
+import * as QuadrupedSwingGoal from "../../../../../packages/archetypes/src/internal/quadruped-gait/QuadrupedSwingGoal";
 import { nclose } from "../../internal/nclose";
 
 /** Roundoff for transforming a point on the rotated footprint. */

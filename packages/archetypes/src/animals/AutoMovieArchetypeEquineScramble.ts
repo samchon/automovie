@@ -15,7 +15,7 @@ import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTra
 import { AutoMovieArchetypeEquineBank } from "./AutoMovieArchetypeEquineBank";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
-import type { QuadrupedRidePose } from "../internal/quadruped-placement/QuadrupedRidePose";
+import type { IGoal } from "../internal/quadruped-placement/QuadrupedRidePose";
 
 /**
  * A horse's scramble up a steep bank on a supported route: on a face too steep
@@ -207,14 +207,14 @@ export namespace AutoMovieArchetypeEquineScramble {
     fixedFooting: boolean = false,
   ): (
     t: number,
-    goal: QuadrupedRidePose.IGoal,
+    goal: IGoal,
     placement: IAutoMovieTransform,
-  ) => QuadrupedRidePose.IGoal {
+  ) => IGoal {
     const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const length: number = attachment.y - neutral.y;
     if (windows.length === 0 || footing === undefined)
-      return (_t, goal): QuadrupedRidePose.IGoal => goal;
+      return (_t, goal): IGoal => goal;
     const ground: AutoMovieArchetypeQuadrupedFooting.IPlan = footing;
     const height: number = (fore ? REACH : PUSH) * length;
     const spans: readonly ISpan[] = windows.map(
@@ -250,9 +250,9 @@ export namespace AutoMovieArchetypeEquineScramble {
       AutoMovieEngineKeyframeSearch.prepareFirstContaining(spans);
     return (
       t: number,
-      goal: QuadrupedRidePose.IGoal,
+      goal: IGoal,
       placement: IAutoMovieTransform,
-    ): QuadrupedRidePose.IGoal => {
+    ): IGoal => {
       // A window holds the seconds strictly inside both of its ends.
       const span: ISpan | undefined = holding(t);
       if (span === undefined || t <= span.start) return goal;

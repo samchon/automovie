@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { WearableRecipe } from "../internal/wearable-geometry/WearableRecipe";
-import { WornPropDraw } from "../internal/wearable-geometry/WornPropDraw";
+import * as WornPropDraw from "../internal/wearable-geometry/WornPropDraw";
 
 /** Replays saved watches, hats, spectacles and cycling helmets. */
 export namespace AutoMovieArchetypeWearable {

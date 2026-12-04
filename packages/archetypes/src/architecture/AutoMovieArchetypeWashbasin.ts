@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
 import { SANITARY_BANDS } from "./constants/SANITARY_BANDS";
-import { FixtureDraw } from "../internal/mounted-fixtures/FixtureDraw";
-import { SanitaryConstruction } from "../internal/plumbing-fixtures/SanitaryConstruction";
+import { installed, sanitary } from "../internal/mounted-fixtures/FixtureDraw";
+import { washbasin } from "../internal/plumbing-fixtures/SanitaryConstruction";
 
 /** Public operations for Auto Movie Archetype Washbasin. */
 export namespace AutoMovieArchetypeWashbasin {
@@ -26,18 +26,18 @@ export namespace AutoMovieArchetypeWashbasin {
     AutoMovieArchetypeWashbasin.Affordance,
     AutoMovieArchetypeWashbasin.Dimension
   > {
-    return FixtureDraw.installed<
+    return installed<
       AutoMovieArchetypeWashbasin.Affordance,
       AutoMovieArchetypeSanitary.Dimension
     >(
       "sanitary",
       "washbasin",
-      FixtureDraw.sanitary,
+      sanitary,
       SANITARY_BANDS.washbasin,
       SANITARY_BANDS,
       params,
       seed,
-      SanitaryConstruction.washbasin,
+      washbasin,
     );
   }
 

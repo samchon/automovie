@@ -12,7 +12,7 @@ import { AutoMovieArchetypeHingedCabinet } from "../../furniture/AutoMovieArchet
 import { AutoMovieArchetypePlatformBed } from "../../furniture/AutoMovieArchetypePlatformBed";
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
-import { furnishRoom } from "./furnishRoom";
+import { furnishRoom, measure } from "./furnishRoom";
 
 /*
  * Furnish a bedroom: a bed with its head centred on the `-z` wall, and a
@@ -62,7 +62,7 @@ export function createBedroomKit(
       { kind: "chest" },
       draw("chest"),
     );
-    const bedBox: IAutoMoviePropBox = furnishRoom.measure(bed);
+    const bedBox: IAutoMoviePropBox = measure(bed);
     function side(which: "left" | "right"): IAutoMovieFurnishingClearance {
       return {
         side: which,
@@ -91,13 +91,13 @@ export function createBedroomKit(
         },
         wardrobe: {
           model: wardrobe,
-          bounds: furnishRoom.measure(wardrobe),
+          bounds: measure(wardrobe),
           place: { kind: "wall", wall: "+z" },
           clear: [front],
         },
         chest: {
           model: chest,
-          bounds: furnishRoom.measure(chest),
+          bounds: measure(chest),
           place: { kind: "wall", wall: "+z", after: "wardrobe", gap: chestGap },
           clear: [front],
         },

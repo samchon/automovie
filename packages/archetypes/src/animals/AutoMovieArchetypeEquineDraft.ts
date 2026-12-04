@@ -7,13 +7,13 @@ import type {
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
-import { ArchetypeTowing } from "../internal/towing-geometry/ArchetypeTowing";
+import * as ArchetypeTowing from "../internal/towing-geometry/ArchetypeTowing";
 import { AutoMovieArchetypeCart } from "../vehicles/AutoMovieArchetypeCart";
 import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeEquineDraftPlan } from "./AutoMovieArchetypeEquineDraftPlan";
 import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
-import { EquineHarness } from "../internal/equine-equipment/EquineHarness";
+import { prepareSlack } from "../internal/equine-equipment/EquineHarness";
 
 /** Operations for putting a harnessed horse to a fitted cart. */
 export namespace AutoMovieArchetypeEquineDraft {
@@ -246,7 +246,7 @@ function equineDraft(
   };
   const traces: AutoMovieArchetypeRide.ILine[] =
     AutoMovieArchetypeCart.lines(cart);
-  const sag = EquineHarness.prepareSlack(params.sag, SAG_POINTS);
+  const sag = prepareSlack(params.sag, SAG_POINTS);
   const footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined =
     params.footing === undefined
       ? undefined

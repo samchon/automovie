@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { ScenicContainerConstruction } from "../internal/container-geometry/ScenicContainerConstruction";
-import { type createScenicContainer } from "../internal/container-geometry/createScenicContainer";
+import { openCrate } from "../internal/container-geometry/ScenicContainerConstruction";
+import { type IParams as IcreateScenicContainerParams } from "../internal/container-geometry/createScenicContainer";
 
 /**
  * Constructs an open molded crate with a supported floor inside its ribbed
@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeMoldedCrate {
     AutoMovieArchetypeMoldedCrate.Affordance,
     AutoMovieArchetypeMoldedCrate.Dimension
   > {
-    return ScenicContainerConstruction.openCrate(params, seed);
+    return openCrate(params, seed);
   }
 
   /**
@@ -44,7 +44,7 @@ export namespace AutoMovieArchetypeMoldedCrate {
    * molded-crate bands.
    */
   export type IParams = Pick<
-    createScenicContainer.IParams,
+    IcreateScenicContainerParams,
     "id" | "width" | "depth" | "height" | "mass"
   >;
 }

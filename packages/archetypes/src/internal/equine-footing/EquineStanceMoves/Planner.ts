@@ -1,0 +1,23 @@
+import type { AutoMovieArchetypeEquineStanceCue } from "../../../animals/AutoMovieArchetypeEquineStanceCue";
+import * as EquineBodyPose from "../../equine-body-placement/EquineBodyPose";
+import type * as EquineStanceRows from "../EquineStanceRows";
+
+/*
+ * The stance responses that travel, repeat or brace (`EquineStanceRows`): a
+ * spin on the haunches, a run of crow hops and a set back against a rope. A
+ * spin turns the whole horse about the middle of its hind hooves in increments,
+ * each hoof stepping around in turn after the weight is on the other three, as
+ * a step aside steps sideways; a run of crow hops repeats a small buck, each
+ * hop leaving the forehand planted and the hindquarters lifted and set down
+ * again. Both end where they finish: a spin facing its new heading, crow hops
+ * standing as they began.
+ */
+/*
+ * Plans one stance response from a state. The row dispatcher passes itself,
+ * so a repeating response plans its unit without importing the dispatcher.
+ */
+export type Planner = <Id extends string, D extends string>(
+  body: EquineBodyPose.IPrepared<Id, D>,
+  start: EquineStanceRows.IState,
+  cue: AutoMovieArchetypeEquineStanceCue.Cue,
+) => EquineStanceRows.IPlan;

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { LongImplementDraw } from "../internal/hand-tool-geometry/LongImplementDraw";
-import { Throwers } from "../internal/handheld-accessories/Throwers";
+import { type IParams, prepare } from "../internal/hand-tool-geometry/LongImplementDraw";
+import { atlatl } from "../internal/handheld-accessories/Throwers";
 
 /** Public operations for Auto Movie Archetype Stage Atlatl. */
 export namespace AutoMovieArchetypeStageAtlatl {
@@ -17,7 +17,7 @@ export namespace AutoMovieArchetypeStageAtlatl {
    */
   export function create(
     params: Pick<
-      LongImplementDraw.IParams,
+      IParams,
       "id" | "length" | "width" | "spurSetback" | "gripSetback" | "mass"
     > = {},
     seed?: number,
@@ -29,13 +29,13 @@ export namespace AutoMovieArchetypeStageAtlatl {
       builder,
       d,
     }: ReturnType<
-      typeof LongImplementDraw.prepare<AutoMovieArchetypeStageAtlatl.Affordance>
-    > = LongImplementDraw.prepare<AutoMovieArchetypeStageAtlatl.Affordance>(
+      typeof prepare<AutoMovieArchetypeStageAtlatl.Affordance>
+    > = prepare<AutoMovieArchetypeStageAtlatl.Affordance>(
       "atlatl",
       params,
       seed,
     );
-    Throwers.atlatl(builder, d);
+    atlatl(builder, d);
     return builder.build(d.mass!);
   }
 

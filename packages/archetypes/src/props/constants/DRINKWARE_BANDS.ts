@@ -4,7 +4,7 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeDrinkware } from "../AutoMovieArchetypeDrinkware";
-import { DrinkwareBandsData } from "./internal/DrinkwareBandsData";
+import * as DrinkwareBandsData from "./internal/DrinkwareBandsData";
 
 /*
  * The band of each free dimension of createDrinkware, by kind, with the

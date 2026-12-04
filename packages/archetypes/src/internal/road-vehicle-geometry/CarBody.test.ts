@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeCar as Car } from "../../index";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { CarBody } from "./CarBody";
+import { type ILayout, layout } from "./CarBody";
 
 const dimensions: Readonly<Partial<Record<Car.Dimension, number>>> = {
   wheelbase: 3.5,
@@ -14,7 +14,7 @@ const dimensions: Readonly<Partial<Record<Car.Dimension, number>>> = {
 
 describe("Car body layout", (): void => {
   test("measure the loading bay from inside the van's rear panel", (): void => {
-    const van: CarBody.ILayout = CarBody.layout("van", 1, {
+    const van: ILayout = layout("van", 1, {
       ...dimensions,
       sideStep: 0.42,
       loadLength: 3.1,
@@ -34,7 +34,7 @@ describe("Car body layout", (): void => {
       bedFloor: 0.75,
       bedDepth: 0.5,
     };
-    const pickup: CarBody.ILayout = CarBody.layout("pickup", -1, bed);
+    const pickup: ILayout = layout("pickup", -1, bed);
     near(pickup.back, -1.25);
     near(pickup.belt, 1.25);
     near(pickup.reference.x, -0.381);

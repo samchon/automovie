@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
-import { PracticalLightConstruction } from "../internal/practical-lighting/PracticalLightConstruction";
+import { wick } from "../internal/practical-lighting/PracticalLightConstruction";
 
 /** Constructs an upright candle with a precision hold and a wick socket. */
 export namespace AutoMovieArchetypeCandle {
@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeCandle {
     AutoMovieArchetypeCandle.Affordance,
     AutoMovieArchetypeCandle.Dimension
   > {
-    return PracticalLightConstruction.wick("candle", params, seed);
+    return wick("candle", params, seed);
   }
   /** Overall axial height and taper diameter in metres. Mass is in kilograms. */
   export type Dimension = "diameter" | "length" | "mass";

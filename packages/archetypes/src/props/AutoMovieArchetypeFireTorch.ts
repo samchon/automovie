@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
-import { PracticalLightConstruction } from "../internal/practical-lighting/PracticalLightConstruction";
+import { wick } from "../internal/practical-lighting/PracticalLightConstruction";
 
 /** Constructs a period scene torch with a shaft hold and an upward tip socket. */
 export namespace AutoMovieArchetypeFireTorch {
@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeFireTorch {
     AutoMovieArchetypeFireTorch.Affordance,
     AutoMovieArchetypeFireTorch.Dimension
   > {
-    return PracticalLightConstruction.wick("fireTorch", params, seed);
+    return wick("fireTorch", params, seed);
   }
 
   /**

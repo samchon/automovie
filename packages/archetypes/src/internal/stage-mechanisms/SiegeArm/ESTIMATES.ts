@@ -1,0 +1,15 @@
+import type { IEstimates } from "./IEstimates";
+
+/*
+ * Unsourced authored sizes, metres: post and base sections (beam also caps
+ * the designed moving diameter), counterweight box, release control and
+ * windlass height. Moving arm/cradle radius is designed from their whole
+ * angular floor domain, separately from base/control stock.
+ */
+export const ESTIMATES: Readonly<IEstimates> = {
+  post: 0.25,
+  beam: 0.3,
+  box: 1,
+  pin: { aperture: 0.1, length: 0.3, pull: 0.3 },
+  winch: 0.6,
+};

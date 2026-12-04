@@ -10,8 +10,8 @@ import { admitVariantOption } from "../internal/seeded-parameters/admitVariantOp
 import { AutoMovieArchetypeCanoe } from "./AutoMovieArchetypeCanoe";
 import { AutoMovieArchetypePullingBoat } from "./AutoMovieArchetypePullingBoat";
 import { AutoMovieArchetypeRowboat } from "./AutoMovieArchetypeRowboat";
-import { BoatOars } from "../internal/watercraft-geometry/BoatOars";
-import { BoatRecipe } from "../internal/watercraft-geometry/BoatRecipe";
+import * as BoatOars from "../internal/watercraft-geometry/BoatOars";
+import * as BoatRecipe from "../internal/watercraft-geometry/BoatRecipe";
 
 /** The canonical producer and authoring contract for boats. */
 export namespace AutoMovieArchetypeBoat {

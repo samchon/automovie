@@ -1,0 +1,45 @@
+import type { IAutoMovieEnvironmentModule } from "@automovie/interface";
+import { AutoMovieArchetypeElevator } from "../../../architecture/AutoMovieArchetypeElevator";
+import type { AutoMovieArchetypeEnvironment } from "../../../environments/AutoMovieArchetypeEnvironment";
+import type { IStop } from "../liftStopHeights";
+
+/*
+ * The lift assembly's geometry input and portable result contracts.
+ */
+/*
+ * The placed lift and the resolved dimensions shared by its staged members.
+ * The context supplies the rigid world frame. The car supplies its aperture
+ * and contacts at the original scale, and the stops give the sill
+ * elevations.
+ */
+export interface IProps {
+  /*
+   * The upright module instance layout and ownership.
+   */
+  context: IAutoMovieEnvironmentModule.IContext;
+
+  /*
+   * The chosen car and its resolved aperture affordances.
+   */
+  car: ReturnType<typeof AutoMovieArchetypeElevator.create>;
+
+  /*
+   * Clear sill gap, metres.
+   */
+  gap: number;
+
+  /*
+   * Fixed landing depth beyond the gap, metres.
+   */
+  landingDepth: number;
+
+  /*
+   * Local stop names and strictly increasing sill elevations.
+   */
+  stops: readonly IStop[];
+
+  /*
+   * Door and cab state at film second zero.
+   */
+  first: AutoMovieArchetypeEnvironment.ILiftKey;
+}

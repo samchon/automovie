@@ -13,10 +13,10 @@ import type {
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { QuadrupedRestFloor } from "../quadruped-footing/QuadrupedRestFloor";
-import type { EquineJump } from "./EquineJump";
-import type { EquineObstacle } from "./EquineObstacle";
-import { EquinePitch } from "../equine-body-placement/EquinePitch";
+import { prepare } from "../quadruped-footing/QuadrupedRestFloor";
+import type * as EquineJump from "./EquineJump";
+import type { ISample, IObstacle } from "./EquineObstacle";
+import { TURN } from "../equine-body-placement/EquinePitch";
 
 /*
  * The least flight that lifts a candidate takeoff's displayed body over every
@@ -43,9 +43,9 @@ export function leastEquineFlight(
   plan: AutoMovieArchetypeTrajectory.IPlan,
   unflown: EquineJump.ITrial,
   candidate: EquineJump.ICandidate,
-  midair: EquineObstacle.ISample,
+  midair: ISample,
   centre: IAutoMovieVector3,
-  landed: EquineObstacle.ISample | undefined,
+  landed: ISample | undefined,
   shift: number,
 ): number | undefined {
   function at(phase: number): number {
@@ -73,7 +73,7 @@ export function leastEquineFlight(
     )
       continue;
     const floor: (transform: IAutoMovieTransform | null) => number =
-      QuadrupedRestFloor.prepare(part, midair.cells);
+      prepare(part, midair.cells);
     const low: number = floor(part.transform);
     const [, , rearmost, negatedForemost]: readonly number[] = SIDES.map(
       (rotation: IAutoMovieQuaternion): number =>
@@ -133,8 +133,8 @@ export function leastEquineFlight(
           const pushed: number = (push + tau) / push;
           const angle: number =
             tau < 0
-              ? EquinePitch.TURN * (flight / 2) * pushed * pushed
-              : EquinePitch.TURN * (flight / 2 - tau);
+              ? TURN * (flight / 2) * pushed * pushed
+              : TURN * (flight / 2 - tau);
           return (
             (tau < 0
               ? (speed * push * pushed * pushed) / 2
@@ -159,8 +159,8 @@ export function leastEquineFlight(
     }
 
   // A gap is also crossed by the landing fore, which lands, the hold's distance later, past its far edge by the clearance.
-  const gaps: readonly EquineObstacle.IObstacle[] = request.obstacles.filter(
-    (obstacle: EquineObstacle.IObstacle): boolean => obstacle.top === 0,
+  const gaps: readonly IObstacle[] = request.obstacles.filter(
+    (obstacle: IObstacle): boolean => obstacle.top === 0,
   );
   if (gaps.length > 0 && landed !== undefined) {
     const hoof: IAutoMovieModelPart = landed.parts.find(

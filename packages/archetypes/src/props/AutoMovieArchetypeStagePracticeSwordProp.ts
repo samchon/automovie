@@ -2,7 +2,12 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStageBladeProp";
-import { StageBladeConstruction } from "../internal/stage-prop-geometry/StageBladeConstruction";
+import {
+  StageBladeConstruction,
+  roundGuard,
+  type IProfile,
+  type Span,
+} from "../internal/stage-prop-geometry/StageBladeConstruction";
 import { StagePracticeSwordPropRecipe } from "../internal/stage-prop-geometry/StagePracticeSwordPropRecipe";
 
 /** Public operations for Auto Movie Archetype Stage Practice Sword Prop. */
@@ -34,8 +39,8 @@ export namespace AutoMovieArchetypeStagePracticeSwordProp {
       seed,
       true,
       (builder, profile) => {
-        StageBladeConstruction.roundGuard(builder, profile);
-        const { length, shaftRadius }: StageBladeConstruction.IProfile =
+        roundGuard(builder, profile);
+        const { length, shaftRadius }: IProfile =
           profile;
         builder.rod(
           "binding",
@@ -76,7 +81,7 @@ export namespace AutoMovieArchetypeStagePracticeSwordProp {
    * of Kendo Shiai and Shinpan, 2023 revision, Article 13: the datotsu-bu is
    * the jin-bu of the monouchi).
    */
-  export const EDGE: StageBladeConstruction.Span =
+  export const EDGE: Span =
     StagePracticeSwordPropRecipe.EDGE;
 
   /** The model's scene id and an override of the prop's length, metres. */

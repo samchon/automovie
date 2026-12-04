@@ -5,7 +5,10 @@ import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
 import { HolsterRecipe } from "../internal/costume-fittings/HolsterRecipe";
 import { StageBladeCarrierRecipe } from "../internal/stage-prop-geometry/StageBladeCarrierRecipe";
-import { StageCarrierConstruction } from "../internal/stage-prop-geometry/StageCarrierConstruction";
+import {
+  StageCarrierConstruction,
+  facingWearer,
+} from "../internal/stage-prop-geometry/StageCarrierConstruction";
 
 /** Public operations for Auto Movie Archetype Stage Blade Carrier. */
 export namespace AutoMovieArchetypeStageBladeCarrier {
@@ -70,7 +73,7 @@ export namespace AutoMovieArchetypeStageBladeCarrier {
       builder.affordance({
         id: "belt",
         kind: "hook",
-        frame: StageCarrierConstruction.facingWearer(
+        frame: facingWearer(
           AutoMovieEngineVector3.create(
             -thick / 2,
             length - HolsterRecipe.THROAT / 2,

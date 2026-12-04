@@ -3,7 +3,7 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeCar } from "../AutoMovieArchetypeCar";
 import "./CAR_MODELS";
-import { CarBandsData } from "./internal/CarBandsData";
+import * as CarBandsData from "./internal/CarBandsData";
 
 /*
  * The band of each free dimension of a car, by class, with the source it was

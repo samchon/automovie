@@ -10,7 +10,7 @@ import type {
 
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { assembleBuilding } from "./assembleBuilding";
-import { buildingPlans } from "./buildingPlans";
+import { buildingPlans, type IPlan } from "./buildingPlans";
 
 /*
  * Prepare a placed building from metre floor plans or an exterior footprint.
@@ -27,7 +27,7 @@ import { buildingPlans } from "./buildingPlans";
 export function createBuilding(
   props: AutoMovieArchetypeEnvironment.IBuildingProps,
 ): IAutoMovieEnvironmentModule {
-  const plan: buildingPlans.IPlan = buildingPlans(props);
+  const plan: IPlan = buildingPlans(props);
   return (
     context: Parameters<IAutoMovieEnvironmentModule>[0],
   ): IAutoMovieEnvironmentContribution => {

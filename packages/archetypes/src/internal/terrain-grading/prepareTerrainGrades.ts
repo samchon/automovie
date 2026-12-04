@@ -269,7 +269,7 @@ interface ITerrainGrades {
   /*
    * One continuous blend away from the declared hard grade regions.
    */
-  height: (point: ITerrainGrades.IHeightPoint) => number;
+  height: (point: IHeightPoint) => number;
 
   /*
    * Closest paved, raised or deliberately cleared source within a trunk's
@@ -282,11 +282,9 @@ interface ITerrainGrades {
 }
 
 /** Named shapes of `ITerrainGrades`. */
-namespace ITerrainGrades {
-  export interface IHeightPoint {
-    x: number;
-    z: number;
-  }
+interface IHeightPoint {
+  x: number;
+  z: number;
 }
 
 /*

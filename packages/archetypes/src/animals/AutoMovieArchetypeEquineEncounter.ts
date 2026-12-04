@@ -18,7 +18,7 @@ import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetype
 import { AutoMovieArchetypeEquineStance } from "./AutoMovieArchetypeEquineStance";
 import type { AutoMovieArchetypeEquineStanceCue } from "./AutoMovieArchetypeEquineStanceCue";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { QuadrupedBarrel } from "../internal/quadruped-anatomy/QuadrupedBarrel";
+import * as QuadrupedBarrel from "../internal/quadruped-anatomy/QuadrupedBarrel";
 
 /**
  * Two horses' agonistic encounter on one scene clock: threats, bites, rearing

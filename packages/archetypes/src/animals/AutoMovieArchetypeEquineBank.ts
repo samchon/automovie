@@ -15,7 +15,7 @@ import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
-import type { QuadrupedRidePose } from "../internal/quadruped-placement/QuadrupedRidePose";
+import type { IGoal } from "../internal/quadruped-placement/QuadrupedRidePose";
 
 /**
  * A horse's slide down a steep bank on a supported route: on a face too steep
@@ -325,16 +325,16 @@ export namespace AutoMovieArchetypeEquineBank {
     footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
   ): (
     t: number,
-    goal: QuadrupedRidePose.IGoal,
+    goal: IGoal,
     placement: IAutoMovieTransform,
-  ) => QuadrupedRidePose.IGoal {
+  ) => IGoal {
     const share: (t: number) => number = prepareShare(windows);
     const tucked: number = neutral.z + TUCK * (attachment.y - neutral.y);
     return (
       t: number,
-      goal: QuadrupedRidePose.IGoal,
+      goal: IGoal,
       placement: IAutoMovieTransform,
-    ): QuadrupedRidePose.IGoal => {
+    ): IGoal => {
       const amount: number = share(t);
       if (amount === 0 || footing === undefined) return goal;
       const from: number = goal.x ?? neutral.x;
@@ -393,9 +393,9 @@ export namespace AutoMovieArchetypeEquineBank {
    */
   export function prepareStep(
     windows: readonly IWindow[],
-  ): (t: number, goal: QuadrupedRidePose.IGoal) => QuadrupedRidePose.IGoal {
+  ): (t: number, goal: IGoal) => IGoal {
     const share: (t: number) => number = prepareShare(windows);
-    return (t: number, goal: QuadrupedRidePose.IGoal): QuadrupedRidePose.IGoal => {
+    return (t: number, goal: IGoal): IGoal => {
       const amount: number = share(t);
       return amount === 0
         ? goal

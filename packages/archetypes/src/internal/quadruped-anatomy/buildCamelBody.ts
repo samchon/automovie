@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { QuadrupedBodyProfile } from "./QuadrupedBodyProfile";
-import { CamelCohorts } from "./CamelCohorts";
+import { QuadrupedBodyProfile, type IConstruction } from "./QuadrupedBodyProfile";
+import * as CamelCohorts from "./CamelCohorts";
 
 /*
  * A coarse dromedary body from explicit body and limb reference cohorts.
@@ -112,7 +112,7 @@ const CONSTRUCTION: Readonly<ICamelConstruction> = {
   barRadii: [0.045, 0.026, 0.018, 0.023],
 };
 
-interface ICamelConstruction extends QuadrupedBodyProfile.IConstruction {
+interface ICamelConstruction extends IConstruction {
   /*
    * Unknown tail's authored length / withers height.
    */

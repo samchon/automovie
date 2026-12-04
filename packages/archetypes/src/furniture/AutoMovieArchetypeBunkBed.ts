@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
-import { BedConstruction } from "../internal/bed-geometry/BedConstruction";
+import { bunk } from "../internal/bed-geometry/BedConstruction";
 
 /** Constructs two stacked mattress surfaces with fixed upper guards. */
 export namespace AutoMovieArchetypeBunkBed {
@@ -22,7 +22,7 @@ export namespace AutoMovieArchetypeBunkBed {
     AutoMovieArchetypeBunkBed.Affordance,
     AutoMovieArchetypeBunkBed.Dimension
   > {
-    return BedConstruction.bunk(params, seed);
+    return bunk(params, seed);
   }
 
   /**

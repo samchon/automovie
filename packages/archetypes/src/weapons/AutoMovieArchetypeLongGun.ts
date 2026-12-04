@@ -5,7 +5,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { LongGunLock } from "../internal/stage-mechanisms/LongGunLock";
+import * as LongGunLock from "../internal/stage-mechanisms/LongGunLock";
 import { LongGunRecipe } from "../internal/stage-mechanisms/LongGunRecipe";
 
 /** Public operations for Auto Movie Archetype Long Gun. */

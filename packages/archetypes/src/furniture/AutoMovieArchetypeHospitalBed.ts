@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
-import { BedConstruction } from "../internal/bed-geometry/BedConstruction";
+import { hospital } from "../internal/bed-geometry/BedConstruction";
 
 /** Constructs a caster hospital bed with a patient surface and fixed side rails. */
 export namespace AutoMovieArchetypeHospitalBed {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeHospitalBed {
     AutoMovieArchetypeHospitalBed.Affordance,
     AutoMovieArchetypeHospitalBed.Dimension
   > {
-    return BedConstruction.hospital(params, seed);
+    return hospital(params, seed);
   }
 
   /**

@@ -9,7 +9,7 @@ import { AutoMovieArchetypeStageSling } from "./AutoMovieArchetypeStageSling";
 import { AutoMovieArchetypeStageSpongeRammer } from "./AutoMovieArchetypeStageSpongeRammer";
 import { AutoMovieArchetypeStageTrailHandspike } from "./AutoMovieArchetypeStageTrailHandspike";
 import { AutoMovieArchetypeStageWorm } from "./AutoMovieArchetypeStageWorm";
-import { LongImplementDraw } from "../internal/hand-tool-geometry/LongImplementDraw";
+import * as LongImplementDraw from "../internal/hand-tool-geometry/LongImplementDraw";
 
 /** Constructs the long tool archetype from its recipe. */
 export namespace AutoMovieArchetypeLongTool {

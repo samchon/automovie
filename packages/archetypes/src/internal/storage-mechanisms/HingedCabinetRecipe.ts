@@ -4,8 +4,10 @@ import type { AutoMovieArchetypeHingedCabinet } from "../../furniture/AutoMovieA
  * The recipe values AutoMovieArchetypeHingedCabinet publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-export namespace HingedCabinetRecipe {
-  /* Lists the two kind values accepted by `create`. */
-  export const KINDS: readonly AutoMovieArchetypeHingedCabinet.IParams["kind"][] =
-    ["wardrobe", "locker"];
-}
+/* Lists the two kind values accepted by `create`. */
+const KINDS: readonly AutoMovieArchetypeHingedCabinet.IParams["kind"][] =
+  ["wardrobe", "locker"];
+
+export const HingedCabinetRecipe = {
+  KINDS,
+} as const;

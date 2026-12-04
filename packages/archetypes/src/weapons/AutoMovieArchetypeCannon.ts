@@ -12,10 +12,10 @@ import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import type { ArchetypeTowing } from "../internal/towing-geometry/ArchetypeTowing";
+import type { Support } from "../internal/towing-geometry/ArchetypeTowing";
 import { FIELD_GUN } from "./constants/FIELD_GUN";
 import { AutoMovieArchetypeCannonData } from "../internal/stage-mechanisms/AutoMovieArchetypeCannonData";
-import { CannonPieces } from "../internal/stage-mechanisms/CannonPieces";
+import * as CannonPieces from "../internal/stage-mechanisms/CannonPieces";
 import { buildFieldGun } from "../internal/stage-mechanisms/buildFieldGun";
 import { cannonRecoil } from "../internal/stage-mechanisms/cannonRecoil";
 import { cannonTowing } from "../internal/stage-mechanisms/cannonTowing";
@@ -550,7 +550,7 @@ export namespace AutoMovieArchetypeCannon {
    */
   export function towing(
     gun: AutoMovieArchetype<Affordance, Dimension>,
-  ): ArchetypeTowing.Support<Affordance> {
+  ): Support<Affordance> {
     return cannonTowing(gun);
   }
 }

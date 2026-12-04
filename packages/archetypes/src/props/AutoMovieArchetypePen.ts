@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { StationeryDraw } from "../internal/handheld-accessories/StationeryDraw";
+import { type IParams, prepare } from "../internal/handheld-accessories/StationeryDraw";
 
 /** Constructs a pen with a precision grasp and an axial tip. */
 export namespace AutoMovieArchetypePen {
@@ -19,7 +19,7 @@ export namespace AutoMovieArchetypePen {
    */
   export function create(
     params: Pick<
-      StationeryDraw.IParams,
+      IParams,
       "id" | "length" | "thickness" | "mass"
     > = {},
     seed?: number,
@@ -31,8 +31,8 @@ export namespace AutoMovieArchetypePen {
       builder,
       d,
     }: ReturnType<
-      typeof StationeryDraw.prepare<AutoMovieArchetypePen.Affordance>
-    > = StationeryDraw.prepare<AutoMovieArchetypePen.Affordance>(
+      typeof prepare<AutoMovieArchetypePen.Affordance>
+    > = prepare<AutoMovieArchetypePen.Affordance>(
       "pen",
       params,
       seed,

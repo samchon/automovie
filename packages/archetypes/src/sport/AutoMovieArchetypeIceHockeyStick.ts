@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStick } from "./AutoMovieArchetypeStick";
-import { StickBuild } from "../internal/sport-implements/StickBuild";
+import { draw, contacts } from "../internal/sport-implements/StickBuild";
 
 /** Canonical producer and authoring contract for IceHockeyStick. */
 export namespace AutoMovieArchetypeIceHockeyStick {
@@ -32,8 +32,8 @@ export namespace AutoMovieArchetypeIceHockeyStick {
       builder,
       d,
     }: ReturnType<
-      typeof StickBuild.draw<AutoMovieArchetypeIceHockeyStick.Affordance>
-    > = StickBuild.draw("iceHockey", params, seed);
+      typeof draw<AutoMovieArchetypeIceHockeyStick.Affordance>
+    > = draw("iceHockey", params, seed);
     const length: number = d.length!;
     const head: number = d.head!;
     const width: number = d.width!;
@@ -61,7 +61,7 @@ export namespace AutoMovieArchetypeIceHockeyStick {
       BLADE / 2,
     );
     const faceWidth: number = d.reach!;
-    StickBuild.contacts(builder, length, head, face, faceWidth, "half", depth);
+    contacts(builder, length, head, face, faceWidth, "half", depth);
     return builder.build(d.mass!);
   }
   /**

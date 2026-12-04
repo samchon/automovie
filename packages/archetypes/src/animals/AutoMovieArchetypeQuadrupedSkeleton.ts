@@ -13,8 +13,8 @@ import type {
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { ApplyQuadrupedCarrierPose } from "../internal/quadruped-placement/ApplyQuadrupedCarrierPose";
-import { QuadrupedScapula } from "../internal/quadruped-anatomy/QuadrupedScapula";
+import { emit } from "../internal/quadruped-placement/ApplyQuadrupedCarrierPose";
+import { BONES as QUADRUPED_SCAPULA_BONES } from "../internal/quadruped-anatomy/QuadrupedScapula";
 import { prepareQuadrupedFrames } from "../internal/quadruped-placement/prepareQuadrupedFrames";
 
 /** The animal's bars as an engine-readable named rigid skeleton. */
@@ -118,7 +118,7 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
         parents[INDEX[chain[index]!]] =
           index === 0
             ? limb === "leftFore" || limb === "rightFore"
-              ? QuadrupedScapula.BONES[limb]
+              ? QUADRUPED_SCAPULA_BONES[limb]
               : "hindquarters"
             : chain[index - 1]!;
     }
@@ -128,7 +128,7 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
       "neck",
       "head",
       "tail",
-      ...Object.values(QuadrupedScapula.BONES),
+      ...Object.values(QUADRUPED_SCAPULA_BONES),
       ...AutoMovieArchetypeQuadrupedBody.LIMBS.flatMap(
         (limb: AutoMovieArchetypeQuadrupedBody.Limb): AutoMovieArchetypeQuadrupedBody.Bone[] =>
           [...AutoMovieArchetypeQuadrupedBody.BONES[limb]],
@@ -236,7 +236,7 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
     parts: readonly (AutoMovieArchetypeQuadrupedBody.Bone | undefined)[],
     contacts: readonly AutoMovieArchetypeQuadrupedBody.Bone[],
   ): AutoMovieArchetype<Id, Dimension> {
-    return ApplyQuadrupedCarrierPose.emit(animal, rest, posed, parts, contacts);
+    return emit(animal, rest, posed, parts, contacts);
   }
 }
 

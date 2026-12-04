@@ -5,10 +5,15 @@ import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilde
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedHeadAttachment } from "./AutoMovieArchetypeQuadrupedHeadAttachment";
-import { DeerCohorts } from "../internal/quadruped-anatomy/DeerCohorts";
+import * as DeerCohorts from "../internal/quadruped-anatomy/DeerCohorts";
 import { buildDeerBody } from "../internal/quadruped-anatomy/buildDeerBody";
 import { DeerRecipe } from "../internal/quadruped-anatomy/DeerRecipe";
-import { createCohortQuadruped } from "../internal/quadruped-placement/createCohortQuadruped";
+import {
+  createCohortQuadruped,
+  type Affordance,
+  type Addition,
+  type IParams as IcreateCohortQuadrupedParams,
+} from "../internal/quadruped-placement/createCohortQuadruped";
 
 /** Public operations for Auto Movie Archetype Deer. */
 export namespace AutoMovieArchetypeDeer {
@@ -38,7 +43,7 @@ export namespace AutoMovieArchetypeDeer {
     params: AutoMovieArchetypeDeer.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<
-    createCohortQuadruped.Affordance,
+    Affordance,
     AutoMovieArchetypeQuadrupedBody.Dimension
   > {
     if (params.lead !== undefined && params.mass === undefined)
@@ -71,7 +76,7 @@ export namespace AutoMovieArchetypeDeer {
       prepare: (
         rig: AutoMovieArchetypeQuadrupedBody.IRig,
         cohort: DeerCohorts.Name,
-      ): createCohortQuadruped.Addition | undefined => {
+      ): Addition | undefined => {
         if (cohort === "boso-adult-female") {
           if (params.antlers === true)
             throw new AutoMovieArchetypeRefusal({
@@ -112,7 +117,7 @@ export namespace AutoMovieArchetypeDeer {
         const rise: number = Math.sqrt(riseSquared);
         return (
           builder: AutoMovieArchetypeBuilder<
-            createCohortQuadruped.Affordance,
+            Affordance,
             AutoMovieArchetypeQuadrupedBody.Dimension
           >,
         ): void => {
@@ -168,7 +173,7 @@ export namespace AutoMovieArchetypeDeer {
    * Bare reference mass may be omitted; authored equipment requires explicit
    * complete mass.
    */
-  export interface IParams extends createCohortQuadruped.IParams {
+  export interface IParams extends IcreateCohortQuadrupedParams {
     /**
      * Fix male4+ or female2+; seeded omission draws adults and equipment must
      * fit the whole unfixed palette.

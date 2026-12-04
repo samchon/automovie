@@ -1,5 +1,5 @@
 import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { BoatOars } from "./BoatOars";
+import { geometry as boatOarsGeometry } from "./BoatOars";
 
 describe("Oar geometry", (): void => {
   test("sets the lock span and lever arms from the boat and blade dimensions", (): void => {
@@ -22,8 +22,8 @@ describe("Oar geometry", (): void => {
   });
 });
 
-function geometry(): ReturnType<typeof BoatOars.geometry> {
-  return BoatOars.geometry({ beam: 1.4, depth: 0.42, draft: 0.18, bladeLength: 0.55, bladeWidth: 0.16 });
+function geometry(): ReturnType<typeof boatOarsGeometry> {
+  return boatOarsGeometry({ beam: 1.4, depth: 0.42, draft: 0.18, bladeLength: 0.55, bladeWidth: 0.16 });
 }
 
 function near(actual: number, expected: number): void {

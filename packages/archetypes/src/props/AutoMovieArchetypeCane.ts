@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobilityAid";
-import { MobilityAidConstruction } from "../internal/mobility-aid-geometry/MobilityAidConstruction";
+import { cane } from "../internal/mobility-aid-geometry/MobilityAidConstruction";
 
 /** Public operations for Auto Movie Archetype Cane. */
 export namespace AutoMovieArchetypeCane {
@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeCane {
     AutoMovieArchetypeCane.Affordance,
     AutoMovieArchetypeCane.Dimension
   > {
-    return MobilityAidConstruction.cane(params, seed);
+    return cane(params, seed);
   }
 
   /**

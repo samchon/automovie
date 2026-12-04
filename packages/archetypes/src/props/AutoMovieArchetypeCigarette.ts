@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { SmokingPropDraw } from "../internal/handheld-accessories/SmokingPropDraw";
+import { type IParams, prepare } from "../internal/handheld-accessories/SmokingPropDraw";
 
 /** Public operations for Auto Movie Archetype Cigarette. */
 export namespace AutoMovieArchetypeCigarette {
@@ -19,7 +19,7 @@ export namespace AutoMovieArchetypeCigarette {
    */
   export function create(
     params: Pick<
-      SmokingPropDraw.IParams,
+      IParams,
       "id" | "length" | "diameter" | "filter" | "mass"
     > = {},
     seed?: number,
@@ -31,8 +31,8 @@ export namespace AutoMovieArchetypeCigarette {
       builder,
       d,
     }: ReturnType<
-      typeof SmokingPropDraw.prepare<AutoMovieArchetypeCigarette.Affordance>
-    > = SmokingPropDraw.prepare<AutoMovieArchetypeCigarette.Affordance>(
+      typeof prepare<AutoMovieArchetypeCigarette.Affordance>
+    > = prepare<AutoMovieArchetypeCigarette.Affordance>(
       "cigarette",
       params,
       seed,

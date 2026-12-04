@@ -6,7 +6,7 @@ import { AutoMovieArchetypeShavingRazor } from "./AutoMovieArchetypeShavingRazor
 import { AutoMovieArchetypeSqueezeTube } from "./AutoMovieArchetypeSqueezeTube";
 import { AutoMovieArchetypeTissue } from "./AutoMovieArchetypeTissue";
 import { AutoMovieArchetypeToothbrush } from "./AutoMovieArchetypeToothbrush";
-import { GroomingPropDraw } from "../internal/handheld-accessories/GroomingPropDraw";
+import * as GroomingPropDraw from "../internal/handheld-accessories/GroomingPropDraw";
 
 /** Replays six saved personal-care recipes through their named producers. */
 export namespace AutoMovieArchetypeCareItem {

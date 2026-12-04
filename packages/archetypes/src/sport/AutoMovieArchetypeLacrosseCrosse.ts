@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { type AutoMovieArchetypeStick } from "./AutoMovieArchetypeStick";
-import { StickBuild } from "../internal/sport-implements/StickBuild";
+import { draw, contacts } from "../internal/sport-implements/StickBuild";
 
 /** Public operations for Auto Movie Archetype Lacrosse Crosse. */
 export namespace AutoMovieArchetypeLacrosseCrosse {
@@ -33,8 +33,8 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
     builder,
     d,
   }: ReturnType<
-    typeof StickBuild.draw<AutoMovieArchetypeLacrosseCrosse.Affordance>
-  > = StickBuild.draw("lacrosse", params, seed);
+    typeof draw<AutoMovieArchetypeLacrosseCrosse.Affordance>
+  > = draw("lacrosse", params, seed);
     const length: number = d.length!;
     const head: number = d.head!;
     const width: number = d.width!;
@@ -102,7 +102,7 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
       0,
     );
     const faceWidth: number = width;
-    StickBuild.contacts(builder, length, head, face, faceWidth, "round", depth);
+    contacts(builder, length, head, face, faceWidth, "round", depth);
     return builder.build(d.mass!);
   }
 
