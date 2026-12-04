@@ -8,12 +8,14 @@ import type {
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
-
+import { matchRecoveryImageFeatures } from "../camera-tracks/matchRecoveryImageFeatures";
+import {
+  extractRecoveryImageFeatures,
+} from "../image-descriptors/extractRecoveryImageFeatures";
 import type { IRecoveryCancellation } from "../IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../pollRecoveryCancellation";
-import { AutoMovieRecoveryCameraMap } from "../../observation/AutoMovieRecoveryCameraMap";
-import { AutoMovieRecoveryObservation } from "../../observation/AutoMovieRecoveryObservation";
-import { AutoMovieRecoveryTrackLineage } from "../../observation/AutoMovieRecoveryTrackLineage";
+import { admitRecoveryCameraPair } from "./admitRecoveryCameraPair";
+import { createRecoveryCameraEstimate } from "./createRecoveryCameraEstimate";
 
 /*
  * Observe automatic image correspondences and estimate a calibrated relative
@@ -50,7 +52,7 @@ export function estimateRecoveryCameraPair(
   try {
     if (pollRecoveryCancellation(polling)) throw cancellation;
     const prepared: IAutoMovieRecoveryCameraPairAdmission.IResult =
-      AutoMovieRecoveryCameraMap.admitCameraPair(input);
+      admitRecoveryCameraPair(input);
     const stable: IAutoMovieRecoveryCameraPairInput = {
       ...input,
       policy: { ...input.policy },
@@ -78,7 +80,7 @@ export function estimateRecoveryCameraPair(
     checkpoint("image-features", 0, 2);
     for (const view of stable.views) {
       features.push(
-        AutoMovieRecoveryObservation.extractImageFeatures(
+        extractRecoveryImageFeatures(
           view,
           stable.policy,
           stable.budget,
@@ -88,7 +90,7 @@ export function estimateRecoveryCameraPair(
     }
     checkpoint("descriptor-matching", 0, 1);
     const matches: IAutoMovieRecoveryImageFeaturesMatching.IResult =
-      AutoMovieRecoveryTrackLineage.matchImageFeatures(
+      matchRecoveryImageFeatures(
         features[0]!.points,
         features[1]!.points,
         stable.policy.descriptorDistanceRatio,
@@ -96,7 +98,7 @@ export function estimateRecoveryCameraPair(
       );
     checkpoint("descriptor-matching", 1, 1);
     const value: IAutoMovieRecoveryCameraPairEstimate =
-      AutoMovieRecoveryCameraMap.createCameraEstimate(
+      createRecoveryCameraEstimate(
         stable,
         features,
         matches,

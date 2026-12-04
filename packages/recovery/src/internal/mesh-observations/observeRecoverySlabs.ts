@@ -11,13 +11,20 @@ import type {
   IAutoMovieRecoverySlabs,
   IAutoMovieRecoverySlabsInput,
 } from "@automovie/interface";
-
-import { AutoMovieRecoveryGeometry } from "../../geometry/AutoMovieRecoveryGeometry";
-import { AutoMovieRecoveryScalarIndex } from "../../geometry/AutoMovieRecoveryScalarIndex";
-import { AutoMovieRecoveryShape } from "../../geometry/AutoMovieRecoveryShape";
+import {
+  prepareRecoveryMeshIncidence,
+} from "../chart-topology/prepareRecoveryMeshIncidence";
 import type { IRecoveryCancellation } from "../IRecoveryCancellation";
-import { prepareCutExact } from "./prepareCutExact";
+import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
 import { pollRecoveryCancellation } from "../pollRecoveryCancellation";
+import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
+import {
+  bindRecoverySavedSectionCuts,
+} from "../section-connectivity/bindRecoverySavedSectionCuts";
+import {
+  observeRecoverySourceSlabs,
+} from "../section-connectivity/observeRecoverySourceSlabs";
+import { prepareCutExact } from "./prepareCutExact";
 
 /*
  * Observe exact source slabs without reading, converting or fitting
@@ -69,7 +76,7 @@ export function observeRecoverySlabs(
       options.onProgress?.(phase, done, total);
       checkpoint();
     }
-    const frame: IAutoMoviePlaneFrame = AutoMovieRecoveryGeometry.planeFrame(
+    const frame: IAutoMoviePlaneFrame = createRecoveryPlaneFrame(
       [0, 0, 0],
       input.axis,
       input.reference,
@@ -108,13 +115,13 @@ export function observeRecoverySlabs(
         };
     progress("source-slab-cuts", 0, input.savedSections.length);
     const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
-      AutoMovieRecoveryShape.prepareMeshIncidence(input, input.verticesMm);
+      prepareRecoveryMeshIncidence(input, input.verticesMm);
     const heights: number[] = input.verticesMm.map(
       (point: [number, number, number]): number =>
         point[0] * frame.n[0] + point[1] * frame.n[1] + point[2] * frame.n[2],
     );
     const index: IAutoMovieRecoveryScalarIndex.ICreateResult =
-      AutoMovieRecoveryScalarIndex.create(input.triangles, heights);
+      createRecoveryScalarIndex(input.triangles, heights);
     const cut: (
       plane: IAutoMoviePlaneFrame,
       level: number,
@@ -139,7 +146,7 @@ export function observeRecoverySlabs(
         index.cut(saved.coordinateMm),
       );
       const bound: IAutoMovieRecoverySavedSectionCutsBinding.IResult =
-        AutoMovieRecoveryShape.bindSavedSectionCuts({
+        bindRecoverySavedSectionCuts({
           saved,
           contours,
           prepared,
@@ -169,7 +176,7 @@ export function observeRecoverySlabs(
     let completed: number = 0;
     progress("source-slabs", 0, input.slabPairs.length);
     const slabs: IAutoMovieRecoverySlabObservation[] =
-      AutoMovieRecoveryShape.observeSourceSlabs({
+      observeRecoverySourceSlabs({
         prepared,
         heights,
         axis: frame.n,

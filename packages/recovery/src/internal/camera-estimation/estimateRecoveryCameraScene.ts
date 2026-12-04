@@ -7,11 +7,11 @@ import type {
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
-
 import type { IRecoveryCancellation } from "../IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../pollRecoveryCancellation";
-import { AutoMovieRecoveryCameraMap } from "../../observation/AutoMovieRecoveryCameraMap";
-import { AutoMovieRecoveryObservation } from "../../observation/AutoMovieRecoveryObservation";
+import { admitRecoveryCameraScene } from "./admitRecoveryCameraScene";
+import { createRecoveryCameraScene } from "./createRecoveryCameraScene";
+import { observeRecoveryCameraSet } from "./observeRecoveryCameraSet";
 
 /*
  * Estimate one bounded sparse component from fixed calibrated RGB images. Views
@@ -47,7 +47,7 @@ export function estimateRecoveryCameraScene(
   try {
     if (pollRecoveryCancellation(polling)) throw cancellation;
     const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] =
-      AutoMovieRecoveryCameraMap.admitCameraScene(input);
+      admitRecoveryCameraScene(input);
     const stable: IAutoMovieRecoveryCameraSceneInput = {
       ...input,
       seedPolicy: { ...input.seedPolicy },
@@ -82,7 +82,7 @@ export function estimateRecoveryCameraScene(
       if (pollRecoveryCancellation(polling)) throw cancellation;
     }
     const observed: IAutoMovieRecoveryCameraSetObservation =
-      AutoMovieRecoveryObservation.observeCameraSet(
+      observeRecoveryCameraSet(
         stable.views,
         stable.seedPolicy,
         stable.seedBudget,
@@ -91,7 +91,7 @@ export function estimateRecoveryCameraScene(
           checkpoint(`scene-${phase}`, completed, total),
       );
     const value: IAutoMovieRecoveryCameraSceneEstimate =
-      AutoMovieRecoveryCameraMap.createCameraScene(
+      createRecoveryCameraScene(
         stable,
         observed.features,
         charts,

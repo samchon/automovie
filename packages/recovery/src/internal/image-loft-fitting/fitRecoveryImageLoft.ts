@@ -11,12 +11,15 @@ import type {
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
-
-import { AutoMovieRecoveryShape } from "../../geometry/AutoMovieRecoveryShape";
+import {
+  createRecoveryImageDirectionSolver,
+} from "../camera-calibration/createRecoveryImageDirectionSolver";
+import {
+  prepareRecoveryImageSupports,
+} from "../image-observations/prepareRecoveryImageSupports";
 import type { IRecoveryCancellation } from "../IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../pollRecoveryCancellation";
-import { AutoMovieRecoveryCameraMap } from "../../observation/AutoMovieRecoveryCameraMap";
-import { AutoMovieRecoveryProfileFitting } from "../../fitting/AutoMovieRecoveryProfileFitting";
+import { fitRecoveryImageProfiles } from "../profile-fitting/fitRecoveryImageProfiles";
 
 /*
  * Infer aligned elliptical sections from calibrated horizontal silhouette
@@ -80,7 +83,7 @@ export function fitRecoveryImageLoft(
       stations,
       supports,
     }: IAutoMovieRecoveryImageSupportsPreparation.IResult =
-      AutoMovieRecoveryShape.prepareImageSupports(observation, policy);
+      prepareRecoveryImageSupports(observation, policy);
     const unique: number[] = [];
     for (const direction of directions) {
       const squared: number = direction.c * direction.c;
@@ -97,7 +100,7 @@ export function fitRecoveryImageLoft(
         "insufficient-directions: three separated squared-support directions are needed to test the family",
       );
     const radiiSolver: IAutoMovieRecoveryImageDirectionSolverCreation.IResult =
-      AutoMovieRecoveryCameraMap.createImageDirectionSolver(
+      createRecoveryImageDirectionSolver(
         directions.map(
           (direction: (typeof directions)[number]): [number, number] => [
             direction.c ** 2,
@@ -107,7 +110,7 @@ export function fitRecoveryImageLoft(
         policy.minimumDirectionRatio,
       );
     const centreSolver: IAutoMovieRecoveryImageDirectionSolverCreation.IResult =
-      AutoMovieRecoveryCameraMap.createImageDirectionSolver(
+      createRecoveryImageDirectionSolver(
         directions.map(
           (direction: (typeof directions)[number]): [number, number] => [
             direction.c,
@@ -225,7 +228,7 @@ export function fitRecoveryImageLoft(
         };
       let candidate: IAutoMovieRecoveryImageProfilesFitting.IResult;
       try {
-        candidate = AutoMovieRecoveryProfileFitting.fitImageProfiles(
+        candidate = fitRecoveryImageProfiles(
           samples,
           spans,
           policy.minimumSplineRatio,

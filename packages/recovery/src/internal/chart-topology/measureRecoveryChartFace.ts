@@ -1,5 +1,6 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { IRecoveryChartFaceMeasurement } from "./IRecoveryChartFaceMeasurement";
 
 /*
  * Admit the indexed triangle before measuring the registered millimetre face.
@@ -26,10 +27,4 @@ export function measureRecoveryChartFace(
   const areaMm2: number = length / 2;
   if (areaMm2 <= 0) fail(invalidArea);
   return { normal, length, areaMm2 };
-}
-
-export interface IRecoveryChartFaceMeasurement {
-  normal: AutoMovieVector3Tuple;
-  length: number;
-  areaMm2: number;
 }

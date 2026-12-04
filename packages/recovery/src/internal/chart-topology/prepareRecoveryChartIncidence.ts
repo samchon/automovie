@@ -2,9 +2,9 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryDirectedEdgeIncidence,
 } from "@automovie/interface";
-
+import type { IRecoveryChartFaceMeasurement } from "./IRecoveryChartFaceMeasurement";
+import type { IRecoveryChartIncidence } from "./IRecoveryChartIncidence";
 import { measureRecoveryChartFace } from "./measureRecoveryChartFace";
-import type { IRecoveryChartFaceMeasurement } from "./measureRecoveryChartFace";
 
 /*
  * Build oriented edge incidence and per-vertex links once in source order.
@@ -54,11 +54,6 @@ export function prepareRecoveryChartIncidence(
     }
   }
   return { edges, links };
-}
-
-export interface IRecoveryChartIncidence {
-  edges: Map<string, IAutoMovieRecoveryDirectedEdgeIncidence[]>;
-  links: Map<number, Set<number>>[];
 }
 
 interface IRecoveryChartIncidenceInput {

@@ -9,7 +9,9 @@ import type {
   IAutoMovieSingularDecomposition,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieRecoveryCameraMap } from "../../observation/AutoMovieRecoveryCameraMap";
+import {
+  isRecoveryCameraNumericalRefusal,
+} from "../camera-constraints/isRecoveryCameraNumericalRefusal";
 
 /**
  * Triangulate a calibrated observation pair in the first camera's
@@ -140,7 +142,7 @@ function projectCalibratedPoint(
   try {
     return AutoMovieEngineMatrix3.apply(matrix, vector);
   } catch (error: unknown) {
-    if (!AutoMovieRecoveryCameraMap.isCameraNumericalRefusal(error)) throw error;
+    if (!isRecoveryCameraNumericalRefusal(error)) throw error;
     return null;
   }
 }

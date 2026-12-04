@@ -2,12 +2,12 @@ import type {
   IAutoMovieRecoveryMapLocalCurvature,
   IAutoMovieRecoveryMapPose,
 } from "@automovie/interface";
+import { differentiateRecoveryMapTangent } from "./differentiateRecoveryMapTangent";
 import { evaluateRecoveryMapProjectionChart } from "./evaluateRecoveryMapProjectionChart";
-import { transformRecoveryMapPoint } from "./transformRecoveryMapPoint";
+import type { IRecoveryMapPointCoordinates } from "./IRecoveryMapPointCoordinates";
+import type { IRecoveryMapProjectionChart } from "./IRecoveryMapProjectionChart";
 import { isRecoveryCameraArithmeticOverflow } from "./isRecoveryCameraArithmeticOverflow";
-import type { IRecoveryMapProjectionChart } from "./evaluateRecoveryMapProjectionChart";
-import type { IRecoveryMapPointCoordinates } from "./transformRecoveryMapPoint";
-import { AutoMovieRecoveryCameraMap } from "../../observation/AutoMovieRecoveryCameraMap";
+import { transformRecoveryMapPoint } from "./transformRecoveryMapPoint";
 
 /**
  * Return pixel coordinates, a Jacobian and two Hessians for the current
@@ -98,7 +98,7 @@ export function differentiateRecoveryMapProjection(
       );
       if ([squared, fourth, ...products].some(isRecoveryCameraArithmeticOverflow)) return null;
       const differential: [number, number, number][] | null =
-        AutoMovieRecoveryCameraMap.differentiateMapTangent(
+        differentiateRecoveryMapTangent(
           pose.translation,
           tangent,
         );

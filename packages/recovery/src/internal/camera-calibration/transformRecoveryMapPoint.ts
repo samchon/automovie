@@ -3,6 +3,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryMapPose,
 } from "@automovie/interface";
+import type { IRecoveryMapPointCoordinates } from "./IRecoveryMapPointCoordinates";
 
 /*
  * Keep rotation-only coordinates for left-rotation derivatives beside the
@@ -24,9 +25,4 @@ export function transformRecoveryMapPoint(
       rotated[2] + pose.translation[2],
     ],
   };
-}
-
-export interface IRecoveryMapPointCoordinates {
-  rotated: AutoMovieVector3Tuple;
-  camera: AutoMovieVector3Tuple;
 }

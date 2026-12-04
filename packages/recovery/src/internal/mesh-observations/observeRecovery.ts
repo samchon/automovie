@@ -9,11 +9,14 @@ import type {
   IAutoMovieRecoveryResult,
   IAutoMovieRecoverySourceLineage,
 } from "@automovie/interface";
-
-import { AutoMovieRecoveryCurveConversion } from "../../curves/AutoMovieRecoveryCurveConversion";
+import {
+  convertRecoveryCurveBundle,
+} from "../curve-conversion/convertRecoveryCurveBundle";
 import type { IRecoveryCancellation } from "../IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../pollRecoveryCancellation";
-import { AutoMovieRecoveryMeshSections } from "../../observation/AutoMovieRecoveryMeshSections";
+import {
+  extractRecoveryMeshSections,
+} from "../section-connectivity/extractRecoveryMeshSections";
 
 /*
  * Observe a registered mesh and return source-free cubic coefficients and
@@ -70,7 +73,7 @@ export function observeRecovery(
       };
 
     const value: IAutoMovieRecoveryMeshSections =
-      AutoMovieRecoveryMeshSections.extract(
+      extractRecoveryMeshSections(
         input,
         (phase: string, completed: number, total: number): void => {
           if (pollRecoveryCancellation(cancellation))
@@ -112,7 +115,7 @@ export function observeRecovery(
       value:
         options.curveFormat === undefined || options.curveFormat === "bezier"
           ? value
-          : AutoMovieRecoveryCurveConversion.convertBundle(value, options.curveFormat),
+          : convertRecoveryCurveBundle(value, options.curveFormat),
       diagnostics: value.diagnostics.slice(),
     };
   } catch (failure: unknown) {

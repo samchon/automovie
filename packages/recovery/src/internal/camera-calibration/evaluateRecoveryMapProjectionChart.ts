@@ -1,7 +1,5 @@
-import type {
-  AutoMovieVector2Tuple,
-  AutoMovieVector3Tuple,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { IRecoveryMapProjectionChart } from "./IRecoveryMapProjectionChart";
 
 /*
  * Evaluate the calibrated pixel and the gradient in camera coordinates.
@@ -27,9 +25,4 @@ export function evaluateRecoveryMapProjectionChart(
       [0, intrinsic[4]! / depth, (-intrinsic[4]! * y) / depth],
     ],
   };
-}
-
-export interface IRecoveryMapProjectionChart {
-  pixel: AutoMovieVector2Tuple;
-  gradient: [AutoMovieVector3Tuple, AutoMovieVector3Tuple];
 }

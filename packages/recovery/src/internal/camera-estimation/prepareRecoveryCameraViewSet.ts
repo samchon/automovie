@@ -1,10 +1,11 @@
 import type {
-  IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraPairInput,
   IAutoMovieRecoveryCameraView,
 } from "@automovie/interface";
-import { createRecoveryCameraChart } from "../camera-calibration/createRecoveryCameraChart";
-
+import {
+  createRecoveryCameraChart,
+} from "../camera-calibration/createRecoveryCameraChart";
+import type { IRecoveryCameraViewSet } from "./IRecoveryCameraViewSet";
 
 /*
  * Admit shared scene assertions and the ordered resident view set. Apply both
@@ -44,11 +45,6 @@ export function prepareRecoveryCameraViewSet(
     charts: input.views.map(createRecoveryCameraChart),
     pixels,
   };
-}
-
-export interface IRecoveryCameraViewSet {
-  charts: IAutoMovieRecoveryCameraChartCreation.IResult[];
-  pixels: number;
 }
 
 function validView(view: IAutoMovieRecoveryCameraView): boolean {

@@ -5,11 +5,9 @@ import type {
   IAutoMovieRecoveryChartMap,
   IAutoMovieRecoveryChartSurface,
 } from "@automovie/interface";
-import {
-  AutoMovieRecoveryObservation,
-} from "../../observation/AutoMovieRecoveryObservation";
 import { parameterizeRecoveryChart } from "../chart-topology/parameterizeRecoveryChart";
 import { fitRecoveryBezierPolyline } from "../polyline-fitting/fitRecoveryBezierPolyline";
+import { fitRecoveryChartLeaf } from "./fitRecoveryChartLeaf";
 
 /**
  * Fit one observed orientable disk with four ordered boundary paths in
@@ -165,7 +163,7 @@ export function fitRecoveryChartSurface(
     maximumRefinements: number = input.maxRefinements ?? 4;
   if (maximumRows < 49 || maximumRefinements < 0)
     throw new Error("Area-observation and refinement budgets are required");
-  const fitted: IAutoMovieRecoveryChartLeafFit.IResult = AutoMovieRecoveryObservation.fitChartLeaf(
+  const fitted: IAutoMovieRecoveryChartLeafFit.IResult = fitRecoveryChartLeaf(
     {
       name: input.name,
       verticesMm: input.verticesMm,

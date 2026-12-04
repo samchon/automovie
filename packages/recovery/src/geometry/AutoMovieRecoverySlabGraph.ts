@@ -2,7 +2,12 @@ import type {
   IAutoMovieRecoverySlabConnectivityGroup,
   IAutoMovieRecoverySlabGraph,
 } from "@automovie/interface";
-import { prepareRecoverySlabGraph } from "../internal/section-connectivity/prepareRecoverySlabGraph";
+import {
+  observeRecoverySlabGraph,
+} from "../internal/section-connectivity/observeRecoverySlabGraph";
+import {
+  prepareRecoverySlabGraph,
+} from "../internal/section-connectivity/prepareRecoverySlabGraph";
 
 /**
  * Source observation graph for explicit continuation between adjacent plane
@@ -17,7 +22,7 @@ export namespace AutoMovieRecoverySlabGraph {
   export function observe(
     input: IAutoMovieRecoverySlabGraph.IObserveInput,
   ): IAutoMovieRecoverySlabConnectivityGroup[] {
-    return prepare(input)(input);
+    return observeRecoverySlabGraph(input);
   }
 
   /**

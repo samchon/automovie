@@ -9,8 +9,12 @@ import type {
   IAutoMovieRecoveryTensorFamiliesInput,
   IAutoMovieRecoveryTensorRealization,
 } from "@automovie/interface";
-
-import { AutoMovieRecoveryReconstruction } from "../../reconstruction/AutoMovieRecoveryReconstruction";
+import {
+  realizeRecoveryAnalyticDomains,
+} from "../atlas-compilation/realizeRecoveryAnalyticDomains";
+import {
+  realizeRecoveryTensorFamilies,
+} from "../atlas-compilation/realizeRecoveryTensorFamilies";
 
 /*
  * Generate saved ordinary tensor families and retained curve-only event or
@@ -51,9 +55,9 @@ export function reconstructRecovery(
       diagnostics.push(`${section.coordinateMm} mm: ${diagnostic}`);
   }
   const tensor: IAutoMovieRecoveryTensorRealization =
-    AutoMovieRecoveryReconstruction.realizeTensorFamilies(bundle);
+    realizeRecoveryTensorFamilies(bundle);
   const analytic: IAutoMovieRecoveryAnalyticRealization =
-    options.analytic ?? AutoMovieRecoveryReconstruction.realizeAnalyticDomains(bundle);
+    options.analytic ?? realizeRecoveryAnalyticDomains(bundle);
   const replacements: Map<string, string> = new Map(tensor.replacements);
   for (const [key, id] of analytic.closedGroups) replacements.set(key, id);
   const generated: IAutoMovieContourLoft64.IResult =

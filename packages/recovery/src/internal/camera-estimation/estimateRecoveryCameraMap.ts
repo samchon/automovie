@@ -7,11 +7,11 @@ import type {
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
-
 import type { IRecoveryCancellation } from "../IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../pollRecoveryCancellation";
-import { AutoMovieRecoveryCameraMap } from "../../observation/AutoMovieRecoveryCameraMap";
-import { AutoMovieRecoveryObservation } from "../../observation/AutoMovieRecoveryObservation";
+import { admitRecoveryCameraMap } from "./admitRecoveryCameraMap";
+import { createRecoveryCameraMap } from "./createRecoveryCameraMap";
+import { observeRecoveryCameraSet } from "./observeRecoveryCameraSet";
 
 /*
  * Observe three fixed calibrated RGB images and register a sparse camera triad.
@@ -45,7 +45,7 @@ export function estimateRecoveryCameraMap(
   try {
     if (pollRecoveryCancellation(polling)) throw cancellation;
     const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] =
-      AutoMovieRecoveryCameraMap.admitCameraMap(input);
+      admitRecoveryCameraMap(input);
     const stable: IAutoMovieRecoveryCameraMapInput = {
       ...input,
       seedPolicy: { ...input.seedPolicy },
@@ -72,7 +72,7 @@ export function estimateRecoveryCameraMap(
       if (pollRecoveryCancellation(polling)) throw cancellation;
     }
     const observed: IAutoMovieRecoveryCameraSetObservation =
-      AutoMovieRecoveryObservation.observeCameraSet(
+      observeRecoveryCameraSet(
         stable.views,
         stable.seedPolicy,
         stable.seedBudget,
@@ -80,7 +80,7 @@ export function estimateRecoveryCameraMap(
         (phase: string, completed: number, total: number): void =>
           checkpoint(`map-${phase}`, completed, total),
       );
-    const value: IAutoMovieRecoveryCameraMapEstimate = AutoMovieRecoveryCameraMap.createCameraMap(
+    const value: IAutoMovieRecoveryCameraMapEstimate = createRecoveryCameraMap(
       stable,
       observed.features,
       charts,

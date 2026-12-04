@@ -4,10 +4,13 @@ import type {
   IAutoMovieRecoveryChartBoundaryNetwork,
   IAutoMovieRecoveryChartSurface,
 } from "@automovie/interface";
-
-import { AutoMovieRecoveryChartSurface } from "../../geometry/AutoMovieRecoveryChartSurface";
-import { AutoMovieRecoveryShape } from "../../geometry/AutoMovieRecoveryShape";
-import { AutoMovieRecoveryObservation } from "../../observation/AutoMovieRecoveryObservation";
+import {
+  reconcileRecoveryChartBoundaryNetwork,
+} from "../chart-boundaries/reconcileRecoveryChartBoundaryNetwork";
+import {
+  refineRecoveryChartBoundaryChords,
+} from "../chart-boundaries/refineRecoveryChartBoundaryChords";
+import { fitRecoveryChartSurface } from "./fitRecoveryChartSurface";
 
 /*
  * Fit a selected private chart batch after one common boundary-network pass.
@@ -24,7 +27,7 @@ export function* assembleRecoveryChartBatch(
   let network: IAutoMovieRecoveryChartBoundaryNetwork.IResult,
     sharedBoundaryQualified: boolean = true;
   try {
-    network = AutoMovieRecoveryObservation.reconcileChartBoundaryNetwork({ charts: input.charts, owner: input.owner });
+    network = reconcileRecoveryChartBoundaryNetwork({ charts: input.charts, owner: input.owner });
   } catch (failure: unknown) {
     sharedBoundaryQualified = false;
     network = {
@@ -36,7 +39,7 @@ export function* assembleRecoveryChartBatch(
     };
     for (const prepared of input.charts)
       try {
-        const independent: IAutoMovieRecoveryChartBoundaryNetwork.IResult = AutoMovieRecoveryObservation.reconcileChartBoundaryNetwork(
+        const independent: IAutoMovieRecoveryChartBoundaryNetwork.IResult = reconcileRecoveryChartBoundaryNetwork(
           {
             charts: [prepared],
             owner: input.owner,
@@ -65,13 +68,13 @@ export function* assembleRecoveryChartBatch(
   for (const chart of network.charts)
     try {
       const refined: IAutoMovieRecoveryChartBoundaryChordsRefinement.IResult =
-        AutoMovieRecoveryShape.refineChartBoundaryChords({
+        refineRecoveryChartBoundaryChords({
           verticesMm: chart.verticesMm,
           triangles: chart.triangles,
           vertexKeys: chart.physicalKeys,
           sides: chart.sides,
         });
-      const fit: IAutoMovieRecoveryChartSurface.IFitResult = AutoMovieRecoveryChartSurface.fit(
+      const fit: IAutoMovieRecoveryChartSurface.IFitResult = fitRecoveryChartSurface(
         {
           ...input.fit,
           name: chart.name,

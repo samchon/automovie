@@ -5,10 +5,10 @@ import type {
   IAutoMovieRecoveryMapProjection,
 } from "@automovie/interface";
 import { evaluateRecoveryMapProjectionChart } from "./evaluateRecoveryMapProjectionChart";
-import { transformRecoveryMapPoint } from "./transformRecoveryMapPoint";
+import type { IRecoveryMapPointCoordinates } from "./IRecoveryMapPointCoordinates";
+import type { IRecoveryMapProjectionChart } from "./IRecoveryMapProjectionChart";
 import { isRecoveryCameraArithmeticOverflow } from "./isRecoveryCameraArithmeticOverflow";
-import type { IRecoveryMapProjectionChart } from "./evaluateRecoveryMapProjectionChart";
-import type { IRecoveryMapPointCoordinates } from "./transformRecoveryMapPoint";
+import { transformRecoveryMapPoint } from "./transformRecoveryMapPoint";
 
 /**
  * Projects a world point and returns its calibrated pixel Jacobians.

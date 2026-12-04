@@ -5,10 +5,9 @@ import type {
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
-
-import { AutoMovieRecoveryShape } from "../../geometry/AutoMovieRecoveryShape";
 import type { IRecoveryCancellation } from "../IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../pollRecoveryCancellation";
+import { assertRecoveryImageChart } from "./assertRecoveryImageChart";
 
 /*
  * Measure opaque row supports using a supplied fixed RGB background and
@@ -85,7 +84,7 @@ export function observeRecoveryImages(
         throw new Error(
           "invalid-capture: RGB8 length must equal three bytes per pixel",
         );
-      charts.push(AutoMovieRecoveryShape.assertImageChart(view));
+      charts.push(assertRecoveryImageChart(view));
     }
 
     const [red, green, blue]: typeof rgb = rgb;
