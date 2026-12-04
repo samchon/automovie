@@ -13,7 +13,7 @@ import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIA
 import { HumanFitPairs } from "../../posture/internal/HumanFitPairs";
 import type { IHumanBodyFitMeritEvaluation } from "../../internal/body-fit/IHumanBodyFitMeritEvaluation";
 import type { IHumanBodyFitMeritMerit } from "../../internal/body-fit/IHumanBodyFitMeritMerit";
-import { prepareHumanBodyFitFit } from "../../posture/internal/prepareHumanBodyFitFit";
+import { prepareHumanBodyFitFit } from "../../internal/body-fit/prepareHumanBodyFitFit";
 import { prepareHumanBodyFitMerit } from "../../internal/body-fit/prepareHumanBodyFitMerit";
 import { prepareHumanFitVariablesVector } from "../../posture/internal/prepareHumanFitVariablesVector";
 import { type ISupportContactForm } from "../../internal/support-contacts/ISupportContactForm";

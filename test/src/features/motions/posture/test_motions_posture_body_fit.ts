@@ -13,7 +13,7 @@ import type {
 import { AutoMovieMotionHumanPosture } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanBodyFitFit } from "../../../../../packages/motions/src/posture/internal/prepareHumanBodyFitFit";
+import { prepareHumanBodyFitFit } from "../../../../../packages/motions/src/internal/body-fit/prepareHumanBodyFitFit";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
 

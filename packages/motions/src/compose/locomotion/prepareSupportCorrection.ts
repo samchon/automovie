@@ -28,7 +28,7 @@ import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIA
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { humanFootBones } from "../../posture/internal/humanFootBones";
 import { humanSupportPatchFrame } from "../../posture/internal/humanSupportPatchFrame";
-import { prepareHumanBodyFitFit } from "../../posture/internal/prepareHumanBodyFitFit";
+import { prepareHumanBodyFitFit } from "../../internal/body-fit/prepareHumanBodyFitFit";
 import { prepareHumanSupportPatch } from "../../posture/internal/prepareHumanSupportPatch";
 import { prepareHumanSupportPatchPoint } from "../../posture/internal/prepareHumanSupportPatchPoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

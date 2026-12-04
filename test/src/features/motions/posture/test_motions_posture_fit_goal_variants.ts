@@ -14,7 +14,7 @@ import type { IHumanFitBalanceReading } from "../../../../../packages/motions/sr
 import type { IHumanFitBalanceRider } from "../../../../../packages/motions/src/posture/internal/IHumanFitBalanceRider";
 import { humanFitGoalsBounds } from "../../../../../packages/motions/src/posture/internal/humanFitGoalsBounds";
 import { humanFitGoalsDirections } from "../../../../../packages/motions/src/posture/internal/humanFitGoalsDirections";
-import { prepareHumanBodyFitFit } from "../../../../../packages/motions/src/posture/internal/prepareHumanBodyFitFit";
+import { prepareHumanBodyFitFit } from "../../../../../packages/motions/src/internal/body-fit/prepareHumanBodyFitFit";
 import { prepareHumanBodyFitMerit } from "../../../../../packages/motions/src/internal/body-fit/prepareHumanBodyFitMerit";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";

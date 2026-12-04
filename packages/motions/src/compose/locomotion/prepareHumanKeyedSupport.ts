@@ -24,7 +24,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanBodyFitFit } from "../../posture/internal/prepareHumanBodyFitFit";
+import { prepareHumanBodyFitFit } from "../../internal/body-fit/prepareHumanBodyFitFit";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareReadHumanFoot } from "../../posture/internal/prepareReadHumanFoot";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";

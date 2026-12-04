@@ -17,7 +17,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import {
   prepareHumanBodyFitFit,
-} from "../../posture/internal/prepareHumanBodyFitFit";
+} from "./prepareHumanBodyFitFit";
 import {
   prepareHumanFootOffset,
 } from "../../posture/internal/prepareHumanFootOffset";
