@@ -21,7 +21,7 @@ import type {
   IHumanArmTrajectoryWaypoint,
 } from "../../internal/arm-trajectory/kinematics/IHumanArmTrajectoryWaypoint";
 import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
-import { prepareHumanArmFrame } from "./prepareHumanArmFrame";
+import { prepareHumanArmFrame } from "../../internal/arm-trajectory/kinematics/prepareHumanArmFrame";
 import { prepareHumanArmPartContacts } from "../../internal/arm-trajectory/clearance/prepareHumanArmPartContacts";
 import { prepareHumanArmSetup } from "./prepareHumanArmSetup";
 import {

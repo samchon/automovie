@@ -15,7 +15,7 @@ import { prepareHumanArmShapeGap } from "../../../../../packages/motions/src/int
 import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPairs";
 import { prepareDecodeHumanArm } from "../../../../../packages/motions/src/posture/internal/prepareDecodeHumanArm";
-import { prepareHumanArmFrame } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmFrame";
+import { prepareHumanArmFrame } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/prepareHumanArmFrame";
 import { prepareHumanArmSetup } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSetup";
 import {
   prepareHumanArmTrajectoryContext,

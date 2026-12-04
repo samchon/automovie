@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import { HUMAN_ARM_DIMENSIONS } from "../../../posture/internal/HUMAN_ARM_DIMENSIONS";
 import { prepareEncodeHumanArm } from "../../../posture/internal/prepareEncodeHumanArm";
-import { prepareHumanArmFrame } from "../../../posture/internal/prepareHumanArmFrame";
+import { prepareHumanArmFrame } from "./prepareHumanArmFrame";
 import { prepareHumanArmSetup } from "../../../posture/internal/prepareHumanArmSetup";
 import { prepareResolveHumanArmChain } from "../../../posture/internal/prepareResolveHumanArmChain";
 import { prepareHumanArmJacobianColumns } from "./prepareHumanArmJacobianColumns";

@@ -17,20 +17,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { readHumanBone } from "../../body/internal/readHumanBone";
-import { prepareHumanGripChain } from "../../compose/internal/prepareHumanGripChain";
-import { HUMAN_ARM_TRAJECTORY_REACH } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_TRAJECTORY_REACH";
-import type { HumanArmSegment } from "../../internal/arm-shape/HumanArmSegment";
-import { type ReadBoundedHumanArmShape, prepareBoundedHumanArmShape } from "../../internal/arm-shape/HumanArmShapes";
-import { HumanColliderCorners } from "../../internal/collider-placement/bounds/HumanColliderCorners";
-import type { IHumanArmBase } from "./IHumanArmBase";
-import type { IHumanBall } from "./IHumanBall";
-import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
-import { prepareHumanArmShapeBox } from "../../internal/arm-shape/prepareHumanArmShapeBox";
-import { prepareHumanColliderPlacementPlace } from "../../internal/collider-placement/prepareHumanColliderPlacementPlace";
-import { prepareHumanShapeFramingSphere } from "./prepareHumanShapeFramingSphere";
-import { preparePoseBones } from "./preparePoseBones";
+import { AutoMovieMotionHumanAuditTangleModel } from "../../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
+import { readHumanBone } from "../../../body/internal/readHumanBone";
+import { prepareHumanGripChain } from "../../../compose/internal/prepareHumanGripChain";
+import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
+import type { HumanArmSegment } from "../../arm-shape/HumanArmSegment";
+import { type ReadBoundedHumanArmShape, prepareBoundedHumanArmShape } from "../../arm-shape/HumanArmShapes";
+import { HumanColliderCorners } from "../../collider-placement/bounds/HumanColliderCorners";
+import type { IHumanArmBase } from "../../../posture/internal/IHumanArmBase";
+import type { IHumanBall } from "../../../posture/internal/IHumanBall";
+import type { IHumanColliderPlacementPlaced } from "../../../posture/internal/IHumanColliderPlacementPlaced";
+import { prepareHumanArmShapeBox } from "../../arm-shape/prepareHumanArmShapeBox";
+import { prepareHumanColliderPlacementPlace } from "../../collider-placement/prepareHumanColliderPlacementPlace";
+import { prepareHumanShapeFramingSphere } from "../../../posture/internal/prepareHumanShapeFramingSphere";
+import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
 
 /*
  * The frame of a base: what an arm is read against at one instant
