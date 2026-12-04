@@ -2,7 +2,7 @@ import type { IAutoMoviePlanVideoSceneCutsProps } from "@automovie/interface";
 
 import { videoStreamMap } from "./videoStreamMap";
 
-/*
+/**
  * Plan the FFmpeg arguments that detect a video file's scene cuts with the
  * `scdet` filter and write each cut to a report, which
  * `readVideoSceneCuts` reads.

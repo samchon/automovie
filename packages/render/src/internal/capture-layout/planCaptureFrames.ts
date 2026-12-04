@@ -7,7 +7,7 @@ import type {
 
 import { countEncodedFrames } from "../encoded-timing/countEncodedFrames";
 
-/*
+/**
  * Plan the instants a capture draws, for a drawn scene and for a video file
  * alike: an even sampling or explicit seconds, merged with every frame within
  * `window` frames of each event and each cut.
@@ -151,7 +151,7 @@ export function planCaptureFrames(
   };
 }
 
-/*
+/**
  * Distance in frames within which a written second counts as lying on a frame,
  * for float error in `seconds × fps`.
  */
