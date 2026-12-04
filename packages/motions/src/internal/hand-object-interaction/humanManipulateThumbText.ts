@@ -5,8 +5,9 @@ import type {
   IAutoMovieMotionHumanLexiconParams,
   IAutoMovieMotionHumanManipulate,
 } from "@automovie/interface";
-import { manipulate } from "../../handling/internal/manipulate";
-import { manipulateHeld } from "../../handling/internal/manipulateHeld";
+import { manipulateHeld } from "./manipulateHeld";
+import { manipulateLaw } from "./manipulateLaw";
+import { planManipulateAction } from "./planManipulateAction";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 
 /*
@@ -24,13 +25,13 @@ export const humanManipulateThumbText: IAutoMovieMotionHumanActionLaw<
 > = AutoMovieMotionHumanActionRow.of(
   "thumbText",
   {
-    ...manipulate,
+    ...manipulateLaw,
     overlay: true,
     plan: (
       context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanManipulate.IParams>,
     ): IAutoMovieMotionHumanActionPlan =>
       context.carrier === undefined
-        ? manipulate.plan(context)
+        ? planManipulateAction(context)
         : manipulateHeld(context),
   },
   { hand: "right", digit: "thumb" },

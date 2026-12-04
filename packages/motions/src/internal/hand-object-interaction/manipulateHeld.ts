@@ -1,12 +1,3 @@
-import {
-  AutoMovieEngineAffordanceArticulation,
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -28,7 +19,15 @@ import type {
   IAutoMovieSkeletonTopology,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
+import {
+  AutoMovieEngineAffordanceArticulation,
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
 import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
@@ -317,6 +316,7 @@ const TAP_INTERVAL: number = (0.28 + 0.3) / 2;
  * Maximum fingertip error, metres, from the keyed-contact specification.
  */
 const CONTACT_BOUND: number = 0.002;
+
 /*
  * One sampled configuration of the three thumb joints.
  */

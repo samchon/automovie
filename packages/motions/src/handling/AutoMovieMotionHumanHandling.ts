@@ -28,37 +28,9 @@ import {
 } from "../compose/internal/prepareHumanCustodyDemands";
 import { PICKUP_CUTS } from "../internal/pickup/PICKUP_CUTS";
 import { preparePickUpAction } from "../internal/pickup/preparePickUpAction";
+import { prepareTakeFromCarrierAction } from "../internal/pickup/prepareTakeFromCarrierAction";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { admitPutDown } from "./internal/admitPutDown";
-
-const CARRIER_PICKUP_CUTS: IAutoMovieMotionHumanPreparedCuts =
-  AutoMovieMotionHumanCut.table({
-    rows: [
-      {
-        target: "stand",
-        window: { start: 0, end: "gripClosed" },
-        blend: "deliberate",
-      },
-      {
-        target: "stand",
-        window: { start: "gripClosed", end: 1 },
-        blend: "deliberate",
-        keep: ["grip"],
-      },
-      {
-        target: "takeFromCarrier",
-        window: { start: "gripClosed", end: 1 },
-        blend: "deliberate",
-        keep: ["grip"],
-      },
-      {
-        target: "walk",
-        window: { start: "lifted", end: 1 },
-        blend: "deliberate",
-        keep: ["grip"],
-      },
-    ],
-  });
 
 /** Handling action templates for grasps, placements, fasteners and instruments. */
 export namespace AutoMovieMotionHumanHandling {
@@ -129,7 +101,7 @@ export namespace AutoMovieMotionHumanHandling {
   export function takeFromCarrier(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    return { ...pickUp(context), interrupts: CARRIER_PICKUP_CUTS };
+    return prepareTakeFromCarrierAction(context);
   }
 
   /**

@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
-import { manipulate } from "../../handling/internal/manipulate";
+import { manipulateLaw } from "./manipulateLaw";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 
 /*
@@ -21,4 +21,4 @@ import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanAct
  */
 export const humanManipulateType: IAutoMovieMotionHumanActionLaw<
   IAutoMovieMotionHumanLexiconParams["manipulate"]["type"]
-> = AutoMovieMotionHumanActionRow.of("type", manipulate, { hand: "both" });
+> = AutoMovieMotionHumanActionRow.of("type", manipulateLaw, { hand: "both" });
