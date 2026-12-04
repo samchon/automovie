@@ -4,7 +4,9 @@ import type {
   IAutoMovieServiceSystem,
 } from "@automovie/interface";
 
-/*
+import { SERVICE_WASTE_MEDIUM } from "./SERVICE_WASTE_MEDIUM";
+
+/**
  * The outgoing waste-water ports a node carries, in declaration order.
  */
 export function wastePortsOf(
@@ -19,14 +21,7 @@ export function wastePortsOf(
       port.direction === "out" &&
       system !== undefined &&
       system.discipline === "drainage" &&
-      system.medium === wastePortsOf.WASTE_MEDIUM
+      system.medium === SERVICE_WASTE_MEDIUM
     );
   });
-}
-
-export namespace wastePortsOf {
-  /*
-   * The medium a floor drain is allowed to discharge into.
-   */
-  export const WASTE_MEDIUM: string = "waste-water";
 }

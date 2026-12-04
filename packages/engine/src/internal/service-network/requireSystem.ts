@@ -3,7 +3,7 @@ import type {
   IAutoMovieServiceSystem,
 } from "@automovie/interface";
 
-/*
+/**
  * A network's system by its identity, refusing one the network lacks.
  */
 export function requireSystem(
