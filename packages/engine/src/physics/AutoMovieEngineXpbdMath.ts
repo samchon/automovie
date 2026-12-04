@@ -1,10 +1,13 @@
-import type {
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { applyXpbdAngularVelocityPair } from "../internal/xpbd-dynamics/applyXpbdAngularVelocityPair";
+import { applyXpbdPointCorrection } from "../internal/xpbd-dynamics/applyXpbdPointCorrection";
+import { applyXpbdPositionPair } from "../internal/xpbd-dynamics/applyXpbdPositionPair";
+import { applyXpbdRotationCorrection } from "../internal/xpbd-dynamics/applyXpbdRotationCorrection";
+import { applyXpbdVelocityPair } from "../internal/xpbd-dynamics/applyXpbdVelocityPair";
+import { displaceXpbdBody } from "../internal/xpbd-dynamics/displaceXpbdBody";
+import { prepareXpbdPositionalCorrection } from "../internal/xpbd-dynamics/prepareXpbdPositionalCorrection";
+import { readXpbdConstraintWeight } from "../internal/xpbd-dynamics/readXpbdConstraintWeight";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 
 /**
@@ -35,14 +38,7 @@ export namespace AutoMovieEngineXpbdMath {
     n: IAutoMovieVector3,
     arm?: IAutoMovieVector3,
   ): number {
-    if (body === null || !body.dynamic) return 0;
-    if (arm === undefined)
-      return AutoMovieEngineVector3.dot(n, body.frozenInverseInertia(n));
-    const rn: IAutoMovieVector3 = AutoMovieEngineVector3.cross(arm, n);
-    return (
-      body.inverseMass() +
-      AutoMovieEngineVector3.dot(rn, body.frozenInverseInertia(rn))
-    );
+    return readXpbdConstraintWeight(body, n, arm);
   }
 
   /**
@@ -71,15 +67,7 @@ export namespace AutoMovieEngineXpbdMath {
     armB: IAutoMovieVector3,
     lambda: number,
   ) => number {
-    const tilde: number = alpha / (h * h);
-    return (first, second, n, c, armA, armB, lambda) => {
-      const total: number =
-        weight(first, n, armA) + weight(second, n, armB) + tilde;
-      if (total <= 0) return 0;
-      const delta: number = (c - tilde * lambda) / total;
-      apply(first, second, AutoMovieEngineVector3.scale(n, delta), armA, armB);
-      return delta;
-    };
+    return prepareXpbdPositionalCorrection(alpha, h);
   }
 
   /**
@@ -99,8 +87,7 @@ export namespace AutoMovieEngineXpbdMath {
     armA: IAutoMovieVector3,
     armB: IAutoMovieVector3,
   ): void {
-    move(first, p, armA, 1);
-    if (second !== null) move(second, p, armB, -1);
+    applyXpbdPositionPair(first, second, p, armA, armB);
   }
 
   /**
@@ -120,8 +107,7 @@ export namespace AutoMovieEngineXpbdMath {
     armA: IAutoMovieVector3,
     armB: IAutoMovieVector3,
   ): void {
-    push(first, p, armA, 1);
-    if (second !== null) push(second, p, armB, -1);
+    applyXpbdVelocityPair(first, second, p, armA, armB);
   }
 
   /**
@@ -137,15 +123,7 @@ export namespace AutoMovieEngineXpbdMath {
     second: AutoMovieEngineXpbdBody | null,
     p: IAutoMovieVector3,
   ): void {
-    for (const [body, sign] of [
-      [first, 1],
-      [second, -1],
-    ] as const)
-      if (body !== null && body.dynamic)
-        body.angularVelocity = AutoMovieEngineVector3.add(
-          body.angularVelocity,
-          AutoMovieEngineVector3.scale(body.frozenInverseInertia(p), sign),
-        );
+    applyXpbdAngularVelocityPair(first, second, p);
   }
 
   /**
@@ -169,12 +147,7 @@ export namespace AutoMovieEngineXpbdMath {
     armA: IAutoMovieVector3,
     armB: IAutoMovieVector3,
   ): void {
-    const k: number[] = add(
-      pointMatrix(first, armA),
-      pointMatrix(second, armB),
-    );
-    const p: IAutoMovieVector3 | null = solve(k, d);
-    if (p !== null) apply(first, second, p, armA, armB);
+    applyXpbdPointCorrection(first, second, d, armA, armB);
   }
 
   /**
@@ -191,11 +164,7 @@ export namespace AutoMovieEngineXpbdMath {
     second: AutoMovieEngineXpbdBody | null,
     theta: IAutoMovieVector3,
   ): void {
-    const k: number[] = add(angularMatrix(first), angularMatrix(second));
-    const p: IAutoMovieVector3 | null = solve(k, theta);
-    if (p === null) return;
-    turn(first, first.frozenInverseInertia(p), 1);
-    if (second !== null) turn(second, second.frozenInverseInertia(p), -1);
+    applyXpbdRotationCorrection(first, second, theta);
   }
 
   /**
@@ -212,168 +181,6 @@ export namespace AutoMovieEngineXpbdMath {
     linear: IAutoMovieVector3,
     angular: IAutoMovieVector3,
   ): void {
-    if (!body.dynamic) return;
-    body.center = AutoMovieEngineVector3.add(body.center, linear);
-    turn(body, angular, 1);
-  }
-
-  /*
-   * A body's world inverse inertia as a row-major 3x3 matrix; zero for the
-   * world or a kinematic body.
-   */
-  function angularMatrix(body: AutoMovieEngineXpbdBody | null): number[] {
-    if (body === null || !body.dynamic) return [0, 0, 0, 0, 0, 0, 0, 0, 0];
-    return [...body.frozen];
-  }
-
-  /*
-   * A body's point inverse mass matrix at an arm, `(1/m) E - [r]x I^-1 [r]x`.
-   */
-  function pointMatrix(
-    body: AutoMovieEngineXpbdBody | null,
-    arm: IAutoMovieVector3,
-  ): number[] {
-    if (body === null || !body.dynamic) return [0, 0, 0, 0, 0, 0, 0, 0, 0];
-    const inverseMass: number = body.inverseMass();
-    const result: number[] = [];
-    for (const e of [
-      { x: 1, y: 0, z: 0 },
-      { x: 0, y: 1, z: 0 },
-      { x: 0, y: 0, z: 1 },
-    ]) {
-      const column: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(e, inverseMass),
-        AutoMovieEngineVector3.cross(
-          body.frozenInverseInertia(AutoMovieEngineVector3.cross(arm, e)),
-          arm,
-        ),
-      );
-      result.push(column.x, column.y, column.z);
-    }
-    // Columns were pushed; transpose to row-major.
-    return [
-      result[0]!,
-      result[3]!,
-      result[6]!,
-      result[1]!,
-      result[4]!,
-      result[7]!,
-      result[2]!,
-      result[5]!,
-      result[8]!,
-    ];
-  }
-
-  /*
-   * Elementwise sum of two 3x3 matrices.
-   */
-  function add(a: number[], b: number[]): number[] {
-    return a.map((value: number, index: number): number => value + b[index]!);
-  }
-
-  /*
-   * Solve `K p = b` for a symmetric positive definite 3x3 `K` by Cramer's rule;
-   * null when singular.
-   */
-  function solve(k: number[], b: IAutoMovieVector3): IAutoMovieVector3 | null {
-    const a: number = k[0]!;
-    const bb: number = k[1]!;
-    const c: number = k[2]!;
-    const d: number = k[3]!;
-    const e: number = k[4]!;
-    const f: number = k[5]!;
-    const g: number = k[6]!;
-    const h: number = k[7]!;
-    const i: number = k[8]!;
-    const det: number =
-      a * (e * i - f * h) - bb * (d * i - f * g) + c * (d * h - e * g);
-    if (det === 0) return null;
-    return {
-      x:
-        (b.x * (e * i - f * h) -
-          bb * (b.y * i - f * b.z) +
-          c * (b.y * h - e * b.z)) /
-        det,
-      y:
-        (a * (b.y * i - f * b.z) -
-          b.x * (d * i - f * g) +
-          c * (d * b.z - b.y * g)) /
-        det,
-      z:
-        (a * (e * b.z - b.y * h) -
-          bb * (d * b.z - b.y * g) +
-          b.x * (d * h - e * g)) /
-        det,
-    };
-  }
-
-  /*
-   * Move a body's centre and rotation by a positional impulse at an arm.
-   */
-  function move(
-    body: AutoMovieEngineXpbdBody,
-    p: IAutoMovieVector3,
-    arm: IAutoMovieVector3,
-    sign: number,
-  ): void {
-    if (!body.dynamic) return;
-    body.center = AutoMovieEngineVector3.add(
-      body.center,
-      AutoMovieEngineVector3.scale(p, sign * body.inverseMass()),
-    );
-    turn(
-      body,
-      body.frozenInverseInertia(AutoMovieEngineVector3.cross(arm, p)),
-      sign,
-    );
-  }
-
-  /*
-   * Change a body's velocities by an impulse at an arm.
-   */
-  function push(
-    body: AutoMovieEngineXpbdBody,
-    p: IAutoMovieVector3,
-    arm: IAutoMovieVector3,
-    sign: number,
-  ): void {
-    if (!body.dynamic) return;
-    body.velocity = AutoMovieEngineVector3.add(
-      body.velocity,
-      AutoMovieEngineVector3.scale(p, sign * body.inverseMass()),
-    );
-    body.angularVelocity = AutoMovieEngineVector3.add(
-      body.angularVelocity,
-      AutoMovieEngineVector3.scale(
-        body.frozenInverseInertia(AutoMovieEngineVector3.cross(arm, p)),
-        sign,
-      ),
-    );
-  }
-
-  /*
-   * Turn a body by a small rotation vector: `q <- normalize(q + 1/2 [w, 0] q)`.
-   */
-  function turn(
-    body: AutoMovieEngineXpbdBody,
-    omega: IAutoMovieVector3,
-    sign: number,
-  ): void {
-    if (!body.dynamic) return;
-    const w: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      omega,
-      0.5 * sign,
-    );
-    const q: IAutoMovieQuaternion = body.orientation;
-    const dq: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      { x: w.x, y: w.y, z: w.z, w: 0 },
-      q,
-    );
-    body.orientation = AutoMovieEngineQuaternion.normalize({
-      x: q.x + dq.x,
-      y: q.y + dq.y,
-      z: q.z + dq.z,
-      w: q.w + dq.w,
-    });
+    displaceXpbdBody(body, linear, angular);
   }
 }
