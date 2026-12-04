@@ -1,0 +1,66 @@
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+import type {
+  AutoMovieMotionHumanUtensilTasks,
+} from "../../tasks/AutoMovieMotionHumanUtensilTasks";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanCustody,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanTrace,
+} from "../../authoring";
+import { prepareRepeatGripCut } from "../prop-custody/prepareRepeatGripCut";
+
+/**
+ * Stage the cutting course over the fork's support.
+ *
+ * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC3932548/
+ */
+export function prepareHumanCutWithKnifeAndFork(
+  context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanUtensilTasks.ICutWithKnifeAndFork>,
+): IAutoMovieMotionHumanPrepared {
+  const { knife, knifeSide, blade, fork, forkSide, course, path, seconds }: AutoMovieMotionHumanUtensilTasks.ICutWithKnifeAndFork =
+    context.params;
+  const phases: IAutoMovieMotionHumanPhases<"start" | "cutStart" | "cutEnd" | "end"> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "cutStart", length: seconds, fixed: true },
+        { name: "cutEnd", length: 0, fixed: true },
+      ],
+    });
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [
+      AutoMovieMotionHumanCustody.carry(context, {
+        phases,
+        prop: fork,
+        sides: [forkSide],
+        start: "start",
+        end: "end",
+      }),
+      AutoMovieMotionHumanCustody.carry(context, {
+        phases,
+        prop: knife,
+        sides: [knifeSide],
+        start: "start",
+        end: "end",
+      }),
+      AutoMovieMotionHumanTrace.along(context, {
+        phases,
+        start: "cutStart",
+        end: "cutEnd",
+        frame: course,
+        effector: { type: "held", prop: knife, site: blade },
+        path,
+      }),
+    ],
+    decisive: "cutEnd",
+    family: "cutWithKnifeAndFork",
+    interrupts: prepareRepeatGripCut("cutWithKnifeAndFork"),
+  });
+}

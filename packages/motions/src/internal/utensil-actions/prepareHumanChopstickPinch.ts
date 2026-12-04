@@ -1,0 +1,62 @@
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+import type {
+  AutoMovieMotionHumanUtensilTasks,
+} from "../../tasks/AutoMovieMotionHumanUtensilTasks";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanCustody,
+  AutoMovieMotionHumanHand,
+  AutoMovieMotionHumanPhases,
+} from "../../authoring";
+import { prepareRepeatGripCut } from "../prop-custody/prepareRepeatGripCut";
+
+/**
+ * Stage one timed pinch with the held chopsticks.
+ *
+ * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC6938489/
+ */
+export function prepareHumanChopstickPinch(
+  context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanUtensilTasks.IPinchChopsticks>,
+): IAutoMovieMotionHumanPrepared {
+  const { chopsticks, side, indexSite, pinchSeconds, dwellSeconds, openSeconds }: AutoMovieMotionHumanUtensilTasks.IPinchChopsticks =
+    context.params;
+  const phases: IAutoMovieMotionHumanPhases<"start" | "closing" | "pinched" | "opening" | "end"> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "closing", length: pinchSeconds, fixed: true, event: false },
+        { name: "pinched", length: dwellSeconds, fixed: true },
+        { name: "opening", length: openSeconds, fixed: true },
+      ],
+    });
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [
+      AutoMovieMotionHumanCustody.carry(context, {
+        phases,
+        prop: chopsticks,
+        sides: [side],
+        start: "start",
+        end: "end",
+      }),
+      AutoMovieMotionHumanHand.driveHeld(context, {
+        phases,
+        prop: chopsticks,
+        side,
+        by: { digit: "index", site: indexSite },
+        start: "start",
+        time: "pinched",
+        holdEnd: "opening",
+        end: "end",
+      }),
+    ],
+    decisive: "pinched",
+    family: "pinchChopsticks",
+    interrupts: prepareRepeatGripCut("pinchChopsticks"),
+  });
+}
