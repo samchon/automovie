@@ -14,7 +14,8 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
 import { AutoMovieEngineSwingTwistBasis } from "./AutoMovieEngineSwingTwistBasis";
-import { swingTwistReachBound } from "./internal/swingTwistReachBound";
+import type { ISwingTwistReachBound } from "../internal/kinematics/swing-twist/ISwingTwistReachBound";
+import { prepareSwingTwistReachBound } from "../internal/kinematics/swing-twist/prepareSwingTwistReachBound";
 
 /**
  * The swing region of a ball joint: the farthest the limb may point from its
@@ -130,8 +131,8 @@ function reach(
   // antipode is reached on every great circle, in an interval far narrower
   // than a step, and the scan passed it by a hundred steps on half of them.
   const bound:
-    | ((cosine: number, sine: number) => swingTwistReachBound.IReach)
-    | null = swingTwistReachBound.prepare(
+    | ((cosine: number, sine: number) => ISwingTwistReachBound)
+    | null = prepareSwingTwistReachBound(
       constraint,
       frame,
       basis,
@@ -168,7 +169,7 @@ function reach(
       return reached(direction(swing));
     }
     const angle: number = azimuth / AutoMovieEngineSwingTwistBasis.DEG;
-    const span: swingTwistReachBound.IReach | null =
+    const span: ISwingTwistReachBound | null =
       bound === null ? null : bound(Math.cos(angle), Math.sin(angle));
     const farthest: number = span === null ? 180 : span.most;
     if (free) {
@@ -211,7 +212,7 @@ function reach(
  * `HALVINGS` times, so its answer is that step plus a whole number of `SCAN / 2
  * ** HALVINGS`: the farthest point of that lattice that is inside with the next
  * one outside, wherever the cell is inside up to one swing and outside past it.
- * The closed form gives that (`swingTwistReachBound.IReach`): `cell` is the
+ * The closed form gives that (`ISwingTwistReachBound`): `cell` is the
  * farthest grid step an interval of reached swings holds, that interval covers
  * the cell from the step when it begins at least `COVERED` before it, nothing
  * is reached past the interval's end `ended` inside the cell, and the cell's

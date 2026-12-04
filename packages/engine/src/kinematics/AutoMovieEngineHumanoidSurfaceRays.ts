@@ -21,7 +21,7 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysics } from "../physics/AutoMovieEnginePhysics";
 import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
-import { AutoMovieHumanoidNeutralBounds } from "./internal/AutoMovieHumanoidNeutralBounds";
+import { prepareHumanoidNeutralBounds } from "../internal/kinematics/rest-geometry/prepareHumanoidNeutralBounds";
 import { indexResolvedBones } from "./internal/indexResolvedBones";
 
 /**
@@ -44,7 +44,7 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
   ): ITools {
     // Each segment's bounds, by its place in the profile.
     const measured: readonly AutoMovieEngineKinematics.IHumanoidNeutralBounds[] =
-      neutral ?? AutoMovieHumanoidNeutralBounds.prepare(profile);
+      neutral ?? prepareHumanoidNeutralBounds(profile);
     // Each bone's first segment, at the bone's index.
     const segments: (ISegmentReading | undefined)[] = [];
     for (const [place, part] of profile.segments.entries()) {

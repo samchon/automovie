@@ -1,10 +1,11 @@
 import type { IAutoMovieSwivelNear } from "@automovie/interface";
 
-import { AutoMovieEngineHingedArmSwivel } from "../AutoMovieEngineHingedArmSwivel";
-import type { hingedSwivelBounded } from "./hingedSwivelBounded";
-import { prepareRefineHingedSwivel } from "./prepareRefineHingedSwivel";
+import type { IHingedSwivelScore } from "./IHingedSwivelScore";
+import type { IHingedSwivelNearProps } from "./IHingedSwivelNearProps";
+import { AutoMovieEngineHingedArmSwivel } from "../../../kinematics/AutoMovieEngineHingedArmSwivel";
+import { prepareRefineHingedSwivel } from "../../../kinematics/internal/prepareRefineHingedSwivel";
 
-/*
+/**
  * The swivel of a hinged chain continued from the seed of a nearby fit
  * (`IAutoMovieSwivelNear`), on the seed's branch: a closed-form candidate
  * inside the start's bracket when one answers, else the start refined within
@@ -39,10 +40,10 @@ import { prepareRefineHingedSwivel } from "./prepareRefineHingedSwivel";
  * tolerance, the branch's closed-form candidates when the caller has them, and
  * the acceptance of a candidate: the chosen candidate.
  */
-export function prepareHingedSwivelNear<T extends hingedSwivelBounded.IScore>(
+export function prepareHingedSwivelNear<T extends IHingedSwivelScore>(
   better: (a: T, b: T) => boolean,
-): (props: prepareHingedSwivelNear.IHingedSwivelNearProps<T>) => T {
-  return (props: prepareHingedSwivelNear.IHingedSwivelNearProps<T>): T => {
+): (props: IHingedSwivelNearProps<T>) => T {
+  return (props: IHingedSwivelNearProps<T>): T => {
     const near: IAutoMovieSwivelNear = props.near;
     // The bracket's half-width: one step for each frame the continuation
     // spans (`IAutoMovieSwivelNear.steps`), a rate limit on the swivel.
@@ -93,39 +94,4 @@ export function prepareHingedSwivelNear<T extends hingedSwivelBounded.IScore>(
     const stayed: T = continueFrom(near.swivel);
     return better(moved, stayed) ? moved : stayed;
   };
-}
-
-export namespace prepareHingedSwivelNear {
-  export interface IHingedSwivelNearProps<
-    T extends hingedSwivelBounded.IScore,
-  > {
-    /*
-     * The seed's branch's scored candidate at a swivel, degrees.
-     */
-    probe: (angle: number) => T;
-
-    /*
-     * The seed to continue.
-     */
-    near: IAutoMovieSwivelNear;
-
-    /*
-     * The swivel the search is centred on, degrees in the seed's own turn: the
-     * admissible swivel nearest the seed where the caller knows it; absent, the
-     * seed's.
-     */
-    start?: number;
-
-    /*
-     * The branch's closed-form candidate swivels, degrees in any turn; absent or
-     * null when the caller has none.
-     */
-    closed?: readonly number[] | null;
-
-    /*
-     * Whether a legal closed-form candidate meets every requested term; absent,
-     * legality alone decides.
-     */
-    met?: (candidate: T) => boolean;
-  }
 }

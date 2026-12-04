@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieHumanoidSurfaceRegionsData } from "./internal/AutoMovieHumanoidSurfaceRegionsData";
+import { HUMANOID_COSTAL_MARGIN } from "../internal/kinematics/surface-regions/HUMANOID_COSTAL_MARGIN";
 
 /**
  * The definitions of the anatomical regions a humanoid's surfaces resolve
@@ -67,7 +67,7 @@ export namespace AutoMovieEngineHumanoidSurfaceRegions {
       type: "level",
       bone: "spine",
       toward: "chest",
-      level: AutoMovieHumanoidSurfaceRegionsData.COSTAL_MARGIN,
+      level: HUMANOID_COSTAL_MARGIN,
     };
     const table: IRegion[] = [];
     function add(

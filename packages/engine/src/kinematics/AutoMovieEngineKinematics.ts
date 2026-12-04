@@ -123,19 +123,36 @@ import { AutoMovieEngineSkeletonPose } from "./AutoMovieEngineSkeletonPose";
 import { AutoMovieEngineSwingTwistRange } from "./AutoMovieEngineSwingTwistRange";
 import { AutoMovieEngineSwivelArcs } from "./AutoMovieEngineSwivelArcs";
 import { AutoMovieEngineSwivelJointReadings } from "./AutoMovieEngineSwivelJointReadings";
-import { AutoMovieHumanoidNeutralBounds } from "./internal/AutoMovieHumanoidNeutralBounds";
+import { measureHumanoidNeutralBounds } from "../internal/kinematics/rest-geometry/measureHumanoidNeutralBounds";
+import { prepareHumanoidNeutralBounds } from "../internal/kinematics/rest-geometry/prepareHumanoidNeutralBounds";
 import type { IHingedArmBranch } from "./internal/IHingedArmBranch";
 import type { IHingedArmScored } from "./internal/IHingedArmScored";
 import type { IHingedArmSweep } from "./internal/IHingedArmSweep";
-import { descendDigitTasks } from "./internal/descendDigitTasks";
-import { hingedSwivelAhead } from "./internal/hingedSwivelAhead";
-import { hingedSwivelBounded } from "./internal/hingedSwivelBounded";
-import { hingedSwivelPole } from "./internal/hingedSwivelPole";
-import { hingedSwivelSwept } from "./internal/hingedSwivelSwept";
+import { prepareDescendDigitTasks } from "../internal/kinematics/digit-fit/prepareDescendDigitTasks";
+import type { IDigitTaskDescentReading } from "../internal/kinematics/digit-fit/IDigitTaskDescentReading";
+import type { IDigitTaskDescentResult } from "../internal/kinematics/digit-fit/IDigitTaskDescentResult";
+import { prepareHingedSwivelAhead } from "../internal/kinematics/hinged-swivel/prepareHingedSwivelAhead";
+import { readExactHingedSwivelDeviation } from "../internal/kinematics/hinged-swivel/readExactHingedSwivelDeviation";
+import type { IHingedSwivelDeferredScore } from "../internal/kinematics/hinged-swivel/IHingedSwivelDeferredScore";
+import { settleHingedSwivelScore } from "../internal/kinematics/hinged-swivel/settleHingedSwivelScore";
+import { readHingedSwivelSecondKey } from "../internal/kinematics/hinged-swivel/readHingedSwivelSecondKey";
+import type { IHingedSwivelBoundedSweepProps } from "../internal/kinematics/hinged-swivel/IHingedSwivelBoundedSweepProps";
+import type { IHingedSwivelBoundedSweepResult } from "../internal/kinematics/hinged-swivel/IHingedSwivelBoundedSweepResult";
+import { prepareBoundedHingedSwivelSweep } from "../internal/kinematics/hinged-swivel/prepareBoundedHingedSwivelSweep";
+import type { IHingedSwivelBoundedBranch } from "../internal/kinematics/hinged-swivel/IHingedSwivelBoundedBranch";
+import type { IHingedSwivelPoleSearchProps } from "../internal/kinematics/hinged-swivel/IHingedSwivelPoleSearchProps";
+import { prepareHingedSwivelPoleSearch } from "../internal/kinematics/hinged-swivel/prepareHingedSwivelPoleSearch";
+import type { IHingedSwivelPoleBranch } from "../internal/kinematics/hinged-swivel/IHingedSwivelPoleBranch";
+import type { IHingedSwivelSweptBranch } from "../internal/kinematics/hinged-swivel/IHingedSwivelSweptBranch";
+import type { IHingedSwivelSweepResult } from "../internal/kinematics/hinged-swivel/IHingedSwivelSweepResult";
+import { prepareHingedSwivelSweep } from "../internal/kinematics/hinged-swivel/prepareHingedSwivelSweep";
+import { firstHingedSwivelSweptCandidate } from "../internal/kinematics/hinged-swivel/firstHingedSwivelSweptCandidate";
 import { indexResolvedBones } from "./internal/indexResolvedBones";
-import { jointAxes } from "./internal/jointAxes";
+import { normalizeClinicalJointAxes } from "../internal/kinematics/joint-axes/normalizeClinicalJointAxes";
+import { validateClinicalJointAxesBasis } from "../internal/kinematics/joint-axes/validateClinicalJointAxesBasis";
 import { prepareBoxRefusedArcs } from "./internal/prepareBoxRefusedArcs";
-import { prepareHingedSwivelNear } from "./internal/prepareHingedSwivelNear";
+import type { IHingedSwivelNearProps } from "../internal/kinematics/hinged-swivel/IHingedSwivelNearProps";
+import { prepareHingedSwivelNear } from "../internal/kinematics/hinged-swivel/prepareHingedSwivelNear";
 import { prepareRefineHingedSwivel } from "./internal/prepareRefineHingedSwivel";
 import { prepareResolvePoseBone } from "./internal/prepareResolvePoseBone";
 import { prepareSphericalBoxMiss } from "./internal/prepareSphericalBoxMiss";
@@ -935,8 +952,8 @@ export namespace AutoMovieEngineKinematics {
     props: Omit<IAutoMovieFitDigitDescent.IProps, "start">,
   ): (start: readonly number[]) => number[] {
     const { read, project, step, tolerance, jacobian } = props;
-    const descend: ReturnType<typeof descendDigitTasks.prepareDescendDigitTasks> =
-      descendDigitTasks.prepareDescendDigitTasks(n, project, step);
+    const descend: ReturnType<typeof prepareDescendDigitTasks> =
+      prepareDescendDigitTasks(n, project, step);
     return (start: readonly number[]): number[] =>
       descend({
         start,
@@ -1155,8 +1172,8 @@ export namespace AutoMovieEngineKinematics {
       (v: IDigitVariable): number =>
         v.range === null ? 0 : (v.range.min + v.range.max) / 2,
     );
-    const descendFrom: ReturnType<typeof descendDigitTasks.prepareDescendDigitTasks> =
-      descendDigitTasks.prepareDescendDigitTasks(
+    const descendFrom: ReturnType<typeof prepareDescendDigitTasks> =
+      prepareDescendDigitTasks(
         variables.length,
         project,
         AutoMovieEngineRomTolerance,
@@ -1259,7 +1276,7 @@ export namespace AutoMovieEngineKinematics {
       function tasks(
         frame: IDigitFrame,
         list: readonly IAutoMovieJointPose[],
-      ): descendDigitTasks.IReading {
+      ): IDigitTaskDescentReading {
         const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           frame.point,
           target,
@@ -1285,11 +1302,11 @@ export namespace AutoMovieEngineKinematics {
           secondary,
         };
       }
-      function read(x: readonly number[]): descendDigitTasks.IReading {
+      function read(x: readonly number[]): IDigitTaskDescentReading {
         const list: IAutoMovieJointPose[] = joints(x);
         const frames: IAutoMovieResolvedBones = resolve(list);
         const frame: IDigitFrame = place(frames);
-        const reading: descendDigitTasks.IReading = tasks(frame, list);
+        const reading: IDigitTaskDescentReading = tasks(frame, list);
         if (axesOf !== undefined && pointColumns !== undefined)
           reading.jacobian = (): number[][] =>
             jacobian(axesOf, list, frames, frame);
@@ -1338,7 +1355,7 @@ export namespace AutoMovieEngineKinematics {
       const seed: number[] = variables.map(
         (v: IDigitVariable): number => first[v.index]?.[v.axis] ?? 0,
       );
-      function descend(start: readonly number[]): descendDigitTasks.IResult {
+      function descend(start: readonly number[]): IDigitTaskDescentResult {
         return descendFrom({
           start,
           read,
@@ -1350,7 +1367,7 @@ export namespace AutoMovieEngineKinematics {
       // Continuation starts from the posed angles and preserves their basin
       // while it serves the goal. The middle of the ranges gives the solver
       // a second start when the first basin misses its primary task.
-      const continued: descendDigitTasks.IResult = descend(seed);
+      const continued: IDigitTaskDescentResult = descend(seed);
       const continuedReach: number = Math.hypot(...continued.primary);
       const primaryTolerance: number = tolerance(
         continued.values,
@@ -1359,7 +1376,7 @@ export namespace AutoMovieEngineKinematics {
       let x: number[] = continued.values;
       let reach: number = continuedReach;
       if (continuedReach > primaryTolerance) {
-        const restarted: descendDigitTasks.IResult = descend(middles);
+        const restarted: IDigitTaskDescentResult = descend(middles);
         const restartedReach: number = Math.hypot(...restarted.primary);
         if (restartedReach < reach) {
           x = restarted.values;
@@ -1381,7 +1398,7 @@ export namespace AutoMovieEngineKinematics {
         function consider(candidate: number[]): void {
           const list: IAutoMovieJointPose[] = joints(candidate);
           const frame: IDigitFrame = place(resolve(list));
-          const reading: descendDigitTasks.IReading = tasks(frame, list);
+          const reading: IDigitTaskDescentReading = tasks(frame, list);
           const primary: number = Math.hypot(...reading.primary);
           const other: number = Math.hypot(...reading.secondary);
           const improves: boolean =
@@ -1726,7 +1743,7 @@ export namespace AutoMovieEngineKinematics {
     axes: IAutoMovieJointAxes,
     path: string,
   ): IAutoMovieJointAxes {
-    return jointAxes.normalizeJointAxes(axes, path);
+    return normalizeClinicalJointAxes(axes, path);
   }
 
   /**
@@ -3224,7 +3241,7 @@ export namespace AutoMovieEngineKinematics {
     axes: IAutoMovieJointAxes,
     path: string,
   ): IAutoMovieJointAxesIssue[] {
-    return jointAxes.validateJointAxesBasis(axes, path);
+    return validateClinicalJointAxesBasis(axes, path);
   }
 
   /**
@@ -4046,7 +4063,7 @@ export namespace AutoMovieEngineKinematics {
     fixed: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationFixed,
   ): IHingedArmSolve {
     const better: (a: IHingedArmScored, b: IHingedArmScored) => boolean =
-      hingedSwivelAhead.prepareHingedSwivelAhead(fixed.tie);
+      prepareHingedSwivelAhead(fixed.tie);
 
     // The sweep, with or without the steps `excluded` refuses
     // (`hingedSwivelSwept`). With a certified bound, branch and bound gives the
@@ -4061,7 +4078,7 @@ export namespace AutoMovieEngineKinematics {
         ? (candidate: IHingedArmScored): boolean =>
             candidate.overshoot === minimum.overshoot &&
             candidate.deviation === minimum.deviation &&
-            hingedSwivelAhead.exact(candidate) === minimum.deviation
+            readExactHingedSwivelDeviation(candidate) === minimum.deviation
         : undefined;
     const refine: (
       probe: (angle: number) => IHingedArmScored,
@@ -4071,40 +4088,40 @@ export namespace AutoMovieEngineKinematics {
       AutoMovieEngineHingedArmSwivel.REFINEMENTS,
     );
     const sweepSwept: (
-      branches: readonly hingedSwivelSwept.IBranch<IHingedArmScored>[],
-    ) => hingedSwivelSwept.ISweepResult<IHingedArmScored> =
-      hingedSwivelSwept.prepareSweep<IHingedArmScored>({
+      branches: readonly IHingedSwivelSweptBranch<IHingedArmScored>[],
+    ) => IHingedSwivelSweepResult<IHingedArmScored> =
+      prepareHingedSwivelSweep<IHingedArmScored>({
         better,
         refine,
         ...(certified === undefined ? {} : { certified }),
       });
     const sweepBounded: (
-      props: hingedSwivelBounded.ISweepProps<IHingedArmScored>,
-    ) => hingedSwivelBounded.ISweepResult<IHingedArmScored> =
-      hingedSwivelBounded.prepareSweep<IHingedArmScored>({
+      props: IHingedSwivelBoundedSweepProps<IHingedArmScored>,
+    ) => IHingedSwivelBoundedSweepResult<IHingedArmScored> =
+      prepareBoundedHingedSwivelSweep<IHingedArmScored>({
         better,
         refine,
         ...(fixed.tie === undefined ? {} : { tie: fixed.tie }),
       });
     const searchLeast: (
-      props: hingedSwivelPole.ISearchProps<IHingedArmScored>,
+      props: IHingedSwivelPoleSearchProps<IHingedArmScored>,
     ) => IHingedArmScored | null =
-      hingedSwivelPole.prepareSearch<IHingedArmScored>({
+      prepareHingedSwivelPoleSearch<IHingedArmScored>({
         better,
         refine,
         step: AutoMovieEngineHingedArmSwivel.STEP,
       });
     const searchPole: (
-      props: hingedSwivelPole.ISearchProps<IHingedArmScored>,
+      props: IHingedSwivelPoleSearchProps<IHingedArmScored>,
     ) => IHingedArmScored | null =
-      hingedSwivelPole.prepareSearch<IHingedArmScored>({
+      prepareHingedSwivelPoleSearch<IHingedArmScored>({
         better,
         refine,
         step: AutoMovieEngineHingedArmSwivel.STEP,
         ...(fixed.direct === true ? { direct: true } : {}),
       });
     const continueNear: (
-      props: prepareHingedSwivelNear.IHingedSwivelNearProps<IHingedArmScored>,
+      props: IHingedSwivelNearProps<IHingedArmScored>,
     ) => IHingedArmScored = prepareHingedSwivelNear<IHingedArmScored>(better);
     return <Branch = undefined>(
       props: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationProps<Branch>,
@@ -4157,8 +4174,8 @@ export namespace AutoMovieEngineKinematics {
           const { upper, lower } = posed(angle);
           const scored: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationPropsScoreResult =
           props.score(upper, lower, angle, certified, given);
-          const deferred: hingedSwivelAhead.IDeferred =
-          hingedSwivelAhead.settle(scored);
+          const deferred: IHingedSwivelDeferredScore =
+          settleHingedSwivelScore(scored);
 
         // A score that bounds its overshoot from below (`floor`) keeps the
         // overshoot itself unread until a comparison or a legality test asks
@@ -4212,7 +4229,7 @@ export namespace AutoMovieEngineKinematics {
         if (bounds === null) return sweepSwept(branches);
         if (certified !== undefined) {
           const opening: IHingedArmArticulationOpening =
-          hingedSwivelSwept.first<IHingedArmScored>(branches);
+          firstHingedSwivelSweptCandidate<IHingedArmScored>(branches);
           if (opening.candidate !== null && certified(opening.candidate))
           return { chosen: opening.candidate, skipped: opening.skipped };
         }
@@ -4227,7 +4244,7 @@ export namespace AutoMovieEngineKinematics {
           if (on !== undefined) {
             const candidate: IHingedArmScored = on.probe(seed.swivel);
             if (candidate.overshoot === 0)
-            incumbent = hingedSwivelAhead.exact(candidate);
+            incumbent = readExactHingedSwivelDeviation(candidate);
           }
         }
         return sweepBounded({
@@ -4236,7 +4253,7 @@ export namespace AutoMovieEngineKinematics {
           (
             branch: IHingedArmSweep,
             at: number,
-          ): hingedSwivelBounded.IBranch<IHingedArmScored> => ({
+          ): IHingedSwivelBoundedBranch<IHingedArmScored> => ({
             probe: branch.probe,
             steps: branch.steps,
             refined: branch.refined,
@@ -4263,10 +4280,10 @@ export namespace AutoMovieEngineKinematics {
         shortfall: at,
         swivel: chosen.swivel,
         branch: chosen.branch,
-        deviation: hingedSwivelAhead.exact(chosen),
+        deviation: readExactHingedSwivelDeviation(chosen),
         ...(fixed.tie === undefined
           ? {}
-          : { second: hingedSwivelAhead.second(chosen) }),
+          : { second: readHingedSwivelSecondKey(chosen) }),
       };
       }
 
@@ -4357,7 +4374,7 @@ export namespace AutoMovieEngineKinematics {
         branches: swept.map(
           (
             branch: IHingedArmSweep,
-          ): hingedSwivelPole.IBranch<IHingedArmScored> => ({
+          ): IHingedSwivelPoleBranch<IHingedArmScored> => ({
             probe: branch.probe,
             refused: null,
           }),
@@ -5931,7 +5948,7 @@ export namespace AutoMovieEngineKinematics {
     for (const [place, part] of profile.segments.entries()) {
       const extent: IAutoMoviePhysicalShapeBounds.IResult =
         neutral === undefined
-          ? AutoMovieHumanoidNeutralBounds.measure(part)
+          ? measureHumanoidNeutralBounds(part)
           : neutral[place]!;
       top = Math.max(top, extent.max.y);
       const index: number =
@@ -6269,7 +6286,7 @@ export namespace AutoMovieEngineKinematics {
     profile: IAutoMoviePhysicalProfile,
   ): AutoMovieEngineKinematics.IMeasuredBody {
     const neutral: readonly IHumanoidNeutralBounds[] =
-      AutoMovieHumanoidNeutralBounds.prepare(profile);
+      prepareHumanoidNeutralBounds(profile);
     const measure: IAutoMovieBodyMeasure =
       AutoMovieEngineKinematics.measureAutoMovieHumanoidBody(
         skeleton,
@@ -8193,7 +8210,7 @@ function prepareArticulatedJoint(
   if (joint.type === "spherical")
     return {
       type: "spherical",
-      axes: jointAxes.normalizeJointAxes(
+      axes: normalizeClinicalJointAxes(
         {
           flexion: { ...joint.axes.flexion },
           abduction: { ...joint.axes.abduction },

@@ -24,7 +24,8 @@ import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance"
 import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
 import { indexResolvedBones } from "./internal/indexResolvedBones";
-import { prepareCurlColliderGap } from "./internal/prepareCurlColliderGap";
+import type { DigitColliderGap } from "../internal/kinematics/digit-fit/DigitColliderGap";
+import { prepareCurlColliderGap } from "../internal/kinematics/digit-fit/prepareCurlColliderGap";
 
 /** Contact-driven chain closure and two-bone articulation. */
 export namespace AutoMovieEngineKinematicsChains {
@@ -99,10 +100,10 @@ export namespace AutoMovieEngineKinematicsChains {
       const distances: ((
       bone: AutoMovieHumanoidBone,
       radius: number,
-    ) => prepareCurlColliderGap.Gap)[] = colliders.map(
+    ) => DigitColliderGap)[] = colliders.map(
       (
         collider: IAutoMovieCurlChainUntilContact.ICollider,
-      ): ((bone: AutoMovieHumanoidBone, radius: number) => prepareCurlColliderGap.Gap) =>
+      ): ((bone: AutoMovieHumanoidBone, radius: number) => DigitColliderGap) =>
         prepareCurlColliderGap(
           collider.shape,
           collider.restOverlap,
@@ -180,12 +181,12 @@ export namespace AutoMovieEngineKinematicsChains {
 
       // Each collider's gap to each phalanx of the chain, by the phalanx's
       // bone and radius.
-        const gaps: readonly (readonly prepareCurlColliderGap.Gap[])[] = distances.map(
+        const gaps: readonly (readonly DigitColliderGap[])[] = distances.map(
         (
-          prepared: (bone: AutoMovieHumanoidBone, radius: number) => prepareCurlColliderGap.Gap,
-        ): readonly prepareCurlColliderGap.Gap[] =>
+          prepared: (bone: AutoMovieHumanoidBone, radius: number) => DigitColliderGap,
+        ): readonly DigitColliderGap[] =>
           chain.bones.map(
-            (bone: AutoMovieHumanoidBone, i: number): prepareCurlColliderGap.Gap =>
+            (bone: AutoMovieHumanoidBone, i: number): DigitColliderGap =>
               prepared(bone, chain.radii[i]!),
           ),
       );

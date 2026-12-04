@@ -35,7 +35,7 @@ import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinemati
 import { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineSwingTwistRange } from "../kinematics/AutoMovieEngineSwingTwistRange";
 import { AutoMovieEngineSwivelArcs } from "../kinematics/AutoMovieEngineSwivelArcs";
-import { hingedSwivelAhead } from "../kinematics/internal/hingedSwivelAhead";
+import { prepareHingedSwivelRank } from "../internal/kinematics/hinged-swivel/prepareHingedSwivelRank";
 import { prepareDistalEndSwivelAdmitted } from "../kinematics/internal/prepareDistalEndSwivelAdmitted";
 import { prepareReadsSwingTwistFrame } from "../kinematics/internal/prepareReadsSwingTwistFrame";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
@@ -1788,7 +1788,7 @@ export namespace AutoMovieEngineMotionKinematics {
             AutoMovieEngineHingedArmSwivel.RESOLUTION,
           )(swivel);
     }
-    const rank: (deviation: number) => number = hingedSwivelAhead.prepareRank(
+    const rank: (deviation: number) => number = prepareHingedSwivelRank(
       AutoMovieEngineRomTolerance,
     );
     const geometry: IAutoMovieHingedArmSwivel.IPrepared =

@@ -1,7 +1,8 @@
 import { orderedMinimum } from "../../internal/numeric-search/orderedMinimum";
 import { AutoMovieEngineHingedArmSwivel } from "../AutoMovieEngineHingedArmSwivel";
-import { hingedSwivelAhead } from "./hingedSwivelAhead";
-import type { hingedSwivelBounded } from "./hingedSwivelBounded";
+import { isHingedSwivelLegal } from "../../internal/kinematics/hinged-swivel/isHingedSwivelLegal";
+import { readExactHingedSwivelDeviation } from "../../internal/kinematics/hinged-swivel/readExactHingedSwivelDeviation";
+import type { IHingedSwivelScore } from "../../internal/kinematics/hinged-swivel/IHingedSwivelScore";
 
 /*
  * Prepare the refinement of one swivel bracket, `half` either way of `angle` (one step unless a
@@ -26,7 +27,7 @@ import type { hingedSwivelBounded } from "./hingedSwivelBounded";
  * Returns: A reader of the actual scorer at a swivel angle, degrees, and the
  * centre of the bracket: the best candidate probed.
  */
-export function prepareRefineHingedSwivel<T extends hingedSwivelBounded.IScore>(
+export function prepareRefineHingedSwivel<T extends IHingedSwivelScore>(
   better: (a: T, b: T) => boolean,
   passes: number,
   half: number = AutoMovieEngineHingedArmSwivel.STEP,
@@ -50,9 +51,9 @@ export function prepareRefineHingedSwivel<T extends hingedSwivelBounded.IScore>(
 /*
  * The value a parabola is fitted through at a candidate.
  */
-function proposal(candidate: hingedSwivelBounded.IScore): number {
-  return hingedSwivelAhead.legal(candidate)
-    ? hingedSwivelAhead.exact(candidate)
+function proposal(candidate: IHingedSwivelScore): number {
+  return isHingedSwivelLegal(candidate)
+    ? readExactHingedSwivelDeviation(candidate)
     : ILLEGAL + candidate.overshoot;
 }
 

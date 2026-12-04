@@ -3,7 +3,7 @@ import {
   IAutoMovieJointAxes,
 } from "@automovie/interface";
 
-import { HumanoidJointAxesData } from "./internal/HumanoidJointAxesData";
+import { HUMANOID_HAND_AXIS_BONES } from "../internal/kinematics/joint-axes/HUMANOID_HAND_AXIS_BONES";
 
 /**
  * Per-bone clinical axes for the **canonical humanoid rest pose** (VRM T-pose:
@@ -97,7 +97,7 @@ export const AutoMovieEngineHumanoidJointAxes: Partial<
     abduction: { x: 0, y: -1, z: 0 },
   };
   for (const side of ["left", "right"])
-    for (const s of HumanoidJointAxesData.HAND)
+    for (const s of HUMANOID_HAND_AXIS_BONES)
       table[`${side}${s}` as AutoMovieHumanoidBone] =
         s.startsWith("Ring") || s.startsWith("Little") ? ulnar : hand;
   const forwardFlexing: AutoMovieHumanoidBone[] = [
