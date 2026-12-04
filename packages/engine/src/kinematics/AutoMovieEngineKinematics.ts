@@ -103,9 +103,10 @@ import { physicalShapeBoundsImplementation } from "../physics/internal/physicalS
 import { AutoMovieEngineDefaultHumanoidRom } from "../rom/AutoMovieEngineDefaultHumanoidRom";
 import { AutoMovieEngineHumanoidRestFrame } from "../rom/AutoMovieEngineHumanoidRestFrame";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
-import { SWING_TWIST_EDGE } from "../rom/internal/SWING_TWIST_EDGE";
-import { axisFrameConversion } from "../rom/internal/axisFrameConversion";
-import { prepareClampJointRomValues } from "../rom/internal/prepareClampJointRomValues";
+import { SWING_TWIST_EDGE } from "../internal/joint-rom/SWING_TWIST_EDGE";
+import { clinicalToRig } from "../internal/joint-rom/clinicalToRig";
+import { prepareClampJointRomValues } from "../internal/joint-rom/prepareClampJointRomValues";
+import { rigToClinical } from "../internal/joint-rom/rigToClinical";
 import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
 import { AutoMovieEngineBoneNames } from "./AutoMovieEngineBoneNames";
 import { AutoMovieEngineDefaultJointAxes } from "./AutoMovieEngineDefaultJointAxes";
@@ -5534,7 +5535,7 @@ export namespace AutoMovieEngineKinematics {
     return (rig: number | null): number | null =>
       rig === null
         ? null
-        : axisFrameConversion.rigToClinical(rig, frame.sign, frame.neutral);
+        : rigToClinical(rig, frame.sign, frame.neutral);
   }
 
   /**
@@ -5549,7 +5550,7 @@ export namespace AutoMovieEngineKinematics {
     return (clinical: number | null): number | null =>
       clinical === null
         ? null
-        : axisFrameConversion.clinicalToRig(
+        : clinicalToRig(
             clinical,
             frame.neutral,
             frame.sign,
@@ -9027,12 +9028,12 @@ function shiftRange(
   if (range === null) return null;
   if (frame === undefined) return range;
   // r = (clinical − neutral) / sign; a sign of −1 flips the interval, so sort.
-  const a: number = axisFrameConversion.clinicalToRig(
+  const a: number = clinicalToRig(
     range.min,
     frame.neutral,
     frame.sign,
   );
-  const b: number = axisFrameConversion.clinicalToRig(
+  const b: number = clinicalToRig(
     range.max,
     frame.neutral,
     frame.sign,
