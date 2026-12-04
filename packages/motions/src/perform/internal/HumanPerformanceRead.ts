@@ -52,7 +52,12 @@ import type { IHumanFrame } from "./IHumanFrame";
 import { findHumanPerson, findHumanPersonSlot } from "./findHumanPerson";
 import { findHumanProp, findHumanPropSlot } from "./findHumanProp";
 import { preparePlaceDemandedHumanPerformer } from "./preparePlaceDemandedHumanPerformer";
-import { prepareReadHumanFrame } from "./prepareReadHumanFrame";
+import {
+  prepareReadHumanBones,
+  prepareReadHumanFrame,
+  prepareReadHumanPosition,
+  prepareReadSettledHumanPose,
+} from "./prepareReadHumanFrame";
 import { refuseHumanMissing } from "./refuseHumanMissing";
 
 /*
@@ -66,7 +71,7 @@ export namespace HumanPerformanceRead {
     self: IAutoMovieMotionHumanPerformanceState,
     end: number,
     demand: IAutoMovieMotionHumanPerformance.IDisplayDemand,
-    show: (subject: string) => Show,
+    show: (subject: string) => Show | undefined,
   ):
     | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionHumanPerformance.IDisplayReader>
     | IAutoMovieMotionHumanMeasureFailure {
@@ -126,12 +131,15 @@ export namespace HumanPerformanceRead {
   export function preparePose(
     self: IAutoMovieMotionHumanPerformanceState,
     subject: string,
+    settled: boolean = false,
   ): (t: number) => IAutoMoviePose {
     const person: IAutoMovieMotionHumanSegment.IPerson | undefined =
       findHumanPerson(self, subject);
     return person === undefined
       ? prepareMissing(self, subject)
-      : preparePoseOf(person);
+      : settled
+        ? prepareReadSettledHumanPose(person)
+        : preparePoseOf(person);
   }
 
   /** Prepare the displayed pose of an already resolved performer. */
@@ -410,7 +418,7 @@ export namespace HumanPerformanceRead {
       findHumanPerson(self, subject);
     return person === undefined
       ? prepareMissing(self, subject)
-      : prepareReadHumanFrame.position(person);
+      : prepareReadHumanPosition(person);
   }
 
   /*
@@ -694,7 +702,7 @@ function prepareDisplayBatch(
   self: IAutoMovieMotionHumanPerformanceState,
   end: number,
   demand: IAutoMovieMotionHumanPerformance.IDisplayDemand,
-  show: (subject: string) => Show,
+  show: (subject: string) => Show | undefined,
 ): IAutoMovieMotionHumanPerformance.IDisplayReader {
   const people: (IPersonDemand | undefined)[] = Array.from(
     self.people,
@@ -1072,7 +1080,7 @@ interface IDisplayPersonReader {
 
 function prepareDisplayPerson(
   demand: IPersonDemand,
-  show: (subject: string) => Show,
+  show: (subject: string) => Show | undefined,
 ): IDisplayPersonReader {
   const { body, subject }: IAutoMovieMotionHumanPerformer =
     demand.person.performer;
@@ -1130,15 +1138,35 @@ function prepareDisplayPerson(
     carrierBones[AutoMovieEngineBoneIndex[bone]] = preparePoseBones(body, [bone]);
   const apply: Show | undefined =
     demand.pose || contactBones !== undefined ? show(subject) : undefined;
+  const demandOnly: boolean =
+    apply === undefined && !demand.pose && !demand.posture && carrierBones.length === 0;
+  const direct = !demandOnly || bones === undefined
+    ? undefined
+    : prepareReadHumanBones(
+        demand.person,
+        demand.all ? undefined : baseSlots.map((index) => AutoMovieEngineBoneNames[index]!),
+        bones,
+      );
+  const directContacts = contactBones === bones
+    ? direct
+    : !demandOnly || contactBones === undefined
+      ? undefined
+      : prepareReadHumanBones(
+          demand.person,
+          contactSlots.map((index) => AutoMovieEngineBoneNames[index]!),
+          contactBones,
+        );
   return {
     sample(time: number, contacts: boolean): IPersonSample {
       const resolve: IHumanPoseBones | undefined = contacts
         ? contactBones
         : bones;
       if (!demand.pose && !demand.posture && resolve === undefined) return {};
+      const read = contacts ? directContacts : direct;
+      if (read !== undefined) return { bones: read(time) };
       const sampled: IHumanFrame = frame(time);
       if (!demand.pose && resolve === undefined) return { frame: sampled };
-      const pose: IAutoMoviePose = apply!(time, sampled.pose);
+      const pose: IAutoMoviePose = apply?.(time, sampled.pose) ?? sampled.pose;
       return {
         frame: sampled,
         pose,

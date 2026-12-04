@@ -48,6 +48,7 @@ import { findHumanPerson } from "./internal/findHumanPerson";
 import { findHumanProp } from "./internal/findHumanProp";
 import { fractureHumanPerformanceProp } from "./internal/fractureHumanPerformanceProp";
 import { prepareHumanPerformanceSite } from "./internal/prepareHumanPerformanceSite";
+import { prepareReadHumanBones } from "./internal/prepareReadHumanFrame";
 import { refuseHumanMissing } from "./internal/refuseHumanMissing";
 
 /**
@@ -155,9 +156,15 @@ export class AutoMovieMotionHumanPerformance
    * @returns The reader of the pose from film seconds.
    */
   public pose(subject: string): (t: number) => IAutoMoviePose {
-    const base = HumanPerformanceRead.preparePose(this.resolved, subject);
     const shown = this.prepareShown(subject);
-    return (t: number): IAutoMoviePose => shown(t, base(t));
+    const base = HumanPerformanceRead.preparePose(
+      this.resolved,
+      subject,
+      shown === undefined,
+    );
+    return shown === undefined
+      ? base
+      : (t: number): IAutoMoviePose => shown(t, base(t));
   }
 
   /**
@@ -227,7 +234,7 @@ export class AutoMovieMotionHumanPerformance
   /** Layer baked windows over the base pose in bake order. */
   private prepareShown(
     subject: string,
-  ): (t: number, base: IAutoMoviePose) => IAutoMoviePose {
+  ): ((t: number, base: IAutoMoviePose) => IAutoMoviePose) | undefined {
     const layers = this.windows.flatMap(
       (reading: HumanPerformanceSimulation.IReading) => {
         const performer: HumanPerformanceSimulation.IPerformer | undefined =
@@ -248,6 +255,7 @@ export class AutoMovieMotionHumanPerformance
             ];
       },
     );
+    if (layers.length === 0) return undefined;
     return (t: number, base: IAutoMoviePose): IAutoMoviePose => {
       let pose: IAutoMoviePose = base;
       for (const layer of layers)
@@ -305,8 +313,10 @@ export class AutoMovieMotionHumanPerformance
     person: IAutoMovieMotionHumanSegment.IPerson,
   ): IAutoMovieMotionHumanPerformance.IDisplayedPerformer["prepareBones"] {
     const { body, subject }: IAutoMovieMotionHumanPerformer = person.performer;
-    const base = HumanPerformanceRead.preparePoseOf(person);
     const shown = this.prepareShown(subject);
+    if (shown === undefined)
+      return (requested) => prepareReadHumanBones(person, requested);
+    const base = HumanPerformanceRead.preparePoseOf(person);
     return (requested?: readonly AutoMovieHumanoidBone[]) => {
       const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(
         body,
