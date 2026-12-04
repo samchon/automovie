@@ -54,6 +54,10 @@ describe("AutoMovieEngineMotionKeyChannels", () => {
       { channel: 0, demand: "incomingRate" },
       { channel: 1, demand: "sample" },
     ]));
+    const readValues = accept(prepared.prepareRead([
+      { channel: 1, demand: "value" },
+      { channel: 0, demand: "value" },
+    ]));
     times[1] = 3;
     values[1] = 100;
     vectors[1]!.z = 100;
@@ -81,6 +85,11 @@ describe("AutoMovieEngineMotionKeyChannels", () => {
       const [again] = read(time);
       assertVector(again.value, vector(value, 5));
       assertVector(again.rate, vector(outgoing, 0));
+      const [pointValue, scalarValue] = readValues(time);
+      assertVector(pointValue, vector(value, 5));
+      close(scalarValue, value);
+      pointValue.z = 999;
+      assertVector(readValues(time)[0], vector(value, 5));
     }
   });
 

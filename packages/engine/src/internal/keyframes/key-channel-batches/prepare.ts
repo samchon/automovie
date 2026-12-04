@@ -193,6 +193,18 @@ function bind(
     row.incoming ||= demand === "incomingRate";
     slots.push({ index, demand });
   }
+  // With one value per channel, the first-demand order is the output order.
+  if (
+    plan.length === slots.length &&
+    slots.every(({ demand }: IBoundSlot): boolean => demand === "value")
+  )
+    return {
+      success: true,
+      value: (t: number): readonly Value[] => {
+        const at: IMotionKeyLocation = locate(t);
+        return plan.map(({ reader }: IChannelDemand): Value => reader.value(at));
+      },
+    };
   return {
     success: true,
     value: (t: number): readonly unknown[] => {
