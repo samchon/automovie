@@ -1,3 +1,4 @@
+import { AutoMovieRenderCapture } from "@automovie/render";
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -99,5 +100,31 @@ describe("readCaptureHostOptions", () => {
         () => readCaptureHostOptions(new Map(options)),
         reason,
       );
+  });
+
+  test("keeps resume a valueless drawn-capture switch outside the Render request", () => {
+    const input = AutoMovieRenderCapture.readArguments([
+      "--module", "src/take.ts", "--resume", "--subject", "exit",
+    ]);
+    const options = readCaptureHostOptions(input);
+    assert.equal(options.module, "src/take.ts");
+    assert.equal(options.resume, true);
+    assert.deepEqual([...options.request], [["subject", "exit"]]);
+    assert.equal(input.get("resume"), "");
+    assert.equal(readCaptureHostOptions(new Map([["module", "src/take.ts"]])).resume, false);
+  });
+
+  test("reports a valued resume switch and refuses genuinely non-drawn captures", () => {
+    const cases: readonly [string[], RegExp][] = [
+      [["--module", "src/take.ts", "--resume=yes"], /switch and takes no value/u],
+      [["--file", "take.mp4", "--resume"], /resumes a drawn subject's --module/u],
+      [[
+        "--retained", "journal.json", "--record-sha256", digest,
+        "--frames", "1:3", "--subject", "exit", "--projection-key", "camera", "--resume",
+      ], /resumes a drawn subject's --module/u],
+      [["--review-rate", "24", "--review-frames", "2:5", "--resume"], /resumes a drawn subject's --module/u],
+    ];
+    for (const [args, reason] of cases)
+      assert.throws(() => readCaptureHostOptions(AutoMovieRenderCapture.readArguments(args)), reason);
   });
 });

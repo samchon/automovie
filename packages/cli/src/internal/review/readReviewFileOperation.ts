@@ -1,7 +1,7 @@
 import type { AutoMovieCliReviewTypes } from "../../review/AutoMovieCliReviewTypes";
 
-/*
- * Name the mode of a direct caller's file review options.
+/**
+ * Resolve a direct caller's file review mode.
  *
  * A named operation is already typed and passes through. Older untagged
  * options take the mode the command line gives the same fields: a mark without

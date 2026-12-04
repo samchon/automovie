@@ -1,6 +1,4 @@
-import { AutoMovieRenderCapture } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
-import { AutoMovieCliCapture } from "automovie";
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
@@ -10,74 +8,13 @@ import { digestCaptureSource } from "../../../../packages/cli/src/internal/captu
 import { repositoryRoot } from "../internal/repositoryRoot";
 
 /**
- * `automovie capture --resume` is a switch of a drawn capture, its source
- * digest sees a rebuilt SDK, and the production skill names it.
+ * A drawn capture's source identity includes the installed SDK and its dependencies.
  *
- * Scenarios:
- *
- * 1. `--resume` beside `--module`, before another option, reads as on and leaves
- *    the request without it; absent, it reads as off.
- * 2. `--resume` with a value, with `--file`, with `--retained` and with
- *    `--review-rate` is refused.
- * 3. In a git checkout whose `node_modules` git ignores, rewriting the entry file
- *    of an installed `@automovie/*` package, or of the `@automovie/*` package
- *    it depends on, changes the source digest; outside a checkout the digest is
- *    null.
- * 4. The production skill's sustained-runs rule names `automovie capture
- *    --resume`.
+ * Each rebuilt package entry changes the digest, even when Git ignores its
+ * installation. Outside a checkout there is no digest. The production skill
+ * documents the resume command.
  */
 export async function test_cli_capture_resume_option(): Promise<void> {
-  function read(
-    args: string[],
-  ): ReturnType<typeof AutoMovieCliCapture.readHostOptions> {
-    return AutoMovieCliCapture.readHostOptions(
-      AutoMovieRenderCapture.readArguments(args),
-    );
-  }
-
-  // 1. On beside a drawn subject, off when absent.
-  const resumed: ReturnType<typeof read> = read([
-    "--module",
-    "src/subjects.ts",
-    "--resume",
-    "--subject",
-    "duel",
-  ]);
-  TestValidator.equals(
-    "the switch is on and taken from the request",
-    [resumed.resume, [...resumed.request.keys()]],
-    [true, ["subject"]],
-  );
-  TestValidator.equals(
-    "absent, it is off",
-    read(["--module", "src/subjects.ts"]).resume,
-    false,
-  );
-
-  // 2. Refusals.
-  for (const args of [
-    ["--module", "src/subjects.ts", "--resume=yes"],
-    ["--file", "film.mp4", "--resume"],
-    [
-      "--retained",
-      "r.json",
-      "--record-sha256",
-      "a".repeat(64),
-      "--frames",
-      "0:1",
-      "--subject",
-      "s",
-      "--projection-key",
-      "k",
-      "--resume",
-    ],
-    ["--review-rate", "30", "--review-frames", "0:9", "--resume"],
-  ])
-    TestValidator.error(args.join(" "), (): void => {
-      read(args);
-    });
-
-  // 3. The installed SDK is part of the source.
   const root: string = await fs.mkdtemp(
     path.join(os.tmpdir(), "automovie-capture-resume-"),
   );
@@ -152,7 +89,6 @@ export async function test_cli_capture_resume_option(): Promise<void> {
     await fs.rm(root, { recursive: true, force: true });
   }
 
-  // 4. The production skill names the command.
   TestValidator.predicate(
     "the sustained-runs rule names automovie capture --resume",
     (

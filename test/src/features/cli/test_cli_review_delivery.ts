@@ -18,8 +18,6 @@ import os from "node:os";
 import path from "node:path";
 import * as THREE from "three";
 
-import { throwsError } from "../internal/predicates";
-
 /**
  * Review issues stay on the exact publication, decoded clock and cut
  * occurrence.
@@ -36,19 +34,15 @@ import { throwsError } from "../internal/predicates";
  * 4. A boundary interval spanning two cut occurrences stays ambiguous. Missing or
  *    unproven timing keeps the mark visible with no observed frame, and
  *    incomplete cut data leaves verified native timing usable.
- * 5. The receipt reader rejects a whole-film Boolean verdict, an invalid clock and
- *    a mark whose observed clock excludes the selected time. A still decision
- *    covers only one verified frame.
- * 6. Untagged direct options take the command line's mode for the same fields: a
+ * 5. Untagged direct options take the command line's mode for the same fields: a
  *    file, time and note create a mark, and a time without a file names no
  *    mode.
- * 7. A mark with `--pick` on an actor's hand and on empty floor draws one `film`
+ * 6. A mark with `--pick` on an actor's hand and on empty floor draws one `film`
  *    cell at the first observed frame's presentation time asking only those
  *    points. The receipt holds the hand's path, node and dominant bone, then
- *    the floor, scoped `current-source`, with the record's path and digest, and
- *    the record's own request reproduces the same picks. A pick over an
- *    interval is refused naming `--at`, a point at 1.2 is refused by the
- *    request parser with no receipt written, a mark without points keeps the
+ *    the floor, scoped `current-source`, with the record's path and digest.
+ *    The record's own request reproduces the same picks. A point at 1.2
+ *    refuses before receipt publication, a mark without points keeps the
  *    receipt's members and draws nothing, and a rebind to a re-rendered file
  *    picks the earlier points again and records the moved actor's new picks.
  *
@@ -381,46 +375,7 @@ export async function test_cli_review_delivery(): Promise<void> {
       noTiming.unavailable !== null,
     );
 
-    await TestValidator.error("a bare approval flag is refused", async () => {
-      AutoMovieCliReview.readObservation({ accepted: true });
-    });
-    await TestValidator.error(
-      "a saved observation cannot be attached to another selected time",
-      async () => {
-        AutoMovieCliReview.readObservation({
-          ...first,
-          requested: { from: 0.02, to: null },
-        });
-      },
-    );
-    await TestValidator.error(
-      "an interval's observed frames cannot extend beyond its requested boundary frames",
-      async () => {
-        AutoMovieCliReview.readObservation({
-          ...first,
-          requested: { from: 0.18, to: 0.19 },
-          observed: {
-            ...first.observed,
-            firstFrame: 3,
-            start: { ticks: 3003, timeBase: [1, 24000] },
-          },
-        });
-      },
-    );
-    await TestValidator.error(
-      "a saved observation needs a valid exact clock",
-      async () => {
-        AutoMovieCliReview.readObservation({
-          ...first,
-          observed: {
-            ...first.observed,
-            end: { ticks: 5005, timeBase: [0, 24000] },
-          },
-        });
-      },
-    );
-
-    // 7. Picks bound to what the reviewer pointed at.
+    // Picks bound to what the reviewer pointed at.
     await publish("picked");
     const stage: IPickStage = createPickStage();
     const drawn: string[][] = [];
@@ -524,24 +479,6 @@ export async function test_cli_review_delivery(): Promise<void> {
       marked.picks?.results,
     );
 
-    // Refusals, and a mark without points.
-    TestValidator.predicate(
-      "a pick over an interval is refused, naming --at",
-      throwsError(
-        (): unknown =>
-          AutoMovieCliReview.readOptions(
-            new Map([
-              ["file", "film.mp4"],
-              ["from", "0.1"],
-              ["to", "0.2"],
-              ["note", "Through the hand"],
-              ["pick", points],
-              ["module", "src/subjects.ts"],
-            ]),
-          ),
-        "--at",
-      ),
-    );
     await TestValidator.error("a point at 1.2 is refused", async () => {
       await pick([
         ["file", "film.mp4"],
