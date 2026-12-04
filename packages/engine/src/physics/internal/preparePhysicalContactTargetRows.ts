@@ -15,7 +15,8 @@ import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import type { IPhysicalContactPoseReference } from "./IPhysicalContactPoseReference";
 import type { ResolvePhysicalContactPose } from "./ResolvePhysicalContactPose";
 import { preparePhysicalContactBindingRows } from "./preparePhysicalContactBindingRows";
-import { preparePhysicalGeometryQueries } from "./preparePhysicalGeometryQueries";
+import { preparePhysicalGeometryContact } from "../../internal/physical-geometry/preparePhysicalGeometryContact";
+import { preparePhysicalGeometryShape } from "../../internal/physical-geometry/preparePhysicalGeometryShape";
 
 /*
  * Prepare one body's geometry constraints against either its local pose map or
@@ -228,9 +229,9 @@ function prepareSelf(
     );
   const pairs: IBindSelfRow[] = [];
   if (!fixed.selfAvoidance) return { shapeCount: shapes.length, pairs };
-  const prepared: (ReturnType<typeof preparePhysicalGeometryQueries.preparePhysicalGeometryShape> | undefined)[] = [];
-  function geometryAt(index: number): ReturnType<typeof preparePhysicalGeometryQueries.preparePhysicalGeometryShape> {
-    prepared[index] ??= preparePhysicalGeometryQueries.preparePhysicalGeometryShape(fixed.geometry, {
+  const prepared: (ReturnType<typeof preparePhysicalGeometryShape> | undefined)[] = [];
+  function geometryAt(index: number): ReturnType<typeof preparePhysicalGeometryShape> {
+    prepared[index] ??= preparePhysicalGeometryShape(fixed.geometry, {
       body: fixed.body,
       ...shapes[index]!,
     });
@@ -243,7 +244,7 @@ function prepareSelf(
         continue;
       const geometryA = geometryAt(first);
       const geometryB = geometryAt(second);
-      const contact = preparePhysicalGeometryQueries.preparePhysicalGeometryContact(
+      const contact = preparePhysicalGeometryContact(
         fixed.geometry,
         geometryA,
         geometryB,

@@ -22,7 +22,7 @@ import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinemati
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
-import { preparePhysicalGeometryQueries } from "../physics/internal/preparePhysicalGeometryQueries";
+import { readPlacedPhysicalGeometryContact } from "../internal/physical-geometry/readPlacedPhysicalGeometryContact";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineValidation } from "./AutoMovieEngineValidation";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
@@ -379,7 +379,7 @@ export namespace AutoMovieEngineCollision {
             contact =
               first.shape?.collider === firstShape.collider &&
               second.shape?.collider === secondShape.collider
-                ? preparePhysicalGeometryQueries.readPlacedPhysicalGeometryContact(
+                ? readPlacedPhysicalGeometryContact(
                     props.geometry,
                     first.shape,
                     second.shape,

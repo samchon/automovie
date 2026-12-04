@@ -3,7 +3,7 @@ import type {
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
-import type { preparePhysicalGeometryQueries } from "../../physics/internal/preparePhysicalGeometryQueries";
+import type { IPlacedPhysicalGeometryShape } from "../../internal/physical-geometry/IPlacedPhysicalGeometryShape";
 
 /*
  * A finite world box prepared once for this part.
@@ -18,7 +18,7 @@ export interface IPreparedPart {
    */
   bounds: IAutoMovieSubjectBox;
   /* Raw bounds and reusable narrow-phase geometry of a solid part. */
-  shape: preparePhysicalGeometryQueries.IPlacedShape | null;
+  shape: IPlacedPhysicalGeometryShape | null;
   /*
    * Native-query precision margin in metres at this coordinate scale.
    */

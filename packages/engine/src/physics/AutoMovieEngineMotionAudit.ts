@@ -11,7 +11,8 @@ import type {
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalGeometry } from "./AutoMovieEnginePhysicalGeometry";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
-import { preparePhysicalGeometryQueries } from "./internal/preparePhysicalGeometryQueries";
+import { preparePhysicalGeometryContact } from "../internal/physical-geometry/preparePhysicalGeometryContact";
+import { preparePhysicalGeometryShape } from "../internal/physical-geometry/preparePhysicalGeometryShape";
 import { tagPhysicalMotionAnchor } from "./internal/tagPhysicalMotionAnchor";
 
 /**
@@ -96,7 +97,7 @@ export namespace AutoMovieEngineMotionAudit {
     const firstOwner: string | undefined = pieces[0]?.owner.id;
     const shapes = pieces.some(({ owner }) => owner.id !== firstOwner)
       ? pieces.map(({ owner, bone, shape }) =>
-          preparePhysicalGeometryQueries.preparePhysicalGeometryShape(
+          preparePhysicalGeometryShape(
             geometry,
             {
               body: owner.id,
@@ -116,7 +117,7 @@ export namespace AutoMovieEngineMotionAudit {
                 j,
                 a,
                 b,
-                contact: preparePhysicalGeometryQueries.preparePhysicalGeometryContact(
+                contact: preparePhysicalGeometryContact(
                   geometry,
                   shapes[i]!,
                   shapes[j]!,
@@ -479,7 +480,7 @@ export namespace AutoMovieEngineMotionAudit {
     j: number;
     a: IRunPiece;
     b: IRunPiece;
-    contact: ReturnType<typeof preparePhysicalGeometryQueries.preparePhysicalGeometryContact>;
+    contact: ReturnType<typeof preparePhysicalGeometryContact>;
     limit: number;
   }
 }

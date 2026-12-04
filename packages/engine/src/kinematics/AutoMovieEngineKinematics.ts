@@ -99,14 +99,15 @@ import { actorContextWorldFrame } from "../perform/internal/actorContextWorldFra
 import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
 import { AutoMovieEnginePhysicalInertiaTensor } from "../physics/AutoMovieEnginePhysicalInertiaTensor";
 import { AutoMovieEnginePhysics } from "../physics/AutoMovieEnginePhysics";
-import { physicalShapeBoundsImplementation } from "../physics/internal/physicalShapeBoundsImplementation";
-import { AutoMovieEngineDefaultHumanoidRom } from "../rom/AutoMovieEngineDefaultHumanoidRom";
+import { preparePhysicalShapeBounds } from "../internal/physical-bounds/preparePhysicalShapeBounds";
 import { AutoMovieEngineHumanoidRestFrame } from "../rom/AutoMovieEngineHumanoidRestFrame";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
 import { SWING_TWIST_EDGE } from "../internal/joint-rom/SWING_TWIST_EDGE";
-import { clinicalToRig } from "../internal/joint-rom/clinicalToRig";
+import { prepareToClinicalAngle as prepareClinicalAngleReader } from "../internal/joint-rom/prepareToClinicalAngle";
+import { prepareToRigAngle as prepareRigAngleReader } from "../internal/joint-rom/prepareToRigAngle";
+import { readJointRomConstraint } from "../internal/joint-rom/readJointRomConstraint";
+import { restRelativeConstraint as convertRestRelativeConstraint } from "../internal/joint-rom/restRelativeConstraint";
 import { prepareClampJointRomValues } from "../internal/joint-rom/prepareClampJointRomValues";
-import { rigToClinical } from "../internal/joint-rom/rigToClinical";
 import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
 import { AutoMovieEngineBoneNames } from "./AutoMovieEngineBoneNames";
 import { AutoMovieEngineDefaultJointAxes } from "./AutoMovieEngineDefaultJointAxes";
@@ -5531,11 +5532,7 @@ export namespace AutoMovieEngineKinematics {
   export function prepareToClinicalAngle(
     frame: IAutoMovieAxisFrame | undefined,
   ): (rig: number | null) => number | null {
-    if (frame === undefined) return (rig: number | null): number | null => rig;
-    return (rig: number | null): number | null =>
-      rig === null
-        ? null
-        : rigToClinical(rig, frame.sign, frame.neutral);
+    return prepareClinicalAngleReader(frame);
   }
 
   /**
@@ -5545,16 +5542,7 @@ export namespace AutoMovieEngineKinematics {
   export function prepareToRigAngle(
     frame: IAutoMovieAxisFrame | undefined,
   ): (clinical: number | null) => number | null {
-    if (frame === undefined)
-      return (clinical: number | null): number | null => clinical;
-    return (clinical: number | null): number | null =>
-      clinical === null
-        ? null
-        : clinicalToRig(
-            clinical,
-            frame.neutral,
-            frame.sign,
-          );
+    return prepareRigAngleReader(frame);
   }
 
   /**
@@ -5566,7 +5554,7 @@ export namespace AutoMovieEngineKinematics {
     bone: AutoMovieHumanoidBone,
     override: IAutoMovieJointConstraint | null,
   ): IAutoMovieJointConstraint | null {
-    return override ?? AutoMovieEngineDefaultHumanoidRom[bone] ?? null;
+    return readJointRomConstraint(bone, override);
   }
 
   /**
@@ -5580,12 +5568,7 @@ export namespace AutoMovieEngineKinematics {
     clinical: IAutoMovieJointConstraint,
     frame: IAutoMovieRestFrame,
   ): IAutoMovieJointConstraint {
-    return {
-      flexion: shiftRange(clinical.flexion, frame.flexion),
-      abduction: shiftRange(clinical.abduction, frame.abduction),
-      twist: shiftRange(clinical.twist, frame.twist),
-      swingDeg: clinical.swingDeg,
-    };
+    return convertRestRelativeConstraint(clinical, frame);
   }
 
   /**
@@ -6118,7 +6101,7 @@ export namespace AutoMovieEngineKinematics {
         part.shapes.map((shape: IAutoMoviePhysicalShape) => ({
           part,
           bounds:
-            physicalShapeBoundsImplementation.preparePhysicalShapeBounds(shape),
+            preparePhysicalShapeBounds(shape),
         })),
       );
       let least: number = foot(side).max.x - foot(side).min.x;
@@ -6195,7 +6178,7 @@ export namespace AutoMovieEngineKinematics {
       let max: number = -Infinity;
       for (const shape of part.shapes) {
         const turned: IAutoMoviePhysicalShapeBounds.IResult =
-          physicalShapeBoundsImplementation.preparePhysicalShapeBounds(shape)({
+          preparePhysicalShapeBounds(shape)({
             position: AutoMovieEngineQuaternion.rotateVector(
               turn,
               part.neutral.position,
@@ -9019,26 +9002,6 @@ function rowDot(
  */
 function resolvedRateOverflow(value: number): boolean {
   return Math.abs(value) === Infinity;
-}
-
-function shiftRange(
-  range: IAutoMovieAngleRange | null,
-  frame: IAutoMovieAxisFrame | undefined,
-): IAutoMovieAngleRange | null {
-  if (range === null) return null;
-  if (frame === undefined) return range;
-  // r = (clinical − neutral) / sign; a sign of −1 flips the interval, so sort.
-  const a: number = clinicalToRig(
-    range.min,
-    frame.neutral,
-    frame.sign,
-  );
-  const b: number = clinicalToRig(
-    range.max,
-    frame.neutral,
-    frame.sign,
-  );
-  return { min: Math.min(a, b), max: Math.max(a, b) };
 }
 
 /*

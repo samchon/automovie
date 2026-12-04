@@ -12,7 +12,7 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
-import { physicalShapeBoundsImplementation } from "./internal/physicalShapeBoundsImplementation";
+import { preparePhysicalShapeBoundsLowest } from "../internal/physical-bounds/preparePhysicalShapeBoundsLowest";
 import { preparePhysicalSupportFootprint } from "./internal/preparePhysicalSupportFootprint";
 
 /** The swing reference's rates near lift-off. */
@@ -449,7 +449,7 @@ export namespace AutoMovieEnginePhysicalSwingReference {
                 .colliders(segment)
                 .map(
                   (shape): ((pose: IAutoMovieRigidTransform) => number) =>
-                    physicalShapeBoundsImplementation.preparePhysicalShapeBoundsLowest(
+                    preparePhysicalShapeBoundsLowest(
                       shape,
                     ),
                 )

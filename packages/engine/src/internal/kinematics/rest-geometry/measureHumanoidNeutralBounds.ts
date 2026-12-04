@@ -1,7 +1,7 @@
 import type { IAutoMoviePhysicalSegment } from "@automovie/interface";
 
 import type { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
-import { physicalShapeBoundsImplementation } from "../../../physics/internal/physicalShapeBoundsImplementation";
+import { preparePhysicalShapeBounds } from "../../physical-bounds/preparePhysicalShapeBounds";
 
 /**
  * Measure one segment: every original collider contributes in original
@@ -16,7 +16,7 @@ export function measureHumanoidNeutralBounds(
   };
   for (const shape of segment.shapes) {
     const next: AutoMovieEngineKinematics.IHumanoidNeutralBounds =
-      physicalShapeBoundsImplementation.preparePhysicalShapeBounds(shape)(
+      preparePhysicalShapeBounds(shape)(
         segment.neutral,
       );
     for (const axis of AXES) {

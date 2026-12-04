@@ -11,7 +11,8 @@ import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhys
 import { AutoMovieEnginePhysicalStanceBalance } from "../AutoMovieEnginePhysicalStanceBalance";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
-import { physicalShapeBoundsImplementation } from "./physicalShapeBoundsImplementation";
+import { preparePhysicalShapeBounds } from "../../internal/physical-bounds/preparePhysicalShapeBounds";
+import { preparePhysicalShapeBoundsLowest } from "../../internal/physical-bounds/preparePhysicalShapeBoundsLowest";
 
 /*
  * Prepare the floor-plane outline of a limb's support patch: its contact carriers'
@@ -102,8 +103,8 @@ function prepareShapePoints(
       points.map((read) => read(pose));
   }
   const bounds: ReturnType<
-    typeof physicalShapeBoundsImplementation.preparePhysicalShapeBounds
-  > = physicalShapeBoundsImplementation.preparePhysicalShapeBounds(shape);
+    typeof preparePhysicalShapeBounds
+  > = preparePhysicalShapeBounds(shape);
   return (pose: IAutoMovieRigidTransform): IAutoMovieVector3[] => {
     const { min, max } = bounds(pose);
     return [
@@ -179,7 +180,7 @@ export namespace preparePhysicalSupportFootprint {
             (
               shape: IAutoMoviePhysicalShape,
             ): ((pose: IAutoMovieRigidTransform) => number) =>
-              physicalShapeBoundsImplementation.preparePhysicalShapeBoundsLowest(
+              preparePhysicalShapeBoundsLowest(
                 shape,
               ),
           ),

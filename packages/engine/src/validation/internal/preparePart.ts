@@ -4,7 +4,7 @@ import type {
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
-import { physicalShapeBoundsImplementation } from "../../physics/internal/physicalShapeBoundsImplementation";
+import { preparePhysicalShapeBounds } from "../../internal/physical-bounds/preparePhysicalShapeBounds";
 import type { IPreparedPart } from "./IPreparedPart";
 
 /*
@@ -27,7 +27,7 @@ export function preparePart(part: IAutoMovieSceneCollision.IPart): IPreparedPart
     else {
       const collider: IAutoMoviePreparePhysicalGeometry.ICollider =
         source.collider;
-      bounds = physicalShapeBoundsImplementation.preparePhysicalShapeBounds(
+      bounds = preparePhysicalShapeBounds(
         collider.shape,
       )(collider.pose);
       shape = { collider, bounds };

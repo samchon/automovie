@@ -11,7 +11,7 @@ import { AutoMovieEngineRigidTransform } from "../../../math/AutoMovieEngineRigi
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import type { AutoMovieEnginePhysics } from "../../../physics/AutoMovieEnginePhysics";
 import type { AutoMovieEnginePhysicsPairDistanceTypes } from "../../../physics/AutoMovieEnginePhysicsPairDistanceTypes";
-import { physicalShapeBoundsImplementation } from "../../../physics/internal/physicalShapeBoundsImplementation";
+import { preparePhysicalShapeBoundsFromFrame } from "../../physical-bounds/preparePhysicalShapeBoundsFromFrame";
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
 import type { IPhysicalShapeFrame } from "../frame/IPhysicalShapeFrame";
 import { preparePhysicalShapeFrame } from "../frame/preparePhysicalShapeFrame";
@@ -76,7 +76,7 @@ function prepareShapeDistance(shape: IAutoMoviePhysicalShape): IShapeDistance {
     frame,
     wires,
     bounds:
-      physicalShapeBoundsImplementation.preparePhysicalShapeBoundsFromFrame(shape),
+      preparePhysicalShapeBoundsFromFrame(shape),
     distance: preparePhysicalShapeDistanceFromFrame(shape),
   };
 }
@@ -172,7 +172,7 @@ interface IShapeDistance {
   frame: ReturnType<typeof preparePhysicalShapeFrame>;
   wires: AutoMovieEnginePhysicsPairDistanceTypes.IWires | IBoxWires;
   bounds: ReturnType<
-    typeof physicalShapeBoundsImplementation.preparePhysicalShapeBoundsFromFrame
+    typeof preparePhysicalShapeBoundsFromFrame
   >;
   distance: ReturnType<
     typeof preparePhysicalShapeDistanceFromFrame

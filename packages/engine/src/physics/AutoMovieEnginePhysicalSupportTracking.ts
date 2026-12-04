@@ -16,9 +16,7 @@ import {
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
-import {
-  physicalShapeBoundsImplementation,
-} from "./internal/physicalShapeBoundsImplementation";
+import { preparePhysicalShapeBoundsLowest } from "../internal/physical-bounds/preparePhysicalShapeBoundsLowest";
 
 /**
  * The input {@link AutoMovieEnginePhysicalSupportTracking.track} reads for one
@@ -212,7 +210,7 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
           segment.shapes.map(
             (shape: IAutoMoviePhysicalShape): IFloorShape => ({
               bone: segment.bone,
-              lowest: physicalShapeBoundsImplementation.preparePhysicalShapeBoundsLowest(
+              lowest: preparePhysicalShapeBoundsLowest(
                 shape,
               ),
               compression: compressionOf(shape),

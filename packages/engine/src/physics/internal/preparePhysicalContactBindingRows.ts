@@ -17,7 +17,9 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import type { IPhysicalContactPoseReference } from "./IPhysicalContactPoseReference";
 import type { ResolvePhysicalContactPose } from "./ResolvePhysicalContactPose";
-import { preparePhysicalGeometryQueries } from "./preparePhysicalGeometryQueries";
+import { preparePhysicalGeometryContact } from "../../internal/physical-geometry/preparePhysicalGeometryContact";
+import { preparePhysicalGeometryProjection } from "../../internal/physical-geometry/preparePhysicalGeometryProjection";
+import { preparePhysicalGeometryShape } from "../../internal/physical-geometry/preparePhysicalGeometryShape";
 
 /*
  * Compile contact and separation rows against resolved source and receiver
@@ -58,14 +60,14 @@ export function preparePhysicalContactBindingRows(
         bone: binding.target.bone,
         shape: receiverShape,
       };
-      const sourceGeometry = preparePhysicalGeometryQueries.preparePhysicalGeometryShape(
+      const sourceGeometry = preparePhysicalGeometryShape(
         input.geometry,
         sourceCollider,
       );
-      const query = preparePhysicalGeometryQueries.preparePhysicalGeometryContact(
+      const query = preparePhysicalGeometryContact(
         input.geometry,
         sourceGeometry,
-        preparePhysicalGeometryQueries.preparePhysicalGeometryShape(input.geometry, receiverCollider),
+        preparePhysicalGeometryShape(input.geometry, receiverCollider),
       );
       const bones: string[] = [
         ...(sourcePose.key === undefined ? [] : [sourcePose.key]),
@@ -138,7 +140,7 @@ export function preparePhysicalContactBindingRows(
         AutoMovieEngineQuaternion.inverse(pose.rotation),
         anchor.normal,
       );
-      const project = preparePhysicalGeometryQueries.preparePhysicalGeometryProjection(
+      const project = preparePhysicalGeometryProjection(
         input.geometry,
         sourceGeometry,
       );

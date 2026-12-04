@@ -140,7 +140,10 @@ import { contactReceiptFault } from "./internal/contactReceiptFault";
 import { hasPhysicalHandoff } from "./internal/hasPhysicalHandoff";
 import { isPhysicalActuatorChain } from "./internal/isPhysicalActuatorChain";
 import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
-import { physicalShapeBoundsImplementation } from "./internal/physicalShapeBoundsImplementation";
+import { preparePhysicalShapeBounds as bindShapeBounds } from "../internal/physical-bounds/preparePhysicalShapeBounds";
+import { preparePhysicalShapeBoundsFromFrame as bindShapeBoundsFromFrame } from "../internal/physical-bounds/preparePhysicalShapeBoundsFromFrame";
+import { preparePhysicalShapeBoundsLowest as bindShapeBoundsLowest } from "../internal/physical-bounds/preparePhysicalShapeBoundsLowest";
+import { preparePhysicalShapeBoundsLowestFromParent as bindShapeBoundsLowestFromParent } from "../internal/physical-bounds/preparePhysicalShapeBoundsLowestFromParent";
 import { preparePhysicalShapeFaceContact as bindPhysicalShapeFaceContact } from "../internal/physical-shape/face-contact/preparePhysicalShapeFaceContact";
 import { preparePhysicalShapeFrame } from "../internal/physical-shape/frame/preparePhysicalShapeFrame";
 import type { IPhysicalShapeFrame } from "../internal/physical-shape/frame/IPhysicalShapeFrame";
@@ -165,7 +168,9 @@ import { preparePhysicalContactBindingRows } from "./internal/preparePhysicalCon
 import { preparePhysicalContactTargetBones } from "./internal/preparePhysicalContactTargetBones";
 import { preparePhysicalContactTargetRows } from "./internal/preparePhysicalContactTargetRows";
 import { preparePhysicalFloorChainFit } from "./internal/preparePhysicalFloorChainFit";
-import { preparePhysicalGeometryQueries } from "./internal/preparePhysicalGeometryQueries";
+import { preparePhysicalGeometryContact } from "../internal/physical-geometry/preparePhysicalGeometryContact";
+import { preparePhysicalGeometryMinimumY } from "../internal/physical-geometry/preparePhysicalGeometryMinimumY";
+import { preparePhysicalGeometryShape } from "../internal/physical-geometry/preparePhysicalGeometryShape";
 import { preparePhysicalSupportFootprint } from "./internal/preparePhysicalSupportFootprint";
 import { preparePhysicalTargetSampler } from "./internal/preparePhysicalTargetSampler";
 import { placePhysicalShapeSupportFrame } from "../internal/physical-shape/support/placePhysicalShapeSupportFrame";
@@ -555,14 +560,14 @@ export namespace AutoMovieEnginePhysics {
   export function preparePhysicalShapeBounds(
     shape: IAutoMoviePhysicalShape,
   ): (pose: IAutoMovieRigidTransform) => IAutoMoviePhysicalShapeBounds.IResult {
-    return physicalShapeBoundsImplementation.preparePhysicalShapeBounds(shape);
+    return bindShapeBounds(shape);
   }
 
   /** The reader of the exact minimum world Y of an admitted placed shape. */
   export function preparePhysicalShapeBoundsLowest(
     shape: IAutoMoviePhysicalShape,
   ): (pose: IAutoMovieRigidTransform) => number {
-    return physicalShapeBoundsImplementation.preparePhysicalShapeBoundsLowest(
+    return bindShapeBoundsLowest(
       shape,
     );
   }
@@ -574,7 +579,7 @@ export namespace AutoMovieEnginePhysics {
     parentY: number,
     parentRotation: IAutoMovieRigidTransform["rotation"],
   ) => number {
-    return physicalShapeBoundsImplementation.preparePhysicalShapeBoundsLowestFromParent(
+    return bindShapeBoundsLowestFromParent(
       shape,
     );
   }
@@ -587,7 +592,7 @@ export namespace AutoMovieEnginePhysics {
     rotation: IAutoMovieRigidTransform["rotation"],
     takeHullPoint?: (point: IAutoMovieVector3) => void,
   ) => IAutoMoviePhysicalShapeBounds.IResult {
-    return physicalShapeBoundsImplementation.preparePhysicalShapeBoundsFromFrame(
+    return bindShapeBoundsFromFrame(
       shape,
     );
   }
@@ -3393,10 +3398,10 @@ export namespace AutoMovieEnginePhysics {
               return [{
                 source: a,
                 target: b,
-                contact: preparePhysicalGeometryQueries.preparePhysicalGeometryContact(
+                contact: preparePhysicalGeometryContact(
                   geometry,
-                  preparePhysicalGeometryQueries.preparePhysicalGeometryShape(geometry, a),
-                  preparePhysicalGeometryQueries.preparePhysicalGeometryShape(geometry, b),
+                  preparePhysicalGeometryShape(geometry, a),
+                  preparePhysicalGeometryShape(geometry, b),
                 ),
               }];
             },
@@ -6089,7 +6094,7 @@ export namespace AutoMovieEnginePhysics {
             (
               shape: IAutoMoviePhysicalShape,
             ): IAutoMovieLinearizePhysicalTargetRows.IRows => {
-              const lowest = preparePhysicalGeometryQueries.preparePhysicalGeometryMinimumY(input.geometry, {
+              const lowest = preparePhysicalGeometryMinimumY(input.geometry, {
                 body: input.body,
                 bone: segment.bone,
                 shape,
@@ -8360,10 +8365,10 @@ export namespace AutoMovieEnginePhysics {
       preparePhysicalShapeContactFeatureAtBand(a.shape),
       preparePhysicalShapeContactFeatureAtBand(b.shape),
     );
-    const readContact = preparePhysicalGeometryQueries.preparePhysicalGeometryContact(
+    const readContact = preparePhysicalGeometryContact(
       geometry,
-      preparePhysicalGeometryQueries.preparePhysicalGeometryShape(geometry, a),
-      preparePhysicalGeometryQueries.preparePhysicalGeometryShape(geometry, b),
+      preparePhysicalGeometryShape(geometry, a),
+      preparePhysicalGeometryShape(geometry, b),
     );
     return (
       acceptedA: IAutoMovieRigidTransform,
@@ -10717,7 +10722,7 @@ export namespace AutoMovieEnginePhysics {
   interface IBindPhysicalKinematicFrameContact {
     source: Omit<IAutoMoviePreparePhysicalGeometry.ICollider, "pose">;
     target: Omit<IAutoMoviePreparePhysicalGeometry.ICollider, "pose">;
-    contact: ReturnType<typeof preparePhysicalGeometryQueries.preparePhysicalGeometryContact>;
+    contact: ReturnType<typeof preparePhysicalGeometryContact>;
   }
   /** One admitted coupled group's fit of one frame. */
   type IBindPhysicalKinematicFrameFit = ReturnType<

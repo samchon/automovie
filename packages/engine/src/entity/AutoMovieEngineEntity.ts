@@ -39,7 +39,7 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalShapeRay } from "../physics/AutoMovieEnginePhysicalShapeRay";
-import { physicalShapeBoundsImplementation } from "../physics/internal/physicalShapeBoundsImplementation";
+import { preparePhysicalShapeBounds } from "../internal/physical-bounds/preparePhysicalShapeBounds";
 import { preparePhysicalShapeDistanceRead } from "../internal/physical-shape/query/preparePhysicalShapeDistanceRead";
 import { AutoMovieEngineDefaultHumanoidRom } from "../rom/AutoMovieEngineDefaultHumanoidRom";
 import { AutoMovieEngineAffordanceArticulation } from "../validation/AutoMovieEngineAffordanceArticulation";
@@ -735,7 +735,7 @@ function prepareSegmentColliders(
     const shape: IAutoMoviePhysicalShape = structuredClone(source);
     try {
       const bounds: IAutoMoviePhysicalShapeBounds.IResult =
-        physicalShapeBoundsImplementation.preparePhysicalShapeBounds(shape)(
+        preparePhysicalShapeBounds(shape)(
           ORIGIN,
         );
       const axes = ["x", "y", "z"] as const;

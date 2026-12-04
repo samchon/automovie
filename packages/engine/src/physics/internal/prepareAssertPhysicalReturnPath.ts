@@ -16,7 +16,10 @@ import type {
   IAutoMovieEnginePhysicalBinding,
 } from "../IAutoMovieEnginePhysicalBinding";
 import { hasPhysicalHandoff } from "./hasPhysicalHandoff";
-import { preparePhysicalGeometryQueries } from "./preparePhysicalGeometryQueries";
+import { createNativePhysicalGeometryQueries } from "../../internal/physical-geometry/createNativePhysicalGeometryQueries";
+import { preparePhysicalGeometryContact } from "../../internal/physical-geometry/preparePhysicalGeometryContact";
+import { preparePhysicalGeometryMinimumY } from "../../internal/physical-geometry/preparePhysicalGeometryMinimumY";
+import { preparePhysicalGeometryShape } from "../../internal/physical-geometry/preparePhysicalGeometryShape";
 
 /*
  * Reject an obstructed C1 return before advancing native bodies. This checks
@@ -31,7 +34,7 @@ export function prepareAssertPhysicalReturnPath(
 ): (tick: number, phase: "before" | "after") => void {
   const nativeRate: number = input.rate * input.substeps!;
   const tolerance: number = input.contactTolerance!;
-  const geometry = bound.geometry ?? preparePhysicalGeometryQueries.createNativePhysicalGeometryQueries();
+  const geometry = bound.geometry ?? createNativePhysicalGeometryQueries();
   const jointReads = input.bodies.map((body) =>
     body.profile.joints.map((joint) => ({
       joint,
@@ -54,8 +57,8 @@ export function prepareAssertPhysicalReturnPath(
               return {
                 body: at,
                 segment: index,
-                geometry: preparePhysicalGeometryQueries.preparePhysicalGeometryShape(geometry, collider),
-                minimumY: preparePhysicalGeometryQueries.preparePhysicalGeometryMinimumY(geometry, collider),
+                geometry: preparePhysicalGeometryShape(geometry, collider),
+                minimumY: preparePhysicalGeometryMinimumY(geometry, collider),
                 compression:
                   body.profile.materials.find(
                     (material: IAutoMoviePhysicalMaterial): boolean =>
@@ -83,7 +86,7 @@ export function prepareAssertPhysicalReturnPath(
             )),
       ).map((receiver): IReturnReceiver => ({
         receiver,
-        contact: preparePhysicalGeometryQueries.preparePhysicalGeometryContact(
+        contact: preparePhysicalGeometryContact(
           geometry,
           source.geometry,
           receiver.geometry,
@@ -256,7 +259,7 @@ interface IShapePair {
 
 interface IReturnReceiver {
   receiver: IReturnShape;
-  contact: ReturnType<typeof preparePhysicalGeometryQueries.preparePhysicalGeometryContact>;
+  contact: ReturnType<typeof preparePhysicalGeometryContact>;
 }
 
 /*
@@ -276,9 +279,9 @@ interface IReturnShape {
   /*
    * Its prepared geometry, without a pose.
    */
-  geometry: ReturnType<typeof preparePhysicalGeometryQueries.preparePhysicalGeometryShape>;
+  geometry: ReturnType<typeof preparePhysicalGeometryShape>;
 
-  minimumY: ReturnType<typeof preparePhysicalGeometryQueries.preparePhysicalGeometryMinimumY>;
+  minimumY: ReturnType<typeof preparePhysicalGeometryMinimumY>;
 
   /*
    * Its material's maximum compression, metres.

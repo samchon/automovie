@@ -7,7 +7,7 @@ import type {
 
 import type { AutoMovieEnginePhysicalFloorChainTarget } from "../AutoMovieEnginePhysicalFloorChainTarget";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
-import { physicalShapeBoundsImplementation } from "./physicalShapeBoundsImplementation";
+import { preparePhysicalShapeBoundsLowest } from "../../internal/physical-bounds/preparePhysicalShapeBoundsLowest";
 
 export function preparePhysicalFloorChainFit(
   input: AutoMovieEnginePhysicalFloorChainTarget.FixedInput,
@@ -63,7 +63,7 @@ export function preparePhysicalFloorChainFit(
       return {
         bone,
         shapes: segment?.shapes.map(
-          physicalShapeBoundsImplementation.preparePhysicalShapeBoundsLowest,
+          preparePhysicalShapeBoundsLowest,
         ),
       };
     },

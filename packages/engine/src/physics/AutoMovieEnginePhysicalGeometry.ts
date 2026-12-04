@@ -1,6 +1,6 @@
 import type { IAutoMoviePreparePhysicalGeometry } from "@automovie/interface";
 
-import { preparePhysicalGeometryQueries } from "./internal/preparePhysicalGeometryQueries";
+import { createNativePhysicalGeometryQueries } from "../internal/physical-geometry/createNativePhysicalGeometryQueries";
 
 /** Prepares convex collision queries without a dynamics world. */
 export namespace AutoMovieEnginePhysicalGeometry {
@@ -17,6 +17,6 @@ export namespace AutoMovieEnginePhysicalGeometry {
    * (`physicalShapeNearest`), from inside as from outside.
    */
   export async function prepare(): Promise<IAutoMoviePreparePhysicalGeometry.IQueries> {
-    return preparePhysicalGeometryQueries.createNativePhysicalGeometryQueries();
+    return createNativePhysicalGeometryQueries();
   }
 }
