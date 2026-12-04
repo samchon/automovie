@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineHingedArmSwivel,
   AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMath,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionEvent,
@@ -176,7 +177,8 @@ function prepareJoin(
   const swivel: (u: number) => number = prepareQuintic(
     seed.swivel,
     rate(knots, k, leg),
-    seed.swivel + turn(next.swivel - seed.swivel),
+    seed.swivel +
+      AutoMovieEngineMath.shortestDegrees(next.swivel - seed.swivel),
     rate(knots, k + 1, leg),
     h,
   );
@@ -359,7 +361,8 @@ function predict(
             ...seed,
             swivel:
               seed.swivel +
-              (turn(seed.swivel - before.swivel) * ((j - last.frame) * step)) /
+              (AutoMovieEngineMath.shortestDegrees(seed.swivel - before.swivel) *
+                ((j - last.frame) * step)) /
                 ((last.frame - prior.frame) * step),
           };
   }
@@ -393,7 +396,7 @@ function missed(
       expected === undefined ||
       expected.branch !== seed.branch ||
       before === undefined ||
-      Math.abs(turn(seed.swivel - before.swivel)) >=
+      Math.abs(AutoMovieEngineMath.shortestDegrees(seed.swivel - before.swivel)) >=
         AutoMovieEngineHingedArmSwivel.reach({ steps }) -
           2 * AutoMovieEngineHingedArmSwivel.RESOLUTION
     )
@@ -405,7 +408,9 @@ function missed(
         : TRAJECTORY_SWIVEL_STRIDES_ACCEPT;
     worst = Math.max(
       worst,
-      (Math.abs(turn(seed.swivel - expected.swivel)) *
+      (Math.abs(
+        AutoMovieEngineMath.shortestDegrees(seed.swivel - expected.swivel),
+      ) *
         TRAJECTORY_SWIVEL_STRIDES_ACCEPT) /
         bound,
     );
@@ -450,11 +455,11 @@ function rate(knots: readonly IKnot[], k: number, leg: Leg): IRates {
   const back: number | undefined =
     before === undefined || before.branch !== seed.branch || !(h0! > 0)
       ? undefined
-      : turn(seed.swivel - before.swivel) / h0!;
+      : AutoMovieEngineMath.shortestDegrees(seed.swivel - before.swivel) / h0!;
   const ahead: number | undefined =
     after === undefined || after.branch !== seed.branch || !(h1! > 0)
       ? undefined
-      : turn(after.swivel - seed.swivel) / h1!;
+      : AutoMovieEngineMath.shortestDegrees(after.swivel - seed.swivel) / h1!;
   return {
     velocity:
       back !== undefined && ahead !== undefined
@@ -492,12 +497,4 @@ function prepareQuintic(
       (10 * u3 - 15 * u4 + 6 * u5) * p1
     );
   };
-}
-
-/*
- * An angle difference taken the short way round, degrees in (-180, 180].
- */
-function turn(degrees: number): number {
-  const wrapped: number = degrees - 360 * Math.round(degrees / 360);
-  return wrapped === -180 ? 180 : wrapped;
 }

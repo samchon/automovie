@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_CLEARANCE_SUBJECTS_ORIGIN } from "../touch-placement/HUMAN_CLEARANCE_SUBJECTS_ORIGIN";
+import { HUMAN_CLEARANCE_SUBJECTS_ORIGIN } from "./HUMAN_CLEARANCE_SUBJECTS_ORIGIN";
 import type {
   IHumanClearanceObstacleReader,
 } from "./IHumanClearanceObstacleReader";

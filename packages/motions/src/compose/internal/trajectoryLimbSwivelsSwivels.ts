@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineHingedArmSwivel,
   AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMath,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
@@ -424,7 +425,10 @@ export function trajectoryLimbSwivelsSwivels(
           ? seed
           : {
               ...seed,
-              swivel: seed.swivel + turn(seed.swivel - was.swivel) * ratio,
+              swivel:
+                seed.swivel +
+                AutoMovieEngineMath.shortestDegrees(seed.swivel - was.swivel) *
+                  ratio,
               ...(seed.twist === undefined || was.twist === undefined
                 ? {}
                 : { twist: seed.twist + (seed.twist - was.twist) * ratio }),
@@ -801,14 +805,6 @@ function recorded<T>(
 }
 
 /*
- * An angle difference taken the short way round, degrees in (-180, 180].
- */
-function turn(degrees: number): number {
-  const wrapped: number = degrees - 360 * Math.round(degrees / 360);
-  return wrapped === -180 ? 180 : wrapped;
-}
-
-/*
  * How far a tried knot's swivels and forearm twists lie from their prediction,
  * degrees: the largest of its arms'; infinite where an arm's goal begins or
  * ends, an arm changes branch or gains or loses its twist, or a swivel lands
@@ -844,14 +840,16 @@ function missed(
     const from: IAutoMovieSwivelSeed | undefined = last.placed[place];
     if (
       from === undefined ||
-      Math.abs(turn(seed.swivel - from.swivel)) >=
+      Math.abs(AutoMovieEngineMath.shortestDegrees(seed.swivel - from.swivel)) >=
         AutoMovieEngineHingedArmSwivel.reach({ steps }) -
           2 * AutoMovieEngineHingedArmSwivel.RESOLUTION
     )
       return Infinity;
     worst = Math.max(
       worst,
-      Math.abs(turn(seed.swivel - expected.swivel)),
+      Math.abs(
+        AutoMovieEngineMath.shortestDegrees(seed.swivel - expected.swivel),
+      ),
       seed.twist === undefined ? 0 : Math.abs(seed.twist - expected.twist!),
     );
   }
@@ -876,7 +874,10 @@ function along(from: IFit, to: IFit, ratio: number, t: number): IFit {
         ? seed
         : {
             ...seed,
-            swivel: seed.swivel + turn(next.swivel - seed.swivel) * ratio,
+            swivel:
+              seed.swivel +
+              AutoMovieEngineMath.shortestDegrees(next.swivel - seed.swivel) *
+                ratio,
             ...(seed.twist === undefined || next.twist === undefined
               ? {}
               : { twist: seed.twist + (next.twist - seed.twist) * ratio }),

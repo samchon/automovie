@@ -18,7 +18,7 @@ import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepa
 import type { IHumanClearanceSubjectReader } from "./IHumanClearanceSubjectReader";
 import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
 import { humanClearanceSubjectsPerformerOf } from "../../compose/internal/humanClearanceSubjectsPerformerOf";
-import { humanClearanceSubjectsPropOf } from "./humanClearanceSubjectsPropOf";
+import { readHumanFrameProp } from "../../authoring/internal/readHumanFrameProp";
 
 /*
  * Bind another entity's collider profile on first demand. Only its pose or
@@ -46,7 +46,7 @@ export function prepareHumanClearanceSubjectsEntity(
     };
   }
   const prop: IHumanPerformancePropMaterialReader | undefined =
-    humanClearanceSubjectsPropOf(context, id);
+    readHumanFrameProp(context, id);
   if (prop === undefined) throw missing(id);
   const rest: readonly IAutoMoviePhysicalShape[] | undefined = prop.prop.shapes;
   const fixed: boolean =
