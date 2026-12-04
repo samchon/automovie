@@ -18,7 +18,7 @@ import { prepareCompletedPhysicalPlaybackBreaks } from "../internal/physical-pla
 import { preparePhysicalPlaybackSegment } from "../internal/physical-playback/preparePhysicalPlaybackSegment";
 import { readPhysicalPlaybackStep } from "../internal/physical-playback/readPhysicalPlaybackStep";
 import { decodePhysicalPlayback } from "./internal/playback/decodePhysicalPlayback";
-import { samplePhysicalOwnership } from "./internal/samplePhysicalOwnership";
+import { prepareCompletedPhysicalOwnership } from "../internal/physical-playback/prepareCompletedPhysicalOwnership";
 
 /**
  * Compact precomputed playback, loaded without initializing the native solver.
@@ -56,7 +56,7 @@ export class AutoMovieEnginePhysicalPlayback {
   /*
    * A segment's recorded authority.
    */
-  private readonly owned: ReturnType<typeof samplePhysicalOwnership.prepareCompletedPhysicalOwnership>;
+  private readonly owned: ReturnType<typeof prepareCompletedPhysicalOwnership>;
 
   /*
    * Only an admitted owned archive can construct a playback reader.
@@ -111,7 +111,7 @@ export class AutoMovieEnginePhysicalPlayback {
         frames,
       );
     }
-    this.owned = samplePhysicalOwnership.prepareCompletedPhysicalOwnership(
+    this.owned = prepareCompletedPhysicalOwnership(
       header.ownership,
       header.end,
     );

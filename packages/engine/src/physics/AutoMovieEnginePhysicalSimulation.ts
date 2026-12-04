@@ -63,7 +63,7 @@ import {
   resolvePhysicalPerformanceMode,
 } from "./internal/resolvePhysicalPerformanceMode";
 import { restorePhysicalSimulationCheckpoint } from "./internal/restorePhysicalSimulationCheckpoint";
-import { samplePhysicalOwnership } from "./internal/samplePhysicalOwnership";
+import { prepareSamplePhysicalOwnership } from "../internal/physical-playback/prepareSamplePhysicalOwnership";
 import { settlePhysicalBodies } from "./internal/settlePhysicalBodies";
 import { yieldPhysicalSimulation } from "./internal/yieldPhysicalSimulation";
 
@@ -343,7 +343,7 @@ export class AutoMovieEnginePhysicalSimulation {
     body: string,
     bone: string,
   ) => (t: number) => IAutoMoviePhysicalOwnershipEvent["kind"] {
-    return samplePhysicalOwnership.prepareSamplePhysicalOwnership(
+    return prepareSamplePhysicalOwnership(
       events,
       duration,
     );

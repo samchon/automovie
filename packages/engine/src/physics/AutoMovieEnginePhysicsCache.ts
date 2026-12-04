@@ -13,7 +13,8 @@ import { prepareCompletedPhysicalPlaybackBreaks } from "../internal/physical-pla
 import { prepareLivePhysicalPlaybackBreaks } from "../internal/physical-playback/prepareLivePhysicalPlaybackBreaks";
 import { preparePhysicalPlaybackSegment } from "../internal/physical-playback/preparePhysicalPlaybackSegment";
 import { readPhysicalPlaybackStep } from "../internal/physical-playback/readPhysicalPlaybackStep";
-import { samplePhysicalOwnership } from "./internal/samplePhysicalOwnership";
+import { prepareCompletedPhysicalOwnership } from "../internal/physical-playback/prepareCompletedPhysicalOwnership";
+import { prepareSamplePhysicalOwnership } from "../internal/physical-playback/prepareSamplePhysicalOwnership";
 
 /**
  * Owned fixed-step replay data. Readers never advance a solver. Checkpoints
@@ -101,7 +102,7 @@ export class AutoMovieEnginePhysicsCache {
     /** Complete film seconds. */
     public readonly end: number,
   ) {
-    this.owner = samplePhysicalOwnership.prepareSamplePhysicalOwnership(this.ownership, end);
+    this.owner = prepareSamplePhysicalOwnership(this.ownership, end);
     this.breaks = prepareLivePhysicalPlaybackBreaks(
       this.contacts,
       this.impulses,
@@ -211,9 +212,9 @@ export class AutoMovieEnginePhysicsCache {
    * @internal
    */
   public prepareCompletedOwnership(): ReturnType<
-    typeof samplePhysicalOwnership.prepareCompletedPhysicalOwnership
+    typeof prepareCompletedPhysicalOwnership
   > {
-    return samplePhysicalOwnership.prepareCompletedPhysicalOwnership(
+    return prepareCompletedPhysicalOwnership(
       this.ownership,
       this.end,
     );
