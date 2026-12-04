@@ -14,7 +14,6 @@ import type {
 
 import { AutoMovieEngineBoneIndex } from "../../../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
-import { indexResolvedBones } from "../indexResolvedBones";
 import { preparePoseOverlay } from "../../pose-overlay/preparePoseOverlay";
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedPoseReading } from "./IPreparedPoseReading";
@@ -23,6 +22,7 @@ import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import type { IPoseFrames } from "./IPoseFrames";
 import { prepareAdmitPreparedJoints } from "./prepareAdmitPreparedJoints";
 import { prepareComposePreparedPose } from "./prepareComposePreparedPose";
+import { prepareNeutralChildDirection } from "./prepareNeutralChildDirection";
 import { preparePoseBones } from "./preparePoseBones";
 import { preparePoseDemand } from "./preparePoseDemand";
 import { preparePoseTuples } from "./preparePoseTuples";
@@ -62,7 +62,12 @@ export function prepareSkeletonPoseResolution(
     return readBones.list(admitJoints(pose.joints), pose.root);
   }
   function resolveMap(pose: IAutoMoviePose): IAutoMovieResolvedBones {
-    return indexResolvedBones(resolve(pose));
+    return readBones.map(admitJoints(pose.joints), pose.root);
+  }
+  function prepareBones(
+    requested: readonly AutoMovieHumanoidBone[],
+  ): IAutoMovieSkeletonPoseResolution.IBoneDemand {
+    return preparePoseBones(rig, requested);
   }
   const readers: IPreparedRigReaders = {
     get owner(): IPreparedRigReaders {
@@ -85,10 +90,7 @@ export function prepareSkeletonPoseResolution(
       requested?: readonly AutoMovieHumanoidBone[],
     ): IAutoMovieSkeletonPoseResolution.IOverlayReader =>
       preparePoseOverlay(rig, source, requested),
-    prepareBones: (
-      requested: readonly AutoMovieHumanoidBone[],
-    ): IAutoMovieSkeletonPoseResolution.IBoneDemand =>
-      preparePoseBones(rig, requested),
+    prepareBones,
     read: (
       pose: IAutoMoviePose,
     ): IAutoMovieSkeletonPoseResolution.IReading =>
@@ -100,6 +102,8 @@ export function prepareSkeletonPoseResolution(
       admitJoints(pose.joints);
     },
     rests: resolve,
+    demand: prepareBones,
+    childDirection: (joint, child) => prepareNeutralChildDirection(rig, joint, child),
   };
   return readers;
 }

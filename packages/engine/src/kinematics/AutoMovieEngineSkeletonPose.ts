@@ -12,7 +12,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareResolveAttachment as prepareAttachmentReader } from "../internal/kinematics/attachment/prepareResolveAttachment";
+import type { IPreparedRigReaders } from "../internal/kinematics/forward-kinematics/IPreparedRigReaders";
 import { prepareAdmitPreparedSkeletonPoseSource as prepareSourceAdmission } from "../internal/kinematics/forward-kinematics/prepareAdmitPreparedSkeletonPoseSource";
+import type { NeutralChildDirection } from "../internal/kinematics/forward-kinematics/prepareNeutralChildDirection";
 import { prepareSkeletonPoseResolution as prepareRigReaders } from "../internal/kinematics/forward-kinematics/prepareSkeletonPoseResolution";
 import { preparedSkeletonRest as readPreparedRest } from "../internal/kinematics/forward-kinematics/preparedSkeletonRest";
 
@@ -49,6 +51,30 @@ export namespace AutoMovieEngineSkeletonPose {
     rig: IAutoMovieSkeletonPoseResolution.IRig,
   ): IAutoMovieResolvedBone[] {
     return readPreparedRest(rig);
+  }
+
+  /**
+   * Bind a world displacement from a joint to its direct child at neutral.
+   *
+   * Supply only the parent's clinical angles. The remaining joints and the
+   * root stay unposed. The result preserves the subtraction of the two world
+   * origins. A copied rig, a replaced reader, or an unsupported link returns
+   * `undefined` so the caller may use its ordinary posed reader.
+   *
+   * @param rig The engine-prepared skeleton pose readers.
+   * @param joint The single joint that articulates.
+   * @param child Its directly attached child bone.
+   * @returns A reader of the displacement in metres when the link is supported.
+   */
+  export function prepareNeutralChildDirection(
+    rig: IAutoMovieSkeletonPoseResolution.IRig,
+    joint: AutoMovieHumanoidBone,
+    child: AutoMovieHumanoidBone,
+  ): NeutralChildDirection | undefined {
+    const own = rig as IPreparedRigReaders;
+    return own.owner === own && own.resolveMap === own.admits && own.prepareBones === own.demand
+      ? own.childDirection(joint, child)
+      : undefined;
   }
 
   /**

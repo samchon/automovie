@@ -99,6 +99,33 @@ function backbone(): IAutoMovieSkeleton {
 }
 
 describe("prepareSkeletonPoseResolution", () => {
+  test("binds an exact neutral child direction only on the original reader", () => {
+    const skeleton = backbone();
+    skeleton.bones[1]!.rest.rotation = { ...YAW };
+    const rig = AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(skeleton);
+    const bones = rig.prepareBones(["spine", "head"]);
+    // Direction binding must use the captured table even when the caller edits the source.
+    skeleton.bones[0]!.rest.translation.x += 2;
+    const bind = AutoMovieEngineSkeletonPose.prepareNeutralChildDirection;
+    const direction = bind(rig, "spine", "head");
+    assert.ok(direction);
+    for (const angles of [joint("spine", { flexion: 18, abduction: -13, twist: 7 }), joint("spine", {})]) {
+      const placed = bones.map(pose(skeleton, [angles]));
+      const parent = placed[AutoMovieEngineBoneIndex.spine]!.worldPosition;
+      const child = placed[AutoMovieEngineBoneIndex.head]!.worldPosition;
+      assert.deepEqual(direction(angles), {
+        x: child.x - parent.x,
+        y: child.y - parent.y,
+        z: child.z - parent.z,
+      });
+    }
+    assert.equal(bind(rig, "hips", "head"), undefined);
+    assert.equal(bind({ ...rig }, "spine", "head"), undefined);
+    const prepareBones = rig.prepareBones;
+    rig.prepareBones = (names) => prepareBones(names);
+    assert.equal(bind(rig, "spine", "head"), undefined);
+  });
+
   test("applies parent rotation before the actor's root placement", () => {
     const skeleton = backbone();
     const rig =
