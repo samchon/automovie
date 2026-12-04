@@ -1,0 +1,13 @@
+import type { IAutoMovieRenderFormationCadence } from "../../scene/IAutoMovieRenderFormationCadence";
+import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
+
+export function writeFormationCycleCadence(
+  cycle: IAutoMovieRenderFormationCycle,
+  cadence: IAutoMovieRenderFormationCadence,
+): IAutoMovieRenderFormationCadence {
+  cycle.active = cadence.take;
+  cycle.uniforms.automovieCycleTexture.value = cadence.take.texture;
+  cycle.uniforms.automovieCycleAdvance.value = cadence.advance;
+  cycle.uniforms.automovieCycleTurn.value = cadence.turn;
+  return cadence;
+}
