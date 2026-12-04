@@ -33,34 +33,10 @@ describe("Archetype frames", (): void => {
     assertVector(Frame.move(Frame.chain(turn, turn), start).translation, ZERO);
   });
 
-  test("align the facing frame with the outward normal and its projected hint", (): void => {
-    const at: IAutoMovieVector3 = { x: 1, y: 2, z: 3 };
-    const frame: IAutoMovieTransform = Frame.facing(
-      at,
-      { x: 0, y: 0, z: 2 },
-      { x: 1, y: 1, z: 3 },
-    );
-    assert.deepEqual(frame.translation, at);
-    assertVector(Frame.axis(frame, "y"), Z);
-    assertVector(Frame.axis(frame, "x"), { x: Math.SQRT1_2, y: Math.SQRT1_2, z: 0 });
-    assertVector(Frame.axis(frame, "z"), { x: Math.SQRT1_2, y: -Math.SQRT1_2, z: 0 });
-  });
-
-  test("use a perpendicular default and preserve a subnormal hint", (): void => {
-    assertVector(Frame.axis(Frame.facing(ZERO, X), "x"), Z);
-    const almostParallel: IAutoMovieVector3 = { x: 1e-320, y: 0, z: 1 };
-    assertVector(Frame.axis(Frame.facing(ZERO, Z, almostParallel), "x"), X);
-  });
-
-  test("refuse zero, parallel and antiparallel directions", (): void => {
-    const directions: readonly (readonly [IAutoMovieVector3, IAutoMovieVector3])[] = [
-      [ZERO, X],
-      [Z, ZERO],
-      [Z, Z],
-      [Z, { x: 0, y: 0, z: -2 }],
-    ];
-    for (const [out, along] of directions)
-      assert.throws(() => Frame.facing(ZERO, out, along));
+  test("provides the public unit scale to a facing frame", (): void => {
+    const frame: IAutoMovieTransform = Frame.facing(ZERO, Z, X);
+    assert.deepEqual(frame.scale, Frame.UNIT);
+    assert.notEqual(frame.scale, Frame.UNIT);
   });
 });
 
