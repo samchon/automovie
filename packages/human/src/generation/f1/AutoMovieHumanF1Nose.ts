@@ -27,6 +27,9 @@ export const AutoMovieHumanF1Nose: IAutoMovieHumanConicLoft.IFamily = {
   halves: [],
   up: AutoMovieHumanF1Placement.direction("nose.up"),
   layout: AutoMovieHumanConicSection.limb(1),
+  // Match the conic curvatures at the anterior median where the tip turns
+  // into the wing. Ramp in over the distal wall and carry the match to the cap.
+  curvatureMatch: { anchor: 1, stations: [17.525, 20.3, 24, 28] },
   knots: [5.5, 8.5, 11.5, 14.75, 24],
   values: [
     // front (+u) extreme: u, mm

@@ -238,5 +238,30 @@ export const AutoMovieHumanF1Trunk: IAutoMovieHumanConicLoft.IFamily = {
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
       ]),
     },
+    {
+      // Recast F1 above the superior orbital rim. The window starts past the
+      // aperture so the original lid's measured rim and rail read the same wall.
+      name: "trunk.superior-orbit",
+      stations: { start: 820.5, end: 850 },
+      phases: { start: -0.62, end: 0.62 },
+      axis: AutoMovieHumanF1Placement.direction("trunk.superior-orbit.axis"),
+      rows: 13,
+      columns: 25,
+      heights: AutoMovieHumanConicRelief.mirrored(13, 25, [
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, -0.02, 0.05, 0.17, 0.21, 0.22, 0.23, 0.05, -0.03, 0.01, -0.01,
+        0, 0, 0, -0.05, 0.14, 0.69, 0.7, 0.71, 0.68, 0.29, -0.07, 0.02, -0.01,
+        0, 0, 0, -0.05, 0.06, 0.77, 0.65, 0.48, 0.53, 0.34, -0.1, 0.04, -0.02,
+        0, 0, 0, -0.07, 0.12, 0.89, 0.61, 0.56, 0.64, 0.43, -0.12, 0.04, -0.02,
+        0, 0, 0, -0.07, 0.27, 0.77, 0.56, 0.62, 0.64, 0.43, -0.09, 0.02, -0.01,
+        0, 0, 0, -0.02, 0.04, 0.04, -0.01, 0.02, 0.02, 0.03, -0.03, 0.02, -0.01,
+        0, 0, 0, 0, -0.01, -0.03, -0.01, -0.02, -0.03, -0.01, 0.01, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      ]),
+    },
   ]),
 };
