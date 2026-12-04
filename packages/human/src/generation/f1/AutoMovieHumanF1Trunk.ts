@@ -166,6 +166,29 @@ export const AutoMovieHumanF1Trunk: IAutoMovieHumanConicLoft.IFamily = {
       0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     ]) },
     {
+      // Fit the depth of F1's resting lip contact in sagittal sections.
+      // The relief follows the line to both cheilions and ends between the lip crests.
+      name: "trunk.mouth.contact",
+      stations: { start: 735.653059, end: 745.775515 },
+      phases: { start: -0.2783975, end: 0.2783975 },
+      axis: AutoMovieHumanF1Placement.direction("trunk.mouth.contact.axis"),
+      rows: 11,
+      columns: 23,
+      heights: AutoMovieHumanConicRelief.mirrored(11, 23, [
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0.1511, 0.906, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 1.2247, 3.7, 0.5179, 0.8579, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 1.1734, 0.4485, 3.7, 2.6356, 0.7146, 0.5242, 0.6306, 0.1283,
+        0, 0, 0, 0, 0, 0, 0, 2.6753, 1.6775, 1.8788, 1.9353, 1.2303,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0.1454, 0.1488, 0.2854,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      ]),
+    },
+    {
       // Fit the cheek side of the nasal port to F1's visible outer skin.
       // Cast parallel to head X, leaving the skin inside the port unobserved.
       // End the fit below the medial lid so its margin keeps its own slope.
