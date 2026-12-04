@@ -217,6 +217,59 @@ test("refuses the first conflicting input before that part's force or decisive e
   );
 });
 
+test("inherits each window from the first base posture that supplies it", () => {
+  const balance = {
+    by: "hips",
+    start: 0.2,
+    end: 0.8,
+    weight: 0.5,
+    ramp: { in: 0.1, out: 0.2 },
+  } as const;
+  const physical = { start: 0.4, end: 1.4 };
+  const phases = { end: 2, events: () => [] };
+  const context = { subject: "actor" };
+  const part = prepareHumanPart({
+    tracks: [
+      {
+        ...posture("added", false),
+        balanceWindow: { ...balance, weight: 1 },
+        physicalWindow: { start: 0.75, end: 1.75 },
+      },
+    ],
+  });
+  const base = prepareHumanPart({
+    tracks: [
+      { ...posture("overlay", true), balanceWindow: null, physicalWindow: null },
+      { ...posture("first", false), balanceWindow: balance },
+      {
+        ...posture("second", false),
+        balanceWindow: { ...balance, by: "trunk" },
+        physicalWindow: physical,
+      },
+    ],
+  });
+  const props = { phases, base, parts: [part] };
+
+  const inherited = prepareHumanAuthoring(context, props);
+  assert.equal(inherited.balanceWindow, balance);
+  assert.equal(inherited.physicalWindow, physical);
+
+  const disabled = prepareHumanAuthoring(context, {
+    ...props,
+    balanceWindow: null,
+    physicalWindow: null,
+  });
+  assert.equal(disabled.balanceWindow, null);
+  assert.equal(disabled.physicalWindow, null);
+
+  const addedOnly = prepareHumanAuthoring(context, {
+    ...props,
+    base: prepareHumanPart({}),
+  });
+  assert.equal("balanceWindow" in addedOnly, false);
+  assert.equal("physicalWindow" in addedOnly, false);
+});
+
 function input(
   name: string,
   entity = "partner",
