@@ -12,8 +12,8 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, resolve } from "node:path";
 import { parse } from "yaml";
 
-import { listFiles } from "../src/scaffold/internal/listFiles";
-import { sharedSkillPath } from "../src/scaffold/internal/sharedSkillPath";
+import { listFiles } from "../src/internal/scaffold/listFiles";
+import { sharedSkillPath } from "../src/internal/scaffold/sharedSkillPath";
 
 const ROOT: string = resolve(__dirname, "../../..");
 const SCAFFOLD: string = resolve(__dirname, "../scaffold");
