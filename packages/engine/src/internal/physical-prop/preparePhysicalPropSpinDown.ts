@@ -10,8 +10,8 @@ import { AutoMovieEngineQuaternion as Quaternion } from "../../math/AutoMovieEng
 import { AutoMovieEngineVector3 as Vector } from "../../math/AutoMovieEngineVector3";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { refuseKernel } from "../../motion/internal/refuseKernel";
-import { AutoMovieEngineGravity } from "../AutoMovieEngineGravity";
-import type { AutoMovieEnginePhysicalProp } from "../AutoMovieEnginePhysicalProp";
+import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
+import type { AutoMovieEnginePhysicalProp } from "../../physics/AutoMovieEnginePhysicalProp";
 
 /** Prepare the rim precession and loss of support of an Euler disc. */
 export function preparePhysicalPropSpinDown(

@@ -12,8 +12,8 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionTrajectory } from "../../motion/AutoMovieEngineMotionTrajectory";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { refuseKernel } from "../../motion/internal/refuseKernel";
-import { AutoMovieEngineGravity } from "../AutoMovieEngineGravity";
-import type { AutoMovieEnginePhysicalProp } from "../AutoMovieEnginePhysicalProp";
+import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
+import type { AutoMovieEnginePhysicalProp } from "../../physics/AutoMovieEnginePhysicalProp";
 
 /** Admit, plan and hold a prop's translation on its support plane. */
 export function preparePhysicalPropSlide(

@@ -1,5 +1,6 @@
-import { AutoMovieEngineGravity } from "../AutoMovieEngineGravity";
-import { AIR_DENSITY } from "./AIR_DENSITY";
+import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
+import { AIR_DENSITY } from "../../physics/internal/AIR_DENSITY";
+import type { IPhysicalPropFlutterAcceleration } from "./IPhysicalPropFlutterAcceleration";
 
 /** Prepare the quasi-steady air forces and pitching torque of a thin plate. */
 export function preparePhysicalPropFlutterRate(
@@ -11,7 +12,7 @@ export function preparePhysicalPropFlutterRate(
   y: number,
   pitch: number,
   omega: number,
-) => preparePhysicalPropFlutterRate.IPhysicalPropFlutterAcceleration {
+) => IPhysicalPropFlutterAcceleration {
   // Andersen, Pesavento and Wang (2005), JFM 541:65–90, §6, equations
   // (6.1)–(6.7) and (6.11). Use the 1:14 calibration from table 4 and put
   // the circulation force through the centre as in the companion paper,
@@ -29,7 +30,7 @@ export function preparePhysicalPropFlutterRate(
   const rotationalLift: number = 0.55 * chord ** 2;
   const force: number = 0.5 * AIR_DENSITY * chord;
   const torque: number = AIR_DENSITY * halfChord ** 2;
-  return (x: number, y: number, pitch: number, omega: number): preparePhysicalPropFlutterRate.IPhysicalPropFlutterAcceleration => {
+  return (x: number, y: number, pitch: number, omega: number): IPhysicalPropFlutterAcceleration => {
     const sine: number = Math.sin(pitch);
     const cosine: number = Math.cos(pitch);
     const across: number = x * cosine + y * sine;
@@ -52,14 +53,7 @@ export function preparePhysicalPropFlutterRate(
   };
 }
 
-export namespace preparePhysicalPropFlutterRate {
-  /** Planar acceleration and pitch angular acceleration in world coordinates. */
-  export interface IPhysicalPropFlutterAcceleration {
-    x: number;
-    y: number;
-    pitch: number;
-  }
-}
+
 
 /** Integrate the local pressure torque over a unit half-chord. */
 function dragMoment(normalSpeed: number, tipSpeed: number): number {

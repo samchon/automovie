@@ -8,10 +8,10 @@ import type {
 
 import type { IAutoMovieEngineMotionPlan } from "../motion/IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
-import { preparePhysicalPropFlutter } from "./internal/preparePhysicalPropFlutter";
-import { preparePhysicalPropRoll } from "./internal/preparePhysicalPropRoll";
-import { preparePhysicalPropSlide } from "./internal/preparePhysicalPropSlide";
-import { preparePhysicalPropSpinDown } from "./internal/preparePhysicalPropSpinDown";
+import { preparePhysicalPropFlutter } from "../internal/physical-prop/preparePhysicalPropFlutter";
+import { preparePhysicalPropRoll } from "../internal/physical-prop/preparePhysicalPropRoll";
+import { preparePhysicalPropSlide } from "../internal/physical-prop/preparePhysicalPropSlide";
+import { preparePhysicalPropSpinDown } from "../internal/physical-prop/preparePhysicalPropSpinDown";
 
 /**
  * A loose prop rolling, sliding, spinning down or fluttering to the ground.

@@ -12,9 +12,10 @@ import { AutoMovieEngineQuaternion as Quaternion } from "../../math/AutoMovieEng
 import { AutoMovieEngineVector3 as Vector } from "../../math/AutoMovieEngineVector3";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { refuseKernel } from "../../motion/internal/refuseKernel";
-import { AutoMovieEngineGravity } from "../AutoMovieEngineGravity";
-import type { AutoMovieEnginePhysicalProp } from "../AutoMovieEnginePhysicalProp";
+import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
+import type { AutoMovieEnginePhysicalProp } from "../../physics/AutoMovieEnginePhysicalProp";
 import { preparePhysicalPropRollPhase } from "./preparePhysicalPropRollPhase";
+import { physicalPropRollStop } from "./physicalPropRollStop";
 
 const ZERO: Readonly<IAutoMovieVector3> = { x: 0, y: 0, z: 0 };
 
@@ -129,7 +130,7 @@ export function preparePhysicalPropRoll(
   const carry: number =
     gyration <= 1 ? gyration / (1 + gyration) : 1 / (1 + 1 / gyration);
   const slipBrake: number = grip / carry;
-  const lock: number = preparePhysicalPropRollPhase.physicalPropRollStop(
+  const lock: number = physicalPropRollStop(
     slip,
     pull,
     slipBrake,
@@ -198,7 +199,7 @@ export function preparePhysicalPropRoll(
       angularVelocity: rollingSpin(joined),
     };
     const downhill: IAutoMovieVector3 = Vector.scale(pull, 1 / (1 + gyration));
-    const stop: number = preparePhysicalPropRollPhase.physicalPropRollStop(
+    const stop: number = physicalPropRollStop(
       joined,
       downhill,
       resistance,
