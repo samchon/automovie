@@ -4,6 +4,7 @@ import { HUMAN_ARM_CHART_SCALE } from "../kinematics/HUMAN_ARM_CHART_SCALE";
 import { HUMAN_ARM_TRAJECTORY_RANGE } from "./HUMAN_ARM_TRAJECTORY_RANGE";
 import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { humanArmSwingRadius } from "../../../posture/internal/humanArmSwingRadius";
+import { prepareHumanArmBoundedCoordinates } from "./prepareHumanArmBoundedCoordinates";
 
 /*
  * Build the elastic domain rows at one arm's inner waypoint.
@@ -19,7 +20,7 @@ import { humanArmSwingRadius } from "../../../posture/internal/humanArmSwingRadi
  * (`prepareHumanArmTrajectoryRangeExcess`).
  */
 export function prepareHumanArmTrajectoryRanges(
-  c: HumanArmTrajectoryModel.IContext,
+  c: Pick<HumanArmTrajectoryModel.IContext, "rest" | "back" | "free" | "bounds">,
   a: number,
   index: (a: number, k: number, f: number) => number,
 ): (
@@ -28,14 +29,8 @@ export function prepareHumanArmTrajectoryRanges(
   weight: number,
 ) => IAutoMovieMotionHumanQuadraticProgram.IRow[] {
   const radius: number = humanArmSwingRadius(c, a);
-  const bounded: IBounded[] = c.free[a]!.flatMap(
-    (d: number, f: number): IBounded[] => {
-      const b: [number, number] | null | undefined = c.bounds[a]![d];
-      return b === null || b === undefined
-        ? []
-        : [{ d, f, low: b[0], high: b[1] }];
-    },
-  );
+  const bounded: ReturnType<typeof prepareHumanArmBoundedCoordinates> =
+    prepareHumanArmBoundedCoordinates(c, a, c.free[a]!);
   return (
     k: number,
     v: readonly number[],
@@ -63,14 +58,4 @@ export function prepareHumanArmTrajectoryRanges(
       });
     return rows;
   };
-}
-
-/*
- * A bounded free coordinate, its place among the free ones and its box.
- */
-interface IBounded {
-  d: number;
-  f: number;
-  low: number;
-  high: number;
 }

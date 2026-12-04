@@ -3,6 +3,7 @@ import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import type { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { humanArmSwingRadius } from "./humanArmSwingRadius";
+import { prepareHumanArmBoundedCoordinates } from "../../internal/arm-trajectory/solver/prepareHumanArmBoundedCoordinates";
 
 /*
  * A knotted iterate's rates projected onto the ranges its positions keep: a
@@ -37,12 +38,7 @@ export function prepareHumanArmTrajectoryRateProjection(
       });
   const arms: IArmRange[] = c.free.map(
     (free: readonly number[], a: number): IArmRange => ({
-      bounded: free.flatMap((d: number): IBounded[] => {
-        const b: [number, number] | null | undefined = c.bounds[a]![d];
-        return b === null || b === undefined
-          ? []
-          : [{ d, low: b[0], high: b[1] }];
-      }),
+      bounded: prepareHumanArmBoundedCoordinates(c, a, free),
       radius:
         c.bounds[a]![0] !== null || c.bounds[a]![1] !== null
           ? undefined
@@ -116,17 +112,8 @@ interface IKnot {
  * a coordinate of the swing has a box.
  */
 interface IArmRange {
-  bounded: readonly IBounded[];
+  bounded: ReturnType<typeof prepareHumanArmBoundedCoordinates>;
   radius: number | undefined;
-}
-
-/*
- * A bounded free coordinate and its box.
- */
-interface IBounded {
-  d: number;
-  low: number;
-  high: number;
 }
 
 /*
