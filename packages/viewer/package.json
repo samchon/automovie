@@ -6,6 +6,8 @@
   "files": [
     "lib",
     "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
     "package.json",
     "LICENSE",
     "README.md"

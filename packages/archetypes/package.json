@@ -23,6 +23,8 @@
   "files": [
     "lib",
     "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
     "!lib/executable",
     "!src/executable",
     "package.json",

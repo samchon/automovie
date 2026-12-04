@@ -15,5 +15,9 @@
     "noUnusedParameters": true,
     "skipLibCheck": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": [
+    "../packages/*/src/**/*.test.ts",
+    "../packages/*/src/**/*.test.tsx"
+  ]
 }

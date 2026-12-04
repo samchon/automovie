@@ -28,6 +28,8 @@
     "scaffold/production/_gitignore",
     "scaffold/workspace/_gitignore",
     "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
     "package.json",
     "LICENSE",
     "!**/node_modules/**",
