@@ -1,6 +1,8 @@
-import { AutoMovieEngineFilmGlareKernels } from "../AutoMovieEngineFilmGlareKernels";
+import { AutoMovieEngineFilmGlareKernels } from "../../render/AutoMovieEngineFilmGlareKernels";
+import { renderDepthTexelBytes } from "./renderDepthTexelBytes";
+import { renderHalfFloatTexelBytes } from "./renderHalfFloatTexelBytes";
 
-/*
+/**
  * The GPU targets one film response stage allocates at a `width × height` pixel
  * raster, as render's `allocateFilmTargets` makes them.
  *
@@ -31,35 +33,25 @@ export function measureFilmResponseTargets(
   );
   const deepest: number = Math.max(...levels);
   let pyramid: number = 0;
-  for (let at: number = 1; at <= deepest; ++at) pyramid += levelSize(at) * HALF;
+  for (let at: number = 1; at <= deepest; ++at) pyramid += levelSize(at) * renderHalfFloatTexelBytes;
   const kernels: number = levels.reduce(
-    (sum: number, at: number): number => sum + 2 * levelSize(at) * HALF,
+    (sum: number, at: number): number => sum + 2 * levelSize(at) * renderHalfFloatTexelBytes,
     0,
   );
   return {
     targets: 2 + deepest + 2 * levels.length,
-    bytes: width * height * (HALF + DEPTH) + pyramid + kernels,
+    bytes: width * height * (renderHalfFloatTexelBytes + renderDepthTexelBytes) + pyramid + kernels,
   };
 }
 
-/*
- * Bytes of one RGBA half-float texel.
- */
-const HALF: number = 8;
-
-/*
- * Bytes of one depth texel: three.js's default depth texture holds 24 bits in a
- * 32-bit word.
- */
-const DEPTH: number = 4;
 
 interface IMeasureFilmResponseTargetsResult {
-  /*
+  /**
    * Texture allocations the stage holds.
    */
   targets: number;
 
-  /*
+  /**
    * Bytes those allocations hold.
    */
   bytes: number;

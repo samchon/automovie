@@ -1,13 +1,10 @@
-import type {
-  IAutoMovieMeasureRenderSimulation,
-  IAutoMovieRenderSubject,
-} from "@automovie/interface";
+import type { AutoMovieEngineRenderMeasureTypes } from "../../render/AutoMovieEngineRenderMeasureTypes";
+import type { IMeasureRenderPassesProps } from "./IMeasureRenderPassesProps";
+import type { IMeasureRenderPassesResult } from "./IMeasureRenderPassesResult";
+import type { IRenderInventoryShadowCaster } from "./IRenderInventoryShadowCaster";
+import { measureInventoryFeeds } from "./measureInventoryFeeds";
 
-import { AutoMovieEngineRenderMeasure } from "../AutoMovieEngineRenderMeasure";
-import type { AutoMovieEngineRenderMeasureTypes } from "../AutoMovieEngineRenderMeasureTypes";
-import type { measureRenderTextures } from "./measureRenderTextures";
-
-/*
+/**
  * The render inventory's frame-pass phase: the lights, their shadow passes, the
  * outline pass, the surface feeds' scene passes and the background.
  *
@@ -28,9 +25,9 @@ import type { measureRenderTextures } from "./measureRenderTextures";
  * measure whose targets and bytes join the texture totals.
  */
 export function measureRenderPasses(
-  props: measureRenderPasses.IProps,
-): measureRenderPasses.IResult {
-  const { subject, casters, add }: measureRenderPasses.IProps = props;
+  props: IMeasureRenderPassesProps,
+): IMeasureRenderPassesResult {
+  const { subject, casters, add }: IMeasureRenderPassesProps = props;
   let drawCalls: number = props.drawCalls;
   let triangles: number = props.triangles;
   for (const light of subject.scene.lights)
@@ -88,14 +85,14 @@ export function measureRenderPasses(
   // A feed target is one more texture, and a shown feed redraws the scene,
   // its shadow maps included, into it once per frame.
   const feeds: AutoMovieEngineRenderMeasureTypes.IFeedResult =
-    AutoMovieEngineRenderMeasure.measureAutoMovieRenderFeeds(subject);
+    measureInventoryFeeds(subject);
   const sceneDraws: number = casters.reduce(
-    (sum: number, caster: measureRenderTextures.ICaster): number =>
+    (sum: number, caster: IRenderInventoryShadowCaster): number =>
       sum + opaqueDraws * caster.depthFaces + caster.filterDraws,
     opaqueDraws,
   );
   const sceneTriangles: number = casters.reduce(
-    (sum: number, caster: measureRenderTextures.ICaster): number =>
+    (sum: number, caster: IRenderInventoryShadowCaster): number =>
       sum + opaqueTriangles * caster.depthFaces + caster.filterDraws,
     opaqueTriangles,
   );
@@ -123,64 +120,4 @@ export function measureRenderPasses(
     add(`texture:${image}`, "scene.environment.image", "triangles", 2);
   }
   return { drawCalls, triangles, shadowMaps: casters.length, feeds };
-}
-
-/*
- * What the frame-pass phase reads and returns.
- */
-export namespace measureRenderPasses {
-  /*
-   * The subject, the shadow casters and the opaque counts so far.
-   */
-  export interface IProps {
-    /*
-     * The measured subject; only read.
-     */
-    subject: IAutoMovieRenderSubject;
-
-    /*
-     * The lights that render a shadow map.
-     */
-    casters: readonly measureRenderTextures.ICaster[];
-
-    /*
-     * Draw calls every earlier phase counted, the opaque frame.
-     */
-    drawCalls: number;
-
-    /*
-     * Triangles every earlier phase counted, the opaque frame.
-     */
-    triangles: number;
-
-    /*
-     * Appends one owner row.
-     */
-    add: IAutoMovieMeasureRenderSimulation.IProps["add"];
-  }
-
-  /*
-   * The counts with every pass and the feed measure.
-   */
-  export interface IResult {
-    /*
-     * Draw calls with every pass added.
-     */
-    drawCalls: number;
-
-    /*
-     * Triangles with every pass added.
-     */
-    triangles: number;
-
-    /*
-     * Shadow maps the frame renders, one per caster.
-     */
-    shadowMaps: number;
-
-    /*
-     * The surface feeds' targets, bytes and passes.
-     */
-    feeds: AutoMovieEngineRenderMeasureTypes.IFeedResult;
-  }
 }

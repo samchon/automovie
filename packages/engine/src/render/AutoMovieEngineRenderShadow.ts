@@ -7,25 +7,15 @@ import type {
 
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
 
+import { normalizeShadowFilter } from "../internal/shadow-admission/normalizeShadowFilter";
+
 /** Public operations for Auto Movie Engine Render Shadow. */
 export namespace AutoMovieEngineRenderShadow {
-  /**
-   * Resolve the legacy soft-PCF spelling to the supported PCF filter. The WebGL
-   * profile removed a distinct soft-PCF implementation; preserving the authored
-   * spelling must not manufacture a separate renderer or evidence identity.
-   */
+  /** Normalize the supported authored shadow spelling to its actual render filter. */
   export function normalizeAutoMovieShadowFilter(
     type: IAutoMovieSceneEnvironment["shadows"]["type"],
   ): "pcf" | "vsm" {
-    switch (type) {
-      case "pcf":
-      case "pcfSoft":
-        return "pcf";
-      case "vsm":
-        return "vsm";
-      default:
-        throw new Error("Unsupported shadow filter: " + String(type));
-    }
+    return normalizeShadowFilter(type);
   }
 
   /**

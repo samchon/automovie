@@ -1,19 +1,11 @@
-import type {
-  IAutoMovieConstraintViolation,
-  IAutoMovieLight,
-  IAutoMovieMaterial,
-  IAutoMovieMeasureRenderSimulation,
-  IAutoMovieModel,
-  IAutoMovieRenderAnalysisGap,
-  IAutoMovieRenderSubject,
-  IAutoMovieRenderTargetSettings,
-  IAutoMovieRenderTextureCost,
-} from "@automovie/interface";
+import { AutoMovieEngineRenderShadow } from "../../render/AutoMovieEngineRenderShadow";
+import { AutoMovieEngineRenderTexture } from "../../render/AutoMovieEngineRenderTexture";
+import type { IMeasureRenderTexturesProps } from "./IMeasureRenderTexturesProps";
+import type { IMeasureRenderTexturesResult } from "./IMeasureRenderTexturesResult";
+import type { IRenderInventoryShadowCaster } from "./IRenderInventoryShadowCaster";
+import type { IAutoMovieConstraintViolation, IAutoMovieLight, IAutoMovieMaterial, IAutoMovieModel, IAutoMovieRenderTextureCost } from "@automovie/interface";
 
-import { AutoMovieEngineRenderShadow } from "../AutoMovieEngineRenderShadow";
-import { AutoMovieEngineRenderTexture } from "../AutoMovieEngineRenderTexture";
-
-/*
+/**
  * The render inventory's material and texture phase: resolve the shadow
  * profile, complete the material table with every drawn model's part materials,
  * close the textures over it and attribute each texture's bytes and
@@ -33,8 +25,8 @@ import { AutoMovieEngineRenderTexture } from "../AutoMovieEngineRenderTexture";
  * supported.
  */
 export function measureRenderTextures(
-  props: measureRenderTextures.IProps,
-): measureRenderTextures.IResult {
+  props: IMeasureRenderTexturesProps,
+): IMeasureRenderTexturesResult {
   const {
     subject,
     materials,
@@ -42,7 +34,7 @@ export function measureRenderTextures(
     drawnModels,
     add,
     gaps,
-  }: measureRenderTextures.IProps = props;
+  }: IMeasureRenderTexturesProps = props;
   const shadowProfile:
     | IMeasureRenderTexturesShadowProfileFailure
     | IMeasureRenderTexturesShadowProfileSuccess = AutoMovieEngineRenderShadow.resolveAutoMovieShadowProfile({
@@ -63,7 +55,7 @@ export function measureRenderTextures(
     throw new Error(
       "Unsupported shadow profile: " + JSON.stringify(shadowProfile.violations),
     );
-  const casters: measureRenderTextures.ICaster[] = shadowProfile.casters;
+  const casters: IRenderInventoryShadowCaster[] = shadowProfile.casters;
   for (const id of drawnModels) {
     const definition: IAutoMovieModel = byId.get(id)!;
     for (const part of definition.parts) {
@@ -163,103 +155,7 @@ export function measureRenderTextures(
   return { casters, textures, textureBytes, textureAllocations };
 }
 
-/*
- * What the material and texture phase reads and returns.
- */
-export namespace measureRenderTextures {
-  /*
-   * One light's shadow map: its depth faces and its filtering draws.
-   */
-  export interface ICaster {
-    /*
-     * The casting light's id.
-     */
-    light: string;
-
-    /*
-     * Depth faces the light's map renders, each a pass over the scene.
-     */
-    depthFaces: number;
-
-    /*
-     * Fullscreen filtering draws, each one triangle; 0 without VSM.
-     */
-    filterDraws: number;
-  }
-
-  /*
-   * The subject, the earlier phases' tables and the shared row sinks.
-   */
-  export interface IProps {
-    /*
-     * The measured subject; only read.
-     */
-    subject: IAutoMovieRenderSubject;
-
-    /*
-     * Target settings whose shadows apply when the scene states none.
-     */
-    settings?: IAutoMovieRenderTargetSettings;
-
-    /*
-     * The subject's models by id.
-     */
-    byId: ReadonlyMap<string, IAutoMovieModel>;
-
-    /*
-     * Ids of the models the population phase drew.
-     */
-    drawnModels: ReadonlySet<string>;
-
-    /*
-     * Materials cited so far by id; this phase adds the drawn parts' own and
-     * reads the completed table.
-     */
-    materials: Map<string, IAutoMovieMaterial>;
-
-    /*
-     * Materials the renderer creates for unnamed simulated drawables.
-     */
-    defaultMaterials: number;
-
-    /*
-     * Appends one owner row.
-     */
-    add: IAutoMovieMeasureRenderSimulation.IProps["add"];
-
-    /*
-     * Receives the phase's analysis gaps.
-     */
-    gaps: IAutoMovieRenderAnalysisGap[];
-  }
-
-  /*
-   * The phase's shadow casters and texture closure.
-   */
-  export interface IResult {
-    /*
-     * Lights that render a shadow map, for the pass phase.
-     */
-    casters: ICaster[];
-
-    /*
-     * The texture closure rows the report lists.
-     */
-    textures: IAutoMovieRenderTextureCost[];
-
-    /*
-     * Summed texture bytes, or `null` when any is unknown or unsafe.
-     */
-    textureBytes: number | null;
-
-    /*
-     * Summed texture allocations, or `null` when uncertified or unsafe.
-     */
-    textureAllocations: number | null;
-  }
-}
-
-/*
+/**
  * Sum of the rows' bytes; `null` when one is unknown or the sum is unsafe.
  */
 function sumBytes(
@@ -274,7 +170,7 @@ function sumBytes(
   return sum;
 }
 
-/*
+/**
  * A source or generating runtime stays named even when its cost is unknown.
  */
 function textureDiagnosticName(
@@ -295,6 +191,6 @@ interface IMeasureRenderTexturesShadowProfileSuccess {
   success: true;
   enabled: boolean;
   type: "pcf" | "vsm";
-  casters: measureRenderTextures.ICaster[];
+  casters: IRenderInventoryShadowCaster[];
   violations?: undefined;
 }
