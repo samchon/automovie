@@ -896,6 +896,9 @@ export namespace AutoMovieHumanF1 {
    * head's skin round the ear in steps.
    */
   const TRUNK_FACE_LAYERS: [number, number, number] = [690, 830, 1];
+  // The lip roll crosses the trunk's level rings obliquely. At 1 mm it
+  // breaks the contact line into steps in the matched face captures.
+  const TRUNK_MOUTH_LAYERS: [number, number, number] = [723, 757, 0.32];
   const TRUNK_PHASE: number = 0.016;
 
   /**
@@ -2232,15 +2235,14 @@ export namespace AutoMovieHumanF1 {
       }
       return family;
     };
-    const faceLayers: [number, number, number] = [
-      placed.station(placed.body.trunk.name, TRUNK_FACE_LAYERS[0]),
-      placed.station(placed.body.trunk.name, TRUNK_FACE_LAYERS[1]),
-      placed.station(
-        placed.body.trunk.name,
-        TRUNK_FACE_LAYERS[0],
-        TRUNK_FACE_LAYERS[2],
-      ),
-    ];
+    const faceLayers: [number, number, number][] = [
+      TRUNK_FACE_LAYERS,
+      TRUNK_MOUTH_LAYERS,
+    ].map(([start, end, step]): [number, number, number] => [
+      placed.station(placed.body.trunk.name, start),
+      placed.station(placed.body.trunk.name, end),
+      placed.station(placed.body.trunk.name, start, step),
+    ]);
     function leaf(
       family: IAutoMovieHumanConicLoft.IFamily,
       fine: number = -Infinity,
@@ -2267,10 +2269,10 @@ export namespace AutoMovieHumanF1 {
           const step: number = Math.min(
             pitch,
             before < fine ? close : pitch,
-            ...(family.name === placed.body.trunk.name &&
-            s > faceLayers[0] &&
-            before < faceLayers[1]
-              ? [faceLayers[2]]
+            ...(family.name === placed.body.trunk.name
+              ? faceLayers
+                  .filter(([start, end]): boolean => s > start && before < end)
+                  .map(([, , step]): number => step)
               : []),
             ...(family.reliefs ?? [])
               .filter(

@@ -650,6 +650,7 @@ export namespace AutoMovieHumanF1Placing {
     "trunk.collar.turn": { frame: "head", local: [0, 0, -1] },
     "trunk.face.axis": { frame: "head", local: [-1, 0, 0] },
     "trunk.face.turn": { frame: "head", local: [0, 0, -1] },
+    "trunk.nasal-sidewalls.axis": { frame: "head", local: [1, 0, 0] },
     "trunk.mouth.axis": { frame: "head", local: [-1, 0, 0] },
     "trunk.mouth.turn": { frame: "head", local: [0, 0, -1] },
     "trunk.navel.axis": { frame: "pelvis", local: [-1, 0, 0] },

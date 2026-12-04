@@ -122,6 +122,7 @@ namespace FamilyConicCount {
       "station from which the crown's layers are cut by ring travel",
     ],
     TRUNK_FACE_LAYERS: ["tessellation", "the face's layer window and spacing"],
+    TRUNK_MOUTH_LAYERS: ["tessellation", "the lip roll's layer window and spacing"],
     TRUNK_PHASE: ["tessellation", "largest phase step of the trunk"],
     NET_LAYER_ROWS: [
       "tessellation",
