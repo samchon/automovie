@@ -19,7 +19,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
+import { wardrobeOpeningMidpoint } from "../../internal/apparel/hands/wardrobeOpeningMidpoint";
+import { createWardrobeRefusal } from "../../internal/apparel/hands/createWardrobeRefusal";
+import { readWardrobeAffordance } from "../../internal/apparel/hands/readWardrobeAffordance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -40,21 +42,21 @@ function course(
 ): ICollarCourse {
   const { held, garment }: HumanThreadInput = props;
   if (props.direction === "off")
-    throw wardrobeHands.refusal("opening", props.opening, "a worn collar needs a displayed wear-to-hold transfer before it can be lifted");
+    throw createWardrobeRefusal("opening", props.opening, "a worn collar needs a displayed wear-to-hold transfer before it can be lifted");
   if (held === undefined || context.entry.holds[held.hand] !== garment)
-    throw wardrobeHands.refusal("opening", props.opening, "enter holding the collar at its declared material handle");
+    throw createWardrobeRefusal("opening", props.opening, "enter holding the collar at its declared material handle");
   if (context.beneath?.length)
-    throw wardrobeHands.refusal("base", context.subject, "the rigid collar needs a stationary head and neck through the passage");
+    throw createWardrobeRefusal("base", context.subject, "the rigid collar needs a stationary head and neck through the passage");
   const reader: IAutoMovieMotionHumanPropReader = context.prop(garment);
   const shapes: readonly IAutoMoviePhysicalShape[] = reader.prop.shapes ?? [];
   if (shapes.length === 0 || reader.prop.hasArticulations === true)
-    throw wardrobeHands.refusal("opening", props.opening, "the collar needs its rigid rim colliders and fixed aperture");
-  const aperture: IAutoMovieAffordance = wardrobeHands.site(
+    throw createWardrobeRefusal("opening", props.opening, "the collar needs its rigid rim colliders and fixed aperture");
+  const aperture: IAutoMovieAffordance = readWardrobeAffordance(
     reader.prop,
     props.opening,
     "aperture",
   );
-  const local: IAutoMovieRigidTransform = wardrobeHands.middle(aperture);
+  const local: IAutoMovieRigidTransform = wardrobeOpeningMidpoint(aperture);
   const start: IAutoMovieRigidTransform = reader.frame(context.entry.time);
   const initial: IAutoMovieRigidTransform =
     AutoMovieEngineRigidTransform.prepareCompose(start)(local);
@@ -79,7 +81,7 @@ function course(
   );
   if (AutoMovieEngineVector3.dot(normal, up) <
     Math.cos((AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180))
-    throw wardrobeHands.refusal("opening", props.opening, "the staged aperture must face along the wearer's neck axis");
+    throw createWardrobeRefusal("opening", props.opening, "the staged aperture must face along the wearer's neck axis");
 
   const seated: IAutoMovieRigidTransform = {
     position: neck,
@@ -107,7 +109,7 @@ function course(
     normal,
   );
   if (front < head.high - tolerance)
-    throw wardrobeHands.refusal("opening", props.opening, "stage the collar wholly above the head before entering this straight passage");
+    throw createWardrobeRefusal("opening", props.opening, "stage the collar wholly above the head before entering this straight passage");
   const place: (socket: IAutoMovieRigidTransform) => IAutoMovieRigidTransform =
     AutoMovieEngineRigidTransform.prepareParent(local);
   const opening: IAutoMovieRigidTransform = place({
@@ -145,7 +147,7 @@ function readHead(
     }
   }
   if (out.high === -Infinity)
-    throw wardrobeHands.refusal("opening", "head", "the body needs displayed head colliders");
+    throw createWardrobeRefusal("opening", "head", "the body needs displayed head colliders");
   return out;
 }
 
@@ -174,7 +176,7 @@ function certifyCourse(
       AutoMovieEnginePhysics.physicalShapeGjkCast(b!, c!, 0),
     ])
       if (obstacles.some((other) => gap(sweep, other).lower < floor))
-        throw wardrobeHands.refusal("reach", garment, "the collar rim cannot clear the displayed head or upper torso along the straight route");
+        throw createWardrobeRefusal("reach", garment, "the collar rim cannot clear the displayed head or upper torso along the straight route");
   }
 }
 

@@ -4,10 +4,10 @@ import type {
   IAutoMovieAffordance,
 } from "@automovie/interface";
 
-import { placeOverHeadPath } from "../../dressing/internal/placeOverHeadPath";
+import type { IOverheadStops } from "../../internal/apparel/overhead/IOverheadStops";
 
 interface ILoopCourse {
-  path: placeOverHeadPath.IStops;
+  path: IOverheadStops;
   lowering: number;
   side: AutoMovieHumanSide;
   other: AutoMovieHumanSide;

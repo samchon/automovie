@@ -25,7 +25,11 @@ import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHuman
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
-import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
+import { prepareWardrobeArm } from "../../internal/apparel/hands/prepareWardrobeArm";
+import { prepareWardrobeGrip } from "../../internal/apparel/hands/prepareWardrobeGrip";
+import { prepareWardrobeHandPath } from "../../internal/apparel/hands/prepareWardrobeHandPath";
+import { prepareVerifyWardrobeGrip } from "../../internal/apparel/hands/prepareVerifyWardrobeGrip";
+import { createWardrobeRefusal } from "../../internal/apparel/hands/createWardrobeRefusal";
 import { HUMAN_BONES_ARMS } from "../../posture/internal/HUMAN_BONES_ARMS";
 import { HUMAN_HAND_OWN_BONES } from "../../posture/internal/HUMAN_HAND_OWN_BONES";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -40,7 +44,7 @@ export function prepareHumanMaterialThread<Instant extends string>(
   { ready, opening, clear, end }: IMaterialTimes,
 ): IAutoMovieMotionHumanPreparedPart {
   if (props.limb !== "leftArm" && props.limb !== "rightArm")
-    throw wardrobeHands.refusal(
+    throw createWardrobeRefusal(
       "opening",
       props.opening,
       "a material sleeve admits an arm passage",
@@ -49,13 +53,13 @@ export function prepareHumanMaterialThread<Instant extends string>(
   const side: AutoMovieHumanSide = limb === "leftArm" ? "left" : "right";
   const { body, entry, offset }: IAutoMovieMotionHumanActionContext = context;
   if (entry.holds[side] !== undefined)
-    throw wardrobeHands.refusal(
+    throw createWardrobeRefusal(
       "side",
       side,
       "free the arm that threads the material rim",
     );
   if (props.held !== undefined)
-    throw wardrobeHands.refusal(
+    throw createWardrobeRefusal(
       "opening",
       props.opening,
       "keep the material grip in the holder's preceding solve",
@@ -67,13 +71,13 @@ export function prepareHumanMaterialThread<Instant extends string>(
     "lattice" in domain ||
     domain.rims?.[props.opening] === undefined
   )
-    throw wardrobeHands.refusal(
+    throw createWardrobeRefusal(
       "opening",
       props.opening,
       "name a rim on the garment's indexed cloth",
     );
   if (offset + ready < 0 || offset + clear > material.end)
-    throw wardrobeHands.refusal(
+    throw createWardrobeRefusal(
       "times",
       clear,
       "place the passage inside the garment's solved span",
@@ -101,7 +105,7 @@ export function prepareHumanMaterialThread<Instant extends string>(
         (armBone(collider.capsule.from) || armBone(collider.capsule.to)),
     )
   )
-    throw wardrobeHands.refusal(
+    throw createWardrobeRefusal(
       "opening",
       props.opening,
       "solve the opening independently of the threading arm",
@@ -122,7 +126,7 @@ export function prepareHumanMaterialThread<Instant extends string>(
   const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const crossingShare: number = share((opening - ready) / duration);
   if (crossingShare <= 0 || crossingShare >= 1)
-    throw wardrobeHands.refusal(
+    throw createWardrobeRefusal(
       "times",
       opening,
       "leave an approach and exit around the opening cue",
@@ -164,10 +168,10 @@ export function prepareHumanMaterialThread<Instant extends string>(
     targets,
     rotations,
   );
-  const home: IAutoMovieRigidTransform = wardrobeHands.prepareGrip(body, side)(
+  const home: IAutoMovieRigidTransform = prepareWardrobeGrip(body, side)(
     entry.posture,
   );
-  const approach = wardrobeHands.preparePath(home, {
+  const approach = prepareWardrobeHandPath(home, {
     position: targets[0]!,
     rotation,
   });
@@ -178,7 +182,7 @@ export function prepareHumanMaterialThread<Instant extends string>(
     end,
     [],
   );
-  const place = wardrobeHands.prepareArm(
+  const place = prepareWardrobeArm(
     body,
     base.posture,
     side,
@@ -190,7 +194,7 @@ export function prepareHumanMaterialThread<Instant extends string>(
     base.posture(t),
     t,
   );
-  const verify = wardrobeHands.prepareVerify(context, side, site);
+  const verify = prepareVerifyWardrobeGrip(context, side, site);
   for (const [index, time] of times.entries())
     verify(posture(time), { position: targets[index]!, rotation });
   const plan: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
@@ -260,7 +264,7 @@ function prepareRimPassage(
       rim.length !== crossing.length ||
       AutoMovieEngineVector3.dot(geometry.normal, normal) <= 0
     )
-      throw wardrobeHands.refusal(
+      throw createWardrobeRefusal(
         "opening",
         time,
         "keep the same winding and particles throughout the material passage",
@@ -288,7 +292,7 @@ function prepareRimPassage(
     const clearance: number =
       Math.min(margin, prior?.margin ?? margin) - travel / 2;
     if (clearance < radius)
-      throw wardrobeHands.refusal(
+      throw createWardrobeRefusal(
         "opening",
         clearance,
         `the material rim needs ${radius} m of radial clearance at film second ${offset + time}`,

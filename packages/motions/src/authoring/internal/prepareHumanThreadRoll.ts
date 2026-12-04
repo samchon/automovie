@@ -9,7 +9,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
+import { prepareWardrobeArmGrip } from "../../internal/apparel/hands/prepareWardrobeArmGrip";
+import { prepareWardrobeGrip } from "../../internal/apparel/hands/prepareWardrobeGrip";
+import { createWardrobeRefusal } from "../../internal/apparel/hands/createWardrobeRefusal";
 import type { SelectWardrobeSleeveRoll } from "../../internal/wardrobe/SelectWardrobeSleeveRoll";
 
 /** Choose one roll that takes the passage keys within the site limit. */
@@ -17,8 +19,8 @@ export function prepareHumanThreadRoll(
   { body, entry }: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
 ): SelectWardrobeSleeveRoll {
-  const put = wardrobeHands.prepareArmGrip(body, side);
-  const read = wardrobeHands.prepareGrip(body, side);
+  const put = prepareWardrobeArmGrip(body, side);
+  const read = prepareWardrobeGrip(body, side);
   return (points, rotations): IAutoMovieQuaternion => {
     let least: number = Infinity;
     for (const rotation of rotations) {
@@ -33,7 +35,7 @@ export function prepareHumanThreadRoll(
       if (miss <= AutoMovieEngineFilmTolerance.SITE) return rotation;
       least = Math.min(least, miss);
     }
-    throw wardrobeHands.refusal(
+    throw createWardrobeRefusal(
       "reach",
       least,
       "the posed grip cannot take the sleeve's entry, opening and exit in one roll",

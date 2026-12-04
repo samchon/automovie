@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { measureWardrobeFoot } from "../../internal/footwear/measureWardrobeFoot";
-import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
+import { createWardrobeRefusal } from "../../internal/apparel/hands/createWardrobeRefusal";
 import type { HumanThreadInput } from "./HumanThreadInput";
 
 /** Admit the opening and handle names and bind the working limbs. */
@@ -17,7 +17,7 @@ function footwear(
     props.held?.hand ?? (side === "left" ? "right" : "left");
   const off: boolean = props.direction === "off";
   if (props.opening !== "opening" || (off && props.held !== undefined))
-    throw wardrobeHands.refusal(
+    throw createWardrobeRefusal(
       "opening",
       props.held?.site ?? props.opening,
       off
@@ -30,7 +30,7 @@ function footwear(
       ? context.entry.holdSites?.[hand]
       : undefined;
   if (site !== undefined && selected !== undefined && site !== selected.site)
-    throw wardrobeHands.refusal(
+    throw createWardrobeRefusal(
       "site",
       site,
       selected.site === undefined

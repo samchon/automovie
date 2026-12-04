@@ -24,6 +24,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { selectHeldPropHand } from "../prop-custody/selectHeldPropHand";
 
 /*
  * Putting on a hat or a pair of glasses held in one hand, with both hands,
@@ -58,11 +59,7 @@ export function dress(
 ): IAutoMovieMotionHumanPrepared {
   const params: IAutoMovieMotionHumanDress.IParams = context.params;
   const holder: AutoMovieHumanSide =
-    params.hand ??
-    (context.entry.holds.left === params.prop &&
-    context.entry.holds.right !== params.prop
-      ? "left"
-      : "right");
+    params.hand ?? selectHeldPropHand(context.entry.holds, params.prop, undefined);
   const other: AutoMovieHumanSide = holder === "left" ? "right" : "left";
   const Other: "Left" | "Right" = other === "left" ? "Left" : "Right";
   // The head region the item is worn on: a hat on the crown, glasses on the

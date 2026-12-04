@@ -17,7 +17,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
+import { wardrobeOpeningMidpoint } from "../../internal/apparel/hands/wardrobeOpeningMidpoint";
+import { createWardrobeRefusal } from "../../internal/apparel/hands/createWardrobeRefusal";
+import { readWardrobeAffordance } from "../../internal/apparel/hands/readWardrobeAffordance";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
@@ -37,16 +39,16 @@ function course(
   closure?: number,
 ): IRemovalCourse {
   if (held === undefined || context.entry.holds[held.hand] !== undefined)
-    throw wardrobeHands.refusal("opening", opening, "a free hand must take the collar at its declared handle");
+    throw createWardrobeRefusal("opening", opening, "a free hand must take the collar at its declared handle");
   if (context.carrier !== undefined || context.beneath?.length)
-    throw wardrobeHands.refusal("base", context.subject, "a rigid collar removal needs a stationary head and neck");
+    throw createWardrobeRefusal("base", context.subject, "a rigid collar removal needs a stationary head and neck");
   const reader: IAutoMovieMotionHumanPropReader = context.prop(garment);
   const { prop }: IAutoMovieMotionHumanPropReader = reader;
   const shapes: readonly IAutoMoviePhysicalShape[] = prop.shapes ?? [];
   if (prop.fixed || prop.soft !== undefined || prop.hasArticulations ||
       (prop.articulate !== undefined && prop.hasArticulations !== false) || prop.poseAt !== undefined || prop.point !== undefined ||
       prop.motion !== undefined || prop.tracks?.length || prop.tethers?.length || shapes.length === 0)
-    throw wardrobeHands.refusal("opening", opening, "the collar needs a rigid rim and a fixed local aperture");
+    throw createWardrobeRefusal("opening", opening, "the collar needs a rigid rim and a fixed local aperture");
   const wornAt: number = closure === undefined
     ? context.entry.time
     : context.offset + closure;
@@ -54,18 +56,18 @@ function course(
     wornAt,
   );
   if (wearer?.subject !== context.subject || wearer.bone !== "neck")
-    throw wardrobeHands.refusal("opening", opening, "the displayed collar must be worn on this performer's neck at capture");
-  const aperture: IAutoMovieAffordance = wardrobeHands.site(
+    throw createWardrobeRefusal("opening", opening, "the displayed collar must be worn on this performer's neck at capture");
+  const aperture: IAutoMovieAffordance = readWardrobeAffordance(
     prop,
     opening,
     "aperture",
   );
-  const handle: IAutoMovieAffordance = wardrobeHands.site(
+  const handle: IAutoMovieAffordance = readWardrobeAffordance(
     prop,
     held.site,
     "handle",
   );
-  const local: IAutoMovieRigidTransform = wardrobeHands.middle(aperture);
+  const local: IAutoMovieRigidTransform = wardrobeOpeningMidpoint(aperture);
   const seated: IAutoMovieRigidTransform = reader.frame(wornAt);
   const socket: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(seated)(
     local,
@@ -91,7 +93,7 @@ function course(
   );
   const film: number = AutoMovieEngineFilmTolerance.RIGID;
   if (AutoMovieEngineVector3.dot(axis, up) < Math.cos(AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI / 180))
-    throw wardrobeHands.refusal("opening", opening, "the worn aperture must face up the displayed neck axis");
+    throw createWardrobeRefusal("opening", opening, "the worn aperture must face up the displayed neck axis");
   const colliders: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
     prepareHumanCollidersPlaced(context.body, requested)(bones);
   const project: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
@@ -106,11 +108,11 @@ function course(
       );
       if (Math.max(-min.x, max.x) > aperture.width! / 2 + film ||
           Math.max(-min.y, max.y) > aperture.height! / 2 + film)
-        throw wardrobeHands.refusal("reach", opening, "the displayed head does not fit through the worn collar's aperture");
+        throw createWardrobeRefusal("reach", opening, "the displayed head does not fit through the worn collar's aperture");
       high = Math.max(high, max.z);
     }
   }
-  if (!(high > 0)) throw wardrobeHands.refusal("opening", opening, "the displayed collar must start below the crown");
+  if (!(high > 0)) throw createWardrobeRefusal("opening", opening, "the displayed collar must start below the crown");
   const inSocket: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.inverse(
     local,
   );

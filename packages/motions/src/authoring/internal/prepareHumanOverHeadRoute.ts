@@ -16,8 +16,9 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_REACH_OPPOSED } from "../../internal/reach-placement/HUMAN_REACH_OPPOSED";
-import { placeOverHeadPath } from "../../dressing/internal/placeOverHeadPath";
-import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
+import type { IOverheadSweep } from "../../internal/apparel/overhead/IOverheadSweep";
+import { clearsOverheadOriginSpan } from "../../internal/apparel/overhead/clearsOverheadOriginSpan";
+import { wardrobeAffordanceFrame } from "../../internal/apparel/hands/wardrobeAffordanceFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -67,7 +68,7 @@ function prepareRoute(
     target: { type: "site", site: "crown", ...(own ? {} : { entity: props.partner! }) },
   })(0);
   const placed: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareParent(wardrobeHands.frame(wear))({
+    AutoMovieEngineRigidTransform.prepareParent(wardrobeAffordanceFrame(wear))({
       position: crown.position,
       rotation: AutoMovieEngineQuaternion.multiply(
         crown.rotation,
@@ -102,12 +103,12 @@ function prepareRoute(
       : prepareHumanCollidersPlaced(partner.body, UPPER)(
           partner.prepareBones(UPPER)(context.offset),
         );
-  const sweep: placeOverHeadPath.ISweep = prepareHumanOverHeadClearance(
+  const sweep: IOverheadSweep = prepareHumanOverHeadClearance(
     reader.prop.shapes ?? [],
     [...actor, ...receiving],
   );
-  if (!placeOverHeadPath.clearsOriginSpan(entry, lifted, sweep, -AutoMovieEngineFilmTolerance.RIGID) ||
-      !placeOverHeadPath.clearsOriginSpan(lifted, placed, sweep, -AutoMovieEngineFilmTolerance.RIGID))
+  if (!clearsOverheadOriginSpan(entry, lifted, sweep, -AutoMovieEngineFilmTolerance.RIGID) ||
+      !clearsOverheadOriginSpan(lifted, placed, sweep, -AutoMovieEngineFilmTolerance.RIGID))
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "prop",

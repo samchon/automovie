@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
+import { wardrobeAffordanceFrame } from "../../internal/apparel/hands/wardrobeAffordanceFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -73,7 +73,7 @@ function prepareRoute(
   }
   const socket: IAutoMovieRigidTransform =
     AutoMovieEngineRigidTransform.prepareCompose(seated)(
-      wardrobeHands.frame(wear),
+      wardrobeAffordanceFrame(wear),
     );
   const upward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     socket.rotation,

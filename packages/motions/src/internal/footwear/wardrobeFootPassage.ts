@@ -22,7 +22,9 @@ import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFoot
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { prepareWardrobeFootOutboard } from "./prepareWardrobeFootOutboard";
-import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
+import type { IWardrobePropParams } from "../apparel/hands/IWardrobePropParams";
+import { wardrobeAffordanceFrame } from "../apparel/hands/wardrobeAffordanceFrame";
+import { prepareWardrobeBone } from "../apparel/hands/prepareWardrobeBone";
 import type { IWardrobeFootPassage } from "./IWardrobeFootPassage";
 import type { IWardrobeFootPresentation } from "./IWardrobeFootPresentation";
 import type { IWardrobeFootprint } from "./IWardrobeFootprint";
@@ -67,7 +69,7 @@ import { WARDROBE_FOOT_PHASES } from "./WARDROBE_FOOT_PHASES";
  * within its reach refuses.
  */
 export function wardrobeFootPassage(
-  context: IAutoMovieMotionHumanActionContext<wardrobeHands.IPropParams>,
+  context: IAutoMovieMotionHumanActionContext<IWardrobePropParams>,
   side: AutoMovieHumanSide,
   hand: AutoMovieHumanSide,
   remove: boolean,
@@ -133,8 +135,8 @@ export function wardrobeFootPassage(
     otherShoulder(start),
   );
   const seat: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.sockets.seat;
-  const seatBone: ReturnType<typeof wardrobeHands.prepareBone> =
-    wardrobeHands.prepareBone(body, seat.bone);
+  const seatBone: ReturnType<typeof prepareWardrobeBone> =
+    prepareWardrobeBone(body, seat.bone);
   const partIndex: number = AutoMovieEngineBoneIndex[part];
   const kneeIndex: number = AutoMovieEngineBoneIndex[knee];
   const joints: IAutoMovieMotionHumanPosture["joints"] = { ...start.joints };
@@ -152,7 +154,7 @@ export function wardrobeFootPassage(
   const rim: number = opening.frame.translation.y - seatHeight;
   const pullHeight: number = pull.frame.translation.y;
   const underWear: ReturnType<typeof AutoMovieEngineRigidTransform.prepareParent> =
-    AutoMovieEngineRigidTransform.prepareParent(wardrobeHands.frame(wear));
+    AutoMovieEngineRigidTransform.prepareParent(wardrobeAffordanceFrame(wear));
 
   // The foot as entered, the seat socket the lean keeps, and the phases.
   const kneeBones: readonly AutoMovieHumanoidBone[] = [part, knee];

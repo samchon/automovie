@@ -40,7 +40,7 @@ import {
 import type { IWardrobeFootPassage } from "../../../../../packages/motions/src/internal/footwear/IWardrobeFootPassage";
 import { wardrobeFootPassage } from "../../../../../packages/motions/src/internal/footwear/wardrobeFootPassage";
 import { wardrobeFootPresentations } from "../../../../../packages/motions/src/internal/footwear/wardrobeFootPresentations";
-import { wardrobeHands } from "../../../../../packages/motions/src/dressing/internal/wardrobeHands";
+import { readWardrobeAffordance } from "../../../../../packages/motions/src/internal/apparel/hands/readWardrobeAffordance";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -116,15 +116,15 @@ export async function test_motions_authoring_reach_footwear_support(): Promise<v
     const { position, rotation } = frame(shoe);
     return wrist(position, rotation);
   };
-  const pull = wardrobeHands.site(shoe, "hold", "handle");
+  const pull = readWardrobeAffordance(shoe, "hold", "handle");
   const envelope = prepareWardrobeFootHandEnvelope(
     body,
     "left",
     context.entry.pose,
   );
   const passage = wardrobeFootPassage(context, "right", "left", false, {
-    opening: wardrobeHands.site(shoe, "opening", "aperture"),
-    wear: wardrobeHands.site(shoe, "wear", "socket"),
+    opening: readWardrobeAffordance(shoe, "opening", "aperture"),
+    wear: readWardrobeAffordance(shoe, "wear", "socket"),
     pull,
     fingerHeight: (shoe, wrist) =>
       envelope.height(shoe, { position: wrist.point, rotation: wrist.rotation }),

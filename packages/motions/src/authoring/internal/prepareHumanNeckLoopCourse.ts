@@ -21,9 +21,17 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { placeOverHeadHandGap } from "../../dressing/internal/placeOverHeadHandGap";
-import { placeOverHeadPath } from "../../dressing/internal/placeOverHeadPath";
-import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
+import { placeOverHeadHandGap } from "../../internal/apparel/overhead/placeOverHeadHandGap";
+import type { AdmitOverheadSpan } from "../../internal/apparel/overhead/AdmitOverheadSpan";
+import type { IOverheadHandGap } from "../../internal/apparel/overhead/IOverheadHandGap";
+import type { IOverheadHandGapSweeps } from "../../internal/apparel/overhead/IOverheadHandGapSweeps";
+import type { IOverheadStops } from "../../internal/apparel/overhead/IOverheadStops";
+import type { IOverheadSweep } from "../../internal/apparel/overhead/IOverheadSweep";
+import { clearsOverheadOriginSpan } from "../../internal/apparel/overhead/clearsOverheadOriginSpan";
+import { prepareOverheadPath } from "../../internal/apparel/overhead/prepareOverheadPath";
+import { wardrobeOpeningMidpoint } from "../../internal/apparel/hands/wardrobeOpeningMidpoint";
+import { createWardrobeRefusal } from "../../internal/apparel/hands/createWardrobeRefusal";
+import { readWardrobeAffordance } from "../../internal/apparel/hands/readWardrobeAffordance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
@@ -34,6 +42,7 @@ import { AutoMovieMotionHumanGrip } from "../AutoMovieMotionHumanGrip";
 import { HUMAN_NECK_LOOP_IDENTITY as IDENTITY } from "./HUMAN_NECK_LOOP_IDENTITY";
 import type { IHumanNeckLoopCourse as ILoopCourse } from "./IHumanNeckLoopCourse";
 import { prepareHumanOverHeadClearance } from "./prepareHumanOverHeadClearance";
+import type { ReadOverheadHandGapTarget } from "../../internal/apparel/overhead/ReadOverheadHandGapTarget";
 
 /**
  * Reuse the crown, neck and nape course and both grip witnesses from the
@@ -61,31 +70,31 @@ function course(
   if (
     shapes.length === 0 || reader.prop.hasArticulations === true || reader.prop.soft !== undefined
   )
-    throw wardrobeHands.refusal("opening", props.prop, "the loop needs collision shapes and a fixed aperture");
+    throw createWardrobeRefusal("opening", props.prop, "the loop needs collision shapes and a fixed aperture");
   if (context.beneath?.length)
-    throw wardrobeHands.refusal("base", context.subject, "the dresser's base must stay fixed during the overhead passage");
-  const opening: IAutoMovieAffordance = wardrobeHands.site(
+    throw createWardrobeRefusal("base", context.subject, "the dresser's base must stay fixed during the overhead passage");
+  const opening: IAutoMovieAffordance = readWardrobeAffordance(
     reader.prop,
     "opening",
     "aperture",
   );
-  const centre: IAutoMovieVector3 = wardrobeHands.middle(opening).position;
-  const wear: IAutoMovieVector3 = wardrobeHands.site(
+  const centre: IAutoMovieVector3 = wardrobeOpeningMidpoint(opening).position;
+  const wear: IAutoMovieVector3 = readWardrobeAffordance(
     reader.prop,
     "wear",
     "socket",
   ).frame.translation;
-  const front: IAutoMovieVector3 = wardrobeHands.site(
+  const front: IAutoMovieVector3 = readWardrobeAffordance(
     reader.prop,
     "front",
     "socket",
   ).frame.translation;
-  const left: IAutoMovieAffordance = wardrobeHands.site(
+  const left: IAutoMovieAffordance = readWardrobeAffordance(
     reader.prop,
     "holdLeft",
     "handle",
   );
-  const right: IAutoMovieAffordance = wardrobeHands.site(
+  const right: IAutoMovieAffordance = readWardrobeAffordance(
     reader.prop,
     "holdRight",
     "handle",
@@ -105,7 +114,7 @@ function course(
     });
   const otherHeld: string | undefined = context.entry.holds[other];
   if (otherHeld !== undefined && otherHeld !== props.prop)
-    throw wardrobeHands.refusal("side", other, "free the assisting hand before lifting the loop");
+    throw createWardrobeRefusal("side", other, "free the assisting hand before lifting the loop");
   const socket: IAutoMovieVector3 = AutoMovieEngineRigidTransform.inverse(
     held.frame,
   ).position;
@@ -134,7 +143,7 @@ function course(
     context.entry.pose,
   );
   const bones: IAutoMovieResolvedBones = partner.prepareBones()(context.offset);
-  const handGap: placeOverHeadPath.IHandGap = placeOverHeadHandGap({
+  const handGap: IOverheadHandGap = placeOverHeadHandGap({
     body: context.body,
     shapes,
     wear,
@@ -153,21 +162,21 @@ function course(
     HumanHand.prepareOffset(context.body, side, "grip")().point,
     HumanHand.prepareOffset(context.body, side, "palm")().point,
   ) + AutoMovieEngineFilmTolerance.SELF;
-  const actor: placeOverHeadPath.ISweep = prepareHumanOverHeadClearance(
+  const actor: IOverheadSweep = prepareHumanOverHeadClearance(
     shapes,
     prepareHumanCollidersPlaced(context.body, RECEIVING)(pose),
   );
-  const sweeps: placeOverHeadPath.IHandGapSweeps = handGap.sweeps!;
-  const phases: Record<Parameters<placeOverHeadPath.AdmitSpan>[0], placeOverHeadPath.ISweep> = {
+  const sweeps: IOverheadHandGapSweeps = handGap.sweeps!;
+  const phases: Record<Parameters<AdmitOverheadSpan>[0], IOverheadSweep> = {
     lift: bothHeld ? sweeps.assisted : sweeps.approaching,
     lower: sweeps.assisted,
     assistedSeat: sweeps.seating,
     carriedSeat: sweeps.carried,
   };
-  const admit: placeOverHeadPath.AdmitSpan = (phase, from, to): boolean =>
-    placeOverHeadPath.clearsOriginSpan(from, to, phases[phase], AutoMovieEngineFilmTolerance.SELF) &&
-    placeOverHeadPath.clearsOriginSpan(from, to, actor, -AutoMovieEngineFilmTolerance.RIGID);
-  const path: placeOverHeadPath.IStops = placeOverHeadPath.prepare({
+  const admit: AdmitOverheadSpan = (phase, from, to): boolean =>
+    clearsOverheadOriginSpan(from, to, phases[phase], AutoMovieEngineFilmTolerance.SELF) &&
+    clearsOverheadOriginSpan(from, to, actor, -AutoMovieEngineFilmTolerance.RIGID);
+  const path: IOverheadStops = prepareOverheadPath({
     wear, front, centre, halfBreadth: inner, body: partner.body, bones, clearance,
   }).stops(entry, handGap, admit);
   const lowering: number = path.lengths.slice(1).reduce(
@@ -194,7 +203,7 @@ function wrist(context: IAutoMovieMotionHumanActionContext, side: AutoMovieHuman
 }
 
 /** Bind the same wrist that the custody track places from a prop frame. */
-function target(local: IAutoMovieRigidTransform): placeOverHeadHandGap.Target {
+function target(local: IAutoMovieRigidTransform): ReadOverheadHandGapTarget {
   return (frame: IAutoMovieRigidTransform): IAutoMovieMotionHumanArmTarget.ITarget => {
     const { position, rotation }: IAutoMovieRigidTransform =
       AutoMovieEngineRigidTransform.prepareCompose(frame)(local);

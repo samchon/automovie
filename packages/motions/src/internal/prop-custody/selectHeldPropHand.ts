@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-/** Choose the prescribed tool hand or the sole left holder, with right as the default. */
-export function selectHeldToolHand(
+/** Choose the prescribed hand or the sole left holder, with right as the default. */
+export function selectHeldPropHand(
   holds: IAutoMovieMotionHumanActionContext["entry"]["holds"],
   subject: string,
   prescribed: AutoMovieHumanSide | undefined,

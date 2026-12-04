@@ -6,11 +6,11 @@ import type {
 import type { IWardrobeFootClock } from "./IWardrobeFootClock";
 import type { IWardrobeFootPreparation } from "./IWardrobeFootPreparation";
 import { prepareWardrobeFoot } from "./prepareWardrobeFoot";
-import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
+import type { IWardrobePropParams } from "../apparel/hands/IWardrobePropParams";
 
 /** Read the natural clock of an admitted exchange. */
 export function measureWardrobeFoot(
-  context: IAutoMovieMotionHumanActionContext<wardrobeHands.IPropParams>,
+  context: IAutoMovieMotionHumanActionContext<IWardrobePropParams>,
   side: AutoMovieHumanSide,
   hand: AutoMovieHumanSide,
   remove: boolean,

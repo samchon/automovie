@@ -7,13 +7,11 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
-  IAutoMovieMotionHumanPosture,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
   IAutoMovieResolvedBones,
@@ -21,25 +19,27 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
-import { prepareHumanHandFingers } from "../../compose/internal/prepareHumanHandFingers";
+import { AutoMovieMotionHumanAuditTangleModel } from "../../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
+import { prepareHumanArmTargetGoal } from "../../../compose/internal/prepareHumanArmTargetGoal";
+import { prepareHumanHandFingers } from "../../../compose/internal/prepareHumanHandFingers";
 import {
   prepareAssembleHumanPosture,
-} from "../../posture/internal/prepareAssembleHumanPosture";
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { wornItemPoint } from "../../internal/worn-prop/wornItemPoint";
-import type { placeOverHeadPath } from "./placeOverHeadPath";
+} from "../../../posture/internal/prepareAssembleHumanPosture";
+import { prepareHumanColliderPlacement } from "../../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "../../../posture/internal/prepareHumanCollidersPlaced";
+import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { wornItemPoint } from "../../worn-prop/wornItemPoint";
+import type { IOverheadHandGap } from "./IOverheadHandGap";
+import type { IOverheadSweep } from "./IOverheadSweep";
+import type { IOverheadHandGapProps } from "./IOverheadHandGapProps";
 
 /*
  * Clearance of both grip shapes against the recipient's upper body.
  */
 export function placeOverHeadHandGap(
-  props: placeOverHeadHandGap.IProps,
-): placeOverHeadPath.IHandGap {
-  const { body, partner, side, other }: placeOverHeadHandGap.IProps = props;
+  props: IOverheadHandGapProps,
+): IOverheadHandGap {
+  const { body, partner, side, other }: IOverheadHandGapProps = props;
   const otherBones: IAutoMovieResolvedBones = props.assistingFromEntry === true
     ? props.pose
     : preparePoseBones(body)(
@@ -154,7 +154,7 @@ export function placeOverHeadHandGap(
   function sweep(
     points: readonly IAutoMovieVector3[],
     seat: boolean,
-  ): placeOverHeadPath.ISweep {
+  ): IOverheadSweep {
     return {
       gap: (frame: IAutoMovieRigidTransform): number => {
         let gap: number = nearest(points, frame, clear);
@@ -185,42 +185,6 @@ export function placeOverHeadHandGap(
           ),
         ),
     };
-  }
-}
-
-/*
- * The two grip poses and the partner at the start of the action.
- */
-export namespace placeOverHeadHandGap {
-  /*
-   * A grip target on a candidate loop frame.
-   */
-  export type Target = (
-    frame: IAutoMovieRigidTransform,
-  ) => IAutoMovieMotionHumanArmTarget.ITarget;
-
-  /*
-   * The grip witnesses on the dresser and the recipient's authored frame.
-   */
-  export interface IProps {
-    body: IAutoMovieMotionHumanBody;
-    shapes: readonly IAutoMoviePhysicalShape[];
-    wear: IAutoMovieVector3;
-    posture: IAutoMovieMotionHumanPosture;
-    pose: IAutoMovieResolvedBones;
-    side: AutoMovieHumanSide;
-    other: AutoMovieHumanSide;
-    holding: Target;
-    grasping: Target;
-    assistingFromEntry?: true;
-    assistingFingers?: IAutoMovieMotionHumanPosture["joints"];
-    partner: IPropsPartner;
-  }
-
-  /** The `partner` of `IProps`. */
-  export interface IPropsPartner {
-    body: IAutoMovieMotionHumanBody;
-    bones: IAutoMovieResolvedBones;
   }
 }
 

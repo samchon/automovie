@@ -30,9 +30,9 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { SLIP_RING_SEAT } from "../../internal/apparel/SLIP_RING_SEAT";
-import { SLIP_RING_LINE_UP } from "../../internal/apparel/SLIP_RING_LINE_UP";
-import { wardrobeHands } from "./wardrobeHands";
+import { SLIP_RING_SEAT } from "./SLIP_RING_SEAT";
+import { SLIP_RING_LINE_UP } from "./SLIP_RING_LINE_UP";
+import { readWardrobeAffordance } from "./hands/readWardrobeAffordance";
 
 /*
  * Slip a ring onto a partner's finger.
@@ -261,7 +261,7 @@ function ringRoll(
       time: 0,
     });
   if (held?.side !== side) return undefined;
-  const wear: IAutoMovieAffordance = wardrobeHands.site(
+  const wear: IAutoMovieAffordance = readWardrobeAffordance(
     context.prop(context.params.prop).prop,
     "wear",
     "socket",

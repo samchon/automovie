@@ -69,11 +69,21 @@ import type { IWardrobeFootprint } from "./IWardrobeFootprint";
 import { WARDROBE_FOOT_PHASES } from "./WARDROBE_FOOT_PHASES";
 import { wardrobeFootPassage } from "./wardrobeFootPassage";
 import { wardrobeFootPresentations } from "./wardrobeFootPresentations";
-import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
+import type { IWardrobePropParams } from "../apparel/hands/IWardrobePropParams";
+import { WARDROBE_GRIP_MISS } from "../apparel/hands/WARDROBE_GRIP_MISS";
+import { wardrobeContact } from "../apparel/hands/wardrobeContact";
+import { wardrobeAffordanceFrame } from "../apparel/hands/wardrobeAffordanceFrame";
+import { wardrobeOpeningMidpoint } from "../apparel/hands/wardrobeOpeningMidpoint";
+import { prepareWardrobeBone } from "../apparel/hands/prepareWardrobeBone";
+import { prepareWardrobeGrip } from "../apparel/hands/prepareWardrobeGrip";
+import { prepareWardrobeHandPath } from "../apparel/hands/prepareWardrobeHandPath";
+import { prepareWardrobeGripRoll } from "../apparel/hands/prepareWardrobeGripRoll";
+import { createWardrobeRefusal } from "../apparel/hands/createWardrobeRefusal";
+import { readWardrobeAffordance } from "../apparel/hands/readWardrobeAffordance";
 
 /** Prepare the shoe pose and grip keys before admitting their continuous path. */
 export function prepareWardrobeFoot(
-  context: IAutoMovieMotionHumanActionContext<wardrobeHands.IPropParams>,
+  context: IAutoMovieMotionHumanActionContext<IWardrobePropParams>,
   side: AutoMovieHumanSide,
   hand: AutoMovieHumanSide,
   remove: boolean,
@@ -96,13 +106,13 @@ export function prepareWardrobeFoot(
         contact.part === opposite && contact.kind === "plant",
     )
   )
-    throw wardrobeHands.refusal(
+    throw createWardrobeRefusal(
       "base",
       entry.base.kind,
       "footwear exchange needs a stationary chair and an opposite foot plant",
     );
   if (remove && entry.holds[hand] !== undefined)
-    throw wardrobeHands.refusal(
+    throw createWardrobeRefusal(
       "hand",
       hand,
       "clear the hand that removes the footwear",
@@ -112,19 +122,19 @@ export function prepareWardrobeFoot(
   // checkMotion before accepting a path between selected states
   // (src/ompl/geometric/src/PathSimplifier.cpp, 8aac764d, BSD-3-Clause).
   const reader: IAutoMovieMotionHumanPropReader = context.prop(params.prop);
-  const opening: IAutoMovieAffordance = wardrobeHands.site(
+  const opening: IAutoMovieAffordance = readWardrobeAffordance(
     reader.prop,
     "opening",
     "aperture",
   );
-  const wear: IAutoMovieAffordance = wardrobeHands.site(
+  const wear: IAutoMovieAffordance = readWardrobeAffordance(
     reader.prop,
     "wear",
     "socket",
   );
-  const middle: IAutoMovieVector3 = wardrobeHands.middle(opening).position;
+  const middle: IAutoMovieVector3 = wardrobeOpeningMidpoint(opening).position;
   if (middle.y <= wear.frame.translation.y)
-    throw wardrobeHands.refusal(
+    throw createWardrobeRefusal(
       "opening",
       opening.id,
       "the heel seat must lie below the actual opening",
@@ -135,7 +145,7 @@ export function prepareWardrobeFoot(
     rear: middle.z - opening.height! / 2 + AIR / 2,
     front: middle.z + opening.height! / 2 - AIR / 2,
   };
-  const pull: IAutoMovieAffordance = wardrobeHands.site(
+  const pull: IAutoMovieAffordance = readWardrobeAffordance(
     reader.prop,
     "hold",
     "handle",
@@ -150,7 +160,7 @@ export function prepareWardrobeFoot(
     picked === undefined
       ? undefined
       : picked.site !== undefined
-        ? wardrobeHands.site(reader.prop, picked.site, "handle")
+        ? readWardrobeAffordance(reader.prop, picked.site, "handle")
         : entry.holdSites?.[hand] === undefined
           ? pull
           : undefined;
@@ -180,18 +190,18 @@ export function prepareWardrobeFoot(
     : undefined;
   const foot: AutoMovieHumanoidBone =
     side === "left" ? "leftFoot" : "rightFoot";
-  const gripOf: ReturnType<typeof wardrobeHands.prepareGrip> =
-    wardrobeHands.prepareGrip(body, hand);
-  const footBone: ReturnType<typeof wardrobeHands.prepareBone> =
-    wardrobeHands.prepareBone(body, foot);
+  const gripOf: ReturnType<typeof prepareWardrobeGrip> =
+    prepareWardrobeGrip(body, hand);
+  const footBone: ReturnType<typeof prepareWardrobeBone> =
+    prepareWardrobeBone(body, foot);
   const limb: "leftArm" | "rightArm" =
     hand === "left" ? "leftArm" : "rightArm";
   const armGoal: ReturnType<typeof prepareHumanArmTargetFromWrist> =
     prepareHumanArmTargetFromWrist(gripSite);
   const prepareHeldBend: ReturnType<typeof prepareWardrobeFootPlacedBend> =
     prepareWardrobeFootPlacedBend(body, hand);
-  const roll: ReturnType<typeof wardrobeHands.prepareRoll> =
-    wardrobeHands.prepareRoll(body, hand);
+  const roll: ReturnType<typeof prepareWardrobeGripRoll> =
+    prepareWardrobeGripRoll(body, hand);
   const rest: ReturnType<ReturnType<typeof prepareHumanArmAnglesAngles>> =
     prepareHumanArmAnglesAngles(hand)(entry.pose);
   const elbowBone: AutoMovieHumanoidBone = `${hand}LowerArm`;
@@ -334,7 +344,7 @@ export function prepareWardrobeFoot(
       room.min.z < aperture.rear ||
       room.max.z > aperture.front
     )
-      throw wardrobeHands.refusal(
+      throw createWardrobeRefusal(
         "opening",
         params.prop,
         "the footwear opening cannot clear the selected foot",
@@ -411,11 +421,11 @@ export function prepareWardrobeFoot(
     if (
       remove &&
       (AutoMovieEngineVector3.distance(worn.position, seated.position) >
-        wardrobeHands.MISS ||
+        WARDROBE_GRIP_MISS ||
         AutoMovieEngineQuaternion.angle(worn.rotation, seated.rotation) >
           Math.PI / 12)
     )
-      throw wardrobeHands.refusal(
+      throw createWardrobeRefusal(
         "opening",
         params.prop,
         "the named prop is not fitted to the selected foot",
@@ -469,7 +479,7 @@ export function prepareWardrobeFoot(
       if (round === undefined) return undefined;
       const inGrip: IAutoMovieRigidTransform =
         AutoMovieEngineRigidTransform.prepareCompose(rolledOffset ?? offset)(
-          wardrobeHands.frame(round),
+          wardrobeAffordanceFrame(round),
         );
       return {
         contact: AutoMovieEngineVector3.add(gripSite, inGrip.position),
@@ -509,10 +519,10 @@ export function prepareWardrobeFoot(
       humanPostureHeading({ yaw: entry.posture.yaw, pitch: 0, roll: 0 }),
       { x: 0, y: 0, z: 1 },
     );
-    const approach = wardrobeHands.preparePath(resting.grip, taking);
-    const pass = wardrobeHands.preparePath(taking, crossing);
-    const finishGrip = wardrobeHands.preparePath(crossing, terminal);
-    const returnGrip = wardrobeHands.preparePath(terminal, resting.grip);
+    const approach = prepareWardrobeHandPath(resting.grip, taking);
+    const pass = prepareWardrobeHandPath(taking, crossing);
+    const finishGrip = prepareWardrobeHandPath(crossing, terminal);
+    const returnGrip = prepareWardrobeHandPath(terminal, resting.grip);
     // The body and its arm goal share a support pose during admission.
     let supports: Map<number, IAutoMovieMotionHumanPosture> | undefined =
       new Map();
@@ -583,7 +593,7 @@ export function prepareWardrobeFoot(
     const releaseLift =
       withdrawal === undefined
         ? undefined
-        : wardrobeHands.preparePath(terminal, withdrawal.grip);
+        : prepareWardrobeHandPath(terminal, withdrawal.grip);
     const retract =
       withdrawal === undefined
         ? rejoin
@@ -798,7 +808,7 @@ export function prepareWardrobeFoot(
           aimed,
           pose,
           bones,
-          room: miss <= wardrobeHands.MISS ? armRoom!(bones) : -Infinity,
+          room: miss <= WARDROBE_GRIP_MISS ? armRoom!(bones) : -Infinity,
         };
       }
     }
@@ -953,8 +963,8 @@ export function prepareWardrobeFoot(
         : posture;
     }
     // The posed hand on the footwear's grip at the exchange's instants, within
-    // the wearable contact's tolerance (`wardrobeHands.MISS`, the check
-    // `wardrobeHands.verify` makes): a hand that cannot hold the grip where
+    // the wearable contact's tolerance (`WARDROBE_GRIP_MISS`, the check
+    // `prepareVerifyWardrobeGrip` makes): a hand that cannot hold the grip where
     // the foot takes the footwear is a reach this body lacks, not a wrong
     // wearable.
     const posedKeys: IWardrobeFootKeyPose[] = [];
@@ -979,7 +989,7 @@ export function prepareWardrobeFoot(
               AutoMovieEngineVector3.subtract(contact, gripSite),
             );
       const miss: number = AutoMovieEngineVector3.distance(displayed, asked);
-      if (miss > wardrobeHands.MISS)
+      if (miss > WARDROBE_GRIP_MISS)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: "hand",
@@ -987,7 +997,7 @@ export function prepareWardrobeFoot(
           feasible: {
             kind: "range",
             minimum: 0,
-            maximum: 1000 * wardrobeHands.MISS,
+            maximum: 1000 * WARDROBE_GRIP_MISS,
             unit: "mm",
           },
           reason: `the ${hand} hand cannot hold ${params.prop} ${remove ? "by its heel counter" : "as it holds it"} where the ${side} foot ${remove ? "leaves" : "enters"} it: the posed grip misses by ${(1000 * miss).toFixed(1)} mm at ${time.toFixed(3)} s`,
@@ -1021,7 +1031,7 @@ export function prepareWardrobeFoot(
     const end: number = remove ? base.end : finish;
 
     const removalSlide = remove
-      ? wardrobeHands.preparePath(worn, passage.beside)
+      ? prepareWardrobeHandPath(worn, passage.beside)
       : undefined;
     const shell: ((time: number) => IAutoMovieRigidTransform) | undefined =
       removalSlide !== undefined
@@ -1040,7 +1050,7 @@ export function prepareWardrobeFoot(
       read: IAutoMovieMotionHumanActionPlan.Read,
       closureOffset: IAutoMovieRigidTransform,
     ): IAutoMovieMotionHumanContactWindow {
-      const grip: IAutoMovieMotionHumanContactWindow = wardrobeHands.contact(
+      const grip: IAutoMovieMotionHumanContactWindow = wardrobeContact(
         params.prop,
         hand,
         start / base.end,
@@ -1279,8 +1289,8 @@ function prepareVia(
   viaTime: number,
   toTime: number,
 ): (t: number) => IAutoMovieRigidTransform {
-  const before = wardrobeHands.preparePath(from, via);
-  const after = wardrobeHands.preparePath(via, to);
+  const before = prepareWardrobeHandPath(from, via);
+  const after = prepareWardrobeHandPath(via, to);
   const rise: number = 1 / (viaTime - fromTime);
   const fall: number = 1 / (toTime - viaTime);
   return (t): IAutoMovieRigidTransform => {
@@ -1426,7 +1436,7 @@ function event(plan: IAutoMovieMotionHumanActionPlan, name: string): number {
  * line, so taking off and putting on hold the footwear alike.
  */
 function prepareGripFrame(
-  context: IAutoMovieMotionHumanActionContext<wardrobeHands.IPropParams>,
+  context: IAutoMovieMotionHumanActionContext<IWardrobePropParams>,
   prop: IAutoMovieMotionHumanPropReader["prop"],
   hand: AutoMovieHumanSide,
   site: IAutoMovieVector3,
@@ -1463,7 +1473,7 @@ function prepareGripFrame(
       id,
     );
     if (target === undefined) {
-      const hold: IAutoMovieAffordance = wardrobeHands.site(prop, id, "handle");
+      const hold: IAutoMovieAffordance = readWardrobeAffordance(prop, id, "handle");
       target = HumanGraspTarget(prop, hold.id);
       targets.set(id, target);
     }

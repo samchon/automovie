@@ -6,13 +6,13 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { placeOverHeadPath } from "../../dressing/internal/placeOverHeadPath";
+import type { IOverheadSweep } from "../../internal/apparel/overhead/IOverheadSweep";
 
 /** Bind the stationary shape pairs and the sweep radius about the prop origin. */
 export function prepareHumanOverHeadClearance(
   shapes: readonly IAutoMoviePhysicalShape[],
   obstacles: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-): placeOverHeadPath.ISweep {
+): IOverheadSweep {
   const witnesses = shapes.flatMap((shape) =>
     obstacles.flatMap(({ pose, shapes }) =>
       shapes.map((obstacle) => ({

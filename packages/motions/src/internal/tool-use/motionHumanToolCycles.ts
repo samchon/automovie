@@ -61,7 +61,7 @@ import { prepareUseToolCycle } from "./prepareUseToolCycle";
 import { prepareUseToolTarget } from "./prepareUseToolTarget";
 import { useToolClock } from "./useToolClock";
 import type { IToolGripPose } from "./IToolGripPose";
-import { selectHeldToolHand } from "./selectHeldToolHand";
+import { selectHeldPropHand } from "../prop-custody/selectHeldPropHand";
 import { useToolPose } from "./useToolPose";
 
 /* Prepare a held tool's measured reach, recurring work and return once. */
@@ -72,11 +72,8 @@ export function motionHumanToolCycles(
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const kind: IAutoMovieMotionHumanToolWork.Kind = context.params.tool;
   const subject: string = context.params.prop;
-  const side: AutoMovieHumanSide = selectHeldToolHand(
-    context.entry.holds,
-    subject,
-    context.params.hand,
-  );
+  const side: AutoMovieHumanSide =
+    context.params.hand ?? selectHeldPropHand(context.entry.holds, subject, undefined);
   // Four cycles when the author names none, the contract's default
   // (`IAutoMovieMotionHumanUseTool.IParams.cycles`).
   const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole(

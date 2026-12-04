@@ -13,7 +13,9 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
+import { requireWardrobeFreeHand } from "../apparel/hands/requireWardrobeFreeHand";
+import { createWardrobeRefusal } from "../apparel/hands/createWardrobeRefusal";
+import { readWardrobeAffordance } from "../apparel/hands/readWardrobeAffordance";
 
 /*
  * The slider's declared range and current state set the end of the movement.
@@ -24,10 +26,10 @@ export function wardrobeZip(
   side: AutoMovieHumanSide,
   reverse: boolean,
 ): IAutoMovieMotionHumanAuthoring.IPrepare {
-  wardrobeHands.closureHand(side, context.entry.holds[side]);
+  requireWardrobeFreeHand(side, context.entry.holds[side]);
   const prop: string = context.params.prop;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(prop);
-  const slider: IAutoMovieAffordance = wardrobeHands.site(
+  const slider: IAutoMovieAffordance = readWardrobeAffordance(
     reader.prop,
     "zip",
     "slider",
@@ -37,7 +39,7 @@ export function wardrobeZip(
     slider.travel <= 0 ||
     (slider.parts?.length ?? 0) <= 0
   )
-    throw wardrobeHands.refusal(
+    throw createWardrobeRefusal(
       "opening",
       "zip",
       "the closure must drive visible parts over a positive travel",

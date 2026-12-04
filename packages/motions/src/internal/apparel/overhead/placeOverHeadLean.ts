@@ -1,30 +1,26 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionClock,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanArmTarget,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPlaceOverHead,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { IHumanTrunkPoseWrist } from "../../compose/internal/IHumanTrunkPoseWrist";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanArmPhraseStroke } from "../../compose/internal/humanArmPhraseStroke";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { humanTrunkPoseMoving } from "../../compose/internal/humanTrunkPoseMoving";
-import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
-import { prepareHumanTrunkPoseLean } from "../../compose/internal/prepareHumanTrunkPoseLean";
-import { prepareHumanTrunkPoseLeast } from "../../compose/internal/prepareHumanTrunkPoseLeast";
-import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
-import type { pickUpPosture } from "../../handling/internal/pickUpPosture";
-import type { placeOverHeadPath } from "./placeOverHeadPath";
-import type { placeOverHeadStance } from "./placeOverHeadStance";
+import type { IHumanTrunkPoseWrist } from "../../../compose/internal/IHumanTrunkPoseWrist";
+import { composeMotionHumanAction } from "../../../compose/internal/composeMotionHumanAction";
+import { humanArmPhraseStroke } from "../../../compose/internal/humanArmPhraseStroke";
+import { humanBaseUnder } from "../../../compose/internal/humanBaseUnder";
+import { humanTrunkPoseMoving } from "../../../compose/internal/humanTrunkPoseMoving";
+import { prepareHumanArmTargetGoal } from "../../../compose/internal/prepareHumanArmTargetGoal";
+import { prepareHumanTrunkPoseLean } from "../../../compose/internal/prepareHumanTrunkPoseLean";
+import { prepareHumanTrunkPoseLeast } from "../../../compose/internal/prepareHumanTrunkPoseLeast";
+import { pickUpAdjust } from "../../../handling/internal/pickUpAdjust";
+import type { pickUpPosture } from "../../../handling/internal/pickUpPosture";
+import type { IOverheadLean } from "./IOverheadLean";
+import type { IOverheadLeanScope } from "./IOverheadLeanScope";
 
 /*
  * A neck-loop dresser's composed and leaned plan (`placeOverHead`): the base, a
@@ -37,8 +33,8 @@ import type { placeOverHeadStance } from "./placeOverHeadStance";
  * Returns: The leaned plan and the arms' span.
  */
 export function placeOverHeadLean(
-  scope: placeOverHeadLean.IScope,
-): placeOverHeadLean.ILean {
+  scope: IOverheadLeanScope,
+): IOverheadLean {
   const {
     context,
     body,
@@ -52,7 +48,7 @@ export function placeOverHeadLean(
     path,
     holding,
     grasping,
-  }: placeOverHeadLean.IScope = scope;
+  }: IOverheadLeanScope = scope;
   // The stroke's progress and the step's envelope on the clock, read at a
   // second; the second hand lets go of the loop at `assisted` of its path.
   const stroke: (t: number) => number = clock.ratio("strokeStart", "strokeEnd");
@@ -211,91 +207,6 @@ export function placeOverHeadLean(
     deepest > 0 ? wrap(plan) : plan;
 
   return { leaned, span };
-}
-
-/*
- * What a neck-loop dresser's composed plan reads and what it is.
- */
-export namespace placeOverHeadLean {
-  /*
-   * What a neck-loop plan composes from.
-   */
-  export interface IScope {
-    /*
-     * The action's context.
-     */
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlaceOverHead>;
-
-    /*
-     * The body.
-     */
-    body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The hand that holds the loop at entry.
-     */
-    side: AutoMovieHumanSide;
-
-    /*
-     * The hand that takes the loop's other handle.
-     */
-    other: AutoMovieHumanSide;
-
-    /*
-     * The dresser's chosen stance (`placeOverHeadStance`).
-     */
-    stance: placeOverHeadStance.IStance;
-
-    /*
-     * The context as a stance (`placeOverHeadStance`).
-     */
-    on: placeOverHeadStance.IChosen["on"];
-
-    /*
-     * The phrase's clock.
-     */
-    clock: IAutoMovieMotionClock;
-
-    /*
-     * The left hand's place before and after.
-     */
-    leftOrigin: IAutoMovieMotionHumanArmTarget.IOrigin;
-
-    /*
-     * The right hand's place before and after.
-     */
-    rightOrigin: IAutoMovieMotionHumanArmTarget.IOrigin;
-
-    /*
-     * The loop's path.
-     */
-    path: placeOverHeadPath.IPath;
-
-    /*
-     * The holding hand's target (`placeOverHeadStance.IScope.holding`).
-     */
-    holding: placeOverHeadStance.IScope["holding"];
-
-    /*
-     * The other hand's target (`placeOverHeadStance.IScope.grasping`).
-     */
-    grasping: placeOverHeadStance.IScope["grasping"];
-  }
-
-  /*
-   * The leaned plan and the arms' span.
-   */
-  export interface ILean {
-    /*
-     * The composed plan, leaned at the hips past the crown.
-     */
-    leaned: IAutoMovieMotionHumanActionPlan;
-
-    /*
-     * The arms' trajectory span.
-     */
-    span: IAutoMovieMotionHumanArmPlanned.ISpan;
-  }
 }
 /*
  * How many even pieces of the loop's path the hip hinge is solved at the ends

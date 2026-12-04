@@ -16,8 +16,8 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { COAT_PARTNER_SETTLE } from "../../internal/wardrobe/COAT_PARTNER_SETTLE";
-import { wardrobeCollar } from "../../internal/wardrobe/wardrobeCollar";
+import { COAT_PARTNER_SETTLE } from "../wardrobe/COAT_PARTNER_SETTLE";
+import { wardrobeCollar } from "../wardrobe/wardrobeCollar";
 
 export function coatPartner(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCoatPartner>,

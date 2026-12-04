@@ -24,29 +24,34 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { motionClock } from "../../internal/phase-clock/motionClock";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
-import { prepareHumanArmTargetPoint } from "../../compose/internal/prepareHumanArmTargetPoint";
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { mapHumanActionPlan } from "../../compose/prepared/mapHumanActionPlan";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { requireOtherPerformer } from "../../touch/internal/requireOtherPerformer";
-import { prepareWornItemHolding } from "../../internal/worn-prop/prepareWornItemHolding";
-import { prepareWornItemGrasping } from "../../internal/worn-prop/prepareWornItemGrasping";
-import { PlaceOverHeadData } from "./PlaceOverHeadData";
+import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
+import { humanTimingSeconds } from "../../../compose/internal/humanTimingSeconds";
+import { humanTimingTransport } from "../../../compose/internal/humanTimingTransport";
+import { motionClock } from "../../phase-clock/motionClock";
+import { motionClockPhrase } from "../../../compose/internal/motionClockPhrase";
+import { motionHumanHeld } from "../../../compose/internal/motionHumanHeld";
+import { prepareHumanArmTargetOrigin } from "../../../compose/internal/prepareHumanArmTargetOrigin";
+import { prepareHumanArmTargetPoint } from "../../../compose/internal/prepareHumanArmTargetPoint";
+import { trajectoryArmGoal } from "../../../compose/internal/trajectoryArmGoal";
+import { mapHumanActionPlan } from "../../../compose/prepared/mapHumanActionPlan";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { HumanHand } from "../../../posture/internal/HumanHand";
+import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
+import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { requireOtherPerformer } from "../../../touch/internal/requireOtherPerformer";
+import { prepareWornItemHolding } from "../../worn-prop/prepareWornItemHolding";
+import { prepareWornItemGrasping } from "../../worn-prop/prepareWornItemGrasping";
+import { OVERHEAD_BELOW } from "./OVERHEAD_BELOW";
+import { OVERHEAD_PRESENT } from "./OVERHEAD_PRESENT";
 import { placeOverHeadHandGap } from "./placeOverHeadHandGap";
 import { placeOverHeadLean } from "./placeOverHeadLean";
 import { placeOverHeadPartner } from "./placeOverHeadPartner";
-import { placeOverHeadPath } from "./placeOverHeadPath";
+import type { IOverheadPath } from "./IOverheadPath";
+import type { IOverheadPlacement } from "./IOverheadPlacement";
+import { prepareOverheadPath } from "./prepareOverheadPath";
 import { placeOverHeadStance } from "./placeOverHeadStance";
+import type { IOverheadLean } from "./IOverheadLean";
+import type { IOverheadStanceChoice } from "./IOverheadStanceChoice";
 
 /*
  * Set a neck loop over a partner's head. The loop's path is
@@ -181,7 +186,7 @@ function planPlaceOverHead(
       HumanHand.prepareOffset(body, side, "grip")().point,
       HumanHand.prepareOffset(body, side, "palm")().point,
     ) + AutoMovieEngineFilmTolerance.SELF;
-  const placement: placeOverHeadPath.IPlacement = placeOverHeadPath.prepare({
+  const placement: IOverheadPlacement = prepareOverheadPath({
     wear,
     front,
     centre,
@@ -202,10 +207,10 @@ function planPlaceOverHead(
       yaw: lead.yaw,
     })({
       x: 0,
-      y: body.measure.shoulderHeight - PlaceOverHeadData.BELOW - lead.root.y,
+      y: body.measure.shoulderHeight - OVERHEAD_BELOW - lead.root.y,
       z:
         body.measure.chestDepth / 2 +
-        PlaceOverHeadData.PRESENT +
+        OVERHEAD_PRESENT +
         (opening.height ?? 0) / 2,
     });
     return {
@@ -250,7 +255,7 @@ function planPlaceOverHead(
   const pose: IAutoMovieResolvedBones = preparePoseBones(body)(
     context.entry.pose,
   );
-  const path: placeOverHeadPath.IPath = placement.path(
+  const path: IOverheadPath = placement.path(
     presented,
     placeOverHeadHandGap({
       body,
@@ -271,7 +276,7 @@ function planPlaceOverHead(
     "rightUpperArm",
   ];
 
-  const { on, stance }: placeOverHeadStance.IChosen = placeOverHeadStance({
+  const { on, stance }: IOverheadStanceChoice = placeOverHeadStance({
     context,
     p,
     body,
@@ -327,7 +332,7 @@ function planPlaceOverHead(
           ...phrase.instants,
           { name: "assistRelease", time: release },
         ]);
-  const { leaned, span }: placeOverHeadLean.ILean = placeOverHeadLean({
+  const { leaned, span }: IOverheadLean = placeOverHeadLean({
     context,
     body,
     side,

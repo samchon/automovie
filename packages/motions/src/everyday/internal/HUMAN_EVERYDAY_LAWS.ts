@@ -1,6 +1,6 @@
 import { coverFace } from "../../daily/internal/coverFace";
 import { wipeTears } from "../../daily/internal/wipeTears";
-import { tipHat } from "../../dressing/internal/tipHat";
+import { tipHat } from "../../internal/apparel/tipHat";
 import { curtsy } from "./curtsy";
 import { swipeTouchscreen } from "../../internal/device-touch/swipeTouchscreen";
 

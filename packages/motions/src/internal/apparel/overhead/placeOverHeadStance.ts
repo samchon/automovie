@@ -4,28 +4,27 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPlaceOverHead,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanTrunkPoseWrist } from "../../compose/internal/IHumanTrunkPoseWrist";
-import { chooseHumanTouchStance } from "../../internal/touch-placement/chooseHumanTouchStance";
-import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
-import { prepareHumanTouchStanceReaches } from "../../internal/touch-placement/prepareHumanTouchStanceReaches";
-import { prepareHumanTrunkPoseLeast } from "../../compose/internal/prepareHumanTrunkPoseLeast";
-import { pickUpAdjustStepped } from "../../handling/internal/pickUpAdjustStepped";
-import type { pickUpPosture } from "../../handling/internal/pickUpPosture";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import type { placeOverHeadPath } from "./placeOverHeadPath";
+import type { IHumanTrunkPoseWrist } from "../../../compose/internal/IHumanTrunkPoseWrist";
+import { chooseHumanTouchStance } from "../../touch-placement/chooseHumanTouchStance";
+import { prepareHumanArmTargetGoal } from "../../../compose/internal/prepareHumanArmTargetGoal";
+import { prepareHumanTouchStanceReaches } from "../../touch-placement/prepareHumanTouchStanceReaches";
+import { prepareHumanTrunkPoseLeast } from "../../../compose/internal/prepareHumanTrunkPoseLeast";
+import { pickUpAdjustStepped } from "../../../handling/internal/pickUpAdjustStepped";
+import type { pickUpPosture } from "../../../handling/internal/pickUpPosture";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import type { IOverheadStance } from "./IOverheadStance";
+import type { IOverheadStanceChoice } from "./IOverheadStanceChoice";
+import type { IOverheadStanceScope } from "./IOverheadStanceScope";
 
 /*
  * A neck-loop dresser's stance (`placeOverHead`): the first of standing where
@@ -48,8 +47,8 @@ import type { placeOverHeadPath } from "./placeOverHeadPath";
  * When no stance clears the crown.
  */
 export function placeOverHeadStance(
-  scope: placeOverHeadStance.IScope,
-): placeOverHeadStance.IChosen {
+  scope: IOverheadStanceScope,
+): IOverheadStanceChoice {
   const {
     context,
     p,
@@ -63,7 +62,7 @@ export function placeOverHeadStance(
     path,
     holding,
     grasping,
-  }: placeOverHeadStance.IScope = scope;
+  }: IOverheadStanceScope = scope;
   const near: IHand = prepareHand(body, side, holding(path.apex));
   const hands: readonly IHand[] = [
     near,
@@ -209,120 +208,9 @@ function prepareHand(
 }
 
 /*
- * What a neck-loop dresser's stance reads and what it is.
+ * The dresser's chosen stance (`IOverheadStance`).
  */
-export namespace placeOverHeadStance {
-  /*
-   * What a neck-loop plan chooses its stance from.
-   */
-  export interface IScope {
-    /*
-     * The action's context.
-     */
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlaceOverHead>;
-
-    /*
-     * The action's parameters.
-     */
-    p: IAutoMovieMotionHumanPlaceOverHead;
-
-    /*
-     * The body.
-     */
-    body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The hand that holds the loop at entry.
-     */
-    side: AutoMovieHumanSide;
-
-    /*
-     * The hand that takes the loop's other handle.
-     */
-    other: AutoMovieHumanSide;
-
-    /*
-     * The entry posture.
-     */
-    entry: IAutoMovieMotionHumanPosture;
-
-    /*
-     * The entry pose's bones.
-     */
-    pose: IAutoMovieResolvedBones;
-
-    /*
-     * The shoulder joints a stance is read at.
-     */
-    shoulders: readonly AutoMovieHumanoidBone[];
-
-    /*
-     * The arm's reach, metres.
-     */
-    reach: number;
-
-    /*
-     * The loop's path.
-     */
-    path: placeOverHeadPath.IPath;
-
-    /*
-     * The holding hand's target for a loop frame.
-     * Parameter frame: The loop's frame.
-     * Returns: The target.
-     */
-    holding: (
-      frame: IAutoMovieRigidTransform,
-    ) => IAutoMovieMotionHumanArmTarget.ITarget;
-
-    /*
-     * The other hand's target for a loop frame.
-     * Parameter frame: The loop's frame.
-     * Returns: The target.
-     */
-    grasping: (
-      frame: IAutoMovieRigidTransform,
-    ) => IAutoMovieMotionHumanArmTarget.ITarget;
-  }
-
-  /*
-   * The chosen stance and the context as a stance.
-   */
-  export interface IChosen {
-    /*
-     * The context as the stance a candidate stands in.
-     * Parameter stance: The stance.
-     * Returns: The context on it.
-     */
-    on: (
-      stance: IAutoMovieMotionHumanPosture,
-    ) => IAutoMovieMotionHumanActionContext<object>;
-
-    /*
-     * The dresser's chosen stance.
-     */
-    stance: IStance;
-  }
-  /*
-   * The dresser's chosen stance.
-   */
-  export interface IStance {
-    /*
-     * The posture the dresser stands in at the crown.
-     */
-    posture: IAutoMovieMotionHumanPosture;
-
-    /*
-     * The adjustment step that brings it there; null standing where it entered.
-     */
-    stride: pickUpPosture.IStance | null;
-  }
-}
-
-/*
- * The dresser's chosen stance (`placeOverHeadStance.IStance`).
- */
-type IStance = placeOverHeadStance.IStance;
+type IStance = IOverheadStance;
 /*
  * The stances a dresser is placed in, in the law's order.
  */

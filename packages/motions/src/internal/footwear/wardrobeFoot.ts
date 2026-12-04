@@ -6,7 +6,7 @@ import type {
 
 import type { IWardrobeFootClock } from "./IWardrobeFootClock";
 import { prepareWardrobeFoot } from "./prepareWardrobeFoot";
-import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
+import type { IWardrobePropParams } from "../apparel/hands/IWardrobePropParams";
 
 /*
  * Stage seated shoe or sock transfer with the working foot at the floor and
@@ -31,7 +31,7 @@ import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
  * For a failed seat, reach, identity or fit.
  */
 export function wardrobeFoot(
-  context: IAutoMovieMotionHumanActionContext<wardrobeHands.IPropParams>,
+  context: IAutoMovieMotionHumanActionContext<IWardrobePropParams>,
   side: AutoMovieHumanSide,
   hand: AutoMovieHumanSide,
   remove: boolean,

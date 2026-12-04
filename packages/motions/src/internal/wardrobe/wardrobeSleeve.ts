@@ -16,7 +16,11 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
+import { fitWardrobeGrip } from "../apparel/hands/fitWardrobeGrip";
+import { wardrobeAffordanceFrame } from "../apparel/hands/wardrobeAffordanceFrame";
+import { wardrobeOpeningMidpoint } from "../apparel/hands/wardrobeOpeningMidpoint";
+import { createWardrobeRefusal } from "../apparel/hands/createWardrobeRefusal";
+import { readWardrobeAffordance } from "../apparel/hands/readWardrobeAffordance";
 import type { IWardrobeSleeve } from "./IWardrobeSleeve";
 import type { SelectWardrobeSleeveRoll } from "./SelectWardrobeSleeveRoll";
 
@@ -32,7 +36,7 @@ export function wardrobeSleeve(
   selectRoll?: SelectWardrobeSleeveRoll,
 ): IWardrobeSleeve {
   const name: string = side + "Sleeve";
-  const opening: IAutoMovieAffordance = wardrobeHands.site(
+  const opening: IAutoMovieAffordance = readWardrobeAffordance(
     reader.prop,
     name + "Opening",
     "aperture",
@@ -40,11 +44,11 @@ export function wardrobeSleeve(
   const placed: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
     AutoMovieEngineRigidTransform.prepareCompose(model);
   const middle: IAutoMovieRigidTransform = placed(
-    wardrobeHands.middle(opening),
+    wardrobeOpeningMidpoint(opening),
   );
   const exit: IAutoMovieRigidTransform = placed(
-    wardrobeHands.frame(
-      wardrobeHands.site(reader.prop, name + "Exit", "socket"),
+    wardrobeAffordanceFrame(
+      readWardrobeAffordance(reader.prop, name + "Exit", "socket"),
     ),
   );
   const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -69,7 +73,7 @@ export function wardrobeSleeve(
     opening.width! < clearance ||
     opening.height! < clearance
   )
-    throw wardrobeHands.refusal(
+    throw createWardrobeRefusal(
       "opening",
       opening.id,
       "the named sleeve has no clear aligned hand passage",
@@ -123,7 +127,7 @@ export function wardrobeSleeve(
       openingOut,
     );
   const rotation: IAutoMovieQuaternion = selectRoll === undefined
-    ? wardrobeHands.fittedGrip(
+    ? fitWardrobeGrip(
         context,
         side,
         before,

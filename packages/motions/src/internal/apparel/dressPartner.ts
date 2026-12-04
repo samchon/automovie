@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { planDressPartner } from "../../internal/apparel/planDressPartner";
+import { planDressPartner } from "./planDressPartner";
 
 /*
  * Dress another performer: a ring onto a finger, a necklace at the nape, a

@@ -23,7 +23,7 @@ import { placeHumanKeys } from "../../compose/prepared/placeHumanKeys";
 import { prepareFitHumanLimbKey } from "../../internal/prepared-tracks/prepareFitHumanLimbKey";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { radiansHumanCurve } from "../../internal/prepared-tracks/radiansHumanCurve";
-import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
+import { createWardrobeRefusal } from "../../internal/apparel/hands/createWardrobeRefusal";
 import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
 import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
@@ -227,7 +227,7 @@ function prepareLiftWrist(
   const measured: (time: number) => number = error(fitted);
   const missed: number | undefined = keys.find((time) => measured(time) > 1);
   if (missed !== undefined)
-    throw wardrobeHands.refusal("reach", { second: missed, limb: track.limb },
+    throw createWardrobeRefusal("reach", { second: missed, limb: track.limb },
       "the wrist cannot retain the collar's fixed attitude on its lift");
   return fitted;
 }
@@ -259,7 +259,7 @@ function certifyLift(garment: string, { shapes, colliders, seated, raised }: IRe
       AutoMovieEngineFilmTolerance.REFINEMENT,
     );
     if (obstacles.some((other: AutoMovieEnginePhysicsGjkTypes.ISolid): boolean => gap(swept, other).lower < floor))
-      throw wardrobeHands.refusal("reach", garment, "the collar rim cannot clear the displayed head or upper body during removal");
+      throw createWardrobeRefusal("reach", garment, "the collar rim cannot clear the displayed head or upper body during removal");
     const { min, max }: IAutoMoviePhysicalShapeBounds.IResult =
       AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(ORIGIN);
     radius = Math.max(radius, Math.hypot(

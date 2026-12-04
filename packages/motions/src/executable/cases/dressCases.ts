@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { dress } from "../../dressing/internal/dress";
+import { dress } from "../../internal/apparel/dress";
 import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanCollidersDistance } from "../../posture/internal/prepareHumanCollidersDistance";
