@@ -17,6 +17,7 @@ import type {
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
+import { StationarySeatAdmission } from "../../compose/locomotion/StationarySeatAdmission";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
 import { HumanPerformanceOverlays } from "./HumanPerformanceOverlays";
@@ -378,15 +379,17 @@ function prepareAgain(
   context: IAutoMovieMotionHumanActionContext,
   { end, events, decisive, launches }: IAutoMovieMotionHumanPrepared,
   located: ReturnType<ReturnType<typeof prepareLocate>>,
-  results: preparePaceHumanMotion.IResults,
+  { arms, seats }: preparePaceHumanMotion.IResults,
 ): NonNullable<IAutoMovieMotionHumanSegment["prepare"]> {
   return (
     stops: readonly IAutoMovieMotionWeaponContact[],
-  ): IAutoMovieMotionHumanPrepared =>
-    located({
+  ): IAutoMovieMotionHumanPrepared => {
+    const handover: preparePaceHumanMotion.IHandover =
+      preparePaceHumanMotion.handover({ arms, seats });
+    const motion: IAutoMovieMotionHumanPrepared = located({
       ...template({
         ...settle(context),
-        handover: preparePaceHumanMotion.handover(results),
+        handover,
         ...(stops.length === 0 ? {} : { stops }),
       }),
       end,
@@ -395,6 +398,10 @@ function prepareAgain(
       launches,
       ...(decisive === undefined ? {} : { decisive }),
     });
+    seats = undefined;
+    StationarySeatAdmission.release(handover);
+    return motion;
+  };
 }
 /*
  * The action an intent performed over one rides at its start.

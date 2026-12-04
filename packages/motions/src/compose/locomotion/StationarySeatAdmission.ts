@@ -70,6 +70,14 @@ export namespace StationarySeatAdmission {
     return handover[SEATING]?.last;
   }
 
+  /* Final placement owns its bound paths, so it needs no trial receipts. */
+  export function release(handover: IHandover): void {
+    const exchange: IExchange | undefined = handover[SEATING];
+    if (exchange === undefined) return;
+    exchange.previous = undefined;
+    exchange.last.length = 0;
+  }
+
   /* A command gets one slot, including when it cannot share a preparation. */
   export function take(
     handover: IAutoMovieMotionHumanActionContext.IHandover | undefined,

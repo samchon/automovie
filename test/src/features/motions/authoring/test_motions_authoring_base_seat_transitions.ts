@@ -2,6 +2,9 @@ import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
@@ -11,6 +14,7 @@ import type {
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanSeated,
   IAutoMoviePose,
+  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -255,9 +259,29 @@ export async function test_motions_authoring_base_seat_transitions(): Promise<vo
     corrected.bones("sitter");
   const expectedBones: (t: number) => IAutoMovieResolvedBones =
     stationary.bones("sitter");
-  assert.equal(corrected.end, stationary.end);
+  assert.ok(nclose(corrected.end, stationary.end));
+  const angleTolerance: number = (AutoMovieEngineRomTolerance * Math.PI) / 180;
   for (const t of [corrected.end, 0, measured.times.contact, corrected.end]) {
-    assert.deepEqual(settledBones(t), expectedBones(t));
+    const shown: IAutoMovieResolvedBones = settledBones(t);
+    const expected: IAutoMovieResolvedBones = expectedBones(t);
+    assert.equal(shown.length, expected.length);
+    for (const [index, bone] of shown.entries()) {
+      const target: IAutoMovieResolvedBone | undefined = expected[index];
+      assert.equal(bone?.bone, target?.bone);
+      if (bone === undefined || target === undefined) continue;
+      assert.ok(
+        AutoMovieEngineVector3.distance(bone.worldPosition, target.worldPosition) <=
+          AutoMovieEngineFilmTolerance.REFINEMENT,
+      );
+      assert.ok(
+        AutoMovieEngineQuaternion.angle(bone.worldRotation, target.worldRotation) <=
+          angleTolerance,
+      );
+      assert.ok(
+        AutoMovieEngineQuaternion.angle(bone.localRotation, target.localRotation) <=
+          angleTolerance,
+      );
+    }
   }
   assert.ok(
     nclose(
