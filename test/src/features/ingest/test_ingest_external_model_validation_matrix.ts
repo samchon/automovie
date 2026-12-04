@@ -1,10 +1,4 @@
-import { TestValidator } from "@nestia/e2e";
-
-import { externalModelValidationFacts1 } from "../internal/ingestMatrix/externalModelValidationFacts1";
-import { externalModelValidationFacts2 } from "../internal/ingestMatrix/externalModelValidationFacts2";
-import { externalModelValidationFacts3 } from "../internal/ingestMatrix/externalModelValidationFacts3";
-import { namedFacts } from "../internal/predicates";
-import { test12ValuesClose } from "../internal/test12ValuesClose";
+import { test_ingest_external_model_validation_matrix as verify } from "../../../../packages/ingest/src/model/test_ingest_external_model_validation_matrix.test";
 
 /**
  * Pin external-model structural, payload and humanoid boundaries without host processes.
@@ -22,21 +16,5 @@ import { test12ValuesClose } from "../internal/test12ValuesClose";
  * @evidence contracts/development/common.md#meaningful-documentation Lists the 5 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Structural and accessor field twins retain their original valid and malformed distinctions.).
  */
 export function test_ingest_external_model_validation_matrix(): void {
-  const facts: [string, () => boolean][] = [
-    ...externalModelValidationFacts1(),
-    ...externalModelValidationFacts2(),
-    ...externalModelValidationFacts3(),
-  ];
-  TestValidator.predicate(
-    "external model validation facts",
-    test12ValuesClose(
-      namedFacts(facts),
-      Object.fromEntries(
-        facts.map(([name]: [string, () => boolean]): [string, boolean] => [
-          name,
-          true,
-        ]),
-      ),
-    ),
-  );
+  verify();
 }
