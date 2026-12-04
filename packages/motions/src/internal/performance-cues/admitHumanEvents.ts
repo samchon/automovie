@@ -5,10 +5,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
- * Every event falls within its action, in seconds from its start:
- * the schedule and the readers take it as a second of the action.
- */
+/** Admit events in the action's own seconds with a one-nanosecond edge tolerance. */
 export function admitHumanEvents(
   name: AutoMovieMotionHumanActionKey,
   motion: IAutoMovieMotionHumanPrepared,

@@ -31,7 +31,9 @@ import {
   bindHumanPerformanceIndex,
   findHumanPerson,
 } from "../../internal/action-placement";
-import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
+import {
+  prepareHumanLayerWindow,
+} from "../../internal/performance-layers/prepareHumanLayerWindow";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformanceOverlays } from "./HumanPerformanceOverlays";
 import {
@@ -40,12 +42,16 @@ import {
 import {
   readHumanPerformancePerson,
 } from "../../internal/human-performance-reading/readHumanPerformancePerson";
-import { HumanPerformanceSchedule } from "./HumanPerformanceSchedule";
+import {
+  resolveHumanPerformanceSchedule,
+} from "../../internal/performance-schedule/resolveHumanPerformanceSchedule";
 import { HumanPerformanceSoftBudget } from "./HumanPerformanceSoftBudget";
 import { HumanPerformanceTether } from "./HumanPerformanceTether";
 import { HumanPropFlight } from "./HumanPropFlight";
 import { admitHumanSharedCarry } from "./admitHumanSharedCarry";
-import { anchorHumanPerformanceLayers } from "./anchorHumanPerformanceLayers";
+import {
+  anchorHumanPerformanceLayers,
+} from "../../internal/performance-layers/anchorHumanPerformanceLayers";
 import { arrestHumanStrikes } from "./arrestHumanStrikes";
 import { composeHumanPerson } from "../../internal/frame-composition/composeHumanPerson";
 import { createHumanPerformancePerson } from "./createHumanPerformancePerson";
@@ -53,7 +59,7 @@ import { prepareFindSettledHumanSegment } from "./prepareFindSettledHumanSegment
 import { prepareHumanDrivenProp } from "./prepareHumanDrivenProp";
 import { prepareHumanGroupContacts } from "../../internal/group-contact/prepareHumanGroupContacts";
 import { prepareHumanPerformance } from "./prepareHumanPerformance";
-import { sourceHumanLayers } from "./sourceHumanLayers";
+import { sourceHumanLayers } from "../../internal/performance-layers/sourceHumanLayers";
 import { validateInitialPropMounts } from "./validateInitialPropMounts";
 
 /*
@@ -344,7 +350,7 @@ export class HumanPerformanceState {
     // before anything is placed, so actions can be synced to them: they are
     // given to the resolver as one more cue track.
     this.layered = anchorHumanPerformanceLayers(this);
-    this.schedule = HumanPerformanceSchedule.resolve(this, input);
+    this.schedule = resolveHumanPerformanceSchedule(this, input);
     for (const person of this.people) HumanPerformanceOverlays.validate(person);
     // A production's rules (a sport's fouls, a scene's constraints) judge the
     // placed schedule before any contact is resolved: an illegal performance is
@@ -377,7 +383,7 @@ export class HumanPerformanceState {
         ({
           source,
         }: IAutoMovieMotionHumanPerformanceState.ILayerState): IAutoMovieMotionHumanSegment.ILayered =>
-          HumanPerformanceLayers.window(this, person, source),
+          prepareHumanLayerWindow(this, person, source),
       );
       composeHumanPerson(person);
     }

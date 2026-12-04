@@ -35,10 +35,12 @@ import {
   prepareHumanAimPerformer,
 } from "../../internal/human-performance-aim/prepareHumanAimPerformer";
 import { HumanPerformanceJoint } from "./HumanPerformanceJoint";
-import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
+import {
+  readHumanPerformanceInstant,
+} from "../../internal/performance-layers/readHumanPerformanceInstant";
 import { HumanPerformanceMeeting } from "./HumanPerformanceMeeting";
 import { HumanPerformancePlaceAction } from "./HumanPerformancePlaceAction";
-import { HumanPerformancePlaceCue } from "./HumanPerformancePlaceCue";
+import { prepareHumanPlaceCue } from "../../internal/performance-cues/prepareHumanPlaceCue";
 import { HumanPerformancePlacePerformer } from "./HumanPerformancePlacePerformer";
 import {
   countPlacedHumanActionOccurrences,
@@ -140,7 +142,7 @@ export function prepareHumanContext(
       ? { beneath: [beneath(previous, origin)] }
       : {}),
     time: (at: AutoMovieMotionHumanScheduledInstant): number =>
-      HumanPerformanceLayers.instant(self, at, props.entries),
+      readHumanPerformanceInstant(self, at, props.entries),
     prepareAim: (
       target: IAutoMovieMotionTarget,
     ): ((t: number) => IAutoMovieMotionHumanPerformanceAim.IResult) => {
@@ -169,7 +171,7 @@ export function prepareHumanContext(
       ),
       index: instance,
     }),
-    cue: HumanPerformancePlaceCue(self, named),
+    cue: prepareHumanPlaceCue(self, named),
     obstacles: (): readonly IAutoMovieMotionHumanObstacle[] => self.obstacles,
     performer: HumanPerformancePlacePerformer(
       self,

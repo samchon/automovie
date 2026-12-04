@@ -26,7 +26,9 @@ import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCu
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitHumanBinding } from "../../law/internal/admitHumanBinding";
-import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
+import {
+  prepareHumanLayerWindow,
+} from "../../internal/performance-layers/prepareHumanLayerWindow";
 import {
   prepareHumanPerformancePose,
 } from "../../internal/human-performance-reading/prepareHumanPerformancePose";
@@ -84,7 +86,7 @@ export namespace HumanPerformanceBonds {
           // Placed as a scheduled layer, so a bound limb that an action
           // grips or plants with inside the binding is refused.
           bound.layers.push(
-            HumanPerformanceLayers.window(self, bound, {
+            prepareHumanLayerWindow(self, bound, {
               layer: layer(self, wearer, wear, link, limbs, from),
               start: from,
               // A binding no grip takes off holds to the film's end, not

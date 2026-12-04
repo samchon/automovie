@@ -18,7 +18,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
+import {
+  readHumanPerformanceInstant,
+} from "../../internal/performance-layers/readHumanPerformanceInstant";
 import {
   prepareHumanPerformanceBones,
 } from "../../internal/human-performance-reading/prepareHumanPerformanceBones";
@@ -38,7 +40,7 @@ export function prepareHumanPerformanceCuffHandoff(
   grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
 ): ICuffHandoff {
   const { at, rim, anchors, wearer, side, motion } = request;
-  const time: number = HumanPerformanceLayers.instant(state, at);
+  const time: number = readHumanPerformanceInstant(state, at);
   const dt: number = domain.solver.fixedStepDuration;
   if (!(0 < time && time < state.end))
     refuse("at", time, "the cuff needs an incoming boundary and a held interval");

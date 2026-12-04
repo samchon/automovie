@@ -1,12 +1,11 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
-import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCurve";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 
-/*
- * A weight that rises from 0 at `start` to 1 over `fade` and falls back to 0
- * over `fade` before `end`, its rate zero at every key. Ramps longer than the
- * window meet at its middle. A side at infinity has no ramp.
+/**
+ * Build smooth boundary fades that meet at the midpoint when needed.
+ * An unbounded side holds at full weight.
  */
 export function prepareHumanRamp(
   start: number,

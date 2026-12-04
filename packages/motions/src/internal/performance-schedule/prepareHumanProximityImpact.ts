@@ -9,12 +9,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { HumanPerception } from "../../law/internal/HumanPerception";
-import {
-  findHumanPerson,
-} from "../../internal/action-placement";
-import { prepareHumanDisplaySpeed } from "./prepareHumanDisplaySpeed";
+import { findHumanPerson } from "../action-placement";
+import { prepareHumanDisplaySpeed } from "../../perform/internal/prepareHumanDisplaySpeed";
 import { prepareRotatingHumanProximityPath } from "./prepareRotatingHumanProximityPath";
 
 /**

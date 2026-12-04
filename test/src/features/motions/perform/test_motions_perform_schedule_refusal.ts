@@ -14,11 +14,13 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanScheduleRefusal } from "../../../../../packages/motions/src/perform/internal/HumanScheduleRefusal";
+import {
+  createHumanScheduleRefusal,
+} from "../../../../../packages/motions/src/internal/performance-schedule/createHumanScheduleRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
- * `HumanScheduleRefusal` turns the resolver's error into the refusal that
+ * `createHumanScheduleRefusal` turns the resolver's error into the refusal that
  * locates and repairs it, and passes through the errors no change to the
  * composition repairs.
  *
@@ -39,7 +41,7 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
  *    another schedule. The performance caller receives the original object.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names actionable missing reference, event, index, duplicate and share cases, and errors returned by identity.
- * @evidence contracts/development/testing.md#behavioral-verification Calls `HumanScheduleRefusal` directly with typed scheduler errors and a recording instance callback. It reads the refusal class, axis and feasible alternatives or bounds, and checks that timing and law errors survive unchanged.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls `createHumanScheduleRefusal` directly with typed scheduler errors and a recording instance callback. It reads the refusal class, axis and feasible alternatives or bounds, and checks that timing and law errors survive unchanged.
  * @evidence contracts/development/testing.md#independent-expectations Three occurrences admit whole indices 0 through 2, so index 5 offers that range. Share 1.25 is beyond [0, 1]. The authored anchor alternative gate and drum alternative beat remain literal, and the instance callback supplies 4 for a/wave.
  */
 export async function test_motions_perform_schedule_refusal(): Promise<void> {
@@ -55,7 +57,7 @@ export async function test_motions_perform_schedule_refusal(): Promise<void> {
   }
 
   // 1. An anchor.
-  const anchor: Error = HumanScheduleRefusal(
+  const anchor: Error = createHumanScheduleRefusal(
     error({
       code: "anchor",
       subject: "a",
@@ -80,7 +82,7 @@ export async function test_motions_perform_schedule_refusal(): Promise<void> {
   );
 
   // 2. Unlocated.
-  const unlocated: Error = HumanScheduleRefusal(
+  const unlocated: Error = createHumanScheduleRefusal(
     error({ code: "anchor", capability: "wave", value: "door" }),
     counter,
   );
@@ -92,15 +94,15 @@ export async function test_motions_perform_schedule_refusal(): Promise<void> {
   );
 
   // 3. Events.
-  const empty: Error = HumanScheduleRefusal(
+  const empty: Error = createHumanScheduleRefusal(
     error({ code: "event", of: "hit:b", value: "hit" }),
     counter,
   );
-  const tracked: Error = HumanScheduleRefusal(
+  const tracked: Error = createHumanScheduleRefusal(
     error({ code: "event", of: "hit:b", value: "x", alternatives: ["hit"] }),
     counter,
   );
-  const cue: Error = HumanScheduleRefusal(
+  const cue: Error = createHumanScheduleRefusal(
     error({ code: "event", of: "drums", value: "", alternatives: ["beat"] }),
     counter,
   );
@@ -122,7 +124,7 @@ export async function test_motions_perform_schedule_refusal(): Promise<void> {
   );
 
   // 4. An index.
-  const index: Error = HumanScheduleRefusal(
+  const index: Error = createHumanScheduleRefusal(
     error({
       code: "index",
       of: "drums",
@@ -143,11 +145,11 @@ export async function test_motions_perform_schedule_refusal(): Promise<void> {
   );
 
   // 5. A duplicate and a share.
-  const duplicate: Error = HumanScheduleRefusal(
+  const duplicate: Error = createHumanScheduleRefusal(
     error({ code: "duplicate", value: "door", alternatives: ["door"] }),
     counter,
   );
-  const share: Error = HumanScheduleRefusal(
+  const share: Error = createHumanScheduleRefusal(
     error({ code: "share", value: 1.25 }),
     counter,
   );
@@ -174,8 +176,8 @@ export async function test_motions_perform_schedule_refusal(): Promise<void> {
   const law: AutoMovieEngineScheduleError = error({ code: "law", value: "x" });
   TestValidator.predicate(
     "timing and law errors pass through",
-    HumanScheduleRefusal(timing, counter) === timing &&
-      HumanScheduleRefusal(law, counter) === law,
+    createHumanScheduleRefusal(timing, counter) === timing &&
+      createHumanScheduleRefusal(law, counter) === law,
   );
 
   const performer: IAutoMovieMotionHumanPerformer = {

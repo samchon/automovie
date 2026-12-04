@@ -4,22 +4,16 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanScheduledInstantSource,
 } from "@automovie/interface";
-
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
+import { normalizeHumanScheduledInstant } from "./normalizeHumanScheduledInstant";
+import { readHumanPerformanceInstant } from "./readHumanPerformanceInstant";
+import { createHumanLayerInstants } from "./createHumanLayerInstants";
 import { findHumanLayer } from "./findHumanLayer";
 import { readHumanLayerAnchors } from "./readHumanLayerAnchors";
 
-/*
- * The declared layers, each anchored one with its instants before anything is
- * placed: a layer whose window waits for no action (a film second or a cue
- * track's instant at both ends) has them already, so actions can be synced to
- * them, and the resolver reads them as one more cue track (`self.layered`); any
- * other anchored layer is listed with none yet.
- * Parameter self: The performance's state, its layers as they were declared.
- * Returns: The layers.
- * When a layer anchor is already the name of another
- * layer or of a cue track.
+/**
+ * Preplace anchors that use film seconds or declared cue tracks. Windows that
+ * depend on actions keep empty cue lists until those actions are placed.
  */
 export function anchorHumanPerformanceLayers(
   self: IAutoMovieMotionHumanPerformanceState,
@@ -53,17 +47,14 @@ export function anchorHumanPerformanceLayers(
         cues:
           start === undefined || end === undefined
             ? []
-            : HumanPerformanceLayers.instants(start, end, scheduled.fade),
+            : createHumanLayerInstants(start, end, scheduled.fade),
       });
     }
   }
   return layered;
 }
 
-/*
- * The film second a window's end has before anything is placed: `absent` for
- * one the layer does not state, none for one that waits for an action.
- */
+/** Read a preplacement boundary from film seconds, declared cues, or its default. */
 function early(
   self: IAutoMovieMotionHumanPerformanceState,
   at: AutoMovieMotionHumanScheduledInstant | undefined,
@@ -71,9 +62,9 @@ function early(
 ): number | undefined {
   if (at === undefined) return absent;
   const source: IAutoMovieMotionHumanScheduledInstantSource =
-    HumanPerformanceLayers.clock(at);
+    normalizeHumanScheduledInstant(at);
   if (source.type === "film") return source.time;
   return self.cues[source.of] === undefined
     ? undefined
-    : HumanPerformanceLayers.instant(self, source);
+    : readHumanPerformanceInstant(self, source);
 }

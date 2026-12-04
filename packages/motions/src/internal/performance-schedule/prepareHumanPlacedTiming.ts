@@ -4,9 +4,9 @@ import type {
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
-/*
- * The timing the schedule reads: the part of a motion left after the second it
- * is entered at, with the decisive instant and the events on that part.
+/**
+ * Bind a motion's remaining duration and rebase its events from entry in
+ * declaration order. Keep contact through the final decisive occurrence.
  */
 export function prepareHumanPlacedTiming(
   motion: Pick<

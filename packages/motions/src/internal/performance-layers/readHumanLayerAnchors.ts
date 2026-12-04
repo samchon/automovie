@@ -1,9 +1,6 @@
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
 
-/*
- * The anchors of the declared layers listed so far, in declaration order; of
- * those with instants alone when only they are asked for.
- */
+/** List declared layer anchors in order, optionally restricted to those already placed. */
 export function readHumanLayerAnchors(
   self: Pick<IAutoMovieMotionHumanPerformanceState, "layered">,
   placed: boolean = false,

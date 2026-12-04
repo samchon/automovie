@@ -12,7 +12,9 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../AutoMovieMotionHumanObject";
-import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
+import {
+  readHumanPerformanceInstant,
+} from "../../internal/performance-layers/readHumanPerformanceInstant";
 import {
   findHumanProp,
 } from "../../internal/action-placement";
@@ -77,7 +79,7 @@ export namespace HumanPerformanceObject {
           });
         }
     for (const track of prop.tracks ?? []) {
-      const start: number = HumanPerformanceLayers.instant(self, track.start);
+      const start: number = readHumanPerformanceInstant(self, track.start);
       out.push({
         articulation: track.articulation,
         leader:

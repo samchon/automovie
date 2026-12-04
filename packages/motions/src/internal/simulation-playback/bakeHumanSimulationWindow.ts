@@ -20,7 +20,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { bindHumanSimulationGrips } from "../../perform/internal/bindHumanSimulationGrips";
-import { HumanPerformanceLayers } from "../../perform/internal/HumanPerformanceLayers";
+import { readHumanPerformanceInstant } from "../performance-layers/readHumanPerformanceInstant";
 import type { IHumanSimulationMember } from "../../perform/internal/IHumanSimulationMember";
 import { placeHumanSimulationColliders } from "../../perform/internal/placeHumanSimulationColliders";
 import { placeHumanSimulationImpulses } from "../../perform/internal/placeHumanSimulationImpulses";
@@ -116,7 +116,7 @@ export async function bakeHumanSimulationWindow(
       if (
         handoff?.motion === "constant-velocity" &&
         subjects.includes(handoff.wearer) &&
-        windowEnd > HumanPerformanceLayers.instant(state, handoff.at)
+        windowEnd > readHumanPerformanceInstant(state, handoff.at)
       )
         throw new AutoMovieMotionHumanRefusal({
           kind: "affordance",

@@ -30,12 +30,12 @@ import {
 } from "../human-performance-reading/readHumanPerformancePerson";
 import { HumanPerformanceStyle } from "../../perform/internal/HumanPerformanceStyle";
 import { HumanSegmentCut } from "../../perform/internal/HumanSegmentCut";
-import { admitHumanEvents } from "../../perform/internal/admitHumanEvents";
+import { admitHumanEvents } from "../performance-cues/admitHumanEvents";
 import { composeHumanSegment } from "../../perform/internal/composeHumanSegment";
 import { placeHumanDrivenProps } from "../../perform/internal/placeHumanDrivenProps";
 import { prepareFindEnteredHumanSegment } from "../../perform/internal/prepareFindEnteredHumanSegment";
 import { prepareHumanContext } from "../../perform/internal/prepareHumanContext";
-import { prepareHumanPlacedTiming } from "../../perform/internal/prepareHumanPlacedTiming";
+import { prepareHumanPlacedTiming } from "../performance-schedule/prepareHumanPlacedTiming";
 import { prepareHumanTransition } from "../../perform/internal/prepareHumanTransition";
 import { preparePaceHumanMotion } from "../../perform/internal/preparePaceHumanMotion";
 import { prepareReadHumanEntry } from "../../perform/internal/prepareReadHumanEntry";

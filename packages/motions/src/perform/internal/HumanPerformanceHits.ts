@@ -22,7 +22,9 @@ import {
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { prepareHumanCollidersNearest } from "../../internal/collider-distance/prepareHumanCollidersNearest";
-import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
+import {
+  readHumanPerformanceInstant,
+} from "../../internal/performance-layers/readHumanPerformanceInstant";
 import {
   prepareHumanPerformanceBones,
 } from "../../internal/human-performance-reading/prepareHumanPerformanceBones";
@@ -162,7 +164,7 @@ export namespace HumanPerformanceHits {
   ): IAutoMovieInteractionEvent[] {
     const out: IAutoMovieInteractionEvent[] = [];
     for (const blast of self.blasts) {
-      const t: number = HumanPerformanceLayers.instant(self, blast.time);
+      const t: number = readHumanPerformanceInstant(self, blast.time);
       for (const { performer } of self.people) {
         const { subject } = performer;
         const struck: IPersonResult = targets.nearest(

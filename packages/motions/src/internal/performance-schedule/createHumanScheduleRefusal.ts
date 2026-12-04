@@ -3,23 +3,14 @@ import type {
   IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanRefusalAlternatives,
 } from "@automovie/interface";
-
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHitTrack } from "./HumanHitTrack";
-import { HumanPerformanceActionEvents } from "./HumanPerformanceActionEvents";
+import { HumanHitTrack } from "../../perform/internal/HumanHitTrack";
+import {
+  UNPLAYED_HUMAN_ACTION_EVENT_FIX,
+} from "../performance-cues/UNPLAYED_HUMAN_ACTION_EVENT_FIX";
 
-/*
- * The refusal of a schedule error.
- * Parameter error: The resolver's error.
- * Parameter instance: Which occurrence of an action in its performer's chain is
- * being placed, from 1.
- * Parameter abandoned: Why an anchored action never plays a planned event of
- * that name, or undefined when it does not plan one.
- * Returns: The located refusal, or the error itself when it reports laws that
- * gave an invalid timing or lack a function, which no change to the
- * composition repairs.
- */
-export function HumanScheduleRefusal(
+/** Translate repairable scheduler errors with occurrence context while preserving law and timing errors by identity. */
+export function createHumanScheduleRefusal(
   error: AutoMovieEngineScheduleError,
   instance: (subject: string, capability: string) => number,
   abandoned?: (of: string, event: string) => string | undefined,
@@ -84,7 +75,7 @@ export function HumanScheduleRefusal(
           fix:
             lost === undefined
               ? "name one of the instants listed"
-              : HumanPerformanceActionEvents.REPLAY,
+              : UNPLAYED_HUMAN_ACTION_EVENT_FIX,
         });
       }
     case "index":

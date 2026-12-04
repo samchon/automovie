@@ -39,7 +39,9 @@ import { readHumanPlaybackSimulations } from "../internal/performance-playback/r
 import { HumanBallPlay } from "../sport/internal/HumanBallPlay";
 import { prepareHumanAimTarget } from "../internal/human-performance-aim/prepareHumanAimTarget";
 import { HumanPerformanceHits } from "./internal/HumanPerformanceHits";
-import { HumanPerformanceLayers } from "./internal/HumanPerformanceLayers";
+import {
+  readHumanPerformanceInstant,
+} from "../internal/performance-layers/readHumanPerformanceInstant";
 import {
   prepareHumanPerformancePosture,
 } from "../internal/human-performance-reading/prepareHumanPerformancePosture";
@@ -441,7 +443,7 @@ export class AutoMovieMotionHumanPerformance
    *   or an absent event occurrence.
    */
   public time(at: AutoMovieMotionHumanScheduledInstant): number {
-    return HumanPerformanceLayers.instant(this.resolved, at);
+    return readHumanPerformanceInstant(this.resolved, at);
   }
 
   /**

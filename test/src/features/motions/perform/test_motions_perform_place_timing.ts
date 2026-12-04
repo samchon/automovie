@@ -5,8 +5,12 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPerformanceLayers } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceLayers";
-import { prepareHumanPlacedTiming } from "../../../../../packages/motions/src/perform/internal/prepareHumanPlacedTiming";
+import {
+  createHumanLayerInstants,
+} from "../../../../../packages/motions/src/internal/performance-layers/createHumanLayerInstants";
+import {
+  prepareHumanPlacedTiming,
+} from "../../../../../packages/motions/src/internal/performance-schedule/prepareHumanPlacedTiming";
 
 /**
  * A 4 s plan with events at a quarter, half, three quarters and end, its
@@ -30,7 +34,7 @@ const PLAN: Pick<
  * The schedule's readings of a placed action and a layer:
  * `prepareHumanPlacedTiming` gives the part of a plan left after the second it
  * enters at, with its contact and its later events measured from that entry;
- * `HumanPerformanceLayers.instants` names a layer window's onset, full, offset
+ * `readHumanPerformanceInstants` names a layer window's onset, full, offset
  * and end, its fade no more than half the window.
  *
  * Scenarios:
@@ -75,9 +79,9 @@ export function test_motions_perform_place_timing(): void {
   TestValidator.equals(
     "a layer's instants",
     [
-      listed(HumanPerformanceLayers.instants(1, 3, 0.5)),
-      listed(HumanPerformanceLayers.instants(1, 3, 5)),
-      listed(HumanPerformanceLayers.instants(1, 3, undefined)),
+      listed(createHumanLayerInstants(1, 3, 0.5)),
+      listed(createHumanLayerInstants(1, 3, 5)),
+      listed(createHumanLayerInstants(1, 3, undefined)),
     ],
     [
       "onset@1 full@1.5 offset@2.5 end@3",

@@ -5,10 +5,7 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
 } from "@automovie/interface";
 
-/*
- * Each performer's layers as tagged sources: a bare layer runs the whole film,
- * and a layer with a window runs in it.
- */
+/** Tag authored whole-film, value, and factory layers in declaration order. */
 export function sourceHumanLayers(
   layers: IAutoMovieMotionHumanPerformance.IInput["layers"],
 ): IAutoMovieMotionHumanPerformanceState.ILayersOf[] {
@@ -29,9 +26,7 @@ export function sourceHumanLayers(
   );
 }
 
-/*
- * One layer as a tagged source.
- */
+/** Tag one layer without changing an already tagged source. */
 function sourced(
   input: IAutoMovieMotionHumanLayer.IInput,
 ): IAutoMovieMotionHumanLayerSource {

@@ -1,10 +1,6 @@
-import type {
-  IAutoMovieMotionHumanPerformanceState,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
 
-/*
- * The declared layer an anchor names, once it is listed; none otherwise.
- */
+/** Read the declared layer named by an anchor after its cue list is initialized. */
 export function findHumanLayer(
   self: Pick<IAutoMovieMotionHumanPerformanceState, "layered">,
   anchor: string,
