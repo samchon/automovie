@@ -142,7 +142,7 @@ export namespace AutoMovieArchetypeStageFootwear {
             -half + HEEL_SEAT,
           ),
           AutoMovieEngineVector3.create(sign, 0, 0),
-          AutoMovieEngineVector3.create(0, 0, -1),
+          AutoMovieEngineVector3.create(0, -1, 0),
         ),
         extent: null,
         grip: "precision",
@@ -186,7 +186,8 @@ export namespace AutoMovieArchetypeStageFootwear {
    * - `heelLeft`, `heelRight`: the heel counter's rim on `+X` and `-X`, 15 mm
    *   ahead of the heel wall, handles a hand pinches in a precision grip across
    *   the wall to pull the footwear on or off. Each `+Y` points out from the
-   *   foot and each `+X` toward the heel.
+   *   foot and `+X` points down along the wall, orienting the fingers of the
+   *   corresponding hand toward the heel.
    * - `opening`: the open top, an aperture framed at its toe end at the upper's
    *   rim with `+Y` pointing back toward the heel, the clear `width` across and
    *   the clear `length` long, through which the foot goes in.
