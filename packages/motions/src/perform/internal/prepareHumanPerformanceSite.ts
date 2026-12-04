@@ -12,7 +12,9 @@ import type {
 import { readStagedHangHold } from "../../compose/internal/readStagedHangHold";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { findHumanProp } from "./findHumanProp";
+import {
+  findHumanProp,
+} from "../../internal/action-placement";
 import { prepareHumanPropSite } from "./prepareHumanPropSite";
 
 /*

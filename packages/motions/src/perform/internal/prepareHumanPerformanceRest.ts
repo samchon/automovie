@@ -4,7 +4,9 @@ import type {
   IAutoMovieMotionHumanSharedCarry,
 } from "@automovie/interface";
 
-import { findHumanProp } from "./findHumanProp";
+import {
+  findHumanProp,
+} from "../../internal/action-placement";
 import { prepareReadHumanGrips } from "./prepareReadHumanGrips";
 
 /*

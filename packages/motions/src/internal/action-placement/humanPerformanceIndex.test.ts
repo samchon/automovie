@@ -10,7 +10,7 @@ import {
   countPlacedHumanActionOccurrences,
   getHumanPerformanceIndex,
   indexPlacedHumanAction,
-} from "./humanPerformanceIndex";
+} from "./index";
 
 test("keeps the first entry in each placement role and the latest supplied anchor", async () => {
   const { state: prepared } = await standingPerformanceState();

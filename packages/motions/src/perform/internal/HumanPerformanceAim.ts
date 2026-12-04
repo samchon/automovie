@@ -23,7 +23,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanPerception } from "../../law/internal/HumanPerception";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { findHumanProp } from "./findHumanProp";
+import {
+  findHumanProp,
+} from "../../internal/action-placement";
 import { refuseHumanMissing } from "./refuseHumanMissing";
 
 /*

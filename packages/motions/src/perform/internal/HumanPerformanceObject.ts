@@ -13,7 +13,9 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../AutoMovieMotionHumanObject";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
-import { findHumanProp } from "./findHumanProp";
+import {
+  findHumanProp,
+} from "../../internal/action-placement";
 import { prepareReadPreparedScalar } from "./prepareReadPreparedScalar";
 
 /*

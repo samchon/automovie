@@ -20,10 +20,12 @@ import type {
 import { StationarySeatAdmission } from "../../compose/locomotion/StationarySeatAdmission";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceContacts } from "../../perform/internal/HumanPerformanceContacts";
-import { indexPlacedHumanAction } from "./humanPerformanceIndex";
+import {
+  indexPlacedHumanAction,
+  readHumanPerformanceWhere,
+} from "./index";
 import { HumanPerformanceOverlays } from "../../perform/internal/HumanPerformanceOverlays";
 import { HumanPerformanceRead } from "../../perform/internal/HumanPerformanceRead";
-import { HumanPerformanceReadWhere } from "../../perform/internal/HumanPerformanceReadWhere";
 import { HumanPerformanceStyle } from "../../perform/internal/HumanPerformanceStyle";
 import { HumanSegmentCut } from "../../perform/internal/HumanSegmentCut";
 import { admitHumanEvents } from "../../perform/internal/admitHumanEvents";
@@ -323,7 +325,7 @@ function prepareLocate(
 ) => IAutoMovieMotionHumanPrepared {
   return () => {
     const where: IAutoMovieMotionHumanRefusal.IWhere =
-      HumanPerformanceReadWhere(self, intent);
+      readHumanPerformanceWhere(self, intent);
     function located(read: Read): Read {
       return (...args: Parameters<Read>): IAutoMovieMotionHumanPosture =>
         AutoMovieMotionHumanRefusal.located(

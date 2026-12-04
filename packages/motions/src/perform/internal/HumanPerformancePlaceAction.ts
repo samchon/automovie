@@ -4,7 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { findHumanAnchor } from "./findHumanAnchor";
+import {
+  findHumanAnchor,
+} from "../../internal/action-placement";
 
 /*
  * An action's reader of the anchored actions placed before it

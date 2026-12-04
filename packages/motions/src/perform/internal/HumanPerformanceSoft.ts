@@ -10,7 +10,9 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { collectHumanGrips } from "./collectHumanGrips";
-import { findHumanProp } from "./findHumanProp";
+import {
+  findHumanProp,
+} from "../../internal/action-placement";
 import { refuseRigidHumanPerformanceProp as refuseRigid } from "./refuseRigidHumanPerformanceProp";
 import { uniqueHumanPerformanceSoftHands as hands } from "./uniqueHumanPerformanceSoftHands";
 

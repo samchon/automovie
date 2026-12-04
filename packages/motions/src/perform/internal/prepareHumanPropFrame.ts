@@ -12,7 +12,9 @@ import { HumanPropHold } from "./HumanPropHold";
 import type { IHumanCustody } from "./IHumanCustody";
 import type { IHumanHoldCarrier } from "./IHumanHoldCarrier";
 import { continuesHumanDrive } from "./continuesHumanDrive";
-import { findHumanPerson } from "./findHumanPerson";
+import {
+  findHumanPerson,
+} from "../../internal/action-placement";
 import { prepareGuideHumanSharedCarry } from "./prepareGuideHumanSharedCarry";
 import { prepareHumanHoldCarrier } from "./prepareHumanHoldCarrier";
 import { prepareMoveHumanHold } from "./prepareMoveHumanHold";

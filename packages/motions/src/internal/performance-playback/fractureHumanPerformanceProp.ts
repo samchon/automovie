@@ -1,30 +1,29 @@
 import type {
   IAutoMovieInteractionEvent,
   IAutoMovieMotionHumanObject,
+  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPropFracture,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanPerformance } from "../AutoMovieMotionHumanPerformance";
-import { prepareHumanPropFracture } from "./prepareHumanPropFracture";
+import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import {
+  findHumanProp,
+} from "../action-placement";
+import { prepareHumanPropFracture } from "../../perform/internal/prepareHumanPropFracture";
 
-/*
- * Stage a model's replacement at a recorded hit on a placed prop
- * (`AutoMovieMotionHumanPerformance.fracture`): the hit is the performance's recorded event of
- * that id on the prop, and the prop's frame is read from the performance.
- * Parameter performance: The performance's hit and prop readers.
- * Parameter placed: Whether the performance places the request's prop.
- * Parameter request: The recorded hit, placed prop, its model and the authored
- * split budget.
- * Returns: The replacement plan, or null for an unplaced prop, a missing hit or
- * an intact model.
+/**
+ * Stage a model's replacement at a recorded hit on its placed prop.
+ *
+ * Read the prop's frame only after confirming the hit belongs to it.
  */
 export function fractureHumanPerformanceProp<
   Piece extends IAutoMovieMotionHumanObject.IModel,
 >(
   performance: Pick<AutoMovieMotionHumanPerformance, "hits" | "prop">,
-  placed: boolean,
+  state: Pick<IAutoMovieMotionHumanPerformanceState, "props">,
   request: IAutoMovieMotionHumanPropFracture.IRequest<Piece>,
 ): IAutoMovieMotionHumanPropFracture.IPlan<Piece> | null {
+  const placed: boolean = findHumanProp(state, request.subject) !== undefined;
   const subject: string = request.subject;
   if (!placed) return null;
   const hit: IAutoMovieInteractionEvent | undefined = performance

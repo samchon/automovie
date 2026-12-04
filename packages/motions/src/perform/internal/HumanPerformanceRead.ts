@@ -50,8 +50,12 @@ import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPerformanceTether } from "./HumanPerformanceTether";
 import { HumanPropHold } from "./HumanPropHold";
 import type { IHumanFrame } from "./IHumanFrame";
-import { findHumanPerson, findHumanPersonSlot } from "./findHumanPerson";
-import { findHumanProp, findHumanPropSlot } from "./findHumanProp";
+import {
+  findHumanPerson,
+  findHumanPersonSlot,
+  findHumanProp,
+  findHumanPropSlot,
+} from "../../internal/action-placement";
 import {
   prepareReadHumanBones,
   prepareReadHumanFrame,

@@ -1,14 +1,9 @@
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
 
-import {
-  type IHumanPerformanceIndex,
-  getHumanPerformanceIndex,
-} from "../../internal/action-placement/humanPerformanceIndex";
+import type { IHumanPerformanceIndex } from "./IHumanPerformanceIndex";
+import { getHumanPerformanceIndex } from "./getHumanPerformanceIndex";
 
-/*
- * The placed action an anchor names, in the list of the anchored actions
- * placed; none before it is placed.
- */
+/** Read the last placed anchor with this id, or undefined if none has been placed. */
 export function findHumanAnchor(
   self: Pick<IAutoMovieMotionHumanPerformanceState, "anchors">,
   anchor: string,

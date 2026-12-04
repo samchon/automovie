@@ -22,7 +22,9 @@ import type {
   IHumanPerformancePropMaterialReader,
 } from "./IHumanPerformancePropMaterialReader";
 import type { IHumanPerformancePropSnapshot } from "./IHumanPerformancePropSnapshot";
-import { findHumanProp } from "./findHumanProp";
+import {
+  findHumanProp,
+} from "../../internal/action-placement";
 import {
   prepareHumanPerformancePropSnapshot,
 } from "./prepareHumanPerformancePropSnapshot";

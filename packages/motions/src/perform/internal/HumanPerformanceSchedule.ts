@@ -32,9 +32,11 @@ import { HumanPerformanceActionEvents } from "./HumanPerformanceActionEvents";
 import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
 import { HumanPerformanceOverlays } from "./HumanPerformanceOverlays";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { HumanPerformanceReadWhere } from "./HumanPerformanceReadWhere";
+import {
+  findHumanAnchor,
+  readHumanPerformanceWhere,
+} from "../../internal/action-placement";
 import { HumanScheduleRefusal } from "./HumanScheduleRefusal";
-import { findHumanAnchor } from "./findHumanAnchor";
 import { findHumanLayer } from "./findHumanLayer";
 import { prepareHumanProximityImpact } from "./prepareHumanProximityImpact";
 import { preparePlaceHumanIntent } from "../../internal/action-placement/preparePlaceHumanIntent";
@@ -66,7 +68,7 @@ export namespace HumanPerformanceSchedule {
         context: IAutoMovieScheduleContext,
       ): IAutoMovieIntentTiming => {
         const where: IAutoMovieMotionHumanRefusal.IWhere =
-          HumanPerformanceReadWhere(self, intent);
+          readHumanPerformanceWhere(self, intent);
         // A read of a person whose actions a later part of an open group
         // holds places that part first, through the resolver's demand;
         // the previous timing's demand comes back after a nested one.
@@ -149,7 +151,7 @@ export namespace HumanPerformanceSchedule {
         context: IAutoMovieScheduleAlignment,
       ): number => {
         const where: IAutoMovieMotionHumanRefusal.IWhere =
-          HumanPerformanceReadWhere(self, intent);
+          readHumanPerformanceWhere(self, intent);
         return AutoMovieMotionHumanRefusal.located(where, (): number =>
           HumanPerformanceSchedule.prepareAlign(
             self,
@@ -168,7 +170,7 @@ export namespace HumanPerformanceSchedule {
     throw HumanScheduleRefusal(
       result.error,
       (subject: string, capability: string): number =>
-        HumanPerformanceReadWhere(self, { subject, capability })
+        readHumanPerformanceWhere(self, { subject, capability })
           .instance,
       (of: string, event: string): string | undefined => {
         const placed:

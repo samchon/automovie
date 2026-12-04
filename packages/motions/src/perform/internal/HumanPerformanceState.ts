@@ -29,7 +29,8 @@ import {
   type IHumanActionIndex,
   type IHumanPerformanceIndex,
   bindHumanPerformanceIndex,
-} from "../../internal/action-placement/humanPerformanceIndex";
+  findHumanPerson,
+} from "../../internal/action-placement";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformanceOverlays } from "./HumanPerformanceOverlays";
@@ -43,7 +44,6 @@ import { anchorHumanPerformanceLayers } from "./anchorHumanPerformanceLayers";
 import { arrestHumanStrikes } from "./arrestHumanStrikes";
 import { composeHumanPerson } from "../../internal/frame-composition/composeHumanPerson";
 import { createHumanPerformancePerson } from "./createHumanPerformancePerson";
-import { findHumanPerson } from "./findHumanPerson";
 import { prepareFindSettledHumanSegment } from "./prepareFindSettledHumanSegment";
 import { prepareHumanDrivenProp } from "./prepareHumanDrivenProp";
 import { prepareHumanGroupContacts } from "../../internal/group-contact/prepareHumanGroupContacts";

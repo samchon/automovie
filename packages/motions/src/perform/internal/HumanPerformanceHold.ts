@@ -14,7 +14,9 @@ import { HumanPropFlight } from "./HumanPropFlight";
 import { HumanPropHold } from "./HumanPropHold";
 import type { IHumanCustody } from "./IHumanCustody";
 import { continuesHumanDrive } from "./continuesHumanDrive";
-import { findHumanProp } from "./findHumanProp";
+import {
+  findHumanProp,
+} from "../../internal/action-placement";
 import { prepareGuideHumanSharedCarry } from "./prepareGuideHumanSharedCarry";
 import { prepareHumanHoldCarrier } from "./prepareHumanHoldCarrier";
 import { prepareReadHumanGrips } from "./prepareReadHumanGrips";

@@ -18,7 +18,9 @@ import {
 import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { uprightHumanPropFrame } from "../../authoring/internal/uprightHumanPropFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { findHumanProp } from "./findHumanProp";
+import {
+  findHumanProp,
+} from "../../internal/action-placement";
 import { prepareHumanDrivenBasePosture } from "./prepareHumanDrivenBasePosture";
 import { prepareReadPreparedRotation } from "./prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "./prepareReadPreparedVector";

@@ -3,7 +3,9 @@ import type {
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
-import { findHumanProp } from "./findHumanProp";
+import {
+  findHumanProp,
+} from "../../internal/action-placement";
 import { readDeclaredHumanTetherProp as declared } from "./readDeclaredHumanTetherProp";
 
 /*

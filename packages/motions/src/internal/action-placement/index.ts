@@ -1,0 +1,12 @@
+export type { IHumanActionIndex } from "./IHumanActionIndex";
+export type { IHumanPerformanceIndex } from "./IHumanPerformanceIndex";
+export { bindHumanPerformanceIndex } from "./bindHumanPerformanceIndex";
+export { countPlacedHumanActionOccurrences } from "./countPlacedHumanActionOccurrences";
+export { findHumanAnchor } from "./findHumanAnchor";
+export { findHumanPerson } from "./findHumanPerson";
+export { findHumanPersonSlot } from "./findHumanPersonSlot";
+export { findHumanProp } from "./findHumanProp";
+export { findHumanPropSlot } from "./findHumanPropSlot";
+export { getHumanPerformanceIndex } from "./getHumanPerformanceIndex";
+export { indexPlacedHumanAction } from "./indexPlacedHumanAction";
+export { readHumanPerformanceWhere } from "./readHumanPerformanceWhere";

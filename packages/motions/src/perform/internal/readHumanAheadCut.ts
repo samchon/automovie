@@ -4,7 +4,9 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
 } from "@automovie/interface";
 
-import { findHumanPerson } from "./findHumanPerson";
+import {
+  findHumanPerson,
+} from "../../internal/action-placement";
 import { readHumanPlaying } from "./readHumanPlaying";
 
 /*

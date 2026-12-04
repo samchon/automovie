@@ -13,8 +13,10 @@ import { humanFixtureBody } from "../../../../../test/src/features/internal/fixt
 import { standingPerformanceState } from "../../../../../test/src/features/internal/fixtures/standingPerformanceState";
 import { assert, test } from "../../../../../test/src/support/unit";
 import { HumanPerformanceHits } from "./HumanPerformanceHits";
-import { findHumanAnchor } from "./findHumanAnchor";
-import { findHumanPerson } from "./findHumanPerson";
+import {
+  findHumanAnchor,
+  findHumanPerson,
+} from "../../internal/action-placement";
 
 test("binds each displayed person in constant work and preserves request order", async () => {
   const body = await humanFixtureBody("m-average");

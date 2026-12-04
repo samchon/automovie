@@ -17,7 +17,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { HumanPerformanceActionEvents } from "./HumanPerformanceActionEvents";
 import { HumanSegmentClock } from "./HumanSegmentClock";
-import { findHumanAnchor } from "./findHumanAnchor";
+import {
+  findHumanAnchor,
+} from "../../internal/action-placement";
 import { findHumanLayer } from "./findHumanLayer";
 import { prepareHumanRamp } from "./prepareHumanRamp";
 import { readHumanLayerAnchors } from "./readHumanLayerAnchors";

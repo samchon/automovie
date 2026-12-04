@@ -15,7 +15,9 @@ import { HumanPerformanceHits } from "./HumanPerformanceHits";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanSegmentClock } from "./HumanSegmentClock";
 import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
-import { findHumanPerson } from "./findHumanPerson";
+import {
+  findHumanPerson,
+} from "../../internal/action-placement";
 import { prepareSweepHumanWeapon } from "./prepareSweepHumanWeapon";
 
 /*

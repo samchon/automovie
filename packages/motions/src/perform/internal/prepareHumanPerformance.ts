@@ -28,7 +28,9 @@ import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPropFlight } from "./HumanPropFlight";
 import { beginHumanTether } from "./beginHumanTether";
 import { collectHumanGrips } from "./collectHumanGrips";
-import { findHumanAnchor } from "./findHumanAnchor";
+import {
+  findHumanAnchor,
+} from "../../internal/action-placement";
 import { prepareHumanBearingDisplay } from "./prepareHumanBearingDisplay";
 import { prepareHumanPropFrame } from "./prepareHumanPropFrame";
 import { prepareSelectFixedHumanCustody } from "./prepareSelectFixedHumanCustody";

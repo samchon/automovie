@@ -16,7 +16,9 @@ import type {
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import type { IHumanHoldCarrier } from "./IHumanHoldCarrier";
-import { findHumanProp } from "./findHumanProp";
+import {
+  findHumanProp,
+} from "../../internal/action-placement";
 import { refuseHumanMissing } from "./refuseHumanMissing";
 
 /*

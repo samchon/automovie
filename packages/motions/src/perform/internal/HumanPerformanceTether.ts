@@ -14,7 +14,9 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
-import { findHumanProp } from "./findHumanProp";
+import {
+  findHumanProp,
+} from "../../internal/action-placement";
 import { humanTetherCatenary } from "./humanTetherCatenary";
 import { humanTetherReach } from "./humanTetherReach";
 import { prepareBeginHumanTether as prepareBegin } from "./prepareBeginHumanTether";

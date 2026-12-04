@@ -27,7 +27,9 @@ import { HumanPropOutcome } from "./HumanPropOutcome";
 import { HumanPropSweep } from "./HumanPropSweep";
 import type { IHumanPropFlightOwnership } from "./IHumanPropFlightOwnership";
 import { collectHumanGrips } from "./collectHumanGrips";
-import { findHumanProp } from "./findHumanProp";
+import {
+  findHumanProp,
+} from "../../internal/action-placement";
 import { placeHumanRebound } from "./placeHumanRebound";
 import { prepareLaunchPropProjectile } from "./prepareLaunchPropProjectile";
 import { prepareSelectHumanFlight } from "./prepareSelectHumanFlight";

@@ -11,7 +11,9 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPerception } from "../../law/internal/HumanPerception";
-import { findHumanPerson } from "./findHumanPerson";
+import {
+  findHumanPerson,
+} from "../../internal/action-placement";
 import { prepareHumanDisplaySpeed } from "./prepareHumanDisplaySpeed";
 import { prepareRotatingHumanProximityPath } from "./prepareRotatingHumanProximityPath";
 

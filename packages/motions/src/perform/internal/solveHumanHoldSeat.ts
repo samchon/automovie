@@ -12,7 +12,9 @@ import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPropFlight } from "./HumanPropFlight";
 import type { IHumanHoldSeat } from "./IHumanHoldSeat";
 import { displaceHumanHold } from "./displaceHumanHold";
-import { findHumanProp } from "./findHumanProp";
+import {
+  findHumanProp,
+} from "../../internal/action-placement";
 import { prepareHumanHoldCarrier } from "./prepareHumanHoldCarrier";
 import { prepareSelectHumanCustody } from "./prepareSelectHumanCustody";
 

@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
 
 import { collectHumanGrips } from "./collectHumanGrips";
-import { findHumanProp } from "./findHumanProp";
+import {
+  findHumanProp,
+} from "../../internal/action-placement";
 
 /*
  * A prop's spans in the order they begin: the prepared ones, or those placed so

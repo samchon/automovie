@@ -35,7 +35,9 @@ import { HumanPerformanceMeeting } from "./HumanPerformanceMeeting";
 import { HumanPerformancePlaceAction } from "./HumanPerformancePlaceAction";
 import { HumanPerformancePlaceCue } from "./HumanPerformancePlaceCue";
 import { HumanPerformancePlacePerformer } from "./HumanPerformancePlacePerformer";
-import { countPlacedHumanActionOccurrences } from "../../internal/action-placement/humanPerformanceIndex";
+import {
+  countPlacedHumanActionOccurrences,
+} from "../../internal/action-placement";
 import { HumanPerformancePlaceProp } from "./HumanPerformancePlaceProp";
 import { HumanPerformanceStyle } from "./HumanPerformanceStyle";
 import { composeHumanSegment } from "./composeHumanSegment";
