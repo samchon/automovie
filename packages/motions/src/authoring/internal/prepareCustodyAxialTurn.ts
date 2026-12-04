@@ -16,7 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanRegripSite } from "../../compose/internal/humanRegripSite";
+import { humanRegripSite } from "../../internal/held-regrip/humanRegripSite";
 import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
 import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCurve";
 import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";

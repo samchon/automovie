@@ -1,4 +1,4 @@
-import { HUMAN_CHAIN_LIMB_BONES } from "../../compose/internal/HUMAN_CHAIN_LIMB_BONES";
+import { HUMAN_CHAIN_LIMB_BONES } from "../limb-chain-placement/HUMAN_CHAIN_LIMB_BONES";
 
 /** A limb's end bone. */
 export function readHumanReachEndBone(

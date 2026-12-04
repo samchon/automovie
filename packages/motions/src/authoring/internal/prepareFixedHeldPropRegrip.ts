@@ -19,8 +19,8 @@ import type {
 
 import { humanCustodyGrip } from "../../compose/internal/humanCustodyGrip";
 import { humanHeldHold } from "../../compose/internal/humanHeldHold";
-import { humanRegripShifted } from "../../compose/internal/humanRegripShifted";
-import { humanRegripSite } from "../../compose/internal/humanRegripSite";
+import { humanRegripShifted } from "../../internal/held-regrip/humanRegripShifted";
+import { humanRegripSite } from "../../internal/held-regrip/humanRegripSite";
 import { humanRegripStill } from "../../compose/internal/humanRegripStill";
 import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
 import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";

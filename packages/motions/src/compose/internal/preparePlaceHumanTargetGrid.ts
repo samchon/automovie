@@ -11,11 +11,11 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
-import { HUMAN_TARGET_GRID_DISTANCES } from "./HUMAN_TARGET_GRID_DISTANCES";
-import { HUMAN_TARGET_GRID_HEIGHTS } from "./HUMAN_TARGET_GRID_HEIGHTS";
-import { HUMAN_TARGET_GRID_LATERALS } from "./HUMAN_TARGET_GRID_LATERALS";
-import { HUMAN_TARGET_GRID_NUDGE } from "./HUMAN_TARGET_GRID_NUDGE";
-import { prepareHumanTargetGridHeight } from "./prepareHumanTargetGridHeight";
+import { HUMAN_TARGET_GRID_DISTANCES } from "../../internal/target-grid/HUMAN_TARGET_GRID_DISTANCES";
+import { HUMAN_TARGET_GRID_HEIGHTS } from "../../internal/target-grid/HUMAN_TARGET_GRID_HEIGHTS";
+import { HUMAN_TARGET_GRID_LATERALS } from "../../internal/target-grid/HUMAN_TARGET_GRID_LATERALS";
+import { HUMAN_TARGET_GRID_NUDGE } from "../../internal/target-grid/HUMAN_TARGET_GRID_NUDGE";
+import { prepareHumanTargetGridHeight } from "../../internal/target-grid/prepareHumanTargetGridHeight";
 
 /*
  * The share record a place resolves to on a body, for the acting side.

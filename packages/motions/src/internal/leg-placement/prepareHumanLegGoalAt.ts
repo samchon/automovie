@@ -10,7 +10,7 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { formHumanLegGoal } from "./formHumanLegGoal";
+import { formHumanLegGoal } from "../../compose/internal/formHumanLegGoal";
 
 /*
  * Original cold heading, current knee and actual bearing-contact admission

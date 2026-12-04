@@ -30,7 +30,7 @@ import { humanTrunkPoseCrouch } from "../trunk-pose/humanTrunkPoseCrouch";
 import { EXERCISE_PITCH } from "./EXERCISE_PITCH";
 import { humanBasePlants } from "../../compose/internal/humanBasePlants";
 import { planExerciseLunge } from "./planExerciseLunge";
-import { prepareHumanLegPhraseBetween } from "../../compose/internal/prepareHumanLegPhraseBetween";
+import { prepareHumanLegPhraseBetween } from "../leg-placement/prepareHumanLegPhraseBetween";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { prepareHumanPlacedGrid } from "../../compose/internal/prepareHumanPlacedGrid";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";

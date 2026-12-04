@@ -1,23 +1,16 @@
 import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAffect,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBreath,
-  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSecondary,
 } from "@automovie/interface";
-
-import { prepareHumanFollow } from "../internal/action-preparation/prepareHumanFollow";
-import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
-import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
-import { prepareAffect } from "./internal/prepareAffect";
-import { prepareBreath } from "./internal/prepareBreath";
+import {
+  prepareHumanSecondaryFollow,
+} from "../internal/secondary-follow/prepareHumanSecondaryFollow";
+import { prepareBreath } from "../internal/performance-breath/prepareBreath";
+import { prepareAffect } from "../internal/performance-affect/prepareAffect";
 
 /**
  * Lets a part of the body swing after the part it hangs from: a relaxed hand
@@ -84,60 +77,7 @@ export namespace AutoMovieMotionHumanSecondary {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanSecondary.IFollow<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    admitChain(context.body, props.driver, props.chain);
-    const frequency: IAutoMovieMotionHumanDefault.INumbered | undefined =
-      props.frequency === undefined
-        ? AutoMovieMotionHumanDefaults.number(context, {
-            key: "secondary.frequency",
-          })
-        : undefined;
-    const damping: IAutoMovieMotionHumanDefault.INumbered | undefined =
-      props.damping === undefined
-        ? AutoMovieMotionHumanDefaults.number(context, {
-            key: "secondary.damping",
-          })
-        : undefined;
-    const hertz: number = props.frequency ?? frequency!.value;
-    const ratio: number = props.damping ?? damping!.value;
-    if (!(hertz > 0))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "frequency",
-        value: hertz,
-        feasible: {
-          kind: "range",
-          minimum: 0,
-          maximum: null,
-          unit: "Hz",
-          open: "minimum",
-        },
-        reason: `a chain cannot follow at a natural frequency of ${hertz} Hz`,
-        fix: "give a positive natural frequency",
-      });
-    if (!(ratio >= 0))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "damping",
-        value: ratio,
-        feasible: { kind: "range", minimum: 0, maximum: null, unit: "" },
-        reason: `a damping ratio of ${ratio} feeds the swing instead of damping it`,
-        fix: "give a damping ratio of 0 or more: 1 settles without overshoot",
-      });
-    return prepareHumanPart({
-      tracks: prepareHumanFollow(context, {
-        driver: props.driver,
-        chain: props.chain,
-        frequency: hertz,
-        damping: ratio,
-        window: humanInfluenceKeys(
-          props.phases.influence({ start: props.start, end: props.end }),
-        ),
-      }),
-      defaults: [
-        ...(frequency === undefined ? [] : [frequency.use]),
-        ...(damping === undefined ? [] : [damping.use]),
-      ],
-    });
+    return prepareHumanSecondaryFollow<Instant>(context, props);
   }
 
   /**
@@ -172,7 +112,7 @@ export namespace AutoMovieMotionHumanSecondary {
    *   rate and recovery, a level from 0 to 1 and an end after the start.
    */
   export function breath(
-    options: IAutoMovieMotionHumanBreath.IOptions = {},
+    options: IAutoMovieMotionHumanBreath.IOptions | undefined = undefined,
   ): IAutoMovieMotionHumanLayer {
     return prepareBreath(options);
   }
@@ -205,40 +145,4 @@ export namespace AutoMovieMotionHumanSecondary {
   ): IAutoMovieMotionHumanLayer {
     return prepareAffect(displays);
   }
-}
-
-/*
- * Refuse a chain that is not a run of the body's bones each the child of the
- * one before, the first a child of the driver.
- */
-function admitChain(
-  body: IAutoMovieMotionHumanBody,
-  driver: AutoMovieHumanoidBone,
-  chain: readonly AutoMovieHumanoidBone[],
-): void {
-  if (chain.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "chain",
-      value: chain,
-      reason: "a follow needs at least one bone to swing",
-      fix: "name the chain's bones from the driver outward",
-    });
-  chain.forEach((id: AutoMovieHumanoidBone, i: number): void => {
-    const parent: AutoMovieHumanoidBone = chain[i - 1] ?? driver;
-    const found: IAutoMovieBone | undefined = body.skeleton.bones.find(
-      (bone: IAutoMovieBone): boolean => bone.bone === id,
-    );
-    if (found === undefined || found.parent !== parent)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: `chain[${i}]`,
-        value: id,
-        reason:
-          found === undefined
-            ? `the body has no bone ${id}`
-            : `${id} hangs from ${found.parent ?? "nothing"}, not from ${parent}`,
-        fix: "name the chain's bones in order, each the child of the one before, the first a child of the driver",
-      });
-  });
 }

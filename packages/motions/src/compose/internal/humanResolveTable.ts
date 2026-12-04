@@ -15,12 +15,12 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { HUMAN_RANGE_LEVELS } from "../../internal/seeded-variation/HUMAN_RANGE_LEVELS";
 import { HUMAN_RANGE_MOTIONS } from "../../internal/reach-range/HUMAN_RANGE_MOTIONS";
 import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
-import { HUMAN_TARGET_GRID_DISTANCES } from "./HUMAN_TARGET_GRID_DISTANCES";
-import { HUMAN_TARGET_GRID_HEIGHTS } from "./HUMAN_TARGET_GRID_HEIGHTS";
-import { HUMAN_TARGET_GRID_LATERALS } from "./HUMAN_TARGET_GRID_LATERALS";
+import { HUMAN_TARGET_GRID_DISTANCES } from "../../internal/target-grid/HUMAN_TARGET_GRID_DISTANCES";
+import { HUMAN_TARGET_GRID_HEIGHTS } from "../../internal/target-grid/HUMAN_TARGET_GRID_HEIGHTS";
+import { HUMAN_TARGET_GRID_LATERALS } from "../../internal/target-grid/HUMAN_TARGET_GRID_LATERALS";
 import { prepareHumanRangeDegrees } from "../../internal/reach-range/prepareHumanRangeDegrees";
 import { prepareHumanRangeLimit } from "../../internal/reach-range/prepareHumanRangeLimit";
-import { prepareHumanTargetGridHeight } from "./prepareHumanTargetGridHeight";
+import { prepareHumanTargetGridHeight } from "../../internal/target-grid/prepareHumanTargetGridHeight";
 import { preparePlaceHumanTargetGrid } from "./preparePlaceHumanTargetGrid";
 
 /*

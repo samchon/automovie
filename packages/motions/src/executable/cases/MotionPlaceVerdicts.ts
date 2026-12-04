@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanTargetFallback } from "../../compose/internal/prepareHumanTargetFallback";
-import { prepareHumanTargetGridNearest } from "../../compose/internal/prepareHumanTargetGridNearest";
+import { prepareHumanTargetGridNearest } from "../../internal/target-grid/prepareHumanTargetGridNearest";
 import { preparePlaceHumanTargetGrid } from "../../compose/internal/preparePlaceHumanTargetGrid";
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";

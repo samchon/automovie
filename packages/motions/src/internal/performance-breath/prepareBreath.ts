@@ -71,7 +71,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * every exhalation and the top of every inhalation.
  */
 export function prepareBreath(
-  options: IAutoMovieMotionHumanBreath.IOptions,
+  options: IAutoMovieMotionHumanBreath.IOptions = {},
 ): IAutoMovieMotionHumanLayer {
   const exertion: (t: number) => IExertionRead = prepareExertion(
     admitExertion(options.exertion ?? []),

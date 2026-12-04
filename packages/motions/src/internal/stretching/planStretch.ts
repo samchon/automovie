@@ -29,7 +29,7 @@ import { planStretchHoldClock } from "./planStretchHoldClock";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { humanBasePlants } from "../../compose/internal/humanBasePlants";
-import { prepareHumanLegPhraseBetween } from "../../compose/internal/prepareHumanLegPhraseBetween";
+import { prepareHumanLegPhraseBetween } from "../leg-placement/prepareHumanLegPhraseBetween";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { humanHeadTilt } from "../../compose/internal/humanHeadTilt";
 import { prepareHumanRangeDegrees } from "../reach-range/prepareHumanRangeDegrees";

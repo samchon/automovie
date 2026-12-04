@@ -1,24 +1,11 @@
-import {
-  AutoMovieEngineMotionFrame,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSlot,
-  IAutoMovieMotionSlot,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
-import { seated } from "../everyday/internal/seated";
-import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeadingAngles";
-import { prepareHumanFrameScope } from "../internal/reference-frames/prepareHumanFrameScope";
+import { prepareHumanSlotClaim } from "../internal/human-slot/prepareHumanSlotClaim";
+import { prepareHumanSlotFrame } from "../internal/human-slot/prepareHumanSlotFrame";
 
 /**
  * A person occupying a site of any entity, over the one occupancy ledger
@@ -79,22 +66,7 @@ export namespace AutoMovieMotionHumanSlot {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanSlot.IClaim<string>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const holder: IAutoMovieMotionSlot.IHolder =
-      props.side === undefined
-        ? { entity: context.subject }
-        : {
-            entity: context.subject,
-            effector: props.side === "left" ? "leftHand" : "rightHand",
-          };
-    const claimed: IAutoMovieMotionSlot.IClaim = {
-      entity: props.entity,
-      site: props.site,
-      role: props.role,
-      holder,
-      start: props.phases.time(props.start),
-      end: props.end === "after" ? Infinity : props.phases.time(props.end),
-    };
-    return prepareHumanPart({ claims: [claimed] });
+    return prepareHumanSlotClaim(context, props);
   }
 
   /**
@@ -140,62 +112,6 @@ export namespace AutoMovieMotionHumanSlot {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanSlot.IFrame,
   ): IAutoMovieRigidTransform {
-    const target: IAutoMovieMotionFrameTarget.IEntity = {
-      type: "site",
-      entity: props.entity,
-      site: props.site,
-    };
-    const site: IAutoMovieRigidTransform =
-      AutoMovieEngineMotionFrame.prepareTransform(
-        prepareHumanFrameScope(context)(),
-        target,
-      )(target)(context.offset);
-    if (props.posture === "seat") {
-      const heading: Pick<
-        IAutoMovieMotionHumanPosture,
-        "yaw" | "pitch" | "roll"
-      > = humanPostureHeadingAngles(site.rotation);
-      const socket: IAutoMovieVector3 = seated.point(context.body, {
-        at: site.position,
-        yaw: heading.yaw,
-        pitch: heading.pitch,
-        roll: heading.roll,
-      });
-      return {
-        position: seated.prepareRoot(context.body)(socket, heading),
-        rotation: humanPostureHeading(heading),
-      };
-    }
-    // The site's +Y, flattened: the side the hand arrives from.
-    const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      site.rotation,
-      { x: 0, y: 1, z: 0 },
-    );
-    const flat: IAutoMovieVector3 = { x: out.x, y: 0, z: out.z };
-    const length: number = AutoMovieEngineVector3.length(flat);
-    // A site facing straight up or down has no side: approach along world +Z.
-    const away: IAutoMovieVector3 =
-      length === 0
-        ? { x: 0, y: 0, z: 1 }
-        : AutoMovieEngineVector3.scale(flat, 1 / length);
-    const reach: number =
-      context.body.measure.forearm + context.body.measure.hand;
-    const floor: number =
-      Math.min(
-        context.entry.feet.left.ankle.y,
-        context.entry.feet.right.ankle.y,
-      ) - context.body.measure.ankleHeight;
-    const lowered: number =
-      props.posture === "kneel" ? context.body.measure.shank : 0;
-    // The body faces the site: its +Z points back along `away`.
-    const yaw: number = (Math.atan2(-away.x, -away.z) * 180) / Math.PI;
-    return {
-      position: {
-        x: site.position.x + away.x * reach,
-        y: floor + context.body.measure.hipHeight - lowered,
-        z: site.position.z + away.z * reach,
-      },
-      rotation: humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
-    };
+    return prepareHumanSlotFrame(context, props);
   }
 }

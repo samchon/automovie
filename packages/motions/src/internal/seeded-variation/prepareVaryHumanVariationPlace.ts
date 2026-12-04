@@ -10,16 +10,16 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { HUMAN_TARGET_GRID_DISTANCES } from "../../compose/internal/HUMAN_TARGET_GRID_DISTANCES";
-import { HUMAN_TARGET_GRID_HEIGHTS } from "../../compose/internal/HUMAN_TARGET_GRID_HEIGHTS";
-import { HUMAN_TARGET_GRID_LATERALS } from "../../compose/internal/HUMAN_TARGET_GRID_LATERALS";
-import { HUMAN_TARGET_GRID_NUDGE } from "../../compose/internal/HUMAN_TARGET_GRID_NUDGE";
+import { HUMAN_TARGET_GRID_DISTANCES } from "../target-grid/HUMAN_TARGET_GRID_DISTANCES";
+import { HUMAN_TARGET_GRID_HEIGHTS } from "../target-grid/HUMAN_TARGET_GRID_HEIGHTS";
+import { HUMAN_TARGET_GRID_LATERALS } from "../target-grid/HUMAN_TARGET_GRID_LATERALS";
+import { HUMAN_TARGET_GRID_NUDGE } from "../target-grid/HUMAN_TARGET_GRID_NUDGE";
 import { HUMAN_VARIATION_ACROSS } from "./HUMAN_VARIATION_ACROSS";
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "./HUMAN_VARIATION_DRAW_TRUNCATE";
 import { HUMAN_VARIATION_SPREADS } from "./HUMAN_VARIATION_SPREADS";
 import { humanVariationDrawBasis } from "./humanVariationDrawBasis";
 import { humanVariationDrawQuantity } from "./humanVariationDrawQuantity";
-import { prepareHumanTargetGridHeight } from "../../compose/internal/prepareHumanTargetGridHeight";
+import { prepareHumanTargetGridHeight } from "../target-grid/prepareHumanTargetGridHeight";
 import { prepareHumanVariationDrawCell } from "./prepareHumanVariationDrawCell";
 import { prepareHumanVariationDrawNormals } from "./prepareHumanVariationDrawNormals";
 

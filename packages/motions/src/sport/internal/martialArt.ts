@@ -28,8 +28,8 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { HUMAN_TARGET_GRID_DISTANCES } from "../../compose/internal/HUMAN_TARGET_GRID_DISTANCES";
-import { HUMAN_TARGET_GRID_LATERALS } from "../../compose/internal/HUMAN_TARGET_GRID_LATERALS";
+import { HUMAN_TARGET_GRID_DISTANCES } from "../../internal/target-grid/HUMAN_TARGET_GRID_DISTANCES";
+import { HUMAN_TARGET_GRID_LATERALS } from "../../internal/target-grid/HUMAN_TARGET_GRID_LATERALS";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
@@ -43,7 +43,7 @@ import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
 import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
-import { prepareHumanTargetGridHeight } from "../../compose/internal/prepareHumanTargetGridHeight";
+import { prepareHumanTargetGridHeight } from "../../internal/target-grid/prepareHumanTargetGridHeight";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../../compose/internal/prepareLiveHumanLegGoal";

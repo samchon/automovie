@@ -11,7 +11,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanWeapon } from "../../authoring/AutoMovieMotionHumanWeapon";
-import type { IMotionPreparedValue } from "../../compose/internal/IMotionPreparedValue";
+import type { IMotionPreparedValue } from "../phase-clock/IMotionPreparedValue";
 import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

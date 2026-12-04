@@ -17,7 +17,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IHumanRegripInHand } from "./IHumanRegripInHand";
 import { humanRegripRolled } from "./humanRegripRolled";
 import { humanRegripShifted } from "./humanRegripShifted";
-import { humanRegripStill } from "./humanRegripStill";
+import { humanRegripStill } from "../../compose/internal/humanRegripStill";
 import { prepareHumanRegripShape } from "./prepareHumanRegripShape";
 
 /*

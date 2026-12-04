@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanRegripLine } from "./IHumanRegripLine";
-import { humanRegripStill } from "./humanRegripStill";
+import { humanRegripStill } from "../../compose/internal/humanRegripStill";
 import { prepareHumanRegripLine } from "./prepareHumanRegripLine";
 import { prepareHumanRegripShape } from "./prepareHumanRegripShape";
 

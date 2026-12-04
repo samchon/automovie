@@ -12,9 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanGraspTarget } from "./HumanGraspTarget";
+import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
 import { humanRegripSite } from "./humanRegripSite";
-import { prepareHumanGraspHand } from "./prepareHumanGraspHand";
+import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
 
 /*
  * Where a grip of another site would hold the prop, in the grip frame.

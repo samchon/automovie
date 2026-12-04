@@ -29,7 +29,7 @@ import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRea
 import type { IHumanCarriedCouplingSeatSeat } from "./IHumanCarriedCouplingSeatSeat";
 import type { IHumanCarriedGripGapsPlantedContact } from "./IHumanCarriedGripGapsPlantedContact";
 import { humanCarriedCouplingLoadShares } from "./humanCarriedCouplingLoadShares";
-import { humanTargetFeasible } from "./humanTargetFeasible";
+import { humanTargetFeasible } from "../../internal/target-feasibility/humanTargetFeasible";
 import { prepareHumanCarriedCouplingLoadBearable } from "./prepareHumanCarriedCouplingLoadBearable";
 import { prepareHumanCarriedCouplingPoseAnchor } from "./prepareHumanCarriedCouplingPoseAnchor";
 import { prepareHumanCarriedCouplingPoseKey } from "./prepareHumanCarriedCouplingPoseKey";

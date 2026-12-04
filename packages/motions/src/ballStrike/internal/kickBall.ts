@@ -27,7 +27,7 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { humanJointsPulse } from "../../compose/internal/humanJointsPulse";
-import { humanLegPhraseSwing } from "../../compose/internal/humanLegPhraseSwing";
+import { humanLegPhraseSwing } from "../../internal/leg-placement/humanLegPhraseSwing";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionManner } from "../../compose/internal/motionManner";
 import { motionMannerTime } from "../../internal/phase-clock/motionMannerTime";

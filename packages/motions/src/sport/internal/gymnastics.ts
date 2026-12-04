@@ -31,7 +31,7 @@ import { motionManner } from "../../compose/internal/motionManner";
 import { motionMannerTime } from "../../internal/phase-clock/motionMannerTime";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareHumanLegPhraseBetween } from "../../compose/internal/prepareHumanLegPhraseBetween";
+import { prepareHumanLegPhraseBetween } from "../../internal/leg-placement/prepareHumanLegPhraseBetween";
 import { prepareHumanPlacedPitch } from "../../compose/internal/prepareHumanPlacedPitch";
 import { prepareHumanPlacedRoot } from "../../compose/internal/prepareHumanPlacedRoot";
 import { prepareHumanPlacedWrist } from "../../compose/internal/prepareHumanPlacedWrist";

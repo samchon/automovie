@@ -12,9 +12,9 @@ import type {
 
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { humanLegPhraseBearing } from "./humanLegPhraseBearing";
-import { placeHumanLeg } from "./placeHumanLeg";
+import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { prepareHumanLegPhraseBetween } from "./prepareHumanLegPhraseBetween";
-import { prepareMotionClockThrough } from "./prepareMotionClockThrough";
+import { prepareMotionClockThrough } from "../../compose/internal/prepareMotionClockThrough";
 
 /*
  * A swing: the foot is drawn to a chamber by `ready`, extends from
