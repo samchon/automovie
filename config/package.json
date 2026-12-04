@@ -1,7 +1,7 @@
 {
   "private": true,
   "name": "@automovie/config",
-  "version": "0.4.3",
+  "version": "0.5.0",
   "devDependencies": {
     "@ttsc/evidence": "catalog:samchon",
     "@types/node": "catalog:utils",

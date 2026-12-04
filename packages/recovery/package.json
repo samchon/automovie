@@ -1,6 +1,6 @@
 {
   "name": "@automovie/recovery",
-  "version": "0.4.3",
+  "version": "0.5.0",
   "description": "Source-independent recovery workflows and Node artifact commands",
   "main": "src/index.ts",
   "scripts": {
