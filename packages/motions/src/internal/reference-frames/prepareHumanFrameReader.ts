@@ -1,6 +1,5 @@
 import {
   AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMotionFrame,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
@@ -12,27 +11,16 @@ import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieAffordance,
   IAutoMovieBodyMeasure,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionFrameTargetLink,
-  IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionFrameTargetPlace,
-  IAutoMovieMotionFrameTargetSurfacePatch,
-  IAutoMovieMotionFrameTargetWorld,
-  IAutoMovieMotionFrameTargetWorn,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanTarget,
-  IAutoMovieMotionTargetPoint,
-  IAutoMovieMotionTargetShadow,
-  IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
@@ -40,38 +28,73 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
-import { prepareHumanTargetFallback } from "../../compose/internal/prepareHumanTargetFallback";
-import { prepareResolveHumanTarget } from "../../compose/internal/prepareResolveHumanTarget";
+import {
+  prepareHumanTargetFallback,
+} from "../../compose/internal/prepareHumanTargetFallback";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-import { prepareHumanCollidersCast } from "../collider-distance/prepareHumanCollidersCast";
+import {
+  prepareHumanCollidersCast,
+} from "../collider-distance/prepareHumanCollidersCast";
 import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { HUMAN_BEHIND_HEAD_OUTSIDE } from "../../authoring/internal/HUMAN_BEHIND_HEAD_OUTSIDE";
+import {
+  AutoMovieMotionHumanDefaults,
+} from "../../authoring/AutoMovieMotionHumanDefaults";
+import {
+  HUMAN_BEHIND_HEAD_OUTSIDE,
+} from "../../authoring/internal/HUMAN_BEHIND_HEAD_OUTSIDE";
 import type { HumanFrameBefore } from "../../authoring/internal/HumanFrameBefore";
 import type { HumanFrameDelay } from "../../authoring/internal/HumanFrameDelay";
 import type { HumanPostureAt } from "../../authoring/internal/HumanPostureAt";
-import type { IHumanBehindHeadRay } from "../../authoring/internal/IHumanBehindHeadRay";
+import type {
+  IHumanBehindHeadRay,
+} from "../../authoring/internal/IHumanBehindHeadRay";
 import type { IHumanFrameSolves } from "./IHumanFrameSolves";
 import type { IPreparedHumanFrameReader } from "./IPreparedHumanFrameReader";
 import { frameHumanSurface } from "../../authoring/internal/frameHumanSurface";
 import * as humanFrameScope from "./humanFrameScope";
-import { isHumanWorldFrameTree as isWorldTree } from "./isHumanWorldFrameTree";
-import { prepareFingersHumanBehindHead } from "../../authoring/internal/prepareFingersHumanBehindHead";
-import { prepareFirstHumanBinding } from "../../authoring/internal/prepareFirstHumanBinding";
+import {
+  prepareFingersHumanBehindHead,
+} from "../../authoring/internal/prepareFingersHumanBehindHead";
+import {
+  prepareFirstHumanBinding,
+} from "../../authoring/internal/prepareFirstHumanBinding";
 import { prepareHumanFramePosture } from "./prepareHumanFramePosture";
 import { prepareHumanFrameScope } from "./prepareHumanFrameScope";
 import { prepareHumanLapFrame } from "./prepareHumanLapFrame";
-import { prepareHumanPresentedFrame } from "../../authoring/internal/prepareHumanPresentedFrame";
+import {
+  prepareHumanPresentedFrame,
+} from "../../authoring/internal/prepareHumanPresentedFrame";
 import { preparePointHumanLink } from "../../authoring/internal/preparePointHumanLink";
-import { prepareRayHumanBehindHead } from "../../authoring/internal/prepareRayHumanBehindHead";
-import { solveHumanCarryAbduction } from "../../authoring/internal/solveHumanCarryAbduction";
+import {
+  prepareRayHumanBehindHead,
+} from "../../authoring/internal/prepareRayHumanBehindHead";
+import {
+  solveHumanCarryAbduction,
+} from "../../authoring/internal/solveHumanCarryAbduction";
 import { solveHumanFramePlaces } from "./solveHumanFramePlaces";
-import { squareHumanFrameVector } from "../../authoring/internal/squareHumanFrameVector";
+import {
+  squareHumanFrameVector,
+} from "../../authoring/internal/squareHumanFrameVector";
+import type { IEntityStage } from "./IEntityStage";
+import type { IEntityBinding } from "./IEntityBinding";
+import type { IEntityReader } from "./IEntityReader";
+import { prepareFrameTargetTransform } from "./prepareFrameTargetTransform";
+import { readWorldFrameTarget } from "./readWorldFrameTarget";
+import { prepareStillFrameTarget } from "./prepareStillFrameTarget";
+import { NOWHERE } from "./NOWHERE";
+import { prepareSurfacePatchAim } from "./prepareSurfacePatchAim";
+import { prepareWornFrameTarget } from "./prepareWornFrameTarget";
+import { readHeldFrameTarget } from "./readHeldFrameTarget";
+import { prepareOffsetFrameTarget } from "./prepareOffsetFrameTarget";
+import { prepareMirrorFrameTarget } from "./prepareMirrorFrameTarget";
+import { prepareTurnFrameTarget } from "./prepareTurnFrameTarget";
+import { prepareSurfacePatchFrameTarget } from "./prepareSurfacePatchFrameTarget";
+import { prepareBetweenFrameTarget } from "./prepareBetweenFrameTarget";
+import { prepareAimedFrameTarget } from "./prepareAimedFrameTarget";
+import { readRingFrameTargetOffset } from "./readRingFrameTargetOffset";
 
-function prepareFrame(
+/** Prepare one authored target for fixed, sampled and live frame reads. */
+export function prepareHumanFrameReader(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTarget,
   delay?: HumanFrameDelay,
@@ -100,7 +123,7 @@ function prepareFrame(
       },
     };
     const read: IEntityReader = entity({ before, scope, delay: delay ?? 0 });
-    const at = prepareFirstHumanBinding(() => bindTransform(scope, read));
+    const at = prepareFirstHumanBinding(() => prepareFrameTargetTransform(scope, read));
     const sample = prepareFirstHumanBinding(() => {
       const motion = AutoMovieEngineMotionFrame.prepareSample(scope, read.shape);
       return motion(read.fixed ?? read.at);
@@ -113,78 +136,6 @@ function prepareFrame(
     };
   };
 }
-
-/* A target as one the engine reads, on a posture so far. */
-type IEntityStage = (binding: IEntityBinding) => IEntityReader;
-
-interface IEntityBinding {
-  before: HumanFrameBefore | undefined;
-  scope: AutoMovieEngineMotionFrame.IScope<HumanPostureAt>;
-  delay: HumanFrameDelay;
-}
-
-type HumanFrameAt = (
-  film: number,
-  input?: HumanPostureAt,
-) => IAutoMovieRigidTransform;
-
-function bindTransform(
-  scope: IEntityBinding["scope"],
-  read: IEntityReader,
-): HumanFrameAt {
-  const transform = AutoMovieEngineMotionFrame.prepareTransform(
-    scope,
-    read.shape,
-  );
-  if (read.fixed !== undefined) return transform(read.fixed);
-  return (film, input): IAutoMovieRigidTransform =>
-    transform(read.at(film, input))(film, input);
-}
-
-/* A world frame whose origin or axes are computed from other reads. */
-function derivedWorld(at: HumanFrameAt, fixed: boolean = false): IEntityReader {
-  const world = (film: number, input?: HumanPostureAt): IAutoMovieMotionFrameTargetWorld =>
-    ({ type: "world", transform: at(film, input) });
-  if (fixed) return still(world(0))();
-  return { shape: { type: "world", transform: NOWHERE }, at: world };
-}
-
-/* A target as one the engine reads at a film second. */
-interface IEntityReader {
-  /* The target where no second changes it. */
-  fixed?: IAutoMovieMotionFrameTarget.IEntity;
-
-  /*
-   * The target's shape, which no second changes: what each node is and what
-   * its leaves name; its offsets' transforms, planes and turns hold any
-   * values, which `at` gives.
-   */
-  shape: IAutoMovieMotionFrameTarget.IEntity;
-
-  /* The target at a film second. */
-  at: (film: number, input?: HumanPostureAt) => IAutoMovieMotionFrameTarget.IEntity;
-}
-
-/* A roll guide needs a resolvable component across the aim. */
-const AIM_ROLL_SINE: number = Math.sin(
-  (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
-);
-
-/* A target no second changes. */
-function still(fixed: IAutoMovieMotionFrameTarget.IEntity): () => IEntityReader {
-  const reader: IEntityReader = {
-    fixed,
-    shape: fixed,
-    at: (): IAutoMovieMotionFrameTarget.IEntity => fixed,
-  };
-  return (): IEntityReader => reader;
-}
-
-/* A frame that holds no value yet: the offset of a shape to be read. */
-const NOWHERE: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};
 
 /*
  * A frame target as one the engine reads at a film second: a place, a surface,
@@ -202,25 +153,10 @@ function prepareEntity(
     case "site":
     case "link":
     case "segment":
-      return still(target);
+      return prepareStillFrameTarget(target);
     case "offset": {
       const of: IEntityStage = prepareEntity(context, target.of, solves.of!);
-      return (binding: IEntityBinding): IEntityReader => {
-        const base: IEntityReader = of(binding);
-        return {
-          ...(base.fixed === undefined
-            ? {}
-            : { fixed: { ...target, of: base.fixed } }),
-          shape: { ...target, of: base.shape },
-          at: (
-            film: number,
-            input?: HumanPostureAt,
-          ): IAutoMovieMotionFrameTarget.IEntity => ({
-            ...target,
-            of: base.at(film, input),
-          }),
-        };
-      };
+      return prepareOffsetFrameTarget(target, of);
     }
     case "surfacePatch": {
       const of: IEntityStage =
@@ -232,32 +168,7 @@ function prepareEntity(
         placement.type === "nearest"
           ? prepareEntity(context, placement.toward, solves.toward!)
           : undefined;
-      function patch(
-        base: IAutoMovieMotionFrameTarget.IEntity,
-        point: IAutoMovieMotionFrameTarget.IEntity | undefined,
-      ): IAutoMovieMotionFrameTargetSurfacePatch<IAutoMovieMotionFrameTarget.IEntity> {
-        return {
-          type: "surfacePatch",
-          of: base,
-          placement:
-            placement.type === "offset"
-              ? placement
-              : { ...placement, toward: point! },
-        };
-      }
-      return (binding: IEntityBinding): IEntityReader => {
-        const base: IEntityReader = of(binding);
-        const point: IEntityReader | undefined = toward?.(binding);
-        return {
-          ...(base.fixed === undefined ||
-          (point !== undefined && point.fixed === undefined)
-            ? {}
-            : { fixed: patch(base.fixed, point?.fixed) }),
-          shape: patch(base.shape, point?.shape),
-          at: (film, input) =>
-            patch(base.at(film, input), point?.at(film, input)),
-        };
-      };
+      return prepareSurfacePatchFrameTarget(placement, of, toward);
     }
     case "mirror": {
       const of: IEntityStage = prepareEntity(context, target.of, solves.of!);
@@ -266,24 +177,7 @@ function prepareEntity(
         target.plane,
         solves.plane!,
       );
-      return (binding: IEntityBinding): IEntityReader => {
-        const base: IEntityReader = of(binding);
-        const glass: IEntityReader = plane(binding);
-        return {
-          ...(base.fixed === undefined || glass.fixed === undefined
-            ? {}
-            : { fixed: { ...target, of: base.fixed, plane: glass.fixed } }),
-          shape: { ...target, of: base.shape, plane: glass.shape },
-          at: (
-            film: number,
-            input?: HumanPostureAt,
-          ): IAutoMovieMotionFrameTarget.IEntity => ({
-            ...target,
-            of: base.at(film, input),
-            plane: glass.at(film, input),
-          }),
-        };
-      };
+      return prepareMirrorFrameTarget(target, of, plane);
     }
     case "turn": {
       const of: IEntityStage = prepareEntity(context, target.of, solves.of!);
@@ -293,75 +187,10 @@ function prepareEntity(
         solves.from!,
       );
       const to: IEntityStage = prepareEntity(context, target.to, solves.to!);
-      return (binding: IEntityBinding): IEntityReader => {
-        const base: IEntityReader = of(binding);
-        const tail: IEntityReader = from(binding);
-        const head: IEntityReader = to(binding);
-        return {
-          ...(base.fixed === undefined ||
-          tail.fixed === undefined ||
-          head.fixed === undefined
-            ? {}
-            : {
-                fixed: {
-                  ...target,
-                  of: base.fixed,
-                  from: tail.fixed,
-                  to: head.fixed,
-                },
-              }),
-          shape: {
-            ...target,
-            of: base.shape,
-            from: tail.shape,
-            to: head.shape,
-          },
-          at: (
-            film: number,
-            input?: HumanPostureAt,
-          ): IAutoMovieMotionFrameTarget.IEntity => ({
-            ...target,
-            of: base.at(film, input),
-            from: tail.at(film, input),
-            to: head.at(film, input),
-          }),
-        };
-      };
+      return prepareTurnFrameTarget(target, of, from, to);
     }
     case "ring": {
-      const angle = 2 * Math.PI * AutoMovieMotionHumanRefusal.Bound.within(
-        "target.share", target.share, 0, 1,
-      );
-      const centre = target.of;
-      const site: IAutoMovieAffordance | undefined =
-        target.radius === undefined && centre.type === "site" && centre.entity !== undefined
-          ? context.prop(centre.entity).prop.affordances?.find(
-              (site) => site.id === centre.site,
-            )
-          : undefined;
-      const size: number | undefined =
-        site?.kind === "circular-aperture" ? site.radius : undefined;
-      const radius: number = AutoMovieMotionHumanRefusal.Bound.above(
-        "target.radius",
-        target.radius ?? size ?? (site?.aperture ?? 0) / 2,
-        0,
-        "m",
-      );
-      const x = Math.cos(angle);
-      const z = Math.sin(angle);
-      return prepareEntity(
-        context,
-        {
-          type: "offset",
-          of: centre,
-          transform: frameHumanSurface(
-            { x: radius * x, y: 0, z: radius * z },
-            { x, y: 0, z },
-            { x: -z, y: 0, z: x },
-          ),
-        },
-        solves,
-      );
+      return prepareEntity(context, readRingFrameTargetOffset(context, target), solves);
     }
     case "between": {
       const share: number = AutoMovieMotionHumanRefusal.Bound.within(
@@ -372,35 +201,7 @@ function prepareEntity(
       );
       const a: IEntityStage = prepareEntity(context, target.a, solves.a!);
       const b: IEntityStage = prepareEntity(context, target.b, solves.b!);
-      const axes: NonNullable<typeof target.axes> = target.axes ?? "a";
-      const world: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
-      const fixed: boolean =
-        axes !== "root" && isWorldTree(target.a) && isWorldTree(target.b);
-      return (binding: IEntityBinding): IEntityReader => {
-        const first: HumanFrameAt = bindTransform(binding.scope, a(binding));
-        const second: HumanFrameAt = bindTransform(binding.scope, b(binding));
-        const heading = axes === "root"
-          ? binding.scope.reader(context.subject).root
-          : undefined;
-        return derivedWorld((film, input) => {
-          const from: IAutoMovieRigidTransform = first(film, input);
-          const to: IAutoMovieRigidTransform = second(film, input);
-          return {
-            position: AutoMovieEngineVector3.addScaled(
-              from.position,
-              AutoMovieEngineVector3.subtract(to.position, from.position),
-              share,
-            ),
-            rotation: heading !== undefined
-              ? humanFrameTurn(humanFrameHeading(heading(film, input).rotation))
-              : axes === "a"
-                ? from.rotation
-                : axes === "b"
-                  ? to.rotation
-                  : world,
-          };
-        }, fixed);
-      };
+      return prepareBetweenFrameTarget(context.subject, target, share, a, b);
     }
     case "aimed": {
       const at: IEntityStage = prepareEntity(context, target.at, solves.at!);
@@ -414,55 +215,14 @@ function prepareEntity(
         target.roll,
         solves.roll!,
       );
-      const fixed: boolean =
-        isWorldTree(target.at) && isWorldTree(target.toward) && isWorldTree(target.roll);
-      return (binding: IEntityBinding): IEntityReader => {
-        const origin: HumanFrameAt = bindTransform(binding.scope, at(binding));
-        const aim: HumanFrameAt = bindTransform(binding.scope, toward(binding));
-        const guide: HumanFrameAt = bindTransform(binding.scope, roll(binding));
-        return derivedWorld((film, input) => {
-          const point: IAutoMovieVector3 = origin(film, input).position;
-          const direction: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-            aim(film, input).position,
-            point,
-          );
-          if (AutoMovieEngineVector3.length(direction) === 0)
-            throw new AutoMovieMotionHumanRefusal({
-              kind: "parameter",
-              axis: "target.toward",
-              value: target.toward,
-              reason: "the aim origin and destination coincide",
-              fix: "give the aim a destination apart from its origin",
-            });
-          const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(direction);
-          const rotation: IAutoMovieQuaternion = guide(film, input).rotation;
-          const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-            rotation,
-            { x: 0, y: 0, z: 1 },
-          );
-          const projected: IAutoMovieVector3 = squareHumanFrameVector(forward, y);
-          if (AutoMovieEngineVector3.length(projected) < AIM_ROLL_SINE)
-            throw new AutoMovieMotionHumanRefusal({
-              kind: "parameter",
-              axis: "target.roll",
-              value: target.roll,
-              reason: "the roll guide's +Z is parallel to the aim within the film angle refinement",
-              fix: "give a roll guide whose +Z crosses the aim",
-            });
-          return frameHumanSurface(
-            point,
-            y,
-            AutoMovieEngineVector3.normalize(projected),
-          );
-        }, fixed);
-      };
+      return prepareAimedFrameTarget(target, at, toward, roll);
     }
     case "place":
       return preparePlace(context, target, solves);
     case "surface":
       // The ground plane under the point, its +Y up. A deck or terrain a
       // support declares joins with the support reader.
-      return still({
+      return prepareStillFrameTarget({
         type: "world",
         transform: {
           position: { x: target.under.x, y: 0, z: target.under.z },
@@ -470,129 +230,12 @@ function prepareEntity(
         },
       });
     case "held":
-      return (): IEntityReader => still(held(context, target.prop))();
+      return (): IEntityReader => prepareStillFrameTarget(readHeldFrameTarget(context, target.prop))();
     case "worn":
-      return (binding: IEntityBinding): IEntityReader => prepareWorn(context, target)(
+      return (binding: IEntityBinding): IEntityReader => prepareWornFrameTarget(context, target)(
         binding,
       );
   }
-}
-
-/* A point or shadow target, with the normal its authored aim reads. */
-function prepareSurfacePatchAim(
-  context: IAutoMovieMotionHumanActionContext,
-  target: IAutoMovieMotionTargetPoint | IAutoMovieMotionTargetShadow,
-): IEntityStage {
-  const resolve = prepareFirstHumanBinding(() =>
-    prepareResolveHumanTarget(context, target, HUMAN_TARGET_DEFAULTS.ahead),
-  );
-  const offset: number = context.offset;
-  return (binding: IEntityBinding): IEntityReader => {
-    const read = prepareHumanFramePosture(context, binding.before);
-    return {
-      shape: { type: "world", transform: NOWHERE },
-      at: (film, input) => {
-        const aim: IAutoMovieMotionHumanTarget.IPlace = resolve()(
-          film,
-          read(film - offset, input),
-        );
-        const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-          aim.normal,
-        );
-        const rise: IAutoMovieVector3 = squareHumanFrameVector(
-          { x: 0, y: 1, z: 0 },
-          normal,
-        );
-        const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.length(rise) > 1e-6
-            ? rise
-            : squareHumanFrameVector({ x: 0, y: 0, z: 1 }, normal),
-        );
-        return {
-          type: "world",
-          transform: frameHumanSurface(aim.point, normal, tangent),
-        };
-      },
-    };
-  };
-}
-
-/*
- * A point of a worn prop, as offsets on the wearing bone: the prop's wear
- * offset in the bone's posed frame, then the site's frame in the prop's frame
- * at the read second. Refused for a prop nobody wears then, or one held or
- * mounted instead, and for a site the prop does not have.
- */
-function prepareWorn(
-  context: IAutoMovieMotionHumanActionContext,
-  target: IAutoMovieMotionFrameTargetWorn,
-): IEntityStage {
-  const reader: IAutoMovieMotionHumanPropReader = context.prop(target.prop);
-  const wear: IAutoMovieMotionHumanProp.IWorn | undefined = reader.prop.worn;
-  const refuse = (film: number): AutoMovieMotionHumanRefusal =>
-    new AutoMovieMotionHumanRefusal({
-      kind: "participant",
-      axis: "target.prop",
-      value: target.prop,
-      reason: `nobody wears ${target.prop} at ${film} s`,
-      fix: "put the prop on in an earlier action, or name it held or by its root",
-    });
-  if (wear === undefined) {
-    const read: IEntityReader = {
-      shape: { type: "world", transform: NOWHERE },
-      at: (film: number): never => {
-        throw refuse(film);
-      },
-    };
-    return (): IEntityReader => read;
-  }
-  const bone: IAutoMovieMotionFrameTargetOffset<IAutoMovieMotionFrameTarget.IEntity> =
-    {
-      type: "offset",
-      of: {
-        type: "link",
-        ...(wear.subject === context.subject ? {} : { entity: wear.subject }),
-        link: wear.bone,
-      },
-      transform: wear.offset,
-    };
-  const site: string | undefined = target.site;
-  const prepareSite =
-    site === undefined
-      ? undefined
-      : prepareFirstHumanBinding(() => reader.prepareSite?.(site));
-  const read: IEntityReader = {
-    shape:
-      site === undefined
-        ? bone
-        : { type: "offset", of: bone, transform: NOWHERE },
-    at: (film: number): IAutoMovieMotionFrameTarget.IEntity => {
-      if (
-        reader.holderAt?.(film) !== undefined ||
-        reader.mountAt?.(film) !== undefined
-      )
-        throw refuse(film);
-      if (site === undefined) return bone;
-      const point: IAutoMovieRigidTransform | undefined =
-        prepareSite?.()?.(film);
-      if (point === undefined)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "affordance",
-          axis: "target.site",
-          value: site,
-          reason: `${target.prop} has no site ${site}`,
-          fix: "name a site the prop declares, or its origin",
-        });
-      return {
-        type: "offset",
-        of: bone,
-        transform: AutoMovieEngineRigidTransform.prepareRelative(
-          reader.frame(film),
-        )(point),
-      };
-    },
-  };
-  return (): IEntityReader => read;
 }
 
 /*
@@ -608,14 +251,14 @@ function preparePlace(
 ): IEntityStage {
   if (target.name === "lap")
     return (binding: IEntityBinding): IEntityReader =>
-      derivedWorld(prepareHumanLapFrame(context, target.entity, binding));
+      readWorldFrameTarget(prepareHumanLapFrame(context, target.entity, binding));
   if (target.name === "presented") {
     const refusal: AutoMovieMotionHumanRefusal | undefined = refuseSide(target);
     if (refusal !== undefined)
       return (): IEntityReader => {
       throw refusal;
     };
-    return still({
+    return prepareStillFrameTarget({
       type: "offset",
       of: { type: "root" },
       transform: prepareHumanPresentedFrame(context, target.side!),
@@ -741,7 +384,7 @@ function preparePlace(
     out,
     0,
   );
-  return still({
+  return prepareStillFrameTarget({
     type: "world",
     transform: {
       position: placed.point,
@@ -758,7 +401,7 @@ function preparePosedPlace(
   const offset: number = context.offset;
   return (binding: IEntityBinding): IEntityReader => {
     const read = prepareHumanFramePosture(context, binding.before);
-    return derivedWorld((film, input) => frame(read(film - offset, input)));
+    return readWorldFrameTarget((film, input) => frame(read(film - offset, input)));
   };
 }
 
@@ -1253,54 +896,3 @@ function prepareAboveKnee(
     );
   };
 }
-
-/*
- * A prop the performer holds at its entry, as an offset on the holding hand:
- * the prop's frame in the hand's frame at the entry (its custody offset), so
- * the frame follows the hand the action moves. Refused for a prop no hand
- * holds.
- */
-function held(
-  context: IAutoMovieMotionHumanActionContext,
-  prop: string,
-): IAutoMovieMotionFrameTargetOffset<IAutoMovieMotionFrameTargetLink> {
-  const side: AutoMovieHumanSide | undefined =
-    context.entry.holds.left === prop
-      ? "left"
-      : context.entry.holds.right === prop
-        ? "right"
-        : undefined;
-  if (side === undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "affordance",
-      axis: "target.prop",
-      value: prop,
-      reason: `no hand holds ${prop} as the action begins`,
-      fix: "take hold of the prop in an earlier action, or name its root",
-    });
-  const link: IAutoMovieMotionFrameTargetLink & {
-    link: AutoMovieHumanoidBone;
-  } = {
-    type: "link",
-    link: side === "left" ? "leftHand" : "rightHand",
-  };
-  // Bind the actual displayed entry, before a new part fits the working arm.
-  const bone: IAutoMovieResolvedBone =
-    preparePoseBones(context.body, [link.link])(
-      context.entry.pose,
-    )[AutoMovieEngineBoneIndex[link.link]]!;
-  const hand: IAutoMovieRigidTransform = {
-    position: bone.worldPosition,
-    rotation: bone.worldRotation,
-  };
-  const item: IAutoMovieRigidTransform = context
-    .prop(prop)
-    .frame(context.entry.time);
-  return {
-    type: "offset",
-    of: link,
-    transform: AutoMovieEngineRigidTransform.prepareRelative(hand)(item),
-  };
-}
-
-export { prepareFrame as prepareHumanFrameReader };
