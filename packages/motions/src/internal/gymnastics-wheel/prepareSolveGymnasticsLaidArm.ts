@@ -20,19 +20,7 @@ import { prepareHandReach } from "../../everyday/internal/prepareHandReach";
 import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
-/*
- * Prepare a wheel's laid arm (`GymnasticsWheelPlants`) solved on its laid goal
- * at the carried arm's own swivel and branch (`readHumanLimbSeed` of the shown
- * pose, prescribed), so the solve keeps the elbow's side and the forearm's turn
- * the carried arm has and follows it continuously as the body turns; returned
- * as the joints the solve changes from the shown arm, which the plants write as
- * joints so no later fit of a goal chooses another turn of the arm.
- * Parameter body: The body.
- * Parameter limb: The arm.
- * Returns: The reader of the changed joints, clinical degrees by bone, from the
- * carried posture (its limb goals unread), the carried posture's resolved pose,
- * the laid palm's arm goal and the laid hand's finger joints.
- */
+/** Prepare the laid arm fit while keeping its bearing hand in place. */
 export function prepareSolveGymnasticsLaidArm(
   body: IAutoMovieMotionHumanBody,
   limb: AutoMovieHumanLimb,
@@ -115,7 +103,7 @@ export function prepareSolveGymnasticsLaidArm(
   };
 }
 
-/*
+/**
  * Prepare the record that holds one value on one limb.
  */
 function prepareLimbRecord<Value>(
@@ -141,7 +129,7 @@ function prepareLimbRecord<Value>(
   }
 }
 
-/*
+/**
  * The floor's inward normal, world: straight down.
  */
 const DOWN: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };

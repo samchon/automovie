@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { cartwheel } from "../../sport/internal/cartwheel";
+import { CARTWHEEL_LAW } from "../gymnastics-wheel/CARTWHEEL_LAW";
 
 /*
  * A cartwheel to the performer's left: one sideways turn over a foot, the two
@@ -12,6 +12,6 @@ import { cartwheel } from "../../sport/internal/cartwheel";
  */
 export const humanSportThrowCartwheelLeft: IAutoMovieMotionHumanActionLaw<
   IAutoMovieMotionHumanLexiconParams["sportThrow"]["cartwheelLeft"]
-> = AutoMovieMotionHumanActionRow.of("cartwheelLeft", cartwheel, {
+> = AutoMovieMotionHumanActionRow.of("cartwheelLeft", CARTWHEEL_LAW, {
   to: "left",
 });

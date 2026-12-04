@@ -10,33 +10,16 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanFootRelax } from "../../compose/internal/prepareHumanFootRelax";
-import {
-  prepareLiveHumanLegGoal as prepareHumanLegGoal,
-} from "../../compose/internal/prepareLiveHumanLegGoal";
+import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../../compose/internal/prepareLiveHumanLegGoal";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { prepareHumanColliderMinima } from "../../internal/collider-placement/bounds/prepareHumanColliderMinima";
+import { prepareHumanColliderMinima } from "../collider-placement/bounds/prepareHumanColliderMinima";
 import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
-/*
- * The laid foot of a wheel's bearing window (`GymnasticsWheelPlants`): the foot
- * bears on its ball where it came down, pivots there as the body turns over it
- * (a round-off's quarter turn, read off the posture's heading), and where its
- * shank leans past the ankle's range its heel rises about the ball and it rolls
- * onto the edge its window declares (`motionHumanFootRelax`,
- * `humanFootEdge`). A rolled forefoot whose colliders would reach below the
- * floor is raised by as much, so the foot rests on the floor rather than in it.
- * The plants read it once per key.
- * Parameter body: The body.
- * Parameter side: The foot.
- * Parameter down: The carried foot where its window opens.
- * Parameter yaw: The posture's heading there, degrees.
- * Parameter edge: The edge the window declares held, if any.
- * Returns: The leg goal at a posture.
- */
+/** Place the bearing foot on the support surface through the wheel. */
 export function layGymnasticsWheelFoot(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,

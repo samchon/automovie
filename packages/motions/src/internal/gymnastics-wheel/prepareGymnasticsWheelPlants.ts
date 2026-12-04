@@ -27,27 +27,21 @@ import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBle
 import { prepareHumanHandGoal } from "../../posture/internal/prepareHumanHandGoal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { GymnasticsPalmRise } from "./GymnasticsPalmRise";
+import type { WheelPlantWindow } from "./WheelPlantWindow";
+import { prepareGymnasticsWheelPlantWindow } from "./prepareGymnasticsWheelPlantWindow";
 import { layGymnasticsWheelFoot } from "./layGymnasticsWheelFoot";
-import { prepareGymnasticsPalmRise } from "./prepareGymnasticsPalmRise";
 import { prepareSolveGymnasticsLaidArm } from "./prepareSolveGymnasticsLaidArm";
+import type { IGymnasticsPalmRise } from "./IGymnasticsPalmRise";
+import { readGymnasticsPalmKnuckle } from "./readGymnasticsPalmKnuckle";
+import { prepareGymnasticsPalmRise } from "./prepareGymnasticsPalmRise";
 
-/*
- * The writer of a wheel's bearing limbs.
- * Parameter body: The body.
- * Parameter contacts: The wheel's bearing windows, shares of the duration.
- * Parameter duration: The action's seconds.
- * Parameter carried: The wheel's rigid posture at an action second.
- * Parameter fingers: The laid fingers' directions on the floor, by the hands' order
- * of contact.
- * Returns: A writer of the laid limbs into a carried posture at a second.
- */
-export function GymnasticsWheelPlants(
+/** Prepare the hand and foot contact goals through the wheel's supported travel. */
+export function prepareGymnasticsWheelPlants(
   body: IAutoMovieMotionHumanBody,
   contacts: readonly IAutoMovieMotionHumanContactWindow[],
   duration: number,
   carried: (t: number) => IAutoMovieMotionHumanPosture,
-  fingers: GymnasticsWheelPlants.IFingers,
+  fingers: IFingers,
 ): (
   posture: IAutoMovieMotionHumanPosture,
   t: number,
@@ -155,7 +149,7 @@ export function GymnasticsWheelPlants(
     left: HumanHandShape("left", "flat"),
     right: HumanHandShape("right", "flat"),
   };
-  const lead: number = Math.max(1e-9, GymnasticsWheelPlants.LEAD * duration);
+  const lead: number = Math.max(1e-9, LEAD * duration);
 
   // A window's weight: 1 while it bears, eased in over the lead before it
   // and out over the lead after, 0 elsewhere.
@@ -170,7 +164,7 @@ export function GymnasticsWheelPlants(
     };
   }
   // Each window's laid limb is solved once per key over its write interval.
-  const step: number = lead / GymnasticsWheelPlants.KEYS;
+  const step: number = lead / KEYS;
   const changedBones: boolean[] = [];
   function start(l: ILaid): number {
     return l.opens ? l.from : Math.max(0, l.from - lead);
@@ -217,12 +211,12 @@ export function GymnasticsWheelPlants(
         pole?.(free, carriedEnd.worldPosition, elbow) ?? elbow;
       // A palm whose wrist cannot extend so far rises about its knuckles;
       // the laid fingers are straight, extended at the knuckles by the rise.
-      const risen: GymnasticsPalmRise.IRise =
+      const risen: IGymnasticsPalmRise =
         rise !== undefined
           ? rise(
               { ...l.goal(posture), bend },
               carriedBones[upperIndex]!.worldPosition,
-              GymnasticsPalmRise.knuckle(
+              readGymnasticsPalmKnuckle(
                 carriedEnd,
                 carriedBones[knuckleIndex]!,
               ),
@@ -254,7 +248,7 @@ export function GymnasticsWheelPlants(
   }
   const keyed = laid.map((window) => ({
     window,
-    prepare: GymnasticsWheelPlants.prepareWindow(
+    prepare: prepareGymnasticsWheelPlantWindow(
       start(window),
       last(window),
       step,
@@ -348,7 +342,35 @@ export function GymnasticsWheelPlants(
   };
 }
 
-/*
+/**
+ * The share of the action over which a limb takes its laid place before its
+ * contact and leaves it after, provisional.
+ */
+const LEAD: number = 0.06;
+
+/**
+ * How many keys a lead holds: a window's laid limb is solved at keys this far
+ * apart and read between them.
+ */
+const KEYS: number = 16;
+
+/**
+ * The directions the laid fingers point along the floor, unit vectors.
+ */
+interface IFingers {
+  /*
+   * The first hand down: along the travel.
+   */
+  first: IAutoMovieVector3;
+
+  /*
+   * The second hand down: a quarter turn from the first, toward the way the
+   * body faced.
+   */
+  second: IAutoMovieVector3;
+}
+
+/**
  * Prepare a foot's laid and carried geometry between two solved keys. A foot
  * bearing on an edge turns about that edge; otherwise its ankle interpolates.
  */
@@ -428,124 +450,7 @@ function prepareFootPair(
   };
 }
 
-/*
- * The bearing limbs of a wheel (`GymnasticsWheel`): a rigid turn carries the
- * hands and feet with the shape, so a joint that bears would turn about itself
- * and its sole or palm would lift, skate or pass into the floor. While a spoke
- * bears, its limb is solved to a laid place fixed where it came down: a foot
- * flat on its ankle's point at its own heading, a palm flat on the floor under
- * its wrist with the fingers straight. The hands are set in the T-shape
- * gymnasts are coached to and that loads the wrists and elbows least (Farana,
- * Irwin, Jandacka, Uchytil and Mullineaux 2014, Sports Biomechanics
- * 13(2):123-134; Farana et al. 2018, European Journal of Sport Science
- * 18(10):1375-1381): the first hand's fingers point along the travel, the
- * second's turned a quarter, toward the way the body faced, so neither forearm
- * stands at the end of its turn.
- *
- * Over `LEAD` of the action at each end the limb moves from the carried pose to
- * the laid one and back, blended in joint space as a skeletal control's weight
- * blends its solved chain with the input pose (each joint on its rotation,
- * `blendHumanJoint`): the solve of the laid place is the end at full weight and
- * the carried joints the end at none, so a contact taken or left mid-turn
- * neither jumps nor makes the solver choose a turn of the arm the carried pose
- * does not have. A laid arm's elbow keeps the carried one's side, a straight
- * arm's pushed out along its olecranon (`motionHumanElbowPole`), so
- * the solve has a side to bend to.
- */
-export namespace GymnasticsWheelPlants {
-  /*
-   * A prepared pair of solutions and the share toward its end.
-   */
-  export type Window<Pair> = (t: number) => readonly [Pair, number];
-
-  /*
-   * Solve only the finite interval: the opening, its interior knots at the
-   * requested spacing, and the exact close. The shortened last interval
-   * interpolates over its own length. Reads clamp to the prepared ends.
-   */
-  export function prepareWindow<Key>(
-    first: number,
-    last: number,
-    step: number,
-    solve: (t: number) => Key,
-  ): <Pair>(preparePair: (a: Key, b: Key) => Pair) => Window<Pair> {
-    const keys: IPrepareWindowKey<Key>[] = [];
-    const count: number = Math.ceil((last - first) / step);
-    for (let i: number = 0; i < count; ++i) {
-      const at: number = first + i * step;
-      if (at >= last) break;
-      keys.push({ at, value: solve(at) });
-    }
-    keys.push({ at: last, value: solve(last) });
-    return <Pair>(preparePair: (a: Key, b: Key) => Pair): Window<Pair> => {
-      const exact: Pair[] = keys.map(({ value }) => preparePair(value, value));
-      const closed: Pair = exact.at(-1)!;
-      if (keys.length === 1) return () => [closed, 0];
-      const opened: Pair = exact[0]!;
-      const intervals = keys.slice(0, -1).map((a, i) => {
-        const b = keys[i + 1]!;
-        return {
-          at: a.at,
-          span: b.at - a.at,
-          pair: preparePair(a.value, b.value),
-        };
-      });
-      return (t: number): readonly [Pair, number] => {
-        if (t <= first) return [opened, 0];
-        if (t >= last) return [closed, 0];
-        const previous: number = Math.min(
-          keys.length - 2,
-          Math.floor((t - first) / step),
-        );
-        const interval = intervals[previous]!;
-        const u: number = Math.min(
-          1,
-          Math.max(0, (t - interval.at) / interval.span),
-        );
-        return u === 0
-          ? [exact[previous]!, 0]
-          : u === 1
-            ? [exact[previous + 1]!, 0]
-            : [interval.pair, u];
-      };
-    };
-  }
-
-  /*
-   * The share of the action over which a limb takes its laid place before its
-   * contact and leaves it after, provisional.
-   */
-  export const LEAD: number = 0.06;
-
-  /*
-   * The directions the laid fingers point along the floor, unit vectors.
-   */
-  export interface IFingers {
-    /*
-     * The first hand down: along the travel.
-     */
-    first: IAutoMovieVector3;
-
-    /*
-     * The second hand down: a quarter turn from the first, toward the way the
-     * body faced.
-     */
-    second: IAutoMovieVector3;
-  }
-
-  /*
-   * How many keys a lead holds: a window's laid limb is solved at keys this far
-   * apart and read between them.
-   */
-  export const KEYS: number = 16;
-
-  interface IPrepareWindowKey<Key> {
-    at: number;
-    value: Key;
-  }
-}
-
-/*
+/**
  * One bearing window with its laid place.
  */
 interface ILaid {
@@ -593,7 +498,7 @@ interface ILaid {
   goal(posture: IAutoMovieMotionHumanPosture): IAutoMovieHumanLimbGoal;
 }
 
-/*
+/**
  * A window's weight at a second.
  */
 interface IWeighted {
@@ -608,7 +513,7 @@ interface IWeighted {
   weight: number;
 }
 
-/*
+/**
  * The bearing window with its finite, completed set of laid solves.
  */
 interface IPrepared extends ILaid {
@@ -616,7 +521,7 @@ interface IPrepared extends ILaid {
   /*
    * Read the two surrounding solved states and their interpolation share.
    */
-  at: GymnasticsWheelPlants.Window<IPair>;
+  at: WheelPlantWindow<IPair>;
 
   /*
    * The window's weight at a second of the action.
@@ -624,25 +529,36 @@ interface IPrepared extends ILaid {
   eased: (t: number) => number;
 }
 
+
+
 interface IPair {
   foot: FootReader | undefined;
   arms: readonly IArmReader[];
 }
 
+
+
 type Angles = readonly [number, number, number];
+
+
+
 const ZERO_ANGLES: Angles = [0, 0, 0];
+
+
 
 interface IArmReader {
   bone: AutoMovieHumanoidBone;
   read(carried: Angles, ratio: number, weight: number): Angles;
 }
 
+
+
 type FootReader = (
   u: number,
   weight: number,
 ) => { goal: IAutoMovieHumanLimbGoal; toes: number };
 
-/*
+/**
  * One window's laid limb solved at one key second, from the carried posture
  * there.
  */

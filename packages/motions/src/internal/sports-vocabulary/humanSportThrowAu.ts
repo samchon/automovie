@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { cartwheel } from "../../sport/internal/cartwheel";
+import { CARTWHEEL_LAW } from "../gymnastics-wheel/CARTWHEEL_LAW";
 
 /*
  * Capoeira's aú: a cartwheel to the left through both hands. Takes 1.6 s by
@@ -11,6 +11,6 @@ import { cartwheel } from "../../sport/internal/cartwheel";
  */
 export const humanSportThrowAu: IAutoMovieMotionHumanActionLaw<
   IAutoMovieMotionHumanLexiconParams["sportThrow"]["au"]
-> = AutoMovieMotionHumanActionRow.of("au", cartwheel, {
+> = AutoMovieMotionHumanActionRow.of("au", CARTWHEEL_LAW, {
   to: "left",
 });

@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
+  AutoMovieEngineDefaultHumanoidRom,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -11,29 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { GymnasticsPalmRise } from "./GymnasticsPalmRise";
-import { GymnasticsPalmRiseData } from "./GymnasticsPalmRiseData";
+import type { IGymnasticsPalmRise } from "./IGymnasticsPalmRise";
 
-/*
- * A palm laid flat on the floor whose wrist would have to extend past its range
- * to hold it: the arm reaches the palm from above, and a straight arm standing
- * over the hand asks the wrist to bend back by the angle the forearm stands up
- * from the floor behind the fingers. Past the wrist's extension limit the heel
- * of the palm rises about the knuckles, as a foot's heel rises about the toes'
- * joint, and the fingers extend at the knuckles by as much so they stay flat on
- * the floor; the rise is no more than the knuckles' own hyperextension allows.
- * The forearm's direction is read as the line from the wrist to the shoulder,
- * the straight arm's.
- * Parameter side: The hand.
- * Parameter goal: The flat palm's arm goal: its wrist point and the hand's
- * rotation.
- * Parameter shoulder: The shoulder joint, world metres.
- * Parameter knuckle: The knuckles' offset from the wrist in the hand's frame,
- * metres.
- * Parameter fingers: The fingers' direction along the floor, a unit vector.
- * Returns: The goal and the finger joints, unchanged and empty while the wrist
- * is within range.
- */
+/** Keep the fingers flat by raising the palm heel when wrist extension reaches its limit. */
 export function prepareGymnasticsPalmRise(
   side: AutoMovieHumanSide,
   fingers: IAutoMovieVector3,
@@ -41,7 +22,7 @@ export function prepareGymnasticsPalmRise(
   goal: IAutoMovieHumanLimbGoal,
   shoulder: IAutoMovieVector3,
   knuckle: IAutoMovieVector3,
-) => GymnasticsPalmRise.IRise {
+) => IGymnasticsPalmRise {
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.cross(up, fingers),
@@ -50,7 +31,7 @@ export function prepareGymnasticsPalmRise(
     AutoMovieEngineQuaternion.prepareAxisAngle(axis);
   // The fingers' proximal joints and the thumb's distal joint of the hand.
   const proximal: readonly AutoMovieHumanoidBone[] =
-    GymnasticsPalmRiseData.FINGERS.map(
+    FINGERS.map(
       (finger: string): AutoMovieHumanoidBone =>
         `${side}${finger}Proximal` as AutoMovieHumanoidBone,
     );
@@ -60,7 +41,7 @@ export function prepareGymnasticsPalmRise(
     goal: IAutoMovieHumanLimbGoal,
     shoulder: IAutoMovieVector3,
     knuckle: IAutoMovieVector3,
-  ): GymnasticsPalmRise.IRise => {
+  ): IGymnasticsPalmRise => {
     if (goal.rotation === undefined) return { goal, joints: {} };
     const forearm: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(shoulder, goal.point),
@@ -73,11 +54,11 @@ export function prepareGymnasticsPalmRise(
         180) /
       Math.PI;
     const rise: number = Math.min(
-      GymnasticsPalmRiseData.KNUCKLE,
+      KNUCKLE,
       Math.max(
         0,
         extension -
-          (GymnasticsPalmRiseData.WRIST - GymnasticsPalmRiseData.MARGIN),
+          (WRIST - MARGIN),
       ),
     );
     if (rise <= 0) return { goal, joints: {} };
@@ -91,7 +72,7 @@ export function prepareGymnasticsPalmRise(
     // The thumb's tip lies ahead of the knuckle line too; its only joint
     // that extends is the interphalangeal, which takes back what of the rise
     // its range allows.
-    joints[thumb] = [-Math.min(rise, GymnasticsPalmRiseData.THUMB_IP), 0, 0];
+    joints[thumb] = [-Math.min(rise, THUMB_IP), 0, 0];
     return {
       goal: {
         ...goal,
@@ -110,3 +91,37 @@ export function prepareGymnasticsPalmRise(
     };
   };
 }
+
+/**
+ * The wrist's extension limit, degrees: the hand's flexion range's far end
+ * (`AutoMovieEngineDefaultHumanoidRom`, flexion negative toward the back of the hand).
+ */
+const WRIST: number = -AutoMovieEngineDefaultHumanoidRom.leftHand!.flexion!.min;
+
+/**
+ * The knuckles' hyperextension limit, degrees (`AutoMovieEngineDefaultHumanoidRom`, the
+ * fingers' proximal joints).
+ */
+const KNUCKLE: number = -AutoMovieEngineDefaultHumanoidRom.leftIndexProximal!.flexion!.min;
+
+/**
+ * The thumb's interphalangeal extension limit, degrees
+ * (`AutoMovieEngineDefaultHumanoidRom`).
+ */
+const THUMB_IP: number = -AutoMovieEngineDefaultHumanoidRom.leftThumbDistal!.flexion!.min;
+
+/**
+ * Degrees the wrist is kept inside its limit.
+ */
+const MARGIN: number = 5;
+
+/**
+ * The fingers' proximal joints, whose extension keeps the fingers flat as the
+ * palm rises.
+ */
+const FINGERS: readonly string[] = [
+  "Index",
+  "Middle",
+  "Ring",
+  "Little",
+];

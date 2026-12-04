@@ -13,27 +13,13 @@ import type {
 } from "@automovie/interface";
 
 import { humanFootRoll } from "../../posture/internal/humanFootRoll";
-import { prepareHumanColliderMinima } from "../../internal/collider-placement/bounds/prepareHumanColliderMinima";
+import { prepareHumanColliderMinima } from "../collider-placement/bounds/prepareHumanColliderMinima";
 import { prepareHumanFootEdge } from "../../posture/internal/prepareHumanFootEdge";
 import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
-/*
- * A wheel's bearing windows (`GymnasticsWheel`) with each foot's edge declared
- * where the foot rolls past the ankle's range: the wheel's carried foot turns
- * with its leg, so at an end of its window it stands rolled; where that roll
- * passes the ankle's (`AutoMovieEngineDefaultHumanoidRom`'s foot abduction), the laid foot
- * bears on the edge the roll lowers (`humanFootEdge`) and turns about it
- * (`motionHumanFootRelax`), so the window declares that edge as the
- * point held and the plant audits read the point the foot bears on. Read once
- * per plan.
- * Parameter body: The body.
- * Parameter contacts: The wheel's bearing windows, shares of the duration.
- * Parameter duration: The action's seconds.
- * Parameter carried: The wheel's rigid posture at an action second.
- * Returns: The windows, a rolled foot's with its edge.
- */
+/** Split wheel support where the ankle rolls over the forefoot edge. */
 export function edgeGymnasticsWheelFeet(
   body: IAutoMovieMotionHumanBody,
   contacts: readonly IAutoMovieMotionHumanContactWindow[],
