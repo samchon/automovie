@@ -1,29 +1,17 @@
-import {
+import type {
   IAutoMovieBuiltElement,
   IAutoMovieBuiltEnvironment,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 
-/*
- * A lookup from element id to its rest-pose world matrix, tolerant of a record
- * validation has not accepted.
+/** Prepare a tolerant lookup of element rest-pose world matrices.
  *
- * Each element's world matrix is its parent's world matrix times its own TRS,
- * column-major, with every moving panel and carriage at its authored rest
- * transform rather than displaced by an operating state; that is where a hole
- * and its fill are, whatever state a door is shown in. The lookup answers
- * `null` for an id the record does not declare, for an element with a missing
- * ancestor, and for an element whose parent chain closes on itself. Prop
- * placement reads it because it runs beside `validateBuiltEnvironment` and must
- * report its own defects on a record that validation is refusing in the same
- * pass, where builtEnvironmentWorldMatrices would throw. An id declared
- * twice resolves to its first declaration, as a `find` would; the duplicate is
- * validation's to refuse. Matrices are computed on first request and memoized
- * for the life of the lookup, so a lookup must not outlive a change to the
- * record it was made from.
- * Parameter environment: The building record, validated or not.
- * Returns: A lookup from element id to world matrix or `null`.
+ * Compute parent-world times child-local TRS in column-major order. Moving
+ * parts stay at their authored rest transforms. Missing ids, broken chains
+ * and cycles return null so placement can run beside record validation.
+ * The first duplicate declaration wins. An unchanged record can reuse its
+ * lookup and the matrix arrays memoized on their first read.
  */
 export function builtElementRestMatrices(
   environment: IAutoMovieBuiltEnvironment,
