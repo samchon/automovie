@@ -1,5 +1,8 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
+import { oppositeHumanSide } from "../internal/body-kinematics/oppositeHumanSide";
+import { humanSideSign } from "../internal/body-kinematics/humanSideSign";
+
 /**
  * Read a performer's anatomical sides: the other one, and which way each lies.
  *
@@ -17,7 +20,7 @@ export namespace AutoMovieMotionHumanSide {
    * @returns The other one.
    */
   export function other(side: AutoMovieHumanSide): AutoMovieHumanSide {
-    return side === "left" ? "right" : "left";
+    return oppositeHumanSide(side);
   }
 
   /**
@@ -27,6 +30,6 @@ export namespace AutoMovieMotionHumanSide {
    * @returns 1 for the left, -1 for the right.
    */
   export function sign(side: AutoMovieHumanSide): 1 | -1 {
-    return side === "left" ? 1 : -1;
+    return humanSideSign(side);
   }
 }

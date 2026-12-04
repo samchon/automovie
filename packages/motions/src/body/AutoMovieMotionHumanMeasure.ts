@@ -1,17 +1,15 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieBodyMeasure,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
+import { measureHumanArm } from "../internal/body-measure/measureHumanArm";
+import { measureHumanLeg } from "../internal/body-measure/measureHumanLeg";
+import { prepareMeasureHumanJoint } from "../internal/body-measure/prepareMeasureHumanJoint";
+import { prepareMeasureHumanFloor } from "../internal/body-measure/prepareMeasureHumanFloor";
 
 /**
  * Read what a performer's own segments measure: how long its arm and leg are,
@@ -37,12 +35,9 @@ export namespace AutoMovieMotionHumanMeasure {
    */
   export function arm(
     body: Pick<IAutoMovieMotionHumanBody, "measure">,
-    to: "wrist" | "palm" | "tip" = "wrist",
+    to: "wrist" | "palm" | "tip" | undefined = undefined,
   ): number {
-    const measure: IAutoMovieBodyMeasure = body.measure;
-    const wrist: number = measure.upperArm + measure.forearm;
-    if (to === "wrist") return wrist;
-    return wrist + (to === "palm" ? measure.hand / 2 : measure.hand);
+    return measureHumanArm(body, to);
   }
 
   /**
@@ -57,11 +52,9 @@ export namespace AutoMovieMotionHumanMeasure {
    */
   export function leg(
     body: Pick<IAutoMovieMotionHumanBody, "measure">,
-    to: "ankle" | "sole" = "ankle",
+    to: "ankle" | "sole" | undefined = undefined,
   ): number {
-    const measure: IAutoMovieBodyMeasure = body.measure;
-    const ankle: number = measure.thigh + measure.shank;
-    return to === "ankle" ? ankle : ankle + measure.ankleHeight;
+    return measureHumanLeg(body, to);
   }
 
   /**
@@ -81,24 +74,14 @@ export namespace AutoMovieMotionHumanMeasure {
    */
   export function prepareJoint(
     body: Pick<IAutoMovieMotionHumanBody, "rest">,
-    bone: AutoMovieHumanoidBone = "hips",
+    bone: AutoMovieHumanoidBone | undefined = undefined,
   ): (
     posture: Pick<
       IAutoMovieMotionHumanPosture,
       "root" | "yaw" | "pitch" | "roll"
     >,
   ) => IAutoMovieVector3 {
-    const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex[bone]]!;
-    return (
-      posture: Pick<
-        IAutoMovieMotionHumanPosture,
-        "root" | "yaw" | "pitch" | "roll"
-      >,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineRigidTransform.preparePoint({
-        position: posture.root,
-        rotation: humanPostureHeading(posture),
-      })(rest);
+    return prepareMeasureHumanJoint(body, bone);
   }
 
   /**
@@ -112,8 +95,6 @@ export namespace AutoMovieMotionHumanMeasure {
   export function prepareFloor(
     body: Pick<IAutoMovieMotionHumanBody, "measure">,
   ): (feet: IAutoMovieMotionHumanEntryState["feet"]) => number {
-    const ankleHeight: number = body.measure.ankleHeight;
-    return (feet: IAutoMovieMotionHumanEntryState["feet"]): number =>
-      Math.min(feet.left.ankle.y, feet.right.ankle.y) - ankleHeight;
+    return prepareMeasureHumanFloor(body);
   }
 }
