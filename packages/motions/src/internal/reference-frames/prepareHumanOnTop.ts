@@ -20,7 +20,7 @@ import { readHumanFrameProp } from "./readHumanFrameProp";
 
 /** Test points in the displayed top's own plane and footprint. */
 export function prepareHumanOnTop(
-  context: IAutoMovieMotionHumanActionContext,
+  context: Pick<IAutoMovieMotionHumanActionContext, "offset" | "prop">,
   props: IAutoMovieMotionHumanFrame.IOnTopProps,
 ): (query: IAutoMovieMotionHumanFrame.IOnTopQuery) => boolean {
   const id: string = props.site ?? "surface";

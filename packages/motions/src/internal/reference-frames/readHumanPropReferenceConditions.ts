@@ -8,7 +8,9 @@ import { readHumanFrameProp } from "./readHumanFrameProp";
 
 /** Check the named prop's sites, holding and travel limits at the action second. */
 export function readHumanPropReferenceConditions(
-  context: IAutoMovieMotionHumanActionContext,
+  context: Pick<IAutoMovieMotionHumanActionContext, "offset" | "prop" | "subject"> & {
+    entry: Pick<IAutoMovieMotionHumanActionContext["entry"], "holds">;
+  },
   props: IAutoMovieMotionHumanFrame.IAffordsProps,
 ): boolean {
   const reader = readHumanFrameProp(context, props.prop);
