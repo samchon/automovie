@@ -30,7 +30,8 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { SlipRingData } from "./SlipRingData";
+import { SLIP_RING_SEAT } from "../../internal/apparel/SLIP_RING_SEAT";
+import { SLIP_RING_LINE_UP } from "../../internal/apparel/SLIP_RING_LINE_UP";
 import { wardrobeHands } from "./wardrobeHands";
 
 /*
@@ -44,8 +45,8 @@ import { wardrobeHands } from "./wardrobeHands";
  * Motor Behav 19:486). The ring hand lays the ring on the finger
  * (`AutoMovieMotionHumanCustody.place`, a wear on a point of the partner's
  * proximal phalanx): its `wear` socket comes onto the phalanx a third of the
- * way from its base (`SlipRingData.SEAT`), arriving along the finger from
- * beyond its tip (the straight last stretch runs from `SlipRingData.LINE_UP`
+ * way from its base (`SLIP_RING_SEAT`), arriving along the finger from
+ * beyond its tip (the straight last stretch runs from `SLIP_RING_LINE_UP`
  * past the fingertip to the seat), and its roll about the finger is left free
  * so the arm's fit chooses it. From `strokeEnd` the ring is worn on the
  * partner's phalanx and the grip ends, so custody passes without a gap.
@@ -94,7 +95,7 @@ export function slipRing(
     type: "segment",
     entity: params.partner,
     link: base,
-    share: SlipRingData.SEAT,
+    share: SLIP_RING_SEAT,
   };
   const tip: IAutoMovieMotionFrameTargetSite = {
     type: "site",
@@ -114,7 +115,7 @@ export function slipRing(
     seated.position,
   );
   const setback: number =
-    AutoMovieEngineVector3.length(axial) + SlipRingData.LINE_UP;
+    AutoMovieEngineVector3.length(axial) + SLIP_RING_LINE_UP;
   const aligned: IAutoMovieMotionFrameTargetWorld = {
     type: "world",
     transform: {

@@ -17,7 +17,7 @@ import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGr
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { requireHatHand } from "./requireHatHand";
+import { requireHatHand } from "../../internal/apparel/requireHatHand";
 
 /*
  * Lift a stiff hat briefly by its brim and set it back on the head (Emily

@@ -13,7 +13,7 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { wardrobeHands } from "./wardrobeHands";
+import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
 
 /*
  * The slider's declared range and current state set the end of the movement.

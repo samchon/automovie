@@ -1,4 +1,6 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";

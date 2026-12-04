@@ -16,8 +16,8 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { CoatPartnerData } from "./CoatPartnerData";
-import { wardrobeCollar } from "./wardrobeCollar";
+import { COAT_PARTNER_SETTLE } from "../../internal/wardrobe/COAT_PARTNER_SETTLE";
+import { wardrobeCollar } from "../../internal/wardrobe/wardrobeCollar";
 
 export function coatPartner(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCoatPartner>,
@@ -76,7 +76,7 @@ export function coatPartner(
         },
         {
           name: "collarReady",
-          length: params.hold + CoatPartnerData.SETTLE,
+          length: params.hold + COAT_PARTNER_SETTLE,
           fixed: true,
         },
         { name: "jacketWorn", length: { type: "transport", reach } },

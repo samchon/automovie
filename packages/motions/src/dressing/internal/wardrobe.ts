@@ -24,11 +24,12 @@ import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHuman
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
-import { wardrobeCollar } from "./wardrobeCollar";
+import { wardrobeCollar } from "../../internal/wardrobe/wardrobeCollar";
 import { wardrobeFoot } from "../../internal/footwear/wardrobeFoot";
 import { wardrobeHands } from "./wardrobeHands";
-import { wardrobeSleeve } from "./wardrobeSleeve";
-import { wardrobeZip } from "./wardrobeZip";
+import { wardrobeSleeve } from "../../internal/wardrobe/wardrobeSleeve";
+import type { IWardrobeSleeve } from "../../internal/wardrobe/IWardrobeSleeve";
+import { wardrobeZip } from "../../internal/wardrobe/wardrobeZip";
 
 /*
  * Put coarse stage wearables onto or take them off a real performer.
@@ -148,7 +149,7 @@ function jacket(
     AutoMovieEngineRigidTransform.prepareParent(wardrobeHands.frame(wear))(
       wardrobeCollar(context),
     );
-  const reach: wardrobeSleeve.ISleeve = wardrobeSleeve(
+  const reach: IWardrobeSleeve = wardrobeSleeve(
     context,
     reader,
     target,
@@ -332,7 +333,7 @@ function thread(
         wardrobeCollar(context).position,
       ),
     );
-  const { before, after, passage }: wardrobeSleeve.ISleeve = wardrobeSleeve(
+  const { before, after, passage }: IWardrobeSleeve = wardrobeSleeve(
     context,
     reader,
     model,

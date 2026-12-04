@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { CoatPartnerData } from "./CoatPartnerData";
+import { COAT_PARTNER_COLLAR } from "./COAT_PARTNER_COLLAR";
 
 /*
  * The same collar frame serves the dresser who holds a jacket and the
@@ -33,7 +33,7 @@ export function wardrobeCollar(
   return {
     position: AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.prepareLerp(left, right)(0.5),
-      AutoMovieEngineQuaternion.rotateVector(rotation, CoatPartnerData.COLLAR),
+      AutoMovieEngineQuaternion.rotateVector(rotation, COAT_PARTNER_COLLAR),
     ),
     rotation,
   };

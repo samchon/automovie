@@ -21,9 +21,10 @@ import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { wardrobeCollar } from "../../dressing/internal/wardrobeCollar";
+import { wardrobeCollar } from "../../internal/wardrobe/wardrobeCollar";
 import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
-import { wardrobeSleeve } from "../../dressing/internal/wardrobeSleeve";
+import { wardrobeSleeve } from "../../internal/wardrobe/wardrobeSleeve";
+import type { IWardrobeSleeve } from "../../internal/wardrobe/IWardrobeSleeve";
 import type { HumanThreadInput } from "./HumanThreadInput";
 import type { IHumanThreadMeasure } from "./IHumanThreadMeasure";
 import { prepareHumanThreadRoll } from "./prepareHumanThreadRoll";
@@ -102,7 +103,7 @@ function prepareSleeve(
     prop: props.garment,
     side,
   };
-  const sleeve: wardrobeSleeve.ISleeve = wardrobeSleeve(
+  const sleeve: IWardrobeSleeve = wardrobeSleeve(
     { ...context, params: row },
     reader,
     model,

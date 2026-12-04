@@ -10,13 +10,13 @@ import type {
 } from "@automovie/interface";
 
 import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
-import type { wardrobeSleeve } from "../../dressing/internal/wardrobeSleeve";
+import type { SelectWardrobeSleeveRoll } from "../../internal/wardrobe/SelectWardrobeSleeveRoll";
 
 /** Choose one roll that takes the passage keys within the site limit. */
 export function prepareHumanThreadRoll(
   { body, entry }: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
-): wardrobeSleeve.SelectRoll {
+): SelectWardrobeSleeveRoll {
   const put = wardrobeHands.prepareArmGrip(body, side);
   const read = wardrobeHands.prepareGrip(body, side);
   return (points, rotations): IAutoMovieQuaternion => {

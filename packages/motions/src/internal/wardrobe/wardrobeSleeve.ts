@@ -16,7 +16,9 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { wardrobeHands } from "./wardrobeHands";
+import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
+import type { IWardrobeSleeve } from "./IWardrobeSleeve";
+import type { SelectWardrobeSleeveRoll } from "./SelectWardrobeSleeveRoll";
 
 /*
  * Fit a real path down the named sleeve axis, leaving positive radial
@@ -27,8 +29,8 @@ export function wardrobeSleeve(
   reader: IAutoMovieMotionHumanPropReader,
   model: IAutoMovieRigidTransform,
   side: AutoMovieHumanSide,
-  selectRoll?: wardrobeSleeve.SelectRoll,
-): wardrobeSleeve.ISleeve {
+  selectRoll?: SelectWardrobeSleeveRoll,
+): IWardrobeSleeve {
   const name: string = side + "Sleeve";
   const opening: IAutoMovieAffordance = wardrobeHands.site(
     reader.prop,
@@ -142,36 +144,6 @@ export function wardrobeSleeve(
     after: { position: after, rotation },
     passage: AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(crossing),
   };
-}
-
-/*
- * The records of `wardrobeSleeve`.
- */
-export namespace wardrobeSleeve {
-  /** Select one fixed roll that reaches the entry, plane and exit keys. */
-  export type SelectRoll = (
-    points: readonly IAutoMovieVector3[],
-    rotations: readonly IAutoMovieQuaternion[],
-  ) => IAutoMovieQuaternion;
-
-  /*
-   * Two display grip targets lie on opposite sides of a real sleeve.
-   */
-  export interface ISleeve {
-    /*
-     * Clear of the opening on the approach side.
-     */
-    before: IAutoMovieRigidTransform;
-    /*
-     * Clear of the outlet after passage.
-     */
-    after: IAutoMovieRigidTransform;
-    /*
-     * Ratio of the passage at which the hand's grip point crosses the opening
-     * plane.
-     */
-    passage: number;
-  }
 }
 
 /*
