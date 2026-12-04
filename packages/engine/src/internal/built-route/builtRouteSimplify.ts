@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
-/*
+/**
  * Ramer–Douglas–Peucker simplification of a route polyline.
  *
  * Ported whole from Godot Engine (MIT), `NavMeshQueries3D::
@@ -35,6 +35,7 @@ export function builtRouteSimplify(
   return kept.map((index: number): IAutoMovieVector3 => points[index]!);
 }
 
+/** Split a route span until each retained shortcut is admitted. */
 function simplifySpan(
   points: readonly IAutoMovieVector3[],
   start: number,

@@ -5,6 +5,8 @@ import {
 
 import { AutoMovieEngineSoftBody } from "../../soft/AutoMovieEngineSoftBody";
 import { AutoMovieEngineSoftBodyNeighbours } from "../../soft/AutoMovieEngineSoftBodyNeighbours";
+import { popBinaryMinHeap } from "../priority-queue/popBinaryMinHeap";
+import { pushBinaryMinHeap } from "../priority-queue/pushBinaryMinHeap";
 import type { ISoftBodyTetherState } from "./ISoftBodyTetherState";
 
 /**
@@ -79,10 +81,10 @@ export function prepareSoftBodyTethers(
       if (inverseMass[particle] === 0) {
         root[particle] = particle;
         distance[particle] = 0;
-        push(heap, { distance: 0, particle });
+        pushBinaryMinHeap(heap, { distance: 0, particle }, before);
       }
     while (heap.length !== 0) {
-      const current: IHeapEntry = pop(heap);
+      const current: IHeapEntry = popBinaryMinHeap(heap, before);
       // A stale entry: the particle was reached by a shorter path after it was
       // pushed, and that path has already been relaxed.
       if (current.distance > distance[current.particle]) continue;
@@ -91,7 +93,7 @@ export function prepareSoftBodyTethers(
         if (next < distance[other]) {
           distance[other] = next;
           root[other] = root[current.particle];
-          push(heap, { distance: next, particle: other });
+          pushBinaryMinHeap(heap, { distance: next, particle: other }, before);
         }
       }
     }
@@ -138,48 +140,10 @@ interface IHeapEntry {
   particle: number;
 }
 
-/*
- * The strict total order of the frontier: shorter first, then lower index.
- */
+/** Order the frontier by ascending path length, then particle index. */
 function before(a: IHeapEntry, b: IHeapEntry): boolean {
   return (
     a.distance < b.distance ||
     (a.distance === b.distance && a.particle < b.particle)
   );
-}
-
-/*
- * Insert one entry into a binary min-heap.
- */
-function push(heap: IHeapEntry[], entry: IHeapEntry): void {
-  heap.push(entry);
-  let at: number = heap.length - 1;
-  while (at > 0) {
-    const parent: number = (at - 1) >> 1;
-    if (!before(heap[at]!, heap[parent]!)) break;
-    [heap[at], heap[parent]] = [heap[parent]!, heap[at]!];
-    at = parent;
-  }
-}
-
-/*
- * Remove and return the least entry of a non-empty binary min-heap.
- */
-function pop(heap: IHeapEntry[]): IHeapEntry {
-  const top: IHeapEntry = heap[0]!;
-  const last: IHeapEntry = heap.pop()!;
-  if (heap.length === 0) return top;
-  heap[0] = last;
-  let at: number = 0;
-  for (;;) {
-    const left: number = 2 * at + 1;
-    const right: number = left + 1;
-    let least: number = at;
-    if (left < heap.length && before(heap[left]!, heap[least]!)) least = left;
-    if (right < heap.length && before(heap[right]!, heap[least]!))
-      least = right;
-    if (least === at) return top;
-    [heap[at], heap[least]] = [heap[least]!, heap[at]!];
-    at = least;
-  }
 }

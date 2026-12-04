@@ -4,7 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { builtRouteHeap } from "../architecture/internal/builtRouteHeap";
+import type { IBinaryMinHeap } from "../internal/priority-queue/IBinaryMinHeap";
+import { createBinaryMinHeap } from "../internal/priority-queue/createBinaryMinHeap";
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { clipAxisAlignedInterval } from "../internal/segment-geometry/clipAxisAlignedInterval";
@@ -588,7 +589,7 @@ function prepareRoute(
         length += distance(waypoints[i - 1]!, waypoints[i]!);
       return { success: true, value: { waypoints, length, links: [] } };
     }
-    const queue: builtRouteHeap.IHeap<IQueueEntry> = builtRouteHeap(
+    const queue: IBinaryMinHeap<IQueueEntry> = createBinaryMinHeap(
       (a: IQueueEntry, b: IQueueEntry): boolean =>
         a.cost < b.cost || (a.cost === b.cost && a.node < b.node),
     );
