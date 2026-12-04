@@ -1,3 +1,6 @@
+import type { MotionKnotMeasure } from "./knot-selection/MotionKnotMeasure";
+import type { MotionKnotSegment } from "./knot-selection/MotionKnotSegment";
+
 /*
  * Select the knots of a piecewise interpolation of a reference grid so that
  * every grid sample stays within its bound.
@@ -67,14 +70,5 @@ export function selectMotionKnots(
   return selected;
 }
 
-/*
- * One interior sample's excess for the segment it was made for: its error
- * divided by its bound.
- */
-export type MotionKnotSegment = (sample: number) => number;
-
-/*
- * Prepare the excess of the interpolation between the knots `from` and
- * `to`, read for each of their interior samples.
- */
-export type MotionKnotMeasure = (from: number, to: number) => MotionKnotSegment;
+export type { MotionKnotSegment } from "./knot-selection/MotionKnotSegment";
+export type { MotionKnotMeasure } from "./knot-selection/MotionKnotMeasure";
