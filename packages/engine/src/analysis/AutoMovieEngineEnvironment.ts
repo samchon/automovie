@@ -18,7 +18,7 @@ import {
 
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
-import { directionLength } from "../validation/internal/directionLength";
+import { directionLength } from "../internal/direction-admission/directionLength";
 import { AutoMovieEngineAnalysis } from "./AutoMovieEngineAnalysis";
 
 /** Public operations for Auto Movie Engine Environment. */

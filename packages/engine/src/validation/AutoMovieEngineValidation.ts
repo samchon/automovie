@@ -15,7 +15,7 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { HEX_COLOR_PATTERN } from "./internal/HEX_COLOR_PATTERN";
 import { pushViolation } from "./internal/pushViolation";
 import { validateExpression } from "./internal/validateExpression";
-import { validatePose } from "./internal/validatePose";
+import { validatePose } from "../internal/pose-admission/validatePose";
 
 /** Validate scalar ranges, unique values, colours, declared references and transform scalars. */
 export namespace AutoMovieEngineValidation {

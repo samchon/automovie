@@ -35,7 +35,7 @@ import { readContinuityTolerances } from "./internal/readContinuityTolerances";
 import { validateExpression } from "./internal/validateExpression";
 import { validateHonorableChannel } from "./internal/validateHonorableChannel";
 import { validateKeyframeBezier } from "./internal/validateKeyframeBezier";
-import { validatePose } from "./internal/validatePose";
+import { prepareValidatePose } from "../internal/pose-admission/prepareValidatePose";
 
 /** Validate motions, clips, continuity and formation slot motions. */
 export namespace AutoMovieEngineMotionValidation {
@@ -76,7 +76,7 @@ export namespace AutoMovieEngineMotionValidation {
         motion.keyframes.length,
       );
 
-    let validateKeyframePose: ReturnType<typeof validatePose.prepareValidatePose> | undefined;
+    let validateKeyframePose: ReturnType<typeof prepareValidatePose> | undefined;
     let previousTime: number = -Infinity;
     motion.keyframes.forEach((kf: IAutoMovieKeyframe, i: number): void => {
       const kp: string = `${path}.keyframes[${i}]`;
@@ -96,7 +96,7 @@ export namespace AutoMovieEngineMotionValidation {
         );
       validateKeyframeBezier(kf, kp, collector);
 
-      validateKeyframePose ??= validatePose.prepareValidatePose(skeleton);
+      validateKeyframePose ??= prepareValidatePose(skeleton);
       validateKeyframePose({ pose: kf.pose, path: `${kp}.pose`, collector });
       if (kf.expression !== null)
         validateExpression({

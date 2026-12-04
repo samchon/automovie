@@ -15,7 +15,7 @@ import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinemati
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { validatePose } from "../validation/internal/validatePose";
+import { prepareValidatePose } from "./pose-admission/prepareValidatePose";
 import { createGeometryActorReader } from "./createGeometryActorReader";
 
 /*
@@ -77,9 +77,9 @@ export function measureGeometryReach(
     skeleton,
     AutoMovieEngineHumanoidJointAxes,
   )({ skeleton: skeleton.id, root: null, joints: [] });
-  let validate: ReturnType<typeof validatePose.prepareValidatePose> | undefined;
+  let validate: ReturnType<typeof prepareValidatePose> | undefined;
   const withinRom = (pose: IAutoMoviePose): boolean => {
-    validate ??= validatePose.prepareValidatePose(skeleton);
+    validate ??= prepareValidatePose(skeleton);
     return validate({ pose }).items.length === 0;
   };
   const left: IArmReachMeasurement | null = prepareArmReach(
