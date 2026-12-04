@@ -129,8 +129,9 @@ const GLOBE = AutoMovieHumanEyeGlobe.derive();
 const GLOBE_SCALE =
   GLOBE_DIAMETER_MM / (2 * AutoMovieHumanEyeGlobe.dimensions.radial);
 const APEX_RECESSION_MM: number = 0.237;
-// Topographical transition between the cornea and sclera, in the biometric model.
-const LIMBAL_WIDTH_MM: number = 1.5;
+// The geometric join spans the gradual change of curvature around F1's limbus.
+// This is the blend in biometric units, before scaling to F1's globe.
+const LIMBAL_WIDTH_MM: number = 3.75;
 const anterior = globeAnterior(GLOBE);
 // The visible F1 eye surface sits ahead of the buried globe. Advance the
 // anterior cap within the clearance of the fitted lid margins.
