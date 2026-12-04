@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineLightChannelProperties } from "../../resolve/AutoMovieEngineLightChannelProperties";
+import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { pushViolation } from "./pushViolation";
-import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 
 /*
  * Create a gate for canonical light pointers and shared property value types,

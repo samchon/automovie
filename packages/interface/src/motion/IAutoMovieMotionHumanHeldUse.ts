@@ -1,10 +1,10 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionClock } from "./IAutoMovieMotionClock";
 import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
-import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
-import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanGrasp } from "./IAutoMovieMotionHumanGrasp";
 import type { IAutoMovieMotionHumanGraspUse } from "./IAutoMovieMotionHumanGraspUse";
+import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 
 /**
  * A held tool used as the grasp it was taken up by presents it: the act that

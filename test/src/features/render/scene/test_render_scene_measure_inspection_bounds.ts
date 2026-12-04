@@ -25,10 +25,14 @@ export function test_render_scene_measure_inspection_bounds(): void {
   cube.position.set(3, 0, 0);
   cube.scale.y = 2;
   root.add(cube);
-  TestValidator.equals("cube", AutoMovieRenderInspectionGeometry.measureBounds(root), {
-    min: { x: 2.5, y: -1, z: -0.5 },
-    max: { x: 3.5, y: 1, z: 0.5 },
-  });
+  TestValidator.equals(
+    "cube",
+    AutoMovieRenderInspectionGeometry.measureBounds(root),
+    {
+      min: { x: 2.5, y: -1, z: -0.5 },
+      max: { x: 3.5, y: 1, z: 0.5 },
+    },
+  );
 
   const points: THREE.Points = new THREE.Points(
     new THREE.BufferGeometry().setAttribute(
@@ -42,9 +46,17 @@ export function test_render_scene_measure_inspection_bounds(): void {
   far.visible = false;
   const group: THREE.Group = new THREE.Group();
   group.add(points, far);
-  TestValidator.equals("points", AutoMovieRenderInspectionGeometry.measureBounds(group), {
-    min: { x: 10, y: 0, z: 0 },
-    max: { x: 11, y: 2, z: 3 },
-  });
-  TestValidator.equals("nothing", AutoMovieRenderInspectionGeometry.measureBounds(new THREE.Group()), null);
+  TestValidator.equals(
+    "points",
+    AutoMovieRenderInspectionGeometry.measureBounds(group),
+    {
+      min: { x: 10, y: 0, z: 0 },
+      max: { x: 11, y: 2, z: 3 },
+    },
+  );
+  TestValidator.equals(
+    "nothing",
+    AutoMovieRenderInspectionGeometry.measureBounds(new THREE.Group()),
+    null,
+  );
 }

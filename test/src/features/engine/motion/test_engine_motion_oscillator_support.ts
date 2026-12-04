@@ -28,7 +28,10 @@ export function test_engine_motion_oscillator_support(): void {
   };
   const result: ReturnType<typeof AutoMovieEngineMotionOscillator.prepareSupport> =
     AutoMovieEngineMotionOscillator.prepareSupport(props);
-  TestValidator.predicate("the sustained, compressive response is admitted", result.success);
+  TestValidator.predicate(
+    "the sustained, compressive response is admitted",
+    result.success,
+  );
   if (!result.success) return;
 
   const peakTime: number = 2 / 15;
@@ -52,8 +55,18 @@ export function test_engine_motion_oscillator_support(): void {
     nclose(slow.peak, 0.1, 1e-12) && nclose(slow.at(0.1).depth, 0.1 - 0.2 / Math.E, 1e-12));
   const shallow: ReturnType<typeof AutoMovieEngineMotionOscillator.prepareSupport> =
     AutoMovieEngineMotionOscillator.prepareSupport({ ...props, travel: 0.15 });
-  TestValidator.predicate("limited material travel refuses", !shallow.success && shallow.type === "travel");
+  TestValidator.predicate(
+    "limited material travel refuses",
+    !shallow.success && shallow.type === "travel",
+  );
   const pulls: ReturnType<typeof AutoMovieEngineMotionOscillator.prepareSupport> =
-    AutoMovieEngineMotionOscillator.prepareSupport({ ...props, speed: 30, travel: 2 });
-  TestValidator.predicate("a tensile normal force refuses", !pulls.success && pulls.type === "separation");
+    AutoMovieEngineMotionOscillator.prepareSupport({
+      ...props,
+      speed: 30,
+      travel: 2,
+    });
+  TestValidator.predicate(
+    "a tensile normal force refuses",
+    !pulls.success && pulls.type === "separation",
+  );
 }

@@ -32,7 +32,10 @@ export function test_motions_entity_fixture_pogo(): void {
       ...fixture.rig,
       bones: fixture.rig.bones.map((bone) =>
         bone.bone === "car"
-          ? { ...bone, rest: { ...bone.rest, translation: { x: 0, y: -leg, z: 0 } } }
+          ? {
+              ...bone,
+              rest: { ...bone.rest, translation: { x: 0, y: -leg, z: 0 } },
+            }
           : bone,
       ),
     },
@@ -58,9 +61,19 @@ export function test_motions_entity_fixture_pogo(): void {
   const result = AutoMovieMotionFixture.pogo(props);
   if (!result.success) throw new Error(result.fix);
   const { plan } = result;
-  TestValidator.equals("two hops and the final touchdown cue", plan.instants.map(({ name }) => name), [
-    "touchdown1", "takeoff1", "apex1", "touchdown2", "takeoff2", "apex2", "touchdown3",
-  ]);
+  TestValidator.equals(
+    "two hops and the final touchdown cue",
+    plan.instants.map(({ name }) => name),
+    [
+      "touchdown1",
+      "takeoff1",
+      "apex1",
+      "touchdown2",
+      "takeoff2",
+      "apex2",
+      "touchdown3",
+    ],
+  );
   const times = plan.instants.map(({ time }) => time);
   TestValidator.predicate(
     "all cues are ordered between the first and terminal touchdown",
@@ -97,13 +110,19 @@ export function test_motions_entity_fixture_pogo(): void {
       ...entity.rig,
       bones: entity.rig.bones.map((bone) =>
         bone.bone === "car" && bone.joint.type === "prismatic"
-          ? { ...bone, joint: { ...bone.joint, limit: { type: "range", min: 0, max: 0 } } }
+          ? {
+              ...bone,
+              joint: { ...bone.joint, limit: { type: "range", min: 0, max: 0 } },
+            }
           : bone,
       ),
     },
   };
   const travel = AutoMovieMotionFixture.pogo({ ...props, entity: restricted });
-  const clock = AutoMovieMotionFixture.pogo({ ...props, start: Number.MAX_VALUE });
+  const clock = AutoMovieMotionFixture.pogo({
+    ...props,
+    start: Number.MAX_VALUE,
+  });
   TestValidator.predicate(
     "a zero-range tip refuses and reports its necessary minimum travel",
     !travel.success && travel.axis === "tip.limit.max" &&

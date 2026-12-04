@@ -18,21 +18,13 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
-
-/** The circle the carrier's root travels, metres. */
-const RADIUS: number = 1;
-
-/** Its angular rate on that circle, radians per second. */
-const RATE: number = 2;
-
-/** The carrier's heading rate, degrees per second. */
-const TURN: number = 40;
 
 /**
  * The frame owner reads the acting performer's root on its carrier with its
@@ -196,7 +188,9 @@ export async function test_motions_authoring_frame_carrier(): Promise<void> {
   // 2. An offset of the root, read absolutely and relative to the root.
   const offset: IAutoMovieRigidTransform = {
     position: { x: 0.1, y: 0.4, z: 0.3 },
-    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(25),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+      25,
+    ),
   };
   const target: IAutoMovieMotionFrameTargetOffset = {
     type: "offset",
@@ -343,3 +337,12 @@ export async function test_motions_authoring_frame_carrier(): Promise<void> {
       qclose(shown.rotation, chest(time).rotation, 1e-6));
   }
 }
+
+/** The circle the carrier's root travels, metres. */
+const RADIUS: number = 1;
+
+/** Its angular rate on that circle, radians per second. */
+const RATE: number = 2;
+
+/** The carrier's heading rate, degrees per second. */
+const TURN: number = 40;

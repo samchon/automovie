@@ -4,6 +4,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import { readHumanDigitBones } from "../../posture/internal/readHumanDigitBones";
 import { HUMAN_ARM_PLAYED_FINGERS } from "./HUMAN_ARM_PLAYED_FINGERS";
 

@@ -21,12 +21,6 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-// Staging values pending measured times and cloth excursions for this drill.
-const HALF_BEAT: number = 0.3;
-const RAISE: number = 0.3;
-const CLEAR: number = 0.02;
-const COUNT: number = 4;
-
 export function beatFlames(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFirefight.IBeatFlames>,
 ): IAutoMovieMotionHumanPrepared {
@@ -167,3 +161,9 @@ export function beatFlames(
     },
   });
 }
+// Staging values pending measured times and cloth excursions for this drill.
+const HALF_BEAT: number = 0.3;
+const RAISE: number = 0.3;
+const CLEAR: number = 0.02;
+
+const COUNT: number = 4;

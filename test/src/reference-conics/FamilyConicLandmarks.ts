@@ -73,25 +73,6 @@ namespace FamilyConicLandmarks {
     ankle: [65.2, 4.4],
   };
 
-  /** A skin breadth set against the published bony breadth, in SDs from its mean. */
-  function versus(breadth: number, bone: string): string {
-    const [mean, sd]: [number, number] = BONY[bone]!;
-    return (
-      "skin breadth " +
-      breadth.toFixed(1) +
-      " mm against the bony " +
-      bone +
-      " breadth " +
-      mean +
-      " +- " +
-      sd +
-      " mm (Heinz 2003, women): " +
-      ((breadth - mean) / sd).toFixed(1) +
-      " SD" +
-      (breadth < mean ? ", BELOW THE BONY MEAN" : "")
-    );
-  }
-
   /** Read every landmark, write the table and the frames. */
   export async function main(): Promise<void> {
     const root: string = path.resolve(process.cwd(), "..");
@@ -201,6 +182,25 @@ namespace FamilyConicLandmarks {
     }
     await fs.writeFile(path.join(out, "landmarks.txt"), lines.join("\n"));
     process.stdout.write(lines.join("\n") + "\nout " + out + "\n");
+  }
+
+  /** A skin breadth set against the published bony breadth, in SDs from its mean. */
+  function versus(breadth: number, bone: string): string {
+    const [mean, sd]: [number, number] = BONY[bone]!;
+    return (
+      "skin breadth " +
+      breadth.toFixed(1) +
+      " mm against the bony " +
+      bone +
+      " breadth " +
+      mean +
+      " +- " +
+      sd +
+      " mm (Heinz 2003, women): " +
+      ((breadth - mean) / sd).toFixed(1) +
+      " SD" +
+      (breadth < mean ? ", BELOW THE BONY MEAN" : "")
+    );
   }
 
   /** The epicondyles, the styloids and the femoral epicondyles on the skin's section square to the bone at its joint, the malleoli over a slab of such sections, and the heel's back. */

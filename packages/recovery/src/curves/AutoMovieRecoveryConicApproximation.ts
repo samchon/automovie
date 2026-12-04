@@ -103,7 +103,9 @@ export namespace AutoMovieRecoveryConicApproximation {
     // zero or touches zero without changing sign. Both components must agree.
     const vx: number[] = [c[0], 2 * b[0], 3 * a[0]];
     const vy: number[] = [c[1], 2 * b[1], 3 * a[1]];
-    const primary: number[] = vx.some((v: number): boolean => v !== 0) ? vx : vy;
+    const primary: number[] = vx.some((v: number): boolean => v !== 0)
+      ? vx
+      : vy;
     function residual(coefficients: number[], t: number): number {
       return coefficients[0]! + t * (coefficients[1]! + t * coefficients[2]!);
     }
@@ -276,7 +278,10 @@ export namespace AutoMovieRecoveryConicApproximation {
      */
     const method: string =
       "Ahn 2001 triangle construction / sampled radial-minimax adaptation";
-    const diagnostics: string[] = AutoMovieRecoveryConicApproximation.validate(curve, options);
+    const diagnostics: string[] = AutoMovieRecoveryConicApproximation.validate(
+      curve,
+      options,
+    );
     let arcs:
       | [IAutoMovieRegisteredConicArc, ...IAutoMovieRegisteredConicArc[]]
       | undefined;
@@ -398,7 +403,10 @@ export namespace AutoMovieRecoveryConicApproximation {
             2,
             i === 0 ? "right" : i === 32 ? "left" : undefined,
           );
-          const turn: number = AutoMovieRecoveryConicApproximation.cross(d1, d2);
+          const turn: number = AutoMovieRecoveryConicApproximation.cross(
+            d1,
+            d2,
+          );
           const endpoint: boolean = i === 0 || i === 32;
           const jerk: Readonly<AutoMovieVector2Tuple> | undefined = endpoint
             ? observe(t, 3, i === 0 ? "right" : "left")
@@ -430,7 +438,10 @@ export namespace AutoMovieRecoveryConicApproximation {
       const chordSquared: number = chord[0] * chord[0] + chord[1] * chord[1];
       const length: number = Math.hypot(...chord);
       if (length === 0) return undefined;
-      const determinant: number = AutoMovieRecoveryConicApproximation.cross(first, last);
+      const determinant: number = AutoMovieRecoveryConicApproximation.cross(
+        first,
+        last,
+      );
       const relativeRoundoff: number = 64 * Number.EPSILON;
 
       // A conic's degenerate case, the line, within the caller's tolerance:
@@ -527,7 +538,10 @@ export namespace AutoMovieRecoveryConicApproximation {
       if (p1.some((value: number): boolean => Math.abs(value) === Infinity))
         return straight();
       const side: Readonly<AutoMovieVector2Tuple> = minus(p1, p0);
-      const area: number = AutoMovieRecoveryConicApproximation.cross(side, chord);
+      const area: number = AutoMovieRecoveryConicApproximation.cross(
+        side,
+        chord,
+      );
       // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
       if (area === 0 || Math.abs(area) === Infinity) return straight();
       const samples: Radial[] = [];
@@ -549,7 +563,12 @@ export namespace AutoMovieRecoveryConicApproximation {
         ];
         const idealWeight: number = b1 / (2 * root0 * root2);
         if (root0 === 0 || root2 === 0 || idealWeight <= 0) return straight();
-        samples.push({ u, apex: b1, scale: AutoMovieRecoveryConicApproximation.distance(p1, base), idealWeight });
+        samples.push({
+          u,
+          apex: b1,
+          scale: AutoMovieRecoveryConicApproximation.distance(p1, base),
+          idealWeight,
+        });
       }
 
       /*
@@ -715,7 +734,10 @@ export namespace AutoMovieRecoveryConicApproximation {
       b: number;
       depth: number;
     }
-    const errors: string[] = AutoMovieRecoveryConicApproximation.validate(curve, options);
+    const errors: string[] = AutoMovieRecoveryConicApproximation.validate(
+      curve,
+      options,
+    );
     const diagnostics: Set<string> = new Set(errors);
     let arcs:
       | [IAutoMovieRegisteredConicArc, ...IAutoMovieRegisteredConicArc[]]
@@ -792,7 +814,10 @@ export namespace AutoMovieRecoveryConicApproximation {
         const jerk: Readonly<AutoMovieVector2Tuple> = point(t, 3, side);
         const fourth: Readonly<AutoMovieVector2Tuple> = point(t, 4, side);
         if (Math.hypot(...v) === 0) return "Nonregular source jet.";
-        const determinant: number = AutoMovieRecoveryConicApproximation.cross(v, acceleration);
+        const determinant: number = AutoMovieRecoveryConicApproximation.cross(
+          v,
+          acceleration,
+        );
         const determinantScale: number =
           Math.hypot(...v) * Math.hypot(...acceleration);
         if ((i === 0 || i === 8) && zeroCurvature(t, v, acceleration, jerk)) {
@@ -810,7 +835,10 @@ export namespace AutoMovieRecoveryConicApproximation {
 
         // phi=det(alpha',alpha'')^(1/3); differentiate phi analytically.
         // Combining proposition 2.3 avoids subtraction of two phi derivatives.
-        const first: number = AutoMovieRecoveryConicApproximation.cross(v, jerk);
+        const first: number = AutoMovieRecoveryConicApproximation.cross(
+          v,
+          jerk,
+        );
         const second: number = AutoMovieRecoveryConicApproximation.cross(acceleration, jerk) + AutoMovieRecoveryConicApproximation.cross(v, fourth);
         const phi: number = Math.cbrt(determinant);
         const positiveTerm: number =
@@ -904,7 +932,10 @@ export namespace AutoMovieRecoveryConicApproximation {
       const q: Readonly<AutoMovieVector2Tuple> = point(b);
       const v: Readonly<AutoMovieVector2Tuple> = point(a, 1, "right");
       const z: Readonly<AutoMovieVector2Tuple> = point(b, 1, "left");
-      const determinant: number = AutoMovieRecoveryConicApproximation.cross(v, z);
+      const determinant: number = AutoMovieRecoveryConicApproximation.cross(
+        v,
+        z,
+      );
       if (Math.abs(determinant) <= roundoff * Math.hypot(...v) * Math.hypot(...z))
         return undefined;
       const factor: number = AutoMovieRecoveryConicApproximation.cross(subtract(q, p), z) / determinant;
@@ -924,7 +955,10 @@ export namespace AutoMovieRecoveryConicApproximation {
        * Affine barycentric coordinates are linear, including along a normal.
        */
       function coordinates(sample: Sample): Coordinate {
-        const delta: Readonly<AutoMovieVector2Tuple> = subtract(sample.point, p);
+        const delta: Readonly<AutoMovieVector2Tuple> = subtract(
+          sample.point,
+          p,
+        );
         const l1: number = AutoMovieRecoveryConicApproximation.cross(delta, y) / area;
         const l2: number = AutoMovieRecoveryConicApproximation.cross(x, delta) / area;
         const n1: number = AutoMovieRecoveryConicApproximation.cross(sample.normal, y) / area;
@@ -949,9 +983,22 @@ export namespace AutoMovieRecoveryConicApproximation {
       // Q=(A,B,E), Q'(0)=2w(B-A), so kappa(0)=|det(B-A,E-A)| /
       // (2w²|B-A|³). Matching each source endpoint curvature gives the exact
       // boundary weights of C_u, without truncating its interior contact range.
-      const accelerationA: Readonly<AutoMovieVector2Tuple> = point(a, 2, "right");
-      const accelerationB: Readonly<AutoMovieVector2Tuple> = point(b, 2, "left");
-      const ka: number = zeroCurvature(a, v, accelerationA, point(a, 3, "right"))
+      const accelerationA: Readonly<AutoMovieVector2Tuple> = point(
+        a,
+        2,
+        "right",
+      );
+      const accelerationB: Readonly<AutoMovieVector2Tuple> = point(
+        b,
+        2,
+        "left",
+      );
+      const ka: number = zeroCurvature(
+        a,
+        v,
+        accelerationA,
+        point(a, 3, "right"),
+      )
         ? 0
         : Math.abs(AutoMovieRecoveryConicApproximation.cross(v, accelerationA)) / Math.hypot(...v) ** 3;
       const kb: number = zeroCurvature(b, z, accelerationB, point(b, 3, "left"))
@@ -1005,7 +1052,12 @@ export namespace AutoMovieRecoveryConicApproximation {
           a + ((b - a) * (i + 0.5)) / 64,
         );
         const d: number | undefined =
-          coordinate === undefined ? undefined : AutoMovieRecoveryConicApproximation.displaceGhoshApproximation(coordinate, rho);
+          coordinate === undefined
+            ? undefined
+            : AutoMovieRecoveryConicApproximation.displaceGhoshApproximation(
+                coordinate,
+                rho,
+              );
         if (d === undefined) return undefined;
         maximum = Math.max(maximum, Math.abs(d));
       }
@@ -1221,7 +1273,12 @@ export namespace AutoMovieRecoveryConicApproximation {
      */
     function observe(t: number, rho: number): number | undefined {
       const value: Coordinate | undefined = coordinate(t);
-      return value === undefined ? undefined : AutoMovieRecoveryConicApproximation.displaceGhoshApproximation(value, rho);
+      return value === undefined
+        ? undefined
+        : AutoMovieRecoveryConicApproximation.displaceGhoshApproximation(
+            value,
+            rho,
+          );
     }
 
     /*
@@ -1231,7 +1288,10 @@ export namespace AutoMovieRecoveryConicApproximation {
       let positive: number = 0;
       let negative: number = 0;
       for (const witness of witnesses) {
-        const d: number | undefined = AutoMovieRecoveryConicApproximation.displaceGhoshApproximation(witness.coordinate, rho);
+        const d: number | undefined = AutoMovieRecoveryConicApproximation.displaceGhoshApproximation(
+          witness.coordinate,
+          rho,
+        );
         if (d === undefined) return undefined;
         positive = Math.max(positive, d);
         negative = Math.min(negative, d);
@@ -1310,7 +1370,10 @@ export namespace AutoMovieRecoveryConicApproximation {
       witnesses.sort((a: Witness, b: Witness): number => a.t - b.t);
       const observations: Observation[] = [{ t: domain[0], d: 0 }];
       for (const witness of witnesses) {
-        const d: number | undefined = AutoMovieRecoveryConicApproximation.displaceGhoshApproximation(witness.coordinate, rho);
+        const d: number | undefined = AutoMovieRecoveryConicApproximation.displaceGhoshApproximation(
+          witness.coordinate,
+          rho,
+        );
         if (d === undefined) return undefined;
         observations.push({ t: witness.t, d });
       }
@@ -1327,7 +1390,12 @@ export namespace AutoMovieRecoveryConicApproximation {
           (Math.abs(middle.d) > Math.abs(before.d) ||
             Math.abs(middle.d) > Math.abs(after.d))
         ) {
-          const found: Observation | undefined = peak(before, middle, after, rho);
+          const found: Observation | undefined = peak(
+            before,
+            middle,
+            after,
+            rho,
+          );
           if (found === undefined) return undefined;
           located.push(found);
           maximum = Math.max(maximum, Math.abs(found.d));

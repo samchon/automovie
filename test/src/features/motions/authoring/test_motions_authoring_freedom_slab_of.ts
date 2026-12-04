@@ -1,10 +1,10 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionContactFreedom,
+  IAutoMovieMotionContactFreedomSlab,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionContactFreedomSlab,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,

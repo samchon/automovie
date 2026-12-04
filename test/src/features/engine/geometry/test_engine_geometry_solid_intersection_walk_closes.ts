@@ -82,9 +82,7 @@ export function test_engine_geometry_solid_intersection_walk_closes(): void {
         grazing: 0.01,
       });
     if (traced.curve === null) {
-      failures.push(
-        `${quarter / 4} degrees: ${traced.diagnostics[0]?.detail}`,
-      );
+      failures.push(`${quarter / 4} degrees: ${traced.diagnostics[0]?.detail}`);
       continue;
     }
     const points: AutoMovieVector3Tuple[] = traced.curve.points.map(

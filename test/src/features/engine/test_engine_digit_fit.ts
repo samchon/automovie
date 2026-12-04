@@ -16,15 +16,15 @@ import type {
   IAutoMovieJointPose,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
-  IAutoMovieSkeletonTopology,
   IAutoMovieSkeletonPoseResolution,
+  IAutoMovieSkeletonTopology,
   IAutoMovieVector3,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixture } from "../internal/fixtures/humanFixture";
 import type { IHumanFixture } from "../internal/fixtures/IHumanFixture";
+import { humanFixture } from "../internal/fixtures/humanFixture";
 
 /**
  * A reached point's bound, metres: #3444's first two acceptance lines (each
@@ -47,129 +47,6 @@ const PINCH: number = 1e-3;
 
 /** The digits by rig name. */
 const DIGITS = ["Thumb", "Index", "Middle", "Ring", "Little"] as const;
-
-/**
- * A deterministic generator in [0, 1): Park and Miller's minimal standard
- * (1988).
- */
-function lcg(seed: number): () => number {
-  let s: number = seed;
-  return (): number => {
-    s = (s * 16807) % 2147483647;
-    return s / 2147483647;
-  };
-}
-
-/** A digit's joints, proximal to distal, as the rig names them. */
-function digitBones(
-  side: "left" | "right",
-  digit: (typeof DIGITS)[number],
-): readonly AutoMovieHumanoidBone[] {
-  return AutoMovieEngineKinematics.humanoidDigitBones(`${side}${digit}`);
-}
-
-/** A pose with the given digit joints over the rest. */
-function posed(
-  body: IDigitBody,
-  joints: readonly IAutoMovieJointPose[],
-): IAutoMoviePose {
-  return {
-    skeleton: body.skeleton.id,
-    root: null,
-    joints: [...joints],
-  };
-}
-
-/** A digit region's world point under a pose. */
-function prepareSurfacePoint(
-  body: IDigitBody,
-  region: AutoMovieHumanoidRegion,
-): (pose: IAutoMoviePose) => IAutoMovieVector3 {
-  const frame: IAutoMovieHumanoidSurfaces.IFrame =
-    body.surfaces.regions[region];
-  const index: number = AutoMovieEngineBoneIndex[frame.bone];
-  const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand =
-    body.poseResolution.prepareBones([frame.bone]);
-  const point: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
-  > =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
-      frame,
-    );
-  return (pose: IAutoMoviePose): IAutoMovieVector3 =>
-    point(demand.map(pose)[index]!);
-}
-
-/** Random in-range angles of a digit's free axes. */
-function random(
-  bones: readonly AutoMovieHumanoidBone[],
-  constraints: readonly (IAutoMovieJointConstraint | null)[],
-  draw: () => number,
-): IAutoMovieJointPose[] {
-  return bones.map(
-    (bone: AutoMovieHumanoidBone, i: number): IAutoMovieJointPose => {
-      const c: IAutoMovieJointConstraint | null = constraints[i]!;
-      function pick(
-        r: { min: number; max: number } | null | undefined,
-      ): number | null {
-        return r === null || r === undefined
-          ? null
-          : r.min + (r.max - r.min) * draw();
-      }
-      return {
-        bone,
-        flexion: pick(c?.flexion),
-        abduction: pick(c?.abduction),
-        twist: c?.swingTwist ? pick(c.swingTwist.twist) : pick(c?.twist),
-      };
-    },
-  );
-}
-
-/** Fit a digit's tip to a point from the rest. */
-function prepareFit(
-  body: IDigitBody,
-  side: "left" | "right",
-  digit: (typeof DIGITS)[number],
-  rate?: number,
-): ReturnType<typeof AutoMovieEngineKinematics.prepareFitDigitToTarget> {
-  const region: IAutoMovieHumanoidSurfaces.IFrame =
-    body.surfaces.regions[
-      `${digit.toLowerCase()}Tip${side === "left" ? "Left" : "Right"}` as AutoMovieHumanoidRegion
-    ];
-  return AutoMovieEngineKinematics.prepareFitDigitToTarget({
-    skeleton: body.skeleton,
-    topology: body.topology,
-    bones: digitBones(side, digit),
-    effector: { bone: region.bone, point: region.point, normal: region.normal },
-    ...(digit === "Thumb" ? {} : { coupling: 2 / 3 }),
-    ...(rate === undefined ? {} : { rate }),
-    jointAxes: AutoMovieEngineHumanoidJointAxes,
-    restFrames: AutoMovieEngineHumanoidRestFrame,
-  });
-}
-
-/** The stored rig and surfaces with the readers each case needs. */
-interface IDigitBody extends IHumanFixture {
-  topology: IAutoMovieSkeletonTopology;
-  poseResolution: IAutoMovieSkeletonPoseResolution.IRig;
-}
-
-async function digitBody(name: humanFixture.Name): Promise<IDigitBody> {
-  const stored: IHumanFixture = await humanFixture(name);
-  const topology: IAutoMovieSkeletonTopology =
-    AutoMovieEngineKinematics.indexSkeletonTopology(stored.skeleton);
-  return {
-    ...stored,
-    topology,
-    poseResolution: AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(
-      stored.skeleton,
-      AutoMovieEngineHumanoidJointAxes,
-      AutoMovieEngineHumanoidRestFrame,
-      topology,
-    ),
-  };
-}
 
 /**
  * The digit's inverse kinematics puts a tip on a point inside the range of
@@ -548,4 +425,127 @@ export async function test_engine_digit_fit(): Promise<void> {
     check(`rate ${rate} is refused`, refused);
   }
   TestValidator.equals("the digit fit", complaints, []);
+}
+
+/**
+ * A deterministic generator in [0, 1): Park and Miller's minimal standard
+ * (1988).
+ */
+function lcg(seed: number): () => number {
+  let s: number = seed;
+  return (): number => {
+    s = (s * 16807) % 2147483647;
+    return s / 2147483647;
+  };
+}
+
+/** A digit's joints, proximal to distal, as the rig names them. */
+function digitBones(
+  side: "left" | "right",
+  digit: (typeof DIGITS)[number],
+): readonly AutoMovieHumanoidBone[] {
+  return AutoMovieEngineKinematics.humanoidDigitBones(`${side}${digit}`);
+}
+
+/** A pose with the given digit joints over the rest. */
+function posed(
+  body: IDigitBody,
+  joints: readonly IAutoMovieJointPose[],
+): IAutoMoviePose {
+  return {
+    skeleton: body.skeleton.id,
+    root: null,
+    joints: [...joints],
+  };
+}
+
+/** A digit region's world point under a pose. */
+function prepareSurfacePoint(
+  body: IDigitBody,
+  region: AutoMovieHumanoidRegion,
+): (pose: IAutoMoviePose) => IAutoMovieVector3 {
+  const frame: IAutoMovieHumanoidSurfaces.IFrame =
+    body.surfaces.regions[region];
+  const index: number = AutoMovieEngineBoneIndex[frame.bone];
+  const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand =
+    body.poseResolution.prepareBones([frame.bone]);
+  const point: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
+  > =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      frame,
+    );
+  return (pose: IAutoMoviePose): IAutoMovieVector3 =>
+    point(demand.map(pose)[index]!);
+}
+
+/** Random in-range angles of a digit's free axes. */
+function random(
+  bones: readonly AutoMovieHumanoidBone[],
+  constraints: readonly (IAutoMovieJointConstraint | null)[],
+  draw: () => number,
+): IAutoMovieJointPose[] {
+  return bones.map(
+    (bone: AutoMovieHumanoidBone, i: number): IAutoMovieJointPose => {
+      const c: IAutoMovieJointConstraint | null = constraints[i]!;
+      function pick(
+        r: { min: number; max: number } | null | undefined,
+      ): number | null {
+        return r === null || r === undefined
+          ? null
+          : r.min + (r.max - r.min) * draw();
+      }
+      return {
+        bone,
+        flexion: pick(c?.flexion),
+        abduction: pick(c?.abduction),
+        twist: c?.swingTwist ? pick(c.swingTwist.twist) : pick(c?.twist),
+      };
+    },
+  );
+}
+
+/** Fit a digit's tip to a point from the rest. */
+function prepareFit(
+  body: IDigitBody,
+  side: "left" | "right",
+  digit: (typeof DIGITS)[number],
+  rate?: number,
+): ReturnType<typeof AutoMovieEngineKinematics.prepareFitDigitToTarget> {
+  const region: IAutoMovieHumanoidSurfaces.IFrame =
+    body.surfaces.regions[
+      `${digit.toLowerCase()}Tip${side === "left" ? "Left" : "Right"}` as AutoMovieHumanoidRegion
+    ];
+  return AutoMovieEngineKinematics.prepareFitDigitToTarget({
+    skeleton: body.skeleton,
+    topology: body.topology,
+    bones: digitBones(side, digit),
+    effector: { bone: region.bone, point: region.point, normal: region.normal },
+    ...(digit === "Thumb" ? {} : { coupling: 2 / 3 }),
+    ...(rate === undefined ? {} : { rate }),
+    jointAxes: AutoMovieEngineHumanoidJointAxes,
+    restFrames: AutoMovieEngineHumanoidRestFrame,
+  });
+}
+
+/** The stored rig and surfaces with the readers each case needs. */
+interface IDigitBody extends IHumanFixture {
+  topology: IAutoMovieSkeletonTopology;
+  poseResolution: IAutoMovieSkeletonPoseResolution.IRig;
+}
+
+async function digitBody(name: humanFixture.Name): Promise<IDigitBody> {
+  const stored: IHumanFixture = await humanFixture(name);
+  const topology: IAutoMovieSkeletonTopology =
+    AutoMovieEngineKinematics.indexSkeletonTopology(stored.skeleton);
+  return {
+    ...stored,
+    topology,
+    poseResolution: AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(
+      stored.skeleton,
+      AutoMovieEngineHumanoidJointAxes,
+      AutoMovieEngineHumanoidRestFrame,
+      topology,
+    ),
+  };
 }

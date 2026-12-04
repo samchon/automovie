@@ -20,16 +20,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
+import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { AquaticCrew } from "./AquaticCrew";
 import { AquaticHeld } from "./AquaticHeld";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticSailBounds } from "./AquaticSailBounds";
 import { AquaticSailPosture } from "./AquaticSailPosture";
-import { prepareBlendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
 
 /*
  * Dinghy tack and near-side recovery when a tack is aborted. The visible foot

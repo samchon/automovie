@@ -1,14 +1,11 @@
-import {
-  buildTennisRacketHead
-} from "../../../../../packages/archetypes/src/sport/internal/buildTennisRacketHead";
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type { IAutoMovieMeshRayCaster } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  buildTennisRacketHead,
+} from "../../../../../packages/archetypes/src/sport/internal/buildTennisRacketHead";
 import { nclose } from "../../internal/nclose";
-
-/** Metre error for a ray perpendicular to a face with authored decimal depth. */
-const INTERSECTION_ROUNDING: number = 1e-9;
 
 /**
  * The emitted tennis head has actual holes in its oval, string bed and throat.
@@ -35,7 +32,9 @@ export function test_archetypes_sport_tennis_racket_openings(): void {
     -0.34,
     0.03,
   );
-  const rim: IAutoMovieMeshRayCaster = AutoMovieEngineGeometry.createMeshRayCaster(head.rim);
+  const rim: IAutoMovieMeshRayCaster = AutoMovieEngineGeometry.createMeshRayCaster(
+    head.rim,
+  );
   const strings: IAutoMovieMeshRayCaster = AutoMovieEngineGeometry.createMeshRayCaster(
     head.strings,
   );
@@ -69,3 +68,6 @@ export function test_archetypes_sport_tennis_racket_openings(): void {
     first !== null && nclose(1 - first, depth / 2, INTERSECTION_ROUNDING),
   );
 }
+
+/** Metre error for a ray perpendicular to a face with authored decimal depth. */
+const INTERSECTION_ROUNDING: number = 1e-9;

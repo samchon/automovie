@@ -6,14 +6,15 @@ import type {
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedContact,
-  IAutoMovieMotionHumanInterruptRow,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanLocomotion,
+  AutoMovieMotionHumanNavigation,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
@@ -36,6 +37,7 @@ import { nclose } from "../../internal/nclose";
  *    deadline and refuses a zero pelvis drop.
  * 5. A bent route holds its intermediate stance until the requested restart.
  * 6. The navigation walk leaves the blocked chord to pass an obstacle.
+ *    The route command refuses a walk with coincident endpoints.
  */
 export async function test_motions_locomotion_template_plan(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -193,8 +195,18 @@ export async function test_motions_locomotion_template_plan(): Promise<void> {
     AutoMovieMotionHumanLocomotion.routeWithStop(context);
   const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
     AutoMovieMotionHumanEvaluator.prepareRead(body, stopped);
-  const before: IAutoMovieVector3 = read(7, [], undefined, context.entry.posture).root;
-  const resumed: IAutoMovieVector3 = read(8, [], undefined, context.entry.posture).root;
+  const before: IAutoMovieVector3 = read(
+    7,
+    [],
+    undefined,
+    context.entry.posture,
+  ).root;
+  const resumed: IAutoMovieVector3 = read(
+    8,
+    [],
+    undefined,
+    context.entry.posture,
+  ).root;
   TestValidator.predicate(
     "the body waits on both feet until the fixed restart cue",
     nclose(second(stopped, "resume"), 8, 1e-9) &&
@@ -271,6 +283,20 @@ function navigateAroundObstacle(body: IAutoMovieMotionHumanBody): void {
     [failure?.kind, failure?.axis],
     ["reach", "to"],
   );
+  const coincident: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () =>
+      AutoMovieMotionHumanNavigation.walkPath({
+        mesh: mesh.value,
+        from: params.from,
+        to: params.from,
+      }),
+  );
+  TestValidator.equals(
+    "coincident mesh endpoints refuse a walking path",
+    [coincident?.kind, coincident?.axis],
+    ["parameter", "path"],
+  );
 }
 
 type Foot = "leftFoot" | "rightFoot";
@@ -331,8 +357,9 @@ function fixedWindow(
 function refuses(label: string, axis: string, prepare: () => unknown): void {
   const failure: AutoMovieMotionHumanRefusal | null =
     captureRefusal(AutoMovieMotionHumanRefusal, prepare);
-  TestValidator.equals(label, [failure?.kind, failure?.axis], [
-    "parameter",
-    axis,
-  ]);
+  TestValidator.equals(
+    label,
+    [failure?.kind, failure?.axis],
+    ["parameter", axis],
+  );
 }

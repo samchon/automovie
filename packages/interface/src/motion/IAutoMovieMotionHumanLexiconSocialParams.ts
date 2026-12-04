@@ -1,13 +1,13 @@
-import type { IAutoMovieMotionHumanWalkParams } from "./IAutoMovieMotionHumanWalkParams";
-import type { IAutoMovieMotionHumanHandToFace } from "./IAutoMovieMotionHumanHandToFace";
 import type { IAutoMovieMotionHumanApproach } from "./IAutoMovieMotionHumanApproach";
 import type { IAutoMovieMotionHumanCurtsy } from "./IAutoMovieMotionHumanCurtsy";
-import type { IAutoMovieMotionHumanKuzushi } from "./IAutoMovieMotionHumanKuzushi";
-import type { IAutoMovieMotionHumanRelayPass } from "./IAutoMovieMotionHumanRelayPass";
 import type { IAutoMovieMotionHumanGrapple } from "./IAutoMovieMotionHumanGrapple";
-import type { IAutoMovieMotionHumanTouch } from "./IAutoMovieMotionHumanTouch";
+import type { IAutoMovieMotionHumanHandToFace } from "./IAutoMovieMotionHumanHandToFace";
 import type { IAutoMovieMotionHumanHighFive } from "./IAutoMovieMotionHumanHighFive";
 import type { IAutoMovieMotionHumanKiss } from "./IAutoMovieMotionHumanKiss";
+import type { IAutoMovieMotionHumanKuzushi } from "./IAutoMovieMotionHumanKuzushi";
+import type { IAutoMovieMotionHumanRelayPass } from "./IAutoMovieMotionHumanRelayPass";
+import type { IAutoMovieMotionHumanTouch } from "./IAutoMovieMotionHumanTouch";
+import type { IAutoMovieMotionHumanWalkParams } from "./IAutoMovieMotionHumanWalkParams";
 
 /**
  * Open parameters of the social lexicon family, keyed by each runtime export

@@ -1,7 +1,7 @@
-import type { IAutoMovieHumanPair } from "./IAutoMovieHumanPair";
 import type { IAutoMovieHumanArmIdentity } from "./IAutoMovieHumanArmIdentity";
 import type { IAutoMovieHumanBodyAnatomy } from "./IAutoMovieHumanBodyAnatomy";
 import type { IAutoMovieHumanLegIdentity } from "./IAutoMovieHumanLegIdentity";
+import type { IAutoMovieHumanPair } from "./IAutoMovieHumanPair";
 import type { IAutoMovieHumanPosture } from "./IAutoMovieHumanPosture";
 
 /**

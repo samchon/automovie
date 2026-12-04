@@ -9,8 +9,11 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCatchObject,
   IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanIntercept,
+  IAutoMovieMotionHumanPreparedHold,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionPropHold,
   IAutoMovieMotionPropLaunch,
@@ -20,14 +23,15 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanIntercept } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanPart } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPart";
 import { stageCatch } from "../../../../../packages/motions/src/throwing/internal/stageCatch";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { stockCourtBall } from "../../internal/fixtures/stockCourtBall";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 
 /**
  * The staged two-hand catch reserves its ball at the observed interception.
@@ -39,6 +43,7 @@ import { nclose } from "../../internal/nclose";
  *    palms reserve that same launch at interception and share its capture.
  * 2. At the previous 48 Hz sample neither hand intersects the sphere. At
  *    interception both posed hands are tangent to the material ball.
+ * 3. The authoring command publishes the same clock and both captured holds.
  *
  * @evidence contracts/development/common.md#meaningful-documentation States the flight, the two-hand reservation and the geometric contact it requires.
  * @evidence contracts/development/testing.md#behavioral-verification Plans one catch against a prepared ball flight and reads the two hold claims and the displayed hand colliders.
@@ -114,7 +119,7 @@ export async function test_motions_sport_stock_court_receive(): Promise<void> {
             entryTime: 0,
             end: 1,
             motion: {
-              ...prepareHumanPart({ launches: [launch] }),
+              ...preparedMotion.part({ launches: [launch] }),
               end: 1,
               interrupts: {},
             },
@@ -122,7 +127,7 @@ export async function test_motions_sport_stock_court_receive(): Promise<void> {
         },
       },
     );
-  const plan: IAutoMovieMotionHumanCatchObject.IPlan = stageCatch.plan({
+  const staged: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCatchObject.IStageParams> = {
     ...context,
     prop: (name: string): IAutoMovieMotionHumanPropReader => ({
       ...context.prop(name),
@@ -137,7 +142,8 @@ export async function test_motions_sport_stock_court_receive(): Promise<void> {
         sample: frame,
       }),
     }),
-  });
+  };
+  const plan: IAutoMovieMotionHumanCatchObject.IPlan = stageCatch.plan(staged);
   function at(name: string): number {
     return (
       plan.events.find(
@@ -221,6 +227,35 @@ export async function test_motions_sport_stock_court_receive(): Promise<void> {
       );
     }
   }
+
+  const paired: IAutoMovieMotionHumanIntercept.IPreparedPaired =
+    AutoMovieMotionHumanIntercept.preparePaired(staged, {
+      partner: "pass",
+      ball: "ball",
+      intercept,
+    });
+  const pairedContact: number = paired.phases.time("contact");
+  TestValidator.predicate(
+    "the public command places contact and the turn of the give",
+    nclose(start + pairedContact, release + intercept, 1e-10) &&
+      nclose(paired.phases.time("secured") - pairedContact, 0.15, 1e-10),
+  );
+  TestValidator.equals(
+    "the public part assigns both palms to the launch",
+    paired.part.holds.map(({ side }) => side),
+    ["left", "right"],
+  );
+  TestValidator.predicate(
+    "both prepared receipts start on the flight frame",
+    paired.part.holds.every(
+      (hold: IAutoMovieMotionHumanPreparedHold): boolean =>
+        hold.prop === "ball" &&
+        nclose(hold.start * paired.phases.end, pairedContact, 1e-10) &&
+        hold.caught?.launch === launch &&
+        hold.caught.reception === "palms" &&
+        hold.caught.matches(frame(release + intercept)),
+    ),
+  );
 }
 
 function handSegment(

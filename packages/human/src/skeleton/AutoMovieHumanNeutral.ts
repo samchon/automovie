@@ -278,7 +278,10 @@ export namespace AutoMovieHumanNeutral {
               places.get(parent)!,
               AutoMovieHumanSkeletonMath.rotate(
                 above,
-                AutoMovieHumanSkeletonMath.sub(j.position, body.byBone.get(parent)!.position),
+                AutoMovieHumanSkeletonMath.sub(
+                  j.position,
+                  body.byBone.get(parent)!.position,
+                ),
               ),
             ),
       );

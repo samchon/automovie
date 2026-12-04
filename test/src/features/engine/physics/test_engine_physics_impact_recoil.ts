@@ -21,24 +21,6 @@ const REST: IAutoMovieTransform = {
   scale: { x: 1, y: 1, z: 1 },
 };
 
-/** A bone at rest under a parent, with its own range or the humanoid one. */
-function bone(
-  name: IAutoMovieBone["bone"],
-  parent: IAutoMovieBone["parent"],
-  constraint: IAutoMovieBone["constraint"] = null,
-): IAutoMovieBone {
-  return { bone: name, parent, rest: REST, constraint };
-}
-
-/** Whether an angle is a number within rounding of another. */
-function near(angle: number | null | undefined, expected: number): boolean {
-  return (
-    angle !== null &&
-    angle !== undefined &&
-    Math.abs(angle - expected) <= ROUNDING
-  );
-}
-
 /**
  * `impactRecoil` spreads a push down a bone chain, attenuated by `falloff` per
  * link, each joint yielding only within its range of motion; an axis the push
@@ -144,9 +126,13 @@ export function test_engine_physics_impact_recoil(): void {
         15,
       ),
   );
-  TestValidator.equals("valid", AutoMovieEngineValidation.validatePoseResult(pose, ranged), {
-    success: true,
-  });
+  TestValidator.equals(
+    "valid",
+    AutoMovieEngineValidation.validatePoseResult(pose, ranged),
+    {
+      success: true,
+    },
+  );
 
   // 3. The humanoid elbow and hip.
   const elbowRig: IAutoMovieSkeleton = {
@@ -175,7 +161,10 @@ export function test_engine_physics_impact_recoil(): void {
   );
   TestValidator.equals(
     "both valid",
-    [AutoMovieEngineValidation.validatePoseResult(elbow, elbowRig), AutoMovieEngineValidation.validatePoseResult(hip, hipRig)],
+    [
+      AutoMovieEngineValidation.validatePoseResult(elbow, elbowRig),
+      AutoMovieEngineValidation.validatePoseResult(hip, hipRig),
+    ],
     [{ success: true }, { success: true }],
   );
 
@@ -243,5 +232,23 @@ export function test_engine_physics_impact_recoil(): void {
       { success: true },
       { success: true },
     ],
+  );
+}
+
+/** A bone at rest under a parent, with its own range or the humanoid one. */
+function bone(
+  name: IAutoMovieBone["bone"],
+  parent: IAutoMovieBone["parent"],
+  constraint: IAutoMovieBone["constraint"] = null,
+): IAutoMovieBone {
+  return { bone: name, parent, rest: REST, constraint };
+}
+
+/** Whether an angle is a number within rounding of another. */
+function near(angle: number | null | undefined, expected: number): boolean {
+  return (
+    angle !== null &&
+    angle !== undefined &&
+    Math.abs(angle - expected) <= ROUNDING
   );
 }

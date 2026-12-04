@@ -1,21 +1,11 @@
-import type { IHumanKnotTimingTimed } from "../../../../../packages/motions/src/posture/internal/IHumanKnotTimingTimed";
-import { parametrizeHumanKnots } from "../../../../../packages/motions/src/posture/internal/parametrizeHumanKnots";
-import { prepareReadHumanKnotTimingPosition } from "../../../../../packages/motions/src/posture/internal/readHumanKnotTimingPosition";
-import { prepareReadHumanKnotTimingState } from "../../../../../packages/motions/src/posture/internal/readHumanKnotTimingState";
 import { TestValidator } from "@nestia/e2e";
 
+import type { IHumanKnotTimingTimed } from "../../../../../packages/motions/src/posture/internal/IHumanKnotTimingTimed";
+import { parametrizeHumanKnots } from "../../../../../packages/motions/src/posture/internal/parametrizeHumanKnots";
+import { prepareReadHumanKnotTimingPosition } from "../../../../../packages/motions/src/posture/internal/prepareReadHumanKnotTimingPosition";
+import { prepareReadHumanKnotTimingState } from "../../../../../packages/motions/src/posture/internal/prepareReadHumanKnotTimingState";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
-
-/** The grid's chord error, metres: toppra's `maxErrThreshold`. */
-const PRECISION: number = 1e-4;
-
-/**
- * The caller's requirement between TOPP-RA's gridpoints, a hundredth of a limit
- * (`IHumanKnotTimingProblem.overshoot`), which the grid's refinement
- * guarantees.
- */
-const OVERSHOOT: number = 0.01;
 
 /**
  * `parametrizeHumanKnots` times a rest-to-rest piece of the minimum-jerk
@@ -94,3 +84,13 @@ export function test_motions_posture_knot_timing(): void {
     ),
   );
 }
+
+/** The grid's chord error, metres: toppra's `maxErrThreshold`. */
+const PRECISION: number = 1e-4;
+
+/**
+ * The caller's requirement between TOPP-RA's gridpoints, a hundredth of a limit
+ * (`IHumanKnotTimingProblem.overshoot`), which the grid's refinement
+ * guarantees.
+ */
+const OVERSHOOT: number = 0.01;

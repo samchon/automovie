@@ -278,6 +278,25 @@ export namespace vehicleFront {
   }
 
   /*
+   * The vehicle laws' refusal of a car.
+   * Parameter vehicle: The car's subject id.
+   * Parameter reason: Why.
+   * Returns: The refusal.
+   */
+  export function refusal(
+    vehicle: string,
+    reason: string,
+  ): AutoMovieMotionHumanRefusal {
+    return new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      axis: "vehicle",
+      value: vehicle,
+      reason,
+      fix: "drive the car's trajectory through the pedestrian within the horizon, and brake it after the hit",
+    });
+  }
+
+  /*
    * Prepare whether the car's leading face meets the legs by a film second.
    * Parameter reader: The car.
    * Parameter front: The car's front.
@@ -303,24 +322,5 @@ export namespace vehicleFront {
         Math.abs(q.x) <= across
       );
     };
-  }
-
-  /*
-   * The vehicle laws' refusal of a car.
-   * Parameter vehicle: The car's subject id.
-   * Parameter reason: Why.
-   * Returns: The refusal.
-   */
-  export function refusal(
-    vehicle: string,
-    reason: string,
-  ): AutoMovieMotionHumanRefusal {
-    return new AutoMovieMotionHumanRefusal({
-      kind: "reach",
-      axis: "vehicle",
-      value: vehicle,
-      reason,
-      fix: "drive the car's trajectory through the pedestrian within the horizon, and brake it after the hit",
-    });
   }
 }

@@ -37,23 +37,44 @@ export async function test_motions_exercise_beat_footwork_plan_figures(): Promis
       end: 2.5,
     },
     {
-      params: { kind: "boxStep", count: 6, side: "left", lock: { of: "score", mode: "exact" } },
+      params: {
+        kind: "boxStep",
+        count: 6,
+        side: "left",
+        lock: { of: "score", mode: "exact" },
+      },
       beats: irregular,
       feet: ["left", "right", "left", "right", "left", "right"],
       end: 4.25,
     },
   ];
   for (const { params, beats, feet, end } of cases) {
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWorkout.dance({
-      ...motionActionContext(body, params, { offset: 10, tempo: 2 }),
-      cue: (): readonly IAutoMovieScheduleCue[] =>
-        irregular.map((time: number): IAutoMovieScheduleCue => ({ name: "beat", time: 10 + time })),
-    });
-    TestValidator.equals(`${params.kind} decisive event`, plan.decisive, "beat1");
-    TestValidator.equals(`${params.kind} cut starts at relax`,
-      plan.interrupts.stand?.[0]?.window.start, "relax",
+    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWorkout.dance(
+      {
+        ...motionActionContext(body, params, { offset: 10, tempo: 2 }),
+        cue: (): readonly IAutoMovieScheduleCue[] =>
+          irregular.map(
+            (time: number): IAutoMovieScheduleCue => ({
+              name: "beat",
+              time: 10 + time,
+            }),
+          ),
+      },
     );
-    TestValidator.predicate(`${params.kind} settles for the last interval`, nclose(plan.end, end, EPSILON));
+    TestValidator.equals(
+      `${params.kind} decisive event`,
+      plan.decisive,
+      "beat1",
+    );
+    TestValidator.equals(
+      `${params.kind} cut starts at relax`,
+      plan.interrupts.stand?.[0]?.window.start,
+      "relax",
+    );
+    TestValidator.predicate(
+      `${params.kind} settles for the last interval`,
+      nclose(plan.end, end, EPSILON),
+    );
     for (const [index, seconds] of beats.entries()) {
       const departure: number = ((beats[index - 1] ?? 0) + seconds) / 2;
       const foot: IAutoMovieMotionHumanPreparedContact["part"] = `${feet[index]!}Foot`;
@@ -63,7 +84,10 @@ export async function test_motions_exercise_beat_footwork_plan_figures(): Promis
           part === foot && kind === "plant" && nclose(until * end, departure, EPSILON),
         ),
       );
-      const names: readonly string[] = [`beat${index + 1}`, `footfall${index + 1}`];
+      const names: readonly string[] = [
+        `beat${index + 1}`,
+        `footfall${index + 1}`,
+      ];
       TestValidator.predicate(
         `${params.kind} landing ${index + 1} has its beat, footfall and bearing window`,
         names.every((name: string): boolean =>

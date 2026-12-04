@@ -42,11 +42,13 @@ export function test_motions_posture_heading_gimbal(): void {
   for (const pitch of [-90, 90])
     for (const yaw of [-170, -60, 0, 45, 120])
       for (const roll of [-150, 0, 30, 90]) {
-        const rotation: IAutoMovieQuaternion = AutoMovieMotionHumanPose.heading({
-          yaw,
-          pitch,
-          roll,
-        });
+        const rotation: IAutoMovieQuaternion = AutoMovieMotionHumanPose.heading(
+          {
+            yaw,
+            pitch,
+            roll,
+          },
+        );
         singular &&=
           roundTrip(rotation) &&
           AutoMovieMotionHumanPose.angles(rotation).roll === 0;

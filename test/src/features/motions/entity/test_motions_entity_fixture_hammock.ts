@@ -54,10 +54,11 @@ export function test_motions_entity_fixture_hammock(): void {
   if (!result.success) throw new Error(result.reason);
   const { plan } = result;
   const half = Math.PI * Math.sqrt(props.length / AutoMovieEngineGravity.STANDARD);
-  TestValidator.equals("two turning cues", plan.instants.map(({ name }) => name), [
-    "turn1",
-    "turn2",
-  ]);
+  TestValidator.equals(
+    "two turning cues",
+    plan.instants.map(({ name }) => name),
+    ["turn1", "turn2"],
+  );
   TestValidator.predicate(
     "turns and plan bounds are on the release clock",
     nclose(plan.start, props.epoch, 1e-12) &&
@@ -101,6 +102,12 @@ export function test_motions_entity_fixture_hammock(): void {
       wide.feasible?.type === "range" &&
       wide.feasible.maximum === 15,
   );
-  TestValidator.predicate("half swings require integers", !fractional.success && fractional.axis === "halves");
-  TestValidator.predicate("the cradle requires a hinge", !joint.success && joint.axis === "hanger");
+  TestValidator.predicate(
+    "half swings require integers",
+    !fractional.success && fractional.axis === "halves",
+  );
+  TestValidator.predicate(
+    "the cradle requires a hinge",
+    !joint.success && joint.axis === "hanger",
+  );
 }

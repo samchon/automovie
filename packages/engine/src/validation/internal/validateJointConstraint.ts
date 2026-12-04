@@ -2,8 +2,8 @@ import {
   IAutoMovieAngleRange,
   IAutoMovieFlexedAbduction,
   IAutoMovieJointConstraint,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
-import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
 
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { CONSTRAINT_AXES } from "./CONSTRAINT_AXES";

@@ -1,11 +1,11 @@
 import type {
+  AutoMovieToneMapping,
   IAutoMovieFilmOptics,
   IAutoMoviePlanFilmSamples,
-  AutoMovieToneMapping,
 } from "@automovie/interface";
 
-import { AutoMovieEngineRec709Xyz } from "./AutoMovieEngineRec709Xyz";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { AutoMovieEngineRec709Xyz } from "./AutoMovieEngineRec709Xyz";
 
 /** Public operations for Auto Movie Engine Film Response. */
 export namespace AutoMovieEngineFilmResponse {
@@ -568,8 +568,8 @@ export namespace AutoMovieEngineFilmResponse {
    * `ACESOutputMat`: the ODT saturation, XYZ, D60 to D65 and sRGB.
    */
   const ACES_OUTPUT: readonly number[] = [
-    1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276,
-    1.07602,
+    1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327,
+    -0.07276, 1.07602,
   ];
 
   /*
@@ -590,9 +590,9 @@ export namespace AutoMovieEngineFilmResponse {
    * `AgXInsetMatrix`.
    */
   const AGX_INSET: readonly number[] = [
-    0.856627153315983, 0.0951212405381588, 0.0482516061458583, 0.137318972929847,
-    0.761241990602591, 0.101439036467562, 0.11189821299995, 0.0767994186031903,
-    0.811302368396859,
+    0.856627153315983, 0.0951212405381588, 0.0482516061458583,
+    0.137318972929847, 0.761241990602591, 0.101439036467562, 0.11189821299995,
+    0.0767994186031903, 0.811302368396859,
   ];
 
   /*

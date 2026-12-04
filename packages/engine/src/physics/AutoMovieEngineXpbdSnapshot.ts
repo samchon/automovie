@@ -6,12 +6,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { AutoMovieEngineXpbdCollider } from "./AutoMovieEngineXpbdCollider";
 import { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdSupportRows } from "./AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 
 /**
  * The complete state of an extended position-based dynamics world
@@ -274,7 +274,9 @@ export namespace AutoMovieEngineXpbdSnapshot {
     );
     const byIndex: boolean = legacyContactIndices(state, world, colliders);
     function collider(reference: number): AutoMovieEngineXpbdCollider {
-      const found = byIndex ? world.colliders[reference] : colliders.get(reference);
+      const found = byIndex
+        ? world.colliders[reference]
+        : colliders.get(reference);
       if (found === undefined) throw new Error("Unknown XPBD snapshot collider");
       return found;
     }

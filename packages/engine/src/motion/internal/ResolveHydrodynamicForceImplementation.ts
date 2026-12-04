@@ -56,8 +56,8 @@ export namespace ResolveHydrodynamicForceImplementation {
     const gravity: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
     if (volume <= 0 || density <= 0)
       return (): never => {
-        throw new Error("The water's force needs a positive volume and density");
-      };
+      throw new Error("The water's force needs a positive volume and density");
+    };
     const r: number = Math.cbrt((3 * volume) / (4 * Math.PI));
     const diameter: number = 2 * r;
     const thrice: number = 3 * r;

@@ -1,6 +1,5 @@
-
-import type { IHumanWeaponGirthArmRadiiBody } from "./IHumanWeaponGirthArmRadiiBody";
 import type { HumanWeaponGirthGirthRadii } from "./HumanWeaponGirthGirthRadii";
+import type { IHumanWeaponGirthArmRadiiBody } from "./IHumanWeaponGirthArmRadiiBody";
 
 /*
  * A shown arm's girths at its joints, metres, as its capsules' radii: the

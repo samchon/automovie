@@ -1,18 +1,12 @@
 import {
-  type AutoMovieArchetype,
   AutoMovieArchetypeCannon,
+  type AutoMovieArchetype,
 } from "@automovie/archetypes";
 import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { archetypeModelSweep } from "../../internal/archetypeModelSweep";
-
-/** An inch, metres. */
-const IN: number = 0.0254;
-
-/** A pound, kilograms. */
-const LB: number = 0.45359237;
 
 /**
  * The naval gun and the mortars are their sources' pieces.
@@ -183,3 +177,9 @@ export function test_archetype_cannon_kinds(): void {
     [],
   );
 }
+
+/** An inch, metres. */
+const IN: number = 0.0254;
+
+/** A pound, kilograms. */
+const LB: number = 0.45359237;

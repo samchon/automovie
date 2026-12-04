@@ -14,13 +14,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 
-/**
- * How far a segment's nearest point may lie from its brute-force one, metres:
- * the segment search's own stopping tolerance.
- */
-const SEGMENT_END: number = 1e-8;
+import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 
 /**
  * A point's and a segment's readings against a convex hull are exact: a point's
@@ -295,7 +290,9 @@ export function test_engine_physics_physical_hull_nearest(): void {
                 ? [onFace(face), scatter(3 * scale)]
                 : [onFace(face), onFace(face)];
       const reading: IAutoMoviePhysicalShapeNearest.IResult = readHull(
-        still, a, b,
+        still,
+        a,
+        b,
       );
       const reference: number = searched(brute, a, b);
       apart = Math.max(apart, Math.abs(reading.distance - reference));
@@ -307,7 +304,11 @@ export function test_engine_physics_physical_hull_nearest(): void {
         ),
       );
       for (const p of [a, b]) {
-        const near: IAutoMoviePhysicalShapeNearest.IResult = readHull(still, p, p);
+        const near: IAutoMoviePhysicalShapeNearest.IResult = readHull(
+          still,
+          p,
+          p,
+        );
         if (k === 0) {
           const pointSet: ReturnType<typeof readPointSet> = readPointSet(p);
           off = Math.max(
@@ -350,3 +351,9 @@ export function test_engine_physics_physical_hull_nearest(): void {
     off <= PhysicalTolerance.ROUNDING,
   );
 }
+
+/**
+ * How far a segment's nearest point may lie from its brute-force one, metres:
+ * the segment search's own stopping tolerance.
+ */
+const SEGMENT_END: number = 1e-8;

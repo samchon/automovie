@@ -61,24 +61,14 @@ export namespace AutoMovieEngineMotionVehicle {
       if (offset > 1)
         return {
           success: false,
-          reason: `the trajectory radius ${1 / bend} m is shorter than the ${rear} m from the trajectory point to the rear axle`,
+          reason: shortRadiusReason(rear, bend),
         };
       // The rear axle's radius times |κ|, formed as a product of factors so it
       // keeps its digits near a straight.
       const adjacent: number = Math.sqrt((1 - offset) * (1 + offset));
-      const opposite: number = wheelbase * bend;
-      const half: number = halfTrack * bend;
-      const sign: number = Math.sign(turn);
-      const inner: number = Math.atan2(opposite, adjacent - half) / DEGREE;
-      const outer: number = Math.atan2(opposite, adjacent + half) / DEGREE;
       return {
         success: true,
-        value: {
-          left: sign * (turn > 0 ? inner : outer),
-          right: sign * (turn > 0 ? outer : inner),
-          mean: (sign * Math.atan2(opposite, adjacent)) / DEGREE,
-          radius: adjacent / bend,
-        },
+        value: readAckermannSteer(wheelbase, halfTrack, turn, bend, adjacent),
       };
     };
   }
@@ -132,9 +122,7 @@ export namespace AutoMovieEngineMotionVehicle {
       speed,
       curvature,
     }: Omit<IAutoMovieMotionVehicle.ILean, "tyre">): number =>
-      Math.atan(
-        (speed * speed * curvature) / AutoMovieEngineGravity.STANDARD,
-      );
+      Math.atan((speed * speed * curvature) / AutoMovieEngineGravity.STANDARD);
     if (tyre === undefined)
       return (turn: Omit<IAutoMovieMotionVehicle.ILean, "tyre">): number =>
         (ideal(turn) + 0) / DEGREE;
@@ -371,11 +359,10 @@ export namespace AutoMovieEngineMotionVehicle {
   ) =>
     | IAutoMovieMotionPreparationSuccess<ISlipResult>
     | IAutoMovieEngineRefusal<SlipRefusal> {
-    const ackermann = prepareAckermann(vehicle);
     const grip: number = vehicle.friction * AutoMovieEngineGravity.STANDARD;
     const halfTrack: number = vehicle.track / 2;
-    const rearToMass: number = vehicle.wheelbase - vehicle.front;
-    const { rear, front, peak } = vehicle;
+    const { wheelbase, rear, front, peak } = vehicle;
+    const rearToMass: number = wheelbase - front;
     return (
       path: Omit<
         ISlip,
@@ -384,21 +371,23 @@ export namespace AutoMovieEngineMotionVehicle {
     ):
       | IAutoMovieMotionPreparationSuccess<ISlipResult>
       | IAutoMovieEngineRefusal<SlipRefusal> => {
-      const geometry = ackermann(path);
-      const bend: number = Math.abs(path.curvature);
-      if (!geometry.success)
+      const { curvature, reverse } = path;
+      const turn: number = reverse === true ? -curvature : curvature;
+      const bend: number = Math.abs(turn);
+      const offset: number = rear * bend;
+      if (offset > 1)
         return {
           success: false,
           type: "radius",
           axis: "curvature",
-          value: path.curvature,
+          value: curvature,
           feasible: {
             type: "range",
             minimum: -1 / rear,
             maximum: 1 / rear,
             unit: "1/m",
           },
-          fix: geometry.reason,
+          fix: shortRadiusReason(rear, bend),
         };
       const longitudinal: number = Math.abs(path.acceleration);
       const lateral: number = path.speed * path.speed * bend;
@@ -425,53 +414,55 @@ export namespace AutoMovieEngineMotionVehicle {
               ? "reduce the longitudinal acceleration"
               : "lower the speed on the bend",
         };
-      const turn: number = path.reverse ? -path.curvature : path.curvature;
-      const offset: number = rear * bend;
       const forward: number = Math.sqrt((1 - offset) * (1 + offset));
+      const side: number = rearToMass * turn;
+      const angleDegrees: number = path.angle;
+      if (angleDegrees !== 0) {
+        const massHeading: number = Math.atan2(side, forward) / DEGREE;
+        if (Math.abs(angleDegrees - massHeading) >= 90)
+          return {
+            success: false,
+            type: "angle",
+            axis: "angle",
+            value: angleDegrees,
+            feasible: {
+              type: "range",
+              minimum: massHeading - 90,
+              maximum: massHeading + 90,
+              unit: "deg",
+            },
+            fix: "keep the longitudinal component of the axle velocity positive",
+          };
+      }
       // Rotate the mass centre's velocity into the yawed chassis frame.
       // Rigid-body point velocities then give each axle's contact direction.
-      const angle: number = path.angle * DEGREE;
+      const angle: number = angleDegrees * DEGREE;
       const cos: number = Math.cos(angle);
       const sin: number = Math.sin(angle);
-      const side: number = rearToMass * turn;
       const z: number = forward * cos + side * sin;
       const x: number = side * cos - forward * sin;
-      const rearSlip: number = Math.atan2(x - rearToMass * turn, z) / DEGREE;
-      const frontSide: number = x + front * turn;
-      const massHeading: number = Math.atan2(side, forward) / DEGREE;
-      if (path.angle !== 0 && Math.abs(path.angle - massHeading) >= 90)
-        return {
-          success: false,
-          type: "angle",
-          axis: "angle",
-          value: path.angle,
-          feasible: {
-            type: "range",
-            minimum: massHeading - 90,
-            maximum: massHeading + 90,
-            unit: "deg",
-          },
-          fix: "keep the longitudinal component of the axle velocity positive",
+      const rearSide: number = x - side;
+      const rearSlip: number = Math.atan2(rearSide, z) / DEGREE;
+      let steer: IAutoMovieMotionVehicle.ISteer;
+      if (angleDegrees === 0)
+        steer = readAckermannSteer(wheelbase, halfTrack, turn, bend, forward);
+      else {
+        const frontSide: number = x + front * turn;
+        const half: number = halfTrack * turn;
+        steer = {
+          mean: Math.atan2(frontSide, z) / DEGREE,
+          left: Math.atan2(frontSide, z - half) / DEGREE,
+          right: Math.atan2(frontSide, z + half) / DEGREE,
+          radius: turn === 0 ? Infinity : Math.hypot(z, rearSide) / bend,
         };
-      const steer =
-        path.angle === 0
-          ? geometry.value
-          : {
-              mean: Math.atan2(frontSide, z) / DEGREE,
-              left: Math.atan2(frontSide, z - halfTrack * turn) / DEGREE,
-              right: Math.atan2(frontSide, z + halfTrack * turn) / DEGREE,
-              radius:
-                turn === 0
-                  ? Infinity
-                  : Math.hypot(z, x - rearToMass * turn) / bend,
-            };
+      }
       return {
         success: true,
         value: {
           steer,
           front: 0,
           rear: rearSlip,
-          wheel: path.handbrake ? 0 : (path.reverse ? -1 : 1) * path.speed * z,
+          wheel: path.handbrake ? 0 : (reverse ? -1 : 1) * path.speed * z,
           held: Math.abs(rearSlip) <= peak && !(path.handbrake && lateral > 0),
         },
       };
@@ -483,6 +474,32 @@ export namespace AutoMovieEngineMotionVehicle {
  * Radians per degree.
  */
 const DEGREE: number = Math.PI / 180;
+
+/** Read the wheel angles from a curve the rear axle can follow. */
+function readAckermannSteer(
+  wheelbase: number,
+  halfTrack: number,
+  turn: number,
+  bend: number,
+  adjacent: number,
+): IAutoMovieMotionVehicle.ISteer {
+  const opposite: number = wheelbase * bend;
+  const half: number = halfTrack * bend;
+  const sign: number = Math.sign(turn);
+  const inner: number = Math.atan2(opposite, adjacent - half) / DEGREE;
+  const outer: number = Math.atan2(opposite, adjacent + half) / DEGREE;
+  return {
+    left: sign * (turn > 0 ? inner : outer),
+    right: sign * (turn > 0 ? outer : inner),
+    mean: (sign * Math.atan2(opposite, adjacent)) / DEGREE,
+    radius: adjacent / bend,
+  };
+}
+
+/** Explain why the trajectory has no turn centre on the rear axle. */
+function shortRadiusReason(rear: number, bend: number): string {
+  return `the trajectory radius ${1 / bend} m is shorter than the ${rear} m from the trajectory point to the rear axle`;
+}
 
 /*
  * A reader of the change of γ/2 over a distance, by the case of `p = κ d`.

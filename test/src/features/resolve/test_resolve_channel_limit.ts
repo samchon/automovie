@@ -25,13 +25,6 @@ const CHANNEL: IAutoMovieChannel = {
   path: "translation",
 };
 
-function limit(
-  min: (number | null)[] | null,
-  max: (number | null)[] | null,
-): IAutoMovieChannelLimit {
-  return { channel: CHANNEL, min, max };
-}
-
 /**
  * Clamp sampled components to channel bounds and report each crossing,
  * preserving null-side and null-component freedoms.
@@ -162,4 +155,11 @@ export function test_resolve_channel_limit(): void {
       ["node:n:translation", "max[1]", "value width", "1", "20"],
     ),
   );
+}
+
+function limit(
+  min: (number | null)[] | null,
+  max: (number | null)[] | null,
+): IAutoMovieChannelLimit {
+  return { channel: CHANNEL, min, max };
 }

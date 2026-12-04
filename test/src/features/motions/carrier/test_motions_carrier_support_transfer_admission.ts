@@ -1,7 +1,7 @@
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { supportTransfer } from "../../../../../packages/motions/src/carrier/internal/supportTransfer";
+import { prepareStepDock } from "../../../../../packages/motions/src/authoring/internal/prepareStepDock";
 
 /**
  * Check the duration and distinct-support requirements of a two-step transfer.
@@ -17,22 +17,22 @@ import { supportTransfer } from "../../../../../packages/motions/src/carrier/int
  * @evidence contracts/development/testing.md#independent-expectations The duration values are fixed around the stated 1.2 to 3 s interval, and independent prop and surface names form the identity controls.
  */
 export function test_motions_carrier_support_transfer_admission(): void {
-  const from: supportTransfer.IAdmission["from"] = {
+  const from: prepareStepDock.IAdmission["from"] = {
     prop: "dock",
     surface: "deck",
   };
-  const to: supportTransfer.IAdmission["to"] = {
+  const to: prepareStepDock.IAdmission["to"] = {
     prop: "boat",
     surface: "deck",
   };
-  supportTransfer.admit({ from, to, duration: 1.2 });
-  supportTransfer.admit({ from, to, duration: 3, docking: "co-moving" });
+  prepareStepDock.admit({ from, to, duration: 1.2 });
+  prepareStepDock.admit({ from, to, duration: 3, docking: "co-moving" });
   function axis(
     duration: number,
-    destination: supportTransfer.IAdmission["to"],
+    destination: prepareStepDock.IAdmission["to"],
   ): string | undefined {
     try {
-      supportTransfer.admit({ from, to: destination, duration });
+      prepareStepDock.admit({ from, to: destination, duration });
     } catch (error: unknown) {
       if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
       return error.axis;

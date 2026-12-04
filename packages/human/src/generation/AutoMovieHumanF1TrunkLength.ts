@@ -5,8 +5,8 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import { AutoMovieHumanPathRuns } from "./AutoMovieHumanPathRuns";
 import { AutoMovieHumanF1Placement } from "./AutoMovieHumanF1Placement";
+import { AutoMovieHumanPathRuns } from "./AutoMovieHumanPathRuns";
 import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 
 /**
@@ -101,9 +101,14 @@ export namespace AutoMovieHumanF1TrunkLength {
   export const WINDOW_MM: number = 20;
 
   /** F1's trunk path: its start, its unit direction and its length. */
-  const FLOOR: AutoMovieVector3Tuple = AutoMovieHumanF1Placement.point("axisFloor");
+  const FLOOR: AutoMovieVector3Tuple = AutoMovieHumanF1Placement.point(
+    "axisFloor",
+  );
   const TANGENT: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(
-    AutoMovieHumanSegmentFrame.sub(AutoMovieHumanF1Placement.point("axisCrown"), FLOOR),
+    AutoMovieHumanSegmentFrame.sub(
+      AutoMovieHumanF1Placement.point("axisCrown"),
+      FLOOR,
+    ),
   );
 
   /**
@@ -111,24 +116,36 @@ export namespace AutoMovieHumanF1TrunkLength {
    * trunk path, mm.
    */
   export const HIP: number = AutoMovieHumanSegmentFrame.dot(
-    AutoMovieHumanSegmentFrame.sub(AutoMovieHumanF1Placement.frame("pelvis").origin, FLOOR),
+    AutoMovieHumanSegmentFrame.sub(
+      AutoMovieHumanF1Placement.frame("pelvis").origin,
+      FLOOR,
+    ),
     TANGENT,
   );
 
   /** F1's station of suprasternale (the thorax's origin), mm. */
   export const SUPRASTERNALE: number = AutoMovieHumanSegmentFrame.dot(
-    AutoMovieHumanSegmentFrame.sub(AutoMovieHumanF1Placement.frame("thorax").origin, FLOOR),
+    AutoMovieHumanSegmentFrame.sub(
+      AutoMovieHumanF1Placement.frame("thorax").origin,
+      FLOOR,
+    ),
     TANGENT,
   );
 
   /** F1's station of the bitragion midpoint (the head's origin), mm. */
   export const BITRAGION: number = AutoMovieHumanSegmentFrame.dot(
-    AutoMovieHumanSegmentFrame.sub(AutoMovieHumanF1Placement.frame("head").origin, FLOOR),
+    AutoMovieHumanSegmentFrame.sub(
+      AutoMovieHumanF1Placement.frame("head").origin,
+      FLOOR,
+    ),
     TANGENT,
   );
 
   /** F1's trunk path length, mm. */
-  export const END: number = AutoMovieHumanPathRuns.length([FLOOR, AutoMovieHumanF1Placement.point("axisCrown")]);
+  export const END: number = AutoMovieHumanPathRuns.length([
+    FLOOR,
+    AutoMovieHumanF1Placement.point("axisCrown"),
+  ]);
 
   /**
    * The head's underside on f1, where the neck's ramp ends and the head stands
@@ -194,7 +211,9 @@ export namespace AutoMovieHumanF1TrunkLength {
     length: number,
   ): AutoMovieVector3Tuple {
     const tangent: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.toLocalDirection(
-      AutoMovieHumanF1Placement.frame(segment === "thorax" ? "pelvis" : "thorax"),
+      AutoMovieHumanF1Placement.frame(
+        segment === "thorax" ? "pelvis" : "thorax",
+      ),
       TANGENT,
     );
     const along: number = AutoMovieHumanSegmentFrame.dot(offset, tangent);
@@ -211,7 +230,12 @@ export namespace AutoMovieHumanF1TrunkLength {
           " mm is shorter than its offset square to the trunk path",
       );
     const next: number = Math.sqrt(length * length - across);
-    return next === along ? offset : AutoMovieHumanSegmentFrame.add(square, AutoMovieHumanSegmentFrame.scale(tangent, next));
+    return next === along
+      ? offset
+      : AutoMovieHumanSegmentFrame.add(
+          square,
+          AutoMovieHumanSegmentFrame.scale(tangent, next),
+        );
   }
 
   /**
@@ -332,7 +356,11 @@ export namespace AutoMovieHumanF1TrunkLength {
               ...joint,
               offset: AutoMovieHumanSegmentFrame.add(
                 joint.offset,
-                lag(frames, m, AutoMovieHumanF1Placement.frame(joint.name).origin),
+                lag(
+                  frames,
+                  m,
+                  AutoMovieHumanF1Placement.frame(joint.name).origin,
+                ),
               ),
             },
     );
@@ -360,7 +388,10 @@ export namespace AutoMovieHumanF1TrunkLength {
     const m: AutoMovieHumanPathRuns.IMap = map(frames);
     return m === AutoMovieHumanPathRuns.identity
       ? local
-      : AutoMovieHumanSegmentFrame.add(local, lag(frames, m, AutoMovieHumanF1Placement.point(name)));
+      : AutoMovieHumanSegmentFrame.add(
+          local,
+          lag(frames, m, AutoMovieHumanF1Placement.point(name)),
+        );
   }
 
   /**
@@ -376,7 +407,10 @@ export namespace AutoMovieHumanF1TrunkLength {
     point: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
     const read: IReading = reading(frames);
-    const s: number = AutoMovieHumanSegmentFrame.dot(AutoMovieHumanSegmentFrame.sub(point, FLOOR), TANGENT);
+    const s: number = AutoMovieHumanSegmentFrame.dot(
+      AutoMovieHumanSegmentFrame.sub(point, FLOOR),
+      TANGENT,
+    );
     const short: number = m(s) - s - (read.shift + read.trunk);
     return AutoMovieHumanSegmentFrame.toLocalDirection(
       AutoMovieHumanF1Placement.frame("thorax", frames),
@@ -444,17 +478,6 @@ export namespace AutoMovieHumanF1TrunkLength {
    */
   const NECK_START: number = SUPRASTERNALE + WINDOW_MM;
 
-  /*
-   * The neck's level move per millimetre of its change at an f1 station, with
-   * its first two derivatives: 0 up to suprasternale, 1 from the neck's side
-   * top up.
-   */
-  function neckMove(s: number): [number, number, number] {
-    const a: [number, number, number] = AutoMovieHumanPathRuns.rounded(s, NECK_START, WINDOW_MM);
-    const b: [number, number, number] = AutoMovieHumanPathRuns.rounded(s, NECK_END, WINDOW_MM);
-    const run: number = NECK_END - NECK_START;
-    return [(a[0] - b[0]) / run, (a[1] - b[1]) / run, (a[2] - b[2]) / run];
-  }
   /**
    * Where the head's height starts to stretch on f1, mm: the cranial vault over
    * the ears. The ear reaches 820.7 mm and the nose's band 801.2 mm on f1's
@@ -462,6 +485,25 @@ export namespace AutoMovieHumanF1TrunkLength {
    * the eyes, the ears and the nose stand rigid on the head.
    */
   export const VAULT: number = 845;
+  /*
+   * The neck's level move per millimetre of its change at an f1 station, with
+   * its first two derivatives: 0 up to suprasternale, 1 from the neck's side
+   * top up.
+   */
+  function neckMove(s: number): [number, number, number] {
+    const a: [number, number, number] = AutoMovieHumanPathRuns.rounded(
+      s,
+      NECK_START,
+      WINDOW_MM,
+    );
+    const b: [number, number, number] = AutoMovieHumanPathRuns.rounded(
+      s,
+      NECK_END,
+      WINDOW_MM,
+    );
+    const run: number = NECK_END - NECK_START;
+    return [(a[0] - b[0]) / run, (a[1] - b[1]) / run, (a[2] - b[2]) / run];
+  }
 
   /*
    * The head's move per millimetre of its height's change at an f1 station,
@@ -469,7 +511,11 @@ export namespace AutoMovieHumanF1TrunkLength {
    * to 1 at the crown.
    */
   function headMove(s: number): [number, number, number] {
-    const r: [number, number, number] = AutoMovieHumanPathRuns.rounded(s, VAULT, WINDOW_MM);
+    const r: [number, number, number] = AutoMovieHumanPathRuns.rounded(
+      s,
+      VAULT,
+      WINDOW_MM,
+    );
     const run: number = END - VAULT;
     return [r[0] / run, r[1] / run, r[2] / run];
   }
@@ -511,18 +557,30 @@ export namespace AutoMovieHumanF1TrunkLength {
     frames: IAutoMovieHumanF1Placement.IFrames,
     vertex?: AutoMovieVector3Tuple,
   ): IReading {
-    const floor: AutoMovieVector3Tuple = AutoMovieHumanF1Placement.point("axisFloor", frames);
+    const floor: AutoMovieVector3Tuple = AutoMovieHumanF1Placement.point(
+      "axisFloor",
+      frames,
+    );
     const crown: AutoMovieVector3Tuple =
       vertex ?? AutoMovieHumanF1Placement.point("axisCrown", frames);
-    const tangent: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(AutoMovieHumanSegmentFrame.sub(crown, floor));
+    const tangent: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(
+      AutoMovieHumanSegmentFrame.sub(crown, floor),
+    );
     function station(p: AutoMovieVector3Tuple): number {
-      return AutoMovieHumanSegmentFrame.dot(AutoMovieHumanSegmentFrame.sub(p, floor), tangent);
+      return AutoMovieHumanSegmentFrame.dot(
+        AutoMovieHumanSegmentFrame.sub(p, floor),
+        tangent,
+      );
     }
-    const hip: number = station(AutoMovieHumanF1Placement.frame("pelvis", frames).origin);
+    const hip: number = station(
+      AutoMovieHumanF1Placement.frame("pelvis", frames).origin,
+    );
     const suprasternale: number = station(
       AutoMovieHumanF1Placement.frame("thorax", frames).origin,
     );
-    const bitragion: number = station(AutoMovieHumanF1Placement.frame("head", frames).origin);
+    const bitragion: number = station(
+      AutoMovieHumanF1Placement.frame("head", frames).origin,
+    );
     const end: number = AutoMovieHumanPathRuns.length([floor, crown]);
     return {
       tangent,

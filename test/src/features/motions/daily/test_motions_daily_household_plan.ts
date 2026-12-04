@@ -50,7 +50,10 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_daily_household_plan(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const rest: IAutoMovieMotionHumanPosture = motionActionContext(body, {}).entry.posture;
+  const rest: IAutoMovieMotionHumanPosture = motionActionContext(
+    body,
+    {},
+  ).entry.posture;
   const posture: IAutoMovieMotionHumanPosture = {
     ...rest,
     joints: {
@@ -109,16 +112,21 @@ export async function test_motions_daily_household_plan(): Promise<void> {
   }
 
   const laundry: IAutoMovieMotionHumanPrepared =
-    AutoMovieMotionHumanHousehold.loadLaundry(held<AutoMovieMotionHumanHousehold.ILoadLaundry>({
-      bundle: prop.subject,
-      side: "right",
-      baseSite: "base",
-      receiving: station,
-      approachSeconds: 0.55,
-      dwellSeconds: 0.2,
-      retractSeconds: 0.45,
-    }));
-  expectCues(laundry, "loaded", [["loaded", 0.55], ["released", 0.75]]);
+    AutoMovieMotionHumanHousehold.loadLaundry(
+      held<AutoMovieMotionHumanHousehold.ILoadLaundry>({
+        bundle: prop.subject,
+        side: "right",
+        baseSite: "base",
+        receiving: station,
+        approachSeconds: 0.55,
+        dwellSeconds: 0.2,
+        retractSeconds: 0.45,
+      }),
+    );
+  expectCues(laundry, "loaded", [
+    ["loaded", 0.55],
+    ["released", 0.75],
+  ]);
   expectGrip(laundry, 0.75);
 
   const scrub: AutoMovieMotionHumanHousehold.IWashDish = {
@@ -136,16 +144,27 @@ export async function test_motions_daily_household_plan(): Promise<void> {
   function wash(seed: string): (time: number) => IAutoMovieRigidTransform {
     const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanHousehold.IWashDish> =
       held(scrub, seed);
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanHousehold.washDish(context);
-    expectCues(plan, "scrubStart", [["scrubStart", 0.4], ["scrubTurn", 0.8], ["scrubEnd", 1.2]]);
+    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanHousehold.washDish(
+      context,
+    );
+    expectCues(plan, "scrubStart", [
+      ["scrubStart", 0.4],
+      ["scrubTurn", 0.8],
+      ["scrubEnd", 1.2],
+    ]);
     expectGrip(plan, 1.6);
     const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
       AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
     const inputs: ReturnType<typeof AutoMovieMotionHumanFrame.prepareSample>[] =
-      plan.inputs.map(({ target }) => AutoMovieMotionHumanFrame.prepareSample(context, { target }));
+      plan.inputs.map(({ target }) =>
+        AutoMovieMotionHumanFrame.prepareSample(context, { target }),
+      );
     return (time: number): IAutoMovieRigidTransform => {
       const shown: IAutoMovieMotionHumanPosture = read(
-        time, inputs.map((input) => input(time)), undefined, posture,
+        time,
+        inputs.map((input) => input(time)),
+        undefined,
+        posture,
       );
       const hand: IAutoMovieResolvedBone =
         wristOf.map(display(shown))[AutoMovieEngineBoneIndex.rightHand]!;
@@ -155,7 +174,9 @@ export async function test_motions_daily_household_plan(): Promise<void> {
       })(carried);
     };
   }
-  const scrubAt: (time: number) => IAutoMovieRigidTransform = wash("household-a");
+  const scrubAt: (time: number) => IAutoMovieRigidTransform = wash(
+    "household-a",
+  );
   const turn: IAutoMovieRigidTransform = scrubAt(0.8);
   TestValidator.predicate(
     "the sponge returns to contact after reaching 30 mm across the dish",
@@ -169,37 +190,50 @@ export async function test_motions_daily_household_plan(): Promise<void> {
     );
 
   const chop: IAutoMovieMotionHumanPrepared =
-    AutoMovieMotionHumanHousehold.chopOnBoard(held<AutoMovieMotionHumanHousehold.IChopOnBoard>({
-      knife: prop.subject,
-      side: "right",
-      board: station,
-      raised: translated(0, 0.025, 0),
-      cut: translated(0, 0, 0.02),
-      clear: translated(0, 0.025, 0.02),
-      raiseSeconds: 0.4,
-      cutSeconds: 0.35,
-      liftSeconds: 0.35,
-    }));
-  expectCues(chop, "cut", [["raised", 0.4], ["cut", 0.75]]);
+    AutoMovieMotionHumanHousehold.chopOnBoard(
+      held<AutoMovieMotionHumanHousehold.IChopOnBoard>({
+        knife: prop.subject,
+        side: "right",
+        board: station,
+        raised: translated(0, 0.025, 0),
+        cut: translated(0, 0, 0.02),
+        clear: translated(0, 0.025, 0.02),
+        raiseSeconds: 0.4,
+        cutSeconds: 0.35,
+        liftSeconds: 0.35,
+      }),
+    );
+  expectCues(chop, "cut", [
+    ["raised", 0.4],
+    ["cut", 0.75],
+  ]);
   expectGrip(chop, 1.1);
 
   const medicine: IAutoMovieMotionHumanPrepared =
-    AutoMovieMotionHumanHousehold.takeMedicine(held<AutoMovieMotionHumanHousehold.ITakeMedicine>({
-      cup: prop.subject,
-      side: "right",
-      mouth: station,
-      atLips: translated(0, 0.02, 0),
-      tipped: {
-        ...translated(0, 0.02, 0),
-        rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(5),
-      },
-      lowered: translated(0, 0, 0),
-      raiseSeconds: 0.6,
-      tipSeconds: 0.3,
-      dwellSeconds: 0.3,
-      lowerSeconds: 0.6,
-    }));
-  expectCues(medicine, "tipped", [["atLips", 0.6], ["tipped", 0.9], ["lower", 1.2]]);
+    AutoMovieMotionHumanHousehold.takeMedicine(
+      held<AutoMovieMotionHumanHousehold.ITakeMedicine>({
+        cup: prop.subject,
+        side: "right",
+        mouth: station,
+        atLips: translated(0, 0.02, 0),
+        tipped: {
+          ...translated(0, 0.02, 0),
+          rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+            5,
+          ),
+        },
+        lowered: translated(0, 0, 0),
+        raiseSeconds: 0.6,
+        tipSeconds: 0.3,
+        dwellSeconds: 0.3,
+        lowerSeconds: 0.6,
+      }),
+    );
+  expectCues(medicine, "tipped", [
+    ["atLips", 0.6],
+    ["tipped", 0.9],
+    ["lower", 1.2],
+  ]);
   expectGrip(medicine, 1.8);
 
   const pressing: IAutoMovieMotionHumanPosture = {
@@ -212,21 +246,29 @@ export async function test_motions_daily_household_plan(): Promise<void> {
     },
   };
   const inhalerContext: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanHousehold.IUseInhaler> =
-    held<AutoMovieMotionHumanHousehold.IUseInhaler>({
-      inhaler: prop.subject,
-      side: "right",
-      mouth: station,
-      sealed: translated(0, 0.02, 0),
-      lowered: translated(0, 0, 0),
-      press: { type: "pose", digit: "index", flexion: [8, 4, 2] },
-      raiseSeconds: 0.55,
-      pressSeconds: 0.2,
-      releaseSeconds: 0.25,
-      lowerSeconds: 0.5,
-    }, "household-a", pressing);
+    held<AutoMovieMotionHumanHousehold.IUseInhaler>(
+      {
+        inhaler: prop.subject,
+        side: "right",
+        mouth: station,
+        sealed: translated(0, 0.02, 0),
+        lowered: translated(0, 0, 0),
+        press: { type: "pose", digit: "index", flexion: [8, 4, 2] },
+        raiseSeconds: 0.55,
+        pressSeconds: 0.2,
+        releaseSeconds: 0.25,
+        lowerSeconds: 0.5,
+      },
+      "household-a",
+      pressing,
+    );
   const inhaler: IAutoMovieMotionHumanPrepared =
     AutoMovieMotionHumanHousehold.useInhaler(inhalerContext);
-  expectCues(inhaler, "actuated", [["sealed", 0.55], ["actuated", 0.75], ["lower", 1]]);
+  expectCues(inhaler, "actuated", [
+    ["sealed", 0.55],
+    ["actuated", 0.75],
+    ["lower", 1],
+  ]);
   expectGrip(inhaler, 1.5);
   TestValidator.predicate(
     "the inhaler composes an index digit track",
@@ -240,10 +282,19 @@ export async function test_motions_daily_household_plan(): Promise<void> {
   const readInhaler: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
     AutoMovieMotionHumanEvaluator.prepareRead(body, inhaler);
   const inhalerInputs: ReturnType<typeof AutoMovieMotionHumanFrame.prepareSample>[] =
-    inhaler.inputs.map(({ target }) => AutoMovieMotionHumanFrame.prepareSample(inhalerContext, { target }));
-  for (const [time, flexion] of [[0.55, 0], [0.75, 8], [1, 0]] as const) {
+    inhaler.inputs.map(({ target }) =>
+      AutoMovieMotionHumanFrame.prepareSample(inhalerContext, { target }),
+    );
+  for (const [time, flexion] of [
+    [0.55, 0],
+    [0.75, 8],
+    [1, 0],
+  ] as const) {
     const shown: IAutoMovieMotionHumanPosture = readInhaler(
-      time, inhalerInputs.map((input) => input(time)), undefined, pressing,
+      time,
+      inhalerInputs.map((input) => input(time)),
+      undefined,
+      pressing,
     );
     TestValidator.predicate(
       `the extended index presses and returns at ${time} s`,
@@ -298,20 +349,30 @@ function expectCues(
   decisive: string,
   cues: readonly (readonly [string, number])[],
 ): void {
-  const events: IAutoMovieMotionHumanPrepared["events"] = plan.events.filter((event) =>
-    cues.some(([name]) => name === event.name),
+  const events: IAutoMovieMotionHumanPrepared["events"] = plan.events.filter(
+    (event) => cues.some(([name]) => name === event.name),
   );
   TestValidator.equals(`${decisive} is decisive`, plan.decisive, decisive);
-  TestValidator.equals(`${decisive} cue order`, events.map((event) => event.name), cues.map(([name]) => name));
+  TestValidator.equals(
+    `${decisive} cue order`,
+    events.map((event) => event.name),
+    cues.map(([name]) => name),
+  );
   for (const [index, [name, time]] of cues.entries())
     TestValidator.predicate(`${name} occurs at ${time} s`, nclose(events[index]!.time, time, 1e-9));
-  TestValidator.equals(`${decisive} allows a cut at the end`, plan.interrupts.any?.[0]?.window, { start: 1, end: 1 });
+  TestValidator.equals(
+    `${decisive} allows a cut at the end`,
+    plan.interrupts.any?.[0]?.window,
+    { start: 1, end: 1 },
+  );
 }
 
 /** Read custody from the right hand's window, in seconds. */
 function expectGrip(plan: IAutoMovieMotionHumanPrepared, until: number): void {
   const grip: IAutoMovieMotionHumanPrepared["contacts"][number] | undefined =
-    plan.contacts.find((contact) => contact.kind === "grip" && contact.part === "rightHand");
+    plan.contacts.find(
+      (contact) => contact.kind === "grip" && contact.part === "rightHand",
+    );
   TestValidator.predicate(
     `the right grip holds from entry through ${until} s`,
     grip !== undefined && grip.start === 0 && nclose(grip.end * plan.end, until, 1e-9),
@@ -320,5 +381,8 @@ function expectGrip(plan: IAutoMovieMotionHumanPrepared, until: number): void {
 
 /** An unturned fixture pose at the authored coordinates, in metres. */
 function translated(x: number, y: number, z: number): IAutoMovieRigidTransform {
-  return { position: { x, y, z }, rotation: AutoMovieEngineQuaternion.identity() };
+  return {
+    position: { x, y, z },
+    rotation: AutoMovieEngineQuaternion.identity(),
+  };
 }

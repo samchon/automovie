@@ -1,8 +1,8 @@
 import {
   AutoMovieHumanConicLoft as H,
-  AutoMovieHumanConicSection as S,
-  AutoMovieHumanPathRuns as Runs,
   AutoMovieHumanKnotRule as Rule,
+  AutoMovieHumanPathRuns as Runs,
+  AutoMovieHumanConicSection as S,
 } from "@automovie/human";
 import type {
   IAutoMovieHumanConicLoft,
@@ -64,17 +64,35 @@ export namespace FamilyConicLandmarkKnots {
   export function knots(family: IAutoMovieHumanConicLoft.IFamily, options: IOptions): IKnot[] {
     const read: (s: number) => number[] = H.reader(family);
     const first: number = family.knots[0]!;
-    const last: number = Math.min(family.tips?.[1]?.from ?? Infinity, family.knots.at(-1)!, options.to ?? Infinity);
+    const last: number = Math.min(
+      family.tips?.[1]?.from ?? Infinity,
+      family.knots.at(-1)!,
+      options.to ?? Infinity,
+    );
     const joints: readonly number[] = options.joints ?? Runs.joints(family.centres, family.halves);
-    const runs: number[] = [first, ...joints.filter((s: number): boolean => s > first + 1e-9 && s < last - 1e-9), last];
+    const runs: number[] = [
+      first,
+      ...joints.filter((s: number): boolean => s > first + 1e-9 && s < last - 1e-9),
+      last,
+    ];
 
     // Each extreme's own coordinate: a `u` anchor's `u`, a `v` anchor's `v`.
     const { at }: { at: number[] } = S.offsets(family.layout);
-    const fields: number[] = family.layout.anchors.flatMap((anchor: IAutoMovieHumanConicSection.IAnchor, k: number): number[] => (anchor.kind === "u" ? [at[k]!] : anchor.kind === "v" ? [at[k]! + 1] : []));
+    const fields: number[] = family.layout.anchors.flatMap(
+      (anchor: IAutoMovieHumanConicSection.IAnchor, k: number): number[] => (anchor.kind === "u"
+        ? [at[k]!]
+        : anchor.kind === "v"
+          ? [at[k]! + 1]
+          : []),
+    );
     const found: Rule.IKnot[] = Rule.knots({
       runs,
-      sites: options.sites.filter((s: number): boolean => s >= first && s <= last),
-      outlines: fields.map((field: number): ((s: number) => number) => (s: number): number => read(s)[field]!),
+      sites: options.sites.filter(
+        (s: number): boolean => s >= first && s <= last,
+      ),
+      outlines: fields.map(
+        (field: number): ((s: number) => number) => (s: number): number => read(s)[field]!,
+      ),
       reach: (s: number): number => {
         const values: number[] = read(s);
         return fields.reduce((sum: number, field: number): number => sum + Math.abs(values[field]!), 0) / fields.length;
@@ -82,7 +100,12 @@ export namespace FamilyConicLandmarkKnots {
       share: options.share ?? SHARE,
       step: options.step,
     });
-    return found.map((knot: Rule.IKnot): IKnot => ({ ...knot, ...Runs.place(knot.station, runs) }));
+    return found.map(
+      (knot: Rule.IKnot): IKnot => ({
+        ...knot,
+        ...Runs.place(knot.station, runs),
+      }),
+    );
   }
 
   /** The knots' stations as the fit tool's argument, rounded to a hundredth of a millimetre: `--knots=<s1>,<s2>,...`. */

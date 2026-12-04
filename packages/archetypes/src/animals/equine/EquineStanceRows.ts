@@ -103,6 +103,9 @@ export namespace EquineStanceRows {
      */
     goal(share: number): EquineBodyPose.IGoal;
 
+    /** The entry and exit both keep the goal at share one. */
+    fixedGoal?: true;
+
     /*
      * The pose at a second into the hold, for a response that moves while held,
      * such as an air's leaps; absent, the hold keeps the pose at share 1.
@@ -284,16 +287,12 @@ export namespace EquineStanceRows {
         {
           label: `${limb}Off`,
           entry: true,
-          time: timeOf(
-            (k + LOAD) * quarter,
-          ),
+          time: timeOf((k + LOAD) * quarter),
         },
         {
           label: `${limb}On`,
           entry: true,
-          time: timeOf(
-            (k + 1) * quarter,
-          ),
+          time: timeOf((k + 1) * quarter),
         },
       ],
     );

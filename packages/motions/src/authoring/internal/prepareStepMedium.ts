@@ -14,18 +14,10 @@ import type {
 } from "@automovie/interface";
 
 import { HumanMediumWalkData } from "../../carrier/internal/HumanMediumWalkData";
-import { prepareHumanTrunkPosePivot } from "../../compose/internal/humanTrunkPosePivot";
-import { prepareMotionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
+import { prepareHumanTrunkPosePivot } from "../../compose/internal/prepareHumanTrunkPosePivot";
+import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanWater } from "../../perform/AutoMovieMotionHumanWater";
-
-type Medium = IAutoMovieMotionHumanStep.IMedium;
-type Forces = ReturnType<typeof AutoMovieMotionHumanWater.prepareForces>;
-
-interface IStepMedium {
-  gait: IAutoMovieMotionHumanWalkGait;
-  apply(plan: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan;
-}
 
 /**
  * Bind the entry body and media for a level route. Water uses the calibrated
@@ -50,10 +42,22 @@ export function prepareStepMedium(
   for (const medium of media) {
     if (medium.type === "wind") wind.push(medium);
     else if (medium.type === "water") {
-      AutoMovieMotionHumanRefusal.Bound.within("medium.depth", medium.depth, 0, measure.shoulderHeight, "m");
+      AutoMovieMotionHumanRefusal.Bound.within(
+        "medium.depth",
+        medium.depth,
+        0,
+        measure.shoulderHeight,
+        "m",
+      );
       if (medium.depth > 0) water.push(medium);
     } else {
-      AutoMovieMotionHumanRefusal.Bound.within("medium.depth", medium.depth, 0, medium.type === "ice" ? 0 : measure.shank, "m");
+      AutoMovieMotionHumanRefusal.Bound.within(
+        "medium.depth",
+        medium.depth,
+        0,
+        medium.type === "ice" ? 0 : measure.shank,
+        "m",
+      );
       if (medium.friction !== undefined)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter", axis: "medium.friction", value: medium.friction,
@@ -65,7 +69,9 @@ export function prepareStepMedium(
       else if (medium.type !== "ice") terrain = Math.max(terrain, HumanMediumWalkData.TERRAIN[medium.type]);
     }
   }
-  const bones: IAutoMovieResolvedBones | undefined = water.length === 0 ? undefined : body.poseResolution.resolveMap(entry.pose);
+  const bones: IAutoMovieResolvedBones | undefined = water.length === 0
+    ? undefined
+    : body.poseResolution.resolveMap(entry.pose);
   const wet: readonly Forces[] = water.map(({ depth: level }) =>
     AutoMovieMotionHumanWater.prepareForces(body, { surface: floor + level }),
   );
@@ -75,20 +81,39 @@ export function prepareStepMedium(
     })(bones, { x: 0, y: 0, z: 1 }).drag);
   const groundPace: number = 1 / Math.sqrt(terrain);
   const pace: number = wet.reduce((current: number, forces: Forces): number => {
-    const drag: number = AutoMovieEngineVector3.length(forces(bones!, FORWARD).drag);
-    return drag === 0 ? current : Math.min(current, HumanMediumWalkData.WADE_SHARE * Math.sqrt(calibration / drag));
+    const drag: number = AutoMovieEngineVector3.length(
+      forces(bones!, FORWARD).drag,
+    );
+    return drag === 0
+      ? current
+      : Math.min(
+          current,
+          HumanMediumWalkData.WADE_SHARE * Math.sqrt(calibration / drag),
+        );
   }, groundPace);
-  const pivot: ReturnType<typeof prepareHumanTrunkPosePivot> = prepareHumanTrunkPosePivot(body);
+  const pivot: ReturnType<typeof prepareHumanTrunkPosePivot> = prepareHumanTrunkPosePivot(
+    body,
+  );
   // Approximate the trunk's frontal section as a rectangle. Cd = 1.28 is
   // NASA Glenn's normal flat-plate coefficient. The engine owns the force law.
   const area: number = measure.shoulderHalfWidth * 2 * (measure.shoulderHeight - measure.hipHeight);
   return (gait, from, to): IStepMedium => {
-    const delta: IAutoMovieVector3 = { x: to.x - from.x, y: 0, z: to.z - from.z };
+    const delta: IAutoMovieVector3 = {
+      x: to.x - from.x,
+      y: 0,
+      z: to.z - from.z,
+    };
     const distance: number = Math.hypot(delta.x, delta.z);
     if (distance === 0) return { gait, apply: unchanged };
-    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.scale(delta, 1 / distance);
+    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      delta,
+      1 / distance,
+    );
     const froude: number = gait.froude * pace * pace;
-    const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(direction, Math.sqrt(froude * gl));
+    const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      direction,
+      Math.sqrt(froude * gl),
+    );
     let force: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     wet.forEach((forces: Forces, index: number): void => {
       force = AutoMovieEngineVector3.add(force, forces(bones!, AutoMovieEngineVector3.subtract(velocity, water[index]!.current ?? ZERO)).drag);
@@ -98,8 +123,12 @@ export function prepareStepMedium(
         velocity, air, normal: direction, area, drag: 1.28, lift: 0, twoSided: true,
       }));
     const horizontal: number = Math.hypot(force.x, force.z);
-    const into: IAutoMovieVector3 = horizontal === 0 ? ZERO :
-      AutoMovieEngineVector3.scale({ ...force, y: 0 }, -Math.atan2(horizontal, weight) * 180 / (Math.PI * horizontal));
+    const into: IAutoMovieVector3 = horizontal === 0
+      ? ZERO
+      : AutoMovieEngineVector3.scale(
+          { ...force, y: 0 },
+          -Math.atan2(horizontal, weight) * 180 / (Math.PI * horizontal),
+        );
     return {
       gait: {
         ...gait,
@@ -135,6 +164,14 @@ export function prepareStepMedium(
       },
     };
   };
+}
+type Medium = IAutoMovieMotionHumanStep.IMedium;
+
+type Forces = ReturnType<typeof AutoMovieMotionHumanWater.prepareForces>;
+
+interface IStepMedium {
+  gait: IAutoMovieMotionHumanWalkGait;
+  apply(plan: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan;
 }
 
 /** Keep an unmodified gait plan. */

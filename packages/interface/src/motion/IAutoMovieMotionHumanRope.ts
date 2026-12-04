@@ -5,21 +5,18 @@ import type { IAutoMovieMotionHumanRopeTraverseRope } from "./IAutoMovieMotionHu
 
 /**
  * Crossing on an anchored rope: climbing it hand over hand with a foot lock,
- * descending it in a rappel or a fast-rope slide, traversing a horizontal rope
- * hanging or in a monkey crawl, and swinging on it to a named landing. Register
- * `HumanRope.rope` to use it.
+ * descending it in alternating steps, a final rappel transfer or a bounded
+ * slide, traversing a horizontal rope hanging or in a monkey crawl, and
+ * swinging on it to a named landing. Register `HumanRope.rope` to use it.
  *
  * The rope is a fixed prop's `bar` affordance, a taut line between its two
  * ends: upright for a climb, a descent or a swing, whose upper end is the
- * anchor, and level for a traverse. Every hand and foot contact lies on that
- * line. A rope too short for the request, or a descent faster than its bound,
- * is refused.
+ * anchor, and level for a traverse. The rope's grips and foot lock reference
+ * that line. The final rappel transfers the lock to the floor. A rope too
+ * short for the request or a nonpositive descent rate is refused.
  */
 export namespace IAutoMovieMotionHumanRope {
-  /**
-   * How a descent holds the rope: a rappel brakes with one hand, the feet
-   * locked; a fast-rope slides with both hands and the feet on the rope.
-   */
+  /** `rappel` transfers to the floor; `fastRope` slides and stops on the line. */
   export type Descent = "rappel" | "fastRope";
 
   /**

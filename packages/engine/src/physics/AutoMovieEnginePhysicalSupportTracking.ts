@@ -15,10 +15,10 @@ import {
 } from "./AutoMovieEnginePhysicalTracking";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
+import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
 import {
   physicalShapeBoundsImplementation,
 } from "./internal/physicalShapeBoundsImplementation";
-import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
 
 /**
  * The input {@link AutoMovieEnginePhysicalSupportTracking.track} reads for one
@@ -68,54 +68,61 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
         index: physicalSegmentIndex(body.profile, limb.bone),
         localPoint: limb.localPoint,
         matchesFloor: prepareMatchesFloor(limb),
-        point: AutoMovieEnginePhysics.preparePhysicalSupportPoint(limb.localPoint),
-        accumulate: AutoMovieEnginePhysics.prepareAccumulatePhysicalMotorTorques({
-          profile: body.profile,
-          chain: limb.chain,
-          carrier: limb.bone,
-        }),
+        point: AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+          limb.localPoint,
+        ),
+        accumulate: AutoMovieEnginePhysics.prepareAccumulatePhysicalMotorTorques(
+          {
+            profile: body.profile,
+            chain: limb.chain,
+            carrier: limb.bone,
+          },
+        ),
       }),
     );
     return (
       input: AutoMovieEnginePhysicalSupportTracking.IInput,
     ): void => {
-    for (const { limb, index, localPoint, matchesFloor, point, accumulate } of limbs) {
-      const strength: number =
+      for (const { limb, index, localPoint, matchesFloor, point, accumulate } of limbs) {
+        const strength: number =
         input.target.strength *
         (input.target.supportStrength &&
         Object.hasOwn(input.target.supportStrength, limb.bone)
           ? input.target.supportStrength[limb.bone]!
           : 0);
-      if (
+        if (
         strength === 0 ||
         (input.recoveryBones?.includes(limb.bone) ?? false) ||
         (input.dynamic && !input.dynamic.includes(limb.bone))
       )
         continue;
-      const rigid: AutoMovieEngineXpbdBody =
+        const rigid: AutoMovieEngineXpbdBody =
         segments[index]!;
-      const actual: IAutoMovieVector3 = point({ position: rigid.translation(), rotation: rigid.rotation() });
-      const goal: IAutoMovieSamplePhysicalTarget.IResult =
+        const actual: IAutoMovieVector3 = point({
+          position: rigid.translation(),
+          rotation: rigid.rotation(),
+        });
+        const goal: IAutoMovieSamplePhysicalTarget.IResult =
         input.goals[limb.bone]!;
-      const { pose } = goal;
-      const position: IAutoMovieVector3 = pose.position;
-      const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        pose.rotation,
-        localPoint ?? ZERO,
-      );
-      const desired: IAutoMovieVector3 = localPoint
-        ? AutoMovieEngineVector3.add(position, offset)
-        : { ...position };
-      const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        goal.velocity,
-        AutoMovieEngineVector3.cross(goal.angularVelocity, offset),
-      );
+        const { pose } = goal;
+        const position: IAutoMovieVector3 = pose.position;
+        const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+          pose.rotation,
+          localPoint ?? ZERO,
+        );
+        const desired: IAutoMovieVector3 = localPoint
+          ? AutoMovieEngineVector3.add(position, offset)
+          : { ...position };
+        const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          goal.velocity,
+          AutoMovieEngineVector3.cross(goal.angularVelocity, offset),
+        );
       // A stationary support planted on the floor belongs to the balance under
       // internal actuation, touching this step or lifted a moment by a tipping
       // body: an endpoint spring on it would push it into the floor and pull it
       // back to its old world place, holding the body by its feet. The leg's
       // joints return a lifted one; only a moving or off-floor goal is tracked.
-      if (
+        if (
         input.actuation &&
         (input.constrained?.includes(limb.bone) || !!body.balance) &&
         !input.target.unavailableSupports?.includes(limb.bone) &&
@@ -130,30 +137,30 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
       // The same stable finite-step force law as recovery is evaluated at the
       // actual endpoint. Its effective isolated mass keeps small carriers stable;
       // the articulation propagates the bounded force through the complete body.
-      const force: IAutoMovieVector3 = forceOf(
-        AutoMovieEngineVector3.subtract(desired, actual),
-        AutoMovieEngineVector3.subtract(
-          rigid.velocityAtPoint(actual),
-          velocity,
-        ),
-        rigid.mass(),
-        policy.stiffness * strength,
-        policy.damping * strength,
-        policy.maximumForce * strength,
-      );
-      if (input.actuation) {
-        const torques = accumulate({
-          segments,
-          point: actual,
-          force,
-          torque: { x: 0, y: 0, z: 0 },
-          reverse: false,
-          torques: input.actuation,
-        });
-        for (const [index, torque] of torques.entries())
+        const force: IAutoMovieVector3 = forceOf(
+          AutoMovieEngineVector3.subtract(desired, actual),
+          AutoMovieEngineVector3.subtract(
+            rigid.velocityAtPoint(actual),
+            velocity,
+          ),
+          rigid.mass(),
+          policy.stiffness * strength,
+          policy.damping * strength,
+          policy.maximumForce * strength,
+        );
+        if (input.actuation) {
+          const torques = accumulate({
+            segments,
+            point: actual,
+            force,
+            torque: { x: 0, y: 0, z: 0 },
+            reverse: false,
+            torques: input.actuation,
+          });
+          for (const [index, torque] of torques.entries())
           if (input.actuation[index] !== torque) input.actuation[index] = torque;
-      } else rigid.addForceAtPoint(force, actual);
-    }
+        } else rigid.addForceAtPoint(force, actual);
+      }
     };
 
     /*
@@ -197,9 +204,7 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
         ): boolean =>
           points.every(({ bone, point, minimum }: IFloorPoint): boolean => {
             const clearance: number = point(goals[bone]!.pose).y - floor;
-            return (
-              clearance <= tolerance && clearance >= minimum
-            );
+            return (clearance <= tolerance && clearance >= minimum);
           });
       }
       const shapes: readonly IFloorShape[] = parts.flatMap(
@@ -207,7 +212,9 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
           segment.shapes.map(
             (shape: IAutoMoviePhysicalShape): IFloorShape => ({
               bone: segment.bone,
-              lowest: physicalShapeBoundsImplementation.preparePhysicalShapeBoundsLowest(shape),
+              lowest: physicalShapeBoundsImplementation.preparePhysicalShapeBoundsLowest(
+                shape,
+              ),
               compression: compressionOf(shape),
             }),
           ),

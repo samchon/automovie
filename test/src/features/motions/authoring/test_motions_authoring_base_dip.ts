@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+} from "@automovie/engine";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -43,9 +46,17 @@ export async function test_motions_authoring_base_dip(): Promise<void> {
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
   const feet = body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
   const entry = context.entry.posture;
-  for (const [time, depth] of [[0.75, 0.05], [0.5, 0.1], [1.25, 0], [0.25, 0.05]] as const) {
+  for (const [time, depth] of [
+    [0.75, 0.05],
+    [0.5, 0.1],
+    [1.25, 0],
+    [0.25, 0.05],
+  ] as const) {
     const posture = read(time, [], undefined, entry);
-    assert.ok(nclose(posture.root.y, entry.root.y - depth, 1e-8), `depth at ${time} s`);
+    assert.ok(
+      nclose(posture.root.y, entry.root.y - depth, 1e-8),
+      `depth at ${time} s`,
+    );
     const shown = feet.map(display(posture));
     for (const side of ["left", "right"] as const)
       assert.ok(vclose(
@@ -57,7 +68,11 @@ export async function test_motions_authoring_base_dip(): Promise<void> {
   assert.equal(motion.events.find(({ name }) => name === "deepest")?.time, 0.5);
   assert.equal(motion.events.find(({ name }) => name === "upright")?.time, 1);
   const refused = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    AutoMovieMotionHumanBase.dip(context, { phases, times, depth: 2 * body.measure.hipHeight }),
+    AutoMovieMotionHumanBase.dip(context, {
+      phases,
+      times,
+      depth: 2 * body.measure.hipHeight,
+    }),
   );
   assert.equal(refused?.kind, "reach");
   assert.equal(refused?.axis, "depth");

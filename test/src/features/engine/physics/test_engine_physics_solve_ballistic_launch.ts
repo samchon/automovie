@@ -14,31 +14,6 @@ const GRAVITY: IAutoMovieVector3 = { x: 0, y: -9.81, z: 0 };
 /** No gravity. */
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
-/** How far a forward flight may miss its target, metres. */
-const LANDING: number = 1e-3;
-
-/** How far a hit time may miss its hand-computed root, seconds. */
-const ROOT: number = 1e-4;
-
-/** Whether the solved flight is on its target at its hit time. */
-function landsOn(
-  origin: IAutoMovieVector3,
-  launch: IAutoMovieBallisticSolution,
-  target: IAutoMovieVector3,
-  gravity: IAutoMovieVector3 = GRAVITY,
-  bound: number = LANDING,
-): boolean {
-  return vclose(
-    AutoMovieEngineAir.prepareProjectile({
-      origin,
-      velocity: launch.velocity,
-      gravity,
-    })(launch.time).position,
-    target,
-    bound,
-  );
-}
-
 /**
  * `prepareSolveBallisticLaunch` solves a fixed-speed launch onto a target: the
  * velocity and hit time whose constant-acceleration flight lands there, the
@@ -215,5 +190,30 @@ export function test_engine_physics_solve_ballistic_launch(): void {
       ) &&
       nclose(short.time, (Math.sqrt(36 + 2 * 9.81 * 4) - 6) / 9.81, ROOT) &&
       landsOn(origin, short, pit),
+  );
+}
+
+/** How far a forward flight may miss its target, metres. */
+const LANDING: number = 1e-3;
+
+/** How far a hit time may miss its hand-computed root, seconds. */
+const ROOT: number = 1e-4;
+
+/** Whether the solved flight is on its target at its hit time. */
+function landsOn(
+  origin: IAutoMovieVector3,
+  launch: IAutoMovieBallisticSolution,
+  target: IAutoMovieVector3,
+  gravity: IAutoMovieVector3 = GRAVITY,
+  bound: number = LANDING,
+): boolean {
+  return vclose(
+    AutoMovieEngineAir.prepareProjectile({
+      origin,
+      velocity: launch.velocity,
+      gravity,
+    })(launch.time).position,
+    target,
+    bound,
   );
 }

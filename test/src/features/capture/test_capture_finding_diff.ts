@@ -27,9 +27,6 @@ const SUBJECT: IAutoMovieCaptureSubject = {
   marks: [],
 };
 
-/** What one sample reports: its findings and the coverage of its obligations. */
-type ISample = Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;
-
 /**
  * A capture compared with an earlier round diffs the two rounds' recorded
  * findings and decides the round outcome from its errors.
@@ -359,10 +356,7 @@ export async function test_capture_finding_diff(): Promise<void> {
     disjoint?.success === true ? disjoint.entries[0] : undefined;
   TestValidator.equals(
     "both observations remain available",
-    [
-      unmatched?.earlier?.time.filmTime,
-      unmatched?.current?.time.filmTime,
-    ],
+    [unmatched?.earlier?.time.filmTime, unmatched?.current?.time.filmTime],
     [1, 2],
   );
 
@@ -617,3 +611,6 @@ export async function test_capture_finding_diff(): Promise<void> {
     ],
   );
 }
+
+/** What one sample reports: its findings and the coverage of its obligations. */
+type ISample = Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;

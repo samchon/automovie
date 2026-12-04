@@ -17,21 +17,21 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { prepareHumanHeadShare } from "../../compose/internal/humanHeadShare";
 import { humanJointsPulse } from "../../compose/internal/humanJointsPulse";
 import { motionClock } from "../../compose/internal/motionClock";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanHeadShare } from "../../compose/internal/prepareHumanHeadShare";
 import { touchPrimitive } from "../../compose/internal/touchPrimitive";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
-import { prepareHandToFaceArm } from "../../daily/internal/handToFaceArm";
 import { handToFaceDrinkable } from "../../daily/internal/handToFaceDrinkable";
-import { prepareHandToFaceHeldPhone } from "../../daily/internal/handToFaceHeldPhone";
 import { handToFacePhone } from "../../daily/internal/handToFacePhone";
-import { prepareHandToFaceRegion } from "../../daily/internal/handToFaceRegion";
 import { handToFaceRows } from "../../daily/internal/handToFaceRows";
-import { prepareHandToFaceVessel } from "../../daily/internal/handToFaceVessel";
+import { prepareHandToFaceArm } from "../../daily/internal/prepareHandToFaceArm";
+import { prepareHandToFaceHeldPhone } from "../../daily/internal/prepareHandToFaceHeldPhone";
+import { prepareHandToFaceRegion } from "../../daily/internal/prepareHandToFaceRegion";
+import { prepareHandToFaceVessel } from "../../daily/internal/prepareHandToFaceVessel";
 import { HumanHeld } from "../../handling/internal/HumanHeld";
 import { HumanHeldEffector } from "../../handling/internal/HumanHeldEffector";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -110,7 +110,8 @@ export function prepareHumanReachFace<Instant extends string>(
     : [];
   const place: ReturnType<ReturnType<typeof prepareHandToFaceRegion>> =
     prepareHandToFaceRegion(context, row, bones, heldPhone ? side : undefined)(
-      side, region,
+      side,
+      region,
     );
   const head: IAutoMovieMotionHumanJoints.Angles =
     prepareHumanHeadShare(0)(drink && ready === relax ? 0 : row.head);

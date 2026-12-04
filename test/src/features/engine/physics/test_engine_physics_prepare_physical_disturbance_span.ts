@@ -6,16 +6,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 
-/** The step either side of a branch a sample is read at, seconds. */
-const STEP: number = 1e-7;
-
-/**
- * How far the span may jump across a branch, metres: its rate of order a metre
- * per second over the two steps either side, with room for the branch's corner,
- * under 1e-4.
- */
-const JOIN: number = 1e-4;
-
 /**
  * A biped's push response is prepared once and sampled as a pure function of
  * time (`preparePhysicalDisturbanceSpan`): its branch points sit where the
@@ -518,6 +508,16 @@ export function test_engine_physics_prepare_physical_disturbance_span(): void {
     }
   }
 }
+
+/** The step either side of a branch a sample is read at, seconds. */
+const STEP: number = 1e-7;
+
+/**
+ * How far the span may jump across a branch, metres: its rate of order a metre
+ * per second over the two steps either side, with room for the branch's corner,
+ * under 1e-4.
+ */
+const JOIN: number = 1e-4;
 
 /** The body's mass, kilograms. */
 const MASS: number = 75;

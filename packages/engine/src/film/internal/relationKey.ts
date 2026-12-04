@@ -2,6 +2,7 @@ import {
   IAutoMoviePropRelation,
   IAutoMoviePropRelationTarget,
 } from "@automovie/interface";
+
 import { targetId } from "./targetId";
 
 /*

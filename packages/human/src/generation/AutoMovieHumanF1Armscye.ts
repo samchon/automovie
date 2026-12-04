@@ -1,5 +1,3 @@
-import { AutoMovieHumanJoinLoop } from "./AutoMovieHumanJoinLoop";
-import { AutoMovieHumanLandmarkSurface } from "./AutoMovieHumanLandmarkSurface";
 import { AutoMovieEngineLoftViewFullSource } from "@automovie/engine";
 import type {
   IAutoMovieConstructionChartPoint,
@@ -9,6 +7,9 @@ import type {
   IAutoMovieLoftViewFullSource,
   IAutoMovieViewPart,
 } from "@automovie/interface";
+
+import { AutoMovieHumanJoinLoop } from "./AutoMovieHumanJoinLoop";
+import { AutoMovieHumanLandmarkSurface } from "./AutoMovieHumanLandmarkSurface";
 
 /**
  * The armscye's loop, generated for the person from the two fields that meet there: where the arm's wall, carried inward of its first
@@ -134,9 +135,15 @@ export namespace AutoMovieHumanF1Armscye {
    */
   export function surface(thorax: IAutoMovieHumanSegmentFrame, shoulder: readonly number[], elbow: readonly number[]): AutoMovieHumanLandmarkSurface.ISurface {
     function world(local: readonly number[]): [number, number, number] {
-      return [0, 1, 2].map((k: number): number => thorax.origin[k]! + local[0]! * thorax.axes[0][k]! + local[1]! * thorax.axes[1][k]! + local[2]! * thorax.axes[2][k]!) as [number, number, number];
+      return [0, 1, 2].map(
+        (k: number): number => thorax.origin[k]! + local[0]! * thorax.axes[0][k]! + local[1]! * thorax.axes[1][k]! + local[2]! * thorax.axes[2][k]!,
+      ) as [number, number, number];
     }
-    return AutoMovieHumanLandmarkSurface.create(shoulder, LANDMARKS_MM.map(world), elbow);
+    return AutoMovieHumanLandmarkSurface.create(
+      shoulder,
+      LANDMARKS_MM.map(world),
+      elbow,
+    );
   }
 
   /**
@@ -155,10 +162,17 @@ export namespace AutoMovieHumanF1Armscye {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain numbers; the readers die with the call.
    * @evidence contracts/development/common.md#meaningful-documentation States the inputs' premises, the units and each refusal.
    */
-  export function create(trunk: IAutoMovieViewPart, arm: IAutoMovieViewPart, count: number, rule: IRule = { type: "ring", ring: RING_MM, near: NEAR_MM }): IContact {
+  export function create(trunk: IAutoMovieViewPart, arm: IAutoMovieViewPart, count: number, rule: IRule = {
+    type: "ring",
+    ring: RING_MM,
+    near: NEAR_MM,
+  }): IContact {
     // By the dividing surface the loop is both skins cut by it, which is one generator for every part on a host's side.
     if (rule.type === "surface") return AutoMovieHumanJoinLoop.create(trunk, arm, count, rule.side);
-    const [host, part]: IAutoMovieLoftViewFullSource.IReader[] = [AutoMovieEngineLoftViewFullSource.create(trunk), AutoMovieEngineLoftViewFullSource.create(arm)];
+    const [host, part]: IAutoMovieLoftViewFullSource.IReader[] = [
+      AutoMovieEngineLoftViewFullSource.create(trunk),
+      AutoMovieEngineLoftViewFullSource.create(arm),
+    ];
     if (rule.type === "ring" && part!.domain[0] > rule.ring - rule.near)
       throw new Error("armscye: the arm's face starts at " + part!.domain[0] + " mm, past the contact's reach");
     function sub(a: readonly number[], b: readonly number[]): V {
@@ -169,25 +183,41 @@ export namespace AutoMovieHumanF1Armscye {
     }
 
     // The trunk's chart of a world point: its path is straight and its frame constant, which is checked at both ends of its domain.
-    const [foot, head]: IAutoMovieLoftSectionFrame[] = [trunk.axis.at(host!.domain[0]), trunk.axis.at(host!.domain[1])];
+    const [foot, head]: IAutoMovieLoftSectionFrame[] = [
+      trunk.axis.at(host!.domain[0]),
+      trunk.axis.at(host!.domain[1]),
+    ];
     const along: V = sub(head!.origin, foot!.origin);
     const length: number = Math.hypot(along[0], along[1], along[2]);
-    const tangent: V = [along[0] / length, along[1] / length, along[2] / length];
+    const tangent: V = [
+      along[0] / length,
+      along[1] / length,
+      along[2] / length,
+    ];
     if (Math.abs(length - (host!.domain[1] - host!.domain[0])) > 1e-6 || Math.hypot(...sub(head!.u, foot!.u)) > 1e-9 || Math.abs(dot(tangent, foot!.u)) > 1e-9)
       throw new Error("armscye: the trunk's path is not straight with level sections");
     function chart(p: readonly number[]): [number, number, number] {
       const q: V = sub(p, foot!.origin);
-      return [host!.domain[0] + dot(q, tangent), Math.atan2(dot(q, foot!.v), dot(q, foot!.u)), Math.hypot(dot(q, foot!.u), dot(q, foot!.v))];
+      return [
+        host!.domain[0] + dot(q, tangent),
+        Math.atan2(dot(q, foot!.v), dot(q, foot!.u)),
+        Math.hypot(dot(q, foot!.u), dot(q, foot!.v)),
+      ];
     }
     function skin(station: number, phase: number): number {
-      const q: V = sub(host!.point(station, phase), trunk.axis.at(station).origin);
+      const q: V = sub(
+        host!.point(station, phase),
+        trunk.axis.at(station).origin,
+      );
       return Math.hypot(dot(q, foot!.u), dot(q, foot!.v));
     }
 
     // How far inside the trunk's skin a point stands, mm, measured along the trunk's own radius; outside the trunk's stations, outside.
     function depth(p: readonly number[]): number {
       const [station, phase, radius]: [number, number, number] = chart(p);
-      return station < host!.domain[0] || station > host!.domain[1] ? -radius : skin(station, phase) - radius;
+      return station < host!.domain[0] || station > host!.domain[1]
+        ? -radius
+        : skin(station, phase) - radius;
     }
 
     // An arm whose path leaves the trunk obliquely has no ring beside the armscye: its contact is the station past which each
@@ -251,14 +281,18 @@ export namespace AutoMovieHumanF1Armscye {
         return ring;
       });
     }
-    const raw: number[] = rule.type === "outermost" ? last(rule.within) : around(rule.ring, rule.near);
+    const raw: number[] = rule.type === "outermost"
+      ? last(rule.within)
+      : around(rule.ring, rule.near);
 
     // Faired round the arm's phase by a periodic Gaussian.
     const reach: number = Math.ceil((3 * FAIR_RAD * PHASES) / (2 * Math.PI));
     const stations: number[] = raw.map((_: number, j: number): number => {
       let [sum, total]: [number, number] = [0, 0];
       for (let d: number = -reach; d <= reach; ++d) {
-        const weight: number = Math.exp(-(((2 * Math.PI * d) / PHASES / FAIR_RAD) ** 2) / 2);
+        const weight: number = Math.exp(
+          -(((2 * Math.PI * d) / PHASES / FAIR_RAD) ** 2) / 2,
+        );
         sum += weight * raw[(j + d + PHASES) % PHASES]!;
         total += weight;
       }
@@ -267,33 +301,54 @@ export namespace AutoMovieHumanF1Armscye {
 
     // Each loop point dropped on the trunk's skin at the arm point's chart address, with the gap between the two skins there.
     let gap: number = 0;
-    const points: [number, number][] = stations.map((station: number, j: number): [number, number] => {
-      const p: readonly number[] = part!.point(station, (2 * Math.PI * j) / PHASES);
-      const [s, t]: [number, number, number] = chart(p);
-      const q: readonly number[] = host!.point(s, t);
-      gap = Math.max(gap, Math.hypot(p[0]! - q[0]!, p[1]! - q[1]!, p[2]! - q[2]!));
-      return [s, t];
-    });
+    const points: [number, number][] = stations.map(
+      (station: number, j: number): [number, number] => {
+        const p: readonly number[] = part!.point(
+          station,
+          (2 * Math.PI * j) / PHASES,
+        );
+        const [s, t]: [number, number, number] = chart(p);
+        const q: readonly number[] = host!.point(s, t);
+        gap = Math.max(gap, Math.hypot(p[0]! - q[0]!, p[1]! - q[1]!, p[2]! - q[2]!));
+        return [s, t];
+      },
+    );
 
     // The ellipse about the loop's centroid on its half extents, and the loop's share of it at each clock.
-    const centre: [number, number] = [0, 1].map((k: number): number => points.reduce((sum: number, p: [number, number]): number => sum + p[k]!, 0) / PHASES) as [number, number];
-    const semi: [number, number] = [0, 1].map((k: number): number => Math.max(...points.map((p: [number, number]): number => Math.abs(p[k]! - centre[k]!)))) as [number, number];
+    const centre: [number, number] = [0, 1].map(
+      (k: number): number => points.reduce((sum: number, p: [number, number]): number => sum + p[k]!, 0) / PHASES,
+    ) as [number, number];
+    const semi: [number, number] = [0, 1].map((k: number): number =>
+      Math.max(
+        ...points.map((p: [number, number]): number => Math.abs(p[k]! - centre[k]!)),
+      ),
+    ) as [number, number];
     if (semi[0] <= 0 || semi[1] <= 0 || semi[1] >= Math.PI) throw new Error("armscye: the loop's half extents on the trunk's chart are " + semi.join(" mm and ") + " rad");
-    const polar: ICreatePolarItem[] = points.map((p: [number, number], j: number): { clock: number; share: number; j: number } => {
-      const [x, y]: [number, number] = [(p[0] - centre[0]) / semi[0], (p[1] - centre[1]) / semi[1]];
-      return { clock: Math.atan2(y, x), share: Math.hypot(x, y), j };
-    });
+    const polar: ICreatePolarItem[] = points.map(
+      (p: [number, number], j: number): { clock: number; share: number; j: number } => {
+        const [x, y]: [number, number] = [
+          (p[0] - centre[0]) / semi[0],
+          (p[1] - centre[1]) / semi[1],
+        ];
+        return { clock: Math.atan2(y, x), share: Math.hypot(x, y), j };
+      },
+    );
 
     // Star-shaped about the centre: the clock turns one way all round, once.
-    const turn: number = polar.reduce((sum: number, p: { clock: number }, j: number): number => {
-      const d: number = p.clock - polar[(j + PHASES - 1) % PHASES]!.clock;
-      return sum + Math.atan2(Math.sin(d), Math.cos(d));
-    }, 0);
+    const turn: number = polar.reduce(
+      (sum: number, p: { clock: number }, j: number): number => {
+        const d: number = p.clock - polar[(j + PHASES - 1) % PHASES]!.clock;
+        return sum + Math.atan2(Math.sin(d), Math.cos(d));
+      },
+      0,
+    );
     const way: number = turn > 0 ? 1 : -1;
-    const back: number = polar.filter((p: { clock: number }, j: number): boolean => {
-      const d: number = p.clock - polar[(j + PHASES - 1) % PHASES]!.clock;
-      return way * Math.atan2(Math.sin(d), Math.cos(d)) <= 0;
-    }).length;
+    const back: number = polar.filter(
+      (p: { clock: number }, j: number): boolean => {
+        const d: number = p.clock - polar[(j + PHASES - 1) % PHASES]!.clock;
+        return way * Math.atan2(Math.sin(d), Math.cos(d)) <= 0;
+      },
+    ).length;
 
     // The stored side's loop is written with the phase rising at clock pi / 2, as the trunk's other loops on that side are; its twin is
     // this loop with its centre's phase and its sense negated.
@@ -306,13 +361,23 @@ export namespace AutoMovieHumanF1Armscye {
       .map((p: { clock: number; share: number; j: number }): { clock: number; share: number; j: number } => ({ ...p, clock: ((sense * p.clock) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) }))
       .sort((a: { clock: number }, b: { clock: number }): number => a.clock - b.clock);
     function at(clock: number): ICreateAtResult {
-      const k: number = sorted.findIndex((p: { clock: number }): boolean => p.clock >= clock);
-      const [a, b] = [sorted[(k <= 0 ? sorted.length : k) - 1]!, sorted[k < 0 ? 0 : k]!];
+      const k: number = sorted.findIndex(
+        (p: { clock: number }): boolean => p.clock >= clock,
+      );
+      const [a, b] = [
+        sorted[(k <= 0 ? sorted.length : k) - 1]!,
+        sorted[k < 0 ? 0 : k]!,
+      ];
       const span: number = ((b.clock - a.clock) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
-      const share: number = span === 0 ? a.share : a.share + ((b.share - a.share) * (((clock - a.clock) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI))) / span;
+      const share: number = span === 0
+        ? a.share
+        : a.share + ((b.share - a.share) * (((clock - a.clock) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI))) / span;
       return { share, j: b.j };
     }
-    const shape: number[] = Array.from({ length: count }, (_: unknown, k: number): number => at((2 * Math.PI * k) / count).share);
+    const shape: number[] = Array.from(
+      { length: count },
+      (_: unknown, k: number): number => at((2 * Math.PI * k) / count).share,
+    );
     const first: ICreateFirst = at(0);
     return {
       loop: {
@@ -351,11 +416,25 @@ export namespace AutoMovieHumanF1Armscye {
   const FAIR_RAD: number = (15 * Math.PI) / 180;
   type V = [number, number, number];
 
-  interface ICreatePolarItem { clock: number; share: number; j: number }
+  interface ICreatePolarItem {
+    clock: number;
+    share: number;
+    j: number;
+  }
 
-  interface ICreateSortedItem { clock: number; share: number; j: number }
+  interface ICreateSortedItem {
+    clock: number;
+    share: number;
+    j: number;
+  }
 
-  interface ICreateAtResult { share: number; j: number }
+  interface ICreateAtResult {
+    share: number;
+    j: number;
+  }
 
-  interface ICreateFirst { share: number; j: number }
+  interface ICreateFirst {
+    share: number;
+    j: number;
+  }
 }

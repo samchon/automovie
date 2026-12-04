@@ -91,7 +91,9 @@ export namespace AutoMovieHumanNeutralThumbCmc {
         );
       },
     );
-    return AutoMovieHumanSkeletonMath.unit(AutoMovieHumanSkeletonMath.rotate(hand, along));
+    return AutoMovieHumanSkeletonMath.unit(
+      AutoMovieHumanSkeletonMath.rotate(hand, along),
+    );
   }
 
   /**
@@ -109,7 +111,12 @@ export namespace AutoMovieHumanNeutralThumbCmc {
     hand: AutoMovieQuaternionTuple,
     along: AutoMovieVector3Tuple,
   ): AutoMovieQuaternionTuple {
-    return AutoMovieHumanNeutralTurn.straighten(body, `${side}ThumbMetacarpal`, hand, along);
+    return AutoMovieHumanNeutralTurn.straighten(
+      body,
+      `${side}ThumbMetacarpal`,
+      hand,
+      along,
+    );
   }
 
   /*
@@ -227,7 +234,10 @@ export namespace AutoMovieHumanNeutralThumbCmc {
     let least: number = Infinity;
     for (const slab of hull) {
       const offset: number = Math.abs(
-        AutoMovieHumanNeutralTurn.dot(AutoMovieHumanSkeletonMath.sub(p, slab.centre), slab.normal),
+        AutoMovieHumanNeutralTurn.dot(
+          AutoMovieHumanSkeletonMath.sub(p, slab.centre),
+          slab.normal,
+        ),
       );
       if (offset <= slab.half && offset < least) {
         least = offset;
@@ -237,7 +247,10 @@ export namespace AutoMovieHumanNeutralThumbCmc {
     if (best === null) return false;
 
     // The point in the ring's plane against its outline.
-    const d: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.sub(p, best.centre);
+    const d: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.sub(
+      p,
+      best.centre,
+    );
     const x: number = AutoMovieHumanNeutralTurn.dot(d, best.e1);
     const y: number = AutoMovieHumanNeutralTurn.dot(d, best.e2);
     const outline: [number, number][] = best.outline;

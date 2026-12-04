@@ -1,6 +1,6 @@
 import {
-  type AutoMovieGrammarDiagnosticCode,
   AutoMovieGrammarStyleIntent,
+  type AutoMovieGrammarDiagnosticCode,
 } from "@automovie/interface";
 
 /** Exact one-to-one suppression table for deliberate grammar exceptions. */

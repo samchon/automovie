@@ -1,4 +1,8 @@
-import { AutoMovieEnginePhysicsCache, AutoMovieEngineXpbdWorld, AutoMovieEnginePhysicalSimulation } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalSimulation,
+  AutoMovieEnginePhysicsCache,
+  AutoMovieEngineXpbdWorld,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalControllerCheckpoint,
   IAutoMoviePhysicalFrame,
@@ -46,7 +50,9 @@ export async function test_engine_physics_restore_physical_simulation_checkpoint
   };
   original.controllerCheckpoints[start] = control;
   // One marked body tells the checkpoint's world from a fresh empty one.
-  const native: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld(input.gravity);
+  const native: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld(
+    input.gravity,
+  );
   native.createBody(false, {
     position: { x: 7, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },

@@ -17,7 +17,9 @@ import { nclose } from "../../internal/nclose";
  * @evidence contracts/development/testing.md#independent-expectations The authored fixture uses a surface 1.067 metres above its floor and 0.305 metres of knee space. The difference between actual front faces must equal the latter within one millimetre.
  */
 export function test_archetypes_furniture_bar_knee_space(): void {
-  const item: ReturnType<typeof AutoMovieArchetypeTable.create> = AutoMovieArchetypeTable.create({ kind: "bar" });
+  const item: ReturnType<typeof AutoMovieArchetypeTable.create> = AutoMovieArchetypeTable.create(
+    { kind: "bar" },
+  );
   const shapes: IAutoMoviePhysicalShape[] = item.shapes();
   const top: IAutoMoviePhysicalShape | undefined = shapes.find(
     (part): boolean => part.id === "top",

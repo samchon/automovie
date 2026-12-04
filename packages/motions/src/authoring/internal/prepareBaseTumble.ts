@@ -17,7 +17,7 @@ import type {
 
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanMaterialContactFloor } from "../../posture/internal/humanMaterialContactPrepareFloor";
+import { prepareHumanMaterialContactFloor } from "../../posture/internal/prepareHumanMaterialContactFloor";
 import { AutoMovieMotionHumanPhases } from "../AutoMovieMotionHumanPhases";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 
@@ -75,7 +75,11 @@ export function prepareBaseTumble<Instant extends string>(
   const about: IAutoMovieVector3 = { ...material.point, y: height };
   const progress: (time: number) => number =
     AutoMovieMotionHumanPhases.prepareProgress({ from: start, to: end });
-  const rotation = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const rotation = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 0,
+    y: 1,
+    z: 0,
+  });
   const degrees: number = 360 * turns;
   const events: IAutoMovieMotionEvent[] = [];
   for (let i: number = 1; i <= Math.abs(turns); i++) {
@@ -84,7 +88,9 @@ export function prepareBaseTumble<Instant extends string>(
       ? end
       : AutoMovieEngineMath.bracketedRoot(
           (time): number => progress(time) - share,
-          start, end, 1e-9,
+          start,
+          end,
+          1e-9,
         );
     events.push({ name: `turn${i}`, time });
   }
@@ -96,7 +102,11 @@ export function prepareBaseTumble<Instant extends string>(
     base: entry.base,
     hands: ["left", "right"],
     posture: (time): IAutoMovieMotionHumanPosture =>
-      time <= start ? pose : time >= end ? terminal : turned(degrees * progress(time)),
+      time <= start
+        ? pose
+        : time >= end
+          ? terminal
+          : turned(degrees * progress(time)),
   });
 
   function turned(angle: number): IAutoMovieMotionHumanPosture {
@@ -104,7 +114,9 @@ export function prepareBaseTumble<Instant extends string>(
   }
   function refusePivot(): never {
     throw new AutoMovieMotionHumanRefusal({
-      kind: "reach", axis: "on", value: props.on ?? "back",
+      kind: "reach",
+      axis: "on",
+      value: props.on ?? "back",
       reason: "the named pivot is not an exterior ground contact of the displayed body",
       fix: "enter lying with the named region touching the ground",
     });

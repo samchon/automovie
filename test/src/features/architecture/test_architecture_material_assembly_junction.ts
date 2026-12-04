@@ -12,31 +12,6 @@ import { TestValidator } from "@nestia/e2e";
 import { assembly, layer } from "../internal/materialFixtures";
 import { namedFacts, nclose, throwsError } from "../internal/predicates";
 
-function resolve(one: IAutoMovieMaterialAssembly): IAutoMovieResolvedAssembly {
-  return AutoMovieEngineArchitectureAssembly.resolveAutoMovieMaterialAssembly({
-    assembly: one,
-  });
-}
-
-function wet(
-  overrides: Partial<IAutoMovieMaterialAssembly> = {},
-): IAutoMovieMaterialAssembly {
-  return assembly(
-    [
-      layer("render", 0.02, { finish: true, wrapsOpening: true }),
-      layer("block", 0.1),
-      layer("cavity", 0.05, { substance: "cavity", material: null }),
-      layer("barrier", 0, { substance: "membrane" }),
-      layer("board", 0.0125, { finish: true, wrapsOpening: true }),
-    ],
-    {
-      id: "wet-wall",
-      faces: { first: "exposed", last: "exposed" },
-      ...overrides,
-    },
-  );
-}
-
 /**
  * Measure finished opening dimensions and compare role spans across two
  * resolved build-ups.
@@ -458,6 +433,31 @@ export function test_architecture_material_assembly_junction(): void {
     ]),
     {
       negative: true,
+    },
+  );
+}
+
+function resolve(one: IAutoMovieMaterialAssembly): IAutoMovieResolvedAssembly {
+  return AutoMovieEngineArchitectureAssembly.resolveAutoMovieMaterialAssembly({
+    assembly: one,
+  });
+}
+
+function wet(
+  overrides: Partial<IAutoMovieMaterialAssembly> = {},
+): IAutoMovieMaterialAssembly {
+  return assembly(
+    [
+      layer("render", 0.02, { finish: true, wrapsOpening: true }),
+      layer("block", 0.1),
+      layer("cavity", 0.05, { substance: "cavity", material: null }),
+      layer("barrier", 0, { substance: "membrane" }),
+      layer("board", 0.0125, { finish: true, wrapsOpening: true }),
+    ],
+    {
+      id: "wet-wall",
+      faces: { first: "exposed", last: "exposed" },
+      ...overrides,
     },
   );
 }

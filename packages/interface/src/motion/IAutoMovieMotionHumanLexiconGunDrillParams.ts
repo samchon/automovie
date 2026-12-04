@@ -1,8 +1,8 @@
-import type { IAutoMovieMotionHumanWalkParams } from "./IAutoMovieMotionHumanWalkParams";
 import type { IAutoMovieMotionHumanHandoverAction } from "./IAutoMovieMotionHumanHandoverAction";
-import type { IAutoMovieMotionHumanPutDown } from "./IAutoMovieMotionHumanPutDown";
 import type { IAutoMovieMotionHumanOperate } from "./IAutoMovieMotionHumanOperate";
+import type { IAutoMovieMotionHumanPutDown } from "./IAutoMovieMotionHumanPutDown";
 import type { IAutoMovieMotionHumanTouch } from "./IAutoMovieMotionHumanTouch";
+import type { IAutoMovieMotionHumanWalkParams } from "./IAutoMovieMotionHumanWalkParams";
 
 /**
  * Open parameters of the gunDrill lexicon family, keyed by each runtime export

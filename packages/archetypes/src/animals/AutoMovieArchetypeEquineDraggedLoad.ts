@@ -170,10 +170,7 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
 
     // The pull point in plan, from the horse's trajectory placement.
     function pull(t: number): IAutoMovieVector3 {
-      return AutoMovieArchetypeFrame.point(
-        ride.plan.at(t).placement,
-        middle,
-      );
+      return AutoMovieArchetypeFrame.point(ride.plan.at(t).placement, middle);
     }
     const start: IAutoMovieVector3 = pull(0);
     const ahead: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(

@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieMotionMeeting } from "./IAutoMovieMotionMeeting";
 import type { IAutoMovieMotionHumanArmWrestle } from "./IAutoMovieMotionHumanArmWrestle";
+import type { IAutoMovieMotionMeeting } from "./IAutoMovieMotionMeeting";
 
 /**
  * Things two people do together or to each other in company, as rows of shipped

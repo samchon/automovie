@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
-import { freezeCurveBoundary } from "./curve/internal/freezeCurveBoundary";
 import { AutoMovieEngineCurve } from "./AutoMovieEngineCurve";
+import { freezeCurveBoundary } from "./curve/internal/freezeCurveBoundary";
 
 /**
  * Resolve a parent-first proper rigid hierarchy before constructing controls,

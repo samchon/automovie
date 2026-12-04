@@ -9,9 +9,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
 
 /**
@@ -58,7 +58,9 @@ export namespace AutoMovieEnginePhysicalSupportCollector {
         limb,
         patches: new Set(limb.contacts ?? [limb.bone]),
         rigid: input.segments[physicalSegmentIndex(input.profile, limb.bone)]!,
-        point: AutoMovieEnginePhysics.preparePhysicalSupportPoint(limb.localPoint),
+        point: AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+          limb.localPoint,
+        ),
       }),
     );
 

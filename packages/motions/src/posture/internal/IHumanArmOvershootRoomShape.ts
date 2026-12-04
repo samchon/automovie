@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanColliders } from "@automovie/interface";
+
 import type { IHumanShapeFramingFramed } from "./IHumanShapeFramingFramed";
 
 /*

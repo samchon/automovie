@@ -29,17 +29,19 @@ export function createSurfaceGraphicText(
   layer: IAutoMovieSurfaceGraphicLayerText,
   font: IAutoMovieFont,
 ): THREE.BufferGeometry {
-  const tessellation: IAutoMovieTessellation = AutoMovieEngineTypography.buildTextGeometry({
-    font,
-    text: layer.text,
-    size: layer.size * faceDepth,
-    box: {
-      width: layer.width * faceWidth,
-      height: layer.height * faceDepth,
+  const tessellation: IAutoMovieTessellation = AutoMovieEngineTypography.buildTextGeometry(
+    {
+      font,
+      text: layer.text,
+      size: layer.size * faceDepth,
+      box: {
+        width: layer.width * faceWidth,
+        height: layer.height * faceDepth,
+      },
+      ...(layer.align === undefined ? {} : { align: layer.align }),
+      ...(layer.lineHeight === undefined ? {} : { lineHeight: layer.lineHeight }),
     },
-    ...(layer.align === undefined ? {} : { align: layer.align }),
-    ...(layer.lineHeight === undefined ? {} : { lineHeight: layer.lineHeight }),
-  });
+  );
   const left: number = (layer.x - 0.5) * faceWidth;
   const bottom: number = (layer.y + layer.height - 0.5) * faceDepth;
 

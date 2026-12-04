@@ -6,90 +6,6 @@ import { namedFacts, throwsError } from "../internal/predicates";
 import { test12ValuesClose } from "../internal/test12ValuesClose";
 
 /**
- * A real static-profile control: one nondegenerate triangle with resident
- * little-endian POSITION bytes and one mesh instance.
- */
-function document(): object {
-  const positions: Buffer = Buffer.alloc(36);
-  positions.writeFloatLE(1, 12);
-  positions.writeFloatLE(1, 28);
-  return {
-    asset: { version: "2.0" },
-    buffers: [
-      {
-        byteLength: 36,
-        uri: `data:application/octet-stream;base64,${positions.toString("base64")}`,
-      },
-    ],
-    bufferViews: [{ buffer: 0, byteLength: 36 }],
-    accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: "VEC3" }],
-    meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
-    nodes: [{ name: "root", mesh: 0 }],
-  };
-}
-
-/** Build a GLB around one JSON chunk, with every header field addressable. */
-const container: (props: {
-  binChunks?: readonly { length: number; type: number }[];
-  declaredLength?: number;
-  jsonChunkType?: number;
-  jsonLength?: number;
-  magic?: number;
-  /** Bytes after the last chunk, counted in the declared length. */ trailingBytes?: number;
-  version?: number;
-}) => Buffer = (props: {
-  binChunks?: readonly { length: number; type: number }[];
-  declaredLength?: number;
-  jsonChunkType?: number;
-  jsonLength?: number;
-  magic?: number;
-  /** Bytes after the last chunk, counted in the declared length. */
-  trailingBytes?: number;
-  version?: number;
-}): Buffer => {
-  const source: Buffer<ArrayBuffer> = Buffer.from(
-    JSON.stringify(document()),
-    "utf8",
-  );
-  const json: Buffer<ArrayBuffer> = Buffer.concat([
-    source,
-    Buffer.alloc(4 - (source.length % 4), 0x20),
-  ]);
-  const trailing: number = (props.binChunks ?? []).reduce(
-    (total: number, chunk: { length: number; type: number }): number =>
-      total + 8 + chunk.length,
-    0,
-  );
-  const output: Buffer<ArrayBuffer> = Buffer.alloc(
-    20 + json.length + trailing + (props.trailingBytes ?? 0),
-  );
-  output.writeUInt32LE(props.magic ?? 0x46546c67, 0);
-  output.writeUInt32LE(props.version ?? 2, 4);
-  output.writeUInt32LE(props.declaredLength ?? output.length, 8);
-  output.writeUInt32LE(props.jsonLength ?? json.length, 12);
-  output.writeUInt32LE(props.jsonChunkType ?? 0x4e4f534a, 16);
-  json.copy(output, 20);
-  let cursor: number = 20 + json.length;
-  for (const chunk of props.binChunks ?? []) {
-    output.writeUInt32LE(chunk.length, cursor);
-    output.writeUInt32LE(chunk.type, cursor + 4);
-    cursor += 8 + chunk.length;
-  }
-  return output;
-};
-
-function inspect(
-  bytes: Uint8Array,
-  path: string = "public/models/actor.glb",
-): void {
-  AutoMovieIngestExternalModel.inspectBytes({
-    path,
-    bytes,
-    profile: "gltf-static-v1",
-  });
-}
-
-/**
  * GLB field refusals remain attributable to their owning boundary, with an
  * accepted static mesh as the positive control.
  *
@@ -295,4 +211,88 @@ export function test_inspect_external_model_container(): void {
       },
     ),
   );
+}
+
+/**
+ * A real static-profile control: one nondegenerate triangle with resident
+ * little-endian POSITION bytes and one mesh instance.
+ */
+function document(): object {
+  const positions: Buffer = Buffer.alloc(36);
+  positions.writeFloatLE(1, 12);
+  positions.writeFloatLE(1, 28);
+  return {
+    asset: { version: "2.0" },
+    buffers: [
+      {
+        byteLength: 36,
+        uri: `data:application/octet-stream;base64,${positions.toString("base64")}`,
+      },
+    ],
+    bufferViews: [{ buffer: 0, byteLength: 36 }],
+    accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: "VEC3" }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+    nodes: [{ name: "root", mesh: 0 }],
+  };
+}
+
+/** Build a GLB around one JSON chunk, with every header field addressable. */
+const container: (props: {
+  binChunks?: readonly { length: number; type: number }[];
+  declaredLength?: number;
+  jsonChunkType?: number;
+  jsonLength?: number;
+  magic?: number;
+  /** Bytes after the last chunk, counted in the declared length. */ trailingBytes?: number;
+  version?: number;
+}) => Buffer = (props: {
+  binChunks?: readonly { length: number; type: number }[];
+  declaredLength?: number;
+  jsonChunkType?: number;
+  jsonLength?: number;
+  magic?: number;
+  /** Bytes after the last chunk, counted in the declared length. */
+  trailingBytes?: number;
+  version?: number;
+}): Buffer => {
+  const source: Buffer<ArrayBuffer> = Buffer.from(
+    JSON.stringify(document()),
+    "utf8",
+  );
+  const json: Buffer<ArrayBuffer> = Buffer.concat([
+    source,
+    Buffer.alloc(4 - (source.length % 4), 0x20),
+  ]);
+  const trailing: number = (props.binChunks ?? []).reduce(
+    (total: number, chunk: { length: number; type: number }): number =>
+      total + 8 + chunk.length,
+    0,
+  );
+  const output: Buffer<ArrayBuffer> = Buffer.alloc(
+    20 + json.length + trailing + (props.trailingBytes ?? 0),
+  );
+  output.writeUInt32LE(props.magic ?? 0x46546c67, 0);
+  output.writeUInt32LE(props.version ?? 2, 4);
+  output.writeUInt32LE(props.declaredLength ?? output.length, 8);
+  output.writeUInt32LE(props.jsonLength ?? json.length, 12);
+  output.writeUInt32LE(props.jsonChunkType ?? 0x4e4f534a, 16);
+  json.copy(output, 20);
+  let cursor: number = 20 + json.length;
+  for (const chunk of props.binChunks ?? []) {
+    output.writeUInt32LE(chunk.length, cursor);
+    output.writeUInt32LE(chunk.type, cursor + 4);
+    cursor += 8 + chunk.length;
+  }
+  return output;
+};
+
+function inspect(
+  bytes: Uint8Array,
+  path: string = "public/models/actor.glb",
+): void {
+  AutoMovieIngestExternalModel.inspectBytes({
+    path,
+    bytes,
+    profile: "gltf-static-v1",
+  });
 }

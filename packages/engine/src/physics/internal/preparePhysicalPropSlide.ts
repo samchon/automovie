@@ -97,6 +97,8 @@ export function preparePhysicalPropSlide(
     return slideAtRest(start, initial);
 
   let stopAfter: number = Infinity;
+  let turnAfter: number | undefined;
+  let interval: AutoMovieEnginePhysicalProp.ISlidePlan["interval"];
   let movingDuration: number = requestedDuration;
   let moving: ISlideSegment;
   // A cross-slope component is horizontal and perpendicular to the normal.
@@ -106,6 +108,10 @@ export function preparePhysicalPropSlide(
     props.velocity.x * normal.z === props.velocity.z * normal.x;
   if (grip === 0) {
     moving = prepareParabola(0, position, velocity, downhill, rotation);
+    if (straight && AutoMovieEngineVector3.dot(velocity, downhill) < 0) {
+      const turn: number = speed / pull;
+      if (turn <= movingDuration && turn < Infinity) turnAfter = turn;
+    }
   } else if (straight || speed === 0) {
     const uphill: boolean =
       AutoMovieEngineVector3.dot(velocity, downhill) < 0;
@@ -134,9 +140,10 @@ export function preparePhysicalPropSlide(
       if (braking >= 0 && turn < Infinity) {
         stopAfter = turn;
         movingDuration = turn;
-      } else if (turn < movingDuration) {
+      } else if (turn <= movingDuration && turn < Infinity) {
         // The uphill velocity reaches zero. Gravity overcomes static
         // friction, so the second parabola starts downhill at zero speed.
+        turnAfter = turn;
         const ascend: ISlideSegment = moving;
         const descend: ISlideSegment = prepareParabola(
           turn,
@@ -181,6 +188,7 @@ export function preparePhysicalPropSlide(
         start: 0,
         end: movingDuration,
       });
+    interval = trajectory.interval;
     moving = {
       position: (t: number): IAutoMovieVector3 => place(trajectory.at(t).x),
       at: (t: number): IAutoMovieMotionFrameSample => {
@@ -208,6 +216,8 @@ export function preparePhysicalPropSlide(
       start,
       end: last,
       rest: settled ? last : Infinity,
+      ...(turnAfter === undefined ? {} : { turn: start + turnAfter }),
+      ...(interval === undefined ? {} : { interval }),
       instants,
       at: (t: number): IAutoMovieMotionFrameSample => {
         if (t <= start) return initial();

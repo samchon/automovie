@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -56,7 +57,10 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_authoring_custody_give_receive(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const entered: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const entered: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const hand: IAutoMovieResolvedBone = body.poseResolution.resolveMap(
     entered.entry.pose,
   )[AutoMovieEngineBoneIndex.rightHand]!;
@@ -76,7 +80,11 @@ export async function test_motions_authoring_custody_give_receive(): Promise<voi
   const start: IAutoMovieRigidTransform =
     AutoMovieEngineRigidTransform.prepareCompose(wrist)(localSocket);
   const offer: IAutoMovieRigidTransform = {
-    position: AutoMovieEngineVector3.add(start.position, { x: 0, y: 0, z: 0.06 }),
+    position: AutoMovieEngineVector3.add(start.position, {
+      x: 0,
+      y: 0,
+      z: 0.06,
+    }),
     rotation: start.rotation,
   };
   const handle: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
@@ -85,17 +93,25 @@ export async function test_motions_authoring_custody_give_receive(): Promise<voi
     { at: { x: 0, y: 0, z: 0.31 }, yaw: 0 },
   );
   const heldFrame: IAutoMovieRigidTransform = {
-    position: AutoMovieEngineVector3.add(start.position, { x: 0.03, y: 0, z: 0 }),
+    position: AutoMovieEngineVector3.add(start.position, {
+      x: 0.03,
+      y: 0,
+      z: 0,
+    }),
     rotation: IDENTITY,
   };
-  const giver: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    subject: "giver",
-    offset: 2,
-    posture: entered.entry.posture,
-    pose: entered.entry.pose,
-    props: [{ ...handle, frame: heldFrame }],
-    holds: { right: handle.subject },
-  });
+  const giver: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      subject: "giver",
+      offset: 2,
+      posture: entered.entry.posture,
+      pose: entered.entry.pose,
+      props: [{ ...handle, frame: heldFrame }],
+      holds: { right: handle.subject },
+    },
+  );
   const receiver: IAutoMovieMotionHumanActionContext = motionActionContext(
     body,
     {},
@@ -103,7 +119,10 @@ export async function test_motions_authoring_custody_give_receive(): Promise<voi
   );
   const phases: IAutoMovieMotionHumanPhases<Instant> = clock(giver, 0.5);
   const receiving: IAutoMovieMotionHumanPhases<Instant> = clock(receiver, 0.5);
-  const shared: IAutoMovieMotionHumanMeeting.IShared = meeting(offer, handle.frame);
+  const shared: IAutoMovieMotionHumanMeeting.IShared = meeting(
+    offer,
+    handle.frame,
+  );
   const transfer: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanCustody.give(giver, {
       phases,
@@ -111,11 +130,14 @@ export async function test_motions_authoring_custody_give_receive(): Promise<voi
       meeting: shared,
       orientation: "upright",
     });
-  const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(giver, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(giver, { phases }),
-    parts: [transfer],
-  });
+  const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
+    giver,
+    {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(giver, { phases }),
+      parts: [transfer],
+    },
+  );
   const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
     AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
   const inputs = plan.inputs.map(({ target, delay }) =>
@@ -130,12 +152,14 @@ export async function test_motions_authoring_custody_give_receive(): Promise<voi
     AutoMovieEngineRigidTransform.prepareRelative(wrist)(heldFrame);
   for (const t of [0.8, 0.19, 0.6, 0.8]) {
     const shown: IAutoMovieResolvedBone = body.poseResolution.resolveMap(
-      display(read(
-        t,
-        inputs.map((input) => input(t)),
-        undefined,
-        giver.entry.posture,
-      )),
+      display(
+        read(
+          t,
+          inputs.map((input) => input(t)),
+          undefined,
+          giver.entry.posture,
+        ),
+      ),
     )[AutoMovieEngineBoneIndex.rightHand]!;
     const place: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
       AutoMovieEngineRigidTransform.prepareCompose({
@@ -143,9 +167,14 @@ export async function test_motions_authoring_custody_give_receive(): Promise<voi
         rotation: shown.worldRotation,
       });
     const prop: IAutoMovieRigidTransform = place(attachment);
-    TestValidator.predicate("the attached prop stays level", vclose(
-      AutoMovieEngineQuaternion.rotateVector(prop.rotation, UP), UP, 0.001,
-    ));
+    TestValidator.predicate(
+      "the attached prop stays level",
+      vclose(
+        AutoMovieEngineQuaternion.rotateVector(prop.rotation, UP),
+        UP,
+        0.001,
+      ),
+    );
     if (t >= 0.6)
       TestValidator.predicate("the offered prop keeps its rigid lateral offset", vclose(
         prop.position,
@@ -161,22 +190,28 @@ export async function test_motions_authoring_custody_give_receive(): Promise<voi
       prop: handle.subject,
       site: "bar",
       meeting: shared,
-      stages: [{
-        type: "goal",
-        start: "release",
-        goal: {
-          effector: { type: "held", prop: handle.subject },
-          target: { type: "world", transform: handle.frame },
-          align: "frame",
-          track: "frozen",
+      stages: [
+        {
+          type: "goal",
+          start: "release",
+          goal: {
+            effector: { type: "held", prop: handle.subject },
+            target: { type: "world", transform: handle.frame },
+            align: "frame",
+            track: "frozen",
+          },
         },
-      }],
+      ],
     });
   TestValidator.predicate("the giver owns the grip up to release", transfer.contacts.some(
     (contact) => contact.kind === "grip" && contact.start === 0 &&
       near(contact.end * phases.end, 1.1),
   ));
-  TestValidator.equals("the giver leaves no continuing hold", transfer.holds.length, 0);
+  TestValidator.equals(
+    "the giver leaves no continuing hold",
+    transfer.holds.length,
+    0,
+  );
   TestValidator.predicate("the receiver owns an outgoing hold with closed digits",
     taking.holds[0]?.prop === handle.subject &&
     near(taking.holds[0].start * receiving.end, 0.6) &&
@@ -186,6 +221,52 @@ export async function test_motions_authoring_custody_give_receive(): Promise<voi
     near(event(taking, "gripClosed"), 0.6) &&
     near(event(transfer, "release"), 1.1) &&
     near(event(taking, "taken"), 1.5),
+  );
+
+  const heldByGiver: IAutoMovieMotionHumanPropReader = {
+    ...receiver.prop(handle.subject),
+    holderAt: (): IAutoMovieMotionHumanPropReader.IHolder =>
+      ({ subject: giver.subject, side: "right" }),
+  };
+  const recovered: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanCustody.seize(
+      { ...receiver, prop: (): IAutoMovieMotionHumanPropReader => heldByGiver },
+      {
+        phases: receiving,
+        prop: handle.subject,
+        from: giver.subject,
+        hand: "right",
+        time: "contact",
+      },
+    );
+  const prior: IAutoMovieMotionHumanPropReader = {
+    ...heldByGiver,
+    gripClosesAt: (subject: string, time: number): boolean =>
+      subject === receiver.subject &&
+      near(time, receiver.offset + recovered.holds[0]!.start * receiving.end),
+  };
+  const ceded: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.cede(
+    { ...giver, prop: (): IAutoMovieMotionHumanPropReader => prior },
+    { phases, prop: handle.subject, to: receiver.subject, time: "contact" },
+  );
+  TestValidator.predicate("a take and release meet without a custody overlap",
+    recovered.holds.length === 1 && ceded.holds.length === 0 &&
+    near(event(recovered, "taken"), receiving.time("contact")) &&
+    near(event(ceded, "released"), phases.time("contact")) &&
+    near(
+      recovered.holds[0]!.start * receiving.end,
+      ceded.contacts[0]!.end * phases.end,
+    ),
+  );
+  const mismatched = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    AutoMovieMotionHumanCustody.cede(
+      { ...giver, prop: (): IAutoMovieMotionHumanPropReader => prior },
+      { phases, prop: handle.subject, to: receiver.subject, time: "release" },
+    ),
+  );
+  TestValidator.predicate(
+    "a release refuses an unmatched placed take",
+    mismatched?.kind === "participant" && mismatched.axis === "to",
   );
 
   const withdrawn: IAutoMovieMotionHumanPreparedPart =
@@ -215,7 +296,9 @@ export async function test_motions_authoring_custody_give_receive(): Promise<voi
 
   const early = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanCustody.give(giver, {
-      phases: clock(giver, 0.099), side: "right", meeting: shared,
+      phases: clock(giver, 0.099),
+      side: "right",
+      meeting: shared,
     }),
   );
   TestValidator.predicate("a release at 0.699 s is too early",
@@ -224,26 +307,39 @@ export async function test_motions_authoring_custody_give_receive(): Promise<voi
   );
   const offClock = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanCustody.receive(receiver, {
-      phases: receiving, side: "right", meeting: { ...shared, time: 0.601 },
+      phases: receiving,
+      side: "right",
+      meeting: { ...shared, time: 0.601 },
     }),
   );
-  TestValidator.predicate("contact cannot leave the shared clock",
+  TestValidator.predicate(
+    "contact cannot leave the shared clock",
     offClock?.kind === "parameter" && offClock.axis === "phases",
   );
   const occupied = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanCustody.receive(giver, {
-      phases, side: "right", meeting: shared, prop: handle.subject, site: "bar",
+      phases,
+      side: "right",
+      meeting: shared,
+      prop: handle.subject,
+      site: "bar",
     }),
   );
-  TestValidator.predicate("the receiving hand must be free",
+  TestValidator.predicate(
+    "the receiving hand must be free",
     occupied?.kind === "affordance" && occupied.axis === "side",
   );
   const missing = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanCustody.receive(receiver, {
-      phases: receiving, side: "right", meeting: shared, prop: handle.subject, site: "absent",
+      phases: receiving,
+      side: "right",
+      meeting: shared,
+      prop: handle.subject,
+      site: "absent",
     }),
   );
-  TestValidator.predicate("the grip must be a material site",
+  TestValidator.predicate(
+    "the grip must be a material site",
     missing?.kind === "affordance" && missing.axis === "site",
   );
 }

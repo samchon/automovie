@@ -1,4 +1,7 @@
-import { AutoMovieEngineGeometry, AutoMovieEngineViewChain } from "@automovie/engine";
+import {
+  AutoMovieEngineGeometry,
+  AutoMovieEngineViewChain,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,

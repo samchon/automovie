@@ -152,5 +152,9 @@ export async function test_motions_authoring_trunk_clearance_prepared_work(): Pr
     readHead(seconds);
     readClearance(seconds);
   }
-  TestValidator.equals("sampling invokes no new solve", solved.length, solveCount);
+  TestValidator.equals(
+    "sampling invokes no new solve",
+    solved.length,
+    solveCount,
+  );
 }

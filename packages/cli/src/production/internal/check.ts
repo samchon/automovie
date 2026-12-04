@@ -26,13 +26,15 @@ export async function check(props: ICheckProps): Promise<number> {
     }) !== undefined
       ? await loadProductionCheckModule(props.root, options.module)
       : { targets: [], sources: (): ReadonlyMap<string, string> => new Map() };
-  const report: IAutoMovieProductionCheck.IReport = await AutoMovieCliProduction.runCheck({
-    root: props.root,
-    env: props.env,
-    targets: module.targets,
-    options,
-    measurementSources: module.sources,
-  });
+  const report: IAutoMovieProductionCheck.IReport = await AutoMovieCliProduction.runCheck(
+    {
+      root: props.root,
+      env: props.env,
+      targets: module.targets,
+      options,
+      measurementSources: module.sources,
+    },
+  );
   const write: (text: string) => void =
     props.write ??
     ((text: string): void => {

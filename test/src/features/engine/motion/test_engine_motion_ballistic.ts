@@ -1,5 +1,8 @@
 import { AutoMovieEngineMotionBallistic } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { qclose } from "../../internal/qclose";
@@ -97,6 +100,31 @@ export function test_engine_motion_ballistic(): void {
         2,
       )({ x: 0.2, y: 3.5, z: 0 }, { x: 0, y: 0, z: 0 }) === null,
   );
+  let originReads: number = 0;
+  const opposite: number | null = AutoMovieEngineMotionBallistic.prepareGate(
+    { x: 0, y: 0, z: 0 },
+    0.12,
+    {
+      centre: { x: 0, y: 0, z: 0 },
+      normal: { x: 0, y: 1, z: 0 },
+      radius: 0.2286,
+    },
+    2,
+  )(
+    {
+      get x(): number {
+        ++originReads;
+        return 0;
+      },
+      y: 1,
+      z: 0,
+    },
+    { x: 0, y: -1, z: 0 },
+  );
+  TestValidator.predicate(
+    "the opposite crossing rejects before reading the position again",
+    opposite === null && originReads === 1,
+  );
 
   // 3.
   TestValidator.predicate(
@@ -162,11 +190,13 @@ export function test_engine_motion_ballistic(): void {
     end: 3,
     drag: { coefficient: 0, area: 1, mass: 1 },
     attitude: { kind: "fixed", rotation: fixed },
-    impacts: [{
-      point: { x: 0, y: 0, z: 0 },
-      normal: { x: 0, y: 1, z: 0 },
-      restitution: 0.767,
-    }],
+    impacts: [
+      {
+        point: { x: 0, y: 0, z: 0 },
+        normal: { x: 0, y: 1, z: 0 },
+        restitution: 0.767,
+      },
+    ],
   });
   fixed.y = 0;
   painted.at(touch).rotation!.y = 0;

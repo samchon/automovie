@@ -19,7 +19,13 @@ export function test_cli_capture_video_probe(): void {
   TestValidator.equals(
     "the rational filter rate preserves the exact grid",
     AutoMovieCliCapture.readVideoProbe(input + showinfo + "24000/1001"),
-    { streamIndex: 2, durationSeconds: 0.33, fps: 24000 / 1001, width: 32, height: 32 },
+    {
+      streamIndex: 2,
+      durationSeconds: 0.33,
+      fps: 24000 / 1001,
+      width: 32,
+      height: 32,
+    },
   );
   TestValidator.equals(
     "an input-only log keeps its printed fps",

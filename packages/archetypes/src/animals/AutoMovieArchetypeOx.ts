@@ -1,15 +1,16 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedEquipment } from "./AutoMovieArchetypeQuadrupedEquipment";
-import { OxRecipe } from "./internal/OxRecipe";
-import { createCohortQuadruped } from "./quadruped/createCohortQuadruped";
-import { OX_BODY_MEASURES } from "./ox/constants/OX_BODY_MEASURES";
-import { buildOxBody } from "./ox/buildOxBody";
-import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
-import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetypeQuadrupedHeadAttachment } from "./AutoMovieArchetypeQuadrupedHeadAttachment";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { OxRecipe } from "./internal/OxRecipe";
+import { buildOxBody } from "./ox/buildOxBody";
+import { OX_BODY_MEASURES } from "./ox/constants/OX_BODY_MEASURES";
+import { createCohortQuadruped } from "./quadruped/createCohortQuadruped";
 
 /** Public operations for Auto Movie Archetype Ox. */
 export namespace AutoMovieArchetypeOx {

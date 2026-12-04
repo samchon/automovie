@@ -25,9 +25,24 @@ export async function test_motions_everyday_historical_standing_rows_plan(): Pro
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const entry = motionActionContext(body, {});
   for (const [prepare, hold, exit, contact] of [
-    [AutoMovieMotionHumanStandingTransitions.takeAKnee, 3, "kneeling", "kneeContact"],
-    [AutoMovieMotionHumanStandingTransitions.kneelBriefly, 1, "standing", "kneeContact"],
-    [AutoMovieMotionHumanStandingTransitions.kneelSit, 3, "kneeling", "seatOnHeels"],
+    [
+      AutoMovieMotionHumanStandingTransitions.takeAKnee,
+      3,
+      "kneeling",
+      "kneeContact",
+    ],
+    [
+      AutoMovieMotionHumanStandingTransitions.kneelBriefly,
+      1,
+      "standing",
+      "kneeContact",
+    ],
+    [
+      AutoMovieMotionHumanStandingTransitions.kneelSit,
+      3,
+      "kneeling",
+      "seatOnHeels",
+    ],
   ] as const) {
     const plan: IAutoMovieMotionHumanPrepared = prepare(entry);
     const settled: number = second(plan, "settled");

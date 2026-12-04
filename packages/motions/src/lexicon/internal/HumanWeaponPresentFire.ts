@@ -20,25 +20,23 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionManner } from "../../compose/internal/motionManner";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { HumanWeaponHeld } from "./HumanWeaponHeld";
 import { HumanWeaponPresent } from "./HumanWeaponPresent";
 import { HumanWeaponPresentOnChest } from "./HumanWeaponPresentOnChest";
-import { prepareHumanWeaponPresentPlacedElbows } from "./HumanWeaponPresentPlacedElbows";
-import {
-  humanWeaponFireRecoil,
-  prepareHumanWeaponFireRecoil,
-} from "./humanWeaponFireRecoil";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
-import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { humanWeaponFireRecoil } from "./humanWeaponFireRecoil";
+import { prepareHumanWeaponFireRecoil } from "./prepareHumanWeaponFireRecoil";
+import { prepareHumanWeaponPresentPlacedElbows } from "./prepareHumanWeaponPresentPlacedElbows";
 
 /*
  * Fire one shot from where the weapon is held: the trigger breaks at

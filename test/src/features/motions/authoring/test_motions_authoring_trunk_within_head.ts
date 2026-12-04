@@ -74,7 +74,8 @@ export async function test_motions_authoring_trunk_within_head(): Promise<void> 
 
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
   const demand = body.poseResolution.prepareBones([
-    "leftUpperLeg", "rightUpperLeg",
+    "leftUpperLeg",
+    "rightUpperLeg",
     body.surfaces.regions.forehead.bone,
     body.surfaces.regions.sternum.bone,
     body.surfaces.regions.upperBack.bone,
@@ -126,14 +127,19 @@ export async function test_motions_authoring_trunk_within_head(): Promise<void> 
   // The forehead turned forward about the hip axis (right joint to left).
   const left: IAutoMovieVector3 = joint(entry, "leftUpperLeg").position;
   const right: IAutoMovieVector3 = joint(entry, "rightUpperLeg").position;
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(left, right)(0.5);
+  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(left, right)(
+    0.5,
+  );
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.subtract(left, right),
   );
   const rotation = AutoMovieEngineQuaternion.prepareAxisAngle(axis);
   const start: IAutoMovieVector3 = forehead(entry);
   function turned(degrees: number, out: number = 0): IAutoMovieVector3 {
-    const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(start, centre);
+    const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      start,
+      centre,
+    );
     const radial: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       AutoMovieEngineVector3.normalize(arm),
       out,
@@ -164,7 +170,10 @@ export async function test_motions_authoring_trunk_within_head(): Promise<void> 
       parts: [within(goal(target, { type: name }))],
     });
     const pose = AutoMovieMotionHumanEvaluator.prepareRead(body, motion)(
-      0.8, [], undefined, entry,
+      0.8,
+      [],
+      undefined,
+      entry,
     );
     TestValidator.predicate(
       name + " reaches its target in the permitted hinge direction",
@@ -176,9 +185,16 @@ export async function test_motions_authoring_trunk_within_head(): Promise<void> 
   const peek: IAutoMovieVector3 = turned(20);
   const part: IAutoMovieMotionHumanPreparedPart = within(goal(peek));
   const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases, base: preparedMotion.part(), parts: [part],
+    phases,
+    base: preparedMotion.part(),
+    parts: [part],
   });
-  const held = AutoMovieMotionHumanEvaluator.prepareRead(body, motion)(0.8, [], undefined, entry);
+  const held = AutoMovieMotionHumanEvaluator.prepareRead(body, motion)(
+    0.8,
+    [],
+    undefined,
+    entry,
+  );
   const gap: number = AutoMovieEngineVector3.length(
     AutoMovieEngineVector3.subtract(forehead(held), peek),
   );
@@ -223,9 +239,7 @@ export async function test_motions_authoring_trunk_within_head(): Promise<void> 
   );
   TestValidator.equals(
     "the goal moved by the feasible offset is admitted",
-    captureRefusal(AutoMovieMotionHumanRefusal, () =>
-      within(goal(moved)),
-    ),
+    captureRefusal(AutoMovieMotionHumanRefusal, () => within(goal(moved))),
     null,
   );
 
@@ -241,7 +255,9 @@ export async function test_motions_authoring_trunk_within_head(): Promise<void> 
 
   TestValidator.equals(
     "a head goal reports contact.point and no reach.margin",
-    part.defaults.map((use: IAutoMovieMotionHumanDefault.IUse): string => use.key),
+    part.defaults.map(
+      (use: IAutoMovieMotionHumanDefault.IUse): string => use.key,
+    ),
     ["contact.point"],
   );
 }

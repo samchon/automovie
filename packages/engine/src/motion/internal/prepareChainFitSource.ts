@@ -2,6 +2,7 @@ import type {
 
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
+
 import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 import { prepareChainFit } from "./prepareChainFit";
 

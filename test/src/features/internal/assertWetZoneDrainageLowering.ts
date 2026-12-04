@@ -54,11 +54,13 @@ export function assertWetZoneDrainageLowering(
     { refused: true, atDrain: true },
   );
 
-  const lowered: IAutoMovieFluidDomain = AutoMovieEngineService.lowerWetZoneDrainage({
-    network: clean,
-    zone: "bath-zone",
-    domain: bathFloor(),
-  });
+  const lowered: IAutoMovieFluidDomain = AutoMovieEngineService.lowerWetZoneDrainage(
+    {
+      network: clean,
+      zone: "bath-zone",
+      domain: bathFloor(),
+    },
+  );
   TestValidator.equals(
     "the room's plumbing becomes an independent domain's own sources and drains",
     namedFacts([
@@ -159,18 +161,20 @@ export function assertWetZoneDrainageLowering(
     },
   );
 
-  const strandedSupply: IAutoMovieFluidDomain = AutoMovieEngineService.lowerWetZoneDrainage({
-    network: withPort(
-      clean,
-      "basin-cold",
-      (entry: IAutoMovieServicePort): IAutoMovieServicePort => ({
-        ...entry,
-        system: "no-such-system",
-      }),
-    ),
-    zone: "bath-zone",
-    domain: bathFloor(),
-  });
+  const strandedSupply: IAutoMovieFluidDomain = AutoMovieEngineService.lowerWetZoneDrainage(
+    {
+      network: withPort(
+        clean,
+        "basin-cold",
+        (entry: IAutoMovieServicePort): IAutoMovieServicePort => ({
+          ...entry,
+          system: "no-such-system",
+        }),
+      ),
+      zone: "bath-zone",
+      domain: bathFloor(),
+    },
+  );
   TestValidator.equals(
     "a supply port naming no system delivers nothing the domain can count",
     strandedSupply.sources

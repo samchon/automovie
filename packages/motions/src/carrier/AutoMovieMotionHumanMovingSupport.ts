@@ -34,8 +34,10 @@ export namespace AutoMovieMotionHumanMovingSupport {
   }
 
   /** Standing transfer with one planned destination per foot. */
-  export interface ITransfer
-    extends Pick<IAutoMovieMotionHumanStep.IBoard, "onto" | "lead" | "hands"> {
+  export interface ITransfer extends Pick<
+    IAutoMovieMotionHumanStep.IBoard,
+    "onto" | "lead" | "hands"
+  > {
     /** Seconds from the first lift to the leading foot's landing. */
     approach: number;
 
@@ -59,6 +61,7 @@ export namespace AutoMovieMotionHumanMovingSupport {
    * @returns The moving-support steps, live plants and optional rail grips.
    * @throws {AutoMovieMotionHumanRefusal} For disordered landing times, a
    *   nonpositive settle, unsupported entry, unreachable landing or rail grip.
+   * @mechanics delegated
    */
   export function supportTransfer(
     context: IAutoMovieMotionHumanActionContext<ITransfer>,
@@ -130,6 +133,7 @@ export namespace AutoMovieMotionHumanMovingSupport {
    *   `duration` at zero or below, or on `sway` below zero. `affordance` on
    *   `hands` when a hand enters holding or bearing on something.
    * @see AutoMovieMotionHumanBase.stand
+   * @mechanics delegated
    */
   export function ride(
     context: IAutoMovieMotionHumanActionContext<IRide>,

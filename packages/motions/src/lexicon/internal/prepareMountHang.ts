@@ -81,7 +81,9 @@ export function prepareMountHang(
       continue;
     }
     function bears(travel: number): boolean {
-      const observed: prepareMountMaterialSeat.IContext | undefined = material(travel);
+      const observed: prepareMountMaterialSeat.IContext | undefined = material(
+        travel,
+      );
       return observed !== undefined && foothold(observed);
     }
     if (!bears(most))

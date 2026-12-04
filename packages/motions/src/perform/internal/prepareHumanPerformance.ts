@@ -8,8 +8,11 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieInteractionEvent,
   IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieMotionHumanPropFlight,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionInterval,
+  IAutoMovieMotionPropLaunch,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -19,17 +22,20 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
 import type { PrepareHumanAdaptiveKnotsTolerance } from "../../posture/internal/PrepareHumanAdaptiveKnotsTolerance";
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
-import { collectHumanGrips } from "./collectHumanGrips";
 import { HumanPerformanceHits } from "./HumanPerformanceHits";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { solveHumanPerformanceSoft } from "./HumanPerformanceSoft";
-import { beginHumanTether } from "./HumanPerformanceTether";
 import { HumanPropFlight } from "./HumanPropFlight";
+import { beginHumanTether } from "./beginHumanTether";
+import { collectHumanGrips } from "./collectHumanGrips";
+import { findHumanAnchor } from "./findHumanAnchor";
+import { prepareHumanBearingDisplay } from "./prepareHumanBearingDisplay";
 import { prepareHumanPropFrame } from "./prepareHumanPropFrame";
-import { prepareSelectHumanFlight } from "./selectHumanFlight";
+import { prepareSelectFixedHumanCustody } from "./prepareSelectFixedHumanCustody";
+import { prepareSelectHumanFlight } from "./prepareSelectHumanFlight";
 import { settleHumanSegments } from "./settleHumanSegments";
 import { solveHumanHoldArrival } from "./solveHumanHoldArrival";
+import { solveHumanPerformanceSoft } from "./solveHumanPerformanceSoft";
 
 /*
  * Prepare a resolved performance, each stage once: each prop's articulation
@@ -64,12 +70,19 @@ export function prepareHumanPerformance(
         const grips: IAutoMovieMotionHumanPerformanceState.IGrip[] =
           collectHumanGrips(self, subject, state.prop, rebind);
         state.grips = grips;
+        // Custody times stay fixed while the grip offsets and hands settle.
+        if (state.prop.motion === undefined)
+          state.custody = prepareSelectFixedHumanCustody(grips);
         const unseated: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
           grips.filter((grip) => grip.offset === undefined);
         if (unseated.length !== 0 || rebind.length !== 0)
           seats.push({ index, rebind, unseated });
-        for (const grip of unseated)
+        for (const grip of unseated) {
+          // The remainder is seated as its incoming flight ends, in the
+          // same sweep that publishes the flight before the next release.
+          if (grip.caught !== undefined || grip.rebound !== undefined) break;
           grip.offset = HumanPerformanceHold.seat(self, subject, grips, grip);
+        }
         return grips;
       },
     );
@@ -78,11 +91,18 @@ export function prepareHumanPerformance(
       (
         state: IAutoMovieMotionHumanPerformanceState.IPropState,
       ): readonly IAutoMovieMotionHumanPropFlight.IFlight[] => {
+        const grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
+          state.grips!;
+        const seat: ((flight: IAutoMovieMotionHumanPropFlight.IFlight) => void) | undefined =
+          prepareFlightGripSeats(self, state.prop.subject, grips);
         const flights: readonly IAutoMovieMotionHumanPropFlight.IFlight[] =
-          HumanPropFlight.prepareSweep(self, state)();
+          HumanPropFlight.prepareSweep(self, state, seat)();
         state.flights =
           (): readonly IAutoMovieMotionHumanPropFlight.IFlight[] => flights;
-        state.activeFlight = prepareSelectHumanFlight(flights);
+        state.activeFlight = prepareSelectHumanFlight(flights, true);
+        for (const grip of grips)
+          if (grip.offset === undefined)
+            grip.offset = HumanPerformanceHold.seat(self, state.prop.subject, grips, grip);
         return flights;
       },
     );
@@ -91,14 +111,13 @@ export function prepareHumanPerformance(
   const frames: ReturnType<typeof prepareHumanPropFrame>[] = [];
   for (const [i, state] of self.props.entries()) {
     const prepared: ReturnType<typeof prepareHumanPropFrame> =
-      prepareHumanPropFrame(self, state, held[i]!, flown[i]!);
+      prepareHumanPropFrame(self, state, held[i]!, flown[i]!, state.custody);
     frames.push(prepared);
     state.frame = prepared.frame;
   }
 
   settleHumanSegments(self);
-  for (const { rebind } of seats)
-    for (const bind of rebind) bind();
+  for (const { rebind } of seats) for (const bind of rebind) bind();
   verify(self);
   const exact: readonly boolean[] = prepareHands(self, held);
   // Displaced grips and exact attachments seat against the final hand. The
@@ -122,7 +141,7 @@ export function prepareHumanPerformance(
       grip.offset = HumanPerformanceHold.seat(self, subject, grips, grip);
     placeGripArrivals(self, subject, grips);
     const prepared: ReturnType<typeof prepareHumanPropFrame> =
-      prepareHumanPropFrame(self, state, grips, flown[index]!);
+      prepareHumanPropFrame(self, state, grips, flown[index]!, state.custody);
     frames[index] = prepared;
     state.frame = prepared.frame;
   }
@@ -146,6 +165,36 @@ interface IGripSeats {
   unseated: readonly IAutoMovieMotionHumanPerformanceState.IGrip[];
 }
 
+/** Register the grips of one flight before preparing the next launch. */
+function prepareFlightGripSeats(
+  self: IAutoMovieMotionHumanPerformanceState,
+  subject: string,
+  grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
+): ((flight: IAutoMovieMotionHumanPropFlight.IFlight) => void) | undefined {
+  const catching: Map<
+    IAutoMovieMotionPropLaunch,
+    IAutoMovieMotionHumanPerformanceState.IGrip[]
+  > = new Map();
+  for (const grip of grips) {
+    const launch: IAutoMovieMotionPropLaunch | undefined =
+      grip.caught?.launch ?? grip.rebound;
+    if (launch === undefined || grip.offset !== undefined) continue;
+    const pending: IAutoMovieMotionHumanPerformanceState.IGrip[] =
+      catching.get(launch) ?? [];
+    pending.push(grip);
+    catching.set(launch, pending);
+  }
+  if (catching.size === 0) return undefined;
+  return (flight: IAutoMovieMotionHumanPropFlight.IFlight): void => {
+    let endpoint: IAutoMovieRigidTransform | undefined;
+    for (const grip of catching.get(flight.published) ?? [])
+      if (grip.start === flight.supersededAt) {
+        endpoint ??= flight.frame(grip.start);
+        grip.offset = HumanPerformanceHold.seat(self, subject, grips, grip, endpoint);
+      }
+  };
+}
+
 /* Place each exact set-down at the socket the receiving grip declares. */
 function placeGripArrivals(
   self: IAutoMovieMotionHumanPerformanceState,
@@ -153,14 +202,16 @@ function placeGripArrivals(
   grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
 ): void {
   for (const grip of grips) {
-    const arrives: IAutoMovieRigidTransform | undefined = solveHumanHoldArrival({
-      state: self,
-      prop,
-      grips,
-      grip,
-      time: grip.end,
-      path: [],
-    });
+    const arrives: IAutoMovieRigidTransform | undefined = solveHumanHoldArrival(
+      {
+        state: self,
+        prop,
+        grips,
+        grip,
+        time: grip.end,
+        path: [],
+      },
+    );
     if (arrives !== undefined) grip.arrives = arrives;
   }
 }
@@ -177,13 +228,33 @@ function verify(self: IAutoMovieMotionHumanPerformanceState): void {
     ): (t: number) => IAutoMovieResolvedBones {
       return HumanPerformanceRead.prepareBones(self, subject, requested);
     }
-    for (const { motion, entryTime, end } of [
-      ...person.segments,
-      ...person.overlays,
-    ] as readonly IAutoMovieMotionHumanSegment[])
+    for (const segment of [...person.segments, ...person.overlays]) {
+      const { motion, entryTime, end } = segment;
       for (const track of motion.tracks)
         if (track.type === "posture")
-          track.verifyDisplayed?.(prepareBones, { start: entryTime, end });
+          track.verifyDisplayed?.(prepareBones, { start: entryTime, end }, (window, anchor) =>
+            translation(person, segment, window, anchor),
+          );
+    }
+  }
+
+  function translation(
+    person: IAutoMovieMotionHumanSegment.IPerson,
+    segment: IAutoMovieMotionHumanSegment,
+    window: IAutoMovieMotionInterval,
+    anchor?: string,
+  ): IAutoMovieMotionHumanPreparedPosture.IRigidTranslation | undefined {
+    if (anchor === undefined) return prepareHumanBearingDisplay(person, segment, window);
+    const placed: ReturnType<typeof findHumanAnchor> = findHumanAnchor(
+      self,
+      anchor,
+    );
+    if (placed === undefined) return undefined;
+    return prepareHumanBearingDisplay(
+      HumanPerformanceRead.person(self, placed.subject),
+      placed,
+      window,
+    );
   }
 }
 
@@ -390,10 +461,7 @@ function prepareHand(
     const v: readonly number[] = position(Math.min(end, Math.max(start, t)));
     const origin: IAutoMovieVector3 = { x: v[0]!, y: v[1]!, z: v[2]! };
     const xAxis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(
-        { x: v[3]!, y: v[4]!, z: v[5]! },
-        origin,
-      ),
+      AutoMovieEngineVector3.subtract({ x: v[3]!, y: v[4]!, z: v[5]! }, origin),
     );
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       { x: v[6]!, y: v[7]!, z: v[8]! },

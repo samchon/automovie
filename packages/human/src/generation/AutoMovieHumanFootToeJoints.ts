@@ -4,8 +4,8 @@ import type {
   IAutoMovieHumanFootToeLines,
 } from "@automovie/interface";
 
-import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
 import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
+import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
 
 /**
  * The joints of each toe along its line: its phalanges' spans. The hallux has

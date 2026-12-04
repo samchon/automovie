@@ -1,27 +1,25 @@
 import {
-  IAutoMovieSemanticMaskEntry,
-  IAutoMovieSemanticMask,
   AutoMovieSemanticKind,
-  IAutoMovieSemanticMaskSlot,
-  IAutoMovieSpace,
-  IAutoMovieBuiltEnvironment,
   IAutoMovieBuildingUnit,
   IAutoMovieBuiltBoundary,
+  IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltOpening,
-  IAutoMovieSemanticMaskGap,
   IAutoMovieCompiledInstanceSet,
-} from "@automovie/interface";
-import type {
-  IAutoMovieRenderSubject,
-  IAutoMovieSemanticMaskResolution,
+  IAutoMovieSemanticMask,
+  IAutoMovieSemanticMaskEntry,
+  IAutoMovieSemanticMaskGap,
+  IAutoMovieSemanticMaskSlot,
+  IAutoMovieSpace,
+  type IAutoMovieRenderSubject,
+  type IAutoMovieSemanticMaskResolution,
 } from "@automovie/interface";
 
-import { AutoMovieEngineSemanticMaskMaxEntries } from "./AutoMovieEngineSemanticMaskMaxEntries";
-import { AutoMovieEngineSemanticMaskVerificationError } from "./AutoMovieEngineSemanticMaskVerificationError";
+import { AutoMovieEngineRenderNode } from "./AutoMovieEngineRenderNode";
 import { AutoMovieEngineRenderTarget } from "./AutoMovieEngineRenderTarget";
 import { AutoMovieEngineSemanticMaskColors } from "./AutoMovieEngineSemanticMaskColors";
+import { AutoMovieEngineSemanticMaskMaxEntries } from "./AutoMovieEngineSemanticMaskMaxEntries";
 import { AutoMovieEngineSemanticMaskSpaceNode } from "./AutoMovieEngineSemanticMaskSpaceNode";
-import { AutoMovieEngineRenderNode } from "./AutoMovieEngineRenderNode";
+import { AutoMovieEngineSemanticMaskVerificationError } from "./AutoMovieEngineSemanticMaskVerificationError";
 
 /** Public operations for Auto Movie Engine Render Semantic Mask. */
 export namespace AutoMovieEngineRenderSemanticMask {
@@ -474,7 +472,10 @@ export namespace AutoMovieEngineRenderSemanticMask {
     // A surface graphic paints its whole face under its own id, whatever its
     // layers hold, so a regional prompt can target the screen or the sign.
     for (const track of subject.surfaceGraphics ?? []) {
-      const name: string = AutoMovieEngineRenderNode.autoMovieSurfaceGraphicNodeName(track.node, track.surface);
+      const name: string = AutoMovieEngineRenderNode.autoMovieSurfaceGraphicNodeName(
+        track.node,
+        track.surface,
+      );
       claims.push({
         id: name,
         kind: "surface-graphic",
@@ -721,8 +722,12 @@ export namespace AutoMovieEngineRenderSemanticMask {
     expected: readonly string[],
     name: string,
   ): void {
-    const actual: string[] = Object.keys(value).sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds);
-    const canonical: string[] = [...expected].sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds);
+    const actual: string[] = Object.keys(value).sort(
+      AutoMovieEngineRenderTarget.compareAutoMovieRenderIds,
+    );
+    const canonical: string[] = [...expected].sort(
+      AutoMovieEngineRenderTarget.compareAutoMovieRenderIds,
+    );
     if (
       actual.length !== canonical.length ||
       actual.some(

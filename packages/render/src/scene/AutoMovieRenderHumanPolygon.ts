@@ -13,8 +13,10 @@ import type {
 import type * as THREE from "three";
 import { Quaternion, Vector3 } from "three";
 
+import { AutoMovieRenderCollisionSource } from "./AutoMovieRenderCollisionSource";
 import { AutoMovieRenderHumanCartoon } from "./AutoMovieRenderHumanCartoon";
 import { buildHumanPolygon } from "./human-polygon/internal/buildHumanPolygon";
+import { declareHumanPolygonFace } from "./human-polygon/internal/declareHumanPolygonFace";
 
 /**
  * Actual Three drawing handles for the original polygon mannequin. Inputs use
@@ -158,12 +160,14 @@ export namespace AutoMovieRenderHumanPolygon {
 
   /** Input needed to create a posed polygon figure. */
   export interface ICreateFigureProps {
-  /** Evaluate a pose to rest bones and placements; called once with neutral. */
+    /** Evaluate a pose to rest bones and placements; called once with neutral. */
     evaluate: (
       pose: Readonly<Record<string, never>>,
     ) => Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">;
-  /** RGB overrides by emitted bone. */
+    /** RGB overrides by emitted bone. */
     partColors?: Readonly<Record<string, number>>;
+    /** The evaluated body's contact profile, as in {@link IBuildOptions}. */
+    profile?: IAutoMoviePhysicalProfile;
   }
 
   /** A posed polygon figure and its owned face/drawing lifecycle. */
@@ -312,20 +316,25 @@ export namespace AutoMovieRenderHumanPolygon {
    * structural function (a Human skeleton evaluator fits); the Viewer imports no
    * figure generator.
    *
+   * A supplied profile declares the same body joins as {@link build}. Each
+   * face declares its fitted eye and nose joins to the head and each pupil's
+   * join to its own eye for the placed-scene collision check.
+   *
    * The figure stays deliberately simple: a fix corrects a wrong value within the
    * same primitives, never adds geometry, detail or realism, because its job is a
    * cheap, deterministic silhouette for motion checks and diffusion hints.
    *
    * @returns The figure's root object, its drawing, the pose port and disposal.
    */
-  export function createFigure(
-    input: ICreateHumanPolygonFigureInput,
-  ): AutoMovieRenderHumanPolygon.IFigure {
-    const drawing: AutoMovieRenderHumanPolygon.IDrawing = buildHumanPolygon(
-      input.evaluate({}),
-      input.partColors === undefined ? {} : { partColors: input.partColors },
-    );
-    let face: ReturnType<typeof AutoMovieRenderHumanCartoon.buildFace> | null = null;
+  export function createFigure(input: ICreateFigureProps): IFigure {
+    const { evaluate, partColors, profile } = input;
+    const drawing: IDrawing = buildHumanPolygon(evaluate({}), {
+      ...(partColors === undefined ? {} : { partColors }),
+      ...(profile === undefined ? {} : { profile }),
+    });
+    let body: AutoMovieRenderCollisionSource.IJointedBody | undefined =
+      AutoMovieRenderCollisionSource.jointedBody(drawing.object);
+    let face: AutoMovieRenderHumanCartoon.IFace | null = null;
     let key: string | null = null;
     let disposed: boolean = false;
     const figure: AutoMovieRenderHumanPolygon.IFigure = {
@@ -341,8 +350,14 @@ export namespace AutoMovieRenderHumanPolygon {
         drawing.setPose(output);
         const next: string = JSON.stringify([head ?? null, expression ?? null]);
         if (next === key) return;
-        const built: ReturnType<typeof AutoMovieRenderHumanCartoon.buildFace> =
+        const built: AutoMovieRenderHumanCartoon.IFace =
           AutoMovieRenderHumanCartoon.buildFace(drawing.head, expression, head);
+        declareHumanPolygonFace(
+          drawing.object,
+          drawing.parts.get("head")!,
+          built.object,
+          body,
+        );
         if (face !== null) {
           drawing.head.object.remove(face.object);
           face.dispose();
@@ -355,6 +370,7 @@ export namespace AutoMovieRenderHumanPolygon {
       dispose: (): void => {
         if (disposed) return;
         disposed = true;
+        body = undefined;
         if (face !== null) {
           drawing.head.object.remove(face.object);
           face.dispose();
@@ -408,16 +424,4 @@ interface IBuildPolygonShotActorResult {
    * Evaluate the visible actor for an admitted render layer of this shot.
    */
   drawLayer: (layer: IAutoMovieProductionRenderLayer) => void;
-}
-
-interface ICreateHumanPolygonFigureInput {
-  /*
-   * Evaluate a pose to rest bones and placements; called once with the neutral
-   * pose.
-   */ evaluate: (
-    pose: Readonly<Record<string, never>>,
-  ) => Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">;
-  /*
-   * RGB overrides by emitted bone.
-   */ partColors?: Readonly<Record<string, number>>;
 }

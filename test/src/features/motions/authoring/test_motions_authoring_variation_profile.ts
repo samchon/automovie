@@ -19,15 +19,6 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 
-/** An independent preferred-pace observation from a published cohort. */
-interface IExpectedProfile {
-  input: IAutoMovieMotionHumanVariationProfile;
-  step: number;
-  cadence: number;
-  width?: number;
-  citation: string;
-}
-
 /**
  * Pins the measured comfortable pace and the rig proportions of body profiles.
  *
@@ -61,28 +52,155 @@ export async function test_motions_authoring_variation_profile(): Promise<void> 
     AutoMovieMotionHumanBase.route(context, { target });
 
   const measured: readonly IExpectedProfile[] = [
-    { input: { kind: "toddler", age: 2 }, step: 0.34, cadence: 60 / 0.38, width: 0.09, citation: "0285558" },
-    { input: { kind: "child", age: 3 }, step: 0.38, cadence: 60 / 0.38, width: 0.08, citation: "0285558" },
-    { input: { kind: "child", age: 4 }, step: 0.483, cadence: 148.5, citation: "children9081150" },
-    { input: { kind: "child", age: 5 }, step: 0.545, cadence: 140, width: 0.078, citation: "2010.09.017" },
-    { input: { kind: "child", age: 6 }, step: 0.581, cadence: 136.6, width: 0.078, citation: "2010.09.017" },
-    { input: { kind: "child", age: 7 }, step: 0.597, cadence: 133.1, width: 0.085, citation: "2010.09.017" },
-    { input: { kind: "child", age: 8 }, step: 0.631, cadence: 130.8, width: 0.08, citation: "2010.09.017" },
-    { input: { kind: "child", age: 9 }, step: 0.631, cadence: 125.8, width: 0.089, citation: "2010.09.017" },
-    { input: { kind: "child", age: 10 }, step: 0.674, cadence: 123.4, width: 0.091, citation: "2010.09.017" },
-    { input: { kind: "child", age: 11 }, step: 0.687, cadence: 119.9, width: 0.09, citation: "2010.09.017" },
-    { input: { kind: "child", age: 12.99 }, step: 0.726, cadence: 114.6, width: 0.087, citation: "2010.09.017" },
-    { input: { kind: "elderly", age: 60 }, step: 0.5515, cadence: 106.31, width: 0.0954, citation: "PMC11824536" },
-    { input: { kind: "elderly", age: 70 }, step: 0.5169, cadence: 104.47, width: 0.0976, citation: "PMC11824536" },
-    { input: { kind: "elderly", age: 80 }, step: 0.4568, cadence: 102.01, width: 0.1003, citation: "PMC11824536" },
-    { input: { kind: "prosthetic" }, step: 0.6669, cadence: 103.7823, width: 0.1299, citation: "jcm11102683" },
-    { input: { kind: "prosthetic", level: "aboveKnee" }, step: 0.65075, cadence: 100.7493, width: 0.1651, citation: "jcm11102683" },
-    { input: { kind: "pregnant", week: 12 }, step: 0.705, cadence: 119.9, citation: "0209766" },
-    { input: { kind: "pregnant", week: 25 }, step: 0.63, cadence: 120 / 1.081, width: 0.096, citation: "PMC3572696" },
-    { input: { kind: "pregnant", week: 38.4 }, step: 0.617, cadence: 120 / 1.091, width: 0.101, citation: "PMC3572696" },
-    { input: { kind: "obese", bmi: 30 }, step: 0.67, cadence: 120, citation: "oby.20514" },
-    { input: { kind: "obese", bmi: 35 }, step: 0.63, cadence: 109, citation: "oby.20514" },
-    { input: { kind: "obese", bmi: 40 }, step: 0.645, cadence: 109, citation: "oby.20514" },
+    {
+      input: { kind: "toddler", age: 2 },
+      step: 0.34,
+      cadence: 60 / 0.38,
+      width: 0.09,
+      citation: "0285558",
+    },
+    {
+      input: { kind: "child", age: 3 },
+      step: 0.38,
+      cadence: 60 / 0.38,
+      width: 0.08,
+      citation: "0285558",
+    },
+    {
+      input: { kind: "child", age: 4 },
+      step: 0.483,
+      cadence: 148.5,
+      citation: "children9081150",
+    },
+    {
+      input: { kind: "child", age: 5 },
+      step: 0.545,
+      cadence: 140,
+      width: 0.078,
+      citation: "2010.09.017",
+    },
+    {
+      input: { kind: "child", age: 6 },
+      step: 0.581,
+      cadence: 136.6,
+      width: 0.078,
+      citation: "2010.09.017",
+    },
+    {
+      input: { kind: "child", age: 7 },
+      step: 0.597,
+      cadence: 133.1,
+      width: 0.085,
+      citation: "2010.09.017",
+    },
+    {
+      input: { kind: "child", age: 8 },
+      step: 0.631,
+      cadence: 130.8,
+      width: 0.08,
+      citation: "2010.09.017",
+    },
+    {
+      input: { kind: "child", age: 9 },
+      step: 0.631,
+      cadence: 125.8,
+      width: 0.089,
+      citation: "2010.09.017",
+    },
+    {
+      input: { kind: "child", age: 10 },
+      step: 0.674,
+      cadence: 123.4,
+      width: 0.091,
+      citation: "2010.09.017",
+    },
+    {
+      input: { kind: "child", age: 11 },
+      step: 0.687,
+      cadence: 119.9,
+      width: 0.09,
+      citation: "2010.09.017",
+    },
+    {
+      input: { kind: "child", age: 12.99 },
+      step: 0.726,
+      cadence: 114.6,
+      width: 0.087,
+      citation: "2010.09.017",
+    },
+    {
+      input: { kind: "elderly", age: 60 },
+      step: 0.5515,
+      cadence: 106.31,
+      width: 0.0954,
+      citation: "PMC11824536",
+    },
+    {
+      input: { kind: "elderly", age: 70 },
+      step: 0.5169,
+      cadence: 104.47,
+      width: 0.0976,
+      citation: "PMC11824536",
+    },
+    {
+      input: { kind: "elderly", age: 80 },
+      step: 0.4568,
+      cadence: 102.01,
+      width: 0.1003,
+      citation: "PMC11824536",
+    },
+    {
+      input: { kind: "prosthetic" },
+      step: 0.6669,
+      cadence: 103.7823,
+      width: 0.1299,
+      citation: "jcm11102683",
+    },
+    {
+      input: { kind: "prosthetic", level: "aboveKnee" },
+      step: 0.65075,
+      cadence: 100.7493,
+      width: 0.1651,
+      citation: "jcm11102683",
+    },
+    {
+      input: { kind: "pregnant", week: 12 },
+      step: 0.705,
+      cadence: 119.9,
+      citation: "0209766",
+    },
+    {
+      input: { kind: "pregnant", week: 25 },
+      step: 0.63,
+      cadence: 120 / 1.081,
+      width: 0.096,
+      citation: "PMC3572696",
+    },
+    {
+      input: { kind: "pregnant", week: 38.4 },
+      step: 0.617,
+      cadence: 120 / 1.091,
+      width: 0.101,
+      citation: "PMC3572696",
+    },
+    {
+      input: { kind: "obese", bmi: 30 },
+      step: 0.67,
+      cadence: 120,
+      citation: "oby.20514",
+    },
+    {
+      input: { kind: "obese", bmi: 35 },
+      step: 0.63,
+      cadence: 109,
+      citation: "oby.20514",
+    },
+    {
+      input: { kind: "obese", bmi: 40 },
+      step: 0.645,
+      cadence: 109,
+      citation: "oby.20514",
+    },
   ];
   for (const expected of measured) {
     const { gait, speed, width, uses } = AutoMovieMotionHumanVariation.profile(
@@ -128,7 +246,12 @@ export async function test_motions_authoring_variation_profile(): Promise<void> 
     ...context,
     styleSeed: "second performer",
     skill: motionActionContext.skill(0, "another take"),
-    random: motionActionContext.random("another take", context.subject, "walk", 3),
+    random: motionActionContext.random(
+      "another take",
+      context.subject,
+      "walk",
+      3,
+    ),
   };
   for (const explicit of defaults) {
     const implicit: IAutoMovieMotionHumanVariationProfiled =
@@ -225,4 +348,13 @@ export async function test_motions_authoring_variation_profile(): Promise<void> 
       nclose(replayed.duration, ordinary.duration, 0) &&
       nclose(replayed.lastFootfall, ordinary.lastFootfall, 0),
   );
+}
+
+/** An independent preferred-pace observation from a published cohort. */
+interface IExpectedProfile {
+  input: IAutoMovieMotionHumanVariationProfile;
+  step: number;
+  cadence: number;
+  width?: number;
+  citation: string;
 }

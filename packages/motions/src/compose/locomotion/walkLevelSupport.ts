@@ -13,9 +13,9 @@ import type {
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
+import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 
 /*
  * Plan a walk at the level its entry stands on, as the floor gait at that

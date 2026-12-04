@@ -24,23 +24,15 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRepeat } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanRepeat";
-import { prepareHumanReachTrajectoryArm } from "../../../../../packages/motions/src/compose/internal/humanReachTrajectoryArm";
 import { humanStrokeArm } from "../../../../../packages/motions/src/compose/internal/humanStrokeArm";
-import { prepareMotionMeeting } from "../../../../../packages/motions/src/compose/internal/motionMeeting";
+import { prepareHumanReachTrajectoryArm } from "../../../../../packages/motions/src/compose/internal/prepareHumanReachTrajectoryArm";
+import { prepareMotionMeeting } from "../../../../../packages/motions/src/compose/internal/prepareMotionMeeting";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
-
-/** The window: four pumps from 1 s to 3 s. */
-const AT: number = 1;
-const UNTIL: number = 3;
-const COUNT: number = 4;
-
-/** The pump's travel along world up at each turn, metres. */
-const AMPLITUDE: number = 0.04;
 
 /**
  * A meeting stroke (a handshake's pump): each role's contact frame moved
@@ -109,7 +101,9 @@ export async function test_motions_authoring_repeat_meeting(): Promise<void> {
     (context: IAutoMovieMotionHumanActionContext<object>) =>
     (goal: IAutoMovieMotionHumanEffectorGoal) =>
     (_posture: IAutoMovieMotionHumanPosture, seconds: number): IAutoMovieHumanLimbGoal => {
-      const point: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, { target: goal.target })(seconds).position;
+      const point: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, { target: goal.target })(
+        seconds,
+      ).position;
       return { point, bend: { x: point.x, y: point.y - 0.3, z: point.z } };
     };
   const prepare = (context: IAutoMovieMotionHumanActionContext<object>) =>
@@ -225,6 +219,14 @@ export async function test_motions_authoring_repeat_meeting(): Promise<void> {
 
   checkHandshakeReserve(body);
 }
+/** The window: four pumps from 1 s to 3 s. */
+const AT: number = 1;
+const UNTIL: number = 3;
+
+const COUNT: number = 4;
+
+/** The pump's travel along world up at each turn, metres. */
+const AMPLITUDE: number = 0.04;
 
 /** Check the standing handshake's placement and wrist goals. */
 function checkHandshakeReserve(body: IAutoMovieMotionHumanBody): void {
@@ -311,11 +313,19 @@ function checkHandshakeReserve(body: IAutoMovieMotionHumanBody): void {
   const initiator: IAutoMovieMotionHumanMeeting.IShared = share(a, b);
   const responder: IAutoMovieMotionHumanMeeting.IShared = share(b, a);
   const point: IAutoMovieVector3 = initiator.frames.initiator!.position;
-  for (const [own, meeting] of [[a, initiator], [b, responder]] as const) {
+  for (const [own, meeting] of [
+    [a, initiator],
+    [b, responder],
+  ] as const) {
+    TestValidator.equals(
+      "the meeting gives each role the 25 mm pump reserve",
+      amplitude,
+      meeting.amplitude,
+    );
     const start: number = meeting.time;
     const end: number = meeting.meeting.instants.relax;
     const { hold } = humanStrokeArm(own.context, {
-      stroke: { type: "meeting", meeting, amplitude: -amplitude },
+      stroke: { type: "meeting", meeting, amplitude: -meeting.amplitude! },
       effector: { type: "hand", side: "right" },
       count: 1,
       start,

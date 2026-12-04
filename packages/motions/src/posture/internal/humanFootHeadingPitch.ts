@@ -1,5 +1,9 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanFootHeadingPitch } from "./IHumanFootHeadingPitch";
 import { humanFootHeading } from "./humanFootHeading";
 import { humanFootPitchAt } from "./humanFootPitchAt";

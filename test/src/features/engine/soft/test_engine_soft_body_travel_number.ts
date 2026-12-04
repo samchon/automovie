@@ -22,14 +22,18 @@ export function test_engine_soft_body_travel_number(): void {
   TestValidator.predicate(
     "the worked travel",
     nclose(
-      AutoMovieEngineSoftBody.softBodyTravelNumber(softPanel({ columns: 2, rows: 2 })),
+      AutoMovieEngineSoftBody.softBodyTravelNumber(
+        softPanel({ columns: 2, rows: 2 }),
+      ),
       0.25,
       1e-15,
     ),
   );
   TestValidator.equals(
     "no edge, no travel",
-    AutoMovieEngineSoftBody.softBodyTravelNumber(softPanel({ columns: 1, rows: 1 })),
+    AutoMovieEngineSoftBody.softBodyTravelNumber(
+      softPanel({ columns: 1, rows: 1 }),
+    ),
     0,
   );
 }

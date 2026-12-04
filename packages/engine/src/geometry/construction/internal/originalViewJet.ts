@@ -10,9 +10,9 @@ import type {
   IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
+import { AutoMovieEngineConstruction } from "../../AutoMovieEngineConstruction";
 import { AutoMovieEngineLoftSectionNative } from "../../AutoMovieEngineLoftSectionNative";
 import { AutoMovieEngineLoftViewRead } from "../../AutoMovieEngineLoftViewRead";
-import { AutoMovieEngineConstruction } from "../../AutoMovieEngineConstruction";
 
 /*
  * Read an original positive section's world total2 before lofting.
@@ -103,7 +103,10 @@ function read(
       }
     }
     const local: IAutoMovieLoftSectionJet = sample(phase);
-    const world: IAutoMovieLoftWorldJetWorld = AutoMovieEngineConstruction.loftWorldJet(local, rows);
+    const world: IAutoMovieLoftWorldJetWorld = AutoMovieEngineConstruction.loftWorldJet(
+      local,
+      rows,
+    );
     return {
       success: true,
       value: {

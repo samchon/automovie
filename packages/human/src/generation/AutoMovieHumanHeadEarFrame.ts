@@ -70,7 +70,11 @@ export namespace AutoMovieHumanHeadEarFrame {
       throw new Error(
         "Ear orientation needs a side-guide derivative at tragion",
       );
-    const n: [number, number, number] = unit([0, -reading.value.stationJet[0], sign]);
+    const n: [number, number, number] = unit([
+      0,
+      -reading.value.stationJet[0],
+      sign,
+    ]);
     const a: [number, number, number] = unit(
       reject([-Math.sin(LEAN), Math.cos(LEAN), 0], n),
     );

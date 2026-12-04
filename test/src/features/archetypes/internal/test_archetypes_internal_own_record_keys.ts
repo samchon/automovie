@@ -1,7 +1,8 @@
-import {
-  ownArchetypeRecordKeys
-} from "../../../../../packages/archetypes/src/core/internal/ownArchetypeRecordKeys";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  ownArchetypeRecordKeys,
+} from "../../../../../packages/archetypes/src/core/internal/ownArchetypeRecordKeys";
 
 /**
  * An archetype's member and draw lists retain the enumeration order of its own

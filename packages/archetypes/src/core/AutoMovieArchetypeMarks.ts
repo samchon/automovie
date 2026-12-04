@@ -1,11 +1,12 @@
+import { AutoMovieEngineAffordanceValidation } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMark,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
-import { AutoMovieEngineAffordanceValidation } from "@automovie/engine";
 
 /**
  * An archetype's affordances as inspection marks, so a still shows where each

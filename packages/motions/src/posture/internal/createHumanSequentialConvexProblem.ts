@@ -8,8 +8,8 @@ import type { IHumanSequentialConvexConstraint } from "./IHumanSequentialConvexC
 import type { IHumanSequentialConvexCost } from "./IHumanSequentialConvexCost";
 import type { IHumanSequentialConvexDerivatives } from "./IHumanSequentialConvexDerivatives";
 import type { IHumanSequentialConvexFunctions } from "./IHumanSequentialConvexFunctions";
-import { prepareHumanQuadraticInteriorBox } from "./HumanQuadraticInterior";
-import { prepareHumanQuadraticValue } from "./HumanQuadraticValue";
+import { prepareHumanQuadraticInteriorBox } from "./prepareHumanQuadraticInteriorBox";
+import { prepareHumanQuadraticValue } from "./prepareHumanQuadraticValue";
 
 /*
  * A problem stated as functions of a vector, convexified as trajopt's sco
@@ -295,12 +295,11 @@ function prepareModel(
     const program: IAutoMovieMotionHumanQuadraticProgram.IProblem = {
       n,
       band: n - 1,
-      p: all.map(
-        (i: number): Float64Array =>
-          Float64Array.from(
-            { length: n - i },
-            (_: unknown, k: number): number => hessian[i]![i + k]!,
-          ),
+      p: all.map((i: number): Float64Array =>
+        Float64Array.from(
+          { length: n - i },
+          (_: unknown, k: number): number => hessian[i]![i + k]!,
+        ),
       ),
       q: Float64Array.from(gradient),
       rows,

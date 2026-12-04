@@ -19,11 +19,11 @@ import type {
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionSlot,
   IAutoMovieMotionInfluence,
+  IAutoMovieMotionSlot,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
@@ -31,7 +31,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanBearingCouple } from "../compose/internal/motionHumanBearingCouple";
-import { prepareResolveHumanTrunk } from "../compose/internal/resolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "../compose/internal/prepareResolveHumanTrunk";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
@@ -570,7 +570,10 @@ function bearingLoad(
   const model: IAutoMovieResolveCenterOfMass.IModel = context.body.massModel;
   if (load.type === "segments") {
     const share: number = AutoMovieMotionHumanRefusal.Bound.within(
-      "load.share", load.share, 0, 1,
+      "load.share",
+      load.share,
+      0,
+      1,
     );
     const mass: number = model.segments.reduce(
       (sum: number, segment: IAutoMovieResolveCenterOfMass.ISegment): number =>
@@ -593,7 +596,9 @@ function bearingLoad(
     body.bones[AutoMovieEngineBoneIndex.upperChest]?.bone ??
     body.bones[AutoMovieEngineBoneIndex.chest]?.bone ??
     "spine";
-  const posture: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(time);
+  const posture: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(
+    time,
+  );
   const bones: IAutoMovieResolvedBones = prepareResolveHumanTrunk(body, [
     "hips",
     upper,

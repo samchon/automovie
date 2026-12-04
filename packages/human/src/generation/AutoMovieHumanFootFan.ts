@@ -49,7 +49,10 @@ export namespace AutoMovieHumanFootFan {
 
     return {
       origin: line.origin,
-      u: AutoMovieHumanFootGeometry.plus([0, Math.cos(theta), 0], AutoMovieHumanFootGeometry.scale(back, -Math.sin(theta))),
+      u: AutoMovieHumanFootGeometry.plus(
+        [0, Math.cos(theta), 0],
+        AutoMovieHumanFootGeometry.scale(back, -Math.sin(theta)),
+      ),
       v: lateral,
     };
   }
@@ -59,7 +62,10 @@ export namespace AutoMovieHumanFootFan {
     line: IAutoMovieHumanFootWebLine.IWebLine,
     p: AutoMovieVector3Tuple,
   ): number {
-    const r: AutoMovieVector3Tuple = AutoMovieHumanFootGeometry.sub(p, line.origin);
+    const r: AutoMovieVector3Tuple = AutoMovieHumanFootGeometry.sub(
+      p,
+      line.origin,
+    );
     const b: number = AutoMovieHumanFootGeometry.dot(r, line.back);
 
     // Outside the window the planes are the switch's, read directly.
@@ -73,7 +79,10 @@ export namespace AutoMovieHumanFootFan {
     // Inside it, the side of the plane a point is on changes once.
     function side(s: number): number {
       const f: IAutoMovieLoftSectionFrame = plane(line, s);
-      return AutoMovieHumanFootGeometry.dot(r, AutoMovieHumanFootGeometry.cross(f.u, f.v));
+      return AutoMovieHumanFootGeometry.dot(
+        r,
+        AutoMovieHumanFootGeometry.cross(f.u, f.v),
+      );
     }
     let lo: number = line.square - w;
     let hi: number = line.square + w;
@@ -121,9 +130,15 @@ export namespace AutoMovieHumanFootFan {
     return HANDOVER * line.square;
   }
 
-  interface IPlaneTurn { phi: number; theta: number }
+  interface IPlaneTurn {
+    phi: number;
+    theta: number;
+  }
 
-  interface IAnglesResult { phi: number; theta: number }
+  interface IAnglesResult {
+    phi: number;
+    theta: number;
+  }
 }
 
 /*

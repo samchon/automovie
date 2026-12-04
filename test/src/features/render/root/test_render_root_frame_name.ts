@@ -14,6 +14,14 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Literal names pin five default digits and a three-digit JPEG name.
  */
 export function test_render_root_frame_name(): void {
-  TestValidator.equals("frame 42", AutoMovieRenderMedia.frameName(42), "frame_00042.png");
-  TestValidator.equals("frame 7", AutoMovieRenderMedia.frameName(7, "jpg", 3), "frame_007.jpg");
+  TestValidator.equals(
+    "frame 42",
+    AutoMovieRenderMedia.frameName(42),
+    "frame_00042.png",
+  );
+  TestValidator.equals(
+    "frame 7",
+    AutoMovieRenderMedia.frameName(7, "jpg", 3),
+    "frame_007.jpg",
+  );
 }

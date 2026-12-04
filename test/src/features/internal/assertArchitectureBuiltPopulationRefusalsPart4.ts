@@ -1,4 +1,7 @@
-import { AutoMovieEngineBuiltEnvironment, AutoMovieEngineArchitecture } from "@automovie/engine";
+import {
+  AutoMovieEngineArchitecture,
+  AutoMovieEngineBuiltEnvironment,
+} from "@automovie/engine";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltPopulation,

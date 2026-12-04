@@ -1,5 +1,5 @@
 import type {
-  AutoMovieArchetypeEnvironment
+  AutoMovieArchetypeEnvironment,
 } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
 
 /**

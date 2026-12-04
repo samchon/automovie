@@ -11,15 +11,15 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import type { IHumanLimbPlaced } from "../../../../../packages/motions/src/posture/internal/IHumanLimbPlaced";
+import { humanLimbChain } from "../../../../../packages/motions/src/posture/internal/humanLimbChain";
+import { mirrorHumanLimbGoal } from "../../../../../packages/motions/src/posture/internal/mirrorHumanLimbGoal";
+import { prepareFitHumanLimb } from "../../../../../packages/motions/src/posture/internal/prepareFitHumanLimb";
+import { prepareHumanLimbAt } from "../../../../../packages/motions/src/posture/internal/prepareHumanLimbAt";
+import { prepareReadHumanLimbSeed } from "../../../../../packages/motions/src/posture/internal/prepareReadHumanLimbSeed";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
-import { humanLimbChain } from "../../../../../packages/motions/src/posture/internal/humanLimbChain";
-import { prepareFitHumanLimb } from "../../../../../packages/motions/src/posture/internal/fitHumanLimb";
-import { prepareReadHumanLimbSeed } from "../../../../../packages/motions/src/posture/internal/readHumanLimbSeed";
-import type { IHumanLimbPlaced } from "../../../../../packages/motions/src/posture/internal/IHumanLimbPlaced";
-import { prepareHumanLimbAt } from "../../../../../packages/motions/src/posture/internal/prepareHumanLimbAt";
-import { mirrorHumanLimbGoal } from "../../../../../packages/motions/src/posture/internal/mirrorHumanLimbGoal";
 
 /**
  * How near a fitted hand lies to its goal, metres: a millimetre, the goal

@@ -460,8 +460,12 @@ export namespace AutoMovieRenderSurfaceGraphic {
         Math.abs(point.y) <= 1 &&
         Math.abs(point.z) <= 1,
     );
-    const xs: number[] = projected.map((point: THREE.Vector3): number => point.x);
-    const ys: number[] = projected.map((point: THREE.Vector3): number => point.y);
+    const xs: number[] = projected.map(
+      (point: THREE.Vector3): number => point.x,
+    );
+    const ys: number[] = projected.map(
+      (point: THREE.Vector3): number => point.y,
+    );
     return {
       found: true,
       inFrame: inside && facing > 0,

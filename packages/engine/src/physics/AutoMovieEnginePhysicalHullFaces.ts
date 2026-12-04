@@ -6,9 +6,9 @@ import type {
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { physicalHullEdges } from "./internal/physicalHullEdges";
 import { physicalHullFlat } from "./internal/physicalHullFlat";
-import { preparePhysicalHullLoop } from "./internal/physicalHullLoop";
 import { physicalHullPlanes } from "./internal/physicalHullPlanes";
 import { physicalHullTriangles } from "./internal/physicalHullTriangles";
+import { preparePhysicalHullLoop } from "./internal/preparePhysicalHullLoop";
 
 /** The hull record and its face. */
 export namespace AutoMovieEnginePhysicalHullFaces {

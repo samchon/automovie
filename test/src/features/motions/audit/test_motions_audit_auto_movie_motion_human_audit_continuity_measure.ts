@@ -1,4 +1,3 @@
-import { resolvedBones } from "../../internal/resolvedBones";
 import type {
   IAutoMovieMotionHumanAuditContinuity,
   IAutoMovieMotionHumanAuditMotion,
@@ -7,33 +6,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanAuditContinuity } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditContinuity";
 import { nclose } from "../../internal/nclose";
-
-/** Rounding of a few differences, metres and metres per second. */
-const ROUNDING: number = 1e-9;
-
-/** The hand's steady speed, metres per second. */
-const SPEED: number = 0.5;
-
-/** The size of the hand's step and of its one-frame spike, metres. */
-const STEP: number = 0.1;
-
-/** The spike's height, metres. */
-const SPIKE: number = 0.05;
-
-/**
- * The bound on what a step's last interval adds to it, metres: the steady speed
- * over the finest interval, `1 / (24 * 4^5)` s, rounded up.
- */
-const FINEST: number = 1e-4;
-
-/** The step riding on the fast turn, metres. */
-const CIRCLED: number = 0.02;
-
-/**
- * What the fast turn adds over the finest interval, metres: 4 pi m/s over `1 /
- * (24 * 4^5)` s, rounded up.
- */
-const CIRCLING: number = 1e-3;
+import { resolvedBones } from "../../internal/resolvedBones";
 
 /**
  * `AutoMovieMotionHumanAuditContinuity.measure` reads a joint centre's path:
@@ -182,3 +155,30 @@ export function test_motions_audit_auto_movie_motion_human_audit_continuity_meas
     started.jump.value < 0.005,
   );
 }
+
+/** Rounding of a few differences, metres and metres per second. */
+const ROUNDING: number = 1e-9;
+
+/** The hand's steady speed, metres per second. */
+const SPEED: number = 0.5;
+
+/** The size of the hand's step and of its one-frame spike, metres. */
+const STEP: number = 0.1;
+
+/** The spike's height, metres. */
+const SPIKE: number = 0.05;
+
+/**
+ * The bound on what a step's last interval adds to it, metres: the steady speed
+ * over the finest interval, `1 / (24 * 4^5)` s, rounded up.
+ */
+const FINEST: number = 1e-4;
+
+/** The step riding on the fast turn, metres. */
+const CIRCLED: number = 0.02;
+
+/**
+ * What the fast turn adds over the finest interval, metres: 4 pi m/s over `1 /
+ * (24 * 4^5)` s, rounded up.
+ */
+const CIRCLING: number = 1e-3;

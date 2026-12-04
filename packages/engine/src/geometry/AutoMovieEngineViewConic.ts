@@ -267,19 +267,24 @@ export namespace AutoMovieEngineViewConic {
   interface Selection {
     /*
      * Original quarter.
-     */ q: number;
+     */
+    q: number;
     /*
      * Original-quarter angle.
-     */ local: number;
+     */
+    local: number;
     /*
      * Distance to its final end.
-     */ toEnd: number;
+     */
+    toEnd: number;
     /*
      * Selected source quarter.
-     */ arc: IAutoMovieViewConic.IQuarter;
+     */
+    arc: IAutoMovieViewConic.IQuarter;
     /*
      * Actual rational piece.
-     */ kind: IAutoMovieViewConic.IRay["kind"];
+     */
+    kind: IAutoMovieViewConic.IRay["kind"];
   }
 
   /*

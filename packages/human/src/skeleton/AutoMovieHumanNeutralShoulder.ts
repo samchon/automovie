@@ -51,13 +51,26 @@ export namespace AutoMovieHumanNeutralShoulder {
     // held straight has no such plane (the lean's length is zero and its
     // direction undefined), and then the upper arm keeps its bind twist: the
     // side carried is the body's forward direction, square to the humerus.
-    const lean: AutoMovieVector3Tuple = AutoMovieHumanNeutralTurn.perpendicular(fore, upper);
+    const lean: AutoMovieVector3Tuple = AutoMovieHumanNeutralTurn.perpendicular(
+      fore,
+      upper,
+    );
     const bent: boolean = Math.hypot(...lean) > STRAIGHT;
     const plane: AutoMovieVector3Tuple = bent
       ? AutoMovieHumanSkeletonMath.unit(lean)
-      : AutoMovieHumanSkeletonMath.unit(AutoMovieHumanNeutralTurn.perpendicular(AutoMovieHumanNeutralTurn.FORWARD, upper));
+      : AutoMovieHumanSkeletonMath.unit(
+          AutoMovieHumanNeutralTurn.perpendicular(
+            AutoMovieHumanNeutralTurn.FORWARD,
+            upper,
+          ),
+        );
     return {
-      turn: AutoMovieHumanNeutralTurn.frame(upper, plane, down, bent ? AutoMovieHumanNeutralTurn.FORWARD : plane),
+      turn: AutoMovieHumanNeutralTurn.frame(
+        upper,
+        plane,
+        down,
+        bent ? AutoMovieHumanNeutralTurn.FORWARD : plane,
+      ),
       down,
       resting: angle,
     };
@@ -177,15 +190,29 @@ export namespace AutoMovieHumanNeutralShoulder {
     // Each skin point onto the straight arm: station and distance from the
     // nearer bone line within that bone's span.
     function reading(p: AutoMovieVector3Tuple): [number, number] {
-      const a: number = AutoMovieHumanNeutralTurn.dot(AutoMovieHumanSkeletonMath.sub(p, shoulder), humerus);
-      const b: number = AutoMovieHumanNeutralTurn.dot(AutoMovieHumanSkeletonMath.sub(p, elbow), forearm);
+      const a: number = AutoMovieHumanNeutralTurn.dot(
+        AutoMovieHumanSkeletonMath.sub(p, shoulder),
+        humerus,
+      );
+      const b: number = AutoMovieHumanNeutralTurn.dot(
+        AutoMovieHumanSkeletonMath.sub(p, elbow),
+        forearm,
+      );
       const da: number = AutoMovieHumanNeutralTurn.length(
         p,
-        AutoMovieHumanSkeletonMath.add(shoulder, [humerus[0] * a, humerus[1] * a, humerus[2] * a]),
+        AutoMovieHumanSkeletonMath.add(shoulder, [
+          humerus[0] * a,
+          humerus[1] * a,
+          humerus[2] * a,
+        ]),
       );
       const db: number = AutoMovieHumanNeutralTurn.length(
         p,
-        AutoMovieHumanSkeletonMath.add(elbow, [forearm[0] * b, forearm[1] * b, forearm[2] * b]),
+        AutoMovieHumanSkeletonMath.add(elbow, [
+          forearm[0] * b,
+          forearm[1] * b,
+          forearm[2] * b,
+        ]),
       );
       return a <= upper && (b < 0 || da <= db) ? [a, da] : [upper + b, db];
     }
@@ -241,11 +268,18 @@ export namespace AutoMovieHumanNeutralShoulder {
           chain.points[3 * k + 1]!,
           chain.points[3 * k + 2]!,
         ];
-        const b: number = AutoMovieHumanNeutralTurn.dot(AutoMovieHumanSkeletonMath.sub(p, elbow), forearm);
+        const b: number = AutoMovieHumanNeutralTurn.dot(
+          AutoMovieHumanSkeletonMath.sub(p, elbow),
+          forearm,
+        );
         const t: number = upper + b;
         const r: number = AutoMovieHumanNeutralTurn.length(
           p,
-          AutoMovieHumanSkeletonMath.add(elbow, [forearm[0] * b, forearm[1] * b, forearm[2] * b]),
+          AutoMovieHumanSkeletonMath.add(elbow, [
+            forearm[0] * b,
+            forearm[1] * b,
+            forearm[2] * b,
+          ]),
         );
         const bin: number = Math.floor(t / BIN);
         bins.set(bin, Math.max(bins.get(bin) ?? 0, r));

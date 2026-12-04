@@ -7,10 +7,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-
+import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 import { HumanCrowd } from "./HumanCrowd";
 import { HumanManoeuvre } from "./HumanManoeuvre";
-import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 
 /*
  * Each member's way to its new slot through the crowd's steering pass

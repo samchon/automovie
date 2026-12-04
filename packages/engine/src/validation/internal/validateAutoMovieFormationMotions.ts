@@ -1,4 +1,3 @@
-import type { IAutoMovieShotContract } from "@automovie/interface";
 import {
   IAutoMovieCompiledFormation,
   IAutoMovieCompiledFormationLod,
@@ -9,11 +8,13 @@ import {
   IAutoMovieGait,
   IAutoMovieModel,
   IAutoMovieShotParticipant,
+  type IAutoMovieShotContract,
 } from "@automovie/interface";
+
 import { AutoMovieEngineModel } from "../../model/AutoMovieEngineModel";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
-import { engineDiagnostic } from "./engineDiagnostic";
 import type { IFormationLattice } from "./IFormationLattice";
+import { engineDiagnostic } from "./engineDiagnostic";
 
 /**
  * Check bounded formation cues against participating compiled formations,

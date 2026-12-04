@@ -37,11 +37,13 @@ export function test_engine_film_feedback_cascade(): void {
     { x: 0.1, y: 0, z: 0.1 },
     { x: -0.1, y: 0, z: 0.1 },
   ];
-  const result: IAutoMovieSupportResult = AutoMovieEngineSupportValidation.detectSupportToppling({
-    node: "crate",
-    centerOfMass: { x: 0.5, y: 0.4, z: 0 },
-    support,
-  });
+  const result: IAutoMovieSupportResult = AutoMovieEngineSupportValidation.detectSupportToppling(
+    {
+      node: "crate",
+      centerOfMass: { x: 0.5, y: 0.4, z: 0 },
+      support,
+    },
+  );
   TestValidator.predicate(
     "a real physics warning was raised",
     validationHasWarningCount("feedback cascade", result.validation, 1),
@@ -67,7 +69,10 @@ export function test_engine_film_feedback_cascade(): void {
     "b1",
   );
 
-  const chain: string[] = AutoMovieEngineStory.scriptAncestors(tree, located[0]!.node!);
+  const chain: string[] = AutoMovieEngineStory.scriptAncestors(
+    tree,
+    located[0]!.node!,
+  );
   TestValidator.equals("the warning cascades up the screenplay", chain, [
     "grp",
     "scene1",

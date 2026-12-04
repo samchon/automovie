@@ -30,17 +30,16 @@ import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedScalar } from "../../perform/internal/readPreparedScalar";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import {
-  type IHumanSwingFlight,
-  prepareHumanFlightSwing,
-} from "./prepareHumanFlightSwing";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareHumanFlightSwing } from "./prepareHumanFlightSwing";
 
 /** Prepare a virtual pivoted rope, the attached performer and the landing. */
 export function prepareHumanFlightSwingPart<Instant extends string>(
@@ -52,7 +51,11 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
   const start: number = phases.time(props.start);
   const release: number = phases.time(props.release);
   const end: number = phases.time(props.end);
-  const swing: IHumanSwingFlight = prepareHumanFlightSwing(context, props, start);
+  const swing: prepareHumanFlightSwing.IHumanSwingFlight = prepareHumanFlightSwing.prepare(
+    context,
+    props,
+    start,
+  );
   const touchdown: number = start + swing.timing.touchdown;
   const earliest: number = start + swing.timing.duration;
   const expectedRelease: number = start + swing.timing.release;
@@ -77,14 +80,26 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
     z: swing.direction.x,
   };
   const prepared: ISwingAngle = prepareSwingAngle(
-    swing, axis, ropeFrame.rotation, start, release, body.measure.stature,
+    swing,
+    axis,
+    ropeFrame.rotation,
+    start,
+    release,
+    body.measure.stature,
   );
-  const angle: (time: number) => number = prepareReadPreparedScalar(prepared.angle);
+  const angle: (time: number) => number = prepareReadPreparedScalar(
+    prepared.angle,
+  );
   const turn: (degrees: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle(axis);
   const q0: IAutoMovieQuaternion = humanPostureHeading(swing.entry);
-  const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(swing.entry.root, swing.anchor);
-  const atRelease: IAutoMovieQuaternion = turn(AutoMovieEngineMath.degrees(angle(release)));
+  const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    swing.entry.root,
+    swing.anchor,
+  );
+  const atRelease: IAutoMovieQuaternion = turn(
+    AutoMovieEngineMath.degrees(angle(release)),
+  );
   const toStand: (share: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareSlerp(
       AutoMovieEngineQuaternion.multiply(atRelease, q0),
@@ -103,9 +118,13 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
   const flight: number = touchdown - release;
   const arrival: ReturnType<typeof air> = air(flight);
   const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    arrival.position, swing.standingHips,
+    arrival.position,
+    swing.standingHips,
   );
-  const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(swing.standing.root, delta);
+  const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    swing.standing.root,
+    delta,
+  );
   const legs: IAutoMovieMotionHumanPosture["limbs"] = swing.standing.limbs;
   const left: ReturnType<typeof prepareHumanLegGoal> = prepareFoot("left");
   const right: ReturnType<typeof prepareHumanLegGoal> = prepareFoot("right");
@@ -168,11 +187,14 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
 
   function read(t: number): IAutoMovieMotionHumanPosture {
     if (t < release) {
-      const q: IAutoMovieQuaternion = turn(AutoMovieEngineMath.degrees(angle(t)));
+      const q: IAutoMovieQuaternion = turn(
+        AutoMovieEngineMath.degrees(angle(t)),
+      );
       return {
         ...humanPostureHeadingAngles(AutoMovieEngineQuaternion.multiply(q, q0)),
         root: AutoMovieEngineVector3.add(
-          swing.anchor, AutoMovieEngineQuaternion.rotateVector(q, arm),
+          swing.anchor,
+          AutoMovieEngineQuaternion.rotateVector(q, arm),
         ),
         joints: swing.entry.joints,
         limbs: {},
@@ -185,7 +207,8 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
       return {
         ...humanPostureHeadingAngles(q),
         root: AutoMovieEngineVector3.subtract(
-          air(elapsed).position, AutoMovieEngineQuaternion.rotateVector(q, localHip),
+          air(elapsed).position,
+          AutoMovieEngineQuaternion.rotateVector(q, localHip),
         ),
         joints: jointBlend(weight),
         limbs: {},
@@ -200,7 +223,10 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
       joints: standingJoints,
       limbs: {},
     };
-    return { ...posture, limbs: { leftLeg: left(posture), rightLeg: right(posture) } };
+    return {
+      ...posture,
+      limbs: { leftLeg: left(posture), rightLeg: right(posture) },
+    };
   }
 
   function prepareFoot(side: "left" | "right"): ReturnType<typeof prepareHumanLegGoal> {
@@ -213,8 +239,11 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
   }
 
   function landingSupport(): IAutoMovieMotionHumanContactWindow.ISupport {
-    const { landing }: IHumanSwingFlight = swing;
-    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(landing.rotation, UP);
+    const { landing }: prepareHumanFlightSwing.IHumanSwingFlight = swing;
+    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      landing.rotation,
+      UP,
+    );
     if (up.y >= Math.cos((AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180)) {
       if (props.landing.type === "world") return { kind: "ground", height: landing.position.y };
       if (
@@ -263,15 +292,22 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
       reader.prop.worn !== undefined || reader.prop.mounted !== undefined ||
       bar?.length === undefined || bar.length <= 0
     ) throw ropeRefusal("the rope needs an independently movable rigid bar site");
-    const frame: IAutoMovieRigidTransform = reader.frame(context.offset + start);
+    const frame: IAutoMovieRigidTransform = reader.frame(
+      context.offset + start,
+    );
     if (AutoMovieEngineVector3.distance(frame.position, swing.anchor) > AutoMovieEngineFilmTolerance.REFINEMENT)
       throw ropeRefusal("the virtual rope prop's origin must coincide with its pivot");
 
     const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      frame.position, AutoMovieEngineQuaternion.rotateVector(frame.rotation, bar.frame.translation),
+      frame.position,
+      AutoMovieEngineQuaternion.rotateVector(
+        frame.rotation,
+        bar.frame.translation,
+      ),
     );
     const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.multiply(frame.rotation, bar.frame.rotation), { x: 1, y: 0, z: 0 },
+      AutoMovieEngineQuaternion.multiply(frame.rotation, bar.frame.rotation),
+      { x: 1, y: 0, z: 0 },
     );
     const bones: IAutoMovieResolvedBones = preparePoseBones(body, ["leftHand", "rightHand"])(
       prepareAssembleHumanPosture(body)(swing.entry).pose,
@@ -280,13 +316,24 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
       const palm = body.surfaces.regions[side];
       const bone = bones[AutoMovieEngineBoneIndex[palm.bone]]!;
       const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        bone.worldPosition, AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, palm.point),
+        bone.worldPosition,
+        AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, palm.point),
       );
-      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, centre);
-      const distance: number = AutoMovieEngineVector3.distance(offset, AutoMovieEngineVector3.scale(
-        along,
-        AutoMovieEngineMath.clamp(AutoMovieEngineVector3.dot(offset, along), -bar.length / 2, bar.length / 2),
-      ));
+      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        point,
+        centre,
+      );
+      const distance: number = AutoMovieEngineVector3.distance(
+        offset,
+        AutoMovieEngineVector3.scale(
+          along,
+          AutoMovieEngineMath.clamp(
+            AutoMovieEngineVector3.dot(offset, along),
+            -bar.length / 2,
+            bar.length / 2,
+          ),
+        ),
+      );
       if (distance > (bar.aperture ?? 0) / 2 + AutoMovieEngineFilmTolerance.SITE)
         throw ropeRefusal("both displayed palms must meet the bar at take-off");
     }
@@ -311,7 +358,7 @@ interface ISwingAngle {
 
 /** Fit equal Hermite spans of the pendulum angle for both the body and prop. */
 function prepareSwingAngle(
-  swing: IHumanSwingFlight,
+  swing: prepareHumanFlightSwing.IHumanSwingFlight,
   axis: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
   start: number,
@@ -321,11 +368,17 @@ function prepareSwingAngle(
   const rotated: (degrees: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle(axis);
   const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(rotation), axis,
+    AutoMovieEngineQuaternion.inverse(rotation),
+    axis,
   );
-  const radius: number = AutoMovieEngineVector3.distance(swing.hips, swing.anchor);
+  const radius: number = AutoMovieEngineVector3.distance(
+    swing.hips,
+    swing.anchor,
+  );
   const radiusSquared: number = radius ** 2;
-  const initial: number = angleOf(AutoMovieEngineVector3.subtract(swing.hips, swing.anchor));
+  const initial: number = angleOf(
+    AutoMovieEngineVector3.subtract(swing.hips, swing.anchor),
+  );
   const omega: number = Math.PI / swing.trajectory.half;
   const span: number = release - start;
   // Hermite remainder bounds displacement at every point through the angle.
@@ -340,8 +393,12 @@ function prepareSwingAngle(
   let a: number = 0;
   let rate: number = 0;
   for (let i: number = 1; i <= divisions; ++i) {
-    const nextTime: number = i === divisions ? release : start + (i * span) / divisions;
-    const next: number = i === divisions ? swing.timing.release : nextTime - start;
+    const nextTime: number = i === divisions
+      ? release
+      : start + (i * span) / divisions;
+    const next: number = i === divisions
+      ? swing.timing.release
+      : nextTime - start;
     const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       i === divisions ? swing.releasePosition : swing.trajectory.at(next),
       swing.anchor,
@@ -359,7 +416,8 @@ function prepareSwingAngle(
     const quadratic: number = (3 * slope - 2 * rate - speed) / width;
     const cubic: number = (rate + speed - 2 * slope) / width ** 2;
     const q: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      rotated(AutoMovieEngineMath.degrees(a)), rotation,
+      rotated(AutoMovieEngineMath.degrees(a)),
+      rotation,
     );
     origins.push(q.x, q.y, q.z, q.w);
     for (const component of [local.x, local.y, local.z])

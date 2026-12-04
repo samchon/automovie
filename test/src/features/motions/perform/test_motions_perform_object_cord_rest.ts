@@ -1,8 +1,8 @@
-import {
-  HumanObjectCord
-} from "../../../../../packages/motions/src/perform/internal/HumanObjectCord";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  HumanObjectCord,
+} from "../../../../../packages/motions/src/perform/internal/HumanObjectCord";
 import { nclose } from "../../internal/nclose";
 
 /**

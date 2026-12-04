@@ -4,29 +4,28 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanWalkFacing,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { WalkPath } from "./WalkPath";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareWalkHeadingAround } from "./walkHeading";
-import { prepareWalkHeadingSeparated } from "./walkHeading";
-import { prepareWalkHeadingLeaned } from "./walkHeading";
-import { WALK_HEADING_ROLL } from "./walkHeading";
-import type { IWalkStepFootStep } from "./walkStepFoot";
-import type { IWalkHeadingSeparated } from "./walkHeading";
-import type { IWalkStrideFlight } from "./walkStride";
-import { WALK_FOOT_STANCE_WALKING_SWING } from "./walkFootStance";
-import { WALK_STEP_FOOT_PUSH } from "./walkStepFoot";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
+import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { type IWalkHeadingSeparated } from "./IWalkHeadingSeparated";
+import { type IWalkStepFootStep } from "./IWalkStepFootStep";
+import type { IWalkStepsFootprintsFootprints } from "./IWalkStepsFootprintsFootprints";
+import type { IWalkStepsFootprintsHeading } from "./IWalkStepsFootprintsHeading";
+import type { IWalkStepsFootprintsScope } from "./IWalkStepsFootprintsScope";
+import type { IWalkStrideFlight } from "./IWalkStrideFlight";
 import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
+import { WALK_FOOT_STANCE_WALKING_SWING } from "./WALK_FOOT_STANCE_WALKING_SWING";
+import { WALK_HEADING_ROLL } from "./WALK_HEADING_ROLL";
+import { WALK_STEP_FOOT_PUSH } from "./WALK_STEP_FOOT_PUSH";
+import { prepareWalkHeadingAround } from "./prepareWalkHeadingAround";
+import { prepareWalkHeadingLeaned } from "./prepareWalkHeadingLeaned";
+import { prepareWalkHeadingSeparated } from "./prepareWalkHeadingSeparated";
 
 /*
  * A walk's footprints (`walkSteps.plan`): each footfall's side, heel strike,
@@ -229,181 +228,6 @@ export function walkStepsFootprints(
   }
 
   return { steps, knots, walked };
-}
-
-/*
- * What a walk's footprints read and what they are.
- */
-
-/*
- * What a walk plan lays its footprints from.
- */
-export interface IWalkStepsFootprintsScope {
-  /*
-   * The body.
-   */
-  body: IAutoMovieMotionHumanBody;
-
-  /*
-   * The body's measure.
-   */
-  m: IAutoMovieMotionHumanBody["measure"];
-
-  /*
-   * The walk's path on the floor.
-   */
-  path: WalkPath;
-
-  /*
-   * What the walk faces; its way when absent.
-   */
-  facing: IAutoMovieMotionHumanWalkFacing.IFacing | undefined;
-
-  /*
-   * Whether the walk turns in place.
-   */
-  inPlace: boolean;
-
-  /*
-   * The foot entered in the air while the other stands, if any.
-   */
-  airborne: AutoMovieHumanSide | undefined;
-
-  /*
-   * Both feet were airborne at an outgoing running cut.
-   */
-  doubleFlight: boolean;
-
-  /*
-   * The outgoing flight's first ground plant when its exact frame is
-   * available.
-   */
-  landing: IWalkStrideFlight["landing"];
-
-  /*
-   * The entered heading, degrees.
-   */
-  yaw0: number;
-
-  /*
-   * The foot that takes the first step.
-   */
-  lead: AutoMovieHumanSide;
-
-  /*
-   * The footfalls before the closing one.
-   */
-  n: number;
-
-  /*
-   * The opening steps taken before forward travel.
-   */
-  turning: number;
-
-  /*
-   * The footfalls added in place at the arrival.
-   */
-  extra: number;
-
-  /*
-   * The first toe-off, seconds.
-   */
-  first: number;
-
-  /*
-   * The swing, seconds.
-   */
-  swing: number;
-
-  /*
-   * The step period, seconds.
-   */
-  T: number;
-
-  /*
-   * Half the gait's step width, metres.
-   */
-  half: number;
-
-  /*
-   * Each hip's lateral offset from the midline at rest, metres.
-   */
-  hipWidth: Record<AutoMovieHumanSide, number>;
-
-  /*
-   * A foot's rest separation from the midline.
-   * Parameter side: The foot.
-   * Returns: The separation, metres.
-   */
-  rest: (side: AutoMovieHumanSide) => number;
-
-  /*
-   * A footfall's distance along the path.
-   * Parameter j: The footfall, from 1.
-   * Returns: The distance, metres.
-   */
-  place: (j: number) => number;
-
-  /*
-   * The pelvis's distance along the path at a second.
-   * Parameter t: Action seconds.
-   * Returns: The distance, metres.
-   */
-  progress: (t: number) => number;
-
-  /*
-   * The path's heading at a distance, nearest the starting heading.
-   * Parameter s: The distance, metres.
-   * Returns: The heading, degrees.
-   */
-  along$: (s: number) => number;
-
-  /*
-   * A footfall's asked heading.
-   * Parameter j: The footfall, from 1.
-   * Returns: The heading, degrees.
-   */
-  towardAt: (j: number) => number;
-
-  /*
-   * Each foot as the walk enters, flat on the floor.
-   */
-  entered: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>;
-}
-
-/*
- * The footfalls and the pelvis's heading knots.
- */
-export interface IWalkStepsFootprintsFootprints {
-  /*
-   * The footfalls.
-   */
-  steps: IWalkStepFootStep[];
-
-  /*
-   * The pelvis's heading knots.
-   */
-  knots: IWalkStepsFootprintsHeading[];
-
-  /*
-   * The heel strikes of a flight gait's footfalls taken in place, stepped
-   * with a walking swing.
-   */
-  walked: number[];
-}
-/*
- * Heading knots of the turn, in action seconds and unwrapped degrees.
- */
-export interface IWalkStepsFootprintsHeading {
-  /*
-   * Action seconds.
-   */
-  time: number;
-
-  /*
-   * Pelvis heading in degrees.
-   */
-  yaw: number;
 }
 
 /*

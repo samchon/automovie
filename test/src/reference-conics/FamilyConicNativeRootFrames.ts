@@ -1,13 +1,12 @@
-import { FamilyConicCaseIdentity as Identity } from "./FamilyConicCaseIdentity";
 import {
   AutoMovieEngineNaturalSpline,
   AutoMovieEngineSolidChain,
-  AutoMovieEngineSolidVector as V,
   AutoMovieEngineViewLoft,
+  AutoMovieEngineSolidVector as V,
 } from "@automovie/engine";
 import {
-  AutoMovieHumanConicLoft as H,
   AutoMovieHumanF1 as Figure,
+  AutoMovieHumanConicLoft as H,
   AutoMovieHumanF1NativeLaw as Law,
   AutoMovieHumanF1Placing as Placing,
 } from "@automovie/human";
@@ -27,6 +26,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import { AutoMovieHumanHipSupportPlacement } from "../../../packages/human/src/generation/internal/AutoMovieHumanHipSupportPlacement";
+import { FamilyConicCaseIdentity as Identity } from "./FamilyConicCaseIdentity";
 
 /**
  * Read actual root-frame/parent-chart coordinates beside the completed inputs.
@@ -34,84 +34,6 @@ import { AutoMovieHumanHipSupportPlacement } from "../../../packages/human/src/g
  * No root law is changed; a tangent projection is only a local linearization.
  */
 namespace FamilyConicNativeRootFrames {
-  /** A saved actual root column, not a recreated band. */
-  interface Column {
-    column: number;
-    host: { chart?: [number, number]; full2?: IAutoMovieSolidSurface.IJet };
-    child: {
-      station: number;
-      phase: number;
-      full2: IAutoMovieSolidSurface.IJet;
-    };
-  }
-
-  /** Narrow saved case values used without replaying its operators. */
-  interface Case {
-    id: string;
-    fields: IAutoMovieHumanF1NativeLaw.IFields;
-    fieldsHash: string;
-    operators: {
-      rows: {
-        owner: string;
-        kind: string;
-        columns?: Column[];
-        controls?: number[];
-        bounds?: [number, number];
-      }[];
-    };
-    actualBands: {
-      owner: string;
-      event: {
-        kind: string;
-        childPhases?: number[];
-        columns?: { start: { point: AutoMovieVector3Tuple } }[];
-      };
-    }[];
-  }
-
-  /** Finite sample centroid, never an anatomical or supplied datum. */
-  function centroid(points: readonly AutoMovieVector3Tuple[]): AutoMovieVector3Tuple {
-    return V.scale(
-      points.reduce(
-        (sum: AutoMovieVector3Tuple, point: AutoMovieVector3Tuple): AutoMovieVector3Tuple => V.add(sum, point),
-        [0, 0, 0],
-      ),
-      1 / points.length,
-    );
-  }
-
-  /** Reconstruct a declared original port chart at the same actual column clock. */
-  function chart(
-    loop: IAutoMovieConstructionPortLoop,
-    k: number,
-    count: number,
-  ): [number, number] {
-    const clock: number = (2 * Math.PI * k) / count,
-      q: number = loop.shape?.[k] ?? 1;
-    return [
-      loop.centre.station * 1000 +
-        q * loop.semi.stationMetres * 1000 * Math.cos(clock),
-      loop.centre.phase +
-        q * (loop.sense ?? 1) * loop.semi.phaseRadians * Math.sin(clock),
-    ];
-  }
-
-  /** The actual analytic source-axis frame2, not a finite difference. */
-  function frame(
-    axis: IAutoMovieViewAxis.IAxis,
-    station: number,
-  ): {
-    value: IAutoMovieLoftSectionFrame;
-    actual2: IAutoMovieViewAxisJet.IJet | { unavailable: string };
-  } {
-    return {
-      value: axis.at(station),
-      actual2: axis.jet?.(station) ?? {
-        unavailable: "source axis has no actual station2",
-      },
-    };
-  }
-
   /**
    * Inspect all columns of eight root contrasts using existing geometry owners.
    *
@@ -167,14 +89,17 @@ namespace FamilyConicNativeRootFrames {
       original: IAutoMovieHumanF1.IAssembly = Figure.assemble(),
       originals: ReturnType<typeof Figure.constructionFrom>["sources"] =
         Figure.constructionFrom(original).sources,
-      prepared: IAutoMovieHumanF1NativeLaw.IPrepared = Law.prepare(original, originals);
+      prepared: IAutoMovieHumanF1NativeLaw.IPrepared = Law.prepare(
+        original,
+        originals,
+      );
     const bones: Map<number, IAutoMovieHumanF1.IAssembly> = new Map([
-        [prepared.fields.hipJointCentreBreadth, original],
-      ]),
+      [prepared.fields.hipJointCentreBreadth, original],
+    ]),
       summary: unknown[] = [];
     const baselineBytes: Buffer = await fs.readFile(
-        path.join(path.dirname(input), "f1.json"),
-      ),
+      path.join(path.dirname(input), "f1.json"),
+    ),
       baseline: Case = JSON.parse(baselineBytes.toString());
     const cases: readonly string[] = [
       "f1",
@@ -221,9 +146,9 @@ namespace FamilyConicNativeRootFrames {
         if (originalPart === undefined)
           throw new Error("original trunk native source absent");
         const parentPart: ReturnType<typeof H.part> = H.part(
-            assembly.body.trunk,
-            originalPart.stations,
-          ),
+          assembly.body.trunk,
+          originalPart.stations,
+        ),
           parentRaw: ReturnType<typeof AutoMovieEngineViewLoft.create> =
             AutoMovieEngineViewLoft.create(parentPart);
         if (parentRaw.chain === null)
@@ -311,9 +236,9 @@ namespace FamilyConicNativeRootFrames {
                   const address: [number, number] =
                     published?.[k]?.host.chart ?? chart(loop, k, count);
                   const fresh: IAutoMovieSolidSurface.IJet = parent.jet(
-                      address[0],
-                      address[1],
-                    ),
+                    address[0],
+                    address[1],
+                  ),
                     stored: IAutoMovieSolidSurface.IJet | undefined =
                       published?.[k]?.host.full2,
                     host: IAutoMovieSolidSurface.IJet = stored ?? fresh;
@@ -340,17 +265,19 @@ namespace FamilyConicNativeRootFrames {
                       oldAxis,
                       oldPublished[k]!.child.station,
                     );
-                  const normal: AutoMovieVector3Tuple | null = V.unit(V.cross(host.u, host.v));
+                  const normal: AutoMovieVector3Tuple | null = V.unit(
+                    V.cross(host.u, host.v),
+                  );
                   if (normal === null)
                     throw new Error(
                       "actual parent chart is singular at column " + k,
                     );
                   const depth: AutoMovieVector3Tuple | null = V.solve3(
-                      host.u,
-                      host.v,
-                      normal,
-                      actual.value.u,
-                    ),
+                    host.u,
+                    host.v,
+                    normal,
+                    actual.value.u,
+                  ),
                     breadth: AutoMovieVector3Tuple | null = V.solve3(
                       host.u,
                       host.v,
@@ -447,9 +374,9 @@ namespace FamilyConicNativeRootFrames {
                       ),
                     );
               const named: ReturnType<typeof frame> = frame(
-                  axis,
-                  fallbackStation,
-                ),
+                axis,
+                fallbackStation,
+              ),
                 zero: ReturnType<typeof frame> = frame(axis, 0);
               rows.push({
                 owner,
@@ -572,6 +499,85 @@ namespace FamilyConicNativeRootFrames {
       }),
       { flag: "wx" },
     );
+  }
+
+  /** A saved actual root column, not a recreated band. */
+  interface Column {
+    column: number;
+    host: { chart?: [number, number]; full2?: IAutoMovieSolidSurface.IJet };
+    child: {
+      station: number;
+      phase: number;
+      full2: IAutoMovieSolidSurface.IJet;
+    };
+  }
+
+  /** Narrow saved case values used without replaying its operators. */
+  interface Case {
+    id: string;
+    fields: IAutoMovieHumanF1NativeLaw.IFields;
+    fieldsHash: string;
+    operators: {
+      rows: {
+        owner: string;
+        kind: string;
+        columns?: Column[];
+        controls?: number[];
+        bounds?: [number, number];
+      }[];
+    };
+    actualBands: {
+      owner: string;
+      event: {
+        kind: string;
+        childPhases?: number[];
+        columns?: { start: { point: AutoMovieVector3Tuple } }[];
+      };
+    }[];
+  }
+
+  /** Finite sample centroid, never an anatomical or supplied datum. */
+  function centroid(points: readonly AutoMovieVector3Tuple[]): AutoMovieVector3Tuple {
+    return V.scale(
+      points.reduce(
+        (sum: AutoMovieVector3Tuple, point: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
+          V.add(sum, point),
+        [0, 0, 0],
+      ),
+      1 / points.length,
+    );
+  }
+
+  /** Reconstruct a declared original port chart at the same actual column clock. */
+  function chart(
+    loop: IAutoMovieConstructionPortLoop,
+    k: number,
+    count: number,
+  ): [number, number] {
+    const clock: number = (2 * Math.PI * k) / count,
+      q: number = loop.shape?.[k] ?? 1;
+    return [
+      loop.centre.station * 1000 +
+        q * loop.semi.stationMetres * 1000 * Math.cos(clock),
+      loop.centre.phase +
+        q * (loop.sense ?? 1) * loop.semi.phaseRadians * Math.sin(clock),
+    ];
+  }
+
+  /** The actual analytic source-axis frame2, not a finite difference. */
+  function frame(
+    axis: IAutoMovieViewAxis.IAxis,
+    station: number,
+  ): {
+    value: IAutoMovieLoftSectionFrame;
+    actual2: IAutoMovieViewAxisJet.IJet | { unavailable: string };
+  } {
+    return {
+      value: axis.at(station),
+      actual2: axis.jet?.(station) ?? {
+        unavailable: "source axis has no actual station2",
+      },
+    };
   }
 }
 void FamilyConicNativeRootFrames.main().catch((error: unknown): void => {

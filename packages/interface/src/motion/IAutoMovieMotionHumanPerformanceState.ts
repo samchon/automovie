@@ -18,9 +18,11 @@ import type { IAutoMovieMotionHumanPropFlight } from "./IAutoMovieMotionHumanPro
 import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegment";
 import type { IAutoMovieMotionHumanSharedCarry } from "./IAutoMovieMotionHumanSharedCarry";
 import type { IAutoMovieMotionHumanTether } from "./IAutoMovieMotionHumanTether";
+import type { IAutoMovieMotionInterval } from "./IAutoMovieMotionInterval";
 import type { IAutoMovieMotionJointTiming } from "./IAutoMovieMotionJointTiming";
 import type { IAutoMovieMotionMeeting } from "./IAutoMovieMotionMeeting";
 import type { IAutoMovieMotionPropHold } from "./IAutoMovieMotionPropHold";
+import type { IAutoMovieMotionPropLaunch } from "./IAutoMovieMotionPropLaunch";
 import type { IAutoMovieSchedule } from "./IAutoMovieSchedule";
 import type { IAutoMovieScheduleContext } from "./IAutoMovieScheduleContext";
 import type { IAutoMovieScheduleCue } from "./IAutoMovieScheduleCue";
@@ -53,6 +55,12 @@ export interface IAutoMovieMotionHumanPerformanceState {
    * performance declares them.
    */
   readonly people: readonly IAutoMovieMotionHumanSegment.IPerson[];
+
+  /** Group contacts certified on the final displayed segments, on the film clock. */
+  readonly groupContacts?: ReadonlyMap<
+    IAutoMovieMotionHumanSegment,
+    IAutoMovieMotionHumanPerformanceState.IGroupContactSpan
+  >;
 
   /** The props, in the order the performance declares them. */
   readonly props: readonly IAutoMovieMotionHumanPerformanceState.IPropState[];
@@ -160,6 +168,17 @@ export interface IAutoMovieMotionHumanPerformanceState {
 }
 /** Companion types of {@link HumanPerformanceState}. */
 export namespace IAutoMovieMotionHumanPerformanceState {
+  /** The whole certified interval, including gaps between its contact windows. */
+  export interface IGroupContactSpan extends IAutoMovieMotionInterval {
+    readonly contacts: readonly IGroupContact[];
+  }
+
+  /** One endpoint of a group contact on its original film seconds. */
+  export type IGroupContact = Pick<
+    IAutoMovieMotionHumanPerformance.IPlacedContact,
+    "start" | "end" | "contact"
+  >;
+
   /** A placed action segment together with the performer who plays it. */
   export type IPlacedSubject = IAutoMovieMotionHumanSegment & {
     /** Scene subject id of the performer playing the segment. */
@@ -212,6 +231,13 @@ export namespace IAutoMovieMotionHumanPerformanceState {
      */
     grips?: IAutoMovieMotionHumanPerformanceState.IGrip[];
 
+    /** Select custody from the fixed grip spans once their times are known. */
+    custody?: (
+      t: number,
+      takeSocket: boolean,
+      takeHand?: boolean,
+    ) => IAutoMovieMotionHumanPerformanceState.IPropCustody;
+
     /**
      * Its flights in film order: those the actions placed so far launch, swept
      * through a film second, then the final ones once the performance is
@@ -248,6 +274,24 @@ export namespace IAutoMovieMotionHumanPerformanceState {
      * prepared; none before, and none for a rigid prop.
      */
     soft?: IAutoMovieMotionHumanPerformanceSoft.ISolved;
+  }
+
+  /** The grips that place a prop at one second, in film precedence. */
+  export interface IPropCustody {
+    /** The latest carrier that still holds the prop. */
+    active: IGrip | undefined;
+
+    /** The other hand when it steadies the active carrier's grip. */
+    steady: IGrip | undefined;
+
+    /** The last carrier to release the prop, whose final frame supplies rest. */
+    released: IGrip | undefined;
+
+    /** The last closure before the sample, which cuts off older flights. */
+    since: number;
+
+    /** Indices in the sorted grip list, or -1 for missing carriers. */
+    places: Record<"active" | "steady" | "released", number>;
   }
 
   /** The prepared root writers of one prop. */
@@ -430,8 +474,14 @@ export namespace IAutoMovieMotionHumanPerformanceState {
     /** The span's first film second. */
     start: number;
 
+    /** A soft grip binds this material particle at closure when specified. */
+    materialParticle?: number;
+
     /** The flight the prop was caught from; taken at rest when absent. */
     caught?: IAutoMovieMotionPropHold.ICapture;
+
+    /** The rebound whose displayed endpoint seats this grip. */
+    rebound?: IAutoMovieMotionPropLaunch;
 
     /** The span's last film second. */
     end: number;

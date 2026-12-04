@@ -1,14 +1,16 @@
-import type { IAutoMovieMotionHumanFramePlaced } from "./IAutoMovieMotionHumanFramePlaced";
-import type { IAutoMovieMotionHumanFrameDoorway } from "./IAutoMovieMotionHumanFrameDoorway";
-import type { IAutoMovieMotionHumanFrameBinding } from "./IAutoMovieMotionHumanFrameBinding";
-import type { IAutoMovieMotionHumanMeasureFailure } from "./IAutoMovieMotionHumanMeasureFailure";
-import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionFrameTargetSurfacePatch } from "./IAutoMovieMotionFrameTargetSurfacePatch";
+import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanEffectorGoal";
+import type { IAutoMovieMotionHumanFrameBinding } from "./IAutoMovieMotionHumanFrameBinding";
+import type { IAutoMovieMotionHumanFrameDoorway } from "./IAutoMovieMotionHumanFrameDoorway";
+import type { IAutoMovieMotionHumanFramePlaced } from "./IAutoMovieMotionHumanFramePlaced";
+import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
+import type { IAutoMovieMotionHumanMeasureFailure } from "./IAutoMovieMotionHumanMeasureFailure";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
 /**
@@ -26,6 +28,35 @@ export interface IAutoMovieMotionHumanFrame {
 
 /** The props of `AutoMovieMotionHumanFrame`'s readers. */
 export namespace IAutoMovieMotionHumanFrame {
+  /**
+   * A displayed hand contact to verify after placement.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The displayed hand surface meets the goal on an action second, with a distance tolerance in metres.
+   * @evidence contracts/development/design.md#principled-representation The anatomical surface belongs to a specified hand.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface One contact description supplies the displayed frame check.
+   */
+  export interface IHandContact {
+    /** The hand and its moving surface. */
+    side: AutoMovieHumanSide;
+    surface: IAutoMovieMotionHumanHand.Surface;
+
+    /** The frame and offset the surface should meet. */
+    goal: IAutoMovieMotionHumanEffectorGoal;
+
+    /** The contact cue, in action seconds, and its authored name. */
+    time: number;
+    instant: string;
+
+    /** Maximum displayed distance in metres. */
+    tolerance: number;
+
+    /** The name of the verification track and the refusal's source and axis. */
+    name: string;
+    act: string;
+    axis: string;
+    fix: string;
+  }
+
   /** A surface patch to target, with an optional seeded placement. */
   export interface ISurfacePatch {
     /** The patch's centre and normal. */

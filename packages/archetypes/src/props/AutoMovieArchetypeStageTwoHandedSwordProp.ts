@@ -1,7 +1,8 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStageBladeProp";
 import { StageBladeConstruction } from "./internal/StageBladeConstruction";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 /** Public operations for Auto Movie Archetype Stage Two Handed Sword Prop. */
 export namespace AutoMovieArchetypeStageTwoHandedSwordProp {

@@ -21,27 +21,6 @@ import { createFilmFacadeContract } from "./createFilmFacadeContract";
 import { createFilmFacadeTransform as transform } from "./createFilmFacadeTransform";
 
 /**
- * The existing width scenario's numerical producers, sharing its authored
- * constants without introducing additional cases or expected values.
- */
-interface IWidthFixture {
-  facade: (id: string, offset: number) => IAutoMovieModel;
-  meshFacade: (id: string, offset: number) => IAutoMovieModel;
-  worldBox: (
-    model: IAutoMovieModel,
-    placement: IAutoMovieTransform,
-  ) => ReturnType<typeof AutoMovieEngineFraming.nodeSubjectBox>;
-  solve: (subject: IFilmFacadeSubject) => IAutoMovieClip;
-  grade: (
-    model: IAutoMovieModel,
-    placement: IAutoMovieTransform,
-    motion: IAutoMovieClip,
-  ) => IFilmFacadeGrade;
-  framesPoint: (motion: IAutoMovieClip, point: IAutoMovieVector3) => boolean;
-  solvedDistance: (motion: IAutoMovieClip, aim: IAutoMovieVector3) => number;
-}
-
-/**
  * Reuse the width test's original model, camera, compilation and
  * numerical-readability arrangement. All original values arrive from that
  * scenario and every invocation creates its original fresh operands; assertions
@@ -127,10 +106,14 @@ export function createFilmCameraWidthFixture(props: {
   const lens: IAutoMovieCamera = camera();
   const openingCameras = new WeakMap<IAutoMovieClip, IAutoMovieResolvedCamera>();
   function openingCamera(motion: IAutoMovieClip): IAutoMovieResolvedCamera {
-    const known: IAutoMovieResolvedCamera | undefined = openingCameras.get(motion);
+    const known: IAutoMovieResolvedCamera | undefined = openingCameras.get(
+      motion,
+    );
     if (known !== undefined) return known;
     const opening: IAutoMovieResolvedCamera =
-      AutoMovieEngineCamera.prepareResolveCameraAt(lens.transform, motion, lens.id)(0);
+      AutoMovieEngineCamera.prepareResolveCameraAt(lens.transform, motion, lens.id)(
+        0,
+      );
     openingCameras.set(motion, opening);
     return opening;
   }
@@ -245,4 +228,25 @@ export function createFilmCameraWidthFixture(props: {
     framesPoint,
     solvedDistance,
   };
+}
+
+/**
+ * The existing width scenario's numerical producers, sharing its authored
+ * constants without introducing additional cases or expected values.
+ */
+interface IWidthFixture {
+  facade: (id: string, offset: number) => IAutoMovieModel;
+  meshFacade: (id: string, offset: number) => IAutoMovieModel;
+  worldBox: (
+    model: IAutoMovieModel,
+    placement: IAutoMovieTransform,
+  ) => ReturnType<typeof AutoMovieEngineFraming.nodeSubjectBox>;
+  solve: (subject: IFilmFacadeSubject) => IAutoMovieClip;
+  grade: (
+    model: IAutoMovieModel,
+    placement: IAutoMovieTransform,
+    motion: IAutoMovieClip,
+  ) => IFilmFacadeGrade;
+  framesPoint: (motion: IAutoMovieClip, point: IAutoMovieVector3) => boolean;
+  solvedDistance: (motion: IAutoMovieClip, aim: IAutoMovieVector3) => number;
 }

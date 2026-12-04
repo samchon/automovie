@@ -1,8 +1,8 @@
-import { type ChangeEvent, type JSX, useSyncExternalStore } from "react";
+import { useSyncExternalStore, type ChangeEvent, type JSX } from "react";
 
 import type { AutoMovieViewerInspectorPlayhead } from "../../AutoMovieViewerInspectorPlayhead";
-import { InspectorTimeReadout } from "../InspectorTimeReadout";
 import type { IAutoMovieViewerInspectorAction } from "../../IAutoMovieViewerInspectorAction";
+import { InspectorTimeReadout } from "../InspectorTimeReadout";
 
 /*
  * The transport under the canvas: one play or pause button, the scrubber and clock, and the preview speed.

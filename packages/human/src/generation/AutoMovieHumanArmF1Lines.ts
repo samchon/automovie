@@ -1,4 +1,7 @@
-import { AutoMovieEngineMeshPath, AutoMovieEngineCurve } from "@automovie/engine";
+import {
+  AutoMovieEngineCurve,
+  AutoMovieEngineMeshPath,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmF1Lines,

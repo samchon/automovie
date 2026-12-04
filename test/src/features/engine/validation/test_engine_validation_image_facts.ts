@@ -36,106 +36,6 @@ const PNG_SIGNATURE: number[] = [
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
 ];
 
-/** A minimal PNG: signature, IHDR length, IHDR tag, then the two edges. */
-function png(width: number, height: number): Uint8Array {
-  return bytes(
-    ...PNG_SIGNATURE,
-    ...beU32(13),
-    ...chars("IHDR"),
-    ...beU32(width),
-    ...beU32(height),
-  );
-}
-
-/**
- * A JPEG carrying one preceding segment before its frame header, so the reader
- * must actually walk the segment chain rather than read a fixed offset.
- */
-function jpeg(props: {
-  width: number;
-  height: number;
-  marker?: number;
-  lead?: number[];
-}): Uint8Array {
-  return bytes(
-    0xff,
-    0xd8,
-    ...(props.lead ?? [0xff, 0xe0, ...beU16(4), 0x00, 0x00]),
-    0xff,
-    props.marker ?? 0xc0,
-    ...beU16(11),
-    0x08,
-    ...beU16(props.height),
-    ...beU16(props.width),
-    0x01,
-    0x11,
-    0x00,
-  );
-}
-
-function webpLossy(width: number, height: number): Uint8Array {
-  return bytes(
-    ...chars("RIFF"),
-    ...beU32(0),
-    ...chars("WEBP"),
-    ...chars("VP8 "),
-    ...beU32(0),
-    0x00,
-    0x00,
-    0x00,
-    0x9d,
-    0x01,
-    0x2a,
-    ...leU16(width),
-    ...leU16(height),
-  );
-}
-
-function webpLossless(width: number, height: number): Uint8Array {
-  const packed: number = (width - 1) | ((height - 1) << 14);
-  return bytes(
-    ...chars("RIFF"),
-    ...beU32(0),
-    ...chars("WEBP"),
-    ...chars("VP8L"),
-    ...beU32(0),
-    0x2f,
-    packed & 0xff,
-    (packed >>> 8) & 0xff,
-    (packed >>> 16) & 0xff,
-    (packed >>> 24) & 0xff,
-    ...new Array<number>(5).fill(0),
-  );
-}
-
-function webpExtended(width: number, height: number): Uint8Array {
-  return bytes(
-    ...chars("RIFF"),
-    ...beU32(0),
-    ...chars("WEBP"),
-    ...chars("VP8X"),
-    ...beU32(10),
-    0x10,
-    0x00,
-    0x00,
-    0x00,
-    ...leU24(width - 1),
-    ...leU24(height - 1),
-  );
-}
-
-function hdr(props: {
-  signature?: string;
-  header?: string;
-  resolution?: string;
-}): Uint8Array {
-  return bytes(
-    ...chars(
-      `${props.signature ?? "#?RADIANCE"}\n${props.header ?? "FORMAT=32-bit_rle_rgbe"}\n\n${props.resolution ?? "-Y 512 +X 1024"}\n`,
-    ),
-  );
-}
-
 /**
  * Image container headers are read from bytes, never from a file name.
  *
@@ -163,8 +63,12 @@ export function test_engine_validation_image_facts(): void {
       AutoMovieEngineModelValidation.readAutoMovieImageFacts(
         jpeg({ width: 640, height: 480 }),
       ),
-      AutoMovieEngineModelValidation.readAutoMovieImageFacts(webpLossy(300, 200)),
-      AutoMovieEngineModelValidation.readAutoMovieImageFacts(webpLossless(300, 200)),
+      AutoMovieEngineModelValidation.readAutoMovieImageFacts(
+        webpLossy(300, 200),
+      ),
+      AutoMovieEngineModelValidation.readAutoMovieImageFacts(
+        webpLossless(300, 200),
+      ),
       AutoMovieEngineModelValidation.readAutoMovieImageFacts(
         webpExtended(4000, 3000),
       ),
@@ -455,5 +359,105 @@ export function test_engine_validation_image_facts(): void {
       hdrEmptyResolutionLine: true,
       hdrFlippedScanlines: true,
     },
+  );
+}
+
+/** A minimal PNG: signature, IHDR length, IHDR tag, then the two edges. */
+function png(width: number, height: number): Uint8Array {
+  return bytes(
+    ...PNG_SIGNATURE,
+    ...beU32(13),
+    ...chars("IHDR"),
+    ...beU32(width),
+    ...beU32(height),
+  );
+}
+
+/**
+ * A JPEG carrying one preceding segment before its frame header, so the reader
+ * must actually walk the segment chain rather than read a fixed offset.
+ */
+function jpeg(props: {
+  width: number;
+  height: number;
+  marker?: number;
+  lead?: number[];
+}): Uint8Array {
+  return bytes(
+    0xff,
+    0xd8,
+    ...(props.lead ?? [0xff, 0xe0, ...beU16(4), 0x00, 0x00]),
+    0xff,
+    props.marker ?? 0xc0,
+    ...beU16(11),
+    0x08,
+    ...beU16(props.height),
+    ...beU16(props.width),
+    0x01,
+    0x11,
+    0x00,
+  );
+}
+
+function webpLossy(width: number, height: number): Uint8Array {
+  return bytes(
+    ...chars("RIFF"),
+    ...beU32(0),
+    ...chars("WEBP"),
+    ...chars("VP8 "),
+    ...beU32(0),
+    0x00,
+    0x00,
+    0x00,
+    0x9d,
+    0x01,
+    0x2a,
+    ...leU16(width),
+    ...leU16(height),
+  );
+}
+
+function webpLossless(width: number, height: number): Uint8Array {
+  const packed: number = (width - 1) | ((height - 1) << 14);
+  return bytes(
+    ...chars("RIFF"),
+    ...beU32(0),
+    ...chars("WEBP"),
+    ...chars("VP8L"),
+    ...beU32(0),
+    0x2f,
+    packed & 0xff,
+    (packed >>> 8) & 0xff,
+    (packed >>> 16) & 0xff,
+    (packed >>> 24) & 0xff,
+    ...new Array<number>(5).fill(0),
+  );
+}
+
+function webpExtended(width: number, height: number): Uint8Array {
+  return bytes(
+    ...chars("RIFF"),
+    ...beU32(0),
+    ...chars("WEBP"),
+    ...chars("VP8X"),
+    ...beU32(10),
+    0x10,
+    0x00,
+    0x00,
+    0x00,
+    ...leU24(width - 1),
+    ...leU24(height - 1),
+  );
+}
+
+function hdr(props: {
+  signature?: string;
+  header?: string;
+  resolution?: string;
+}): Uint8Array {
+  return bytes(
+    ...chars(
+      `${props.signature ?? "#?RADIANCE"}\n${props.header ?? "FORMAT=32-bit_rle_rgbe"}\n\n${props.resolution ?? "-Y 512 +X 1024"}\n`,
+    ),
   );
 }

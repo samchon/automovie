@@ -1,9 +1,9 @@
-import type {
-  IAutoMovieProceduralSurface,
-  IAutoMovieValidateMaterialProcedural,
-  IAutoMovieViolationAppendSurfaceItemsSink,
+import {
+  IAutoMovieModelPart,
+  type IAutoMovieProceduralSurface,
+  type IAutoMovieValidateMaterialProcedural,
+  type IAutoMovieViolationAppendSurfaceItemsSink,
 } from "@automovie/interface";
-import { IAutoMovieModelPart } from "@automovie/interface";
 
 /*
  * Admit a pattern piece and require UV0 on every part citing its material.

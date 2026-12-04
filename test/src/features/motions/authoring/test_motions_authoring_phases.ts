@@ -9,10 +9,6 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 
-/** The reach to a cup's handle and its width, metres. */
-const REACH: number = 0.45;
-const HANDLE: number = 0.03;
-
 /**
  * The phase builder lays a reach to a contact and back on one clock at the
  * performer's manner, read by the contact's names.
@@ -128,3 +124,7 @@ export async function test_motions_authoring_phases(): Promise<void> {
       pauses.every((s: number, i: number): boolean => i === 0 || s > pauses[i - 1]!),
   );
 }
+/** The reach to a cup's handle and its width, metres. */
+const REACH: number = 0.45;
+
+const HANDLE: number = 0.03;

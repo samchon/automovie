@@ -21,13 +21,15 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareMotionMeeting } from "../../../../../packages/motions/src/compose/internal/motionMeeting";
+import { prepareMotionMeeting } from "../../../../../packages/motions/src/compose/internal/prepareMotionMeeting";
+import {
+  prepareStandPosture,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
-import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * `AutoMovieMotionHumanMeeting.KINDS` entries evaluated by `share`: one contact
@@ -77,13 +79,18 @@ export async function test_motions_authoring_meeting_kinds(): Promise<void> {
     z: number,
     yaw: number,
   ): IAutoMovieMotionMeetingRole {
-    const posture: IAutoMovieMotionHumanPosture = prepareStandPosture(body)({ x: 0, y: 0, z }, yaw);
+    const posture: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
+      { x: 0, y: 0, z },
+      yaw,
+    );
     return {
       name,
       subject,
       body,
       posture,
-      bones: body.poseResolution.resolveMap(AutoMovieMotionHumanPosture.prepareDisplay(body)(posture)),
+      bones: body.poseResolution.resolveMap(
+        AutoMovieMotionHumanPosture.prepareDisplay(body)(posture),
+      ),
     };
   }
   // Both performers' reads of one meeting, the tall one first.
@@ -140,10 +147,20 @@ export async function test_motions_authoring_meeting_kinds(): Promise<void> {
         },
       );
     }
-    const a = () => AutoMovieMotionHumanMeeting.share(context(tall, "a", 0, yaw), props);
-    const b = () => AutoMovieMotionHumanMeeting.share(context(small, "b", gap, 180 - yaw), props);
+    const a = () => AutoMovieMotionHumanMeeting.share(
+      context(tall, "a", 0, yaw),
+      props,
+    );
+    const b = () => AutoMovieMotionHumanMeeting.share(
+      context(small, "b", gap, 180 - yaw),
+      props,
+    );
     const reading = responderFirst ? { b: b(), a: a() } : { a: a(), b: b() };
-    TestValidator.equals("one preparation supplies both reads", 1, preparations);
+    TestValidator.equals(
+      "one preparation supplies both reads",
+      1,
+      preparations,
+    );
     return { ...reading, first: ra, second: rb };
   }
   function shoulder(r: IAutoMovieMotionMeetingRole): IAutoMovieVector3 {
@@ -221,8 +238,22 @@ export async function test_motions_authoring_meeting_kinds(): Promise<void> {
     shake.b.meeting.instants,
     shake.a.meeting.instants,
   );
-  const reversed: IReads = reads("handshake", ["initiator", "responder"], 0.9, undefined, "right", true);
-  const leftShake: IReads = reads("handshake", ["initiator", "responder"], 0.9, undefined, "left", true);
+  const reversed: IReads = reads(
+    "handshake",
+    ["initiator", "responder"],
+    0.9,
+    undefined,
+    "right",
+    true,
+  );
+  const leftShake: IReads = reads(
+    "handshake",
+    ["initiator", "responder"],
+    0.9,
+    undefined,
+    "left",
+    true,
+  );
   for (const { a, b } of [shake, reversed, leftShake]) {
     TestValidator.predicate(
       "both roles read the same fitted turns from the shared meeting",
@@ -261,7 +292,10 @@ export async function test_motions_authoring_meeting_kinds(): Promise<void> {
 
   // 3. Low five.
   const low: IReads = reads("lowFive", ["initiator", "responder"], 0.6);
-  TestValidator.predicate("a low five has no fitted turns", low.a.turns === undefined);
+  TestValidator.predicate(
+    "a low five has no fitted turns",
+    low.a.turns === undefined,
+  );
   TestValidator.predicate(
     "a low five meets palm up under palm down at the mean hip height",
     vclose(up(low.a, "initiator"), { x: 0, y: 1, z: 0 }, 1e-9) &&
@@ -283,7 +317,9 @@ export async function test_motions_authoring_meeting_kinds(): Promise<void> {
   const mouth: IAutoMovieMotionHumanBody["surfaces"]["regions"]["mouth"] =
     tall.surfaces.regions.mouth;
   const lips: IAutoMovieVector3 =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(mouth)(kiss.first.bones[AutoMovieEngineBoneIndex[mouth.bone]]!);
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(mouth)(
+      kiss.first.bones[AutoMovieEngineBoneIndex[mouth.bone]]!,
+    );
   const kissed: IAutoMovieVector3 = kiss.a.frames.kisser!.position;
   TestValidator.predicate(
     "the kiss lies at the presenter's chest height on the kisser's bow sphere",
@@ -334,8 +370,8 @@ export async function test_motions_authoring_meeting_kinds(): Promise<void> {
       sum + Math.sqrt(handshakeReach(r) ** 2 - (band - shoulder(r).y) ** 2),
     0,
   );
-  const far: AutoMovieMotionHumanRefusal | undefined = refusal(
-    (): unknown => reads("handshake", ["initiator", "responder"], 3),
+  const far: AutoMovieMotionHumanRefusal | undefined = refusal((): unknown =>
+    reads("handshake", ["initiator", "responder"], 3),
   );
   TestValidator.predicate(
     `a handshake 3 m apart is refused with reach on roles, within ${widest.toFixed(3)} m`,

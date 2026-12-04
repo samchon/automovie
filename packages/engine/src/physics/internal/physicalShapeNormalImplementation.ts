@@ -7,8 +7,8 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { PhysicalShapeNormalImplementationData } from "./PhysicalShapeNormalImplementationData";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
+import { PhysicalShapeNormalImplementationData } from "./PhysicalShapeNormalImplementationData";
 
 /*
  * Internal typed runtime implementations shared by the query entry modules.
@@ -47,9 +47,9 @@ function preparePhysicalShapeNormal(
     prepareCentreOfShape(shape);
   if (shape.kind === "sphere")
     return (frame) => {
-      const centre: IAutoMovieVector3 = centreAt(frame);
-      return (point, fallback) => radial(point, centre, fallback);
-    };
+    const centre: IAutoMovieVector3 = centreAt(frame);
+    return (point, fallback) => radial(point, centre, fallback);
+  };
   if (shape.kind === "capsule") {
     const { halfLength } = shape;
     return (frame) => {

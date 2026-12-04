@@ -23,6 +23,8 @@ import { nclose } from "../../internal/nclose";
  * 3. Each crawl row admits one cycle and refuses zero.
  * 4. The four resting floor rows keep their three-second hold and terminal base.
  * 5. The two roll rows use the same cuts and travel in opposite directions.
+ * 6. Chest-up travel just beyond one stride takes two cycles, and diagonal
+ *    partners bear together on the same clock.
  *
  */
 export async function test_motions_floor_historical_rows_plan(): Promise<void> {
@@ -42,13 +44,19 @@ export async function test_motions_floor_historical_rows_plan(): Promise<void> {
     assert.ok(nclose(cue(plan, "rightKneeLiftoff1"), down), label);
     assert.ok(nclose(cue(plan, "rightHandLiftoff1"), down + period / 2), label);
     assert.ok(nclose(cue(plan, "leftKneeLiftoff1"), down + period / 2), label);
-    assert.ok(nclose(cue(plan, "leftHandTouchdown1"), down + 0.4 * period), label);
+    assert.ok(
+      nclose(cue(plan, "leftHandTouchdown1"), down + 0.4 * period),
+      label,
+    );
     assert.equal(
       plan.contacts.some(({ region }) => region === "kneeLeft"),
       label === "knees",
       label,
     );
-    assert.ok(!plan.events.some(({ name }) => name === "leftHandLiftoff2"), label);
+    assert.ok(
+      !plan.events.some(({ name }) => name === "leftHandLiftoff2"),
+      label,
+    );
     assert.throws(() => prepare(zero), invalidCount);
   }
 
@@ -99,6 +107,36 @@ export async function test_motions_floor_historical_rows_plan(): Promise<void> {
       end: 1,
     });
   }
+
+  const crabContext = motionActionContext(body, {
+    to: { x: 0, y: 0, z: 0.16 * body.measure.stature },
+  });
+  const oneStride: IAutoMovieMotionHumanPrepared =
+    AutoMovieMotionHumanFloor.crabWalk(crabContext);
+  const crab: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFloor.crabWalk(
+    {
+      ...crabContext,
+      params: {
+        to: { ...crabContext.params.to, z: 0.2 * body.measure.stature },
+      },
+    },
+  );
+  const settled: number = cue(crab, "settled");
+  const arrived: number = cue(crab, "arrived");
+  assert.ok(nclose(settled, cue(oneStride, "settled")));
+  assert.ok(nclose(arrived - settled, 2 * (oneStride.end - settled)));
+  assert.ok(nclose(arrived, crab.end));
+  const hand = crab.contacts.filter(
+    ({ part, kind }) => part === "rightHand" && kind === "plant",
+  );
+  const foot = crab.contacts.filter(
+    ({ part, kind }) => part === "leftFoot" && kind === "plant",
+  );
+  assert.equal(hand.length, 2);
+  assert.equal(foot.length, hand.length);
+  assert.ok(hand.every(({ start, end }, i) =>
+    nclose(start, foot[i]!.start) && nclose(end, foot[i]!.end),
+  ));
 }
 
 /** Read a required event at its action-relative second. */

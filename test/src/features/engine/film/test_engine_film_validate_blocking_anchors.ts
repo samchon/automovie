@@ -1,8 +1,9 @@
 import { AutoMovieEngineViolationCollector } from "@automovie/engine";
-import {
-  validateBlockingAnchors
-} from "../../../../../packages/engine/src/film/internal/validateBlockingAnchors";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  validateBlockingAnchors,
+} from "../../../../../packages/engine/src/film/internal/validateBlockingAnchors";
 
 /**
  * Anchors describe a sequence in authored order inside the beat's closed range.

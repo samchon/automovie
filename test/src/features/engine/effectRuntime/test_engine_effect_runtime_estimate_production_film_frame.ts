@@ -46,7 +46,11 @@ export function test_engine_effect_runtime_estimate_production_film_frame(): voi
   );
   TestValidator.equals(
     "past the safe range",
-    AutoMovieEngineEffect.estimateProductionFilmFrame(Number.MAX_SAFE_INTEGER, film, Math.floor),
+    AutoMovieEngineEffect.estimateProductionFilmFrame(
+      Number.MAX_SAFE_INTEGER,
+      film,
+      Math.floor,
+    ),
     null,
   );
 }

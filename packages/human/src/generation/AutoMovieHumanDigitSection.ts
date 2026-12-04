@@ -74,10 +74,10 @@ export namespace AutoMovieHumanDigitSection {
       curvature: number[],
     ): IAutoMovieHumanSeamKnot.IGuide {
       return ({
-      knot,
-      jet: { point, tangent, curvature } satisfies IAutoMovieArcLengthJet,
-      speed: lambda,
-    });
+        knot,
+        jet: { point, tangent, curvature } satisfies IAutoMovieArcLengthJet,
+        speed: lambda,
+      });
     }
     const flat: number[] = AutoMovieHumanSeamKnot.assemble(
       count,

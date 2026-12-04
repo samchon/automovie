@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanConversation,
+  AutoMovieMotionHumanLook,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
@@ -21,7 +22,8 @@ import { vclose } from "../../internal/vclose";
  * 1. At second 1, the participant looks at the partner who starts speaking.
  * 2. At second 3, the participant looks at that partner when taking the floor.
  * 3. The anchored second turn replays when the preceding turn is removed.
- * 4. A negative start, a zero-length turn and a duplicate anchor each refuse.
+ * 4. The glance command and its template refuse a negative start, a
+ *    zero-length turn and a duplicate anchor.
  */
 export function test_motions_everyday_conversation_gaze_plan(): void {
   const reply: IAutoMovieMotionHumanConversation.ITurn = {
@@ -86,12 +88,22 @@ export function test_motions_everyday_conversation_gaze_plan(): void {
     ["turns.end", [{ ...reply, end: reply.start }]],
     ["turns.anchor", [{ ...reply, start: 0, end: 2 }, reply]],
   ] as const)
-    assert.throws(
-      () => AutoMovieMotionHumanConversation.gaze({ ...props, turns }),
-      (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
-        error.kind === "parameter" &&
-        error.axis === axis,
-      axis,
-    );
+    for (const plan of [
+      (): IAutoMovieMotionHumanGaze.ILayer[] =>
+        AutoMovieMotionHumanConversation.gaze({ ...props, turns }),
+      (): IAutoMovieMotionHumanGaze.ILayer[] =>
+        AutoMovieMotionHumanLook.glances({
+          ...props,
+          turns,
+          partner: (): string => props.partner,
+        }),
+    ])
+      assert.throws(
+        plan,
+        (error: unknown): boolean =>
+          error instanceof AutoMovieMotionHumanRefusal &&
+          error.kind === "parameter" &&
+          error.axis === axis,
+        axis,
+      );
 }

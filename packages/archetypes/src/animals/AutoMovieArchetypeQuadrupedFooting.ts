@@ -18,7 +18,7 @@ import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import { QuadrupedFootingClip } from "./quadruped/QuadrupedFootingClip";
 import { QuadrupedObstacleShape } from "./quadruped/QuadrupedObstacleShape";
-import { prepareQuadrupedRestFloor } from "./quadruped/QuadrupedRestFloor";
+import { QuadrupedRestFloor } from "./quadruped/QuadrupedRestFloor";
 
 /** Authored world footing evaluated against emitted rigid parts. */
 export namespace AutoMovieArchetypeQuadrupedFooting {
@@ -135,16 +135,6 @@ export namespace AutoMovieArchetypeQuadrupedFooting {
      */
     verify: Verify;
   }
-
-  /** Source or displayed rigid model for footing verification. */
-  type IGeometry = Pick<AutoMovieArchetype, "parts"> &
-    Partial<Pick<AutoMovieArchetype, "convexCells">>;
-
-  /** Model supplying the fixed part order, solids and flexible line records. */
-  type ISource = Pick<AutoMovieArchetype, "parts" | "convexCells" | "spans">;
-
-  /** Read only the displayed solids and their live world placement. */
-  type Verify = (animal: IGeometry, placement: IAutoMovieTransform) => void;
 
   /**
    * Snapshot the route's requested terrain and make its two independent
@@ -279,43 +269,53 @@ export namespace AutoMovieArchetypeQuadrupedFooting {
       )
         throw missingSolid(part.id);
       if (part.geometry.type === "primitive" && part.geometry.shape.type === "plane") return;
-      prepareSolid(part, cells)(AutoMovieArchetypeFrame.compose(placement, part.transform));
+      prepareSolid(part, cells)(
+        AutoMovieArchetypeFrame.compose(placement, part.transform),
+      );
     }
 
     function missingSolid(id: string): AutoMovieArchetypeRefusal {
-      return refusal("Footing needs transformed rigid parts with matching solids.", id);
+      return refusal(
+        "Footing needs transformed rigid parts with matching solids.",
+        id,
+      );
     }
 
     function prepareSolid(
       part: IAutoMovieModelPart,
       cells: AutoMovieArchetypeConvexCell.Table | undefined,
     ): SolidCheck {
-      const lowest: ReturnType<typeof prepareQuadrupedRestFloor> =
-        prepareQuadrupedRestFloor(part, cells);
+      const lowest: ReturnType<typeof QuadrupedRestFloor.prepare> =
+        QuadrupedRestFloor.prepare(part, cells);
       const solid: AutoMovieEnginePhysicsFaceContactTypes.Shape | undefined =
         QuadrupedFootingClip.solid(part, cells);
-      const patches: readonly IPatch[] = surfaces.map(({ plane, frame, clearance }: IPrepareSurface): IPatch => ({
-        plane,
-        frame,
-        clearance: clearance(solid),
-        depth: plane.yield?.depth ?? 0,
-      }));
+      const patches: readonly IPatch[] = surfaces.map(
+        ({ plane, frame, clearance }: IPrepareSurface): IPatch => ({
+          plane,
+          frame,
+          clearance: clearance(solid),
+          depth: plane.yield?.depth ?? 0,
+        }),
+      );
       const distanceAt: ((pose: IAutoMovieRigidTransform) => AutoMovieEnginePhysics.ISegmentDistance) | undefined =
-        poles.length === 0 ? undefined
-          : AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(QuadrupedObstacleShape(part, cells));
+        poles.length === 0
+          ? undefined
+          : AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+              QuadrupedObstacleShape(part, cells),
+            );
       return (world: IAutoMovieTransform): void => {
-          const [minX, maxX, minZ, maxZ]: number[] = SIDE_FRAMES.map(
-            (frame: IAutoMovieTransform): number =>
-              lowest(AutoMovieArchetypeFrame.compose(frame, world)),
-          );
-          const pose: IAutoMovieRigidTransform = {
-            position: world.translation,
-            rotation: world.rotation,
-          };
-          const roundoff: number =
+        const [minX, maxX, minZ, maxZ]: number[] = SIDE_FRAMES.map(
+          (frame: IAutoMovieTransform): number =>
+            lowest(AutoMovieArchetypeFrame.compose(frame, world)),
+        );
+        const pose: IAutoMovieRigidTransform = {
+          position: world.translation,
+          rotation: world.rotation,
+        };
+        const roundoff: number =
             256 * Number.EPSILON *
             Math.max(1, AutoMovieEngineVector3.length(world.translation));
-          for (const { plane, frame, clearance, depth } of patches)
+        for (const { plane, frame, clearance, depth } of patches)
             if (
               minX! < plane.x[1] &&
               -maxX! > plane.x[0] &&
@@ -328,9 +328,9 @@ export namespace AutoMovieArchetypeQuadrupedFooting {
                 `Actual ${part.id} enters named surface ${plane.id}.`,
                 plane.id,
               );
-          const distance: AutoMovieEnginePhysics.ISegmentDistance | undefined =
+        const distance: AutoMovieEnginePhysics.ISegmentDistance | undefined =
             distanceAt?.(pose);
-          if (distance !== undefined)
+        if (distance !== undefined)
             for (const pole of poles)
               if (distance(pole.from, pole.to) < pole.radius - roundoff)
                 throw refusal(
@@ -388,7 +388,6 @@ export namespace AutoMovieArchetypeQuadrupedFooting {
       return result;
     }
 
-
     /*
      * Carry the route's author-facing typed refusal contract.
      */
@@ -407,6 +406,16 @@ export namespace AutoMovieArchetypeQuadrupedFooting {
       });
     }
   }
+
+  /** Source or displayed rigid model for footing verification. */
+  type IGeometry = Pick<AutoMovieArchetype, "parts"> &
+    Partial<Pick<AutoMovieArchetype, "convexCells">>;
+
+  /** Model supplying the fixed part order, solids and flexible line records. */
+  type ISource = Pick<AutoMovieArchetype, "parts" | "convexCells" | "spans">;
+
+  /** Read only the displayed solids and their live world placement. */
+  type Verify = (animal: IGeometry, placement: IAutoMovieTransform) => void;
 
   interface IPrepareSurface {
     plane: IPlane;

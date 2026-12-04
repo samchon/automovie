@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanCrouch,
   IAutoMovieMotionHumanKneel,
@@ -9,7 +10,6 @@ import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHuma
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Capture cases of the crouch, squat and kneel family, each performed alone

@@ -131,8 +131,8 @@ export function test_engine_film_playback_shown_layer(): void {
   // 7. Nothing to show.
   TestValidator.predicate(
     "no layers is refused",
-    throwsError(
-      (): IAutoMoviePlaybackLayer => AutoMovieEnginePlayback.playbackShownLayer([]),
+    throwsError((): IAutoMoviePlaybackLayer =>
+      AutoMovieEnginePlayback.playbackShownLayer([]),
     ),
   );
 }

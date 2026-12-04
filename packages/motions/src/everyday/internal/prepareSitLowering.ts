@@ -7,11 +7,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { seated } from "./seated";
-import { prepareSeatedLumbarTransfer } from "./seatedLumbarTransfer";
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
+import { prepareHumanTrunkPosePelvisLimit } from "../../compose/internal/prepareHumanTrunkPosePelvisLimit";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { prepareHumanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
-import { prepareHumanTrunkPosePelvisLimit } from "../../compose/internal/humanTrunkPosePelvisLimit";
+import { prepareSeatedLumbarTransfer } from "./prepareSeatedLumbarTransfer";
+import { seated } from "./seated";
 
 /*
  * Prepare a sit's descent: the seat socket travels back on the caller's
@@ -21,17 +21,16 @@ import { prepareHumanTrunkPosePelvisLimit } from "../../compose/internal/humanTr
  * additions by `descent` (Kralj, Jaeger and Munih 1990). The root follows from
  * the socket and the trunk's pitch, and the planted legs lower it where they
  * cannot reach their feet.
- * Parameter props: The body, the socket's start and goal, the timing in seconds and
+ * Parameter props: The body, the socket's start, the timing in seconds and
  * the leg writer.
- * Returns: A posture reader at a second and a back share, optionally borrowing
- * one synchronous FK source for the hip reading of its lowering.
+ * Returns: A stage for each final trunk pose. It reads a terminal seat
+ * candidate or prepares a full posture reader for the chosen seat point.
  */
 export function prepareSitLowering(
   props: IProps,
 ): (
-  t: number,
-  back: number,
-) => IAutoMovieMotionHumanPosture {
+  final: IPropsFinal,
+) => IPreparedSitLowering {
   const {
     body,
     descent,
@@ -41,32 +40,8 @@ export function prepareSitLowering(
     flexed,
     peak,
     start,
-    goal,
-    final,
     feet,
   }: IProps = props;
-  // Each bone the final back adds to, with the angles the standing posture
-  // gives it and the angles added, all fixed.
-  const finish: IFinish[] = (
-    Object.entries(final.joints) as [
-      AutoMovieHumanoidBone,
-      readonly [number, number, number],
-    ][]
-  ).map(
-    ([bone, added]: [
-      AutoMovieHumanoidBone,
-      readonly [number, number, number],
-    ]): IFinish => ({
-      bone,
-      was: props.joints[bone] ?? [0, 0, 0],
-      added,
-    }),
-  );
-  const delta: IAutoMovieVector3 = {
-    x: goal.x - start.x,
-    y: goal.y - start.y,
-    z: goal.z - start.z,
-  };
   const downDuration: number = contact - down;
   const settleDuration: number = descent - contact;
   const lower: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
@@ -78,8 +53,6 @@ export function prepareSitLowering(
     prepareHumanTrunkPoseIncline();
   const pelvisLimit: ReturnType<typeof prepareHumanTrunkPosePelvisLimit> =
     prepareHumanTrunkPosePelvisLimit(body);
-  const lumbar: ReturnType<typeof prepareSeatedLumbarTransfer> =
-    prepareSeatedLumbarTransfer(body);
   const rootOf: ReturnType<typeof seated.prepareRoot> =
     seated.prepareRoot(body);
   // The posture at a time and a back share, the chest giving `transfer` of
@@ -88,6 +61,9 @@ export function prepareSitLowering(
     t: number,
     back: number,
     transfer: number,
+    delta: IAutoMovieVector3,
+    finalPitch: number,
+    finish: readonly IFinish[],
   ): IAutoMovieMotionHumanPosture {
     const turned: number = share(t / across);
     const lowered: number = share((t - down) / downDuration);
@@ -103,7 +79,7 @@ export function prepareSitLowering(
     const pitch: number =
       t < contact
         ? peak * share(t / flexed)
-        : peak + (final.pitch - peak) * settle;
+        : peak + (finalPitch - peak) * settle;
     const yaw: number = props.yaw + props.turn * turned;
     const joints: IAutoMovieMotionHumanPosture["joints"] = { ...props.joints };
     for (const { bone, was, added } of finish)
@@ -137,21 +113,67 @@ export function prepareSitLowering(
       tilt.joints.spine = [spine[0] - moved, spine[1], spine[2]];
       tilt.joints.chest = [chest[0] + moved, chest[1], chest[2]];
     }
-    return lower(
-      {
-        root,
-        yaw,
-        pitch: tilt.pitch,
-        roll: 0,
-        joints: tilt.joints,
-        limbs: props.legs(root, yaw, t),
-      },
-    );
+    return lower({
+      root,
+      yaw,
+      pitch: tilt.pitch,
+      roll: 0,
+      joints: tilt.joints,
+      limbs: props.legs(root, yaw, t),
+    });
   }
-  // The transfer is read off the posture at contact, before any is given.
-  const transfer: number = lumbar(posed(contact, 1, 0));
-  return (t: number, back: number): IAutoMovieMotionHumanPosture =>
-    posed(t, back, transfer);
+  function deltaTo(goal: IAutoMovieVector3): IAutoMovieVector3 {
+    return {
+      x: goal.x - start.x,
+      y: goal.y - start.y,
+      z: goal.z - start.z,
+    };
+  }
+  return (final: IPropsFinal): IPreparedSitLowering => {
+    const finish: IFinish[] = (
+      Object.entries(final.joints) as [
+        AutoMovieHumanoidBone,
+        readonly [number, number, number],
+      ][]
+    ).map(
+      ([bone, added]: [
+        AutoMovieHumanoidBone,
+        readonly [number, number, number],
+      ]): IFinish => ({
+        bone,
+        was: props.joints[bone] ?? [0, 0, 0],
+        added,
+      }),
+    );
+    const pitch: number = final.pitch;
+    function prepare(goal: IAutoMovieVector3): SitPosture {
+      const delta: IAutoMovieVector3 = deltaTo(goal);
+      const lumbar: ReturnType<typeof prepareSeatedLumbarTransfer> =
+        prepareSeatedLumbarTransfer(body);
+      // Measure the transfer at contact, before any is given.
+      const transfer: number = lumbar(
+        posed(contact, 1, 0, delta, pitch, finish),
+      );
+      return (t: number, back: number): IAutoMovieMotionHumanPosture =>
+        posed(t, back, transfer, delta, pitch, finish);
+    }
+    return {
+      terminal: (goal: IAutoMovieVector3): IAutoMovieMotionHumanPosture =>
+        // At the end of a positive settling interval, 1 - settle is zero.
+        // Coincident seat contact and descent keep the full clock evaluation.
+        settleDuration > 0
+          ? posed(descent, 1, 0, deltaTo(goal), pitch, finish)
+          : prepare(goal)(descent, 1),
+      prepare,
+    };
+  };
+}
+
+type SitPosture = (t: number, back: number) => IAutoMovieMotionHumanPosture;
+
+interface IPreparedSitLowering {
+  terminal(goal: IAutoMovieVector3): IAutoMovieMotionHumanPosture;
+  prepare(goal: IAutoMovieVector3): SitPosture;
 }
 
 /*
@@ -228,19 +250,9 @@ interface IProps {
   start: IAutoMovieVector3;
 
   /*
-   * Final seat-socket point, world metres.
-   */
-  goal: IAutoMovieVector3;
-
-  /*
    * Direct standing angles before the final-back additions.
    */
   joints: IAutoMovieMotionHumanPosture["joints"];
-
-  /*
-   * Final back inclination and additive clinical joint angles, degrees.
-   */
-  final: IPropsFinal;
 
   /*
    * Both original planted ankle points used by the pelvis limit, world metres.

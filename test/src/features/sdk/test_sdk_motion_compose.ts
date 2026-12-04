@@ -146,7 +146,9 @@ export function test_sdk_motion_compose(): void {
       composition,
       cues: { score: AutoMovieMotionHumanCue.beats({ bpm: 90, count: 16 }) },
       layers: {
-        a: [{ type: "wholeFilm", layer: AutoMovieMotionHumanSecondary.breath() }],
+        a: [
+          { type: "wholeFilm", layer: AutoMovieMotionHumanSecondary.breath() },
+        ],
       },
     });
   const prepared: number = performance.now() - started;
@@ -201,5 +203,9 @@ export function test_sdk_motion_compose(): void {
       gesture !== undefined &&
       Math.abs(gesture.entryTime - ready.entryTime) < tolerance,
   );
-  sdkAssertTake("until, over, sync, with, together and a layer", take, prepared);
+  sdkAssertTake(
+    "until, over, sync, with, together and a layer",
+    take,
+    prepared,
+  );
 }

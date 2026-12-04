@@ -37,7 +37,11 @@ export function test_motions_compose_prepared_retime(): void {
       { type: "stop", time: 1, value: 1 },
     ],
   });
-  const slow: IAutoMovieMotionHumanPreparedCurve = retimeHumanCurve(curve, 1, 2);
+  const slow: IAutoMovieMotionHumanPreparedCurve = retimeHumanCurve(
+    curve,
+    1,
+    2,
+  );
   TestValidator.equals("times", slow.times, [1, 2, 3]);
   TestValidator.predicate(
     "reads",
@@ -100,7 +104,12 @@ export function test_motions_compose_prepared_retime(): void {
     ],
   });
   TestValidator.error("scaled launch", (): IAutoMovieMotionHumanPreparedPart =>
-    retimeHumanPart(throwing, { offset: 0, scale: 2, sourceEnd: 1, targetEnd: 2 }),
+    retimeHumanPart(throwing, {
+      offset: 0,
+      scale: 2,
+      sourceEnd: 1,
+      targetEnd: 2,
+    }),
   );
   TestValidator.equals(
     "moved launch",

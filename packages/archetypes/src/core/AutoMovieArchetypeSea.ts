@@ -216,11 +216,13 @@ export namespace AutoMovieArchetypeSea {
     const radians: number = bearing * AutoMovieArchetypeUnits.DEGREE;
     const headingX: number = Math.sin(radians);
     const headingZ: number = Math.cos(radians);
-    const waves: readonly IWave[] = components.map((component): IWave => ({
-      ...component,
-      angularRate: 2 * Math.PI * component.frequency,
-      slopeAmplitude: component.amplitude * component.wavenumber,
-    }));
+    const waves: readonly IWave[] = components.map(
+      (component): IWave => ({
+        ...component,
+        angularRate: 2 * Math.PI * component.frequency,
+        slopeAmplitude: component.amplitude * component.wavenumber,
+      }),
+    );
     function along(x: number, z: number): number {
       return x * headingX + z * headingZ;
     }
@@ -368,12 +370,12 @@ export namespace AutoMovieArchetypeSea {
     ): AutoMovieArchetypeRide.ISample<Id, Dimension> {
       const sample: AutoMovieArchetypeRide.ISample<Id, Dimension> =
         ride.at(t);
-      const placement: IAutoMovieTransform = floated(
-        sea,
-        sample.placement,
-        t,
-      );
-      return { ...sample, placement, trajectory: { ...sample.trajectory, placement } };
+      const placement: IAutoMovieTransform = floated(sea, sample.placement, t);
+      return {
+        ...sample,
+        placement,
+        trajectory: { ...sample.trajectory, placement },
+      };
     }
     return {
       plan: ride.plan,
@@ -424,5 +426,13 @@ export namespace AutoMovieArchetypeSea {
   }
 }
 
-const pitchTurn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: -1, y: 0, z: 0 });
-const rollTurn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
+const pitchTurn = AutoMovieEngineQuaternion.prepareAxisAngle({
+  x: -1,
+  y: 0,
+  z: 0,
+});
+const rollTurn = AutoMovieEngineQuaternion.prepareAxisAngle({
+  x: 0,
+  y: 0,
+  z: 1,
+});

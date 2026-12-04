@@ -1,7 +1,6 @@
 import { AutoMovieEngineResolve } from "@automovie/engine";
 import {
   IAutoMovieAimDriver,
-  type IAutoMovieBoundProfile,
   IAutoMovieChannel,
   IAutoMovieCopyDriver,
   IAutoMovieDrivenDriver,
@@ -10,6 +9,7 @@ import {
   IAutoMovieParentDriver,
   IAutoMovieProfile,
   IAutoMovieProfileBinding,
+  type IAutoMovieBoundProfile,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -112,15 +112,6 @@ const MAP: Record<string, string> = {
   g: "G",
   p: "P",
 };
-
-function makeBinding(
-  boneMap: Record<string, string>,
-): IAutoMovieProfileBinding {
-  return {
-    profile: "rig",
-    boneMap,
-  };
-}
 
 /**
  * `bindProfile` resolves every semantic node reference a profile's limits and
@@ -281,4 +272,13 @@ export function test_resolve_bind_profile(): void {
       ["other", "rig"],
     ),
   );
+}
+
+function makeBinding(
+  boneMap: Record<string, string>,
+): IAutoMovieProfileBinding {
+  return {
+    profile: "rig",
+    boneMap,
+  };
 }

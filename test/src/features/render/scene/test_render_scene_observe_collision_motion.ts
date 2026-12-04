@@ -23,10 +23,12 @@ import * as THREE from "three";
  *    skinned mover's is read from its live pose, so the endpoint is placed
  *    again first. The replay may mount another scene with the same names.
  * 4. Exhausted replay budget is deferred, and only the drawn pose is restored.
+ * 5. Three boxes overlap along X and are separated along Y. The observer spends
+ *    three pair visits to reject them all, and defers when fewer visits fit.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Describes broad clearance, a crossing, lazy surface replay through a same-name replacement, and budget deferral.
+ * @evidence contracts/development/common.md#meaningful-documentation Describes broad clearance, a crossing, lazy surface replay through a same-name replacement, and placement and comparison budget deferral.
  * @evidence contracts/development/testing.md#behavioral-verification Drives the public motion observer with exact boxes, then a closed sphere and rigid or stock-skinned mover, recording native scene placement and part names at every seek.
- * @evidence contracts/development/testing.md#independent-expectations A unit sphere and a 0.2 m mover centered at (0.85, 0.85, 0) have overlapping boxes but clear drawn surfaces. Their midpoint at (-0.575, 0.85, 0) intersects the sphere. Captured placement order and a one-placement limit distinguish an exact endpoint replay from stale triangulation.
+ * @evidence contracts/development/testing.md#independent-expectations A unit sphere and a 0.2 m mover centered at (0.85, 0.85, 0) have overlapping boxes but clear drawn surfaces. Their midpoint at (-0.575, 0.85, 0) intersects the sphere. Captured placement order distinguishes an exact replay from stale geometry. Three boxes in one X interval require exactly three broad visits.
  */
 export async function test_render_scene_observe_collision_motion(): Promise<void> {
   const geometry = await AutoMovieEnginePhysicalGeometry.prepare();
@@ -108,6 +110,60 @@ export async function test_render_scene_observe_collision_motion(): Promise<void
         row.reason === "motion-placement-limit",
     ),
   );
+
+  const separated: THREE.Scene = new THREE.Scene();
+  const box: THREE.BoxGeometry = new THREE.BoxGeometry();
+  const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+  for (let i: number = 0; i < 3; ++i) {
+    const mesh: THREE.Mesh = new THREE.Mesh(box, material);
+    mesh.name = `box-${i}`;
+    mesh.position.y = i * 3;
+    separated.add(mesh);
+  }
+  separated.updateMatrixWorld(true);
+  for (const comparisons of [0, 2, 3]) {
+    const limits: AutoMovieRenderInspection.IPlacedSceneCollisionMotionLimits = {
+      placements: 1,
+      depth: 0,
+      comparisons,
+      posedVertices: 0,
+      surfaceTriangles: 0,
+    };
+    const spent: AutoMovieRenderInspection.IPlacedSceneCollisionMotionLimits = {
+      ...limits,
+    };
+    const result: AutoMovieRenderInspection.IPlacedSceneCollisionResult =
+      AutoMovieRenderInspection.observePlacedSceneCollisionMotion({
+        time: { filmTime: 1 },
+        fromSeconds: 0,
+        continuous: true,
+        place: (): void => {},
+        layers: (localSeconds: number) => [
+          { id: "separated", root: separated, localSeconds, required: true },
+        ],
+        geometry,
+        limits,
+        spent,
+      });
+    assert.deepEqual(result.findings, []);
+    assert.equal(spent.comparisons, comparisons);
+    assert.deepEqual(result.coverage, [
+      {
+        check: "collision",
+        key: '["separated","motion"]',
+        required: true,
+        ...(comparisons === 3
+          ? { success: true, basis: "swept" }
+          : {
+              success: false,
+              type: "deferred",
+              reason: "motion-comparison-limit",
+            }),
+      },
+    ]);
+  }
+  material.dispose();
+  box.dispose();
 
   function envelopeEpisode(skin: boolean, placements: number) {
     const material = new THREE.MeshBasicMaterial();

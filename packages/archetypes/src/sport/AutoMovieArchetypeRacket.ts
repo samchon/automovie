@@ -2,6 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
@@ -9,7 +10,6 @@ import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeRacketData } from "./internal/AutoMovieArchetypeRacketData";
 import { buildTennisRacketHead } from "./internal/buildTennisRacketHead";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 
 /** Canonical producer and authoring contract for Racket. */
 export namespace AutoMovieArchetypeRacket {

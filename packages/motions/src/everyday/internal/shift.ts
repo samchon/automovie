@@ -17,18 +17,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareStandFeet } from "../../compose/locomotion/standFeet";
-import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
+import { prepareStandFeet } from "../../compose/locomotion/prepareStandFeet";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { prepareSeatedMaterial } from "./prepareSeatedMaterial";
 import { seated } from "./seated";
 import { seatedHands } from "./seatedHands";
-import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
-import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 
 /*
  * Shifting along a bench while seated: the seat socket slides sideways along

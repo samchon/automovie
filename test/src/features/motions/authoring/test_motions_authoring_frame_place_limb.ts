@@ -8,7 +8,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieMotionFrameTarget as IFrame,
   IAutoMovieMotionFrameTargetPlace,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanColliders,
@@ -16,16 +15,19 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieMotionFrameTarget as IFrame,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanDefaults,
-  AutoMovieMotionHumanFrame as Frame,
   AutoMovieMotionHumanPose,
   AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanFrame as Frame,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import {
+  prepareStandPosture,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
 import { prepareHumanPart } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPart";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -58,7 +60,7 @@ const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  *    on `target.limb`.
  * 4. The places ride the body: with the posture so far walked 0.4 m ahead and
  *    turned 30 degrees, `carry` is that posture's grip within 2 mm, not the
- *    entry's.
+ *    entry's. A shoulder key keeps its offset in the displayed chest axes.
  * 5. `clasp` for the right hand lies on the left hand's dorsum before the body, +Y
  *    up, the left hand's own place one wrist thickness (two forearm radii)
  *    below it, +Y down; without a side it is refused on `target.side`.
@@ -75,7 +77,9 @@ export async function test_motions_authoring_frame_place_limb(): Promise<void> {
   const resolve = AutoMovieMotionHumanPose.prepareResolve(context);
   const bones = (
     posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieResolvedBones => body.poseResolution.resolveMap(resolve(posture));
+  ): IAutoMovieResolvedBones => body.poseResolution.resolveMap(
+    resolve(posture),
+  );
   const read = (target: IFrame): IAutoMovieRigidTransform =>
     Frame.prepareAt(context, { target })(0);
   const site = (
@@ -122,8 +126,8 @@ export async function test_motions_authoring_frame_place_limb(): Promise<void> {
   const forearm = body.colliders.segments.filter(
     (segment) => segment.bone === "rightLowerArm",
   );
-  const trunk = body.colliders.segments.filter(
-    (segment) => TRUNK.has(segment.bone),
+  const trunk = body.colliders.segments.filter((segment) =>
+    TRUNK.has(segment.bone),
   );
   const frames = [...forearm, ...trunk].map(prepareColliderFrame);
   const pairs = forearm.flatMap((arm, armIndex) =>
@@ -132,7 +136,10 @@ export async function test_motions_authoring_frame_place_limb(): Promise<void> {
         other.shapes.map((b) => ({
           arm: armIndex,
           trunk: forearm.length + trunkIndex,
-          distance: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(a, b),
+          distance: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+            a,
+            b,
+          ),
         })),
       ),
     ),
@@ -190,8 +197,17 @@ export async function test_motions_authoring_frame_place_limb(): Promise<void> {
       rightFoot: [0, 0, 0],
     },
   };
-  const arm: IAutoMovieRigidTransform = read({ type: "place", name: "hang", side: "left" });
-  const leg: IAutoMovieRigidTransform = read({ type: "place", name: "hang", side: "right", limb: "leg" });
+  const arm: IAutoMovieRigidTransform = read({
+    type: "place",
+    name: "hang",
+    side: "left",
+  });
+  const leg: IAutoMovieRigidTransform = read({
+    type: "place",
+    name: "hang",
+    side: "right",
+    limb: "leg",
+  });
   const hung = bones(armHanging);
   const dangled = bones(legHanging);
   TestValidator.predicate(
@@ -253,12 +269,55 @@ export async function test_motions_authoring_frame_place_limb(): Promise<void> {
       near(movedCarry, site(moved, "gripRight")) &&
       !near(movedCarry, carry),
   );
+  const shoulderOffset: IAutoMovieVector3 = { x: 0.06, y: 0.08, z: 0.17 };
+  const readShoulder = Frame.prepareAt(carrier, {
+    target: {
+      type: "offset",
+      of: { type: "place", name: "shoulder", side: "left" },
+      transform: {
+        position: shoulderOffset,
+        rotation: AutoMovieEngineQuaternion.identity(),
+      },
+    },
+  });
+  const display = motionActionContext.prepareDisplay(body);
+  for (const [time, posture] of [
+    [0.5, moved],
+    [0, rest],
+    [0.5, moved],
+  ] as const) {
+    const shown: IAutoMovieResolvedBones = display(posture).bones;
+    const shoulder = shown[AutoMovieEngineBoneIndex.leftUpperArm]!;
+    const chest = shown[AutoMovieEngineBoneIndex.chest]!;
+    const expected: IAutoMovieRigidTransform = {
+      position: AutoMovieEngineVector3.add(
+        shoulder.worldPosition,
+        AutoMovieEngineQuaternion.rotateVector(
+          chest.worldRotation,
+          shoulderOffset,
+        ),
+      ),
+      rotation: chest.worldRotation,
+    };
+    TestValidator.predicate(
+      `the shoulder key rides the displayed chest axes at ${time} s`,
+      same(readShoulder(time), expected),
+    );
+  }
 
   // 5. The clasp.
   const yOf = (frame: IAutoMovieRigidTransform) =>
     AutoMovieEngineQuaternion.rotateVector(frame.rotation, up);
-  const right: IAutoMovieRigidTransform = read({ type: "place", name: "clasp", side: "right" });
-  const left: IAutoMovieRigidTransform = read({ type: "place", name: "clasp", side: "left" });
+  const right: IAutoMovieRigidTransform = read({
+    type: "place",
+    name: "clasp",
+    side: "right",
+  });
+  const left: IAutoMovieRigidTransform = read({
+    type: "place",
+    name: "clasp",
+    side: "left",
+  });
   const sternum: IAutoMovieRigidTransform = site(rest, "sternum");
   TestValidator.predicate(
     "the clasp folds the right palm on the left dorsum before the body",
@@ -278,16 +337,26 @@ export async function test_motions_authoring_frame_place_limb(): Promise<void> {
     [{ type: "place", name: "carry" }, "target.side", "carry"],
     [{ type: "place", name: "hang" }, "target.side", "hang"],
     [{ type: "place", name: "clasp" }, "target.side", "clasp"],
-    [{ type: "place", name: "carry", side: "left", limb: "leg" }, "target.limb", "leg"],
+    [
+      { type: "place", name: "carry", side: "left", limb: "leg" },
+      "target.limb",
+      "leg",
+    ],
   ];
   for (const [target, axis, value] of negative) {
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () => read(target));
-    TestValidator.equals(`${target.name} refuses ${axis}`, {
-      kind: refusal?.kind,
-      axis: refusal?.axis,
-      value: refusal?.value,
-      feasible: refusal?.feasible,
-    }, { kind: "parameter", axis, value, feasible: null });
+    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      read(target),
+    );
+    TestValidator.equals(
+      `${target.name} refuses ${axis}`,
+      {
+        kind: refusal?.kind,
+        axis: refusal?.axis,
+        value: refusal?.value,
+        feasible: refusal?.feasible,
+      },
+      { kind: "parameter", axis, value, feasible: null },
+    );
   }
 }
 

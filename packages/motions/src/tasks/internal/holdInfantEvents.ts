@@ -16,9 +16,7 @@ export function holdInfantEvents(
   rate: number,
   pats: boolean,
 ): IAutoMovieMotionEvent[] {
-  const events: IAutoMovieMotionEvent[] = [
-    { name: "held", time: settle },
-  ];
+  const events: IAutoMovieMotionEvent[] = [{ name: "held", time: settle }];
   if (pats)
     for (let k: number = 1; settle + k / rate <= duration; k++)
       events.push({ name: `pat${k}`, time: (settle + k / rate) });

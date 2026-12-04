@@ -76,8 +76,18 @@ export async function test_motions_exercise_beat_footwork_plan(): Promise<void> 
       start: "start",
       end: "end",
       steps: [
-        { side: "right", leave: "lift1", time: "beat1", target: target(context, "right") },
-        { side: "left", leave: "lift2", time: "beat2", target: target(context, "left") },
+        {
+          side: "right",
+          leave: "lift1",
+          time: "beat1",
+          target: target(context, "right"),
+        },
+        {
+          side: "left",
+          leave: "lift2",
+          time: "beat2",
+          target: target(context, "left"),
+        },
       ],
       lift: 0.025,
     };
@@ -103,7 +113,10 @@ export async function test_motions_exercise_beat_footwork_plan(): Promise<void> 
       );
     }
     const finish: number = row.second + 0.5;
-    TestValidator.predicate(`${row.source.type}: 0.5 s exit`, nclose(plan.end, finish, EPSILON));
+    TestValidator.predicate(
+      `${row.source.type}: 0.5 s exit`,
+      nclose(plan.end, finish, EPSILON),
+    );
     for (const [part, departure, landing] of [
       ["rightFoot", 0.25, 0.5],
       ["leftFoot", row.leftLeaves, row.second],
@@ -123,13 +136,17 @@ export async function test_motions_exercise_beat_footwork_plan(): Promise<void> 
     }
     const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
       AutoMovieMotionHumanRefusal,
-      () => AutoMovieMotionHumanBase.footwork(context, {
-        ...props,
-        steps: [{ ...props.steps[0]!, leave: "beat1" }, props.steps[1]!],
-      }),
+      () =>
+        AutoMovieMotionHumanBase.footwork(context, {
+          ...props,
+          steps: [{ ...props.steps[0]!, leave: "beat1" }, props.steps[1]!],
+        }),
     );
-    TestValidator.equals(`${row.source.type}: zero-length swing`,
-      [refusal?.kind, refusal?.axis], ["parameter", "steps[0].time"]);
+    TestValidator.equals(
+      `${row.source.type}: zero-length swing`,
+      [refusal?.kind, refusal?.axis],
+      ["parameter", "steps[0].time"],
+    );
   }
 }
 
@@ -138,15 +155,22 @@ function target(
   side: AutoMovieHumanSide,
 ): IAutoMovieMotionFrameTargetWorld {
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
-  const socket = body.surfaces.sockets[side === "left" ? "ballLeft" : "ballRight"];
-  const bone: IAutoMovieResolvedBone = body.poseResolution.resolveMap(entry.pose)[AutoMovieEngineBoneIndex[socket.bone]]!;
+  const socket = body.surfaces.sockets[side === "left"
+    ? "ballLeft"
+    : "ballRight"];
+  const bone: IAutoMovieResolvedBone = body.poseResolution.resolveMap(
+    entry.pose,
+  )[AutoMovieEngineBoneIndex[socket.bone]]!;
   const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     bone.worldPosition,
     AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, socket.point),
   );
   return {
     type: "world",
-    transform: { position: { ...ball, x: ball.x - 0.045 }, rotation: entry.feet[side].rotation },
+    transform: {
+      position: { ...ball, x: ball.x - 0.045 },
+      rotation: entry.feet[side].rotation,
+    },
   };
 }
 
@@ -159,8 +183,16 @@ interface IRow {
 }
 
 const ROWS: readonly IRow[] = [
-  { source: { type: "tempo", bpm: 120, offset: 0.5 }, second: 1, leftLeaves: 0.75 },
-  { source: { type: "cues", entity: "score", mode: "exact" }, second: 1.25, leftLeaves: 0.875 },
+  {
+    source: { type: "tempo", bpm: 120, offset: 0.5 },
+    second: 1,
+    leftLeaves: 0.75,
+  },
+  {
+    source: { type: "cues", entity: "score", mode: "exact" },
+    second: 1.25,
+    leftLeaves: 0.875,
+  },
 ];
 
 const EPSILON: number = 1e-12;

@@ -11,6 +11,46 @@ import { assertArchitectureBuiltPopulationRefusalsPart3 } from "../internal/asse
 import { assertArchitectureBuiltPopulationRefusalsPart4 } from "../internal/assertArchitectureBuiltPopulationRefusalsPart4";
 import { hasViolation } from "../internal/predicates";
 
+/**
+ * Validate the building-owned subset of population identity, membership,
+ * prototype bounds and placement arithmetic.
+ *
+ * Scenarios:
+ *
+ * 1. A population naming a space the record never declared is refused, because
+ *    nothing could ever fold it in.
+ * 2. A blank identity and a repeated one are both refused: two populations
+ *    answering to one name cannot be told apart by the node listing that names
+ *    them.
+ * 3. A prototype-local box may collapse onto an axis or a point, but an inverted
+ *    or non-finite axis is refused.
+ * 4. `along-route` is refused by layout kind. A route is a production-world fact
+ *    and this record carries no field that reaches one.
+ * 5. The facts every layout needs are checked: a non-integer or non-positive slot
+ *    count, a non-finite anchor, a non-finite heading, and a non-positive
+ *    scatter radius.
+ * 6. Scale ranges are finite, positive and ordered; rotation ranges are finite and
+ *    ordered, with negative rotations allowed.
+ * 7. A grid refuses rows zero, X spacing zero and insufficient capacity.
+ * 8. A lattice's extra axis is checked the same way, layers and rise together.
+ * 9. An explicit block must state one transform per slot, and each translation,
+ *    rotation, and scale must be usable by the local-to-world bounds fold.
+ * 10. A well-formed population, including a point-like prototype, validates, so
+ *     none of the above passes by refusing everything.
+ * 11. The population query refuses an undeclared space id by its existing message
+ *     fragment.
+ *
+ * @evidence contracts/development/testing.md#behavioral-verification The four ordered parts call validateBuiltEnvironment and the population query using this entry's authored builders. Validation kind/path membership, clean ordinary/point baselines, capacity-diagnostic exclusion, owned set count and unknown-id throw distinguish specific malformed placement fields from blanket refusal; paths may have other findings beside the required one.
+ * @evidence contracts/development/testing.md#independent-expectations A hand-authored four-slot grid supplies the coherent baseline; each existing mutation names its literal required kind/path, and NaN columns must not also emit the whole-layout capacity path. Point bounds remain admitted, rotation (0,0,0,2) fails unit norm and a three-slot explicit count with one transform is incomplete. Expected diagnostics do not come from the validator's current output, and the query observes set count rather than complete returned record identity.
+ * @evidence contracts/development/common.md#meaningful-documentation A point-like prototype is admitted. Unknown space, bad identity, inverted bounds, invalid shared fields and malformed grid, lattice and explicit layouts each have located refusals.
+ */
+export function test_architecture_built_population_refusals(): void {
+  assertArchitectureBuiltPopulationRefusalsPart1(population, work, refuses);
+  assertArchitectureBuiltPopulationRefusalsPart2(population, refuses);
+  assertArchitectureBuiltPopulationRefusalsPart3(population, refuses);
+  assertArchitectureBuiltPopulationRefusalsPart4(population, work, refuses);
+}
+
 function population(
   input: Partial<IAutoMovieInstanceSetDesign> = {},
   space: string = "place",
@@ -86,44 +126,4 @@ function refuses(
     kind,
     path,
   );
-}
-
-/**
- * Validate the building-owned subset of population identity, membership,
- * prototype bounds and placement arithmetic.
- *
- * Scenarios:
- *
- * 1. A population naming a space the record never declared is refused, because
- *    nothing could ever fold it in.
- * 2. A blank identity and a repeated one are both refused: two populations
- *    answering to one name cannot be told apart by the node listing that names
- *    them.
- * 3. A prototype-local box may collapse onto an axis or a point, but an inverted
- *    or non-finite axis is refused.
- * 4. `along-route` is refused by layout kind. A route is a production-world fact
- *    and this record carries no field that reaches one.
- * 5. The facts every layout needs are checked: a non-integer or non-positive slot
- *    count, a non-finite anchor, a non-finite heading, and a non-positive
- *    scatter radius.
- * 6. Scale ranges are finite, positive and ordered; rotation ranges are finite and
- *    ordered, with negative rotations allowed.
- * 7. A grid refuses rows zero, X spacing zero and insufficient capacity.
- * 8. A lattice's extra axis is checked the same way, layers and rise together.
- * 9. An explicit block must state one transform per slot, and each translation,
- *    rotation, and scale must be usable by the local-to-world bounds fold.
- * 10. A well-formed population, including a point-like prototype, validates, so
- *     none of the above passes by refusing everything.
- * 11. The population query refuses an undeclared space id by its existing message
- *     fragment.
- *
- * @evidence contracts/development/testing.md#behavioral-verification The four ordered parts call validateBuiltEnvironment and the population query using this entry's authored builders. Validation kind/path membership, clean ordinary/point baselines, capacity-diagnostic exclusion, owned set count and unknown-id throw distinguish specific malformed placement fields from blanket refusal; paths may have other findings beside the required one.
- * @evidence contracts/development/testing.md#independent-expectations A hand-authored four-slot grid supplies the coherent baseline; each existing mutation names its literal required kind/path, and NaN columns must not also emit the whole-layout capacity path. Point bounds remain admitted, rotation (0,0,0,2) fails unit norm and a three-slot explicit count with one transform is incomplete. Expected diagnostics do not come from the validator's current output, and the query observes set count rather than complete returned record identity.
- * @evidence contracts/development/common.md#meaningful-documentation A point-like prototype is admitted. Unknown space, bad identity, inverted bounds, invalid shared fields and malformed grid, lattice and explicit layouts each have located refusals.
- */
-export function test_architecture_built_population_refusals(): void {
-  assertArchitectureBuiltPopulationRefusalsPart1(population, work, refuses);
-  assertArchitectureBuiltPopulationRefusalsPart2(population, refuses);
-  assertArchitectureBuiltPopulationRefusalsPart3(population, refuses);
-  assertArchitectureBuiltPopulationRefusalsPart4(population, work, refuses);
 }

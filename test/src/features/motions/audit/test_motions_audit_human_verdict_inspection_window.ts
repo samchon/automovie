@@ -1,5 +1,3 @@
-import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
-import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieMotionHumanBody,
@@ -12,18 +10,11 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
+import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
-
-/** The lead-in's step, metres: the worse of the two. */
-const LEAD: number = 0.2;
-
-/** The shown step, metres. */
-const SHOWN: number = 0.05;
-
-/** The performance second the film's first frame shows. */
-const START: number = 1;
 
 /**
  * A film that opens on its performance after a lead-in is judged on the frames
@@ -141,3 +132,12 @@ export async function test_motions_audit_human_verdict_inspection_window(): Prom
       shown.message.includes(`at ${seconds.toFixed(3)} s`),
   );
 }
+
+/** The lead-in's step, metres: the worse of the two. */
+const LEAD: number = 0.2;
+
+/** The shown step, metres. */
+const SHOWN: number = 0.05;
+
+/** The performance second the film's first frame shows. */
+const START: number = 1;

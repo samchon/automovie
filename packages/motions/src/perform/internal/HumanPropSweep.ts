@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineBoneIndex,
   AutoMovieEngineAir,
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMath,
   AutoMovieEnginePhysicalProjectile,
   AutoMovieEngineQuaternion,
@@ -24,13 +24,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanCollidersDistanceToSegment } from "../../posture/internal/prepareHumanCollidersDistanceToSegment";
+import { prepareHumanCollidersNearest } from "../../posture/internal/prepareHumanCollidersNearest";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { collectHumanGrips } from "./collectHumanGrips";
 import { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropSweepColliders } from "./HumanPropSweepColliders";
 import { HumanPropSweepHands } from "./HumanPropSweepHands";
-import { prepareHumanCollidersNearest } from "../../posture/internal/humanCollidersNearest";
-import { prepareHumanCollidersDistanceToSegment } from "../../posture/internal/humanCollidersDistanceToSegment";
+import { collectHumanGrips } from "./collectHumanGrips";
+import { prepareHumanDisplaySpeed } from "./prepareHumanDisplaySpeed";
+import { prepareHumanProjectileWindow } from "./prepareHumanProjectileWindow";
 
 /*
  * The one sweep of a flying prop (`HumanPropFlight`): its flight from a film
@@ -170,7 +172,14 @@ export namespace HumanPropSweep {
       leave: string | undefined,
       departing?: string,
     ): IResult => {
-      const span: ISpan = { zero, horizon };
+      const span: ISpan = {
+        zero,
+        horizon,
+        clear:
+          radius === undefined
+            ? undefined
+            : prepareHumanProjectileWindow(projectile, horizon, radius),
+      };
       const met: readonly IMet[] = [
         ground,
         ...people.flatMap((collide: Collide): readonly IMet[] => collide(span)),
@@ -236,6 +245,35 @@ export namespace HumanPropSweep {
   }
 
   /*
+   * The later launch that ends a flight, as the sweep leaves out the props its
+   * performer holds at that launch.
+   */
+  export interface IHandback {
+    /*
+     * The performer whose later launch ends the flight.
+     */
+    subject: string;
+
+    /*
+     * The film second of that launch, where its own fit meets the prop.
+     */
+    time: number;
+
+    /*
+     * The film second the launching action starts, from which its fit owns the
+     * approach.
+     */
+    start: number;
+
+    /*
+     * The launcher's hands that meet the prop at that launch
+     * (`IAutoMovieMotionPropLaunch.touching`); none for a launch made with a
+     * held instrument, whose holding hands the sweep reads from the grips.
+     */
+    hands: readonly AutoMovieHumanSide[];
+  }
+
+  /*
    * The flight segment's far end: its tail, or its point.
    */
   function end(
@@ -295,10 +333,31 @@ export namespace HumanPropSweep {
       return (t: number): IAutoMovieRigidTransform =>
         AutoMovieEngineRigidTransform.bone(read(t)[index]!);
     }
-    return ({ zero }: ISpan): readonly IMet[] => {
-      // The root-based rejection, with its centre for a full witness.
+    return ({ zero, horizon, clear }: ISpan): readonly IMet[] => {
+      const fixed: IAutoMovieVector3 | undefined =
+        clear === undefined
+          ? undefined
+          : prepareStillSweepRoot(person, zero, zero + horizon, rooted);
+      // Keep the same scalar distance in the ordered scan. Removing an opaque
+      // row can change the chosen scan, and even its positive gap can enter
+      // the contact bracket. A clear window only removes the displayed reads.
+      const outside: IAutoMovieVector3 | undefined =
+        fixed !== undefined && clear?.(fixed, reach) === true
+          ? fixed
+          : undefined;
       function root(t: number): IAutoMovieVector3 {
-        return rooted(zero + t);
+        return outside ?? rooted(zero + t);
+      }
+      function gap(
+        a: IAutoMovieVector3,
+        b: IAutoMovieVector3,
+        centre: IAutoMovieVector3,
+      ): number {
+        // The admitted finite sphere has no segment to project onto. This
+        // is the same scaled norm the point-segment kernel uses at zero span.
+        return outside !== undefined && a === b
+          ? Math.hypot(a.x - centre.x, a.y - centre.y, a.z - centre.z) - reach
+          : distanceFromRoot(a, b, centre, reach);
       }
       const surface: HumanPropSweepColliders.Surface = (
         a: IAutoMovieVector3,
@@ -325,7 +384,7 @@ export namespace HumanPropSweep {
               b: IAutoMovieVector3,
               t: number,
             ): number => {
-              const bound: number = distanceFromRoot(a, b, root(t), reach);
+              const bound: number = gap(a, b, root(t));
               if (bound > (radius ?? 0)) return bound;
               return segmentOf(bones(zero + t))(a, b).distance;
             },
@@ -335,7 +394,7 @@ export namespace HumanPropSweep {
               t: number,
             ): IAutoMovieProjectileFirstContact.INearest => {
               const centre: IAutoMovieVector3 = root(t);
-              const bound: number = distanceFromRoot(a, b, centre, reach);
+              const bound: number = gap(a, b, centre);
               if (bound > (radius ?? 0))
                 return {
                   distance: bound,
@@ -366,6 +425,40 @@ export namespace HumanPropSweep {
         },
       ];
     };
+  }
+
+  /* Certify the fixed root for the settled film window, including its end. */
+  function prepareStillSweepRoot(
+    person: IAutoMovieMotionHumanSegment.IPerson,
+    from: number,
+    to: number,
+    rooted: (t: number) => IAutoMovieVector3,
+  ): IAutoMovieVector3 | undefined {
+    const { entered, ready, segments } = person;
+    if (entered === undefined || ready !== undefined || !Number.isFinite(to))
+      return undefined;
+    const last: number = segments.at(-1)?.end ?? Infinity;
+    const start: number = Math.min(from, last);
+    const end: number = Math.min(to, last);
+    const segment: IAutoMovieMotionHumanSegment | undefined = entered(start);
+    // The settled entry lookup only moves forward. One owner at both ends
+    // excludes an intervening cut. Its ending tracks would still be half-open.
+    if (
+      segment === undefined ||
+      entered(end) !== segment ||
+      segment.composed.motion.tracks.some(
+        (track): boolean => track.type !== "prop" && track.end <= end,
+      )
+    )
+      return undefined;
+    const velocity: IAutoMovieVector3 | undefined = prepareHumanDisplaySpeed(
+      person,
+      segment,
+      { start, end },
+    );
+    return velocity?.x === 0 && velocity.y === 0 && velocity.z === 0
+      ? rooted(from)
+      : undefined;
   }
 
   /*
@@ -578,6 +671,9 @@ export namespace HumanPropSweep {
      * Seconds after its zero the film still runs.
      */
     horizon: number;
+
+    /* Whether the whole flight clears the existing root rejection sphere. */
+    clear: ReturnType<typeof prepareHumanProjectileWindow>;
   }
 
   /*
@@ -604,33 +700,4 @@ export namespace HumanPropSweep {
    * The colliders of one person or prop over a sweep.
    */
   type Collide = (span: ISpan) => readonly IMet[];
-
-  /*
-   * The later launch that ends a flight, as the sweep leaves out the props its
-   * performer holds at that launch.
-   */
-  export interface IHandback {
-    /*
-     * The performer whose later launch ends the flight.
-     */
-    subject: string;
-
-    /*
-     * The film second of that launch, where its own fit meets the prop.
-     */
-    time: number;
-
-    /*
-     * The film second the launching action starts, from which its fit owns the
-     * approach.
-     */
-    start: number;
-
-    /*
-     * The launcher's hands that meet the prop at that launch
-     * (`IAutoMovieMotionPropLaunch.touching`); none for a launch made with a
-     * held instrument, whose holding hands the sweep reads from the grips.
-     */
-    hands: readonly AutoMovieHumanSide[];
-  }
 }

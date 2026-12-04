@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import {
@@ -127,7 +127,9 @@ export namespace physicalPlaybackInterpolation {
           last.end = Math.max(last.end, interval.end);
         else merged.push({ ...interval });
       }
-      const touch = AutoMovieEngineKeyframeSearch.prepareFirstContaining(merged);
+      const touch = AutoMovieEngineKeyframeSearch.prepareFirstContaining(
+        merged,
+      );
       return (step) => steps?.has(step) === true || touch(step) !== undefined;
     };
   }
@@ -161,7 +163,10 @@ export namespace physicalPlaybackInterpolation {
     b: IAutoMoviePhysicalSegmentState,
   ): (u: number) => IAutoMoviePhysicalSegmentState {
     const position = AutoMovieEngineVector3.prepareLerp(a.position, b.position);
-    const rotation = AutoMovieEngineQuaternion.prepareSlerp(a.rotation, b.rotation);
+    const rotation = AutoMovieEngineQuaternion.prepareSlerp(
+      a.rotation,
+      b.rotation,
+    );
     const velocity = AutoMovieEngineVector3.prepareLerp(a.velocity, b.velocity);
     const angularVelocity = AutoMovieEngineVector3.prepareLerp(
       a.angularVelocity,
@@ -227,13 +232,17 @@ export namespace physicalPlaybackInterpolation {
       const r2: IAutoMovieVector3 = AutoMovieEnginePhysicalRotationVector.log(
         AutoMovieEngineQuaternion.multiply(
           AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.inverse(AutoMovieEnginePhysicalRotationVector.exp(r1)),
+            AutoMovieEngineQuaternion.inverse(
+              AutoMovieEnginePhysicalRotationVector.exp(r1),
+            ),
             AutoMovieEngineQuaternion.multiply(
               AutoMovieEngineQuaternion.inverse(a.rotation),
               b.rotation,
             ),
           ),
-          AutoMovieEngineQuaternion.inverse(AutoMovieEnginePhysicalRotationVector.exp(r3)),
+          AutoMovieEngineQuaternion.inverse(
+            AutoMovieEnginePhysicalRotationVector.exp(r3),
+          ),
         ),
       );
       return (u) => {

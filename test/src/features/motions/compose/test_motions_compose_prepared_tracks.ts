@@ -1,4 +1,8 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionHumanPosture,
@@ -58,7 +62,11 @@ export async function test_motions_compose_prepared_tracks(): Promise<void> {
     [root.type, root.start, root.end, root.input, root.weight],
     ["root", 0, 1, "partner", undefined],
   );
-  close("root x", root.position.coefficients.slice(0, 6), [0, 0, 0, 20, -30, 12]);
+  close(
+    "root x",
+    root.position.coefficients.slice(0, 6),
+    [0, 0, 0, 20, -30, 12],
+  );
   close("root rotation", root.rotation.coefficients, [0, 0, 0]);
   close("root rotation origin", root.rotation.origins ?? [], [0, 0, 0, 1]);
 
@@ -104,8 +112,16 @@ export async function test_motions_compose_prepared_tracks(): Promise<void> {
       { type: "stop", time: 1, value: 0 },
     ],
   });
-  TestValidator.equals("joint", [joint.bone, joint.blend], ["leftLowerArm", "add"]);
-  close("flexion", joint.angles.coefficients.slice(0, 6), [0, 0, 0, 300, -450, 180]);
+  TestValidator.equals(
+    "joint",
+    [joint.bone, joint.blend],
+    ["leftLowerArm", "add"],
+  );
+  close(
+    "flexion",
+    joint.angles.coefficients.slice(0, 6),
+    [0, 0, 0, 300, -450, 180],
+  );
   close("weight", joint.weight?.coefficients ?? [], [1, 0, 0, -10, 15, -6]);
 
   // 3. An aim.
@@ -154,7 +170,14 @@ export async function test_motions_compose_prepared_tracks(): Promise<void> {
   TestValidator.equals(
     "aim",
     [aim.type, aim.input, aim.chain],
-    ["aim", "partner", [{ bone: "neck", weight: 0.4 }, { bone: "head", weight: 1 }]],
+    [
+      "aim",
+      "partner",
+      [
+        { bone: "neck", weight: 0.4 },
+        { bone: "head", weight: 1 },
+      ],
+    ],
   );
   TestValidator.error("aim short", (): IAutoMovieMotionHumanPreparedAim =>
     prepareHumanAimTrack({

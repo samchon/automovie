@@ -11,6 +11,7 @@ import {
   IAutoMovieScene,
   IAutoMovieSubjectBox,
   IAutoMovieTransform,
+  IAutoMovieVector3,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -32,10 +33,12 @@ import { nclose, throwsError } from "../../internal/predicates";
  * 4. A zero-duration take has one fixed-clock instant. Nonfinite clock input
  *    reports its own field before sampling, including during a zero-duration
  *    take.
+ * 5. Adjacent intervals use each part's placed center once per sample. In the
+ *    first interval only the rig hits. In the next both parts hit in order.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name an existing collector finding, an absent staged camera, code-unit order and zero- or invalid-clock behavior.
- * @evidence contracts/development/testing.md#behavioral-verification The test compiles coverage reports against the prepared scene and checks changes in the collector. It evaluates direct contacts and clock boundary values and compares ordered obstacle identities and diagnostic paths.
- * @evidence contracts/development/testing.md#independent-expectations The initial collector item belongs to another stage, so a clear take contributes no finding. The missing camera is known by its absent scene ID. The literal case-differing keys define UTF-16 order independently of locale, and duration zero has exactly one fixed instant.
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name an existing collector finding, an absent staged camera, code-unit order, zero- or invalid-clock behavior, and placement work across adjacent intervals.
+ * @evidence contracts/development/testing.md#behavioral-verification The test compiles coverage reports against the prepared scene and checks changes in the collector. It evaluates direct contacts and clock boundary values and compares sample reads, ordered contacts and diagnostic paths.
+ * @evidence contracts/development/testing.md#independent-expectations The initial collector item belongs to another stage, so a clear take contributes no finding. The missing camera is known by its absent scene ID. The literal case-differing keys define UTF-16 order independently of locale. Duration zero has one fixed instant. At unit scale the two distinct part centers cross the literal obstacle positions in their respective intervals, requiring one placement per part at each of three samples.
  */
 export function test_engine_film_camera_clearance_boundaries(): void {
   const hero: IAutoMovieCamera = {
@@ -197,6 +200,61 @@ export function test_engine_film_camera_clearance_boundaries(): void {
   TestValidator.predicate(
     "camera endpoint touch counts, and a parallel outside slab misses",
     approach(0).findings.length === 1 && approach(1.25).findings.length === 0,
+  );
+
+  const centerReads: number[] = [0, 0, 0];
+  function pointObstacle(
+    node: string,
+    point: IAutoMovieVector3,
+  ): ISample["obstacles"][number] {
+    return { node, bounds: { min: point, max: point } };
+  }
+  const obstacles: ISample["obstacles"] = [
+    pointObstacle("a-post", { x: 1, y: 0, z: 0 }),
+    pointObstacle("B-post", { x: 0.5, y: 0, z: 0 }),
+    pointObstacle("rig-post", { x: -1, y: 2, z: 0 }),
+    pointObstacle("rig-exit-post", { x: 1, y: 2, z: 0 }),
+  ];
+  const adjacent: IAutoMovieCameraClearanceReport =
+    AutoMovieEngineCameraClearance.evaluateCameraClearance({
+      ...evaluation,
+      duration: 2,
+      envelope: {
+        body: { center: { x: 0, y: 0, z: 0 }, radius: 0.125 },
+        parentRig: { center: { x: 0, y: 2, z: 0 }, radius: 0.125 },
+      },
+      samples: [-2, 0, 2].map(
+        (x: number, time: number): ISample => ({
+          time,
+          camera: {
+            ...identity,
+            translation: {
+              get x(): number {
+                centerReads[time] = centerReads[time]! + 1;
+                return x;
+              },
+              y: 0,
+              z: 0,
+            },
+          },
+          obstacles,
+        }),
+      ),
+    });
+  TestValidator.equals(
+    "one placement per part and sample",
+    centerReads,
+    [2, 2, 2],
+  );
+  TestValidator.equals(
+    "the reused endpoint keeps each part's contacts in interval order",
+    adjacent.findings,
+    [
+      { part: "parent-rig", obstacle: "rig-post", start: 0, end: 1 },
+      { part: "body", obstacle: "B-post", start: 1, end: 2 },
+      { part: "body", obstacle: "a-post", start: 1, end: 2 },
+      { part: "parent-rig", obstacle: "rig-exit-post", start: 1, end: 2 },
+    ],
   );
   TestValidator.predicate(
     "the evaluator refuses nonfinite duration and rate on their own fields",

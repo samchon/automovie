@@ -13,10 +13,11 @@ import type {
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { prepareHumanFootSockets } from "../../../posture/internal/prepareHumanFootSockets";
+import { prepareReadHumanFoot } from "../../../posture/internal/prepareReadHumanFoot";
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
 import { FootSlip } from "../FootSlip";
-import { prepareReadHumanFoot } from "../../../posture/internal/readHumanFoot";
-import { prepareHumanFootSockets } from "../../../posture/internal/humanFootSockets";
 
 /*
  * The numeric checks the everyday capture cases report beside their sheets,
@@ -208,7 +209,9 @@ export namespace everydayVerdicts {
       performance.bones(subject);
     const place: ReturnType<
       typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
-    > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
+    > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+      model,
+    );
     const extrapolate: ReturnType<
       typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate
     > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate(

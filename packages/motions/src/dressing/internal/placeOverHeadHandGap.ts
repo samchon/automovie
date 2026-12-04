@@ -22,14 +22,16 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
-import { prepareHumanHandFingers } from "../../compose/internal/humanHandFingers";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
+import { prepareHumanHandFingers } from "../../compose/internal/prepareHumanHandFingers";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanWornItem } from "./HumanWornItem";
 import type { placeOverHeadPath } from "./placeOverHeadPath";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Clearance of both grip shapes against the recipient's upper body.
@@ -38,16 +40,19 @@ export function placeOverHeadHandGap(
   props: placeOverHeadHandGap.IProps,
 ): placeOverHeadPath.IHandGap {
   const { body, partner, side, other }: placeOverHeadHandGap.IProps = props;
-  const otherBones: IAutoMovieResolvedBones = preparePoseBones(body)(
-    prepareAssembleHumanPosture(body)({
-      ...props.posture,
-      limbs: {},
-      joints: {
-        ...props.posture.joints,
-        ...prepareHumanHandFingers(other, "relaxed", 0)(1),
-      },
-    }).pose,
-  );
+  const otherBones: IAutoMovieResolvedBones = props.assistingFromEntry === true
+    ? props.pose
+    : preparePoseBones(body)(
+        prepareAssembleHumanPosture(body)({
+          ...props.posture,
+          limbs: {},
+          joints: {
+            ...props.posture.joints,
+            ...(props.assistingFingers ??
+              prepareHumanHandFingers(other, "relaxed", 0)(1)),
+          },
+        }).pose,
+      );
   const holding: readonly IAutoMovieVector3[] = probes(
     body,
     props.pose,
@@ -128,7 +133,12 @@ export function placeOverHeadHandGap(
   );
   return {
     shoulders: shoulderGap,
-    sweeps: { assisted: sweep(assisted, false), carried: sweep(carried, true) },
+    sweeps: {
+      assisted: sweep(assisted, false),
+      carried: sweep(carried, true),
+      approaching: sweep(carried, false),
+      seating: sweep(assisted, true),
+    },
   };
 
   function wrist(
@@ -202,6 +212,8 @@ export namespace placeOverHeadHandGap {
     other: AutoMovieHumanSide;
     holding: Target;
     grasping: Target;
+    assistingFromEntry?: true;
+    assistingFingers?: IAutoMovieMotionHumanPosture["joints"];
     partner: IPropsPartner;
   }
 
@@ -272,7 +284,9 @@ function prepareShape(
   return {
     min: { x: min.x - padding, y: min.y - padding, z: min.z - padding },
     max: { x: max.x + padding, y: max.y + padding, z: max.z + padding },
-    distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(pose),
+    distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(
+      pose,
+    ),
   };
 }
 
@@ -299,11 +313,7 @@ const SHOULDERS: readonly AutoMovieHumanoidBone[] = [
 /*
  * The head, neck and shoulders that bracket the whole descent.
  */
-const UPPER: readonly AutoMovieHumanoidBone[] = [
-  ...SHOULDERS,
-  "neck",
-  "head",
-];
+const UPPER: readonly AutoMovieHumanoidBone[] = [...SHOULDERS, "neck", "head"];
 
 /*
  * The tangle model's own hand and digit probes in the wrist's frame.

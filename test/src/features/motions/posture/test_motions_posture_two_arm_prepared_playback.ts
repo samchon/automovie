@@ -92,5 +92,9 @@ export async function test_motions_posture_two_arm_prepared_playback(): Promise<
   const preparedWork: number = work.length;
   for (const seconds of [0.25, 0.75, 1.25, 0.25])
     read(seconds, [], undefined, context.entry.posture);
-  TestValidator.equals("interior samples add no work", work.length, preparedWork);
+  TestValidator.equals(
+    "interior samples add no work",
+    work.length,
+    preparedWork,
+  );
 }

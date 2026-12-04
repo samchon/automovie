@@ -26,10 +26,10 @@ import {
 
 import { AutoMovieArchetypeEnvironment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentFurnishing";
+import { HumanTravelLeaf } from "../../../../packages/motions/src/lexicon/internal/HumanTravelLeaf";
 import { bakeEnvironmentPerformance } from "./bakeEnvironmentPerformance";
 import type { compileEnvironmentExample } from "./compileEnvironmentExample";
 import { environmentExampleBody } from "./environmentExampleBody";
-import { HumanTravelLeaf } from "../../../../packages/motions/src/lexicon/internal/HumanTravelLeaf";
 
 /** An outdoor arrival across a graded sill into a furnished stop. */
 export function hillsideStop(): compileEnvironmentExample.IInput {
@@ -178,12 +178,10 @@ export function hillsideStop(): compileEnvironmentExample.IInput {
   if (chair === undefined || placement === undefined)
     throw new Error("The café's named chair was not staged");
   const seat: IAutoMovieMotionHumanSeated.ISeat =
-    AutoMovieMotionHumanObject.prepareSeat(chair.model, "seat")(
-      {
-          position: placement.position,
-          rotation: placement.rotation ?? AutoMovieEngineQuaternion.identity(),
-        },
-    );
+    AutoMovieMotionHumanObject.prepareSeat(chair.model, "seat")({
+      position: placement.position,
+      rotation: placement.rotation ?? AutoMovieEngineQuaternion.identity(),
+    });
   const yaw: number = (seat.yaw * Math.PI) / 180;
   const patron: IAutoMovieStageActor = {
     node: "patron",

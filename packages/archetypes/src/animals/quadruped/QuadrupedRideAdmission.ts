@@ -1,11 +1,11 @@
-import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
 import { QuadrupedChange } from "./QuadrupedChange";
 import type { QuadrupedJoints } from "./QuadrupedJoints";
-import { collectedQuadrupedSpeed } from "./collectedQuadrupedSpeed";
+import { prepareCollectedQuadrupedSpeed } from "./prepareCollectedQuadrupedSpeed";
 
 /*
  * Admission of a quadruped ride's requested gaits and speeds before any stride
@@ -170,7 +170,7 @@ export namespace QuadrupedRideAdmission {
         AutoMovieArchetypeQuadrupedGait.timing(
           species,
           which,
-          collectedQuadrupedSpeed(species, which, value, withers),
+          prepareCollectedQuadrupedSpeed(species, which, withers)(value),
           tempo,
           withers,
         );

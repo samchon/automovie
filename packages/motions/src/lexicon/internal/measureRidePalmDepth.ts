@@ -94,7 +94,10 @@ export namespace measureRidePalmDepth {
     );
     if (rounded.length === 0) return {};
     const surfaces: AutoMovieEngineHumanoidSurfaceRays.ITools =
-      AutoMovieEngineHumanoidSurfaceRays.prepareTools(body.skeleton, body.profile);
+      AutoMovieEngineHumanoidSurfaceRays.prepareTools(
+        body.skeleton,
+        body.profile,
+      );
     // The hands listed are distinct, so each depth is measured once.
     const depths: Partial<Record<AutoMovieHumanSide, number>> = {};
     for (const side of rounded) {

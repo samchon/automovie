@@ -55,11 +55,21 @@ export async function test_motions_authoring_base_footwork(): Promise<void> {
   const leftToe: IPosePoint = socketAt(body, "left", "toe");
   const right: IPosePoint = socketAt(body, "right", "ball");
   const rightHeel: IPosePoint = socketAt(body, "right", "heel");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const leftEntry: IAutoMovieVector3 = left(context.entry.pose);
   const rightEntry: IAutoMovieVector3 = right(context.entry.pose);
-  const leftForward: IAutoMovieVector3 = { ...leftEntry, z: leftEntry.z + 0.12 };
-  const rightForward: IAutoMovieVector3 = { ...rightEntry, x: rightEntry.x - 0.07, z: rightEntry.z + 0.12 };
+  const leftForward: IAutoMovieVector3 = {
+    ...leftEntry,
+    z: leftEntry.z + 0.12,
+  };
+  const rightForward: IAutoMovieVector3 = {
+    ...rightEntry,
+    x: rightEntry.x - 0.07,
+    z: rightEntry.z + 0.12,
+  };
   const rightBack: IAutoMovieVector3 = { ...rightForward, z: rightEntry.z };
   const footprint: readonly IAutoMovieMotionHumanBase.IFootfall<string>[] = [
     { side: "left", time: "first", target: target(leftForward) },
@@ -117,7 +127,10 @@ export async function test_motions_authoring_base_footwork(): Promise<void> {
     Math.min(leftHeel(posed).y, left(posed).y, leftToe(posed).y);
   const leftRise: number = soleHeight(between) - soleHeight(context.entry.pose);
   const leftBallRise: number = left(between).y - leftEntry.y;
-  const rightDrift: number = AutoMovieEngineVector3.distance(right(between), rightEntry);
+  const rightDrift: number = AutoMovieEngineVector3.distance(
+    right(between),
+    rightEntry,
+  );
   TestValidator.predicate(
     `only the swinging foot lifts at mid-swing (left sole rise ${leftRise} m, left ball rise ${leftBallRise} m, right ball drift ${rightDrift} m)`,
     nclose(leftRise, LIFT, tolerance) && rightDrift <= tolerance,
@@ -144,17 +157,36 @@ export async function test_motions_authoring_base_footwork(): Promise<void> {
   );
   const report: IAutoMovieMotionHumanVerdicts.IReport =
     AutoMovieMotionHumanVerdicts.read(take, 24);
-  TestValidator.predicate(`box step audit ${AutoMovieMotionHumanVerdicts.describe(report)}`, report.clean);
+  TestValidator.predicate(
+    `box step audit ${AutoMovieMotionHumanVerdicts.describe(report)}`,
+    report.clean,
+  );
 
   const plan: IAutoMovieMotionHumanBase.IFootwork<string> = props(context);
-  TestValidator.equals("reversed footfalls refuse on the offending instant",
-    refusal((): unknown => AutoMovieMotionHumanBase.footwork(context, { ...plan, steps: [footprint[1]!, footprint[0]!] })),
+  TestValidator.equals(
+    "reversed footfalls refuse on the offending instant",
+    refusal((): unknown =>
+      AutoMovieMotionHumanBase.footwork(context, {
+        ...plan,
+        steps: [footprint[1]!, footprint[0]!],
+      }),
+    ),
     ["parameter", "steps[1].time"],
   );
-  TestValidator.equals("a footfall beyond both legs' reach refuses on the target",
-    refusal((): unknown => AutoMovieMotionHumanBase.footwork(context, { ...plan, steps: [
-      { ...footprint[0]!, target: target({ ...leftForward, x: leftEntry.x + 5 }) },
-    ] })), ["reach", "steps[0].target"],
+  TestValidator.equals(
+    "a footfall beyond both legs' reach refuses on the target",
+    refusal((): unknown =>
+      AutoMovieMotionHumanBase.footwork(context, {
+        ...plan,
+        steps: [
+          {
+            ...footprint[0]!,
+            target: target({ ...leftForward, x: leftEntry.x + 5 }),
+          },
+        ],
+      }),
+    ),
+    ["reach", "steps[0].target"],
   );
 }
 
@@ -172,17 +204,26 @@ function socketAt(
     const bones: IAutoMovieResolvedBones = resolved.map(pose);
     return AutoMovieEngineVector3.add(
       bones[index]!.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(bones[index]!.worldRotation, socket.point),
+      AutoMovieEngineQuaternion.rotateVector(
+        bones[index]!.worldRotation,
+        socket.point,
+      ),
     );
   };
 }
 
 function target(position: IAutoMovieVector3): IAutoMovieMotionFrameTargetWorld {
-  return { type: "world", transform: { position, rotation: AutoMovieEngineQuaternion.identity() } };
+  return {
+    type: "world",
+    transform: { position, rotation: AutoMovieEngineQuaternion.identity() },
+  };
 }
 
 function refusal(run: () => unknown): readonly (string | undefined)[] {
-  const caught: AutoMovieMotionHumanRefusal | null = captureRefusal(AutoMovieMotionHumanRefusal, run);
+  const caught: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    run,
+  );
   return [caught?.kind, caught?.axis];
 }
 

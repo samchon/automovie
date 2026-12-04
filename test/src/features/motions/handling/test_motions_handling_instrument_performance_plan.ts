@@ -74,7 +74,10 @@ export async function test_motions_handling_instrument_performance_plan(): Promi
 
 /** Compose a MIDI-labelled test key and the stock hinged damper fixture. */
 function verifyKeyboardAndPedal(body: IAutoMovieMotionHumanBody): void {
-  const standing: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const standing: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const seat: IAutoMovieMotionHumanSeated.ISeat = {
     at: {
       x: 0,
@@ -85,13 +88,19 @@ function verifyKeyboardAndPedal(body: IAutoMovieMotionHumanBody): void {
     depth: 0.45,
   };
   const seating = AutoMovieMotionHumanBase.prepareSeating(standing, { seat });
-  const atSeat: IAutoMovieMotionHumanPosture = seating.read(seating.times.seated);
+  const atSeat: IAutoMovieMotionHumanPosture = seating.read(
+    seating.times.seated,
+  );
   const options: motionActionContext.IOptions = {
     posture: { ...atSeat, joints: { ...atSeat.joints, ...REST.joints } },
     base: { kind: "seated", seat },
     supports: [
       ...standing.entry.supports,
-      { part: "seat", kind: "seat", support: { kind: "ground", height: seat.at.y } },
+      {
+        part: "seat",
+        kind: "seat",
+        support: { kind: "ground", height: seat.at.y },
+      },
     ],
     offset: 7,
   };
@@ -99,24 +108,42 @@ function verifyKeyboardAndPedal(body: IAutoMovieMotionHumanBody): void {
   const [, ball] = AutoMovieMotionHumanFoot.prepareSockets(seated, { side: "right" })();
   const piano: ReturnType<typeof AutoMovieArchetypeUprightPiano.create> =
     AutoMovieArchetypeUprightPiano.create();
-  const plate: IAutoMovieAffordance = piano.affordances.find(({ id }) => id === "damperPedal")!;
-  const hinge: IAutoMovieAffordance = piano.affordances.find(({ id }) => id === "damperPedalHinge")!;
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180);
-  const pedal: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop("damper", piano, {
-    fixed: true,
-    position: AutoMovieEngineVector3.subtract(
-      ball!.point,
-      AutoMovieEngineQuaternion.rotateVector(turn, plate.frame.translation),
-    ),
-    rotation: turn,
-  });
+  const plate: IAutoMovieAffordance = piano.affordances.find(
+    ({ id }) => id === "damperPedal",
+  )!;
+  const hinge: IAutoMovieAffordance = piano.affordances.find(
+    ({ id }) => id === "damperPedalHinge",
+  )!;
+  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+    180,
+  );
+  const pedal: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
+    "damper",
+    piano,
+    {
+      fixed: true,
+      position: AutoMovieEngineVector3.subtract(
+        ball!.point,
+        AutoMovieEngineQuaternion.rotateVector(turn, plate.frame.translation),
+      ),
+      rotation: turn,
+    },
+  );
   // Keep the hand fixture at the same root-local location in the seated pose.
   const keyboard: IAutoMovieMotionHumanProp = fixedInstrument("keyboard", [
-    testAffordance("key60", "button", AutoMovieEngineVector3.add(atSeat.root, RIGHT_KEY), undefined, { travel: KEY_TRAVEL }),
+    testAffordance(
+      "key60",
+      "button",
+      AutoMovieEngineVector3.add(atSeat.root, RIGHT_KEY),
+      undefined,
+      { travel: KEY_TRAVEL },
+    ),
   ]);
   const params: IAutoMovieMotionHumanPlay = {
     instrument: { type: "keys", prop: keyboard.subject, travel: KEY_TRAVEL },
-    notes: [{ pitch: 60, time: 0.25, duration: 0.5, side: "right", digit: "indexTip" }],
+    notes: [
+      { pitch: 60, time: 0.25, duration: 0.5, side: "right", digit: "indexTip" },
+    ],
     duration: 4,
     pedal: {
       side: "right",
@@ -142,8 +169,16 @@ function verifyKeyboardAndPedal(body: IAutoMovieMotionHumanBody): void {
     nclose(eventTime(plan, "up2"), 2.75, EPSILON) &&
     nclose(plan.end, 4, EPSILON),
   );
-  const key: IAutoMovieMotionHumanPreparedContact | undefined = material(plan, "keyboard", "key60");
-  const ballContact: IAutoMovieMotionHumanPreparedContact | undefined = material(plan, "damper", "damperPedal");
+  const key: IAutoMovieMotionHumanPreparedContact | undefined = material(
+    plan,
+    "keyboard",
+    "key60",
+  );
+  const ballContact: IAutoMovieMotionHumanPreparedContact | undefined = material(
+    plan,
+    "damper",
+    "damperPedal",
+  );
   TestValidator.predicate("the same digit stays on the key for the entire note",
     key?.part === "rightHand" && key.region === "indexTipRight" &&
     nclose(key.start * plan.end, onset, EPSILON) && nclose(key.end * plan.end, release, EPSILON),
@@ -170,7 +205,11 @@ function verifyKeyboardAndPedal(body: IAutoMovieMotionHumanBody): void {
     released(keyDrive.travel) && released(damperDrive.travel) &&
     nclose(damperDrive.travel.times.at(-1) ?? 0, 4, EPSILON),
   );
-  TestValidator.equals("the performance takes custody of neither fixture", plan.holds, []);
+  TestValidator.equals(
+    "the performance takes custody of neither fixture",
+    plan.holds,
+    [],
+  );
 }
 
 /** Reuse the instrument hand fixture's known fret and open-string targets. */
@@ -178,22 +217,53 @@ function verifyFretted(body: IAutoMovieMotionHumanBody): void {
   const length: number = 0.64;
   const fromNut: number = length * ((1 - 2 ** (-1 / 12)) + (1 - 2 ** (-2 / 12))) / 2;
   const guitar: IAutoMovieMotionHumanProp = fixedInstrument("guitar", [
-    testAffordance("stopped", "bar", { ...RIGHT_KEY, x: RIGHT_KEY.x + length / 2 - fromNut }, undefined, { length }),
-    testAffordance("open", "bar", { ...RIGHT_KEY, x: -RIGHT_KEY.x - length / 4 }, undefined, { length }),
+    testAffordance(
+      "stopped",
+      "bar",
+      { ...RIGHT_KEY, x: RIGHT_KEY.x + length / 2 - fromNut },
+      undefined,
+      { length },
+    ),
+    testAffordance(
+      "open",
+      "bar",
+      { ...RIGHT_KEY, x: -RIGHT_KEY.x - length / 4 },
+      undefined,
+      { length },
+    ),
   ]);
   const params: IAutoMovieMotionHumanPlay = {
     instrument: {
-      type: "fretted", prop: guitar.subject, stop: "right", frets: 12,
-      strings: [{ site: "stopped", pitch: 40 }], sound: "none",
+      type: "fretted",
+      prop: guitar.subject,
+      stop: "right",
+      frets: 12,
+      strings: [{ site: "stopped", pitch: 40 }],
+      sound: "none",
     },
-    notes: [{ pitch: 42, time: 0.125, duration: 0.5, side: "right", digit: "indexTip" }],
+    notes: [
+      {
+        pitch: 42,
+        time: 0.125,
+        duration: 0.5,
+        side: "right",
+        digit: "indexTip",
+      },
+    ],
   };
-  const options: motionActionContext.IOptions = { posture: REST, props: [guitar] };
+  const options: motionActionContext.IOptions = {
+    posture: REST,
+    props: [guitar],
+  };
   const stopped: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanHandling.play(
     motionActionContext(body, params, { ...options, holds: { left: "pick" } }),
   );
   const note: number = eventTime(stopped, "note1");
-  const finger: IAutoMovieMotionHumanPreparedContact | undefined = material(stopped, "guitar", "stopped");
+  const finger: IAutoMovieMotionHumanPreparedContact | undefined = material(
+    stopped,
+    "guitar",
+    "stopped",
+  );
   TestValidator.predicate("the specified fret finger sustains while the other hand stays free to hold",
     nclose(note - eventTime(stopped, "play"), 0.125, EPSILON) &&
     finger?.part === "rightHand" && finger.region === "indexTipRight" &&
@@ -212,7 +282,11 @@ function verifyFretted(body: IAutoMovieMotionHumanBody): void {
         notes: [{ pitch: 40, time: 0, duration: 0.5 }],
       } satisfies IAutoMovieMotionHumanPlay, options),
     );
-    const touch: IAutoMovieMotionHumanPreparedContact | undefined = material(open, "guitar", "open");
+    const touch: IAutoMovieMotionHumanPreparedContact | undefined = material(
+      open,
+      "guitar",
+      "open",
+    );
     TestValidator.predicate(`the opposite hand ${sound}s the open string on the beat`,
       touch?.region === "indexTipLeft" &&
       nclose(touch.start * open.end, eventTime(open, "note1"), EPSILON) &&
@@ -225,9 +299,16 @@ function verifyFretted(body: IAutoMovieMotionHumanBody): void {
   ] as const) {
     const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
       AutoMovieMotionHumanRefusal,
-      () => AutoMovieMotionHumanHandling.play(motionActionContext(body, params, { ...options, holds })),
+      () =>
+        AutoMovieMotionHumanHandling.play(
+          motionActionContext(body, params, { ...options, holds }),
+        ),
     );
-    TestValidator.equals("custody refusal", [refused?.kind, refused?.axis], ["affordance", axis]);
+    TestValidator.equals(
+      "custody refusal",
+      [refused?.kind, refused?.axis],
+      ["affordance", axis],
+    );
   }
 }
 
@@ -238,7 +319,10 @@ function fixedInstrument(
 ): IAutoMovieMotionHumanProp {
   return {
     subject,
-    frame: { position: REST.root, rotation: AutoMovieEngineQuaternion.identity() },
+    frame: {
+      position: REST.root,
+      rotation: AutoMovieEngineQuaternion.identity(),
+    },
     points: {},
     shapes: [],
     affordances,
@@ -268,7 +352,9 @@ function travelAt(
   time: number,
   expected: number,
 ): boolean {
-  const key: number = curve.times.findIndex((t: number): boolean => nclose(t, time, EPSILON));
+  const key: number = curve.times.findIndex((t: number): boolean =>
+    nclose(t, time, EPSILON),
+  );
   return key >= 0 && nclose(curve.coefficients[key * (curve.degree + 1)]!, expected, EPSILON);
 }
 

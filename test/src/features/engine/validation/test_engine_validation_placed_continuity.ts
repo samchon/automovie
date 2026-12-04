@@ -5,21 +5,6 @@ import { TestValidator } from "@nestia/e2e";
 import { IDENTITY_TRANSFORM } from "../../internal/fixtures";
 import { failureType, nclose } from "../../internal/predicates";
 
-/** A check of one placed transform. */
-type ITransformCheck = Extract<
-  IAutoMoviePlacedContinuity.IProps,
-  { kind: "transform" }
->;
-
-/** A check of one step between two placed endpoints. */
-type IStepCheck = Extract<IAutoMoviePlacedContinuity.IProps, { kind: "step" }>;
-
-/** A check of who holds a prop across a handoff. */
-type ICustodyCheck = Extract<
-  IAutoMoviePlacedContinuity.IProps,
-  { kind: "custody" }
->;
-
 /**
  * Check malformed placed facts and authored transform and custody boundaries
  * independently of seeking or review order.
@@ -225,3 +210,18 @@ export function test_engine_validation_placed_continuity(): void {
       ) === "unsupported",
   );
 }
+
+/** A check of one placed transform. */
+type ITransformCheck = Extract<
+  IAutoMoviePlacedContinuity.IProps,
+  { kind: "transform" }
+>;
+
+/** A check of one step between two placed endpoints. */
+type IStepCheck = Extract<IAutoMoviePlacedContinuity.IProps, { kind: "step" }>;
+
+/** A check of who holds a prop across a handoff. */
+type ICustodyCheck = Extract<
+  IAutoMoviePlacedContinuity.IProps,
+  { kind: "custody" }
+>;

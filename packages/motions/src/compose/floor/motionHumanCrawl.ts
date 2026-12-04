@@ -19,43 +19,42 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
 import { prepareBearingTrunkBalance } from "../../everyday/internal/prepareBearingTrunkBalance";
-import { CrawlData } from "../../floor/internal/CrawlData";
-import { crawlContacts } from "../../floor/internal/crawlContacts";
-import { crawlCorrected } from "../../floor/internal/crawlCorrected";
-import { crawlTrajectory } from "../../floor/internal/crawlTrajectory";
-import { crawlCrawling } from "../../floor/internal/crawlCrawling";
-import { crawlDown } from "../../floor/internal/crawlDown";
-import { crawlFeet } from "../../floor/internal/crawlFeet";
-import { crawlFootPlacing } from "../../floor/internal/crawlFootPlacing";
-import { crawlFrame } from "../../floor/internal/crawlFrame";
-import { crawlKneeling } from "../../floor/internal/crawlKneeling";
-import { crawlLanded } from "../../floor/internal/crawlLanded";
-import { crawlNominal } from "../../floor/internal/crawlNominal";
-import { crawlPitch } from "../../floor/internal/crawlPitch";
-import { crawlPosed } from "../../floor/internal/crawlPosed";
-import { crawlPrint } from "../../floor/internal/crawlPrint";
-import { crawlSolvedPitch } from "../../floor/internal/crawlSolvedPitch";
-import { crawlUnder } from "../../floor/internal/crawlUnder";
-import { crawlWayDown } from "../../floor/internal/crawlWayDown";
-import { crawlWhole } from "../../floor/internal/crawlWhole";
-import { prepareDryKneeSupport } from "../../floor/internal/prepareDryKneeSupport";
-import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import type { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { floorEntryStart } from "./floorEntry";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import type { IFloorEntryStart } from "./floorEntry";
+import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import type { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 import { planHumanAction } from "../prepared/planHumanAction";
+import { CrawlData } from "./CrawlData";
+import { crawlContacts } from "./crawlContacts";
+import { crawlCorrected } from "./crawlCorrected";
+import { crawlCrawling } from "./crawlCrawling";
+import { crawlDown } from "./crawlDown";
+import { crawlFeet } from "./crawlFeet";
+import { crawlFootPlacing } from "./crawlFootPlacing";
+import { crawlFrame } from "./crawlFrame";
+import { crawlKneeling } from "./crawlKneeling";
+import { crawlLanded } from "./crawlLanded";
+import { crawlNominal } from "./crawlNominal";
+import { crawlPitch } from "./crawlPitch";
+import { crawlPosed } from "./crawlPosed";
+import { crawlPrint } from "./crawlPrint";
+import { crawlSolvedPitch } from "./crawlSolvedPitch";
+import { crawlTrajectory } from "./crawlTrajectory";
+import { crawlUnder } from "./crawlUnder";
+import { crawlWayDown } from "./crawlWayDown";
+import { crawlWhole } from "./crawlWhole";
+import { floorEntry } from "./floorEntry";
+import { prepareDryKneeSupport } from "./prepareDryKneeSupport";
 
 /*
  * Prepare a prone crawl from standing or an existing floor base. Knees and
@@ -78,7 +77,7 @@ export function motionHumanCrawl(
 
   // Entered on the knees or crouched over the hands, the crawl measures
   // from a stance over the entry's hips and gets down from the entry.
-  const { standing, entered }: IFloorEntryStart = floorEntryStart(
+  const { standing, entered }: floorEntry.IStart = floorEntry.start(
     context,
     "crawl",
     "hips",
@@ -161,7 +160,10 @@ export function motionHumanCrawl(
   const leftKneeCentre = prepareCentred(leftKneePhase);
   const rightKneeCentre = prepareCentred(rightKneePhase);
   const landed: number = crawlLanded([
-    leftHandCentre, rightHandCentre, leftKneeCentre, rightKneeCentre,
+    leftHandCentre,
+    rightHandCentre,
+    leftKneeCentre,
+    rightKneeCentre,
   ]);
 
   // Each foot tucked on its toes behind its knee, solved once and carried
@@ -180,9 +182,9 @@ export function motionHumanCrawl(
   const placing: (
     side: AutoMovieHumanSide,
   ) => ReturnType<ReturnType<typeof prepareHumanFootAt>> = crawlFootPlacing({
-      body,
-      tucks,
-    });
+    body,
+    tucks,
+  });
   const placements: Record<AutoMovieHumanSide, ReturnType<typeof placing>> = {
     left: placing("left"),
     right: placing("right"),
@@ -263,15 +265,18 @@ export function motionHumanCrawl(
     limb: IAutoMovieMotionHumanCrawl.Limb,
     phase: number,
   ): crawlTrajectory.ISwing[] {
-    return Array.from({ length: cycles }, (_, index): crawlTrajectory.ISwing => {
-      const start: number = downAt + (index + phase) * period;
-      const end: number = start + swing;
-      instants.push(
-        { name: `${limb}Liftoff${index + 1}`, time: start },
-        { name: `${limb}Touchdown${index + 1}`, time: end },
-      );
-      return { start, end };
-    });
+    return Array.from(
+      { length: cycles },
+      (_, index): crawlTrajectory.ISwing => {
+        const start: number = downAt + (index + phase) * period;
+        const end: number = start + swing;
+        instants.push(
+          { name: `${limb}Liftoff${index + 1}`, time: start },
+          { name: `${limb}Touchdown${index + 1}`, time: end },
+        );
+        return { start, end };
+      },
+    );
   }
   const swings = {
     leftHand: prepareSwings("leftHand", leftHandPhase),
@@ -295,10 +300,34 @@ export function motionHumanCrawl(
         : HumanPhysics.prepareDuring(requested)(0, down.end)
       : requested;
   const places = {
-    leftHand: crawlTrajectory({ first: first.leftHand, print: prints.leftHand, swings: swings.leftHand, swing, height: CrawlData.LIFT }),
-    rightHand: crawlTrajectory({ first: first.rightHand, print: prints.rightHand, swings: swings.rightHand, swing, height: CrawlData.LIFT }),
-    leftKnee: crawlTrajectory({ first: first.leftKnee, print: prints.leftKnee, swings: swings.leftKnee, swing, height: CrawlData.KNEE_LIFT }),
-    rightKnee: crawlTrajectory({ first: first.rightKnee, print: prints.rightKnee, swings: swings.rightKnee, swing, height: CrawlData.KNEE_LIFT }),
+    leftHand: crawlTrajectory({
+      first: first.leftHand,
+      print: prints.leftHand,
+      swings: swings.leftHand,
+      swing,
+      height: CrawlData.LIFT,
+    }),
+    rightHand: crawlTrajectory({
+      first: first.rightHand,
+      print: prints.rightHand,
+      swings: swings.rightHand,
+      swing,
+      height: CrawlData.LIFT,
+    }),
+    leftKnee: crawlTrajectory({
+      first: first.leftKnee,
+      print: prints.leftKnee,
+      swings: swings.leftKnee,
+      swing,
+      height: CrawlData.KNEE_LIFT,
+    }),
+    rightKnee: crawlTrajectory({
+      first: first.rightKnee,
+      print: prints.rightKnee,
+      swings: swings.rightKnee,
+      swing,
+      height: CrawlData.KNEE_LIFT,
+    }),
   };
   // The hips travel at a constant speed once down.
   const crawling: (

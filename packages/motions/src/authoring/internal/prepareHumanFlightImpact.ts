@@ -1,4 +1,8 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineGravity, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlight,
@@ -8,7 +12,7 @@ import type {
 
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFlightLanding } from "./prepareHumanFlightTakeoffLanding";
+import { prepareHumanFlightTakeoffLanding } from "./prepareHumanFlightTakeoffLanding";
 
 /** Compose the neutral feet-first animated launch and its fixed-plane landing. */
 export function prepareHumanFlightImpact<Instant extends string>(
@@ -32,24 +36,39 @@ export function prepareHumanFlightImpact<Instant extends string>(
   if (target !== undefined && target.type !== "world")
     throw refuse("target", target, "the landing surface needs a fixed world frame");
   if (target !== undefined) {
-    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(target.transform.rotation, { x: 0, y: 1, z: 0 });
+    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      target.transform.rotation,
+      { x: 0, y: 1, z: 0 },
+    );
     if (up.y < Math.cos((AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180))
       throw refuse("target", target, "the landing surface needs a level plane");
   }
   const arrive: number = launch.velocity.y - AutoMovieEngineGravity.STANDARD * (time - start);
   if (arrive >= 0) throw refuse("time", time, "touchdown must follow the apex");
   const air: IAutoMovieMotionHumanPreparedPart = prepareArc(context, {
-    phases, start: props.start, end: props.time, velocity: launch.velocity,
+    phases,
+    start: props.start,
+    end: props.time,
+    velocity: launch.velocity,
   });
-  const grounded: IAutoMovieMotionHumanPreparedPart = prepareHumanFlightLanding(
-    { ...context, beneath: [...(context.beneath ?? []), { ...air, ends: { kind: "airborne" } }] },
+  const grounded: IAutoMovieMotionHumanPreparedPart = prepareHumanFlightTakeoffLanding.prepareHumanFlightLanding(
+    {
+      ...context,
+      beneath: [
+        ...(context.beneath ?? []),
+        { ...air, ends: { kind: "airborne" } },
+      ],
+    },
     { phases, time: props.time, end: props.end, feet: "both" },
     target?.transform.position.y ?? 0,
   );
   return prepareHumanPart({
     tracks: [...air.tracks, ...grounded.tracks],
     contacts: grounded.contacts,
-    events: [{ name: "launched", time: start }, { name: "landed", time }],
+    events: [
+      { name: "launched", time: start },
+      { name: "landed", time },
+    ],
     ends: { kind: "standing" },
     flights: 1,
   });
@@ -57,7 +76,10 @@ export function prepareHumanFlightImpact<Instant extends string>(
 
 function refuse(axis: string, value: unknown, reason: string): AutoMovieMotionHumanRefusal {
   return new AutoMovieMotionHumanRefusal({
-    kind: axis === "target" ? "reach" : "parameter", axis, value, reason,
+    kind: axis === "target" ? "reach" : "parameter",
+    axis,
+    value,
+    reason,
     fix: "author a velocity-only animated launch and a descending two-foot touchdown on a horizontal plane",
   });
 }

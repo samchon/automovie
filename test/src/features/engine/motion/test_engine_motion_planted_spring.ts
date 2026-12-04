@@ -43,24 +43,48 @@ export function test_engine_motion_planted_spring(): void {
   const tail: number = (Math.sqrt(v2 * v2 + 2 * a2 * (1 - y2)) - v2) / a2;
   const end: number = 2 * h + tail;
   const { at } = prepared.value;
-  TestValidator.predicate("the opening rate includes the plant loss", nclose(at(0).velocity.up, v0, 1e-12));
-  TestValidator.predicate("release occurs inside the last step", nclose(prepared.value.end, end, 1e-12) && tail > 0 && tail < h);
+  TestValidator.predicate(
+    "the opening rate includes the plant loss",
+    nclose(at(0).velocity.up, v0, 1e-12),
+  );
+  TestValidator.predicate(
+    "release occurs inside the last step",
+    nclose(prepared.value.end, end, 1e-12) && tail > 0 && tail < h,
+  );
   for (const t of [end, h, 2 * h, end, end + h]) {
     const state: AutoMovieEngineMotionPlantedSpring.ISample = at(t);
     const expectedHeight: number = t === h ? y1 : t === 2 * h ? y2 : 1;
-    const expectedVelocity: number = t === h ? v1 : t === 2 * h ? v2 : v2 + a2 * tail;
+    const expectedVelocity: number = t === h
+      ? v1
+      : t === 2 * h
+        ? v2
+        : v2 + a2 * tail;
     TestValidator.predicate(`position and velocity at ${t} s`,
       nclose(state.position.up, expectedHeight, 1e-12) &&
       nclose(state.velocity.up, expectedVelocity, 1e-12) &&
       nclose(state.position.forward, 0, 1e-12));
   }
 
-  const outward: AutoMovieEngineMotionPlantedSpring.Outcome = AutoMovieEngineMotionPlantedSpring.prepare({
-    ...props, velocity: { forward: 0, up: 0.15 },
-  });
-  TestValidator.predicate("an outward plant does not load the strut", !outward.success);
-  const trapped: AutoMovieEngineMotionPlantedSpring.Outcome = AutoMovieEngineMotionPlantedSpring.prepare({
-    ...props, velocity: { forward: 0, up: -0.02 }, buckling: 1, gravity: 1.1,
-  });
-  TestValidator.predicate("a contact which remains loaded is bounded", !trapped.success && trapped.reason.includes("three seconds"));
+  const outward: AutoMovieEngineMotionPlantedSpring.Outcome = AutoMovieEngineMotionPlantedSpring.prepare(
+    {
+      ...props,
+      velocity: { forward: 0, up: 0.15 },
+    },
+  );
+  TestValidator.predicate(
+    "an outward plant does not load the strut",
+    !outward.success,
+  );
+  const trapped: AutoMovieEngineMotionPlantedSpring.Outcome = AutoMovieEngineMotionPlantedSpring.prepare(
+    {
+      ...props,
+      velocity: { forward: 0, up: -0.02 },
+      buckling: 1,
+      gravity: 1.1,
+    },
+  );
+  TestValidator.predicate(
+    "a contact which remains loaded is bounded",
+    !trapped.success && trapped.reason.includes("three seconds"),
+  );
 }

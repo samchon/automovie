@@ -87,8 +87,8 @@ export function test_engine_geometry_width_curvature_caps(): void {
       throw new Error("a curvature width must give a sampled law");
     return {
       success: true,
-      value: [0, 1, 2, 3].map(
-        (k: number): number => law.width((Math.PI * k) / 2),
+      value: [0, 1, 2, 3].map((k: number): number =>
+        law.width((Math.PI * k) / 2),
       ),
     };
   }

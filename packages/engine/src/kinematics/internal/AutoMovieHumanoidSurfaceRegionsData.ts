@@ -7,5 +7,8 @@ export namespace AutoMovieHumanoidSurfaceRegionsData {
    * the station stands at or just above the margin on either body. Declared
    * before the table, whose initialiser reads it.
    */
-  export const COSTAL_MARGIN: number = Math.max(1056.3 / 1628.5, 1120.7 / 1756.2);
+  export const COSTAL_MARGIN: number = Math.max(
+    1056.3 / 1628.5,
+    1120.7 / 1756.2,
+  );
 }

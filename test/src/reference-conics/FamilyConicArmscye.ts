@@ -36,27 +36,6 @@ import { FamilyConicSource as R } from "./FamilyConicSource";
  * under the landmark loop (`owner`), and `FamilyConicArmscye.ts realize` the construction's diagnostics alone (`realize`).
  */
 namespace FamilyConicArmscye {
-  type V3 = [number, number, number];
-  function sub(a: V3, b: V3): V3 {
-    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-  }
-  function dot(a: V3, b: V3): number {
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  }
-  function cross(a: V3, b: V3): V3 {
-    return [
-      a[1] * b[2] - a[2] * b[1],
-      a[2] * b[0] - a[0] * b[2],
-      a[0] * b[1] - a[1] * b[0],
-    ];
-  }
-  function norm(a: V3): number {
-    return Math.hypot(a[0], a[1], a[2]);
-  }
-  function cosine(a: V3, b: V3): number {
-    return dot(a, b) / (norm(a) * norm(b));
-  }
-
   /** Read the columns and print them. */
   export function main(): void {
     function numbers(text: string | undefined, fallback: number): number[] {
@@ -128,8 +107,8 @@ namespace FamilyConicArmscye {
           { length: n },
           (_: unknown, k: number): V3 => at(k, 0),
         );
-        const inward: V3[] = loop.map(
-          (p: V3, k: number): V3 => sub(at(k, 0.01), p),
+        const inward: V3[] = loop.map((p: V3, k: number): V3 =>
+          sub(at(k, 0.01), p),
         );
 
         // The rail ring, its centroid and Newell plane, as the engine's correspondence reads them.
@@ -362,7 +341,6 @@ namespace FamilyConicArmscye {
       }
     }
   }
-
   /**
    * The armscye port's numbers, read off the reference and the arm as emitted: the landmark loop (`FamilyConicLoop`) as the trunk's chart
    * sees it, `count` points at equal phase steps round it, each `[height above the trunk's axis foot, phase about the axis]` in mm and
@@ -456,6 +434,28 @@ namespace FamilyConicArmscye {
       rails.push(Math.round((cross + into - first) * 10) / 10);
     }
     process.stdout.write("rails " + JSON.stringify(rails) + "\n");
+  }
+  type V3 = [number, number, number];
+  function sub(a: V3, b: V3): V3 {
+    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  }
+  function dot(a: V3, b: V3): number {
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  }
+  function cross(a: V3, b: V3): V3 {
+    return [
+      a[1] * b[2] - a[2] * b[1],
+      a[2] * b[0] - a[0] * b[2],
+      a[0] * b[1] - a[1] * b[0],
+    ];
+  }
+
+  function norm(a: V3): number {
+    return Math.hypot(a[0], a[1], a[2]);
+  }
+
+  function cosine(a: V3, b: V3): number {
+    return dot(a, b) / (norm(a) * norm(b));
   }
 }
 namespace FamilyConicArmscye {

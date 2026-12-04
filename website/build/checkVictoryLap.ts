@@ -6,11 +6,13 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanHandFrame } from "@automovie/motions";
-import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanFoot,
+  AutoMovieMotionHumanHandFrame,
+  type AutoMovieMotionHumanPerformance,
+} from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { prepareHumanFootSockets } from "../../packages/motions/src/posture/internal/humanFootSockets";
 import { PlaygroundPerformance } from "../src/playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../src/playground/structures/IPlaygroundComposition";
 import { SCENES } from "../src/scenes/SCENES";
@@ -107,7 +109,9 @@ function read(played: checkSceneTakes.IPlayed): void {
   );
   for (const side of ["left", "right"] as const)
     assert(
-      prepareHumanFootSockets(thumbs.context.body, side)(pose).some(
+      AutoMovieMotionHumanFoot.prepareDisplayedSockets(thumbs.context.body, side)(
+        pose,
+      ).some(
         (socket: IAutoMovieMotionHumanFoot.ISocket): boolean =>
           Math.abs(socket.point.y) <= PLANTED,
       ),

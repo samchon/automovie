@@ -111,7 +111,10 @@ export namespace HeldToolPlan {
 
   /** Place the wrist in front of the body with room for a short stroke. */
   export function heldEntry(body: IAutoMovieMotionHumanBody): IHeldEntry {
-    const rest: IAutoMovieMotionHumanPosture = motionActionContext(body, {}).entry
+    const rest: IAutoMovieMotionHumanPosture = motionActionContext(
+      body,
+      {},
+    ).entry
       .posture;
     const posture: IAutoMovieMotionHumanPosture = {
       ...rest,

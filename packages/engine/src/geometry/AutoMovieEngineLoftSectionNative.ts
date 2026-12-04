@@ -13,12 +13,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineConicFieldJet } from "./AutoMovieEngineConicFieldJet";
+import { AutoMovieEngineConicPreparation } from "./AutoMovieEngineConicPreparation";
 import { AutoMovieEngineLoftAdmissionError } from "./AutoMovieEngineLoftAdmissionError";
 import { AutoMovieEngineViewChain } from "./AutoMovieEngineViewChain";
 import { AutoMovieEngineViewConic } from "./AutoMovieEngineViewConic";
 import { AutoMovieEngineViewSectionField } from "./AutoMovieEngineViewSectionField";
 import { AutoMovieEngineViewSectionReading } from "./AutoMovieEngineViewSectionReading";
-import { AutoMovieEngineConicPreparation } from "./AutoMovieEngineConicPreparation";
 
 /**
  * Cartesian readings of the original native scalar generating field. Explicit
@@ -276,8 +276,11 @@ function valued(
     inputs.extents.map(lift),
     inputs.shoulders.map(lift),
     inputs.touch?.map(lift),
-    quarters.value?.map((list: readonly number[][]): IAutoMovieViewSectionField.IStationJet[][] =>
-      list.map((split: number[]): IAutoMovieViewSectionField.IStationJet[] => split.map(lift)),
+    quarters.value?.map(
+      (list: readonly number[][]): IAutoMovieViewSectionField.IStationJet[][] =>
+        list.map((split: number[]): IAutoMovieViewSectionField.IStationJet[] =>
+          split.map(lift),
+        ),
     ),
   );
 }
@@ -320,7 +323,9 @@ function controls(
     return [-j[0], -j[1], -j[2], -j[3], -j[4], -j[5]];
   }
   function across(q: number): R {
-    return touch === undefined ? constant(0) : AutoMovieEngineConicFieldJet.fromStation(touch[q]!);
+    return touch === undefined
+      ? constant(0)
+      : AutoMovieEngineConicFieldJet.fromStation(touch[q]!);
   }
   const guides: [R, R][] = [
     [AutoMovieEngineConicFieldJet.fromStation(extents[0]!), across(0)],
@@ -353,10 +358,21 @@ function controls(
       const [a, a1, a2] = angle;
       const c: number = Math.cos(a);
       const s: number = Math.sin(a);
-      points.push([AutoMovieEngineConicFieldJet.fromStation(u), AutoMovieEngineConicFieldJet.fromStation(v)]);
+      points.push([
+        AutoMovieEngineConicFieldJet.fromStation(u),
+        AutoMovieEngineConicFieldJet.fromStation(v),
+      ]);
       tangents.push([
-        AutoMovieEngineConicFieldJet.fromStation([c, -s * a1, -c * a1 * a1 - s * a2]),
-        AutoMovieEngineConicFieldJet.fromStation([s, c * a1, -s * a1 * a1 + c * a2]),
+        AutoMovieEngineConicFieldJet.fromStation([
+          c,
+          -s * a1,
+          -c * a1 * a1 - s * a2,
+        ]),
+        AutoMovieEngineConicFieldJet.fromStation([
+          s,
+          c * a1,
+          -s * a1 * a1 + c * a2,
+        ]),
       ]);
       pieces.push(AutoMovieEngineConicFieldJet.fromStation(shoulder));
     }
@@ -528,7 +544,11 @@ function prepare(
   const shoulders: IAutoMovieLoftViewRead.IValues["shoulders"] =
     inputs.shoulders;
   const curvatures: [number, number, number, number] =
-    AutoMovieEngineConicPreparation.curvatures(AutoMovieEngineConicFieldJet.NUMBER, inputs.extents, inputs.shoulders);
+    AutoMovieEngineConicPreparation.curvatures(
+      AutoMovieEngineConicFieldJet.NUMBER,
+      inputs.extents,
+      inputs.shoulders,
+    );
   const geometry: IAutoMovieViewConic.ICurve =
     AutoMovieEngineConicPreparation.geometry(
       AutoMovieEngineConicFieldJet.NUMBER,

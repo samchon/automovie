@@ -13,9 +13,9 @@ import type {
 
 import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFlightMeasuredLineup } from "./prepareHumanFlightDiveLineup";
+import { prepareHumanFlightDiveLineup } from "./prepareHumanFlightDiveLineup";
 import { prepareHumanFlightFeetFirstWaterEntry } from "./prepareHumanFlightFeetFirstWaterEntry";
-import { prepareHumanFlightMeasuredImmersion } from "./prepareHumanFlightWaterImmersion";
+import { prepareHumanFlightWaterImmersion } from "./prepareHumanFlightWaterImmersion";
 
 /** Bind both display stages to the same measured foot crossing and placed line-up. */
 export function prepareHumanFlightFeetFirstImmersion(
@@ -28,8 +28,8 @@ export function prepareHumanFlightFeetFirstImmersion(
     measureHumanFlightFeetFirstImmersion(context, props, resolveSupportHeight);
   const rootFromHips: IAutoMovieVector3 =
     AutoMovieEngineVector3.subtract(entry.posture.root, entry.hips);
-  const placeLineup: ReturnType<typeof prepareHumanFlightMeasuredLineup> =
-    prepareHumanFlightMeasuredLineup(
+  const placeLineup: ReturnType<typeof prepareHumanFlightDiveLineup.prepareHumanFlightMeasuredLineup> =
+    prepareHumanFlightDiveLineup.prepareHumanFlightMeasuredLineup(
       context.body,
       {
         release,
@@ -57,7 +57,7 @@ export function prepareHumanFlightFeetFirstImmersion(
       startHips,
     );
     const wet: IAutoMovieMotionHumanPreparedPart =
-      prepareHumanFlightMeasuredImmersion(
+      prepareHumanFlightWaterImmersion.prepareHumanFlightMeasuredImmersion(
         release,
         entry,
         { start, stop, end: phases.end },
@@ -76,7 +76,10 @@ function measureHumanFlightFeetFirstImmersion(
   const { support } = props;
   const frame = support.kind === "ground" ? support.frame : undefined;
   if (frame !== undefined) {
-    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP);
+    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
+      UP,
+    );
     if (normal.y < Math.cos((AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180))
       throw new AutoMovieMotionHumanRefusal({
         kind: "base",
@@ -88,7 +91,10 @@ function measureHumanFlightFeetFirstImmersion(
   }
   const measured: ReturnType<typeof prepareHumanFlightFeetFirstWaterEntry> =
     prepareHumanFlightFeetFirstWaterEntry(
-      context, props, frame?.position.y ?? resolveSupportHeight(), preparePath,
+      context,
+      props,
+      frame?.position.y ?? resolveSupportHeight(),
+      preparePath,
     );
   const gap: number = measured.entry.point.y - props.water.height;
   if (Math.abs(gap) > AutoMovieEngineFilmTolerance.REFINEMENT)
@@ -126,7 +132,9 @@ function preparePath(
     });
   if (!leg.success) throw unreachable(leg.value);
   const at: AutoMovieEngineMotionBallistic.IFlightLeg["at"] = leg.value.at;
-  const hit: AutoMovieEngineMotionBallistic.IFlightLegState = at(time - release);
+  const hit: AutoMovieEngineMotionBallistic.IFlightLegState = at(
+    time - release,
+  );
   if (hit.velocity.y >= 0) throw unreachable(hit.velocity.y);
   return {
     time,

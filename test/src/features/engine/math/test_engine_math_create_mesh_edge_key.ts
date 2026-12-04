@@ -30,7 +30,11 @@ export function test_engine_math_create_mesh_edge_key(): void {
   TestValidator.equals("pair", small(2, 3), 23);
   TestValidator.equals("reverse differs", small(3, 2), 32);
   TestValidator.equals("zero", small(0, 0), 0);
-  TestValidator.equals("large", AutoMovieEngineMath.createMeshEdgeKey(2 ** 27)(1, 2), "1/2");
+  TestValidator.equals(
+    "large",
+    AutoMovieEngineMath.createMeshEdgeKey(2 ** 27)(1, 2),
+    "1/2",
+  );
   TestValidator.predicate(
     "negative",
     throwsError(() => AutoMovieEngineMath.createMeshEdgeKey(-1)),
@@ -76,7 +80,11 @@ export function test_engine_math_create_mesh_edge_key(): void {
     fallback(large - 3, large - 1) !== fallback(large - 1, large - 3),
   );
   AutoMovieEngineMath.createMeshEdgeKey(0);
-  TestValidator.equals("one identity", AutoMovieEngineMath.createMeshEdgeKey(1)(0, 0), 0);
+  TestValidator.equals(
+    "one identity",
+    AutoMovieEngineMath.createMeshEdgeKey(1)(0, 0),
+    0,
+  );
   const maximum: number = Number.MAX_SAFE_INTEGER;
   const widest = AutoMovieEngineMath.createMeshEdgeKey(maximum);
   TestValidator.equals(

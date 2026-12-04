@@ -1,13 +1,14 @@
 import { AutoMovieEngineViolationCollector } from "@automovie/engine";
-import {
-  appendSurfaceGraphicsArtifact
-} from "../../../../../packages/engine/src/validation/internal/appendSurfaceGraphicsArtifact";
 import type {
   IAutoMovieAffordance,
   IAutoMovieSurfaceGraphic,
   IAutoMovieSurfaceGraphicTrack,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  appendSurfaceGraphicsArtifact,
+} from "../../../../../packages/engine/src/validation/internal/appendSurfaceGraphicsArtifact";
 
 /**
  * Graphics tracks resolve one fixed surface per prop and open on its clock.

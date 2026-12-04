@@ -1,10 +1,10 @@
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
-import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
-import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
 /**
@@ -39,12 +39,17 @@ export namespace IAutoMovieMotionHumanGuard {
    *
    * @template Instant The instants the phases name.
    */
-  export interface IHold<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IHold<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
-    /** The instant the gloves take the guard. */
+    /** The instant the gloves start to take the guard. */
     start: Instant;
+
+    /** The instant the gloves arrive at the guard, or `start` when absent. */
+    ready?: Instant;
 
     /** The instant they leave it. */
     end: Instant;
@@ -72,7 +77,9 @@ export namespace IAutoMovieMotionHumanGuard {
    *
    * @template Instant The instants the phases name.
    */
-  export interface ITake<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface ITake<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
 

@@ -26,9 +26,9 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * A struck body thrown clear of the floor by a blast or a jerk-back
@@ -62,7 +62,10 @@ const WINDUP: IAutoMovieMotionHumanVariation.IRange = {
   unit: "s",
   axis: "timing",
   scatter: [0.15, 0.1],
-  source: { type: "provisional", missing: "a measured stunt rig's take-up time" },
+  source: {
+    type: "provisional",
+    missing: "a measured stunt rig's take-up time",
+  },
 };
 
 /*
@@ -146,9 +149,24 @@ export function thrown(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanThrown.IParams>,
 ): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanThrown.IParams = context.params;
-  const distance: number = AutoMovieMotionHumanRefusal.Bound.above("distance", p.distance, 0, "m");
-  const height: number = AutoMovieMotionHumanRefusal.Bound.above("height", p.height, 0, "m");
-  const hold: number = AutoMovieMotionHumanRefusal.Bound.least("hold", p.hold ?? 1, 0, "s");
+  const distance: number = AutoMovieMotionHumanRefusal.Bound.above(
+    "distance",
+    p.distance,
+    0,
+    "m",
+  );
+  const height: number = AutoMovieMotionHumanRefusal.Bound.above(
+    "height",
+    p.height,
+    0,
+    "m",
+  );
+  const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
+    "hold",
+    p.hold ?? 1,
+    0,
+    "s",
+  );
   const rig: IAutoMovieMotionHumanThrown.Rig = p.rig ?? "blast";
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const size: IAutoMovieMotionHumanVariation.IQuantified =
@@ -175,7 +193,7 @@ export function thrown(
     {
       pitch: supine.pitch,
       roll: supine.roll,
-      joints: LIE_DOWN_POSES_POSES.supine.joints,
+      joints: lieDownPoses.POSES.supine.joints,
     },
   );
   const ending: IAutoMovieVector3 =
@@ -187,11 +205,14 @@ export function thrown(
           })(lying),
         }
       : { ...lying.root, y: entry.root.y };
-  const solved: IAutoMovieMotionHumanFlight.ISolved = AutoMovieMotionHumanFlight.solve(context, {
-    start: { type: "root" },
-    end: world(ending, yaw),
-    apex: Math.max(height, ending.y - entry.root.y + 1e-3),
-  });
+  const solved: IAutoMovieMotionHumanFlight.ISolved = AutoMovieMotionHumanFlight.solve(
+    context,
+    {
+      start: { type: "root" },
+      end: world(ending, yaw),
+      apex: Math.max(height, ending.y - entry.root.y + 1e-3),
+    },
+  );
   const sitting: IAutoMovieMotionHumanPosture = posed(ending, SITTING);
   const sat: IAutoMovieVector3 = {
     ...ending,
@@ -231,7 +252,9 @@ export function thrown(
     pitch: shape.pitch * size.value,
     joints: scaled(shape.joints, size.value),
   });
-  const final: IAutoMovieMotionHumanPosture = wall === undefined ? lying : sitting;
+  const final: IAutoMovieMotionHumanPosture = wall === undefined
+    ? lying
+    : sitting;
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     interrupts: {},
     accepts: AutoMovieMotionHumanCut.table({
@@ -303,13 +326,14 @@ function direction(
     target: AutoMovieMotionHumanFrame.of(context, { target: context.params.target }),
   })(0).position;
   const root: IAutoMovieVector3 = context.entry.posture.root;
-  const away: IAutoMovieVector3 = { x: root.x - source.x, y: 0, z: root.z - source.z };
+  const away: IAutoMovieVector3 = {
+    x: root.x - source.x,
+    y: 0,
+    z: root.z - source.z,
+  };
   const level: IAutoMovieVector3 =
     AutoMovieEngineVector3.length(away) < 1e-9
-      ? AutoMovieEngineQuaternion.rotateVector(
-          yaw,
-          { x: 0, y: 0, z: -1 },
-        )
+      ? AutoMovieEngineQuaternion.rotateVector(yaw, { x: 0, y: 0, z: -1 })
       : AutoMovieEngineVector3.normalize(away);
   return rig === "blast" ? level : AutoMovieEngineVector3.scale(level, -1);
 }
@@ -330,11 +354,14 @@ function struck(
   const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(context, {
     target: AutoMovieMotionHumanFrame.of(context, { target: named }),
   })(0);
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
-    x: 0,
-    y: 1,
-    z: 0,
-  });
+  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    frame.rotation,
+    {
+      x: 0,
+      y: 1,
+      z: 0,
+    },
+  );
   const closing: number = AutoMovieEngineVector3.dot(travel, normal);
   if (closing >= 0) return undefined;
   const gap: number = AutoMovieEngineVector3.dot(
@@ -409,7 +436,9 @@ function lie(
     kind: "lie",
     start: phases.time(arrive) / phases.end,
     end: 1,
-    support: wall === undefined ? { kind: "ground" } : { kind: "prop", subject: wall },
+    support: wall === undefined
+      ? { kind: "ground" }
+      : { kind: "prop", subject: wall },
   };
 }
 

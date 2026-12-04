@@ -13,13 +13,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanBodyAnatomy } from "./AutoMovieHumanBodyAnatomy";
+import { AutoMovieHumanFootToeSources } from "./AutoMovieHumanFootToeSources";
 import { AutoMovieHumanLimbSources } from "./AutoMovieHumanLimbSources";
-import { AutoMovieHumanTrunkRows } from "./AutoMovieHumanTrunkRows";
 import { AutoMovieHumanMassInterim } from "./AutoMovieHumanMassInterim";
 import { AutoMovieHumanTrunkInterim } from "./AutoMovieHumanTrunkInterim";
 import { AutoMovieHumanTrunkLaws } from "./AutoMovieHumanTrunkLaws";
+import { AutoMovieHumanTrunkRows } from "./AutoMovieHumanTrunkRows";
 import { AutoMovieHumanTrunkViews } from "./AutoMovieHumanTrunkViews";
-import { AutoMovieHumanFootToeSources } from "./AutoMovieHumanFootToeSources";
 
 /**
  * The body lane's input for a person while some of its laws are still owed

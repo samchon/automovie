@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { preparePhysicalHullLoop } from "./physicalHullLoop";
+import { preparePhysicalHullLoop } from "./preparePhysicalHullLoop";
 
 /*
  * The faces of a convex hull from triangles that name its planes, in the order

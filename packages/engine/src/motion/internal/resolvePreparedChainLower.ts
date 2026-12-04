@@ -14,42 +14,6 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 
 /*
- * A reader of only a prepared chain's mid frame after its two supplied
- * articulations. Parent and intermediate bones must remain as they were during
- * preparation. An optional matching rig shares the basis admission; both
- * current joint articulations are still converted in their original order on
- * every read.
- */
-export function prepareResolvePreparedChainLower(
-  source: IResolvePreparedChainLowerSource,
-): (
-  upper: IAutoMovieJointPose,
-  lower: IAutoMovieJointPose,
-) => IAutoMovieChainBone {
-  const fromRotations: (
-    upper: IAutoMovieQuaternion,
-    lower: IAutoMovieQuaternion,
-  ) => IAutoMovieChainBone = resolvePreparedChainLower.prepareFromRotations(
-    source.prepared,
-  );
-  const composeUpper: AutoMovieEngineKinematicsJointRotation.IComposer =
-    resolvePreparedChainLower.prepareComposer(
-      source,
-      source.prepared.chain.upper,
-    );
-  const composeLower: AutoMovieEngineKinematicsJointRotation.IComposer =
-    resolvePreparedChainLower.prepareComposer(
-      source,
-      source.prepared.chain.lower,
-    );
-  return (
-    upper: IAutoMovieJointPose,
-    lower: IAutoMovieJointPose,
-  ): IAutoMovieChainBone =>
-    fromRotations(composeUpper(upper), composeLower(lower));
-}
-
-/*
  * The shared two-joint FK prefix for records or already admitted articulations.
  */
 export namespace resolvePreparedChainLower {
@@ -111,7 +75,7 @@ export namespace resolvePreparedChainLower {
    * bone without one is never refused.
    */
   export function prepareComposer(
-    source: Omit<IResolvePreparedChainLowerSource, "prepared">,
+    source: Omit<resolvePreparedChainLower.IResolvePreparedChainLowerSource, "prepared">,
     bone: IAutoMovieJointPose["bone"],
   ): AutoMovieEngineKinematicsJointRotation.IComposer {
     if (source.rig !== undefined)
@@ -127,17 +91,53 @@ export namespace resolvePreparedChainLower {
       };
     }
   }
-}
 
-/*
- * One unchanged prepared parent frame and its clinical mappings.
- */
-export interface IResolvePreparedChainLowerSource extends Pick<
-  IAutoMovieSolvePreparedChainPlantProps,
-  "prepared" | "jointAxes" | "restFrames"
-> {
   /*
-   * Optional basis owner of this exact unchanged rig and mappings.
+   * A reader of only a prepared chain's mid frame after its two supplied
+   * articulations. Parent and intermediate bones must remain as they were during
+   * preparation. An optional matching rig shares the basis admission; both
+   * current joint articulations are still converted in their original order on
+   * every read.
    */
-  rig?: AutoMovieEngineMotionKinematics.IHingedChainFitRig;
+  export function prepareResolvePreparedChainLower(
+    source: resolvePreparedChainLower.IResolvePreparedChainLowerSource,
+  ): (
+    upper: IAutoMovieJointPose,
+    lower: IAutoMovieJointPose,
+  ) => IAutoMovieChainBone {
+    const fromRotations: (
+      upper: IAutoMovieQuaternion,
+      lower: IAutoMovieQuaternion,
+    ) => IAutoMovieChainBone = resolvePreparedChainLower.prepareFromRotations(
+      source.prepared,
+    );
+    const composeUpper: AutoMovieEngineKinematicsJointRotation.IComposer =
+      resolvePreparedChainLower.prepareComposer(
+        source,
+        source.prepared.chain.upper,
+      );
+    const composeLower: AutoMovieEngineKinematicsJointRotation.IComposer =
+      resolvePreparedChainLower.prepareComposer(
+        source,
+        source.prepared.chain.lower,
+      );
+    return (
+      upper: IAutoMovieJointPose,
+      lower: IAutoMovieJointPose,
+    ): IAutoMovieChainBone =>
+      fromRotations(composeUpper(upper), composeLower(lower));
+  }
+
+  /*
+   * One unchanged prepared parent frame and its clinical mappings.
+   */
+  export interface IResolvePreparedChainLowerSource extends Pick<
+    IAutoMovieSolvePreparedChainPlantProps,
+    "prepared" | "jointAxes" | "restFrames"
+  > {
+    /*
+     * Optional basis owner of this exact unchanged rig and mappings.
+     */
+    rig?: AutoMovieEngineMotionKinematics.IHingedChainFitRig;
+  }
 }

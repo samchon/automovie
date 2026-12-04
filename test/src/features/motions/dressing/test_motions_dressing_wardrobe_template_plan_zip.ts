@@ -34,8 +34,12 @@ const { CLOCK_ERROR, ONE, ZERO, eventTime } = wardrobeTemplatePlanFixtures;
  *    0.12 m stop with the right hand, using the same entry slider state.
  * 2. The drive begins at `zipHeld`, ends at `strokeEnd`, and the return
  *    ends at the `relax` cut.
- * 3. An occupied hand and an undeclared zip are refused alongside the
- *    admitted free-hand plan.
+ * 3. An occupied or supporting hand and an undeclared zip are refused
+ *    alongside the admitted free-hand plan.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names both slider directions, the cue windows and the entry refusals.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the public wardrobe template and reads its plan, drive keys and claims.
+ * @evidence contracts/development/testing.md#independent-expectations Uses the declared stops and entry coordinate to set each expected displacement, and the shared transport primitive to verify the phase lengths.
  *
  */
 export async function test_motions_dressing_wardrobe_template_plan_zip(): Promise<void> {
@@ -86,22 +90,46 @@ export async function test_motions_dressing_wardrobe_template_plan_zip(): Promis
     assert.ok(nclose(claim.end, release, CLOCK_ERROR));
     const occupied: AutoMovieMotionHumanRefusal | null = captureRefusal(
       AutoMovieMotionHumanRefusal,
-      () => AutoMovieMotionHumanWardrobe.wardrobe({
-        ...context,
-        entry: { ...context.entry, holds: { [side]: "other" } },
-      }),
+      () =>
+        AutoMovieMotionHumanWardrobe.wardrobe({
+          ...context,
+          entry: { ...context.entry, holds: { [side]: "other" } },
+        }),
     );
     assert.equal(occupied?.kind, "affordance");
     assert.equal(occupied?.axis, "side");
+    const supporting: AutoMovieMotionHumanRefusal | null = captureRefusal(
+      AutoMovieMotionHumanRefusal,
+      () =>
+        AutoMovieMotionHumanWardrobe.wardrobe({
+          ...context,
+          entry: {
+            ...context.entry,
+            supports: [
+              ...context.entry.supports,
+              {
+                part: `${side}Hand`,
+                kind: "bear",
+                support: { kind: "ground" },
+              },
+            ],
+          },
+        }),
+    );
+    assert.equal(supporting?.kind, "affordance");
+    assert.equal(supporting?.axis, "side");
     const missing: AutoMovieMotionHumanRefusal | null = captureRefusal(
       AutoMovieMotionHumanRefusal,
-      () => AutoMovieMotionHumanWardrobe.wardrobe({
-        ...context,
-        prop: (subject: string): IAutoMovieMotionHumanPropReader => {
-          const reader: IAutoMovieMotionHumanPropReader = context.prop(subject);
-          return { ...reader, prop: { ...reader.prop, affordances: [] } };
-        },
-      }),
+      () =>
+        AutoMovieMotionHumanWardrobe.wardrobe({
+          ...context,
+          prop: (subject: string): IAutoMovieMotionHumanPropReader => {
+            const reader: IAutoMovieMotionHumanPropReader = context.prop(
+              subject,
+            );
+            return { ...reader, prop: { ...reader.prop, affordances: [] } };
+          },
+        }),
     );
     assert.equal(missing?.kind, "affordance");
     assert.equal(missing?.axis, "opening");
@@ -158,7 +186,10 @@ function zipContext(
     affordances: [slider],
     shapes: [pull],
     articulate: ({ zip = 0 }): IAutoMovieMotionHumanProp.IPosed => {
-      const translation: IAutoMovieVector3 = { ...position, y: position.y + zip };
+      const translation: IAutoMovieVector3 = {
+        ...position,
+        y: position.y + zip,
+      };
       return {
         affordances: [{ ...slider, frame: { ...slider.frame, translation } }],
         shapes: [

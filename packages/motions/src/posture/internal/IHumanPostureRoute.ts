@@ -3,8 +3,8 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import type { HumanLimbPair } from "./HumanLimbPair";
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
+import type { HumanLimbPair } from "./HumanLimbPair";
 
 /*
  * How a posture fit solves its limbs.
@@ -16,6 +16,9 @@ export interface IHumanPostureRoute {
    * and is skipped; false when absent.
    */
   assembled?: boolean;
+
+  /* Whether the binding makes the pose's joint records itself. */
+  ownedPairJoints?: boolean;
 
   /*
    * The limb fits' solver policy: the ordinary fit, or an owned continuous

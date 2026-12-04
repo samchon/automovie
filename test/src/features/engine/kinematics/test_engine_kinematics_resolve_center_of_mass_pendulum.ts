@@ -1,11 +1,7 @@
-
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
-
-/** Rounding of one product, metres. */
-const ROUNDING: number = 1e-15;
 
 /**
  * `AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum` is the inverted pendulum's length of
@@ -38,3 +34,6 @@ export function test_engine_kinematics_resolve_center_of_mass_pendulum(): void {
     AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(0) === 0,
   );
 }
+
+/** Rounding of one product, metres. */
+const ROUNDING: number = 1e-15;

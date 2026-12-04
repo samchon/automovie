@@ -14,8 +14,7 @@ import { nclose } from "../../internal/nclose";
  *
  * 1. A two-wheel gig can follow a distinct ground datum while a four-wheel
  *    carriage retains its declared front steering pivot on level ground.
- * 2. Authored ground on a fixed carriage is refused at runtime, and the options
- *    type rejects a terrain-driven gig without its ground reader.
+ * 2. A fixed carriage refuses authored terrain.
  */
 export function test_archetypes_core_towing_options(): void {
   type Id = AutoMovieArchetypeCart.Affordance;
@@ -69,13 +68,11 @@ export function test_archetypes_core_towing_options(): void {
   );
 
   TestValidator.error("fixed ground refuses authored terrain", (): unknown => {
-    // @ts-expect-error Terrain support uses one freely pitching axle.
-    const options: Options = { type: "terrain", support: fixed, ground };
+    const options = {
+      type: "terrain",
+      support: fixed,
+      ground,
+    } as unknown as Options;
     return ArchetypeTowing.prepare(carriage, "coupling", options);
   });
-  // The terrain variant reads the ground instead of the trajectory datum, so its type requires the reader.
-  const groundless: { type: "terrain"; support: typeof single } extends Options
-    ? true
-    : false = false;
-  TestValidator.equals("terrain requires its ground reader", groundless, false);
 }

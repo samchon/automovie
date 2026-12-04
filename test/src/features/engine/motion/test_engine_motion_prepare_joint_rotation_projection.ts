@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionJointProjection,
   AutoMovieEngineKinematics,
   AutoMovieEngineKinematicsJointRotation,
+  AutoMovieEngineMotionJointProjection,
 } from "@automovie/engine";
 import type {
   IAutoMovieAngleRange,
@@ -95,7 +95,11 @@ export function test_engine_motion_prepare_joint_rotation_projection(): void {
     ...skeleton,
     bones: [{ ...skeleton.bones[0]!, constraint: cone }],
   };
-  returnedScratch(AutoMovieEngineKinematics.prepareClampJointToSkeletonOf("spine", general), cone, basis);
+  returnedScratch(
+    AutoMovieEngineKinematics.prepareClampJointToSkeletonOf("spine", general),
+    cone,
+    basis,
+  );
 }
 
 /**
@@ -115,7 +119,10 @@ function returnedScratch(
   };
   const frame: IAutoMovieRestFrame = { flexion: { sign: 1, neutral: 10 } };
   const compose: AutoMovieEngineKinematicsJointRotation.IComposer =
-    AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(basis, frame);
+    AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+      basis,
+      frame,
+    );
   const project: IAutoMoviePrepareJointRotationProjection.IProjector =
     AutoMovieEngineMotionJointProjection.prepare({
       domain: { bone: "spine", constraint },
@@ -316,7 +323,10 @@ function nullAffineFrames(): void {
       abduction: null,
       twist,
     };
-    const clamp = AutoMovieEngineKinematics.prepareClampJointRom("spine", constraint);
+    const clamp = AutoMovieEngineKinematics.prepareClampJointRom(
+      "spine",
+      constraint,
+    );
     return AutoMovieEngineMotionJointProjection.prepare({
       domain: { bone: "spine", constraint },
       basis,
@@ -327,12 +337,19 @@ function nullAffineFrames(): void {
       },
     });
   }
-  const rest: IAutoMoviePrepareJointRotationProjection.IProjector = projector(null, true);
-  const ordinary: IAutoMoviePrepareJointRotationProjection.IProjector = projector(null);
-  const numeric: IAutoMoviePrepareJointRotationProjection.IProjector = projector({
-    min: 0,
-    max: 0,
-  });
+  const rest: IAutoMoviePrepareJointRotationProjection.IProjector = projector(
+    null,
+    true,
+  );
+  const ordinary: IAutoMoviePrepareJointRotationProjection.IProjector = projector(
+    null,
+  );
+  const numeric: IAutoMoviePrepareJointRotationProjection.IProjector = projector(
+    {
+      min: 0,
+      max: 0,
+    },
+  );
   let earlier: IAutoMoviePrepareJointRotationProjection.IProjection | undefined;
   const scenarios: readonly {
     target: IAutoMovieQuaternion;
@@ -442,7 +459,10 @@ function generalFallback(basis: IAutoMovieJointAxes): void {
   };
   const angularRoundoff: number =
     (8 * Math.sqrt(Number.EPSILON) * 180) / Math.PI;
-  const clamp = AutoMovieEngineKinematics.prepareClampJointRom("spine", constraint);
+  const clamp = AutoMovieEngineKinematics.prepareClampJointRom(
+    "spine",
+    constraint,
+  );
   for (const rest of [true, false]) {
     const project: IAutoMoviePrepareJointRotationProjection.IProjector =
       AutoMovieEngineMotionJointProjection.prepare({

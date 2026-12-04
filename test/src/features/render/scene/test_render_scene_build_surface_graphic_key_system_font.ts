@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import type * as THREE from "three";
+
 import { buildSurfaceGraphicKey } from "../../../../../packages/render/src/scene/surfaceGraphic/internal/buildSurfaceGraphicKey";
 import { createSystemTextTexture } from "../../../../../packages/render/src/scene/surfaceGraphic/internal/createSystemTextTexture";
 
@@ -50,33 +51,6 @@ class FakeCanvas {
   public getContext(): FakeContext {
     return new FakeContext();
   }
-}
-
-/** Run a body while the host offers the fake canvas, then take it away. */
-function withCanvas(body: () => void): void {
-  Object.defineProperty(globalThis, "OffscreenCanvas", {
-    value: FakeCanvas,
-    configurable: true,
-  });
-  try {
-    body();
-  } finally {
-    Reflect.deleteProperty(globalThis, "OffscreenCanvas");
-  }
-}
-
-function text(font: string | undefined): IAutoMovieSurfaceGraphicLayerText {
-  return {
-    kind: "text",
-    ...(font === undefined ? {} : { font }),
-    text: "Hi",
-    x: 0,
-    y: 0,
-    width: 0.5,
-    height: 0.5,
-    size: 0.125,
-    color: { r: 1, g: 1, b: 1, a: null, hex: null },
-  };
 }
 
 /**
@@ -178,4 +152,31 @@ export function test_render_scene_build_surface_graphic_key_system_font(): void 
   TestValidator.error("host without a canvas", (): void => {
     createSystemTextTexture(2, 1, text(undefined));
   });
+}
+
+/** Run a body while the host offers the fake canvas, then take it away. */
+function withCanvas(body: () => void): void {
+  Object.defineProperty(globalThis, "OffscreenCanvas", {
+    value: FakeCanvas,
+    configurable: true,
+  });
+  try {
+    body();
+  } finally {
+    Reflect.deleteProperty(globalThis, "OffscreenCanvas");
+  }
+}
+
+function text(font: string | undefined): IAutoMovieSurfaceGraphicLayerText {
+  return {
+    kind: "text",
+    ...(font === undefined ? {} : { font }),
+    text: "Hi",
+    x: 0,
+    y: 0,
+    width: 0.5,
+    height: 0.5,
+    size: 0.125,
+    color: { r: 1, g: 1, b: 1, a: null, hex: null },
+  };
 }

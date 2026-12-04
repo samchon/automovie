@@ -53,30 +53,6 @@ const SEQUENCE: IAutoMovieSequence = {
   ],
 };
 
-/** Whether the layers are, in order, the expected entries, times and weights. */
-function layered(
-  actual: readonly IAutoMoviePlaybackLayer[],
-  expected: readonly {
-    entry: number;
-    shot: string;
-    time: number;
-    weight: number;
-    live: boolean;
-  }[],
-): boolean {
-  return (
-    actual.length === expected.length &&
-    actual.every(
-      (layer: IAutoMoviePlaybackLayer, index: number): boolean =>
-        layer.entry === expected[index]!.entry &&
-        layer.shot === expected[index]!.shot &&
-        layer.live === expected[index]!.live &&
-        nclose(layer.time, expected[index]!.time) &&
-        nclose(layer.weight, expected[index]!.weight),
-    )
-  );
-}
-
 /**
  * A sequence's layers at an instant follow `IAutoMovieTransition`: a fade dips
  * through black, the outgoing shot alone over its first half and the incoming
@@ -105,7 +81,11 @@ export function test_engine_film_playback_layers(): void {
   const timeline: IAutoMoviePlaybackTimeline =
     AutoMovieEngineEditorial.sequenceTimeline(SEQUENCE, SHOTS);
   function at(seconds: number): IAutoMoviePlaybackLayer[] {
-    return AutoMovieEnginePlayback.playbackLayersAt(SEQUENCE, timeline, seconds);
+    return AutoMovieEnginePlayback.playbackLayersAt(
+      SEQUENCE,
+      timeline,
+      seconds,
+    );
   }
 
   // 1. Direct.
@@ -176,4 +156,28 @@ export function test_engine_film_playback_layers(): void {
           layer.time === sample.blend.time;
   }
   TestValidator.predicate("the layers sit on the cursor's samples", agreed);
+}
+
+/** Whether the layers are, in order, the expected entries, times and weights. */
+function layered(
+  actual: readonly IAutoMoviePlaybackLayer[],
+  expected: readonly {
+    entry: number;
+    shot: string;
+    time: number;
+    weight: number;
+    live: boolean;
+  }[],
+): boolean {
+  return (
+    actual.length === expected.length &&
+    actual.every(
+      (layer: IAutoMoviePlaybackLayer, index: number): boolean =>
+        layer.entry === expected[index]!.entry &&
+        layer.shot === expected[index]!.shot &&
+        layer.live === expected[index]!.live &&
+        nclose(layer.time, expected[index]!.time) &&
+        nclose(layer.weight, expected[index]!.weight),
+    )
+  );
 }

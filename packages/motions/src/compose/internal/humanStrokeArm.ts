@@ -19,18 +19,18 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { humanFrameScope } from "../../authoring/internal/humanFrameScope";
 import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
-import { prepareHumanReachTrajectoryBlend } from "./humanReachTrajectoryBlend";
-import type { IHumanStrokeClock } from "./IHumanStrokeClock";
-import type { IHumanStrokeAt } from "./IHumanStrokeAt";
 import type { IHumanStrokeArm } from "./IHumanStrokeArm";
+import type { IHumanStrokeAt } from "./IHumanStrokeAt";
+import type { IHumanStrokeClock } from "./IHumanStrokeClock";
 import type { IHumanStrokeStroked } from "./IHumanStrokeStroked";
-import { prepareHumanStrokeAt } from "./humanStrokeAt";
+import { type IHumanStrokeTraceTimed } from "./IHumanStrokeTraceTimed";
 import { humanStrokeClock } from "./humanStrokeClock";
 import { humanStrokeDecisive } from "./humanStrokeDecisive";
 import { humanStrokeFramed } from "./humanStrokeFramed";
@@ -38,13 +38,13 @@ import { humanStrokeMeetingFrame } from "./humanStrokeMeetingFrame";
 import { humanStrokeNeeded } from "./humanStrokeNeeded";
 import { humanStrokeShared } from "./humanStrokeShared";
 import { humanStrokeSideOf } from "./humanStrokeSideOf";
-import { prepareHumanStrokeSwing } from "./humanStrokeSwing";
+import { humanStrokeStops } from "./humanStrokeStops";
 import { humanStrokeTraceLoop } from "./humanStrokeTraceLoop";
 import { humanTraceSurfaces } from "./humanTraceSurfaces";
-import {
-  type IHumanStrokeTraceTimed,
-  prepareHumanStrokeTraceTimed,
-} from "./humanStrokeTraceTimed";
+import { prepareHumanReachTrajectoryBlend } from "./prepareHumanReachTrajectoryBlend";
+import { prepareHumanStrokeAt } from "./prepareHumanStrokeAt";
+import { prepareHumanStrokeSwing } from "./prepareHumanStrokeSwing";
+import { prepareHumanStrokeTraceTimed } from "./prepareHumanStrokeTraceTimed";
 
 /*
  * An arm's stroke as one trajectory hold. Refuses with `parameter` (axis
@@ -84,25 +84,6 @@ export function humanStrokeArm(
     variations: timing.variations,
     uses,
   };
-}
-
-/*
- * Cycle boundaries and the seconds they rest at inside a cycle. The
- * back-and-forth swing also rests at its turn.
- */
-export function humanStrokeStops(
-  clock: IHumanStrokeClock,
-  rests: readonly number[] = [0.5],
-): number[] {
-  return clock.bounds.flatMap((start: number, i: number): number[] => {
-    const end: number | undefined = clock.bounds[i + 1];
-    return end === undefined
-      ? [start]
-      : [
-          start,
-          ...rests.map((u: number): number => start + (end - start) * u),
-        ];
-  });
 }
 
 /*

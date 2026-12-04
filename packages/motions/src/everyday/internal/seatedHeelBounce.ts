@@ -24,17 +24,17 @@ import type {
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { seated } from "./seated";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
-import { humanFootRoll } from "../../posture/internal/humanFootRoll";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
+import { humanFootRoll } from "../../posture/internal/humanFootRoll";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { seated } from "./seated";
 
 /*
  * Repeated seated heel raises, with the moving foot rocking about its ball. Qi
@@ -60,7 +60,10 @@ export namespace seatedHeelBounce {
    * A sequence of positive heel beats determines its duration in seconds.
    */
   export function beatDuration(beats: number, cadence: number): number {
-    const count: number = AutoMovieMotionHumanRefusal.Bound.integer("count", beats);
+    const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
+      "count",
+      beats,
+    );
     const duration: number = count / cadence;
     if (!(cadence > 0 && duration > 0))
       throw new AutoMovieMotionHumanRefusal({
@@ -313,9 +316,7 @@ export namespace seatedHeelBounce {
       const posture: IAutoMovieMotionHumanPosture = rock(angle);
       const toeAngle: number = posture.joints[toes]![0];
       if (toeAngle > (toeRange?.max ?? 0)) return false;
-      const shown: IAutoMovieResolvedBones = readBones(
-        resolve(posture).pose,
-      );
+      const shown: IAutoMovieResolvedBones = readBones(resolve(posture).pose);
       const actual: IAutoMovieResolvedBone =
         shown[
           side === "left"

@@ -17,81 +17,6 @@ const NEAREST: number = 1e-4;
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /**
- * One floor patch at the origin, its normal row and two tangential rows, with
- * its friction and the normal the contact passes already gave.
- */
-function patch(
-  friction: number,
-  given: number,
-): AutoMovieEngineXpbdSupportRows.IInput["set"] {
-  const world: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld(ORIGIN);
-  const identity = { position: ORIGIN, rotation: { x: 0, y: 0, z: 0, w: 1 } };
-  const floor: AutoMovieEngineXpbdCollider = world.createCollider(
-    world.createBody(false, identity),
-    {
-      id: "floor",
-      material: "floor",
-      kind: "box",
-      halfExtents: { x: 1, y: 0.1, z: 1 },
-      transform: identity,
-    },
-    1,
-    0,
-    false,
-  );
-  const contact: AutoMovieEngineXpbdWorld.IContact = {
-    a: floor,
-    b: floor,
-    pair: 0,
-    normal: { x: 0, y: 1, z: 0 },
-    localA: ORIGIN,
-    localB: ORIGIN,
-    friction,
-    restitution: 0,
-    normalLambda: 0,
-    tangentLambda: ORIGIN,
-    tangentImpulse: 0,
-    frictionImpulse: ORIGIN,
-    twistRadius: 0,
-    twistLambda: 0,
-    twistImpulse: 0,
-    approach: 0,
-    separation: 0,
-    detected: 0,
-    velocityImpulse: 0,
-  };
-  function row(
-    direction: IAutoMovieVector3,
-    lower?: number,
-  ): AutoMovieEngineXpbdArticulation.IRow {
-    return {
-      state: 1,
-      point: ORIGIN,
-      direction,
-      ...(lower === undefined ? {} : { lower }),
-      velocity: 0,
-      contact,
-    };
-  }
-  return {
-    rows: [
-      row({ x: 0, y: 1, z: 0 }, -given),
-      row({ x: 1, y: 0, z: 0 }),
-      row({ x: 0, y: 0, z: 1 }),
-    ],
-    patches: [
-      {
-        friction,
-        normal: given,
-        prior: { first: 0, second: 0 },
-        normals: [0],
-        tangents: [1, 2],
-      },
-    ],
-  };
-}
-
-/**
  * `AutoMovieEngineXpbdArticulation` and the support cascade it feeds
  * (`solveXpbdSupportCascade`): the room an entering foot's bound leaves, and
  * the cascade's levels, the wrench above the posture's motion, each kept
@@ -214,4 +139,79 @@ export function test_engine_physics_solve_xpbd_articulation_contacts(): void {
       Math.abs(capped[3]! - 2) <= NEAREST &&
       Math.abs(capped[4]! - 2) <= NEAREST,
   );
+}
+
+/**
+ * One floor patch at the origin, its normal row and two tangential rows, with
+ * its friction and the normal the contact passes already gave.
+ */
+function patch(
+  friction: number,
+  given: number,
+): AutoMovieEngineXpbdSupportRows.IInput["set"] {
+  const world: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld(ORIGIN);
+  const identity = { position: ORIGIN, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const floor: AutoMovieEngineXpbdCollider = world.createCollider(
+    world.createBody(false, identity),
+    {
+      id: "floor",
+      material: "floor",
+      kind: "box",
+      halfExtents: { x: 1, y: 0.1, z: 1 },
+      transform: identity,
+    },
+    1,
+    0,
+    false,
+  );
+  const contact: AutoMovieEngineXpbdWorld.IContact = {
+    a: floor,
+    b: floor,
+    pair: 0,
+    normal: { x: 0, y: 1, z: 0 },
+    localA: ORIGIN,
+    localB: ORIGIN,
+    friction,
+    restitution: 0,
+    normalLambda: 0,
+    tangentLambda: ORIGIN,
+    tangentImpulse: 0,
+    frictionImpulse: ORIGIN,
+    twistRadius: 0,
+    twistLambda: 0,
+    twistImpulse: 0,
+    approach: 0,
+    separation: 0,
+    detected: 0,
+    velocityImpulse: 0,
+  };
+  function row(
+    direction: IAutoMovieVector3,
+    lower?: number,
+  ): AutoMovieEngineXpbdArticulation.IRow {
+    return {
+      state: 1,
+      point: ORIGIN,
+      direction,
+      ...(lower === undefined ? {} : { lower }),
+      velocity: 0,
+      contact,
+    };
+  }
+  return {
+    rows: [
+      row({ x: 0, y: 1, z: 0 }, -given),
+      row({ x: 1, y: 0, z: 0 }),
+      row({ x: 0, y: 0, z: 1 }),
+    ],
+    patches: [
+      {
+        friction,
+        normal: given,
+        prior: { first: 0, second: 0 },
+        normals: [0],
+        tangents: [1, 2],
+      },
+    ],
+  };
 }

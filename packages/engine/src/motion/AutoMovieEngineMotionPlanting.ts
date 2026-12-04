@@ -1,45 +1,46 @@
-import type {
-  AutoMovieClinicalAxis,
-  IAutoMovieBone,
-  IAutoMovieChainBone,
-  IAutoMovieContactMask,
-  IAutoMovieFitChainToTargetProps,
-  IAutoMovieFootLeg,
-  IAutoMovieFootPlant,
-  IAutoMovieJointAxes,
-  IAutoMovieJointPose,
-  IAutoMovieJointRotationDomain,
-  IAutoMovieJointRotationFrame,
-  IAutoMovieKeyframe,
-  IAutoMovieMotion,
-  IAutoMovieMotionSample,
-  IAutoMoviePinStanceTargets,
-  IAutoMoviePlantChain,
-  IAutoMoviePlantStanceFeet,
-  IAutoMoviePlantedFeet,
-  IAutoMoviePose,
-  IAutoMoviePrepareChainConstants,
-  IAutoMoviePrepareChainRigConstants,
-  IAutoMoviePrepareJointRotationProjection,
-  IAutoMoviePreparedChainPlant,
-  IAutoMovieQuaternion,
-  IAutoMovieRekeyPlantedFeet,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieResolvedJointAngles,
-  IAutoMovieRestFrame,
-  IAutoMovieSkeleton,
-  IAutoMovieSkeletonPoseResolution,
-  IAutoMovieSkeletonTopology,
-  IAutoMovieSolvePreparedChainPlantProps,
-  IAutoMovieSolvedChainPlant,
-  IAutoMovieTimedGround,
-  IAutoMovieTwoBoneArticulation,
+import {
+  AutoMovieHumanoidBone,
+  IAutoMovieVector3,
+  type AutoMovieClinicalAxis,
+  type IAutoMovieBone,
+  type IAutoMovieChainBone,
+  type IAutoMovieContactMask,
+  type IAutoMovieFitChainToTargetProps,
+  type IAutoMovieFootLeg,
+  type IAutoMovieFootPlant,
+  type IAutoMovieJointAxes,
+  type IAutoMovieJointPose,
+  type IAutoMovieJointRotationDomain,
+  type IAutoMovieJointRotationFrame,
+  type IAutoMovieKeyframe,
+  type IAutoMovieMotion,
+  type IAutoMovieMotionSample,
+  type IAutoMoviePinStanceTargets,
+  type IAutoMoviePlantChain,
+  type IAutoMoviePlantStanceFeet,
+  type IAutoMoviePlantedFeet,
+  type IAutoMoviePose,
+  type IAutoMoviePrepareChainConstants,
+  type IAutoMoviePrepareChainRigConstants,
+  type IAutoMoviePrepareJointRotationProjection,
+  type IAutoMoviePreparedChainPlant,
+  type IAutoMovieQuaternion,
+  type IAutoMovieRekeyPlantedFeet,
+  type IAutoMovieResolvedBone,
+  type IAutoMovieResolvedBones,
+  type IAutoMovieResolvedJointAngles,
+  type IAutoMovieRestFrame,
+  type IAutoMovieSkeleton,
+  type IAutoMovieSkeletonPoseResolution,
+  type IAutoMovieSkeletonTopology,
+  type IAutoMovieSolvePreparedChainPlantProps,
+  type IAutoMovieSolvedChainPlant,
+  type IAutoMovieTimedGround,
+  type IAutoMovieTwoBoneArticulation,
 } from "@automovie/interface";
-import { AutoMovieHumanoidBone } from "@automovie/interface";
-import { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineBoneIndex } from "../kinematics/AutoMovieEngineBoneIndex";
+import { AutoMovieEngineDefaultJointAxes } from "../kinematics/AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineHumanoidJointAxes } from "../kinematics/AutoMovieEngineHumanoidJointAxes";
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineKinematicsChains } from "../kinematics/AutoMovieEngineKinematicsChains";
@@ -47,21 +48,20 @@ import { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoMovieE
 import { AutoMovieEngineSwingTwistRange } from "../kinematics/AutoMovieEngineSwingTwistRange";
 import { prepareHingedArmSpan } from "../kinematics/internal/prepareHingedArmSpan";
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineSpace } from "../space/AutoMovieEngineSpace";
 import { AutoMovieEngineHumanoidLegChains } from "./AutoMovieEngineHumanoidLegChains";
 import { AutoMovieEngineMotionDistalTwist } from "./AutoMovieEngineMotionDistalTwist";
 import { AutoMovieEngineMotionJointProjection } from "./AutoMovieEngineMotionJointProjection";
 import type { AutoMovieEngineMotionKinematics } from "./AutoMovieEngineMotionKinematics";
-import { AutoMovieEngineDefaultJointAxes } from "../kinematics/AutoMovieEngineDefaultJointAxes";
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionSampling } from "./AutoMovieEngineMotionSampling";
 import { STATIC_SUPPORT_HEIGHT_EPSILON } from "./constants/STATIC_SUPPORT_HEIGHT_EPSILON";
+import { prepareBoneMap } from "./internal/prepareBoneMap";
 import { prepareChainFitWorkspace } from "./internal/prepareChainFitWorkspace";
-import { prepareBoneMap } from "./internal/resolveBoneMap";
+import { prepareSolveChainFit } from "./internal/prepareSolveChainFit";
 import { resolveChainEffectorBaseRotation } from "./internal/resolveChainEffectorBaseRotation";
 import { sampleStanceTimes } from "./internal/sampleStanceTimes";
-import { prepareSolveChainFit } from "./internal/solveChainFit";
 
 /** Public operations for detecting and correcting planted-foot contacts. */
 export namespace AutoMovieEngineMotionPlanting {
@@ -130,94 +130,6 @@ export namespace AutoMovieEngineMotionPlanting {
     resolved: IAutoMoviePinStanceTargets.IProps["resolved"],
     openingTargets?: IAutoMoviePinStanceTargets.IProps["openingTargets"],
   ) => IAutoMoviePinStanceTargets.IResult;
-
-  /** Bind leg slots and ground before receiving the clip's sample clock. */
-  function preparePinLegs(
-    props: Pick<
-      IAutoMoviePinStanceTargets.IProps,
-      "legs" | "groundAt" | "tolerance" | "support"
-    >,
-  ): (times: readonly number[]) => PinStance {
-    const legs: readonly IPinLeg[] = props.legs.map(
-      ({ foot }: IAutoMovieFootLeg): IPinLeg => ({
-        foot,
-        index: AutoMovieEngineBoneIndex[foot],
-      }),
-    );
-    const { groundAt, tolerance, support } = props;
-    if (support !== undefined)
-      return preparePinTimedStanceTargets(legs, tolerance, support);
-    if (legs.length !== 0 && tolerance < 0)
-      throw new Error("contact tolerance must be non-negative");
-    const fixed: readonly IStaticPinLeg[] = legs.map(
-      (leg: IPinLeg): IStaticPinLeg => ({
-        ...leg,
-        height: prepareContactHeight(leg.index, groundAt, tolerance),
-      }),
-    );
-    return (times: readonly number[]): PinStance =>
-      preparePinStaticStanceTargets(fixed, times);
-  }
-
-  /** Prepare static pinning on the clip's sampling clock. */
-  function preparePinStaticStanceTargets(
-    legs: readonly IStaticPinLeg[],
-    times: readonly number[],
-  ): PinStance {
-    const steps: readonly number[] = sampleSteps(times);
-    return (
-      resolved: IAutoMoviePinStanceTargets.IProps["resolved"],
-      openingTargets?: IAutoMoviePinStanceTargets.IProps["openingTargets"],
-    ): IAutoMoviePinStanceTargets.IResult => {
-      const plants: IAutoMovieFootPlant[] = [];
-      const targets: (IAutoMovieVector3 | undefined)[][] = times.map(
-        (): undefined[] => [],
-      );
-
-      for (const { foot, index, height } of legs) {
-        const heights: (number | null)[] = resolved.map(height);
-        for (const run of stanceRuns(heights)) {
-          const startFoot: IAutoMovieVector3 =
-            resolved[run.start]![index]!.worldPosition;
-          const carried: IAutoMovieVector3 | undefined =
-            run.start === 0 ? openingTargets?.[index] : undefined;
-          const target: IAutoMovieVector3 =
-            carried === undefined
-              ? {
-                  x: startFoot.x,
-                  y: heights[run.start]!,
-                  z: startFoot.z,
-                }
-              : { ...carried };
-          for (let f: number = run.start; f <= run.end; ++f)
-            targets[f]![index] = target;
-          // The sample before a run is in swing by construction, so the step into
-          // the run's first sample is the foot's approach to the ground.
-          const swing: IAutoMovieVector3 | undefined =
-            run.start === 0
-              ? undefined
-              : resolved[run.start - 1]![index]?.worldPosition;
-          plants.push({
-            foot,
-            start: times[run.start]!,
-            end: times[run.end]!,
-            position: target,
-            ...(swing === undefined
-              ? {}
-              : {
-                  touchdown: stepVelocity(
-                    swing,
-                    startFoot,
-                    steps[run.start]!,
-                  ),
-                }),
-          });
-        }
-      }
-
-      return { plants, targets };
-    };
-  }
 
   /**
    * The planting props with an optional prepared rig.
@@ -477,7 +389,7 @@ export namespace AutoMovieEngineMotionPlanting {
     return (pose: IAutoMoviePose): IAutoMoviePreparedChainPlant | null => {
     // The limb at rest under the current parent pose: zero its own articulation
     // so the recovered world rotations carry the torso pose but not the limb's.
-    const zeroed: IAutoMoviePose = {
+      const zeroed: IAutoMoviePose = {
       skeleton: pose.skeleton,
       root: pose.root,
       joints: pose.joints.filter(
@@ -485,31 +397,31 @@ export namespace AutoMovieEngineMotionPlanting {
           j.bone !== chain.upper && j.bone !== chain.lower,
       ),
     };
-    const resolved: IAutoMovieResolvedBones = resolve(zeroed);
-    const upper: IAutoMovieResolvedBone | undefined = resolved[upperIndex];
-    const lower: IAutoMovieResolvedBone | undefined = resolved[lowerIndex];
-    const effector: IAutoMovieResolvedBone | undefined =
+      const resolved: IAutoMovieResolvedBones = resolve(zeroed);
+      const upper: IAutoMovieResolvedBone | undefined = resolved[upperIndex];
+      const lower: IAutoMovieResolvedBone | undefined = resolved[lowerIndex];
+      const effector: IAutoMovieResolvedBone | undefined =
       resolved[effectorIndex];
-    if (upper === undefined || lower === undefined || effector === undefined)
+      if (upper === undefined || lower === undefined || effector === undefined)
       return null;
-    if (!descends) return null;
+      if (!descends) return null;
 
-    const upperInverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      upper.worldRotation,
-    );
-    const lowerInverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      lower.worldRotation,
-    );
+      const upperInverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+        upper.worldRotation,
+      );
+      const lowerInverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+        lower.worldRotation,
+      );
 
     // The same fixed-frame recovery serves readers that already resolved the
     // authored pose, so standalone FK admission need not be reordered.
-    const effectorBaseRotation: IAutoMovieQuaternion = baseRotation(
-      pose,
-      lower,
-      effector,
-      lowerInverse,
-    );
-    return {
+      const effectorBaseRotation: IAutoMovieQuaternion = baseRotation(
+        pose,
+        lower,
+        effector,
+        lowerInverse,
+      );
+      return {
       chain,
       upper,
       lower,
@@ -774,16 +686,10 @@ export namespace AutoMovieEngineMotionPlanting {
     const lower: IChainRigJoint = prepareJoint(chain.lower);
     const effector: IChainRigJoint = prepareJoint(chain.effector);
     function boundJoint(bone: AutoMovieHumanoidBone): IChainRigJoint | undefined {
-      switch (bone) {
-        case chain.upper:
-          return upper;
-        case chain.lower:
-          return lower;
-        case chain.effector:
-          return effector;
-        default:
-          return undefined;
-      }
+      if (bone === chain.upper) return upper;
+      if (bone === chain.lower) return lower;
+      if (bone === chain.effector) return effector;
+      return undefined;
     }
     function jointOf(bone: AutoMovieHumanoidBone): IChainRigJoint {
       return boundJoint(bone) ?? prepareJoint(bone);
@@ -893,63 +799,63 @@ export namespace AutoMovieEngineMotionPlanting {
     constants: IChainConstants,
   ): (parent: IPlaceChainPlantParent) => IAutoMoviePreparedChainPlant {
     return (parent: IPlaceChainPlantParent): IAutoMoviePreparedChainPlant => {
-    const upperRotation: IAutoMovieQuaternion =
+      const upperRotation: IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.multiply(
         parent.worldRotation,
         constants.upperRotation,
       );
-    const upperPosition: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      parent.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(
-        parent.worldRotation,
-        constants.upperTranslation,
-      ),
-    );
-    const lowerRotation: IAutoMovieQuaternion =
+      const upperPosition: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        parent.worldPosition,
+        AutoMovieEngineQuaternion.rotateVector(
+          parent.worldRotation,
+          constants.upperTranslation,
+        ),
+      );
+      const lowerRotation: IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.multiply(
         upperRotation,
         constants.lowerRotation,
       );
-    const lowerPosition: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      upperPosition,
-      AutoMovieEngineQuaternion.rotateVector(
-        upperRotation,
-        constants.lowerOffset,
-      ),
-    );
-    return {
-      chain: constants.chain,
-      upper: {
-        bone: constants.chain.upper,
-        localRotation: constants.upperRotation,
-        worldPosition: upperPosition,
-        worldRotation: upperRotation,
-      },
-      lower: {
-        bone: constants.chain.lower,
-        localRotation: constants.lowerRotation,
-        worldPosition: lowerPosition,
-        worldRotation: lowerRotation,
-      },
-      upperDomain: constants.upperDomain,
-      lowerDomain: constants.lowerDomain,
-      end: AutoMovieEngineVector3.add(
-        lowerPosition,
+      const lowerPosition: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        upperPosition,
         AutoMovieEngineQuaternion.rotateVector(
-          lowerRotation,
-          constants.effectorOffset,
+          upperRotation,
+          constants.lowerOffset,
         ),
-      ),
-      hinge: AutoMovieEngineQuaternion.rotateVector(
-        lowerRotation,
-        constants.hinge,
-      ),
-      lowerOffset: constants.lowerOffset,
-      lowerRotation: constants.lowerRotation,
-      effectorOffset: constants.effectorOffset,
-      effectorBaseRotation: constants.effectorBaseRotation,
-      rig: constants.rig,
-    };
+      );
+      return {
+        chain: constants.chain,
+        upper: {
+          bone: constants.chain.upper,
+          localRotation: constants.upperRotation,
+          worldPosition: upperPosition,
+          worldRotation: upperRotation,
+        },
+        lower: {
+          bone: constants.chain.lower,
+          localRotation: constants.lowerRotation,
+          worldPosition: lowerPosition,
+          worldRotation: lowerRotation,
+        },
+        upperDomain: constants.upperDomain,
+        lowerDomain: constants.lowerDomain,
+        end: AutoMovieEngineVector3.add(
+          lowerPosition,
+          AutoMovieEngineQuaternion.rotateVector(
+            lowerRotation,
+            constants.effectorOffset,
+          ),
+        ),
+        hinge: AutoMovieEngineQuaternion.rotateVector(
+          lowerRotation,
+          constants.hinge,
+        ),
+        lowerOffset: constants.lowerOffset,
+        lowerRotation: constants.lowerRotation,
+        effectorOffset: constants.effectorOffset,
+        effectorBaseRotation: constants.effectorBaseRotation,
+        rig: constants.rig,
+      };
     };
   }
 
@@ -1041,6 +947,94 @@ export namespace AutoMovieEngineMotionPlanting {
 
     /** Parent rotation in the model frame. */
     worldRotation: IAutoMovieQuaternion;
+  }
+
+  /** Bind leg slots and ground before receiving the clip's sample clock. */
+  function preparePinLegs(
+    props: Pick<
+      IAutoMoviePinStanceTargets.IProps,
+      "legs" | "groundAt" | "tolerance" | "support"
+    >,
+  ): (times: readonly number[]) => PinStance {
+    const legs: readonly IPinLeg[] = props.legs.map(
+      ({ foot }: IAutoMovieFootLeg): IPinLeg => ({
+        foot,
+        index: AutoMovieEngineBoneIndex[foot],
+      }),
+    );
+    const { groundAt, tolerance, support } = props;
+    if (support !== undefined)
+      return preparePinTimedStanceTargets(legs, tolerance, support);
+    if (legs.length !== 0 && tolerance < 0)
+      throw new Error("contact tolerance must be non-negative");
+    const fixed: readonly IStaticPinLeg[] = legs.map(
+      (leg: IPinLeg): IStaticPinLeg => ({
+        ...leg,
+        height: prepareContactHeight(leg.index, groundAt, tolerance),
+      }),
+    );
+    return (times: readonly number[]): PinStance =>
+      preparePinStaticStanceTargets(fixed, times);
+  }
+
+  /** Prepare static pinning on the clip's sampling clock. */
+  function preparePinStaticStanceTargets(
+    legs: readonly IStaticPinLeg[],
+    times: readonly number[],
+  ): PinStance {
+    const steps: readonly number[] = sampleSteps(times);
+    return (
+      resolved: IAutoMoviePinStanceTargets.IProps["resolved"],
+      openingTargets?: IAutoMoviePinStanceTargets.IProps["openingTargets"],
+    ): IAutoMoviePinStanceTargets.IResult => {
+      const plants: IAutoMovieFootPlant[] = [];
+      const targets: (IAutoMovieVector3 | undefined)[][] = times.map(
+        (): undefined[] => [],
+      );
+
+      for (const { foot, index, height } of legs) {
+        const heights: (number | null)[] = resolved.map(height);
+        for (const run of stanceRuns(heights)) {
+          const startFoot: IAutoMovieVector3 =
+            resolved[run.start]![index]!.worldPosition;
+          const carried: IAutoMovieVector3 | undefined =
+            run.start === 0 ? openingTargets?.[index] : undefined;
+          const target: IAutoMovieVector3 =
+            carried === undefined
+              ? {
+                  x: startFoot.x,
+                  y: heights[run.start]!,
+                  z: startFoot.z,
+                }
+              : { ...carried };
+          for (let f: number = run.start; f <= run.end; ++f)
+            targets[f]![index] = target;
+          // The sample before a run is in swing by construction, so the step into
+          // the run's first sample is the foot's approach to the ground.
+          const swing: IAutoMovieVector3 | undefined =
+            run.start === 0
+              ? undefined
+              : resolved[run.start - 1]![index]?.worldPosition;
+          plants.push({
+            foot,
+            start: times[run.start]!,
+            end: times[run.end]!,
+            position: target,
+            ...(swing === undefined
+              ? {}
+              : {
+                  touchdown: stepVelocity(
+                    swing,
+                    startFoot,
+                    steps[run.start]!,
+                  ),
+                }),
+          });
+        }
+      }
+
+      return { plants, targets };
+    };
   }
 }
 
@@ -1180,9 +1174,8 @@ interface IStaticPinLeg extends IPinLeg {
 
 /** Elapsed seconds from each preceding sample. */
 function sampleSteps(times: readonly number[]): number[] {
-  return times.map(
-    (time: number, index: number): number =>
-      index === 0 ? 0 : time - times[index - 1]!,
+  return times.map((time: number, index: number): number =>
+    index === 0 ? 0 : time - times[index - 1]!,
   );
 }
 

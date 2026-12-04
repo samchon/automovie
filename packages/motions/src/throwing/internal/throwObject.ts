@@ -29,17 +29,22 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { prepareHumanArmTargetFromWrist } from "../../compose/internal/humanArmTargetFromWrist";
-import { prepareHumanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
-import { prepareHumanArmTargetPoint } from "../../compose/internal/humanArmTargetPoint";
-import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { motionClockSequence } from "../../compose/internal/motionClockSequence";
 import { motionManner } from "../../compose/internal/motionManner";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { prepareHumanArmTargetFromWrist } from "../../compose/internal/prepareHumanArmTargetFromWrist";
+import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
+import { prepareHumanArmTargetPoint } from "../../compose/internal/prepareHumanArmTargetPoint";
+import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { preparePlaceHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import {
+  preparePlaceHumanHandSurface,
+} from "../../posture/internal/preparePlaceHumanHandSurface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { throwObjectAim } from "../throwObject/throwObjectAim";
 import { throwObjectBalance } from "../throwObject/throwObjectBalance";
@@ -48,11 +53,8 @@ import { throwObjectLever } from "../throwObject/throwObjectLever";
 import { throwObjectRelease } from "../throwObject/throwObjectRelease";
 import { throwObjectSwing } from "../throwObject/throwObjectSwing";
 import { precisionThrow } from "./precisionThrow";
-import { prepareThrowObjectCurve } from "./throwObjectCurve";
+import { prepareThrowObjectCurve } from "./prepareThrowObjectCurve";
 import { throwObjectLaunch } from "./throwObjectLaunch";
-import { motionClockSequence } from "../../compose/internal/motionClockSequence";
-import { motionMannerTime } from "../../compose/internal/motionMannerTime";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
  * Throwing a held object to a target: overarm, underarm, or a gentle toss.
@@ -251,7 +253,9 @@ export namespace throwObject {
       style === "windmill"
         ? precisionThrow.prepareWindmill(frame, arm, chamber)
         : undefined;
-    const windup = circle === undefined ? swing.prepareWindup(chamber) : undefined;
+    const windup = circle === undefined
+      ? swing.prepareWindup(chamber)
+      : undefined;
     const chambering = prepareMotionClock(clock, "windup", "cocked").progress;
     const recovering = prepareMotionClock(clock, "recover", "end").progress;
     const followed = prepareMotionClock(

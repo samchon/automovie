@@ -20,7 +20,9 @@ import { TestValidator } from "@nestia/e2e";
  *    contact without a sign change.
  * 3. Two crossing shafts touch first at their interior, including a tangent
  *    contact. Shifting a shaft beyond the intersection selects its tip.
- * 4. Parallel axes give the same first root in either moving-axis direction.
+ * 4. Each of the four nonparallel capsule tip pairs can touch at the opening
+ *    boundary of a clipped interval, retaining the corresponding witness.
+ * 5. Parallel axes give the same first root in either moving-axis direction.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify clipped roots, feature intervals, tangency and axis direction.
  * @evidence contracts/development/testing.md#behavioral-verification Reads firstContact through the public Physics projectile API with fixed typed shapes.
@@ -140,11 +142,12 @@ export function test_engine_physics_projectile_round_contact(): void {
   function twoCapsules(
     projectile: IAutoMovieProjectile,
     tail: IAutoMovieVector3,
+    span: IAutoMovieProjectileFirstContact.ISpan = { start: 0, end: 1 },
   ): IAutoMovieHit | null {
     return AutoMovieEnginePhysicalProjectile.firstContact(
       projectile,
       [post],
-      { start: 0, end: 1 },
+      span,
       { radius: 0.25, thickness: 5, tail },
     );
   }
@@ -176,6 +179,27 @@ export function test_engine_physics_projectile_round_contact(): void {
     edge !== null && Math.abs(edge.time - capTime) <= 1e-14 &&
       Math.abs((edge.normal?.z ?? 0) - 0.5) <= 1e-14,
   );
+
+  // At the clipped start the moving tip is x = 0.5. Match either its head
+  // or tail to either fixed cap in y and z so their normal lies on +X.
+  for (const y of [-1, 1])
+    for (const z of [0, -2]) {
+      const opening: IAutoMovieHit | null = twoCapsules(
+        { ...movingShaft, origin: { x: 1.5, y, z } },
+        { x: 0, y: 0, z: 2 },
+        { start: 0.5, end: 1 },
+      );
+      TestValidator.predicate(
+        `the fixed cap at ${y} meets the ${z === 0 ? "head" : "tail"} at the interval opening`,
+        opening !== null && opening.time === 0.5 &&
+          opening.collider === "capsule" &&
+          Math.abs(opening.point.x - 0.25) <= 1e-14 &&
+          Math.abs(opening.point.y - y) <= 1e-14 &&
+          Math.abs(opening.point.z) <= 1e-14 &&
+          Math.abs((opening.normal?.x ?? 0) - 1) <= 1e-14,
+      );
+    }
+
   TestValidator.predicate(
     "parallel axes extend the axial span whichever way the moving shaft points",
     hit(2.5, [post], undefined, { x: 0, y: -2, z: 0 })?.time === 0.5 &&

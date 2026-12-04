@@ -2,6 +2,7 @@ import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineComposition,
   AutoMovieEngineKinematics,
+  AutoMovieEngineMotionBound,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -13,6 +14,7 @@ import type {
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionInterval,
   IAutoMovieMotionLinearSpeedBound,
+  IAutoMoviePhysicalShapeSphere,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
@@ -38,6 +40,8 @@ import { proximityDisplayFixture } from "./proximityDisplayFixture";
  * 2. The analytic path matches the display at 1,001 samples, giving 1,000
  *    consecutive material rates within the certificate.
  * 3. A window before the segment's entry and a pitch track are refused.
+ * 4. A pure cubic yaw bounds 1,000 displayed rates and proves a distant gate
+ *    clear from one sampled position over a window with thirteen grid points.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the material path, delayed placement and unsupported cases.
  * @evidence contracts/development/testing.md#behavioral-verification Reads the certificate on placed prepared tracks and observes the same anchor through the public performance.
@@ -48,15 +52,17 @@ export async function test_motions_perform_rotating_display_speed(): Promise<voi
   const lead = proximityDisplayFixture.performer(body, "lead", 0);
   const yaw = proximityDisplayFixture.performer(body, "yaw", 2);
   const pitch = proximityDisplayFixture.performer(body, "pitch", 4);
+  const cubic = proximityDisplayFixture.performer(body, "cubic", 6);
   const performance = new AutoMovieMotionHumanPerformance({
     composition: AutoMovieEngineComposition.sequence(
       proximityDisplayFixture.travel(lead.subject, START, 0),
       AutoMovieEngineComposition.parallel(
         turn(yaw.subject, "yaw"),
         turn(pitch.subject, "pitch"),
+        turn(cubic.subject, "cubic"),
       ),
     ),
-    performers: [lead, yaw, pitch],
+    performers: [lead, yaw, pitch, cubic],
     seed: "rotating-material-speed",
   });
   const segment: IAutoMovieMotionHumanSegment =
@@ -91,7 +97,9 @@ export async function test_motions_perform_rotating_display_speed(): Promise<voi
   const { prepareBones } = performance.preparePerformer(yaw.subject);
   const bones = prepareBones([frame.bone]);
   const index: number = AutoMovieEngineBoneIndex[frame.bone];
-  const place = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame);
+  const place = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    frame,
+  );
   function read(time: number): IAutoMovieVector3 {
     return place(bones(time)[index]!);
   }
@@ -146,9 +154,76 @@ export async function test_motions_perform_rotating_display_speed(): Promise<voi
     certificate(performance, yaw, { ...window, start: START / 2 }),
     undefined,
   );
+
+  const curved: IAutoMovieMotionLinearSpeedBound | undefined = certificate(
+    performance,
+    cubic,
+    window,
+  );
+  if (curved === undefined) throw new Error("Expected a cubic yaw certificate.");
+  const cubicSeat = proximityDisplayFixture.seat(performance, cubic.subject);
+  let last: IAutoMovieVector3 = cubicSeat(window.start);
+  let maximum: number = 0;
+  for (let i = 1; i <= 1000; ++i) {
+    const point: IAutoMovieVector3 = cubicSeat(window.start + i * step);
+    maximum = Math.max(maximum, AutoMovieEngineVector3.distance(point, last) / step);
+    last = point;
+  }
+  TestValidator.predicate(
+    "the cubic certificate covers all displayed rates",
+    maximum <= curved.speed,
+  );
+
+  const still = { x: 0, y: 0, z: 0 };
+  const identity = { x: 0, y: 0, z: 0, w: 1 };
+  function sphere(id: string): IAutoMoviePhysicalShapeSphere {
+    return {
+      id,
+      kind: "sphere",
+      material: "proximity",
+      transform: { position: still, rotation: identity },
+      radius: 1 / 64,
+    };
+  }
+  const geometry = AutoMovieEngineMotionBound.timeOfImpact(
+    sphere("seat"),
+    sphere("gate"),
+  );
+  if (!geometry.success) throw new Error("Expected round proximity geometry.");
+  let samples: number = 0;
+  const impact = geometry.value.preparePaths(
+    {
+      type: "rigid",
+      speed: [curved],
+      at: (seconds) => {
+        ++samples;
+        return { position: cubicSeat(seconds), rotation: identity };
+      },
+    },
+    {
+      type: "affine",
+      interval: window,
+      origin: { position: { ...still, y: -2 }, rotation: identity },
+      velocity: still,
+    },
+  );
+  if (!impact.success) throw new Error("Expected covered proximity paths.");
+  TestValidator.equals(
+    "the distant gate stays clear",
+    impact.value.first(window, 1 / 24 / 2 ** 20),
+    {
+      success: true,
+      type: "clear",
+    },
+  );
+  TestValidator.equals(
+    "one continuous sample replaces the thirteen grid positions",
+    samples,
+    1,
+  );
 }
 
-function turn(subject: string, axis: "yaw" | "pitch"): AutoMovieMotionHumanChain {
+function turn(subject: string, axis: "yaw" | "pitch" | "cubic"): AutoMovieMotionHumanChain {
   return AutoMovieMotionHumanChain.subject(subject).play({
     name: "walk",
     anchor: subject,
@@ -176,13 +251,15 @@ function turn(subject: string, axis: "yaw" | "pitch"): AutoMovieMotionHumanChain
                 rotation: {
                   times: [0, phases.end],
                   width: 4,
-                  degree: 1,
+                  degree: axis === "cubic" ? 3 : 1,
                   origins: [0, 0, 0, 1],
-                  coefficients: [
-                    0, axis === "pitch" ? YAW_RATE : 0,
-                    0, axis === "yaw" ? YAW_RATE : 0,
-                    0, 0,
-                  ],
+                  coefficients: axis === "cubic"
+                    ? [0, 0, 0, 0, 0, -1, 0, -2, 0, 0, 0, 0]
+                    : [
+                        0, axis === "pitch" ? YAW_RATE : 0,
+                        0, axis === "yaw" ? YAW_RATE : 0,
+                        0, 0,
+                      ],
                 },
               },
       );

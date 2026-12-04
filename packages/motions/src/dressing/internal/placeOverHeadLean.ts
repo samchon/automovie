@@ -13,18 +13,18 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import type { IHumanTrunkPoseWrist } from "../../compose/internal/IHumanTrunkPoseWrist";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanArmPhraseStroke } from "../../compose/internal/humanArmPhraseStroke";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { humanTrunkPoseMoving } from "../../compose/internal/humanTrunkPoseMoving";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
+import { prepareHumanTrunkPoseLean } from "../../compose/internal/prepareHumanTrunkPoseLean";
+import { prepareHumanTrunkPoseLeast } from "../../compose/internal/prepareHumanTrunkPoseLeast";
 import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
 import type { pickUpPosture } from "../../handling/internal/pickUpPosture";
 import type { placeOverHeadPath } from "./placeOverHeadPath";
 import type { placeOverHeadStance } from "./placeOverHeadStance";
-import type { IHumanTrunkPoseWrist } from "../../compose/internal/IHumanTrunkPoseWrist";
-import { humanArmPhraseStroke } from "../../compose/internal/humanArmPhraseStroke";
-import { prepareHumanTrunkPoseLean } from "../../compose/internal/humanTrunkPoseLean";
-import { prepareHumanTrunkPoseLeast } from "../../compose/internal/humanTrunkPoseLeast";
-import { humanTrunkPoseMoving } from "../../compose/internal/humanTrunkPoseMoving";
 
 /*
  * A neck-loop dresser's composed and leaned plan (`placeOverHead`): the base, a

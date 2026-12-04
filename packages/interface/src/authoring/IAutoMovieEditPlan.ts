@@ -60,8 +60,10 @@ export namespace IAutoMovieEditPlan {
    * It is a sequence entry without `exactSourceEnd`, which the cut sets itself
    * when it resolves a symbolic trim.
    */
-  export interface IEntry
-    extends Omit<IAutoMovieSequenceEntry, "exactSourceEnd"> {
+  export interface IEntry extends Omit<
+    IAutoMovieSequenceEntry,
+    "exactSourceEnd"
+  > {
     /**
      * Trim bounds named by two built events of the placed shot. Requires
      * `trim: null`. Each id must match exactly once, and the end must follow

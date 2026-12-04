@@ -39,10 +39,10 @@ export namespace AutoMovieHumanNativeSourceAuthority {
       f: IAutoMovieLoftSectionFrame,
     ): IAutoMovieLoftSectionFrame {
       return ({
-      origin: flip(f.origin, 1),
-      u: flip(f.u, 1),
-      v: flip(f.v, -1),
-    });
+        origin: flip(f.origin, 1),
+        u: flip(f.u, 1),
+        v: flip(f.v, -1),
+      });
     }
     return {
       at: (s: number): IAutoMovieLoftSectionFrame => frame(axis.at(s)),
@@ -132,7 +132,8 @@ export namespace AutoMovieHumanNativeSourceAuthority {
         (k > 0 && s <= metadata.materialBreaks[k - 1]!)))
       throw new Error("native authority sampling bound/breaks unavailable");
     const base: number[] = [...new Set([...stations, ...metadata.materialBreaks])].sort(
-      (a: number, b: number): number => a - b);
+      (a: number, b: number): number => a - b,
+    );
     if (base.length < 2 || base[0]! < domain[0] || base.at(-1)! > domain[1])
       throw new Error("native authority sampling leaves its material domain");
     const cuts: number = Math.max(1, Math.ceil(speed));
@@ -153,5 +154,8 @@ export namespace AutoMovieHumanNativeSourceAuthority {
   }
 
   /** The result of `ends`. */
-  export interface IEndsResult { bottom?: number; top?: number }
+  export interface IEndsResult {
+    bottom?: number;
+    top?: number;
+  }
 }

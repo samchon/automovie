@@ -119,58 +119,6 @@ export namespace HumanPropOutcome {
   }
 
   /*
-   * What a contact that embeds nothing does, by the body's data.
-   */
-  function rebound(
-    prop: IAutoMovieMotionHumanProp,
-    body: IAutoMovieBody,
-    contact: IAutoMovieBodyContact | undefined,
-    size: number | undefined,
-    struck: IAutoMovieMotionHumanPropFlight.IStruck,
-  ): IAutoMovieProjectileContinue.IOutcome | undefined {
-    if (struck.kind === "person" && contact?.passLoss !== undefined)
-      return { kind: "pass", loss: contact.passLoss };
-    const friction: number | null | undefined =
-      body.kineticFriction ?? body.friction;
-    const restitution: number | undefined = body.restitution;
-    if (friction !== null && friction !== undefined && size !== undefined) {
-      if (restitution === undefined) {
-        if (struck.kind === "ground" && contact?.rolling !== undefined)
-          return { kind: "roll", resistance: contact.rolling };
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "parameter",
-          axis: "restitution",
-          value: restitution,
-          feasible: null,
-          reason: `prop ${prop.subject} needs a measured or explicitly authored restitution for the contacting materials before a physical rebound`,
-          fix: "declare the prop body's normal restitution before asking it to rebound",
-        });
-      }
-      if (restitution < 0 || restitution > 1)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "parameter",
-          axis: "restitution",
-          value: restitution,
-          feasible: { kind: "range", minimum: 0, maximum: 1, unit: "" },
-          reason: `prop ${prop.subject} needs a normal speed ratio from zero through one`,
-          fix: "declare a restitution in that interval",
-        });
-      if (restitution > 0)
-        return {
-          kind: "bounce",
-          restitution,
-          friction,
-          ...(contact?.rolling === undefined
-            ? {}
-            : { roll: { radius: size, resistance: contact.rolling } }),
-        };
-    }
-    if (struck.kind === "ground" && contact?.rolling !== undefined)
-      return { kind: "roll", resistance: contact.rolling };
-    return undefined;
-  }
-
-  /*
    * The legs after a first contact, each swept again until the prop sticks,
    * rests, rolls or the film ends.
    * Parameter props: The prop, the flight that struck, its meeting, the film's
@@ -443,6 +391,58 @@ export namespace HumanPropOutcome {
   }
 
   /*
+   * What a contact that embeds nothing does, by the body's data.
+   */
+  function rebound(
+    prop: IAutoMovieMotionHumanProp,
+    body: IAutoMovieBody,
+    contact: IAutoMovieBodyContact | undefined,
+    size: number | undefined,
+    struck: IAutoMovieMotionHumanPropFlight.IStruck,
+  ): IAutoMovieProjectileContinue.IOutcome | undefined {
+    if (struck.kind === "person" && contact?.passLoss !== undefined)
+      return { kind: "pass", loss: contact.passLoss };
+    const friction: number | null | undefined =
+      body.kineticFriction ?? body.friction;
+    const restitution: number | undefined = body.restitution;
+    if (friction !== null && friction !== undefined && size !== undefined) {
+      if (restitution === undefined) {
+        if (struck.kind === "ground" && contact?.rolling !== undefined)
+          return { kind: "roll", resistance: contact.rolling };
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "parameter",
+          axis: "restitution",
+          value: restitution,
+          feasible: null,
+          reason: `prop ${prop.subject} needs a measured or explicitly authored restitution for the contacting materials before a physical rebound`,
+          fix: "declare the prop body's normal restitution before asking it to rebound",
+        });
+      }
+      if (restitution < 0 || restitution > 1)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "parameter",
+          axis: "restitution",
+          value: restitution,
+          feasible: { kind: "range", minimum: 0, maximum: 1, unit: "" },
+          reason: `prop ${prop.subject} needs a normal speed ratio from zero through one`,
+          fix: "declare a restitution in that interval",
+        });
+      if (restitution > 0)
+        return {
+          kind: "bounce",
+          restitution,
+          friction,
+          ...(contact?.rolling === undefined
+            ? {}
+            : { roll: { radius: size, resistance: contact.rolling } }),
+        };
+    }
+    if (struck.kind === "ground" && contact?.rolling !== undefined)
+      return { kind: "roll", resistance: contact.rolling };
+    return undefined;
+  }
+
+  /*
    * A body's radius: its least round shape's, or half its boxes' least extent;
    * none without such a shape.
    */
@@ -491,7 +491,10 @@ export namespace HumanPropOutcome {
 }
 
 /* A sweep can supply the leg it prepared along with its contact result. */
-interface ILegsProps extends Omit<IAutoMovieMotionHumanPropOutcome.ILegsProps, "meet"> {
+interface ILegsProps extends Omit<
+  IAutoMovieMotionHumanPropOutcome.ILegsProps,
+  "meet"
+> {
   meet(
     ...args: Parameters<IAutoMovieMotionHumanPropOutcome.ILegsProps["meet"]>
   ): IAutoMovieMotionHumanPropOutcome.IMeeting | HumanPropSweep.IResult | null;

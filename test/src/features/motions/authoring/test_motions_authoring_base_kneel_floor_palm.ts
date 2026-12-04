@@ -8,8 +8,8 @@ import {
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanProp,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
@@ -51,10 +51,16 @@ export async function test_motions_authoring_base_kneel_floor_palm(): Promise<vo
     fixed: true,
     frame: { position: { x: 0, y: 0, z: 0 }, rotation },
     points: { palm: { point, normal: up } },
-    affordances: [{
-      id: "palm", kind: "surface", extent: null, width: 0.22, depth: 0.22,
-      frame: AutoMovieEngineTransform.of(point, rotation),
-    }],
+    affordances: [
+      {
+        id: "palm",
+        kind: "surface",
+        extent: null,
+        width: 0.22,
+        depth: 0.22,
+        frame: AutoMovieEngineTransform.of(point, rotation),
+      },
+    ],
   };
   const context: IAutoMovieMotionHumanActionContext = onStage(floor);
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
@@ -66,10 +72,23 @@ export async function test_motions_authoring_base_kneel_floor_palm(): Promise<vo
     ],
   });
   const times = { contact: "first", settled: "second" } as const;
-  const palm = { side: "right", prop: floor.subject, site: "palm", arrival: "palm" } as const;
-  const options = { phases, times, knees: "both", hands: "floor", palm } as const;
+  const palm = {
+    side: "right",
+    prop: floor.subject,
+    site: "palm",
+    arrival: "palm",
+  } as const;
+  const options = {
+    phases,
+    times,
+    knees: "both",
+    hands: "floor",
+    palm,
+  } as const;
   const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases, base: AutoMovieMotionHumanBase.kneelDown(context, options), parts: [],
+    phases,
+    base: AutoMovieMotionHumanBase.kneelDown(context, options),
+    parts: [],
   });
   const knee: number = phases.time("second");
   const arrival: number = phases.time("palm");
@@ -80,13 +99,22 @@ export async function test_motions_authoring_base_kneel_floor_palm(): Promise<vo
   ] as const)
     assert.ok(nclose(motion.events.find((event) => event.name === name)!.time, time));
 
-  const window = motion.contacts.find(({ part, kind }) => part === "rightHand" && kind === "bear");
+  const window = motion.contacts.find(
+    ({ part, kind }) => part === "rightHand" && kind === "bear",
+  );
   assert.ok(window?.material);
   assert.ok(nclose(window.start * motion.end, arrival));
   assert.equal(window.end, 1);
-  assert.deepEqual(window.support, { kind: "prop", subject: floor.subject, point: "palm", carries: false });
+  assert.deepEqual(window.support, {
+    kind: "prop",
+    subject: floor.subject,
+    point: "palm",
+    carries: false,
+  });
   const { SITE, SITE_ATTITUDE, RIGID, SLIP } = AutoMovieEngineFilmTolerance;
-  assert.ok(window.material.clearance >= -RIGID && window.material.clearance <= SITE);
+  assert.ok(
+    window.material.clearance >= -RIGID && window.material.clearance <= SITE,
+  );
   for (const part of ["leftLowerLeg", "rightLowerLeg", "leftFoot", "rightFoot"] as const)
     assert.ok(motion.contacts.some((item) =>
       item.part === part && item.support.kind === "ground" &&
@@ -94,24 +122,63 @@ export async function test_motions_authoring_base_kneel_floor_palm(): Promise<vo
     ), `${part} retains its ground window`);
 
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
-  const show = AutoMovieMotionHumanPosture.prepareDisplay(body, context.entry.pose);
-  const hand = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "palm", "flat");
-  const at = (t: number): IAutoMovieMotionHumanPosture => read(t, [], undefined, context.entry.posture);
+  const show = AutoMovieMotionHumanPosture.prepareDisplay(
+    body,
+    context.entry.pose,
+  );
+  const hand = AutoMovieMotionHumanHandFrame.prepareOfPose(
+    body,
+    "right",
+    "palm",
+    "flat",
+  );
+  const at = (t: number): IAutoMovieMotionHumanPosture => read(
+    t,
+    [],
+    undefined,
+    context.entry.posture,
+  );
   const first = at(knee);
   const firstPose = show(first);
   assert.ok(hand(firstPose).point.y > SITE);
-  assert.ok(vclose(hand(firstPose).point, hand(show(at(knee - 1e-6))).point, SLIP));
-  const support = body.poseResolution.prepareBones(["leftLowerLeg", "rightLowerLeg", "leftFoot", "rightFoot"]);
+  assert.ok(
+    vclose(hand(firstPose).point, hand(show(at(knee - 1e-6))).point, SLIP),
+  );
+  const support = body.poseResolution.prepareBones([
+    "leftLowerLeg",
+    "rightLowerLeg",
+    "leftFoot",
+    "rightFoot",
+  ]);
   const reference = support.map(firstPose);
   const land = hand(show(at(arrival)));
-  for (const t of [(knee + arrival) / 2, motion.end - 0.01, arrival, arrival + 0.2]) {
+  for (const t of [
+    (knee + arrival) / 2,
+    motion.end - 0.01,
+    arrival,
+    arrival + 0.2,
+  ]) {
     const posture = at(t);
     const pose = show(posture);
     const bones = support.map(pose);
-    for (const bone of ["leftLowerLeg", "rightLowerLeg", "leftFoot", "rightFoot"] as const) {
+    for (const bone of [
+      "leftLowerLeg",
+      "rightLowerLeg",
+      "leftFoot",
+      "rightFoot",
+    ] as const) {
       const index: number = AutoMovieEngineBoneIndex[bone];
-      assert.ok(vclose(bones[index]!.worldPosition, reference[index]!.worldPosition, SLIP), `${bone} at ${t}`);
-      assert.ok(AutoMovieEngineQuaternion.angle(bones[index]!.worldRotation, reference[index]!.worldRotation) <= SITE_ATTITUDE * Math.PI / 180);
+      assert.ok(
+        vclose(
+          bones[index]!.worldPosition,
+          reference[index]!.worldPosition,
+          SLIP,
+        ),
+        `${bone} at ${t}`,
+      );
+      assert.ok(
+        AutoMovieEngineQuaternion.angle(bones[index]!.worldRotation, reference[index]!.worldRotation) <= SITE_ATTITUDE * Math.PI / 180,
+      );
     }
     if (t < arrival) {
       assert.ok(hand(pose).point.y > land.point.y + SITE);
@@ -120,20 +187,42 @@ export async function test_motions_authoring_base_kneel_floor_palm(): Promise<vo
     assert.ok(posture.pitch > first.pitch);
     const drawn = hand(pose);
     assert.ok(vclose(drawn.point, land.point, SLIP));
-    assert.ok(Math.hypot(drawn.point.x - point.x, drawn.point.z - point.z) <= SITE);
-    assert.ok(AutoMovieEngineVector3.dot(drawn.normal, up) <= -Math.cos(SITE_ATTITUDE * Math.PI / 180));
+    assert.ok(
+      Math.hypot(drawn.point.x - point.x, drawn.point.z - point.z) <= SITE,
+    );
+    assert.ok(
+      AutoMovieEngineVector3.dot(drawn.normal, up) <= -Math.cos(SITE_ATTITUDE * Math.PI / 180),
+    );
   }
 
-  refuse(context, { ...options, palm: { ...palm, arrival: "second" } }, "parameter", "palm.arrival");
+  refuse(
+    context,
+    { ...options, palm: { ...palm, arrival: "second" } },
+    "parameter",
+    "palm.arrival",
+  );
   refuse(context, { ...options, knees: "one" }, "affordance", "hands");
   const site = floor.affordances![0]!;
-  refuse(onStage({ ...floor, affordances: [{ ...site, width: 0, depth: 0 }] }), options, "affordance", "palm.site");
-  refuse(onStage({
-    ...floor,
-    affordances: [{
-      ...site, frame: AutoMovieEngineTransform.of({ ...point, y: 0.04 }, rotation),
-    }],
-  }), options, "affordance", "palm.site");
+  refuse(
+    onStage({ ...floor, affordances: [{ ...site, width: 0, depth: 0 }] }),
+    options,
+    "affordance",
+    "palm.site",
+  );
+  refuse(
+    onStage({
+      ...floor,
+      affordances: [
+        {
+          ...site,
+          frame: AutoMovieEngineTransform.of({ ...point, y: 0.04 }, rotation),
+        },
+      ],
+    }),
+    options,
+    "affordance",
+    "palm.site",
+  );
 
   function onStage(fixture: IAutoMovieMotionHumanProp): IAutoMovieMotionHumanActionContext {
     const entry = motionActionContext(body, {}, { props: [fixture] });

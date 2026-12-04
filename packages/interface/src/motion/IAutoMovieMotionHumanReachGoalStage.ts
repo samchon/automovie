@@ -23,4 +23,6 @@ export interface IAutoMovieMotionHumanReachGoalStage<
    * absent.
    */
   touch?: true;
+  /** Require the placed wrist's point and attitude on a touch with fixed freedom. */
+  fixedWrist?: true;
 }

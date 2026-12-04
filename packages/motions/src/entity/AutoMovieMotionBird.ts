@@ -6,17 +6,36 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
+  IAutoMovieGaitTable,
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionLegged,
   IAutoMovieMotionPose,
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
 
+import { AutoMovieMotionLegged } from "../legged";
 import { prepareBirdWingJoints } from "./internal/prepareBirdWingJoints";
 
-/** Airborne bird actions on an articulated rig and an authored course. */
+/** Bird actions on an articulated rig and an authored course. */
 export namespace AutoMovieMotionBird {
+  /** The two planting effectors of the walking rig. */
+  export type WalkFoot = "leftFoot" | "rightFoot";
+
+  /** An articulated bird, ground course and its species' measured walks. */
+  export interface IWalk<Link extends string>
+    extends Omit<
+      IAutoMovieMotionLegged.IMove<"walk", WalkFoot, Link, "legs">,
+      "cues" | "table" | "transition"
+    > {
+    /** The height at which the gait rows were measured, in metres. */
+    reference: number;
+
+    /** The species' gait data. Walking rows bear for at least half a stride. */
+    gait: Omit<IAutoMovieGaitTable.IGait<WalkFoot, "legs">, "change" | "phases">;
+  }
+
   /** An independently driven pair of shoulder hinges. */
   export interface IShoulders<Link extends string> {
     /** Left link whose positive rotation raises the left wing. */
@@ -48,8 +67,9 @@ export namespace AutoMovieMotionBird {
   export type WingMode = "flap" | "flapBound" | "flapGlide" | "glide" | "soar";
 
   /** The wing law and its binding to the bird's rig. */
-  export interface IWings<Link extends string>
-    extends Omit<AutoMovieEngineMotionWing.IProps, "mode"> {
+  export interface IWings<
+    Link extends string,
+  > extends Omit<AutoMovieEngineMotionWing.IProps, "mode"> {
     /** The wing pose to show along the course. */
     mode: WingMode;
 
@@ -70,8 +90,10 @@ export namespace AutoMovieMotionBird {
   }
 
   /** A course with airborne manoeuvres. */
-  export interface ICourse
-    extends Omit<AutoMovieEngineMotionFlight.IProps, "legs"> {
+  export interface ICourse extends Omit<
+    AutoMovieEngineMotionFlight.IProps,
+    "legs"
+  > {
     /** Legs in the air, in order. */
     legs: readonly Extract<
       AutoMovieEngineMotionFlight.ILeg,
@@ -116,6 +138,40 @@ export namespace AutoMovieMotionBird {
   export type IFlightResult<Link extends string> =
     | IBindingResult<Link>
     | IAutoMovieEngineRefusal<AutoMovieEngineMotionFlight.RefusalKind>;
+
+  /**
+   * Walk a bird along its course with alternating planted feet.
+   *
+   * The rig declares `leftFoot` and `rightFoot` as its planting effectors.
+   * The right foot lands half a stride after the left. Supply the species'
+   * observed speeds, stride times and contact durations, with at least half
+   * a stride of bearing in each row. The legged command prepares both
+   * placements and publishes their contact cues. Wings stay at rig rest.
+   *
+   * @param props The bird, walking measurements and prepared ground course.
+   * @returns The posed walk and its footfalls or the legged refusal.
+   * @see AutoMovieMotionLegged.move
+   * @see https://doi.org/10.1111/j.1469-7998.1991.tb04794.x Gatesy and Biewener's measured avian stride and duty factors.
+   */
+  export function walk<Link extends string>(
+    props: IWalk<Link>,
+  ): IAutoMovieMotionLegged.IMoveResult<"walk", WalkFoot, Link> {
+    const { gait, reference, ...motion }: IWalk<Link> = props;
+    return AutoMovieMotionLegged.move<"walk", WalkFoot, Link>({
+      ...motion,
+      table: {
+        reference,
+        order: ["walk"],
+        limbs: [
+          { effector: "leftFoot", pair: "legs", side: "left" },
+          { effector: "rightFoot", pair: "legs", side: "right" },
+        ],
+        gaits: { walk: { ...gait, phases: { leftFoot: 0, rightFoot: 0.5 } } },
+        follow: { legs: 0 },
+        hysteresis: 0,
+      },
+    });
+  }
 
   /**
    * Bind the wings to a prepared course and publish an entity pose plan.

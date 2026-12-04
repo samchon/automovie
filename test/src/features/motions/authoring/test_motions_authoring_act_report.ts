@@ -48,21 +48,42 @@ export async function test_motions_authoring_act_report(): Promise<void> {
   const giver: IAutoMovieMotionHumanPreparedPart = preparedMotion.part({
     events: [{ name: "closed", time: 1.4 }],
     claims: [claim("cup", "handle", 0.5, 2)],
-    defaults: [{ key: "grip.closure", value: 0.2, unit: "s", source: { type: "provisional", missing: "closure time across grasp widths" }, overridden: false }],
+    defaults: [
+      {
+        key: "grip.closure",
+        value: 0.2,
+        unit: "s",
+        source: {
+          type: "provisional",
+          missing: "closure time across grasp widths",
+        },
+        overridden: false,
+      },
+    ],
     holds: [{ side: "right", prop: "cup", start: 0.6 }],
     wields: { prop: "cup", side: "right", tip: "rim" },
     forces: [PULL],
   });
   const sitter: IAutoMovieMotionHumanPreparedPart = preparedMotion.part({
     claims: [claim("chair", "seat", 0, 2)],
-    defaults: [{ key: "contact.point", value: 0.01, unit: "m", source: { type: "cited", citation: "a study, table 1" }, overridden: true }],
+    defaults: [
+      {
+        key: "contact.point",
+        value: 0.01,
+        unit: "m",
+        source: { type: "cited", citation: "a study, table 1" },
+        overridden: true,
+      },
+    ],
     wears: [{ prop: "hat", bone: "head", start: 0 }],
-    launches: [{
-      prop: "ball",
-      time: 1.5,
-      point: { x: 0, y: 1, z: 0 },
-      velocity: { x: 0, y: 2, z: 1 },
-    }],
+    launches: [
+      {
+        prop: "ball",
+        time: 1.5,
+        point: { x: 0, y: 1, z: 0 },
+        velocity: { x: 0, y: 2, z: 1 },
+      },
+    ],
     cues: [
       { entity: "horse", name: "legAid", time: 1.2 },
       { entity: "dog", name: "halt", time: 1.2 },
@@ -110,8 +131,23 @@ export async function test_motions_authoring_act_report(): Promise<void> {
       physicalWindow: { start: 1.2, end: 1.6 },
       claims: [claim("cup", "handle", 0.5, 2), claim("chair", "seat", 0, 2)],
       defaults: [
-        { key: "grip.closure", value: 0.2, unit: "s", source: { type: "provisional", missing: "closure time across grasp widths" }, overridden: false },
-        { key: "contact.point", value: 0.01, unit: "m", source: { type: "cited", citation: "a study, table 1" }, overridden: true },
+        {
+          key: "grip.closure",
+          value: 0.2,
+          unit: "s",
+          source: {
+            type: "provisional",
+            missing: "closure time across grasp widths",
+          },
+          overridden: false,
+        },
+        {
+          key: "contact.point",
+          value: 0.01,
+          unit: "m",
+          source: { type: "cited", citation: "a study, table 1" },
+          overridden: true,
+        },
       ],
       holds: [{ side: "right", prop: "cup", start: 0.6 }],
       wears: [{ prop: "hat", bone: "head", start: 0 }],
@@ -162,7 +198,10 @@ export async function test_motions_authoring_act_report(): Promise<void> {
   };
   refused(
     "a repeated modifier name",
-    [preparedMotion.part({ modifiers: ["nod"] }), preparedMotion.part({ modifiers: ["nod"] })],
+    [
+      preparedMotion.part({ modifiers: ["nod"] }),
+      preparedMotion.part({ modifiers: ["nod"] }),
+    ],
     "parameter",
     "parts[1].modifiers[0].name",
   );
@@ -178,8 +217,12 @@ export async function test_motions_authoring_act_report(): Promise<void> {
   refused(
     "two tools",
     [
-      preparedMotion.part({ wields: { prop: "spoon", side: "right", tip: "tip" } }),
-      preparedMotion.part({ wields: { prop: "fork", side: "left", tip: "tip" } }),
+      preparedMotion.part({
+        wields: { prop: "spoon", side: "right", tip: "tip" },
+      }),
+      preparedMotion.part({
+        wields: { prop: "fork", side: "left", tip: "tip" },
+      }),
     ],
     "parameter",
     "parts[1].wields",
@@ -216,10 +259,7 @@ export async function test_motions_authoring_act_report(): Promise<void> {
   );
   refused(
     "two flights",
-    [
-      preparedMotion.part({ flights: 1 }),
-      preparedMotion.part({ flights: 1 }),
-    ],
+    [preparedMotion.part({ flights: 1 }), preparedMotion.part({ flights: 1 })],
     "affordance",
     "flight",
   );
@@ -230,7 +270,10 @@ export async function test_motions_authoring_act_report(): Promise<void> {
     "decisive",
     "release",
   );
-  const input = { name: "cup", target: { type: "site" as const, entity: "cup", site: "handle" } };
+  const input = {
+    name: "cup",
+    target: { type: "site" as const, entity: "cup", site: "handle" },
+  };
   refused(
     "one input name reading different instants",
     [
@@ -251,10 +294,17 @@ function elbow(
   start: number,
   end: number,
 ): IAutoMovieMotionHumanAuthoring.ILimit {
-  const free: IAutoMovieMotionHumanLimits.IRange = { minimum: -180, maximum: 180 };
+  const free: IAutoMovieMotionHumanLimits.IRange = {
+    minimum: -180,
+    maximum: 180,
+  };
   return {
     joints: {
-      rightLowerArm: { flexion: { minimum, maximum }, abduction: free, twist: free },
+      rightLowerArm: {
+        flexion: { minimum, maximum },
+        abduction: free,
+        twist: free,
+      },
     },
     start,
     end,

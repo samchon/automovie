@@ -15,6 +15,9 @@ import { nclose } from "../../internal/nclose";
  * 2. Preserve the notch, then press a separate footprint into that notch.
  * 3. Refuse a second footprint whose interior intersects the first.
  *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the L-shape, the slab join, a second imprint in the notch, and refusal of an overlap.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares the two contacts through the public ground imprint operation and reads their depth, heights and normals. Changes the later outline to expose an overlap refusal.
+ * @evidence contracts/development/testing.md#independent-expectations The 16 square metre sole lowers its interior by 0.2 m at 320 N. The first corner cell has one lowered vertex, giving 0.05 m of penetration at its centre. The square in the notch covers 4 square metres and sinks 0.1 m at 40 N.
  */
 export function test_engine_space_ground_imprint_outline(): void {
   const ground: IAutoMovieMotionGround = {
@@ -74,7 +77,10 @@ export function test_engine_space_ground_imprint_outline(): void {
   const rejected = AutoMovieEngineGroundImprint.prepare({
     ground,
     material,
-    contacts: [first, { ...second, outline: (): readonly IAutoMovieVector3[] => square(1) }],
+    contacts: [
+      first,
+      { ...second, outline: (): readonly IAutoMovieVector3[] => square(1) },
+    ],
   });
   TestValidator.predicate(
     "intersecting interiors are refused",

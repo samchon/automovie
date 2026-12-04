@@ -18,11 +18,11 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
+import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
+import { prepareHumanGraspSpan } from "../../compose/internal/prepareHumanGraspSpan";
+import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
-import { prepareHumanGraspSpan } from "../../compose/internal/HumanGrasp";
-import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
-import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
 import { handshake } from "./handshake";
 
 /*
@@ -110,16 +110,18 @@ export namespace HumanHandoverMeeting {
       return (
         input: Pick<IAutoMovieMotionHumanHandover.IInput, GoalInput>,
       ): IGoal => {
-      const atStart: IAutoMovieMotionHumanGrasp.ITarget = HumanGraspTarget(
+        const atStart: IAutoMovieMotionHumanGrasp.ITarget = HumanGraspTarget(
         input.prop,
         input.handle,
       ).at(input.frame);
-      const [bottom, top]: readonly [number, number] = span(atStart.colliders);
+        const [bottom, top]: readonly [number, number] = span(
+          atStart.colliders,
+        );
       // An object offered by a hook grip hangs from the hooked fingers (a
       // tote by its strap, Napier 1956's hook grip, which carries a hanging
       // load): the hands meet at the exchange height and the object hangs
       // below them. Any other is handed with its middle there.
-      const exchanged: number =
+        const exchanged: number =
         (exchange *
           (giverSternum(
             input.giver.bones[
@@ -139,11 +141,11 @@ export namespace HumanHandoverMeeting {
       // (`HumanHandover.plan` moves the giver's hand by the grip's shift). So
       // the giver's reach bounds that palm, a fixed offset from the grip: the
       // mutual goal reads the giver's shoulder moved back by it.
-      const held: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        giverPalm(input.giver.bones).point,
-        atStart.point,
-      );
-      return {
+        const held: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          giverPalm(input.giver.bones).point,
+          atStart.point,
+        );
+        return {
         height:
           atStart.grip === "hook"
             ? exchanged

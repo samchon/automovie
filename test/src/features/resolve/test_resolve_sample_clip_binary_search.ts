@@ -19,38 +19,6 @@ const TRANSLATION: IAutoMovieChannel = {
   node: "n",
   path: "translation",
 };
-const KEY: string = "node:n:translation";
-
-function rampClip(): IAutoMovieClip {
-  const times: number[] = [];
-  const values: number[] = [];
-  for (let i: number = 0; i < N; ++i) {
-    times.push(i * DT);
-    values.push(i, 0, 0);
-  }
-  const track: IAutoMovieTrack = {
-    channel: TRANSLATION,
-    times,
-    values,
-    interpolation: "linear",
-  };
-  return {
-    id: "c",
-    name: null,
-    duration: times[N - 1]!,
-    loop: "none",
-    tracks: [
-      {
-        channel: { kind: "node", node: "n", path: "scale" },
-        times: [0],
-        values: [1, 1, 1],
-        interpolation: "step",
-      },
-      track,
-    ],
-  };
-}
-
 /**
  * Check keyframe selection on a prepared 240-key translation ramp.
  *
@@ -131,6 +99,38 @@ export function test_resolve_sample_clip_binary_search(): void {
       [`track "${KEY}"`, "keyframe times must be strictly increasing"],
     ),
   );
+}
+
+const KEY: string = "node:n:translation";
+
+function rampClip(): IAutoMovieClip {
+  const times: number[] = [];
+  const values: number[] = [];
+  for (let i: number = 0; i < N; ++i) {
+    times.push(i * DT);
+    values.push(i, 0, 0);
+  }
+  const track: IAutoMovieTrack = {
+    channel: TRANSLATION,
+    times,
+    values,
+    interpolation: "linear",
+  };
+  return {
+    id: "c",
+    name: null,
+    duration: times[N - 1]!,
+    loop: "none",
+    tracks: [
+      {
+        channel: { kind: "node", node: "n", path: "scale" },
+        times: [0],
+        values: [1, 1, 1],
+        interpolation: "step",
+      },
+      track,
+    ],
+  };
 }
 
 /** Compare array length and finite scalar values with zero absolute tolerance. */

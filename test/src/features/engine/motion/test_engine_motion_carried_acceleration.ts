@@ -4,15 +4,6 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
-/** The carried duration, seconds. */
-const D: number = 0.4;
-
-/** Rounding of the quintic's few products, seconds squared. */
-const ROUNDING: number = 1e-12;
-
-/** The difference step for the derivatives, seconds. */
-const H: number = 1e-6;
-
 /**
  * `carriedAcceleration` is the quintic Hermite basis of a unit initial
  * acceleration over a duration `D`: `D^2 u^2 (1 - u)^3 / 2` with `u = elapsed /
@@ -118,3 +109,12 @@ export function test_engine_motion_carried_acceleration(): void {
       nclose(readUnbounded(8), 32, ROUNDING),
   );
 }
+
+/** The carried duration, seconds. */
+const D: number = 0.4;
+
+/** Rounding of the quintic's few products, seconds squared. */
+const ROUNDING: number = 1e-12;
+
+/** The difference step for the derivatives, seconds. */
+const H: number = 1e-6;

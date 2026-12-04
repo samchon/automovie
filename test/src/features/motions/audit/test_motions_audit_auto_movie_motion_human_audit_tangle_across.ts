@@ -1,10 +1,11 @@
-import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import type {
   IAutoMovieMotionHumanAuditTangle,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
 import { AutoMovieMotionHumanAuditTangle } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangle";
+import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**

@@ -3,6 +3,7 @@ import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanJoints,
 } from "@automovie/interface";
+
 import { HUMAN_CHANNEL_ORDER } from "./HUMAN_CHANNEL_ORDER";
 import { motionHumanChannel } from "./motionHumanChannel";
 

@@ -18,8 +18,10 @@ export namespace IAutoMovieDeriveProductionSoundPlan {
    *
    * @see https://www.oscars.org/sites/oscars/files/complete_sound_and_music_activities_guide.pdf
    */
-  export interface IEventCue
-    extends Omit<IAutoMovieFilmTimeline.ITracksAudioItem, "startFrame"> {
+  export interface IEventCue extends Omit<
+    IAutoMovieFilmTimeline.ITracksAudioItem,
+    "startFrame"
+  > {
     /** Shot id in the current contract and compiled-source maps. */
     shot: string;
 

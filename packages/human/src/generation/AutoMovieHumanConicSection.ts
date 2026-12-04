@@ -661,11 +661,6 @@ export namespace AutoMovieHumanConicSection {
     return boundedShoulder(value, leastOf(layout, arc) ?? 0);
   }
 
-  /** Confine a stored shoulder under the arc's known lower limit. */
-  function boundedShoulder(value: number, least: number): number {
-    return Math.min(FAIR, Math.max(least, clamp(value)));
-  }
-
   /**
    * The least shoulder of one arc of a layout (`ILayout.least`): the layout's one number, or that arc's entry of its list; undefined
    * where the layout sets none.
@@ -687,11 +682,11 @@ export namespace AutoMovieHumanConicSection {
       );
     return own;
   }
+
   /** Confine a share to the model's bounds. */
   export function clamp(share: number): number {
     return Math.min(1 - EDGE, Math.max(EDGE, share));
   }
-
   /** Meeting point of two tangent lines; the chord midpoint when they are parallel. */
   export function meet(
     p0: AutoMovieVector2Tuple,
@@ -730,6 +725,140 @@ export namespace AutoMovieHumanConicSection {
   ): (values: readonly number[]) => IAutoMovieHumanConicSection.IChain {
     const plan = planLayout(layout);
     return (values) => resolveLayout(values, layout, plan);
+  }
+
+  /**
+   * The field vector with the shoulders of the two arcs that meet at anchor `k` set so the section's curvature is continuous there, each
+   * arc keeping its triangle (its two end points and the meeting of their tangents).
+   *
+   * Two conics that meet at an anchor share its tangent but not its curvature, and where one arc ends nearly flat and the next starts sharply
+   * bent the wall turns within a few millimetres along the anchor's whole station line: f1's trunk over the hips met at its first median with
+   * curvatures of 1.2 and 308 per metre and drew an upright line down each hip. For a rational quadratic with end weights 1 and middle
+   * weight `w = rho / (1 - rho)` the curvature at an end is `|(P1 - P0) x (P2 - P1)| / (w^2 |leg|^3)`, the leg the side of the triangle at
+   * that end (Farin, rational quadratic Bezier curves; Pottmann, curvature continuous conic splines). Both curvatures are brought to their
+   * geometric mean, so each arc's weight moves by the same factor; the shoulders stay within the model's bounds, where the joint is as near
+   * G2 as they allow. Merged into one conic instead (both halves of one arc split at its shoulder), the hip's shape moved further.
+   *
+   * @param values The section's field vector.
+   * @param layout Its layout, not a mirror's last anchor: `k` must have an arc on either side in the listed anchors.
+   * @param k The anchor.
+   */
+  export function continuous(
+    values: readonly number[],
+    layout: IAutoMovieHumanConicSection.ILayout,
+    k: number,
+  ): number[] {
+    const chain: IAutoMovieViewChain.IInput = resolve(values, layout).input;
+    const matched: [number, number] = matchShoulders(chain, layout, k, 1);
+    const previous: number = (k + chain.points.length - 1) % chain.points.length;
+    const out: number[] = [...values];
+    const { shoulders }: { shoulders: number } = offsets(layout);
+    out[shoulders + previous] = matched[0];
+    out[shoulders + k] = matched[1];
+    return out;
+  }
+
+  /**
+   * Carry the curvature-matched shoulder pair onto a resolved section. An
+   * intermediate share interpolates their positive rational weights in log
+   * space. The anchors and tangents continue to own the control triangles.
+   */
+  export function matchShoulders(
+    chain: IAutoMovieViewChain.IInput,
+    layout: IAutoMovieHumanConicSection.ILayout,
+    k: number,
+    share: number,
+  ): [number, number] {
+    const count: number = chain.points.length;
+    const previous: number = (k + count - 1) % count;
+    if (share === 0) return [chain.shoulders[previous]!, chain.shoulders[k]!];
+    function triangle(
+      a: number,
+    ): [
+      AutoMovieVector2Tuple,
+      AutoMovieVector2Tuple,
+      AutoMovieVector2Tuple,
+    ] {
+      const p0: AutoMovieVector2Tuple = chain.points[
+        a
+      ] as AutoMovieVector2Tuple;
+      const next: number = (a + 1) % count;
+      const p2: AutoMovieVector2Tuple = chain.points[next]!;
+      return [
+        p0,
+        meet(
+          p0,
+          chain.tangents[a] as AutoMovieVector2Tuple,
+          p2,
+          chain.tangents[next]!,
+        ),
+        p2,
+      ];
+    }
+    function turn(
+      [p0, p1, p2]: [
+        AutoMovieVector2Tuple,
+        AutoMovieVector2Tuple,
+        AutoMovieVector2Tuple,
+      ],
+      leg: number,
+    ): number {
+      return Math.abs(
+        (p1[0] - p0[0]) * (p2[1] - p1[1]) - (p1[1] - p0[1]) * (p2[0] - p1[0]),
+      ) /
+      leg ** 3;
+    }
+    const [b0, b1, b2]: [
+      AutoMovieVector2Tuple,
+      AutoMovieVector2Tuple,
+      AutoMovieVector2Tuple,
+    ] = triangle(previous);
+    const [a0, a1, a2]: [
+      AutoMovieVector2Tuple,
+      AutoMovieVector2Tuple,
+      AutoMovieVector2Tuple,
+    ] = triangle(k);
+    const before: number = turn(
+      [b0, b1, b2],
+      Math.hypot(b2[0] - b1[0], b2[1] - b1[1]),
+    );
+    const after: number = turn(
+      [a0, a1, a2],
+      Math.hypot(a1[0] - a0[0], a1[1] - a0[1]),
+    );
+    function weight(rho: number): number {
+      return rho / (1 - rho);
+    }
+    const target: number = Math.sqrt(
+      (before / weight(chain.shoulders[previous]!) ** 2) *
+        (after / weight(chain.shoulders[k]!) ** 2),
+    );
+    if (!(target > 0) || !Number.isFinite(target))
+      return [chain.shoulders[previous]!, chain.shoulders[k]!];
+    function shoulder(factor: number, arc: number): number {
+      const matched: number = Math.sqrt(factor / target);
+      const original: number = weight(chain.shoulders[arc]!);
+      const w: number =
+        share === 1 ? matched : original * (matched / original) ** share;
+      return Math.min(
+        FAIR,
+        Math.max(leastOf(layout, arc) ?? EDGE, w / (1 + w)),
+      );
+    }
+    return [shoulder(before, previous), shoulder(after, k)];
+  }
+
+  /** Build the engine's native conic chain from a field vector. */
+  export function chain(
+    values: readonly number[],
+    layout: IAutoMovieHumanConicSection.ILayout,
+  ): IAutoMovieViewChain.ISection {
+    return AutoMovieEngineViewChain.of(resolve(values, layout).input);
+  }
+
+  /** Confine a stored shoulder under the arc's known lower limit. */
+  function boundedShoulder(value: number, least: number): number {
+    return Math.min(FAIR, Math.max(least, clamp(value)));
   }
 
   /** Read the static relationships between anchors and arcs. */
@@ -873,135 +1002,6 @@ export namespace AutoMovieHumanConicSection {
     return { input, guides };
   }
 
-  /**
-   * The field vector with the shoulders of the two arcs that meet at anchor `k` set so the section's curvature is continuous there, each
-   * arc keeping its triangle (its two end points and the meeting of their tangents).
-   *
-   * Two conics that meet at an anchor share its tangent but not its curvature, and where one arc ends nearly flat and the next starts sharply
-   * bent the wall turns within a few millimetres along the anchor's whole station line: f1's trunk over the hips met at its first median with
-   * curvatures of 1.2 and 308 per metre and drew an upright line down each hip. For a rational quadratic with end weights 1 and middle
-   * weight `w = rho / (1 - rho)` the curvature at an end is `|(P1 - P0) x (P2 - P1)| / (w^2 |leg|^3)`, the leg the side of the triangle at
-   * that end (Farin, rational quadratic Bezier curves; Pottmann, curvature continuous conic splines). Both curvatures are brought to their
-   * geometric mean, so each arc's weight moves by the same factor; the shoulders stay within the model's bounds, where the joint is as near
-   * G2 as they allow. Merged into one conic instead (both halves of one arc split at its shoulder), the hip's shape moved further.
-   *
-   * @param values The section's field vector.
-   * @param layout Its layout, not a mirror's last anchor: `k` must have an arc on either side in the listed anchors.
-   * @param k The anchor.
-   */
-  export function continuous(
-    values: readonly number[],
-    layout: IAutoMovieHumanConicSection.ILayout,
-    k: number,
-  ): number[] {
-    const chain: IAutoMovieViewChain.IInput = resolve(values, layout).input;
-    const matched: [number, number] = matchShoulders(chain, layout, k, 1);
-    const previous: number = (k + chain.points.length - 1) % chain.points.length;
-    const out: number[] = [...values];
-    const { shoulders }: { shoulders: number } = offsets(layout);
-    out[shoulders + previous] = matched[0];
-    out[shoulders + k] = matched[1];
-    return out;
-  }
-
-  /**
-   * Carry the curvature-matched shoulder pair onto a resolved section. An
-   * intermediate share interpolates their positive rational weights in log
-   * space. The anchors and tangents continue to own the control triangles.
-   */
-  export function matchShoulders(
-    chain: IAutoMovieViewChain.IInput,
-    layout: IAutoMovieHumanConicSection.ILayout,
-    k: number,
-    share: number,
-  ): [number, number] {
-    const count: number = chain.points.length;
-    const previous: number = (k + count - 1) % count;
-    if (share === 0) return [chain.shoulders[previous]!, chain.shoulders[k]!];
-    function triangle(
-      a: number,
-    ): [
-      AutoMovieVector2Tuple,
-      AutoMovieVector2Tuple,
-      AutoMovieVector2Tuple,
-    ] {
-      const p0: AutoMovieVector2Tuple = chain.points[
-        a
-      ] as AutoMovieVector2Tuple;
-      const next: number = (a + 1) % count;
-      const p2: AutoMovieVector2Tuple = chain.points[next]!;
-      return [
-        p0,
-        meet(
-          p0,
-          chain.tangents[a] as AutoMovieVector2Tuple,
-          p2,
-          chain.tangents[next]!,
-        ),
-        p2,
-      ];
-    }
-    function turn(
-      [p0, p1, p2]: [
-        AutoMovieVector2Tuple,
-        AutoMovieVector2Tuple,
-        AutoMovieVector2Tuple,
-      ],
-      leg: number,
-    ): number {
-      return Math.abs(
-        (p1[0] - p0[0]) * (p2[1] - p1[1]) - (p1[1] - p0[1]) * (p2[0] - p1[0]),
-      ) /
-      leg ** 3;
-    }
-    const [b0, b1, b2]: [
-      AutoMovieVector2Tuple,
-      AutoMovieVector2Tuple,
-      AutoMovieVector2Tuple,
-    ] = triangle(previous);
-    const [a0, a1, a2]: [
-      AutoMovieVector2Tuple,
-      AutoMovieVector2Tuple,
-      AutoMovieVector2Tuple,
-    ] = triangle(k);
-    const before: number = turn(
-      [b0, b1, b2],
-      Math.hypot(b2[0] - b1[0], b2[1] - b1[1]),
-    );
-    const after: number = turn(
-      [a0, a1, a2],
-      Math.hypot(a1[0] - a0[0], a1[1] - a0[1]),
-    );
-    function weight(rho: number): number {
-      return rho / (1 - rho);
-    }
-    const target: number = Math.sqrt(
-      (before / weight(chain.shoulders[previous]!) ** 2) *
-        (after / weight(chain.shoulders[k]!) ** 2),
-    );
-    if (!(target > 0) || !Number.isFinite(target))
-      return [chain.shoulders[previous]!, chain.shoulders[k]!];
-    function shoulder(factor: number, arc: number): number {
-      const matched: number = Math.sqrt(factor / target);
-      const original: number = weight(chain.shoulders[arc]!);
-      const w: number =
-        share === 1 ? matched : original * (matched / original) ** share;
-      return Math.min(
-        FAIR,
-        Math.max(leastOf(layout, arc) ?? EDGE, w / (1 + w)),
-      );
-    }
-    return [shoulder(before, previous), shoulder(after, k)];
-  }
-
-  /** Build the engine's native conic chain from a field vector. */
-  export function chain(
-    values: readonly number[],
-    layout: IAutoMovieHumanConicSection.ILayout,
-  ): IAutoMovieViewChain.ISection {
-    return AutoMovieEngineViewChain.of(resolve(values, layout).input);
-  }
-
   /*
    * Bound of every share inside the model: a share at 0 or 1 is a degenerate conic the engine refuses.
    */
@@ -1024,13 +1024,25 @@ export namespace AutoMovieHumanConicSection {
     w: number;
   }
 
-  interface IConvertBlossomResult { x: AutoMovieVector2Tuple; weight: number }
+  interface IConvertBlossomResult {
+    x: AutoMovieVector2Tuple;
+    weight: number;
+  }
 
-  interface IConvertAtResult { point: AutoMovieVector2Tuple; heading: number }
+  interface IConvertAtResult {
+    point: AutoMovieVector2Tuple;
+    heading: number;
+  }
 
-  interface IConvertPlacedItem { arc: number; t: number }
+  interface IConvertPlacedItem {
+    arc: number;
+    t: number;
+  }
 
-  interface IConvertRead { values: [number, number, number]; t: number }
+  interface IConvertRead {
+    values: [number, number, number];
+    t: number;
+  }
 
   interface IResolvePlaced {
     point: AutoMovieVector2Tuple;

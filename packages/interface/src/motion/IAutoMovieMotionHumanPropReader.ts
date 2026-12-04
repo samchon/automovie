@@ -105,6 +105,13 @@ export interface IAutoMovieMotionHumanPropReader {
   ): IAutoMovieMotionHumanPropReader.IHolder | undefined;
 
   /**
+   * Whether the named performer closes a placed carrying grip at this film
+   * second. At a handoff the outgoing hand can still supply `frame` at this
+   * second, so a release uses this receipt to match the incoming grip.
+   */
+  gripClosesAt?(subject: string, t: number): boolean;
+
+  /**
    * The performer and bone carrying this prop as worn at a film second.
    * Reads the displayed custody history, including wear from earlier actions.
    * At a hand's capture second the outgoing wear still supplies the frame.

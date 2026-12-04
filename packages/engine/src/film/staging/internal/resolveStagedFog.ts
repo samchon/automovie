@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
-import { AutoMovieEngineStaging } from "../../AutoMovieEngineStaging";
 import { AutoMovieEngineValidation } from "../../../validation/AutoMovieEngineValidation";
+import { AutoMovieEngineStaging } from "../../AutoMovieEngineStaging";
 
 /*
  * Admit the authored fog forms and produce the one canonical scene fog.

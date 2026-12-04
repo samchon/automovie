@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanTouch } from "./IAutoMovieMotionHumanTouch";
 import type { IAutoMovieMotionHumanSword } from "./IAutoMovieMotionHumanSword";
+import type { IAutoMovieMotionHumanTouch } from "./IAutoMovieMotionHumanTouch";
 
 /**
  * Open parameters of the weaponMelee lexicon family, keyed by each runtime

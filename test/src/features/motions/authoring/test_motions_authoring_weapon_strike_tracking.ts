@@ -50,26 +50,39 @@ export async function test_motions_authoring_weapon_strike_tracking(): Promise<v
     .prepareBones(["rightUpperArm"])
     .map(entry.entry.pose)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
   const frame: IAutoMovieRigidTransform = {
-    position: { x: position.x - 0.12, y: position.y - 0.16, z: position.z + 0.37 },
+    position: {
+      x: position.x - 0.12,
+      y: position.y - 0.16,
+      z: position.z + 0.37,
+    },
     rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
   };
   function prepare(
     tracking: NonNullable<IAutoMovieMotionHumanWeapon.IStrike["tracking"]>,
     at: (t: number) => number,
   ): { wrist(t: number): IAutoMovieVector3; motion: IAutoMovieMotionHumanPrepared } {
-    const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-      posture: entry.entry.posture,
-      offset,
-      props: [{
-        subject: "pad",
-        frame,
-        points: {},
-        motion: (t: number): IAutoMovieRigidTransform => ({
-          ...frame,
-          position: { ...frame.position, x: frame.position.x + at(t - offset) },
-        }),
-      }],
-    });
+    const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+      body,
+      {},
+      {
+        posture: entry.entry.posture,
+        offset,
+        props: [
+          {
+            subject: "pad",
+            frame,
+            points: {},
+            motion: (t: number): IAutoMovieRigidTransform => ({
+              ...frame,
+              position: {
+                ...frame.position,
+                x: frame.position.x + at(t - offset),
+              },
+            }),
+          },
+        ],
+      },
+    );
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "ready", length: start, fixed: true },
@@ -77,29 +90,37 @@ export async function test_motions_authoring_weapon_strike_tracking(): Promise<v
         { name: "contact", length: 0.5, fixed: true },
       ],
     });
-    const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [AutoMovieMotionHumanWeapon.strike(context, {
+    const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
+      context,
+      {
         phases,
-        limb: "rightArm",
-        effector: { type: "hand", side: "right", surface: "fist" },
-        target: { type: "root", entity: "pad" },
-        outcome: { type: "land" },
-        impact: 0.78,
-        peak: {
-          key: "test.punch.peak",
-          novice: 1,
-          elite: 1,
-          unit: "m/s",
-          source: { type: "provisional", missing: "a synthetic stage speed that isolates timing" },
-        },
-        start: "delivery",
-        time: "contact",
-        end: "end",
-        tracking,
-      })],
-    });
+        base: AutoMovieMotionHumanBase.entered(context, { phases }),
+        parts: [
+          AutoMovieMotionHumanWeapon.strike(context, {
+            phases,
+            limb: "rightArm",
+            effector: { type: "hand", side: "right", surface: "fist" },
+            target: { type: "root", entity: "pad" },
+            outcome: { type: "land" },
+            impact: 0.78,
+            peak: {
+              key: "test.punch.peak",
+              novice: 1,
+              elite: 1,
+              unit: "m/s",
+              source: {
+                type: "provisional",
+                missing: "a synthetic stage speed that isolates timing",
+              },
+            },
+            start: "delivery",
+            time: "contact",
+            end: "end",
+            tracking,
+          }),
+        ],
+      },
+    );
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     const hand = body.poseResolution.prepareBones(["rightHand"]);
@@ -142,7 +163,12 @@ export async function test_motions_authoring_weapon_strike_tracking(): Promise<v
     vclose(prepare("launch", late).wrist(contact), initial, precision),
   );
 
-  const seconds: readonly number[] = [start + 0.1, start + 0.42, contact, contact + 0.12];
+  const seconds: readonly number[] = [
+    start + 0.1,
+    start + 0.42,
+    contact,
+    contact + 0.12,
+  ];
   const forward: IAutoMovieVector3[] = seconds.map(observed.wrist);
   const backward: IAutoMovieVector3[] = [...seconds].reverse().map(observed.wrist).reverse();
   TestValidator.predicate("the contact cue and reads replay", () =>

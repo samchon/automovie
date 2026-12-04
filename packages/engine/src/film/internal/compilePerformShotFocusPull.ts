@@ -13,11 +13,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
-import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
+import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 import { AutoMovieEngineShot } from "../AutoMovieEngineShot";
 import { animatedBaseAt } from "./animatedBaseAt";
-import { readPerformShotCentroid } from "./resolvedPerformShotPoint";
+import { resolvedPerformShotPoint } from "./resolvedPerformShotPoint";
 
 /*
  * Admit and resolve one frame action's two focus marks in world metres. The
@@ -85,6 +85,16 @@ export function compilePerformShotFocusPull(
     return null;
   }
 
+  let objects: AutoMovieEngineSequence.ISampleClipSequence | undefined;
+  function prepareObjects(): AutoMovieEngineSequence.ISampleClipSequence {
+    if (objects !== undefined) return objects;
+    const prepared: AutoMovieEngineSequence.ISampleClipSequence =
+      AutoMovieEngineSequence.prepareSampleClipSequence(props.objectMotions);
+    // A caller's live resolver can change borrowed clips between the marks.
+    if (context.targetAt === undefined) objects = prepared;
+    return prepared;
+  }
+
   const motionContext: IAutoMovieEnginePerformShotGateContext = {
     ...context,
     targetAt: (
@@ -92,7 +102,7 @@ export function compilePerformShotFocusPull(
       t: number,
     ): IAutoMovieVector3 | null =>
       context.targetAt?.(target, t) ??
-      prepareSampledPoint(context, props, target)(t),
+      prepareSampledPoint(context, props, target, prepareObjects)(t),
   };
   const focus: IAutoMovieVector3 | null =
     action.focus === undefined
@@ -127,21 +137,20 @@ function prepareSampledPoint(
   context: IAutoMovieEnginePerformShotGateContext,
   props: IAutoMovieCompilePerformShotCameras.IProps,
   target: IAutoMovieActionTarget,
+  prepareObjects: () => AutoMovieEngineSequence.ISampleClipSequence,
 ): (t: number) => IAutoMovieVector3 | null {
   if (target.kind === "point") return (): IAutoMovieVector3 => target.point;
   if (target.kind !== "node" && target.kind !== "group") return () => null;
 
   const nodes: readonly string[] =
     target.kind === "node" ? [target.node] : target.nodes;
-  const objects: AutoMovieEngineSequence.ISampleClipSequence =
-    AutoMovieEngineSequence.prepareSampleClipSequence(
-      nodes.length === 0 ? [] : props.objectMotions,
-    );
+  const objects: AutoMovieEngineSequence.ISampleClipSequence | undefined =
+    nodes.length === 0 ? undefined : prepareObjects();
   const positions: IPrepareNodePosition[] = nodes.map(
     (node: string): IPrepareNodePosition => {
       const base: IAutoMovieVector3 | undefined = context.nodePositions.get(node);
       if (base === undefined) return () => () => null;
-      const place: number = objects.keys.indexOf(
+      const place: number = objects!.keys.indexOf(
         AutoMovieEngineResolve.channelKey({
           kind: "node",
           node,
@@ -190,9 +199,10 @@ function prepareSampledPoint(
     },
   );
   return (t: number): IAutoMovieVector3 | null => {
-    const sampled: (IAutoMovieSampledChannel | undefined)[] = objects.sample(t);
+    const sampled: (IAutoMovieSampledChannel | undefined)[] =
+      objects?.sample(t) ?? [];
     if (target.kind === "node") return positions[0]!(sampled)(t);
-    return readPerformShotCentroid(
+    return resolvedPerformShotPoint.readPerformShotCentroid(
       positions.length + formations.length,
       (index: number): IAutoMovieVector3 | null =>
         index < positions.length

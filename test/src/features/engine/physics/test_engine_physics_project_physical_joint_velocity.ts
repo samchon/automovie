@@ -13,13 +13,6 @@ import { TestValidator } from "@nestia/e2e";
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 
 /**
- * How far a projected joint may stand past its maximum after one step, radians:
- * the step's 1e-5 s times rates of order a thousand radians a second in
- * rounding, under 1e-8.
- */
-const PROJECTED: number = 1e-8;
-
-/**
  * Motor intent respects the actual differential of compound twist limits.
  *
  * Scenarios:
@@ -122,3 +115,10 @@ export function test_engine_physics_project_physical_joint_velocity(): void {
       ) < PhysicalTolerance.ACCUMULATED,
   );
 }
+
+/**
+ * How far a projected joint may stand past its maximum after one step, radians:
+ * the step's 1e-5 s times rates of order a thousand radians a second in
+ * rounding, under 1e-8.
+ */
+const PROJECTED: number = 1e-8;

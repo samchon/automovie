@@ -19,21 +19,6 @@ const REST: IAutoMovieTransform = {
   scale: { x: 1, y: 1, z: 1 },
 };
 
-/** A bone with no authored constraint. */
-function bone(
-  name: AutoMovieHumanoidBone,
-  parent: AutoMovieHumanoidBone | null,
-): IAutoMovieBone {
-  return { bone: name, parent, rest: REST, constraint: null };
-}
-
-/** The reachable names, sorted. */
-function names(skeleton: IAutoMovieSkeleton): string[] {
-  return [...AutoMovieEngineKinematics.indexSkeletonTopology(skeleton).reachableBones].sort(
-    AutoMovieEngineText.compareCodeUnits,
-  );
-}
-
 /**
  * `reachableBoneNames` is the set of bones a walk from the null-parent roots
  * reaches.
@@ -87,10 +72,7 @@ export function test_engine_kinematics_reachable_bone_names(): void {
   grown.bones.push(bone("spine", "hips"));
   TestValidator.equals(
     "a snapshot and a fresh read",
-    [
-      snapshot.reachableBones,
-      names(grown),
-    ],
+    [snapshot.reachableBones, names(grown)],
     [["hips"], ["hips", "spine"]],
   );
   TestValidator.predicate(
@@ -103,5 +85,20 @@ export function test_engine_kinematics_reachable_bone_names(): void {
         }),
       'duplicate bone "hips"',
     ),
+  );
+}
+
+/** A bone with no authored constraint. */
+function bone(
+  name: AutoMovieHumanoidBone,
+  parent: AutoMovieHumanoidBone | null,
+): IAutoMovieBone {
+  return { bone: name, parent, rest: REST, constraint: null };
+}
+
+/** The reachable names, sorted. */
+function names(skeleton: IAutoMovieSkeleton): string[] {
+  return [...AutoMovieEngineKinematics.indexSkeletonTopology(skeleton).reachableBones].sort(
+    AutoMovieEngineText.compareCodeUnits,
   );
 }

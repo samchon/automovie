@@ -26,32 +26,6 @@ const BONES: Array<
   ["rightLowerLeg", "rightUpperLeg", { x: -0.1, y: -0.55, z: 0 }],
 ];
 
-function multiply(
-  a: IAutoMovieQuaternion,
-  b: IAutoMovieQuaternion,
-): IAutoMovieQuaternion {
-  return {
-    x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
-    y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
-    z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
-    w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
-  };
-}
-
-function rotate(
-  q: IAutoMovieQuaternion,
-  v: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  const tx: number = 2 * (q.y * v.z - q.z * v.y);
-  const ty: number = 2 * (q.z * v.x - q.x * v.z);
-  const tz: number = 2 * (q.x * v.y - q.y * v.x);
-  return {
-    x: v.x + q.w * tx + (q.y * tz - q.z * ty),
-    y: v.y + q.w * ty + (q.z * tx - q.x * tz),
-    z: v.z + q.w * tz + (q.x * ty - q.y * tx),
-  };
-}
-
 /**
  * A skeleton for `sweepBranchedBody` and the bindings that make the body ride
  * it: the trunk on the hips and spine with a joint station where they meet,
@@ -151,5 +125,31 @@ export function sweepBranchedSkeleton(): {
         "sideRight.end": "rightLowerArm",
       },
     },
+  };
+}
+
+function multiply(
+  a: IAutoMovieQuaternion,
+  b: IAutoMovieQuaternion,
+): IAutoMovieQuaternion {
+  return {
+    x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+    y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+    z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
+    w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
+  };
+}
+
+function rotate(
+  q: IAutoMovieQuaternion,
+  v: IAutoMovieVector3,
+): IAutoMovieVector3 {
+  const tx: number = 2 * (q.y * v.z - q.z * v.y);
+  const ty: number = 2 * (q.z * v.x - q.x * v.z);
+  const tz: number = 2 * (q.x * v.y - q.y * v.x);
+  return {
+    x: v.x + q.w * tx + (q.y * tz - q.z * ty),
+    y: v.y + q.w * ty + (q.z * tx - q.x * tz),
+    z: v.z + q.w * tz + (q.x * ty - q.y * tx),
   };
 }

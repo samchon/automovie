@@ -19,7 +19,11 @@ import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 
 type Placement = IAutoMovieMotionHumanFoot.IPlacement;
-const SOLE: readonly IAutoMovieMotionHumanFoot.Socket[] = ["heel", "ball", "toe"];
+const SOLE: readonly IAutoMovieMotionHumanFoot.Socket[] = [
+  "heel",
+  "ball",
+  "toe",
+];
 
 /** Prepare one raised path, replayed in reverse for the return. */
 export function prepareHumanFootPedalTransfer(
@@ -49,10 +53,14 @@ export function prepareHumanFootPedalTransfer(
   const rest: Placement = staging.at ?? placeRest();
   if (pivot === "heel" && Math.abs(height(rest, heel) - floor) > AutoMovieEngineFilmTolerance.RIGID)
     throw transferRefusal("the staged heel needs to sit on the ground");
-  const center: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(entry.ankle, rest.ankle)(0.5);
+  const center: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(entry.ankle, rest.ankle)(
+    0.5,
+  );
   const apex: Placement = {
     ankle: { ...center, y: center.y + staging.clearance },
-    rotation: AutoMovieEngineQuaternion.prepareSlerp(entry.rotation, rest.rotation)(0.5),
+    rotation: AutoMovieEngineQuaternion.prepareSlerp(entry.rotation, rest.rotation)(
+      0.5,
+    ),
   };
   return { entry, rest, apex, support, plant, admit };
 
@@ -61,24 +69,41 @@ export function prepareHumanFootPedalTransfer(
     const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(ball, heel);
     const radius: number = Math.hypot(span.y, span.z);
     const lift: number = plate.position.y - floor;
-    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(plate.rotation, { x: 0, y: 1, z: 0 });
+    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      plate.rotation,
+      { x: 0, y: 1, z: 0 },
+    );
     if (pivot !== "heel" || normal.y <= 0 ||
         Math.hypot(normal.x, normal.z) * halfDepth > AutoMovieEngineFilmTolerance.REFINEMENT ||
         !(lift > 0 && lift < radius && span.z > 0))
       throw transferRefusal("the plate needs a level release above the heel within the ball's rocker arc, or an explicit released foot placement");
-    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(plate.rotation, { x: 0, y: 0, z: -1 });
+    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      plate.rotation,
+      { x: 0, y: 0, z: -1 },
+    );
     const heading: number = Math.atan2(forward.x, forward.z) * 180 / Math.PI;
     const pitch: number = (Math.asin(lift / radius) - Math.atan2(span.y, span.z)) * 180 / Math.PI;
     const rotation = HumanFootRotation(heading, pitch);
     const rim: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      plate.position, forward, Math.min(HUMAN_FOOT_BEARING, halfDepth / 2) - halfDepth,
+      plate.position,
+      forward,
+      Math.min(HUMAN_FOOT_BEARING, halfDepth / 2) - halfDepth,
     );
-    return { ankle: AutoMovieEngineVector3.subtract(rim, AutoMovieEngineQuaternion.rotateVector(rotation, ball)), rotation };
+    return {
+      ankle: AutoMovieEngineVector3.subtract(
+        rim,
+        AutoMovieEngineQuaternion.rotateVector(rotation, ball),
+      ),
+      rotation,
+    };
   }
 
   /** Check the displayed sole during the transfer. */
   function admit(displayed: IAutoMovieRigidTransform, target?: Placement): void {
-    const placement: Placement = { ankle: displayed.position, rotation: displayed.rotation };
+    const placement: Placement = {
+      ankle: displayed.position,
+      rotation: displayed.rotation,
+    };
     if (offsets.some((point): boolean => height(placement, point) < floor - AutoMovieEngineFilmTolerance.RIGID) ||
         (target !== undefined && AutoMovieEngineVector3.distance(placement.ankle, target.ankle) > AutoMovieEngineFilmTolerance.RIGID))
       throw transferRefusal("the displayed foot cannot reach the transfer keys while clearing the ground");

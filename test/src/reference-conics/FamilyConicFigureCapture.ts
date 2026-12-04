@@ -1,9 +1,3 @@
-import { FamilyConicCaptureContext as Capture } from "./FamilyConicCaptureContext";
-import { FamilyConicCaptureFrame as Frame } from "./FamilyConicCaptureFrame";
-import { FamilyConicCaptureViews as Views } from "./FamilyConicCaptureViews";
-import { FamilyConicSource as R } from "./FamilyConicSource";
-import { NodeCanvasRaster } from "./render/NodeCanvasRaster";
-import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
 import { AutoMovieEngineConstruction } from "@automovie/engine";
 import { AutoMovieHumanF1 } from "@automovie/human";
 import type {
@@ -13,6 +7,13 @@ import type {
 } from "@automovie/interface";
 import fs from "node:fs/promises";
 import path from "node:path";
+
+import { FamilyConicCaptureContext as Capture } from "./FamilyConicCaptureContext";
+import { FamilyConicCaptureFrame as Frame } from "./FamilyConicCaptureFrame";
+import { FamilyConicCaptureViews as Views } from "./FamilyConicCaptureViews";
+import { FamilyConicSource as R } from "./FamilyConicSource";
+import { NodeCanvasRaster } from "./render/NodeCanvasRaster";
+import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
 
 /**
  * The whole generated f1 beside its reference: the figure comes from

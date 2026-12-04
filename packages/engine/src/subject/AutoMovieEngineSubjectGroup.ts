@@ -47,9 +47,8 @@ export abstract class AutoMovieEngineSubjectGroup<
     context: IAutoMovieShotBuildContext,
   ): IAutoMovieSubjectContribution {
     return AutoMovieEngineSubjects.mergeContributions(
-      this.members().map(
-        (member: TMember): IAutoMovieSubjectContribution =>
-          member.render(context),
+      this.members().map((member: TMember): IAutoMovieSubjectContribution =>
+        member.render(context),
       ),
     );
   }

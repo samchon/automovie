@@ -10,50 +10,6 @@ import type {
 import { shotContractFixture } from "../shotContractFixture";
 
 /**
- * Existing propagation inputs and partial planning carriers borrowed by
- * portable sound units.
- */
-interface ISoundPropagationTestInputs {
-  /** Declared identity string; this helper computes no content provenance. */
-  digest: string;
-
-  /** Fresh direct-path profile with authored speed, gain and segment choices. */
-  profile: () => IAutoMovieSoundPropagationProfile;
-
-  /** Existing 10 fps plan with one contact event at frame two. */
-  eventPlan: (
-    propagation?: IAutoMovieProductionSoundPlan["events"][number]["propagation"],
-  ) => IAutoMovieProductionSoundPlan;
-
-  /**
-   * First stereo sample frame with a nonzero sample, or -1; no perceptual
-   * hearing threshold is modeled.
-   */
-  firstAudibleFrame: (pcm: Float32Array) => number;
-
-  /**
-   * Sum of adjacent left-channel sample differences, a comparison proxy rather
-   * than a spectral analysis.
-   */
-  adjacentEnergy: (pcm: Float32Array) => number;
-
-  /** Fresh identity rotation/unit scale translated along the x axis in metres. */
-  transform: (x: number) => IAutoMovieTransform;
-
-  /** Partial film carrier supplying only the fields the tested planner reads. */
-  minimalTimeline: () => IAutoMovieFilmTimeline;
-
-  /** Partial shot carrier exposing the existing contact event. */
-  minimalContract: () => IAutoMovieShotContract;
-
-  /**
-   * Partial compiled carrier; returning it does not prove full compiled-source
-   * admission.
-   */
-  minimalCompiled: () => IAutoMovieCompiledShotSource;
-}
-
-/**
  * Supply the existing propagation and sound-planning inputs without rendering a
  * predicted answer.
  *
@@ -248,4 +204,48 @@ export function createSoundPropagationTestInputs(): ISoundPropagationTestInputs 
     minimalContract,
     minimalCompiled,
   };
+}
+
+/**
+ * Existing propagation inputs and partial planning carriers borrowed by
+ * portable sound units.
+ */
+interface ISoundPropagationTestInputs {
+  /** Declared identity string; this helper computes no content provenance. */
+  digest: string;
+
+  /** Fresh direct-path profile with authored speed, gain and segment choices. */
+  profile: () => IAutoMovieSoundPropagationProfile;
+
+  /** Existing 10 fps plan with one contact event at frame two. */
+  eventPlan: (
+    propagation?: IAutoMovieProductionSoundPlan["events"][number]["propagation"],
+  ) => IAutoMovieProductionSoundPlan;
+
+  /**
+   * First stereo sample frame with a nonzero sample, or -1; no perceptual
+   * hearing threshold is modeled.
+   */
+  firstAudibleFrame: (pcm: Float32Array) => number;
+
+  /**
+   * Sum of adjacent left-channel sample differences, a comparison proxy rather
+   * than a spectral analysis.
+   */
+  adjacentEnergy: (pcm: Float32Array) => number;
+
+  /** Fresh identity rotation/unit scale translated along the x axis in metres. */
+  transform: (x: number) => IAutoMovieTransform;
+
+  /** Partial film carrier supplying only the fields the tested planner reads. */
+  minimalTimeline: () => IAutoMovieFilmTimeline;
+
+  /** Partial shot carrier exposing the existing contact event. */
+  minimalContract: () => IAutoMovieShotContract;
+
+  /**
+   * Partial compiled carrier; returning it does not prove full compiled-source
+   * admission.
+   */
+  minimalCompiled: () => IAutoMovieCompiledShotSource;
 }

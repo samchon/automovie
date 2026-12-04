@@ -3,9 +3,9 @@ import type {
   IAutoMovieConstraintViolation,
 } from "@automovie/interface";
 
-import { pushViolation } from "./pushViolation";
-import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
+import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
+import { pushViolation } from "./pushViolation";
 
 /*
  * Inspect carried camera-clearance status, camera identity and sample-plan

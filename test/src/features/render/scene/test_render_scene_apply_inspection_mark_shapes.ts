@@ -1,5 +1,3 @@
-import type { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
-import type { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import type { IAutoMovieMark } from "@automovie/interface";
 import {
   AutoMovieRenderInspection,
@@ -8,6 +6,9 @@ import {
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
+import type { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
+import type { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
+
 import { InspectionScene } from "../../internal/InspectionScene";
 import { compileMaterialShaderSource } from "../../internal/compileMaterialShaderSource";
 import { singleMaterial } from "../../internal/singleMaterial";

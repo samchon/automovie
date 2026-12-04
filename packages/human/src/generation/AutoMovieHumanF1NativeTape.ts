@@ -1,11 +1,16 @@
-import { AutoMovieHumanF1NativeCalibration } from "./AutoMovieHumanF1NativeCalibration";
-import { AutoMovieEngineLoftViewFullSource, AutoMovieEngineMath, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineLoftViewFullSource,
+  AutoMovieEngineMath,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanF1Engineering,
   IAutoMovieLoftViewFullSource,
   IAutoMovieVector3,
   IAutoMovieViewPart,
 } from "@automovie/interface";
+
+import { AutoMovieHumanF1NativeCalibration } from "./AutoMovieHumanF1NativeCalibration";
 
 /** Read F1 native source tapes. */
 export namespace AutoMovieHumanF1NativeTape {
@@ -43,15 +48,18 @@ export namespace AutoMovieHumanF1NativeTape {
       stationPreparations: number = 0;
     try {
       function prepare(part: IAutoMovieViewPart) {
-        const native = AutoMovieEngineConstruction.constructionNativeProfile(part, {
-          material: "f1.provisional.bare",
-          binding: revision + ":" + part.name,
-          revisions: {
-            source: revision,
-            constraints: revision + ":tape",
-            topology: revision + ":native-loop",
+        const native = AutoMovieEngineConstruction.constructionNativeProfile(
+          part,
+          {
+            material: "f1.provisional.bare",
+            binding: revision + ":" + part.name,
+            revisions: {
+              source: revision,
+              constraints: revision + ":tape",
+              topology: revision + ":native-loop",
+            },
           },
-        });
+        );
         sourcePreparations++;
         const curve = native.curves.values().next().value;
         if (curve === undefined)
@@ -76,10 +84,12 @@ export namespace AutoMovieHumanF1NativeTape {
         };
       }
       // The trunk rings read the bare wall; every relief stays excluded so the wall tapes scale exactly.
-      const skin: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create({
-        ...parts.trunk,
-        reliefs: undefined,
-      });
+      const skin: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(
+        {
+          ...parts.trunk,
+          reliefs: undefined,
+        },
+      );
       sourcePreparations++;
       const breast = prepare(parts.breast);
       function ring(s: number): IAutoMovieVector3[] {
@@ -192,7 +202,10 @@ export namespace AutoMovieHumanF1NativeTape {
   }
 
   /** The `parts` argument of `read`. */
-  export interface IReadParts { trunk: IAutoMovieViewPart; breast: IAutoMovieViewPart }
+  export interface IReadParts {
+    trunk: IAutoMovieViewPart;
+    breast: IAutoMovieViewPart;
+  }
 
   /** The `counts` argument of the `report` argument of `read`. */
   export interface IReadReportCounts {

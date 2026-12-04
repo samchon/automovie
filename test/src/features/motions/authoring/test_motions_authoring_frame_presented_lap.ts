@@ -14,8 +14,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanFrame as Frame,
   AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanFrame as Frame,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
@@ -41,9 +41,13 @@ export async function test_motions_authoring_frame_presented_lap(): Promise<void
   const body = await humanFixtureBody("m-average");
   const base = motionActionContext(body, {}, { offset: 3 });
   const entry: IAutoMovieMotionHumanPosture = base.entry.posture;
-  const raised = motionActionContext(body, {}, {
-    posture: { ...entry, root: { ...entry.root, y: entry.root.y + 0.3 } },
-  });
+  const raised = motionActionContext(
+    body,
+    {},
+    {
+      posture: { ...entry, root: { ...entry.root, y: entry.root.y + 0.3 } },
+    },
+  );
   const target = { type: "place", name: "presented", side: "left" } as const;
   const forearm = Frame.prepareAt(base, { target })(0);
   const lifted = Frame.prepareAt(raised, { target })(0);
@@ -56,8 +60,15 @@ export async function test_motions_authoring_frame_presented_lap(): Promise<void
   )?.axis, "target.side");
 
   const saves: number[] = [];
-  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(base.entry.pose);
-  const legs = ["leftUpperLeg", "rightUpperLeg", "leftLowerLeg", "rightLowerLeg"] as const;
+  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+    base.entry.pose,
+  );
+  const legs = [
+    "leftUpperLeg",
+    "rightUpperLeg",
+    "leftLowerLeg",
+    "rightLowerLeg",
+  ] as const;
   const hipTurn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
     { x: 1, y: 0, z: 0 },
   )(90);
@@ -80,16 +91,23 @@ export async function test_motions_authoring_frame_presented_lap(): Promise<void
   });
   const context = { ...base, performer: partner };
   const lap = Frame.prepareAt(context, {
-    target: { type: "place", name: "lap", entity: "partner" }, delay: 0.25,
+    target: { type: "place", name: "lap", entity: "partner" },
+    delay: 0.25,
   });
   const sites = (["thighFrontLeft", "thighFrontRight"] as const).map((site) =>
-    Frame.prepareAt(context, { target: { type: "site", entity: "partner", site }, delay: 0.25 }),
+    Frame.prepareAt(context, {
+      target: { type: "site", entity: "partner", site },
+      delay: 0.25,
+    }),
   );
   for (const t of [0, 0.5, 1]) {
     const prior: number = saves.length;
     const found: IAutoMovieRigidTransform = lap(t);
-    TestValidator.equals("one partner pose at the delayed film second",
-      saves.slice(prior), [3 + t - 0.25]);
+    TestValidator.equals(
+      "one partner pose at the delayed film second",
+      saves.slice(prior),
+      [3 + t - 0.25],
+    );
     const expected = AutoMovieEngineVector3.prepareLerp(
       sites[0]!(t).position,
       sites[1]!(t).position,
@@ -99,11 +117,17 @@ export async function test_motions_authoring_frame_presented_lap(): Promise<void
       vclose(axis(found, FORWARD), FORWARD));
   }
   const under = Frame.prepareUnder(context, {
-    entity: "partner", link: "leftUpperLeg", share: 0.5,
+    entity: "partner",
+    link: "leftUpperLeg",
+    share: 0.5,
   });
   const before: number = saves.length;
   const face = under(0.5);
-  TestValidator.equals("all four faces use one displayed bone", saves.slice(before), [3.5]);
+  TestValidator.equals(
+    "all four faces use one displayed bone",
+    saves.slice(before),
+    [3.5],
+  );
   const readNormal = (candidate: typeof face): number =>
     axis(Frame.prepareAt(context, {
       target: { type: "segment", entity: "partner", link: "leftUpperLeg", share: 0.5, face: candidate },

@@ -1,7 +1,7 @@
 import {
   IAutoMovieModelPart,
-  type IAutoMoviePrimitiveShape,
   IAutoMovieTransform,
+  type IAutoMoviePrimitiveShape,
 } from "@automovie/interface";
 
 /**

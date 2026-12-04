@@ -2,7 +2,10 @@ import type {
   AutoMovieArchetype,
   AutoMovieArchetypeQuadrupedBody,
 } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,

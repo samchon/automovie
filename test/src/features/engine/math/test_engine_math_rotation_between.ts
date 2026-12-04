@@ -46,7 +46,10 @@ export function test_engine_math_rotation_between(): void {
   TestValidator.predicate(
     "a quarter turn from any lengths",
     qclose(
-      AutoMovieEngineMath.rotationBetween({ x: 2, y: 0, z: 0 }, { x: 0, y: 5, z: 0 }),
+      AutoMovieEngineMath.rotationBetween(
+        { x: 2, y: 0, z: 0 },
+        { x: 0, y: 5, z: 0 },
+      ),
       quarter,
       TURN_ROUNDING,
     ),

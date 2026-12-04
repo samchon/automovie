@@ -1,12 +1,12 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
-import type { IAutoMovieMotionHumanRise } from "./IAutoMovieMotionHumanRise";
-import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
-import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
+import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionClock } from "./IAutoMovieMotionClock";
+import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPrimitive } from "./IAutoMovieMotionHumanPrimitive";
+import type { IAutoMovieMotionHumanRise } from "./IAutoMovieMotionHumanRise";
 
 /**
  * What the body behind the arm does so a hand reaches a region its arm alone

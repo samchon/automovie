@@ -8,21 +8,6 @@ import { TestValidator } from "@nestia/e2e";
 import { flatBasin } from "../internal/fluidFixtures";
 import { nclose } from "../internal/predicates";
 
-/** A basin with a symmetric bump, walled all round. */
-function sloshingBasin(): IAutoMovieFluidDomain {
-  const columns: number = 8;
-  const rows: number = 1;
-  const depth: number[] = new Array<number>(columns * rows).fill(0.25);
-  depth[3] = 0.5;
-  depth[4] = 0.5;
-  return flatBasin({
-    columns,
-    rows,
-    depth: 0.25,
-    overrides: { id: "sloshing", depth },
-  });
-}
-
 /**
  * A disturbed walled basin has zero boundary-normal velocity and
  * mirror-symmetric depths at the selected integration steps.
@@ -113,4 +98,19 @@ export function test_fluid_wall_reflection(): void {
         nclose(value, domain.depth[index], 0) === false,
     ),
   );
+}
+
+/** A basin with a symmetric bump, walled all round. */
+function sloshingBasin(): IAutoMovieFluidDomain {
+  const columns: number = 8;
+  const rows: number = 1;
+  const depth: number[] = new Array<number>(columns * rows).fill(0.25);
+  depth[3] = 0.5;
+  depth[4] = 0.5;
+  return flatBasin({
+    columns,
+    rows,
+    depth: 0.25,
+    overrides: { id: "sloshing", depth },
+  });
 }

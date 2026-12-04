@@ -94,7 +94,10 @@ export namespace AutoMovieEngineSolidClip {
       across?: [number, number],
     ): IAutoMovieSolidClip.IRailPoint {
       const surface: IAutoMovieSolidSurface = body.faces[face]!.surface;
-      const owner: number = AutoMovieEngineSolidMeshWrite.owner(body.mesh, surface);
+      const owner: number = AutoMovieEngineSolidMeshWrite.owner(
+        body.mesh,
+        surface,
+      );
       const vertex: number = AutoMovieEngineSolidMeshWrite.vertex(
         body.mesh,
         surface.jet(chart[0], chart[1]).p,
@@ -347,6 +350,32 @@ export namespace AutoMovieEngineSolidClip {
         reason: `the rail enters face ${body.faces[face]!.surface.name} through one trim and leaves through another, and crosses it only once`,
       };
     return { success: true, value: undefined };
+  }
+
+  /** The column data {@link rail} reads from a blend. */
+  export interface IColumns extends Pick<
+    IAutoMovieSolidBlendChain.IBlend,
+    "across" | "seed"
+  > {
+    /** The columns' host chart and optional atlas face indices. */
+    host: Pick<IAutoMovieSolidBlendChain.IBlend["host"], "chart" | "faces">;
+  }
+
+  /** The original host face and its chart and world positions at a rail read. */
+  export type ISample = Pick<
+    IAutoMovieSolidRail.IRail,
+    "hostFace" | "host" | "hostPoint"
+  >;
+
+  /** The join {@link rail} reads to settle a crossing between two columns. */
+  export interface IJoin {
+    /**
+     * Read the rail at a curve parameter.
+     *
+     * @param t The curve parameter, radians.
+     * @returns The rail's host sample, or null where the rail fails locally.
+     */
+    rail(t: number): ISample | null;
   }
 
   /*
@@ -1057,31 +1086,5 @@ export namespace AutoMovieEngineSolidClip {
   interface IPlaceBest {
     cycle: IAutoMovieSolidCycle.ICycle;
     foot: IAutoMovieSolidCycle.IFoot;
-  }
-
-  /** The column data {@link rail} reads from a blend. */
-  export interface IColumns extends Pick<
-    IAutoMovieSolidBlendChain.IBlend,
-    "across" | "seed"
-  > {
-    /** The columns' host chart and optional atlas face indices. */
-    host: Pick<IAutoMovieSolidBlendChain.IBlend["host"], "chart" | "faces">;
-  }
-
-  /** The original host face and its chart and world positions at a rail read. */
-  export type ISample = Pick<
-    IAutoMovieSolidRail.IRail,
-    "hostFace" | "host" | "hostPoint"
-  >;
-
-  /** The join {@link rail} reads to settle a crossing between two columns. */
-  export interface IJoin {
-    /**
-     * Read the rail at a curve parameter.
-     *
-     * @param t The curve parameter, radians.
-     * @returns The rail's host sample, or null where the rail fails locally.
-     */
-    rail(t: number): ISample | null;
   }
 }

@@ -163,7 +163,10 @@ export async function test_motions_perform_evaluator_tracks(): Promise<void> {
     "a track writes at its start",
     nclose(windowed(0.2)!, 40),
   );
-  TestValidator.predicate("a track stops at its end", nclose(windowed(0.4)!, 20));
+  TestValidator.predicate(
+    "a track stops at its end",
+    nclose(windowed(0.4)!, 20),
+  );
   TestValidator.predicate(
     "a track leaves the underlying knee after its window",
     nclose(windowed(0.5)!, 20),
@@ -177,8 +180,7 @@ export async function test_motions_perform_evaluator_tracks(): Promise<void> {
     forward,
   );
   const shuffled: (number | undefined)[] = [];
-  for (const i of [3, 0, 6, 2, 5, 1, 4])
-    shuffled[i] = knee(seconds[i]!);
+  for (const i of [3, 0, 6, 2, 5, 1, 4]) shuffled[i] = knee(seconds[i]!);
   TestValidator.equals("a shuffled read is equal", shuffled, forward);
 }
 

@@ -52,11 +52,6 @@ export namespace leggedStances {
     trajectory: IAutoMovieMotionTrajectory.IPlan;
   }
 
-  interface IContinuation {
-    turns: number;
-    period: number;
-  }
-
   export function plan<Gait extends string, Effector extends string>(
     props: IProps<Gait, Effector>,
   ): IResult<Effector> | IAutoMovieMotionLeggedFailure {
@@ -228,6 +223,11 @@ export namespace leggedStances {
         moving ? finish : Infinity,
       ),
     };
+  }
+
+  interface IContinuation {
+    turns: number;
+    period: number;
   }
 
   function stance<Effector extends string>(

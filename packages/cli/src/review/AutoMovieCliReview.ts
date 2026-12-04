@@ -930,7 +930,10 @@ function resolveCut(
       type: "unavailable",
       reason: "No verified cut for this review window",
     };
-  const start: number = reviewFileImplementationSeconds(clock, observed.firstFrame);
+  const start: number = reviewFileImplementationSeconds(
+    clock,
+    observed.firstFrame,
+  );
   const end: number = reviewFileImplementationSeconds(clock, observed.endFrame);
   let selected: IResolveCutSelected | null = null;
   let nextFrame: number = 0;
@@ -984,7 +987,9 @@ function resolveCut(
  */
 async function replay(props: IReplayProps): Promise<void> {
   const { mark, root, out, file } = props;
-  process.stdout.write(`review source: ${file}\n${reviewFileImplementationAddress(mark)}\n`);
+  process.stdout.write(
+    `review source: ${file}\n${reviewFileImplementationAddress(mark)}\n`,
+  );
   if (mark.observed === null) return;
   const { firstFrame, endFrame, frameCount } = mark.observed;
   const frames: number[] = [

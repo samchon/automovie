@@ -55,7 +55,9 @@ export namespace IAutoMovieViewerInspectorSceneHost {
    * when a subject supplies optics and shading.
    */
   export interface IRenderer
-    extends IAutoMovieRenderSectionRenderer, IAutoMovieRenderFilmIndirectRenderer {
+    extends
+      IAutoMovieRenderSectionRenderer,
+      IAutoMovieRenderFilmIndirectRenderer {
     /** Draw a scene through a camera into the canvas. */
     render(scene: THREE.Object3D, camera: THREE.Camera): void;
 

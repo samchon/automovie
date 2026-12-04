@@ -30,16 +30,6 @@ import {
   withSleeve,
 } from "../internal/serviceFixtures";
 
-function box(
-  min: [number, number, number],
-  max: [number, number, number],
-): IAutoMoviePropBox {
-  return {
-    min: { x: min[0], y: min[1], z: min[2] },
-    max: { x: max[0], y: max[1], z: max[2] },
-  };
-}
-
 /**
  * Interference is decided span by span, and that decision is the whole reason a
  * run carries a radius.
@@ -358,4 +348,14 @@ export function test_service_network_geometry(): void {
     ]),
     { reported: true, onlyDefect: true, ownFeedExempt: true },
   );
+}
+
+function box(
+  min: [number, number, number],
+  max: [number, number, number],
+): IAutoMoviePropBox {
+  return {
+    min: { x: min[0], y: min[1], z: min[2] },
+    max: { x: max[0], y: max[1], z: max[2] },
+  };
 }

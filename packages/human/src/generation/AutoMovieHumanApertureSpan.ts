@@ -120,7 +120,9 @@ export namespace AutoMovieHumanApertureSpan {
           return `${name}: ${inside.length} inside, worst ${worst.toFixed(3)} mm`;
         })
         .join("; ");
-      return fail(`${kept.length} of ${owners.length} margin points have a foot over heights ${range[0].toFixed(1)} to ${range[1].toFixed(1)} (${reading})`);
+      return fail(
+        `${kept.length} of ${owners.length} margin points have a foot over heights ${range[0].toFixed(1)} to ${range[1].toFixed(1)} (${reading})`,
+      );
     }
     const names: string[] = [
       ...new Set(kept.map((i: number): string => owners[i]!)),
@@ -246,7 +248,10 @@ export namespace AutoMovieHumanApertureSpan {
       }
       loops.set(name, polygon);
     }
-    return { success: true, value: { chains: names, points: kept.map(at), loops } };
+    return {
+      success: true,
+      value: { chains: names, points: kept.map(at), loops },
+    };
   }
 
   /**
@@ -286,7 +291,10 @@ export namespace AutoMovieHumanApertureSpan {
     cost: (x: readonly number[]) => number,
     guess: number,
   ): number {
-    const at: (t: number) => number[] = AutoMovieEngineLoftPoint.sampler(chain, s);
+    const at: (t: number) => number[] = AutoMovieEngineLoftPoint.sampler(
+      chain,
+      s,
+    );
     function gap(t: number): number {
       return cost(at(t));
     }
@@ -513,7 +521,11 @@ export namespace AutoMovieHumanApertureSpan {
         s = next;
         t += dt;
       }
-      const p: [number, number, number] = AutoMovieEngineLoftPoint.point(chain, s, t);
+      const p: [number, number, number] = AutoMovieEngineLoftPoint.point(
+        chain,
+        s,
+        t,
+      );
       return {
         s,
         t,

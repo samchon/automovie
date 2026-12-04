@@ -8,9 +8,6 @@ import { TestValidator } from "@nestia/e2e";
 import { archetypeBandSweep } from "../../internal/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/archetypeExtent";
 
-/** The World Athletics rules. */
-const WA: string = "World Athletics Technical Rules 2020";
-
 /**
  * The pole vault kind of the jump apparatus has its box sunk where the rules
  * put it, its crossbar on pegs the rules' span apart, and its standards clear
@@ -136,3 +133,6 @@ export function test_archetype_jump_pole_vault(): void {
     [],
   );
 }
+
+/** The World Athletics rules. */
+const WA: string = "World Athletics Technical Rules 2020";

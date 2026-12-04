@@ -5,10 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import { builtRouteHeap } from "../architecture/internal/builtRouteHeap";
-import { prepareWalkingCorridor } from "./internal/prepareWalkingCorridor";
+import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { clipAxisAlignedInterval } from "../math/internal/clipAxisAlignedInterval";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
+import { prepareWalkingCorridor } from "./internal/prepareWalkingCorridor";
 
 /** Prepare routes for one upright body on a horizontal navigation mesh. */
 export namespace AutoMovieEngineNavigationMesh {
@@ -257,7 +258,9 @@ export namespace AutoMovieEngineNavigationMesh {
       if (link.both === true)
         crossings.push({ from: to, to: from, cost, length, link: link.id });
     }
-    const corridor = crossings.length === 0 ? prepareWalkingCorridor(mesh.cells, y) : null;
+    const corridor = crossings.length === 0
+      ? prepareWalkingCorridor(mesh.cells, y)
+      : null;
     const graph: IEdge[][] = nodes.map((): IEdge[] => []);
     for (let to: number = 1; corridor === null && to < nodes.length; ++to)
       for (let from: number = 0; from < to; ++from)
@@ -458,13 +461,36 @@ function prepareClear(
   } as const;
   return (from: IAutoMovieVector3, to: IAutoMovieVector3): boolean => {
     if (from.y !== y || to.y !== y) return false;
+    let first: number = 0;
+    let limit: number = cells.length;
+    const origin: number = from.x;
+    const step: number = to.x - origin;
+    if (cells.length > 1 && Number.isFinite(step)) {
+      const magnitude: number = Math.abs(step);
+      // The partition emits X strips in order. Compare their ends in the same
+      // rounded parameter space as the slab clip, increasing with world X
+      // even on a reverse query. A parallel query reads the closed X slabs.
+      const coordinate: (x: number) => number =
+        step === 0 ? (x) => x : (x) => (x - origin) / magnitude;
+      const direction: number = Math.sign(step);
+      const low: number = step === 0 ? origin : Math.min(0, direction);
+      const high: number = step === 0 ? origin : Math.max(0, direction);
+      first = AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+        cells.length,
+        (index: number): number => coordinate(cells[index]!.max.x),
+      )(low);
+      limit = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        cells.length,
+        (index: number): number => coordinate(cells[index]!.min.x),
+      )(high);
+    }
     const intervals: [number, number][] = [];
-    for (const cell of cells) {
+    for (let index: number = first; index < limit; ++index) {
       const span: [number, number] | null = clipAxisAlignedInterval(
         axes,
         from,
         to,
-        cell,
+        cells[index]!,
         policy,
       );
       if (span === null) continue;

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieQuaternion,
@@ -14,7 +17,9 @@ export function HumanWeaponPresentOnChest(
   then: IAutoMovieResolvedBone,
   now: IAutoMovieResolvedBone,
 ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
-  const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(then.worldRotation);
+  const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    then.worldRotation,
+  );
   return {
     point: AutoMovieEngineVector3.add(
       now.worldPosition,

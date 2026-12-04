@@ -1,5 +1,5 @@
-import { AutoMovieEngineCurveMath64 } from "../AutoMovieEngineCurveMath64";
 import { AutoMovieEngineContourSlit64 } from "../AutoMovieEngineContourSlit64";
+import { AutoMovieEngineCurveMath64 } from "../AutoMovieEngineCurveMath64";
 
 export namespace AutoMovieContourLoftCurves64Data {
   /*

@@ -6,6 +6,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieSoftAnchor,
+  IAutoMovieSoftBodyBoundarySample,
   IAutoMovieSoftBodyBudget,
   IAutoMovieSoftBodyDomain,
   IAutoMovieSoftSkin,
@@ -15,7 +16,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { hasViolation } from "../internal/predicates";
+import { hasViolation, nclose } from "../internal/predicates";
 import { softPanel } from "../internal/softPanel";
 
 /**
@@ -52,6 +53,16 @@ import { softPanel } from "../internal/softPanel";
  * 6. Budgets count the dihedral bends that replace the distance bend, the tethers,
  *    the skinned particles and their weights, and the skin bones a wearable
  *    seek resolves at every step.
+ * 7. A folded skin uses both unit face normals at its shared corner. Removing
+ *    one face with a partial skin or collapsing that face leaves the back stop
+ *    on the sole remaining face normal.
+ * 8. Two runs from the same prepared panel use their own posed back stops.
+ *    Rewinding a step and changing its chest height places the new sphere,
+ *    including a particle starting exactly at the other run's sphere centre.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Lists the separate tether, bending, skin, validation, loads, budget and rewind cases.
+ * @evidence contracts/development/testing.md#behavioral-verification Integrates actual skinned panels through the public soft-body operations, including independent advanced boundaries and a revised rewind.
+ * @evidence contracts/development/testing.md#independent-expectations A horizontal sheet's back stop places a free corner at the known top of its posed sphere. Held lengths, hinge geometry and direct boundary references separately determine the remaining outcomes.
  */
 export function test_soft_body_jolt_constraints(): void {
   tethersBoundStretch();
@@ -60,6 +71,8 @@ export function test_soft_body_jolt_constraints(): void {
   validationRefusesMalformedFields();
   heldLoadsCountTethersAndBends();
   budgetsCountTheNewWork();
+  foldedSkinUsesIncidentUnitNormals();
+  backStopsFollowRevisedBoundary();
 }
 
 /** Standard gravity, m/s^2 (CGPM 1901). */
@@ -352,11 +365,13 @@ function backStopKeepsClothOutOfBody(): void {
       AutoMovieEngineSoftBody.validateSoftBodyDomain({ domain }).success,
     );
     let deepest: number = -Infinity;
-    const simulate = AutoMovieEngineSoftBody.prepareSimulateAutoMovieWearableSoftBody({
-      domain,
-      subjectIndex: 0,
-      maxSubjects: 1,
-    });
+    const simulate = AutoMovieEngineSoftBody.prepareSimulateAutoMovieWearableSoftBody(
+      {
+        domain,
+        subjectIndex: 0,
+        maxSubjects: 1,
+      },
+    );
     for (let step: number = 1; step <= steps; ++step) {
       const positions: number[] = simulate({
         step,
@@ -407,6 +422,168 @@ function backStopKeepsClothOutOfBody(): void {
   TestValidator.predicate(
     `the back stop holds under the arm's capsule push at every step (${underArm} m)`,
     underArm <= 1e-12,
+  );
+}
+
+function foldedSkinUsesIncidentUnitNormals(): void {
+  const dt: number = 1 / 64;
+  const radius: number = 0.5;
+  const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+  const chest: IAutoMovieResolvedBone = {
+    bone: "chest",
+    localRotation: identity,
+    worldPosition: { x: 0, y: 0, z: 0 },
+    worldRotation: identity,
+  };
+  const boundaries: IAutoMovieSoftBodyBoundarySample[] = [0, 1].map(
+    (step): IAutoMovieSoftBodyBoundarySample => ({
+      step,
+      anchors: [],
+      capsules: [],
+      bones: [chest],
+    }),
+  );
+  const panel: IAutoMovieSoftBodyDomain = softPanel({ columns: 2, rows: 2 });
+  function corner(
+    particles: readonly number[],
+    secondFaceCorner: IAutoMovieVector3,
+  ): number[] {
+    const domain: IAutoMovieSoftBodyDomain = {
+      ...panel,
+      rest: [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        secondFaceCorner.x,
+        secondFaceCorner.y,
+        secondFaceCorner.z,
+        0,
+        0,
+        1,
+      ],
+      solver: {
+        ...panel.solver,
+        fixedStepDuration: dt,
+        gravity: { x: 64, y: 64, z: 0 },
+        iterations: 1,
+        stiffness: { structural: 0, shear: 0, bend: 0 },
+      },
+      skin: {
+        actor: "actor",
+        particles: particles.map(
+          (particle): IAutoMovieSoftSkin.IParticle => ({
+            particle,
+            weights: [{ bone: "chest", weight: 1 }],
+            maxDistance: 1,
+            backStop: { distance: 0, radius },
+          }),
+        ),
+      },
+    };
+    return AutoMovieEngineSoftBody.prepareSimulateSoftBodyWithBoundaries(domain)(
+      1,
+      boundaries,
+    ).positions.slice(0, 3);
+  }
+
+  // The two unit face normals are -y and -x. Gravity moves the shared corner
+  // toward their bisector, so the back stop brings that corner to its bind.
+  const folded: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+  const full: number[] = corner([3, 1, 0, 2], folded);
+  TestValidator.predicate(
+    "the fold brings the shared corner back along the bisector",
+    full.every((coordinate) => nclose(coordinate, 0, 1e-12)),
+  );
+
+  // With only the -y face left, project (dt, dt, 0) onto a radius-half sphere
+  // centred at (0, radius, 0).
+  const length: number = Math.hypot(dt, dt - radius);
+  const expected: number[] = [
+    (dt * radius) / length,
+    radius + ((dt - radius) * radius) / length,
+    0,
+  ];
+  for (const observed of [
+    corner([3, 1, 0], folded),
+    corner([3, 1, 0, 2], { x: 0, y: 0, z: 0.5 }),
+  ])
+    TestValidator.predicate(
+      "an absent or collapsed face leaves the other face's back stop",
+      observed.every((coordinate, axis) =>
+        nclose(coordinate, expected[axis]!, 1e-12),
+      ),
+    );
+}
+
+function backStopsFollowRevisedBoundary(): void {
+  const panel: IAutoMovieSoftBodyDomain = softPanel({
+    columns: 2,
+    rows: 2,
+    axisV: { x: 0, y: 0, z: -1 },
+  });
+  const domain: IAutoMovieSoftBodyDomain = {
+    ...panel,
+    solver: {
+      ...panel.solver,
+      gravity: { x: 0, y: 0, z: 0 },
+      iterations: 4,
+      stiffness: { structural: 0, shear: 0, bend: 0 },
+    },
+    skin: {
+      actor: "actor",
+      particles: [0, 1, 2, 3].map(
+        (particle): IAutoMovieSoftSkin.IParticle => ({
+          particle,
+          weights: [{ bone: "chest", weight: 1 }],
+          maxDistance: Infinity,
+          backStop: { distance: 0, radius: 0.5 },
+        }),
+      ),
+    },
+  };
+  const rotation: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+  function boundary(step: number, y: number): IAutoMovieSoftBodyBoundarySample {
+    return {
+      step,
+      anchors: [],
+      capsules: [],
+      bones: [
+        {
+          bone: "chest",
+          localRotation: rotation,
+          worldPosition: { x: 0, y, z: 0 },
+          worldRotation: rotation,
+        },
+      ],
+    };
+  }
+  const begin: ReturnType<
+    typeof AutoMovieEngineSoftBody.prepareStepSoftBodyWithBoundaries
+  > = AutoMovieEngineSoftBody.prepareStepSoftBodyWithBoundaries(domain);
+  const first: AutoMovieEngineSoftBody.ISoftBodyBoundaryIntegration = begin(
+    boundary(0, 0),
+  );
+  const second: AutoMovieEngineSoftBody.ISoftBodyBoundaryIntegration = begin(
+    boundary(0, 0),
+  );
+  first.advance(boundary(1, 0.125));
+  second.advance(boundary(1, 0.5));
+  // The rigid panel has a +y normal. The back-stop sphere's top equals the
+  // chest height and each predicted corner is directly below its sphere's top.
+  const firstHeight: number = first.read().positions[1]!;
+  first.advance(boundary(2, 0.375), null, true);
+  const initialHeight: number = first.read().positions[1]!;
+  first.rewind();
+  first.advance(boundary(2, 0.5));
+  TestValidator.predicate(
+    "independent integrations and a rewound step use their current spheres",
+    nclose(firstHeight, 0.125, 1e-12) &&
+      nclose(initialHeight, 0.375, 1e-12) &&
+      nclose(first.read().positions[1]!, 0.5, 1e-12) &&
+      nclose(second.read().positions[1]!, 0.5, 1e-12),
   );
 }
 

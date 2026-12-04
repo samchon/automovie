@@ -3,13 +3,13 @@ import {
   IAutoMovieBone,
   IAutoMovieGeometry,
   IAutoMovieModel,
-  type IAutoMovieModelColumn,
   IAutoMovieModelPart,
-  type IAutoMoviePrimitiveShape,
   IAutoMovieQuaternion,
   IAutoMovieSkeleton,
   IAutoMovieTransform,
   IAutoMovieVector3,
+  type IAutoMovieModelColumn,
+  type IAutoMoviePrimitiveShape,
 } from "@automovie/interface";
 
 import { AutoMovieEnginePrimitiveRadialSegments } from "../../geometry/AutoMovieEnginePrimitiveRadialSegments";

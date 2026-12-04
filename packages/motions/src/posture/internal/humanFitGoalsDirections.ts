@@ -1,5 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanFitGoals, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanFitGoals,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * Unit projection directions of a positional centre goal.

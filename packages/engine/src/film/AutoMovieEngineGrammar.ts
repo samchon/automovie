@@ -34,7 +34,7 @@ import { inspectShotSize } from "./internal/inspectShotSize";
 import { memoizedShotSize } from "./internal/memoizedShotSize";
 import { missNote } from "./internal/missNote";
 import { normalizeGrammarShot } from "./internal/normalizeGrammarShot";
-import { prepareWorldRootAt } from "./internal/worldRootAt";
+import { prepareWorldRootAt } from "./internal/prepareWorldRootAt";
 
 /** Read film grammar and review a shot's visual read. */
 export namespace AutoMovieEngineGrammar {

@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanHandVoicedNote } from "./IAutoMovieMotionHumanHandVoicedNote";
 
-/** A voiced passage (`AutoMovieMotionHumanHand.measureVoice`). */
+/**
+ * A voiced passage (`AutoMovieMotionHumanHand.measureVoice`).
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The notes are in their authored order.
+ * @evidence contracts/development/design.md#principled-representation The measurement fixes both timing fields with the same release instant.
+ * @evidence contracts/development/design.md#minimal-and-owned-surface Callers can size a score phase that includes the initial rest with the end, or use the onset-relative duration for spacing the performance itself.
+ */
 export interface IAutoMovieMotionHumanHandVoiced {
   /** Measured. */
   success: true;
@@ -10,4 +16,7 @@ export interface IAutoMovieMotionHumanHandVoiced {
 
   /** Seconds from the first onset to the last release. */
   duration: number;
+
+  /** The last release or key return, in seconds from the score's origin. */
+  end: number;
 }

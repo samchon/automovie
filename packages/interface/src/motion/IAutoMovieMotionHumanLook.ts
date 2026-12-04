@@ -152,11 +152,14 @@ export namespace IAutoMovieMotionHumanLook {
 
     /**
      * The roll at the influence's full weight, degrees of lateral flexion, positive
-     * toward the performer's left shoulder. A number fixes the roll. A range uses the
+     * toward `toward`. A number fixes the roll. A range uses the
      * performer's proficiency and that range's optional seeded scatter, with
      * `unit: "degrees"`.
      */
     roll: number | IAutoMovieMotionHumanVariation.IRange;
+
+    /** The shoulder a positive roll approaches. Left when absent. */
+    toward?: AutoMovieHumanSide;
   }
 
   /**
@@ -277,7 +280,7 @@ export namespace IAutoMovieMotionHumanLook {
     /** The participant whose gaze is planned. */
     subject: string;
 
-    /** The speaking turns, in time order, film seconds. */
+    /** The speaking turns, ordered by nonnegative film seconds. */
     turns: readonly IAutoMovieMotionHumanConversation.ITurn[];
 
     /** The subject the participant looks at during a turn. */
@@ -301,10 +304,10 @@ export namespace IAutoMovieMotionHumanLook {
     /** The gaze layers, in time order. */
     layers: readonly IAutoMovieMotionHumanGaze.ILayer[];
 
-    /** The window's start, film seconds. */
+    /** The window's start in finite film seconds. */
     start: number;
 
-    /** The window's end, film seconds, after `start`. */
+    /** The window's end in finite film seconds strictly after `start`. */
     end: number;
   }
 }

@@ -52,7 +52,9 @@ export namespace AutoMovieRecoveryOpenSlabGraph {
         IAutoMovieRecoverySlabGraph.IObserveInput,
         "triangles" | "canon" | "heights"
       >,
-    ) => IAutoMovieRecoverySlabConnectivityGroup[] = AutoMovieRecoverySlabGraph.prepare(source);
+    ) => IAutoMovieRecoverySlabConnectivityGroup[] = AutoMovieRecoverySlabGraph.prepare(
+      source,
+    );
     const invalid: Set<number> = new Set();
     const invalidVertices: Set<number> = new Set();
     const invalidEdges: Set<string> = new Set();

@@ -1,5 +1,7 @@
-import type { IAutoMovieActorContext } from "@automovie/interface";
-import { IAutoMovieVector3 } from "@automovie/interface";
+import {
+  IAutoMovieVector3,
+  type IAutoMovieActorContext,
+} from "@automovie/interface";
 
 /** The live actor contexts and node positions an actor synthesizer resumes. */
 export interface IActorSynthesisRuntime {

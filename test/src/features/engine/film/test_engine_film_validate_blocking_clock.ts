@@ -1,8 +1,9 @@
 import { AutoMovieEngineViolationCollector } from "@automovie/engine";
-import {
-  validateBlockingClock
-} from "../../../../../packages/engine/src/film/internal/validateBlockingClock";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  validateBlockingClock,
+} from "../../../../../packages/engine/src/film/internal/validateBlockingClock";
 
 /**
  * The chosen blocking clock names exactly one script beat and has positive

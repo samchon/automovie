@@ -64,108 +64,6 @@ const UNIT: IAutoMovieStageSetPiece = {
   position: { x: 0, y: 0, z: 0 },
 };
 
-/** A square support face whose height changes by `slopeZ` metres per metre of Z. */
-function patch(props: IFilmPropPatchInput): IAutoMoviePropSupportFace {
-  const centre: number = props.atX ?? 0;
-  return {
-    polygon: {
-      outer: AutoMovieEngineSpace.footprintRing([
-        { x: centre - props.half, y: 0, z: -props.half },
-        { x: centre + props.half, y: 0, z: -props.half },
-        { x: centre + props.half, y: 0, z: props.half },
-        { x: centre - props.half, y: 0, z: props.half },
-      ]),
-      holes: [],
-    },
-    height: {
-      height: {
-        kind: "plane",
-        originHeight: props.originHeight,
-        slopeX: 0,
-        slopeZ: props.slopeZ ?? 0,
-      },
-    },
-  };
-}
-
-/** The table's own top face, read off the registry the room is staged with. */
-function tableTop(
-  piece: IAutoMovieStageSetPiece = propSet()[0]!,
-): IAutoMoviePropSupportFace | null {
-  return AutoMovieEngineProp.propSupportFace({
-    target: { kind: "prop-affordance", prop: "table", affordance: "top" },
-    environments: [],
-    props: propRegistry(),
-    set: [piece],
-  });
-}
-
-/** A measured bearing that landed on the face and reads as `expected`. */
-function bearing(gap: number | null, expected: number): boolean {
-  return gap !== null && nclose(gap, expected);
-}
-
-/** A quaternion turning `deg` about `+X`, the axis that tips a top over. */
-function tipped(deg: number): IAutoMovieStageSetPiece["rotation"] {
-  return {
-    x: Math.sin((deg * Math.PI) / 360),
-    y: 0,
-    z: 0,
-    w: Math.cos((deg * Math.PI) / 360),
-  };
-}
-
-/**
- * A ring of chairs authored the way a production would: one loop, one anchor, a
- * declared seed, and no hand-typed world coordinate.
- *
- * The angular offset is drawn from a small integer hash of the seed and the
- * slot index rather than from a global generator, so the layout depends on the
- * inputs alone: the same seed and the same count reproduce byte for byte
- * regardless of the order the slots are evaluated in.
- */
-function chairRing(props: IFilmChairRingInput): IFilmChairRing {
-  const environment: IAutoMovieBuiltEnvironment = propEnvironment();
-  const anchor: IAutoMovieTransform = AutoMovieEngineProp.propAnchorFrame({
-    target: { kind: "surface", environment: "house", surface: "floor" },
-    environments: [environment],
-  })!;
-  const specs: IAutoMoviePropSpec[] = [];
-  const set: IAutoMovieStageSetPiece[] = [];
-  for (let slot: number = 0; slot < props.count; ++slot) {
-    const node: string = `chair-${slot}`;
-    const jitter: number =
-      ((props.seed * 2654435761 + slot * 40503) % 360) / 3600;
-    const angle: number = ((slot / props.count) * 2 + jitter) * Math.PI;
-    specs.push({
-      node,
-      model: { ...createModel(null), id: node },
-      articulation: null,
-      placement: {
-        relations: [
-          inSpace("room"),
-          {
-            kind: "on-support",
-            target: { kind: "surface", environment: "house", surface: "floor" },
-          },
-        ],
-        footprint: null,
-        clearance: [],
-      },
-    });
-    set.push({
-      node,
-      model: node,
-      position: {
-        x: anchor.translation.x + Math.cos(angle) * 3,
-        y: anchor.translation.y + 0.3,
-        z: anchor.translation.z + Math.sin(angle) * 3,
-      },
-    });
-  }
-  return { specs, set };
-}
-
 /**
  * The pure placement predicates answer the questions the validator asks, so a
  * source-side loop or search reaches the same verdict the builder will.
@@ -451,4 +349,106 @@ export function test_engine_film_prop_placement_utility(): void {
       sameSeedSameSpecs: true,
     },
   );
+}
+
+/** A square support face whose height changes by `slopeZ` metres per metre of Z. */
+function patch(props: IFilmPropPatchInput): IAutoMoviePropSupportFace {
+  const centre: number = props.atX ?? 0;
+  return {
+    polygon: {
+      outer: AutoMovieEngineSpace.footprintRing([
+        { x: centre - props.half, y: 0, z: -props.half },
+        { x: centre + props.half, y: 0, z: -props.half },
+        { x: centre + props.half, y: 0, z: props.half },
+        { x: centre - props.half, y: 0, z: props.half },
+      ]),
+      holes: [],
+    },
+    height: {
+      height: {
+        kind: "plane",
+        originHeight: props.originHeight,
+        slopeX: 0,
+        slopeZ: props.slopeZ ?? 0,
+      },
+    },
+  };
+}
+
+/** The table's own top face, read off the registry the room is staged with. */
+function tableTop(
+  piece: IAutoMovieStageSetPiece = propSet()[0]!,
+): IAutoMoviePropSupportFace | null {
+  return AutoMovieEngineProp.propSupportFace({
+    target: { kind: "prop-affordance", prop: "table", affordance: "top" },
+    environments: [],
+    props: propRegistry(),
+    set: [piece],
+  });
+}
+
+/** A measured bearing that landed on the face and reads as `expected`. */
+function bearing(gap: number | null, expected: number): boolean {
+  return gap !== null && nclose(gap, expected);
+}
+
+/** A quaternion turning `deg` about `+X`, the axis that tips a top over. */
+function tipped(deg: number): IAutoMovieStageSetPiece["rotation"] {
+  return {
+    x: Math.sin((deg * Math.PI) / 360),
+    y: 0,
+    z: 0,
+    w: Math.cos((deg * Math.PI) / 360),
+  };
+}
+
+/**
+ * A ring of chairs authored the way a production would: one loop, one anchor, a
+ * declared seed, and no hand-typed world coordinate.
+ *
+ * The angular offset is drawn from a small integer hash of the seed and the
+ * slot index rather than from a global generator, so the layout depends on the
+ * inputs alone: the same seed and the same count reproduce byte for byte
+ * regardless of the order the slots are evaluated in.
+ */
+function chairRing(props: IFilmChairRingInput): IFilmChairRing {
+  const environment: IAutoMovieBuiltEnvironment = propEnvironment();
+  const anchor: IAutoMovieTransform = AutoMovieEngineProp.propAnchorFrame({
+    target: { kind: "surface", environment: "house", surface: "floor" },
+    environments: [environment],
+  })!;
+  const specs: IAutoMoviePropSpec[] = [];
+  const set: IAutoMovieStageSetPiece[] = [];
+  for (let slot: number = 0; slot < props.count; ++slot) {
+    const node: string = `chair-${slot}`;
+    const jitter: number =
+      ((props.seed * 2654435761 + slot * 40503) % 360) / 3600;
+    const angle: number = ((slot / props.count) * 2 + jitter) * Math.PI;
+    specs.push({
+      node,
+      model: { ...createModel(null), id: node },
+      articulation: null,
+      placement: {
+        relations: [
+          inSpace("room"),
+          {
+            kind: "on-support",
+            target: { kind: "surface", environment: "house", surface: "floor" },
+          },
+        ],
+        footprint: null,
+        clearance: [],
+      },
+    });
+    set.push({
+      node,
+      model: node,
+      position: {
+        x: anchor.translation.x + Math.cos(angle) * 3,
+        y: anchor.translation.y + 0.3,
+        z: anchor.translation.z + Math.sin(angle) * 3,
+      },
+    });
+  }
+  return { specs, set };
 }

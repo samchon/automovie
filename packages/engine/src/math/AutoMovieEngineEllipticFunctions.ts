@@ -60,16 +60,16 @@ export namespace AutoMovieEngineEllipticFunctions {
     if (m < 0 || m > 1) throw new Error(`ellpj: m ${m} lies outside 0 to 1`);
     if (m < 1e-9)
       return (u: number): IJacobi => {
-        const t: number = Math.sin(u);
-        const b: number = Math.cos(u);
-        const ai: number = 0.25 * m * (u - t * b);
-        return {
-          sn: t - ai * b,
-          cn: b + ai * t,
-          dn: 1 - 0.5 * m * t * t,
-          phi: u - ai,
-        };
+      const t: number = Math.sin(u);
+      const b: number = Math.cos(u);
+      const ai: number = 0.25 * m * (u - t * b);
+      return {
+        sn: t - ai * b,
+        cn: b + ai * t,
+        dn: 1 - 0.5 * m * t * t,
+        phi: u - ai,
       };
+    };
     if (m >= 0.9999999999) {
       const quarter: number = 0.25 * (1 - m);
       return (u: number): IJacobi => {

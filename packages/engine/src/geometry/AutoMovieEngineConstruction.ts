@@ -1,129 +1,129 @@
 import {
   type AutoMovieVector2Tuple,
   type AutoMovieVector3Tuple,
+  type AutoMovieViewLoftInputsQuarters,
+  type AutoMovieViewLoftInputsScalar,
   type IAutoMovieAxis,
+  type IAutoMovieBlendCrossJet,
   type IAutoMovieConstruction,
+  type IAutoMovieConstructionBandEdge,
+  type IAutoMovieConstructionBandProfile,
+  type IAutoMovieConstructionBandProfile64,
   type IAutoMovieConstructionBridgeRealize,
   type IAutoMovieConstructionContinuation,
   type IAutoMovieConstructionCurve,
+  type IAutoMovieConstructionKnownPort,
+  type IAutoMovieConstructionKnownPortSide,
   type IAutoMovieConstructionKnownPortSource,
   type IAutoMovieConstructionNativeProfile,
   type IAutoMovieConstructionNode,
+  type IAutoMovieConstructionOutlineParameter,
   type IAutoMovieConstructionPort,
+  type IAutoMovieConstructionPortCurve,
+  type IAutoMovieConstructionPortField,
   type IAutoMovieConstructionPortLoop,
+  type IAutoMovieConstructionProfile,
   type IAutoMovieConstructionProfileBody,
+  type IAutoMovieConstructionProfileGuide,
   type IAutoMovieConstructionProfileLoop,
   type IAutoMovieConstructionProfilePiece,
   type IAutoMovieConstructionProfileRealize,
   type IAutoMovieConstructionProfileSource,
   type IAutoMovieConstructionRealization,
+  type IAutoMovieConstructionSkinCut,
   type IAutoMovieConstructionSplit,
+  type IAutoMovieConstructionSplitBand,
+  type IAutoMovieConstructionSplitCompose,
+  type IAutoMovieConstructionSplitSeam,
   type IAutoMovieConstructionState,
   type IAutoMovieFairSolidMesh,
+  type IAutoMovieFamily,
   type IAutoMovieGridSolidMeshGrid,
+  type IAutoMovieGridSolidMeshSample,
   type IAutoMovieLoftChain,
+  type IAutoMovieLoftSectionFrame,
+  type IAutoMovieLoftSectionJet,
+  type IAutoMovieLoftSectionPhase,
+  type IAutoMovieLoftViewRead,
   type IAutoMovieLoftViewSource,
   type IAutoMovieLoftWorldJetLocal,
   type IAutoMovieLoftWorldJetWorld,
   type IAutoMovieMark,
   type IAutoMovieOpenSolidMeshResult,
   type IAutoMoviePreparedConstructionKnownPort,
+  type IAutoMoviePreparedConstructionProfile,
   type IAutoMovieResult,
+  type IAutoMovieResultFailure,
   type IAutoMovieSampleConstructionCurves,
   type IAutoMovieSolidAtlas,
   type IAutoMovieSolidBody,
+  type IAutoMovieSolidCycle,
   type IAutoMovieSolidMesh,
   type IAutoMovieSolidMeshConstraints,
   type IAutoMovieSolidMeshIncidence,
+  type IAutoMovieSolidMeshLoop,
   type IAutoMovieSolidMeshPlan,
   type IAutoMovieSolidSurface,
   type IAutoMovieSolidTraceTrialTrial,
   type IAutoMovieViewAxis,
+  type IAutoMovieViewAxisJet,
   type IAutoMovieViewHermite,
   type IAutoMovieViewLoftInputsInputs,
   type IAutoMovieViewOutline,
   type IAutoMovieViewPart,
-  type IAutoMovieLoftSectionFrame,
-  type IAutoMovieFamily,
-  type IAutoMovieConstructionSplitBand,
-  type IAutoMovieSolidCycle,
-  type IAutoMovieConstructionKnownPort,
-  type IAutoMovieConstructionKnownPortSide,
-  type IAutoMovieLoftViewRead,
-  type IAutoMovieLoftSectionPhase,
-  type IAutoMovieLoftSectionJet,
-  type IAutoMovieConstructionProfile,
-  type IAutoMovieConstructionProfileGuide,
-  type IAutoMovieConstructionPortField,
-  type IAutoMovieConstructionPortCurve,
-  type IAutoMovieBlendCrossJet,
-  type IAutoMovieConstructionBandEdge,
-  type IAutoMovieConstructionBandProfile,
-  type IAutoMovieConstructionBandProfile64,
-  type IAutoMoviePreparedConstructionProfile,
-  type IAutoMovieConstructionSplitSeam,
-  type IAutoMovieConstructionSplitCompose,
-  type IAutoMovieConstructionSkinCut,
-  type AutoMovieViewLoftInputsScalar,
-  type AutoMovieViewLoftInputsQuarters,
-  type IAutoMovieGridSolidMeshSample,
-  type IAutoMovieSolidMeshLoop,
-  type IAutoMovieResultFailure,
-  type IAutoMovieConstructionOutlineParameter,
-  type IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { originalViewJet } from "./construction/internal/originalViewJet";
-import { realizeConstruction } from "./construction/internal/realizeConstruction";
-import type { AutoMovieEngineSolidTraceSolve } from "./AutoMovieEngineSolidTraceSolve";
-import { AutoMovieEngineLoftSectionSource } from "./AutoMovieEngineLoftSectionSource";
-import { AutoMovieEngineLoftSection } from "./AutoMovieEngineLoftSection";
-import { AutoMovieEngineLoftFrameSource } from "./AutoMovieEngineLoftFrameSource";
-import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
-import { AutoMovieEngineLoftSectionNative } from "./AutoMovieEngineLoftSectionNative";
-import { AutoMovieEngineLoftSectionConnect } from "./AutoMovieEngineLoftSectionConnect";
-import { AutoMovieEngineLoftChain } from "./AutoMovieEngineLoftChain";
-import { AutoMovieEngineSolidBody } from "./AutoMovieEngineSolidBody";
-import { AutoMovieEngineConstructionState } from "./AutoMovieEngineConstructionState";
-import { AutoMovieEngineConstructionViews } from "./AutoMovieEngineConstructionViews";
-import { AutoMovieEngineConstructionSplitBand } from "./AutoMovieEngineConstructionSplitBand";
-import { AutoMovieEngineLoftAdmissionError } from "./AutoMovieEngineLoftAdmissionError";
-import { AutoMovieEngineConstructionContinuation } from "./AutoMovieEngineConstructionContinuation";
-import { AutoMovieEngineConstructionRing } from "./AutoMovieEngineConstructionRing";
-import { AutoMovieEngineLoftViewSource } from "./AutoMovieEngineLoftViewSource";
-import { AutoMovieEngineLoftViewRead } from "./AutoMovieEngineLoftViewRead";
-import { AutoMovieEngineConstructionPortField } from "./AutoMovieEngineConstructionPortField";
-import { AutoMovieEngineConstructionPortCurve } from "./AutoMovieEngineConstructionPortCurve";
-import { AutoMovieEngineSolidRibbon } from "./AutoMovieEngineSolidRibbon";
-import { AutoMovieEngineConstructionPortBand } from "./AutoMovieEngineConstructionPortBand";
+import { finiteBinary64Grid } from "../math/internal/finiteBinary64Grid";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
+import { AutoMovieEngineConstructionContinuation } from "./AutoMovieEngineConstructionContinuation";
+import { AutoMovieEngineConstructionPortBand } from "./AutoMovieEngineConstructionPortBand";
+import { AutoMovieEngineConstructionPortCurve } from "./AutoMovieEngineConstructionPortCurve";
+import { AutoMovieEngineConstructionPortField } from "./AutoMovieEngineConstructionPortField";
 import { AutoMovieEngineConstructionProfile } from "./AutoMovieEngineConstructionProfile";
 import { AutoMovieEngineConstructionProfileBody } from "./AutoMovieEngineConstructionProfileBody";
-import { AutoMovieEngineSolidMeshConstraints } from "./AutoMovieEngineSolidMeshConstraints";
 import { AutoMovieEngineConstructionProfileTopology } from "./AutoMovieEngineConstructionProfileTopology";
-import { AutoMovieEngineLoftFrame } from "./AutoMovieEngineLoftFrame";
+import { AutoMovieEngineConstructionRing } from "./AutoMovieEngineConstructionRing";
+import { AutoMovieEngineConstructionSplitBand } from "./AutoMovieEngineConstructionSplitBand";
 import { AutoMovieEngineConstructionSplitCompose } from "./AutoMovieEngineConstructionSplitCompose";
-import { AutoMovieConstructionSplitHost } from "./construction/AutoMovieConstructionSplitHost";
-import { AutoMovieEngineConstructionSplitSeam } from "./AutoMovieEngineConstructionSplitSeam";
 import { AutoMovieEngineConstructionSplitEdge } from "./AutoMovieEngineConstructionSplitEdge";
-import type { Loop } from "./construction/internal/constructionSplitRealize";
-import { prepareSplitForkSkin } from "./construction/internal/prepareSplitForkSkin";
-import { roundSplitBandForks } from "./construction/internal/roundSplitBandForks";
-import { AutoMovieSolidTraceObservation } from "./construction/AutoMovieSolidTraceObservation";
-import { AutoMovieEngineSolidDomain } from "./AutoMovieEngineSolidDomain";
-import { AutoMovieEngineViewOutline } from "./AutoMovieEngineViewOutline";
-import { AutoMovieEngineSolidMeshAuthorities } from "./AutoMovieEngineSolidMeshAuthorities";
-import { AutoMovieEngineSolidMeshLoop } from "./AutoMovieEngineSolidMeshLoop";
-import { AutoMovieEngineSolidCycle } from "./AutoMovieEngineSolidCycle";
-import { finiteBinary64Grid } from "../math/internal/finiteBinary64Grid";
-import { AutoMovieEngineSolidMeshIncidence } from "./AutoMovieEngineSolidMeshIncidence";
-import { AutoMovieEngineViewParameter } from "./AutoMovieEngineViewParameter";
-import { isOnSolidChartSegment } from "./construction/internal/isOnSolidChartSegment";
+import { AutoMovieEngineConstructionSplitSeam } from "./AutoMovieEngineConstructionSplitSeam";
+import { AutoMovieEngineConstructionState } from "./AutoMovieEngineConstructionState";
+import { AutoMovieEngineConstructionViews } from "./AutoMovieEngineConstructionViews";
+import { AutoMovieEngineLoftAdmissionError } from "./AutoMovieEngineLoftAdmissionError";
+import { AutoMovieEngineLoftChain } from "./AutoMovieEngineLoftChain";
+import { AutoMovieEngineLoftFrame } from "./AutoMovieEngineLoftFrame";
+import { AutoMovieEngineLoftFrameSource } from "./AutoMovieEngineLoftFrameSource";
+import { AutoMovieEngineLoftSection } from "./AutoMovieEngineLoftSection";
+import { AutoMovieEngineLoftSectionConnect } from "./AutoMovieEngineLoftSectionConnect";
+import { AutoMovieEngineLoftSectionNative } from "./AutoMovieEngineLoftSectionNative";
+import { AutoMovieEngineLoftSectionSource } from "./AutoMovieEngineLoftSectionSource";
+import { AutoMovieEngineLoftViewRead } from "./AutoMovieEngineLoftViewRead";
+import { AutoMovieEngineLoftViewSource } from "./AutoMovieEngineLoftViewSource";
+import { AutoMovieEngineSolidBody } from "./AutoMovieEngineSolidBody";
 import { AutoMovieEngineSolidBodyMerge } from "./AutoMovieEngineSolidBodyMerge";
-import { AutoMovieEngineSolidMeshWrite } from "./AutoMovieEngineSolidMeshWrite";
+import { AutoMovieEngineSolidCycle } from "./AutoMovieEngineSolidCycle";
+import { AutoMovieEngineSolidDomain } from "./AutoMovieEngineSolidDomain";
+import { AutoMovieEngineSolidMeshAuthorities } from "./AutoMovieEngineSolidMeshAuthorities";
+import { AutoMovieEngineSolidMeshConstraints } from "./AutoMovieEngineSolidMeshConstraints";
+import { AutoMovieEngineSolidMeshIncidence } from "./AutoMovieEngineSolidMeshIncidence";
+import { AutoMovieEngineSolidMeshLoop } from "./AutoMovieEngineSolidMeshLoop";
 import { AutoMovieEngineSolidMeshTessellate } from "./AutoMovieEngineSolidMeshTessellate";
+import { AutoMovieEngineSolidMeshWrite } from "./AutoMovieEngineSolidMeshWrite";
+import { AutoMovieEngineSolidRibbon } from "./AutoMovieEngineSolidRibbon";
+import type { AutoMovieEngineSolidTraceSolve } from "./AutoMovieEngineSolidTraceSolve";
+import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
+import { AutoMovieEngineViewOutline } from "./AutoMovieEngineViewOutline";
 import { AutoMovieEngineViewOutlineRead } from "./AutoMovieEngineViewOutlineRead";
+import { AutoMovieEngineViewParameter } from "./AutoMovieEngineViewParameter";
+import { AutoMovieConstructionSplitHost } from "./construction/AutoMovieConstructionSplitHost";
+import { AutoMovieSolidTraceObservation } from "./construction/AutoMovieSolidTraceObservation";
+import type { Loop } from "./construction/internal/Loop";
+import { isOnSolidChartSegment } from "./construction/internal/isOnSolidChartSegment";
+import { originalViewJet } from "./construction/internal/originalViewJet";
+import { prepareSplitForkSkin } from "./construction/internal/prepareSplitForkSkin";
+import { realizeConstruction } from "./construction/internal/realizeConstruction";
+import { roundSplitBandForks } from "./construction/internal/roundSplitBandForks";
 
 /*
  * Existing vector lengths and analytic chart-cross arithmetic.
@@ -379,7 +379,9 @@ export namespace AutoMovieEngineConstruction {
         "host face",
         `the host face ${node.hostFace} was not realized`,
       );
-    const hostKind: "start" | "end" = node.hostEnd === "bottom" ? "start" : "end";
+    const hostKind: "start" | "end" = node.hostEnd === "bottom"
+      ? "start"
+      : "end";
     if (AutoMovieEngineLoftChain.closed(hostChain, node.hostEnd))
       return report(
         node.name,
@@ -633,7 +635,9 @@ export namespace AutoMovieEngineConstruction {
         "host face",
         `the host face ${node.hostFace} was not realized`,
       );
-    const hostKind: "start" | "end" = node.hostEnd === "bottom" ? "start" : "end";
+    const hostKind: "start" | "end" = node.hostEnd === "bottom"
+      ? "start"
+      : "end";
     if (AutoMovieEngineSolidBody.ended(body, hostIndex, hostKind))
       return report(
         node.name,
@@ -1232,7 +1236,9 @@ export namespace AutoMovieEngineConstruction {
       const part: IAutoMovieSolidSurface = body.faces[index]!.surface;
       const into: 1 | -1 = node.partEnd === "bottom" ? 1 : -1;
       const end: number =
-        chain.layers[node.partEnd === "bottom" ? 0 : chain.layers.length - 1]!.y;
+        chain.layers[node.partEnd === "bottom"
+          ? 0
+          : chain.layers.length - 1]!.y;
       const rail: number = end + into * node.rail * AutoMovieEngineConstructionViews.SCALE;
 
       // The rail's station at each part phase: one station, or the periodic cubic through the declared distances. The part's rail cycle,
@@ -1241,7 +1247,9 @@ export namespace AutoMovieEngineConstruction {
         node.rails === undefined
           ? AutoMovieEngineConstructionPortField.constant(rail)
           : AutoMovieEngineConstructionPortField.periodic(
-              node.rails.map((x: number): number => end + into * x * AutoMovieEngineConstructionViews.SCALE),
+              node.rails.map(
+                (x: number): number => end + into * x * AutoMovieEngineConstructionViews.SCALE,
+              ),
             );
       const profile: ((psi: number) => number) | undefined =
         node.rails === undefined
@@ -1289,7 +1297,11 @@ export namespace AutoMovieEngineConstruction {
           host.jet(c[0], c[1]),
       );
       const loop: AutoMovieVector3Tuple[] = jets.map(
-        (j: IAutoMovieSolidSurface.IJet): AutoMovieVector3Tuple => [j.p[0], j.p[1], j.p[2]],
+        (j: IAutoMovieSolidSurface.IJet): AutoMovieVector3Tuple => [
+          j.p[0],
+          j.p[1],
+          j.p[2],
+        ],
       );
       function near(
         k: number,
@@ -1412,8 +1424,15 @@ export namespace AutoMovieEngineConstruction {
       // Shared vertices: the port curve on the host, the rail on the part.
       const mesh: IAutoMovieSolidMesh.IMesh = body.mesh;
       const hostOwner: number = AutoMovieEngineSolidMeshWrite.owner(mesh, host);
-      const hole: number[] = chart.map((c: [number, number], k: number): number =>
-        AutoMovieEngineSolidMeshWrite.vertex(mesh, loop[k]!, hostOwner, c[0], c[1]),
+      const hole: number[] = chart.map(
+        (c: [number, number], k: number): number =>
+          AutoMovieEngineSolidMeshWrite.vertex(
+            mesh,
+            loop[k]!,
+            hostOwner,
+            c[0],
+            c[1],
+          ),
       );
       const partOwner: number = AutoMovieEngineSolidMeshWrite.owner(mesh, part);
       const ring: number[] = band.childPhases.map((psi: number): number =>
@@ -1440,7 +1459,10 @@ export namespace AutoMovieEngineConstruction {
       body.faces[hostIndex]!.cycles.push({
         kind: "hole",
         vertices: hole,
-        chart: chart.map((c: [number, number]): [number, number] => [c[0], c[1]]),
+        chart: chart.map((c: [number, number]): [number, number] => [
+          c[0],
+          c[1],
+        ]),
         neighbours: hole.map(
           (_: number, k: number): IAutoMovieSolidCycle.INeighbour => ({
             face,
@@ -1594,7 +1616,11 @@ export namespace AutoMovieEngineConstruction {
       const prepared: IAutoMoviePreparedConstructionProfile.IPrepared =
         AutoMovieEngineConstructionProfile.create(source);
       const ends: IAutoMovieConstructionProfileBody.IEnd[] =
-        AutoMovieEngineConstructionProfileBody.append(body, prepared, tolerance);
+        AutoMovieEngineConstructionProfileBody.append(
+          body,
+          prepared,
+          tolerance,
+        );
       for (let index: number = snapshot.faces; index < body.faces.length; index++)
         state.faces.set(body.faces[index]!.surface.name, index);
       (state.profiles ??= []).push(prepared);
@@ -1709,7 +1735,12 @@ export namespace AutoMovieEngineConstruction {
           apex,
         ],
       );
-      AutoMovieEngineSolidMeshTessellate.close(body.mesh, triangles, end.surface, false);
+      AutoMovieEngineSolidMeshTessellate.close(
+        body.mesh,
+        triangles,
+        end.surface,
+        false,
+      );
     }
   }
 
@@ -1877,7 +1908,9 @@ export namespace AutoMovieEngineConstruction {
         "host face",
         `the host face ${node.hostFace} was not realized`,
       );
-    const hostKind: "start" | "end" = node.hostEnd === "bottom" ? "start" : "end";
+    const hostKind: "start" | "end" = node.hostEnd === "bottom"
+      ? "start"
+      : "end";
     if (
       node.hostCut === undefined &&
       AutoMovieEngineLoftChain.closed(hostChain, node.hostEnd)
@@ -2056,7 +2089,13 @@ export namespace AutoMovieEngineConstruction {
       for (let i: number = 0; i < 2; ++i) {
         const child: IAutoMovieConstructionSplit.IChild = node.children[i]!;
         const { index, surface, into, kind }: IFace = admitted[i]!;
-        const read = railOf(child, admitted[i]!, derived?.cuts[i], hostBasis, n);
+        const read = railOf(
+          child,
+          admitted[i]!,
+          derived?.cuts[i],
+          hostBasis,
+          n,
+        );
         if (!read.success) return fail(read.reason);
         const rail: IRail = read.value;
         const bandResult = AutoMovieEngineConstructionSplitBand.create({
@@ -2083,7 +2122,12 @@ export namespace AutoMovieEngineConstruction {
         // A composed end's band reads its loop from its owners between columns too: the host's ring on the arc, the shared seam on the chord.
         const exactLoop =
           (derived !== undefined || cut !== undefined) && exactSeam !== undefined
-            ? chordLoop(host, hostStation, i === 0 ? [a, b] : [b, a + turn], exactSeam)
+            ? chordLoop(
+                host,
+                hostStation,
+                i === 0 ? [a, b] : [b, a + turn],
+                exactSeam,
+              )
             : undefined;
         const edgeResult = rail.cut === undefined && cut === undefined
           ? undefined
@@ -2118,7 +2162,10 @@ export namespace AutoMovieEngineConstruction {
       // Shared vertices: each arc's ring points before its end corner, the
       // chord's inner points on band 0, each child's rail points.
       const mesh: IAutoMovieSolidMesh.IMesh = body.mesh;
-      const hostOwner: number = AutoMovieEngineSolidMeshWrite.owner(mesh, nativeHost);
+      const hostOwner: number = AutoMovieEngineSolidMeshWrite.owner(
+        mesh,
+        nativeHost,
+      );
       const ring: number[][] = children.map(
         (c: (typeof children)[number]): number[] =>
           c.band.hostPhases.slice(0, m).map((phi: number): number => {
@@ -2135,7 +2182,10 @@ export namespace AutoMovieEngineConstruction {
       const zero: (typeof children)[number] = children[0]!;
       const chordFace: IAutoMovieSolidSurface =
         cut === undefined ? zero.band.surface : zero.face;
-      const zeroOwner: number = AutoMovieEngineSolidMeshWrite.owner(mesh, chordFace);
+      const zeroOwner: number = AutoMovieEngineSolidMeshWrite.owner(
+        mesh,
+        chordFace,
+      );
       const chord: Map<number, number> = new Map();
       for (let k: number = m + 1; k < n; ++k)
         chord.set(
@@ -2163,7 +2213,10 @@ export namespace AutoMovieEngineConstruction {
       );
       const rails: number[][] = children.map(
         (c: (typeof children)[number]): number[] => {
-          const owner: number = AutoMovieEngineSolidMeshWrite.owner(mesh, c.surface);
+          const owner: number = AutoMovieEngineSolidMeshWrite.owner(
+            mesh,
+            c.surface,
+          );
           return c.band.childPhases.map((psi: number): number =>
             AutoMovieEngineSolidMeshWrite.vertex(
               mesh,
@@ -2221,7 +2274,9 @@ export namespace AutoMovieEngineConstruction {
         ),
       };
       hostFace.cycles.push(
-        cut === undefined ? parentCycle : AutoMovieConstructionSplitHost.parentCycle(parentCycle, cut),
+        cut === undefined
+          ? parentCycle
+          : AutoMovieConstructionSplitHost.parentCycle(parentCycle, cut),
       );
 
       children.forEach((c: (typeof children)[number], i: number): void => {
@@ -2413,7 +2468,12 @@ export namespace AutoMovieEngineConstruction {
       const jet: IAutoMovieSolidSurface.IJet | null =
         AutoMovieEngineSolidDomain.jet(current, u, v);
       return jet === null
-        ? AutoMovieSolidTraceObservation.reject(observation, "host-jet-unavailable", [u, v], face)
+        ? AutoMovieSolidTraceObservation.reject(
+            observation,
+            "host-jet-unavailable",
+            [u, v],
+            face,
+          )
         : { face, u, v, crossed: false, jet };
     }
     if (!canCross)
@@ -2500,7 +2560,10 @@ export namespace AutoMovieEngineConstruction {
       }
       const u: number = Number.EPSILON / 2;
       const denominator: number = 1 - 13 * u;
-      const gamma: Interval = divide(viewHermiteDerivativeRangePoint(13 * u), denominator);
+      const gamma: Interval = divide(
+        viewHermiteDerivativeRangePoint(13 * u),
+        denominator,
+      );
       for (let i: number = 0; i + 1 < n; i++) {
         stage = "span " + i;
         const h: number = curve.xs[i + 1]! - curve.xs[i]!;
@@ -2510,10 +2573,22 @@ export namespace AutoMovieEngineConstruction {
           throw new Error("quintic coefficients are not complete");
         const d: Interval[] = [
           viewHermiteDerivativeRangePoint(c[0]!),
-          multiply(viewHermiteDerivativeRangePoint(2), viewHermiteDerivativeRangePoint(c[1]!)),
-          multiply(viewHermiteDerivativeRangePoint(3), viewHermiteDerivativeRangePoint(c[2]!)),
-          multiply(viewHermiteDerivativeRangePoint(4), viewHermiteDerivativeRangePoint(c[3]!)),
-          multiply(viewHermiteDerivativeRangePoint(5), viewHermiteDerivativeRangePoint(c[4]!)),
+          multiply(
+            viewHermiteDerivativeRangePoint(2),
+            viewHermiteDerivativeRangePoint(c[1]!),
+          ),
+          multiply(
+            viewHermiteDerivativeRangePoint(3),
+            viewHermiteDerivativeRangePoint(c[2]!),
+          ),
+          multiply(
+            viewHermiteDerivativeRangePoint(4),
+            viewHermiteDerivativeRangePoint(c[3]!),
+          ),
+          multiply(
+            viewHermiteDerivativeRangePoint(5),
+            viewHermiteDerivativeRangePoint(c[4]!),
+          ),
         ];
         const controls: Interval[] = [
           d[0]!,
@@ -2521,7 +2596,10 @@ export namespace AutoMovieEngineConstruction {
           add(add(d[0]!, divide(d[1]!, 2)), divide(d[2]!, 6)),
           add(
             add(
-              add(d[0]!, divide(multiply(viewHermiteDerivativeRangePoint(3), d[1]!), 4)),
+              add(
+                d[0]!,
+                divide(multiply(viewHermiteDerivativeRangePoint(3), d[1]!), 4),
+              ),
               divide(d[2]!, 2),
             ),
             divide(d[3]!, 4),
@@ -2534,7 +2612,10 @@ export namespace AutoMovieEngineConstruction {
             magnitude,
             viewHermiteDerivativeRangePoint(Math.max(Math.abs(coefficient[0]), Math.abs(coefficient[1]))),
           );
-        const weight: Interval = add(viewHermiteDerivativeRangePoint(11), viewHermiteDerivativeRangePoint(Math.abs(c[4]!)));
+        const weight: Interval = add(
+          viewHermiteDerivativeRangePoint(11),
+          viewHermiteDerivativeRangePoint(Math.abs(c[4]!)),
+        );
         const eta: Interval = viewHermiteDerivativeRangePoint(Number.MIN_VALUE);
 
         // Finite inflated prefixes are a premise of the usual rounding model;
@@ -2542,7 +2623,13 @@ export namespace AutoMovieEngineConstruction {
         divide(add(magnitude, multiply(eta, weight)), denominator);
         const error: number = add(
           divide(multiply(gamma, magnitude), h),
-          divide(multiply(eta, add(divide(weight, h), viewHermiteDerivativeRangePoint(1))), denominator),
+          divide(
+            multiply(
+              eta,
+              add(divide(weight, h), viewHermiteDerivativeRangePoint(1)),
+            ),
+            denominator,
+          ),
         )[1];
         if (error < 0) throw new Error("negative reader allowance");
         const hull: Interval = divide(
@@ -2754,7 +2841,16 @@ export namespace AutoMovieEngineConstruction {
     const result: IAutoMovieSolidMeshConstraints.ISegment[] = [];
     for (const side of sides) {
       const made: IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[]> =
-        row(vertices, trim, stations, phases, at, side.axis, side.index, period);
+        row(
+          vertices,
+          trim,
+          stations,
+          phases,
+          at,
+          side.axis,
+          side.index,
+          period,
+        );
       if (!made.success) return made;
       result.push(...made.value);
     }
@@ -3174,7 +3270,9 @@ export namespace AutoMovieEngineConstruction {
             };
           throw error;
         }
-        const copied: IAutoMovieResult<IAutoMovieSolidSurface.IJet> = copy(read);
+        const copied: IAutoMovieResult<IAutoMovieSolidSurface.IJet> = copy(
+          read,
+        );
         if (!copied.success) return copied;
         row.push(copied.value);
       }
@@ -3839,7 +3937,16 @@ export namespace AutoMovieEngineConstruction {
       const expanded: IAutoMovieResult<
         IAutoMovieSolidMeshPlan.ITriangle[] | null
       > | null = thin
-        ? cavity(vertices, result, hits, sourceEdges, id, point, period, indexed)
+        ? cavity(
+            vertices,
+            result,
+            hits,
+            sourceEdges,
+            id,
+            point,
+            period,
+            indexed,
+          )
         : null;
       // Only a thin split expands a cavity, and only that expansion can refuse.
       if (expanded !== null && !expanded.success) return refuse(expanded.reason);
@@ -4045,15 +4152,15 @@ export namespace AutoMovieEngineConstruction {
       const made:
         | [IAutoMovieSolidMeshPlan.ITriangle, IAutoMovieSolidMeshPlan.ITriangle]
         | null = flip(
-        vertices,
-        result,
-        owners[0]!,
-        owners[1]!,
-        period,
-        indexed,
-        scale,
-        local,
-      );
+          vertices,
+          result,
+          owners[0]!,
+          owners[1]!,
+          period,
+          indexed,
+          scale,
+          local,
+        );
       if (made === null) continue;
       const apart: string = AutoMovieEngineSolidMeshConstraints.pairKey(
         made[0].vertices[1],
@@ -4266,11 +4373,13 @@ export namespace AutoMovieEngineConstruction {
       const end: "bottom" | "top" | null =
         period === undefined
           ? null
-          : points.every((point: [number, number]): boolean => point[0] === first)
+          : points.every(
+            (point: [number, number]): boolean => point[0] === first,
+          )
             ? "bottom"
             : points.every(
-                  (point: [number, number]): boolean => point[0] === last,
-                )
+              (point: [number, number]): boolean => point[0] === last,
+            )
               ? "top"
               : null;
       if (
@@ -5143,7 +5252,10 @@ export namespace AutoMovieEngineConstruction {
         [b, c],
         [c, a],
       ]) {
-        const [key, turn]: [string, number] = triangulateSolidBoundaryIdentity(edge[0]!, edge[1]!);
+        const [key, turn]: [string, number] = triangulateSolidBoundaryIdentity(
+          edge[0]!,
+          edge[1]!,
+        );
         links.set(key, turn);
       }
       working.splice(at, 1);
@@ -6197,7 +6309,10 @@ function fan(
 
     // Shared vertices: ring points by arc and column (a fork is its arc's first), seam points by seam and share, rails per child.
     const mesh: IAutoMovieSolidMesh.IMesh = body.mesh;
-    const hostOwner: number = AutoMovieEngineSolidMeshWrite.owner(mesh, nativeHost);
+    const hostOwner: number = AutoMovieEngineSolidMeshWrite.owner(
+      mesh,
+      nativeHost,
+    );
     const ring: Map<string, number> = new Map();
     function ringVertex(fork: string, j: number, phi: number): number {
       const key: string = fork + ":" + j;
@@ -6219,9 +6334,7 @@ function fan(
     }
     // The fork an arc ends at is the first column of the arc that starts there.
     const arcs: Arc[] = plan.flatMap((stretches: (Arc | Seam)[]): Arc[] =>
-      stretches.flatMap((s: Arc | Seam): Arc[] =>
-        s.kind === "arc" ? [s] : [],
-      ),
+      stretches.flatMap((s: Arc | Seam): Arc[] => s.kind === "arc" ? [s] : []),
     );
     function forkOf(phi: number): string {
       const at: Arc | undefined = arcs.find(
@@ -6343,7 +6456,9 @@ function fan(
       ),
     };
     hostFace.cycles.push(
-      cut === undefined ? parentCycle : AutoMovieConstructionSplitHost.parentCycle(parentCycle, cut),
+      cut === undefined
+        ? parentCycle
+        : AutoMovieConstructionSplitHost.parentCycle(parentCycle, cut),
     );
 
     children.forEach((child: (typeof children)[number], c: number): void => {
@@ -6631,7 +6746,12 @@ function railOf(
         success: false,
         reason: `the child face ${child.partFace}'s cut has no frame to stand in`,
       };
-    const own = AutoMovieEngineConstructionSplitCompose.cut(child.cut, hostBasis, face.read, count);
+    const own = AutoMovieEngineConstructionSplitCompose.cut(
+      child.cut,
+      hostBasis,
+      face.read,
+      count,
+    );
     if (!own.success) return own;
     made = own.value;
   }
@@ -7090,10 +7210,12 @@ function divide(a: Interval, positive: number): Interval {
 interface Node {
   /*
    * Existing source or newly reserved grid ID.
-   */ id: number;
+   */
+  id: number;
   /*
    * Lifted coordinate used only to order one domain side.
-   */ point: Readonly<AutoMovieVector2Tuple>;
+   */
+  point: Readonly<AutoMovieVector2Tuple>;
 }
 
 /*
@@ -7102,10 +7224,12 @@ interface Node {
 interface Side {
   /*
    * Coordinate held fixed on this side.
-   */ axis: 0 | 1;
+   */
+  axis: 0 | 1;
   /*
    * Index of that coordinate in its source grid.
-   */ index: number;
+   */
+  index: number;
 }
 
 /*
@@ -7228,8 +7352,14 @@ function bend(
   ): AutoMovieVector3Tuple {
     return [x[0] - y[0], x[1] - y[1], x[2] - y[2]];
   }
-  const n1: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(minus(q, p), minus(r, p));
-  const n2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(minus(r, p), minus(s, p));
+  const n1: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+    minus(q, p),
+    minus(r, p),
+  );
+  const n2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+    minus(r, p),
+    minus(s, p),
+  );
   const l1: number = AutoMovieEngineSolidVector.norm(n1);
   const l2: number = AutoMovieEngineSolidVector.norm(n2);
   if (l1 <= 0 || l2 <= 0) return 0;
@@ -7261,7 +7391,9 @@ function copy(
       value[2],
     ],
   );
-  const length: number = AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.cross(values[1]!, values[2]!));
+  const length: number = AutoMovieEngineSolidVector.norm(
+    AutoMovieEngineSolidVector.cross(values[1]!, values[2]!),
+  );
   if (length <= 0)
     return {
       success: false,
@@ -7396,21 +7528,25 @@ interface Boundary {
 interface Hit {
   /*
    * Triangle index before this insertion.
-   */ index: number;
+   */
+  index: number;
 
   /*
    * The point's sheet in the triangle's stored cover: integer periods the
    * stored cover adds to the point.
-   */ lift: number;
+   */
+  lift: number;
 
   /*
    * Three exact edge signs of the point's stored coordinates against `chart`.
-   */ signs: [number, number, number];
+   */
+  signs: [number, number, number];
 
   /*
    * The triangle's corners in the point's cover: each stored phase plus its
    * lift less `lift`, in periods.
-   */ chart: Readonly<AutoMovieVector2Tuple>[];
+   */
+  chart: Readonly<AutoMovieVector2Tuple>[];
 }
 
 /*
@@ -7446,9 +7582,21 @@ function locate(
         ],
       );
       const signs: [number, number, number] = [
-        AutoMovieEngineConstruction.orientSolidChart(chart[0]!, chart[1]!, point),
-        AutoMovieEngineConstruction.orientSolidChart(chart[1]!, chart[2]!, point),
-        AutoMovieEngineConstruction.orientSolidChart(chart[2]!, chart[0]!, point),
+        AutoMovieEngineConstruction.orientSolidChart(
+          chart[0]!,
+          chart[1]!,
+          point,
+        ),
+        AutoMovieEngineConstruction.orientSolidChart(
+          chart[1]!,
+          chart[2]!,
+          point,
+        ),
+        AutoMovieEngineConstruction.orientSolidChart(
+          chart[2]!,
+          chart[0]!,
+          point,
+        ),
       ];
       if (signs.some((sign: number): boolean => sign < 0)) continue;
       if (contained)
@@ -7771,10 +7919,12 @@ function admitted(
 interface LegalizeSolidMeshSide {
   /*
    * Triangle index.
-   */ triangle: number;
+   */
+  triangle: number;
   /*
    * Corner the side leaves.
-   */ corner: number;
+   */
+  corner: number;
 }
 
 /*
@@ -7926,7 +8076,8 @@ interface ILegendEntry {
 interface Edge extends IAutoMovieSolidMeshConstraints.ISegment {
   /*
    * Whether this exposed edge belongs only to the sampling domain.
-   */ domain: boolean;
+   */
+  domain: boolean;
 }
 
 /*
@@ -8290,16 +8441,20 @@ function sampleRing(
 interface Corner {
   /*
    * Original shared vertex ID.
-   */ id: number;
+   */
+  id: number;
   /*
    * Explicit phase-cover image.
-   */ lift: number;
+   */
+  lift: number;
   /*
    * Coordinate of that occurrence.
-   */ point: Readonly<AutoMovieVector2Tuple>;
+   */
+  point: Readonly<AutoMovieVector2Tuple>;
   /*
    * Original declared chart before its cover lift.
-   */ original: Readonly<AutoMovieVector2Tuple>;
+   */
+  original: Readonly<AutoMovieVector2Tuple>;
 }
 
 /*
@@ -8423,11 +8578,29 @@ function separable(
     point.point[1] > Math.max(a.point[1], b.point[1])
   )
     return true;
-  const side: number = AutoMovieEngineConstruction.orientSolidChart(a.point, b.point, point.point);
+  const side: number = AutoMovieEngineConstruction.orientSolidChart(
+    a.point,
+    b.point,
+    point.point,
+  );
   if (side === 0) return false;
   return side > 0
-    ? triangulateSolidBoundaryRepresented(a, b, point, period, indexed, phaseLimit)
-    : triangulateSolidBoundaryRepresented(b, a, point, period, indexed, phaseLimit);
+    ? triangulateSolidBoundaryRepresented(
+        a,
+        b,
+        point,
+        period,
+        indexed,
+        phaseLimit,
+      )
+    : triangulateSolidBoundaryRepresented(
+        b,
+        a,
+        point,
+        period,
+        indexed,
+        phaseLimit,
+      );
 }
 
 /*

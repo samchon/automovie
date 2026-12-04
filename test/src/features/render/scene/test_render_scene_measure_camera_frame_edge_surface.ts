@@ -13,6 +13,7 @@ import * as THREE from "three";
  * 2. The cube at x = 5, straddling the right edge, is cut, and part of it remains
  *    visible.
  * 3. A budget of no triangles is over budget for the cut cube.
+ * 4. A custom vertex reader can move a repeated corner across the right edge.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The camera scenario states the cube placement, the expected cut, and the triangle budget used to test all outcomes.
  * @evidence contracts/development/testing.md#behavioral-verification Checks that a centered cube is clear, an edge-crossing cube is cut with a visible remainder, and a zero-triangle budget refuses the cut measurement.
@@ -35,14 +36,9 @@ export function test_render_scene_measure_camera_frame_edge_surface(): void {
     projection,
   ).planes;
   function measure(
-    x: number,
+    cube: THREE.Mesh,
     triangleBudget: number,
   ): AutoMovieRenderInspectionCamera.IFrameEdgeSurfaceResult {
-    const cube: THREE.Mesh = new THREE.Mesh(
-      new THREE.BoxGeometry(1, 1, 1),
-      new THREE.MeshBasicMaterial(),
-    );
-    cube.position.x = x;
     cube.updateMatrixWorld(true);
     return AutoMovieRenderInspectionCamera.measureFrameEdgeSurface({
       meshes: [cube],
@@ -52,13 +48,18 @@ export function test_render_scene_measure_camera_frame_edge_surface(): void {
       triangleBudget,
     });
   }
-  const clear = measure(0, 1000);
+  const cube: THREE.Mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshBasicMaterial(),
+  );
+  const clear = measure(cube, 1000);
   TestValidator.equals(
     "clear",
     clear.success && clear.type === "clear" ? clear.triangles : null,
     12,
   );
-  const cut = measure(5, 1000);
+  cube.position.x = 5;
+  const cut = measure(cube, 1000);
   TestValidator.predicate(
     "cut",
     cut.success &&
@@ -67,10 +68,27 @@ export function test_render_scene_measure_camera_frame_edge_surface(): void {
       cut.fraction > 0 &&
       cut.fraction < 1,
   );
-  const over = measure(5, 0);
+  const over = measure(cube, 0);
   TestValidator.equals(
     "over budget",
     over.success ? null : over.type,
     "over-budget",
+  );
+
+  cube.position.x = 0;
+  const seen: Set<number> = new Set();
+  const readVertex: THREE.Mesh["getVertexPosition"] =
+    cube.getVertexPosition.bind(cube);
+  cube.getVertexPosition = (index: number, target: THREE.Vector3) => {
+    const point: THREE.Vector3 = readVertex(index, target);
+    if (seen.has(index)) point.x += 7;
+    seen.add(index);
+    return point;
+  };
+  const live = measure(cube, 1000);
+  TestValidator.equals(
+    "custom repeated corners cross the edge",
+    live.success && live.type === "cut" ? live.triangles : null,
+    12,
   );
 }

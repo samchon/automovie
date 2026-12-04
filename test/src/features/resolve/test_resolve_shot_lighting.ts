@@ -91,12 +91,6 @@ const BLOWOUT: IAutoMovieClip = clip(
   [1.4, 1.4, 0.04, 0.04],
 );
 
-/** Intensity of one light in a resolved set, by id. */
-function intensityOf(lights: IAutoMovieLight[], id: string): number {
-  return lights.find((light: IAutoMovieLight): boolean => light.id === id)!
-    .intensity;
-}
-
 /**
  * Shot-lighting resolution applies authored cue values and preserves
  * unaddressed staged light references.
@@ -406,6 +400,12 @@ export function test_resolve_shot_lighting(): void {
       throwsOnClipSunRange: true,
     },
   );
+}
+
+/** Intensity of one light in a resolved set, by id. */
+function intensityOf(lights: IAutoMovieLight[], id: string): number {
+  return lights.find((light: IAutoMovieLight): boolean => light.id === id)!
+    .intensity;
 }
 
 /** Compare array length and finite scalar values with zero absolute tolerance. */

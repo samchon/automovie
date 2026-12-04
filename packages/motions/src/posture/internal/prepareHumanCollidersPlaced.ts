@@ -4,8 +4,9 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
+
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
-import { prepareHumanColliderPlacementPlace } from "./humanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "./prepareHumanColliderPlacementPlace";
 
 /*
  * Bind the actual neutral entries needed by repeated current-bone queries.

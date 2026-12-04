@@ -28,6 +28,8 @@ export namespace AutoMovieMotionHumanDressing {
    * A flat button already oriented edge-on uses a slider-owned box and two
    * named face centres, as in `AutoMovieMotionHumanHand.fasten`. Its opening
    * is a rectangular aperture on the stationary placket material.
+   * A turning flat button also names the hinge and stop angles in `fastener.turn`.
+   * The hand follows the coupled rotation and translation through the opening.
    *
    * For a zip, name the independent slider and two opposed sites riding it,
    * thumb first. The stroke follows the chain as in YKK's usage guidance.
@@ -46,22 +48,22 @@ export namespace AutoMovieMotionHumanDressing {
    * mark stroke completion and release. The hands return by `end`. An
    * inertialized cut into another act is available from `relax`.
    *
-   * A worn or soft garment needs a fastening command that follows its moving
-   * frame. Turning a flat button during the stroke needs coordinated rotation
-   * and clearance for the turning solid. Use {@link separatingZip} for a fixed
-   * one-way retainer and pin.
+   * Worn or deforming material requires live garment geometry and clearance.
+   * Use {@link separatingZip} for a fixed one-way retainer and pin.
    *
    * @param context The occurrence with the fastener, direction, stroke duration
    *   and optional working hand and brace.
    * @returns The prepared action, including the persistent slider drive.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `phases[1].length` for
-   *   negative duration, `at` for zero stroke time, or `fastener.travel` for
-   *   a slider outside its stops. `affordance` on `fastener.button`,
+   *   negative duration, `at` for zero stroke time, `fastener.travel` for
+   *   a slider outside its stops or `fastener.turn` for an invalid hinge stroke.
+   *   `affordance` on `fastener.button`,
    *   `fastener.opening`, `fastener.pull`, `fastener.articulation` or `steady`
    *   for incompatible fixtures, sites or clearance. `reach` on `fastener`
    *   when a hand cannot reach the pinch or either endpoint of the stroke.
    * @throws {Error} When a timing target names a missing entity, link or site.
    * @see https://lyncs.ykkfastening.com/shop/pages/about_products_09.aspx
+   * @mechanics delegated
    */
   export function fasten(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFasten>,
@@ -144,13 +146,16 @@ export namespace AutoMovieMotionHumanDressing {
    * @returns The prepared strokes and the held endpoint.
    * @throws {AutoMovieMotionHumanRefusal} For incompatible geometry, timing,
    *   entry state or reach, as in `AutoMovieMotionHumanHand.separatingZip`.
+   * @mechanics delegated
    */
   export function separatingZip(
     context: IAutoMovieMotionHumanActionContext<ISeparatingZip>,
   ): IAutoMovieMotionHumanPrepared {
     const { approach, firstStroke, secondStroke, settle, ...zip }: ISeparatingZip =
       context.params;
-    const decisive: string = zip.direction === "close" ? "zipClosed" : "pinRemoved";
+    const decisive: string = zip.direction === "close"
+      ? "zipClosed"
+      : "pinRemoved";
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "approach", length: approach, fixed: true, event: false },

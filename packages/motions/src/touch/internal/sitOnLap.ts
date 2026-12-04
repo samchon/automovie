@@ -21,20 +21,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { sit } from "../../everyday/internal/sit";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { sit } from "../../everyday/internal/sit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { personContactSupport } from "../../law/internal/personContactSupport";
-import { prepareCarryHumanPosture } from "../../posture/internal/carryHumanPosture";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import type { IHumanMaterialContactPair } from "../../posture/internal/IHumanMaterialContactPair";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { prepareCarryHumanPosture } from "../../posture/internal/prepareCarryHumanPosture";
+import { prepareHumanMaterialContactPair } from "../../posture/internal/prepareHumanMaterialContactPair";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { SitOnLapData } from "./SitOnLapData";
 import { admitLapSupport } from "./admitLapSupport";
 import { requireOtherPerformer } from "./requireOtherPerformer";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import type { IHumanMaterialContactPair } from "../../posture/internal/IHumanMaterialContactPair";
-import { prepareHumanMaterialContactPair } from "../../posture/internal/humanMaterialContactPreparePair";
 
 /*
  * Sit on a seated partner's lap. The lap is the seated partner's thighs where
@@ -116,10 +116,7 @@ function planSitOnLap(
   const full: number =
     plan.events.find((event): boolean => event.name === "seated")?.time ?? plan.end;
   const own: AutoMovieHumanoidBone = context.body.surfaces.sockets.seat.bone;
-  const pelvis: IHumanPoseBones = preparePoseBones(
-    context.body,
-    [own],
-  );
+  const pelvis: IHumanPoseBones = preparePoseBones(context.body, [own]);
   const thighs: readonly IThigh[] = SitOnLapData.THIGHS.map(
     (region: AutoMovieHumanoidRegion): IThigh => ({
       surface: StrikingBody.prepareRegion(partner.body, region),
@@ -305,9 +302,7 @@ function preparePlaced(
     correction: number,
   ): IAutoMovieMotionHumanPosture => {
     const weight: number =
-      entered <= 0
-        ? 1
-        : share(t / entered);
+      entered <= 0 ? 1 : share(t / entered);
     const now: IAutoMovieRigidTransform = {
       position: AutoMovieEngineVector3.prepareLerp(
         start.position,

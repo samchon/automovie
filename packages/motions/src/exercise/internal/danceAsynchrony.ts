@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanDanceBeats,
 } from "@automovie/interface";
 
-import { prepareHumanVariationDrawNormals } from "../../compose/internal/humanVariationDrawNormals";
+import { prepareHumanVariationDrawNormals } from "../../compose/internal/prepareHumanVariationDrawNormals";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 
 /*
@@ -113,9 +113,7 @@ export namespace danceAsynchrony {
    * falls with training; with the truncation at two spreads, every asynchrony
    * stays an anticipation).
    */
-  export const SPREAD: readonly [novice: number, elite: number] = [
-    0.02, 0.007,
-  ];
+  export const SPREAD: readonly [novice: number, elite: number] = [0.02, 0.007];
 
   /*
    * The warp between the score's time and the movement's.

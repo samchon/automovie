@@ -1,5 +1,5 @@
-import type { IAutoMovieHumanLoftMesh } from "./IAutoMovieHumanLoftMesh";
 import type { IAutoMovieHumanConstructionPath } from "./IAutoMovieHumanConstructionPath";
+import type { IAutoMovieHumanLoftMesh } from "./IAutoMovieHumanLoftMesh";
 
 /**
  * Generated registered-frame skin buffers, material coordinates and opening

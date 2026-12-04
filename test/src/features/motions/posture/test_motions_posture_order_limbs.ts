@@ -1,19 +1,10 @@
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
-import {
-  orderHumanLimbs
-} from "../../../../../packages/motions/src/posture/internal/orderHumanLimbs";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  orderHumanLimbs,
+} from "../../../../../packages/motions/src/posture/internal/orderHumanLimbs";
 import { throwsError } from "../../internal/throwsError";
-
-/** A goal, attached to a bone or not. */
-function goal(on?: IAutoMovieHumanLimbGoal["on"]): IAutoMovieHumanLimbGoal {
-  return {
-    point: { x: 0, y: 1, z: 0.3 },
-    bend: { x: 0, y: 1, z: -0.2 },
-    ...(on === undefined ? {} : { on }),
-  };
-}
 
 /**
  * `orderHumanLimbs` is the order limb goals are fitted in: legs, then arms,
@@ -75,4 +66,13 @@ export function test_motions_posture_order_limbs(): void {
       ["leftArm", "rightArm", "attached to each other"],
     ),
   );
+}
+
+/** A goal, attached to a bone or not. */
+function goal(on?: IAutoMovieHumanLimbGoal["on"]): IAutoMovieHumanLimbGoal {
+  return {
+    point: { x: 0, y: 1, z: 0.3 },
+    bend: { x: 0, y: 1, z: -0.2 },
+    ...(on === undefined ? {} : { on }),
+  };
 }

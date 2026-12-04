@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -9,14 +12,19 @@ import type {
   IAutoMovieMotionHumanTrunk,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPhases, AutoMovieMotionHumanPosture } from "@automovie/motions";
-import { preparedMotion } from "../../internal/prepared/preparedMotion";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanPosture,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanTrunk } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrunk";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { vclose } from "../../internal/vclose";
 
 /**
@@ -88,7 +96,9 @@ export async function test_motions_authoring_trunk_within(): Promise<void> {
     posture: IAutoMovieMotionHumanPosture,
     bone: AutoMovieHumanoidBone,
   ): IAutoMovieVector3 {
-    return bones.map(display(posture))[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+    return bones.map(
+      display(posture),
+    )[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
   }
   const shoulder: IAutoMovieVector3 = joint(entry, "rightUpperArm");
   function goal(

@@ -14,14 +14,14 @@ import type {
   IAutoMovieProficiency,
 } from "@automovie/interface";
 
+import { HUMAN_REACTION_BANDS } from "../compose/internal/HUMAN_REACTION_BANDS";
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../compose/internal/HUMAN_VARIATION_DRAW_TRUNCATE";
-import { prepareHumanVariationDrawNormals } from "../compose/internal/humanVariationDrawNormals";
+import { prepareHumanReactionSeconds } from "../compose/internal/prepareHumanReactionSeconds";
+import { prepareHumanVariationDrawNormals } from "../compose/internal/prepareHumanVariationDrawNormals";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../skill/internal/HumanSkill";
 import { prepareHumanVariationProfile } from "./internal/prepareHumanVariationProfile";
-import { HUMAN_REACTION_BANDS } from "../compose/internal/HUMAN_REACTION_BANDS";
-import { prepareHumanReactionSeconds } from "../compose/internal/humanReactionSeconds";
 
 /**
  * How skill, style and chance shape a performer's movements: every measured
@@ -608,10 +608,12 @@ export namespace AutoMovieMotionHumanVariation {
       strokes.reduce((sum: number, s: ISpan): number => sum + s.amplitude, 0);
     last.amplitude += residual;
     return movement(
-      strokes.map((s: ISpan): ISpan => ({
-        amplitude: s.amplitude / props.distance,
-        duration: s.duration,
-      })),
+      strokes.map(
+        (s: ISpan): ISpan => ({
+          amplitude: s.amplitude / props.distance,
+          duration: s.duration,
+        }),
+      ),
       uses,
     );
   }
@@ -723,7 +725,10 @@ export namespace AutoMovieMotionHumanVariation {
     return {
       duration,
       scatter: (k * props.distance) / duration,
-      uses: [{ key: impulse.key, value: k, source: impulse.source }, ...fitts.uses],
+      uses: [
+        { key: impulse.key, value: k, source: impulse.source },
+        ...fitts.uses,
+      ],
     };
   }
 
@@ -1045,7 +1050,10 @@ function prepareInstance(
   const normals: ReturnType<typeof prepareHumanVariationDrawNormals> =
     prepareHumanVariationDrawNormals(1);
   return (index: number): number =>
-    normals({ random: context.random(`variation/${key}/${index}`), index: 0 })[0]!;
+    normals({
+      random: context.random(`variation/${key}/${index}`),
+      index: 0,
+    })[0]!;
 }
 
 /*

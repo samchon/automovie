@@ -17,9 +17,9 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /*
  * When both hands and feet take homologous, fully placed sites, transfer the

@@ -20,7 +20,6 @@ import type {
   IAutoMovieLoftContract,
 } from "@automovie/interface";
 
-import { AutoMovieHumanLimbRootStrip } from "./AutoMovieHumanLimbRootStrip";
 import { AutoMovieHumanLegAxis } from "./AutoMovieHumanLegAxis";
 import { AutoMovieHumanLegCentreLine } from "./AutoMovieHumanLegCentreLine";
 import { AutoMovieHumanLegCrotchRoot } from "./AutoMovieHumanLegCrotchRoot";
@@ -31,6 +30,7 @@ import { AutoMovieHumanLegSection } from "./AutoMovieHumanLegSection";
 import { AutoMovieHumanLegSectionLaw } from "./AutoMovieHumanLegSectionLaw";
 import { AutoMovieHumanLegStations } from "./AutoMovieHumanLegStations";
 import { AutoMovieHumanLegVector } from "./AutoMovieHumanLegVector";
+import { AutoMovieHumanLimbRootStrip } from "./AutoMovieHumanLimbRootStrip";
 /**
  * One leg's chain `leg.<side>`: the layers between the ankle ring and the
  * crotch ring, each the section of {@link AutoMovieHumanLegSection} at its

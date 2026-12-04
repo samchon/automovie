@@ -1,4 +1,3 @@
-import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineVector3,
@@ -8,11 +7,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { AutoMovieMotionHumanAuditTangle } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangle";
-import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
-/** The forearm and the hand with its fingers, which move as one. */
-const FOREARM: RegExp = /^left(LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/;
+import { AutoMovieMotionHumanAuditTangle } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangle";
+import { auditStanceMotion } from "../../internal/auditStanceMotion";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
  * `AutoMovieMotionHumanAuditTangle.arm` scores how far one arm's probes lie
@@ -58,3 +56,6 @@ export async function test_motions_audit_auto_movie_motion_human_audit_tangle_ar
     left(inside) > 0 && right(inside) === 0,
   );
 }
+
+/** The forearm and the hand with its fingers, which move as one. */
+const FOREARM: RegExp = /^left(LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/;

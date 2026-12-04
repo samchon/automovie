@@ -5,13 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
-
+import { RUN_GAITS } from "../../compose/locomotion/RUN_GAITS";
+import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { locomotionCase } from "./locomotionCase";
-import { RUN_GAITS } from "../../compose/locomotion/run";
-import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 
 /*
  * Capture cases of the walk law on the polygon man (E0): every body of

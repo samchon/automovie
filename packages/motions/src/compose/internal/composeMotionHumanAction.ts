@@ -17,8 +17,8 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_CHANNEL_ORDER } from "./HUMAN_CHANNEL_ORDER";
-import { prepareHumanChannelMerge } from "./prepareHumanChannelMerge";
 import { humanContactSeconds } from "./humanContactSeconds";
+import { prepareHumanChannelMerge } from "./prepareHumanChannelMerge";
 
 /*
  * An action composed of part primitives over a base.
@@ -162,6 +162,11 @@ export function composeMotionHumanAction(
     completed: IAutoMovieMotionHumanPosture[][];
   }
 
+  /* The active synchronous read of one prepared chain. */
+  interface IEvaluationScope {
+    current: Evaluation | undefined;
+  }
+
   /*
    * Fixed-claim posture merge retained by each primitive's plan.
    */
@@ -207,6 +212,7 @@ export function composeMotionHumanAction(
     prefix: Prefix;
     base: IAutoMovieMotionHumanActionPlan;
     choices: IAutoMovieHumanLimbGoal.Choices | undefined;
+    scope: IEvaluationScope;
   }
 
   interface IArmSlot {
@@ -406,7 +412,9 @@ export function composeMotionHumanAction(
         evaluation?: IAutoMovieMotionHumanEvaluation,
       ): IAutoMovieMotionHumanPosture => {
         const time: number = clamped(t);
-        return chain.prefix(
+        return evaluatePrefix(
+          chain.scope,
+          chain.prefix,
           time,
           {
             time,
@@ -429,7 +437,7 @@ export function composeMotionHumanAction(
   function prepareReader(
     prefix: Prefix,
     base: BaseReader,
-    current?: Evaluation,
+    scope: IEvaluationScope,
     choices?: IAutoMovieMotionHumanEvaluation["armChoices"],
   ): IAutoMovieMotionHumanPrimitive.Reader {
     return (
@@ -440,8 +448,9 @@ export function composeMotionHumanAction(
     ): IAutoMovieMotionHumanPosture => {
       const demand: number = channels === undefined ? ALL : maskOf(channels);
       const time: number = clamped(t);
+      const current: Evaluation | undefined = scope.current;
       const active: Evaluation =
-        current !== undefined &&
+        current?.time === time &&
         (projector === undefined || projector === current.projection) &&
         (evaluation === undefined || evaluation === current.evaluation)
           ? current
@@ -450,45 +459,58 @@ export function composeMotionHumanAction(
               outgoing: current?.time === time && current.outgoing,
               first: { completed: [] },
               projection: projector ?? current?.projection,
-              base,
+              base: current?.base ?? base,
               evaluation: withChoices(
-                evaluation,
+                evaluation ?? current?.evaluation,
                 current?.evaluation?.armChoices ?? choices,
               ),
             };
-      return prefix(time, active, demand);
+      return evaluatePrefix(scope, prefix, time, active, demand);
     };
   }
 
   /*
-   * A second's completed prefixes on an evaluation. One evaluation reads one
-   * second, whose prefixes stand in the scope itself and are shared by its
-   * writers; a primitive that reads its prefix at another second reads that
-   * second's prefixes afresh.
+   * Publish only the active query while its callbacks run. Another second or
+   * a reentrant public query gets its own prefixes and restores this scope
+   * after returning or throwing.
    */
-  function prefixesAt(t: number, current: Evaluation): Prefixes {
-    return current.time === t ? current.first : { completed: [] };
+  function evaluatePrefix(
+    scope: IEvaluationScope,
+    prefix: Prefix,
+    time: number,
+    evaluation: Evaluation,
+    demand: number,
+  ): IAutoMovieMotionHumanPosture {
+    const previous: Evaluation | undefined = scope.current;
+    if (previous === evaluation) return prefix(time, evaluation, demand);
+    scope.current = evaluation;
+    try {
+      return prefix(time, evaluation, demand);
+    } finally {
+      scope.current = previous;
+    }
   }
 
   /*
    * A prefix completed once for a second and a demand of an evaluation; a
    * failed read publishes no result.
    */
-  function prepareRemembered(index: number, read: Prefix): Prefix {
+  function prepareRemembered(index: number, read: Prefix, full = false): Prefix {
     return (
       t: number,
       current: Evaluation,
       demand: number,
     ): IAutoMovieMotionHumanPosture => {
-      const prefixes: Prefixes = prefixesAt(t, current);
+      const prefixes: Prefixes = current.first;
+      const key: number = full ? ALL : demand;
       const completed: IAutoMovieMotionHumanPosture[] =
         prefixes.completed[index] ?? [];
       prefixes.completed[index] = completed;
       const known: IAutoMovieMotionHumanPosture | undefined =
-        completed[demand] ?? completed[ALL];
+        completed[key] ?? completed[ALL];
       if (known !== undefined) return known;
-      const result: IAutoMovieMotionHumanPosture = read(t, current, demand);
-      completed[demand] = result;
+      const result: IAutoMovieMotionHumanPosture = read(t, current, key);
+      completed[key] = result;
       return result;
     };
   }
@@ -502,6 +524,7 @@ export function composeMotionHumanAction(
     parts: readonly IAutoMovieMotionHumanPrimitive[],
     stage: "prepare" | "ready",
   ): IChain {
+    const scope: IEvaluationScope = { current: undefined };
     const solvedArms: (readonly IAutoMovieMotionHumanArmTrajectory.Played[])[] =
       [];
     let prefix: Prefix = prepareRemembered(
@@ -516,17 +539,13 @@ export function composeMotionHumanAction(
           current.projection,
           current.evaluation,
         ),
+      base.preparePosture === undefined,
     );
     const written: IWriter[] = [];
     let choices = base.armChoices;
     for (const [i, source] of parts.entries()) {
       const prepareBefore = (): IAutoMovieMotionHumanPrimitive.Reader =>
-        prepareReader(
-          prefix,
-          prepareBase(base, written, ALL),
-          undefined,
-          choices,
-        );
+        prepareReader(prefix, prepareBase(base, written, ALL), scope, choices);
       const arm: IArmSlot | undefined = stagedArms[i];
       let staged: IAutoMovieMotionHumanPrimitive | undefined;
       if (stage === "prepare" && arm !== undefined) {
@@ -551,13 +570,13 @@ export function composeMotionHumanAction(
       };
       prefix = prepareRemembered(
         i + 1,
-        prepareWritten(prefix, writer, prepareHumanChannelMerge(channels)),
+        prepareWritten(prefix, writer, prepareHumanChannelMerge(channels), scope),
       );
       written.push(writer);
       if (primitive.armChoice !== undefined)
         choices = combineChoices(choices, [writer]);
     }
-    return { writers: written, prefix, base, choices };
+    return { writers: written, prefix, base, choices, scope };
   }
 
   /*
@@ -684,9 +703,10 @@ export function composeMotionHumanAction(
     read: Prefix,
     { primitive, mask, reads }: IWriter,
     merge: Merger,
+    scope: IEvaluationScope,
   ): Prefix {
     const holds: (t: number) => boolean = prepareHolds(primitive, duration);
-    const { start: start, end: end }: IAutoMovieMotionHumanPrimitive = primitive;
+    const { start, end }: IAutoMovieMotionHumanPrimitive = primitive;
     return (
       t: number,
       current: Evaluation,
@@ -712,7 +732,12 @@ export function composeMotionHumanAction(
         primitive.write(
           posture,
           own,
-          prepareReader(read, current.base, current),
+          prepareReader(
+            read,
+            current.base,
+            scope,
+            current.evaluation?.armChoices,
+          ),
           current.projection,
           current.evaluation,
         ),

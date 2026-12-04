@@ -1,6 +1,6 @@
-import type { IAutoMovieHumanPair } from "./IAutoMovieHumanPair";
 import type { IAutoMovieHumanEar } from "./IAutoMovieHumanEar";
 import type { IAutoMovieHumanFace } from "./IAutoMovieHumanFace";
+import type { IAutoMovieHumanPair } from "./IAutoMovieHumanPair";
 
 /**
  * The cranial vault and the frame of the face.

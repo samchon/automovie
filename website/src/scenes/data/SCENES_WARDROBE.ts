@@ -3,6 +3,9 @@ import { SceneBuild } from "./SceneBuild";
 
 const { act, object, person, scene, seat, to }: typeof SceneBuild = SceneBuild;
 
+/** Height of the desk surface that bears the shoe, metres. */
+const DESK_TOP: number = 0.73;
+
 /** One complete wardrobe change and restoration using the displayed props. */
 export const SCENES_WARDROBE: readonly IScene[] = [
   scene(
@@ -57,7 +60,7 @@ export const SCENES_WARDROBE: readonly IScene[] = [
         act("rise"),
         act("putDown", {
           prop: "shoe",
-          to: { x: 0.43, y: 0.73, z: 0.25 },
+          to: { x: 0.43, y: DESK_TOP, z: 0.25 },
           hand: "left",
         }),
         act("wardrobe", { kind: "openZip", prop: "jacket", side: "right" }),
@@ -81,7 +84,9 @@ export const SCENES_WARDROBE: readonly IScene[] = [
       object("chair", "createSeat", "office", 0, -0.25, 0, 0, {
         seatHeight: 0.42,
       }),
-      object("table", "createTable", "desk", 0.62, 0.25, 180),
+      object("table", "createTable", "desk", 0.62, 0.25, 180, 0, {
+        height: DESK_TOP,
+      }),
       object("jacket", "createStageJacket", undefined, 0, 0.24, 0, 1.06, {
         width: 0.39,
         depth: 0.3,
@@ -94,7 +99,7 @@ export const SCENES_WARDROBE: readonly IScene[] = [
       // dressing law's air, the shoe fitted along the foot's own axis: m2's
       // 109.8 mm own-axis breadth and a quarter of the air at either side,
       // and its 298 mm length.
-      object("shoe", "createStageFootwear", "shoe", 0.43, 0.25, 0, 0.73, {
+      object("shoe", "createStageFootwear", "shoe", 0.43, 0.25, 0, DESK_TOP, {
         width: 0.123,
         length: 0.34,
         height: 0.045,

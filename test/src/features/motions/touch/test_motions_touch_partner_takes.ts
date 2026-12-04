@@ -1,5 +1,12 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
+  IAutoMovieResolvedBone,
   IAutoMovieScheduleCue,
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
@@ -22,7 +29,8 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
  * 0.4 s stand:
  *
  * 1. `a` kisses `b`'s right cheek: the kiss publishes `ready` (the lips arrive)
- *    before `relax` (they leave), and the take passes the take verdicts.
+ *    before `relax` (they leave), the displayed lips reach the cheek within
+ *    5 mm during the hold, and the take passes the take verdicts.
  * 2. `a` pats `b`'s left shoulder: the touch publishes `ready` before `relax`,
  *    and the take passes the take verdicts.
  */
@@ -44,7 +52,26 @@ export async function test_motions_touch_partner_takes(): Promise<void> {
       params: { partner: "b", region: "cheekRight" },
     }),
   );
-  ordered(entryOf(kissed, "kiss"));
+  const held: number = ordered(entryOf(kissed, "kiss"));
+  const { mouth, cheekRight } = body.surfaces.regions;
+  const mouthBone: IAutoMovieResolvedBone = kissed
+    .preparePerformer("a")
+    .prepareBones([mouth.bone])(held)[AutoMovieEngineBoneIndex[mouth.bone]]!;
+  const cheekBone: IAutoMovieResolvedBone = kissed
+    .preparePerformer("b")
+    .prepareBones([cheekRight.bone])(held)[AutoMovieEngineBoneIndex[cheekRight.bone]]!;
+  const separation: number = AutoMovieEngineVector3.distance(
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(mouth)(
+      mouthBone,
+    ),
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(cheekRight)(
+      cheekBone,
+    ),
+  );
+  TestValidator.predicate(
+    `the displayed lips reach the cheek at ${held.toFixed(3)} s (${(separation * 1000).toFixed(1)} mm)`,
+    separation <= AutoMovieEngineFilmTolerance.SITE,
+  );
   assertTakeClean("the cheek kiss", kissed);
 
   // 2. The shoulder pat.
@@ -112,15 +139,16 @@ function entryOf(
   return entry!;
 }
 
-/* `ready` comes before `relax`. */
-function ordered(entry: IAutoMovieScheduleEntry): void {
+/* `ready` comes before `relax`, with a hold between them. */
+function ordered(entry: IAutoMovieScheduleEntry): number {
   const at = (name: string): number | undefined =>
     entry.events?.find((e: IAutoMovieScheduleCue): boolean => e.name === name)
       ?.time;
+  const ready: number | undefined = at("ready");
+  const relax: number | undefined = at("relax");
   TestValidator.predicate(
     `${entry.intent.capability} arrives before it leaves`,
-    at("ready") !== undefined &&
-      at("relax") !== undefined &&
-      at("ready")! < at("relax")!,
+    ready !== undefined && relax !== undefined && ready < relax,
   );
+  return (ready! + relax!) / 2;
 }

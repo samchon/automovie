@@ -1,6 +1,6 @@
-import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionHumanSeated } from "./IAutoMovieMotionHumanSeated";
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
  * Sitting down on a chair, bench or stool from standing in front of it: the

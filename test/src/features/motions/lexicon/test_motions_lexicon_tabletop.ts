@@ -6,9 +6,8 @@ import type {
 import { AutoMovieMotionHumanChain } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { compositionIntents } from "../../internal/compositionIntents";
-
 import { HumanTabletop } from "../../../../../packages/motions/src/lexicon/internal/HumanTabletop";
+import { compositionIntents } from "../../internal/compositionIntents";
 
 /** Each intent's capability and its parameters, in order. */
 function steps(

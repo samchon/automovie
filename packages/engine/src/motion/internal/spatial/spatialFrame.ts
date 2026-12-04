@@ -16,25 +16,27 @@ import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaterni
 export namespace spatialFrame {
   /*
    * A reader of a local point placed by a transform: scaled, rotated, then
-   * translated, as IAutoMovieTransform composes.
+   * translated, as IAutoMovieTransform composes. A caller may reuse its output
+   * record when it only needs the coordinates for the duration of the read.
    */
   export function preparePoint(
     frame: IAutoMovieTransform,
+    out?: IAutoMovieVector3,
   ): (local: IAutoMovieVector3) => IAutoMovieVector3 {
     return (local: IAutoMovieVector3): IAutoMovieVector3 => {
-      const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const placed: IAutoMovieVector3 = out ?? { x: 0, y: 0, z: 0 };
+      placed.x = local.x * frame.scale.x;
+      placed.y = local.y * frame.scale.y;
+      placed.z = local.z * frame.scale.z;
+      AutoMovieEngineQuaternion.rotateVectorInto(
         frame.rotation,
-        {
-          x: local.x * frame.scale.x,
-          y: local.y * frame.scale.y,
-          z: local.z * frame.scale.z,
-        },
+        placed,
+        placed,
       );
-      return {
-        x: turned.x + frame.translation.x,
-        y: turned.y + frame.translation.y,
-        z: turned.z + frame.translation.z,
-      };
+      placed.x += frame.translation.x;
+      placed.y += frame.translation.y;
+      placed.z += frame.translation.z;
+      return placed;
     };
   }
 

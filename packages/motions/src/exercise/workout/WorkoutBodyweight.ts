@@ -1,9 +1,12 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanWorkoutBodyweight, IAutoMovieMotionHumanWorkoutKind } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanWorkoutBodyweight,
+  IAutoMovieMotionHumanWorkoutKind,
+} from "@automovie/interface";
 
 import { ExerciseKey } from "../internal/ExerciseKey";
 import { WorkoutKind } from "./WorkoutKind";
 import { WorkoutBodyweightData } from "./internal/WorkoutBodyweightData";
-
 
 /*
  * The bodyweight movements of the workout law a gym programme names beside the

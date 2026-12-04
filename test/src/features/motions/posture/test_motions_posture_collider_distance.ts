@@ -7,45 +7,15 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareHumanColliderDistance } from "../../../../../packages/motions/src/posture/internal/prepareHumanColliderDistance";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
-import { prepareHumanColliderDistance } from "../../../../../packages/motions/src/posture/internal/prepareHumanColliderDistance";
 
 /** Rounding of one sphere's placement and distance, metres. */
 const ROUNDING: number = 1e-12;
 
 /** No turn. */
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-
-/** A segment placed by a pose, carrying one sphere at a local offset. */
-function sphere(
-  bone: AutoMovieHumanoidBone,
-  position: IAutoMovieVector3,
-  turn: number,
-  offset: IAutoMovieVector3,
-  radius: number,
-): IAutoMovieMotionHumanColliders.IPlaced {
-  return {
-    bone,
-    pose: {
-      position,
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
-        x: 0,
-        y: 0,
-        z: 1,
-      })(turn),
-    },
-    shapes: [
-      {
-        id: "ball",
-        material: "skin",
-        transform: { position: offset, rotation: IDENTITY },
-        kind: "sphere",
-        radius,
-      },
-    ],
-  };
-}
 
 /**
  * `HumanColliderDistance` reduces a posed body's colliders to one signed
@@ -149,4 +119,34 @@ export function test_motions_posture_collider_distance(): void {
       "A body without colliders has no distance",
     ),
   );
+}
+
+/** A segment placed by a pose, carrying one sphere at a local offset. */
+function sphere(
+  bone: AutoMovieHumanoidBone,
+  position: IAutoMovieVector3,
+  turn: number,
+  offset: IAutoMovieVector3,
+  radius: number,
+): IAutoMovieMotionHumanColliders.IPlaced {
+  return {
+    bone,
+    pose: {
+      position,
+      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+        x: 0,
+        y: 0,
+        z: 1,
+      })(turn),
+    },
+    shapes: [
+      {
+        id: "ball",
+        material: "skin",
+        transform: { position: offset, rotation: IDENTITY },
+        kind: "sphere",
+        radius,
+      },
+    ],
+  };
 }

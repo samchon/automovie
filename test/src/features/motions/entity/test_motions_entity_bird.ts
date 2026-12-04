@@ -11,13 +11,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 
-type Link = "trunk" | "leftShoulder" | "rightShoulder" | "leftTip" | "rightTip";
-type Bone = IAutoMovieArticulatedRig.IBone<Link>;
-type IFlightRefusal = Extract<
-  AutoMovieMotionBird.IFlightResult<Link>,
-  { success: false }
->;
-
 /** Verifies flapping, banked flight, glide tucks and authored hinge limits. */
 export function test_motions_entity_bird(): void {
   flap();
@@ -25,6 +18,13 @@ export function test_motions_entity_bird(): void {
   intermittent();
   refusals();
 }
+type Link = "trunk" | "leftShoulder" | "rightShoulder" | "leftTip" | "rightTip";
+type Bone = IAutoMovieArticulatedRig.IBone<Link>;
+
+type IFlightRefusal = Extract<
+  AutoMovieMotionBird.IFlightResult<Link>,
+  { success: false }
+>;
 
 /**
  * Pins a bilateral wing stroke on the course's film clock.
@@ -155,11 +155,7 @@ function intermittent(): void {
  */
 function refusals(): void {
   const props: AutoMovieMotionBird.IFlight<Link> = flight();
-  refused(
-    { ...props, course: { ...props.course, legs: [] } },
-    "legs",
-    "legs",
-  );
+  refused({ ...props, course: { ...props.course, legs: [] } }, "legs", "legs");
   refused({ ...props, wings: { ...props.wings, mass: 0 } }, "size", "mass");
   TestValidator.predicate(
     "stroke exactly at the shoulder limits",

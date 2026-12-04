@@ -86,7 +86,11 @@ export async function test_motions_authoring_guard_hold(): Promise<void> {
   const first = hold(here);
 
   // A rigid motion: 90 degrees about +Y, then 1 m along +X.
-  const there = motionActionContext(body, {}, { at: { x: 1, y: 0, z: 0 }, yaw: 90 });
+  const there = motionActionContext(
+    body,
+    {},
+    { at: { x: 1, y: 0, z: 0 }, yaw: 90 },
+  );
   const moved = hold(there);
   const rigid = (p: IAutoMovieVector3): IAutoMovieVector3 => ({
     x: 1 + p.z,
@@ -96,14 +100,21 @@ export async function test_motions_authoring_guard_hold(): Promise<void> {
   // Forward kinematics of the turned body in binary64: 1e-9 m.
   TestValidator.predicate(
     "the guard rides the body's rigid motion",
-    [...wrists, ...elbows].every(
-      (bone): boolean =>
-        vclose(position(moved.shown, bone), rigid(position(first.shown, bone)), 1e-9),
+    [...wrists, ...elbows].every((bone): boolean =>
+      vclose(
+        position(moved.shown, bone),
+        rigid(position(first.shown, bone)),
+        1e-9,
+      ),
     ),
   );
 
   const mirrored = hold(here, { lead: "right" });
-  const reflect = (p: IAutoMovieVector3): IAutoMovieVector3 => ({ x: -p.x, y: p.y, z: p.z });
+  const reflect = (p: IAutoMovieVector3): IAutoMovieVector3 => ({
+    x: -p.x,
+    y: p.y,
+    z: p.z,
+  });
   // The fixture body is left-right symmetric to its recorded precision.
   TestValidator.predicate(
     "leading with the other hand mirrors the guard",
@@ -124,7 +135,9 @@ export async function test_motions_authoring_guard_hold(): Promise<void> {
   const entry = bones.map(here.entry.pose);
   TestValidator.equals(
     "holding one arm claims only that arm",
-    single.motion.tracks.flatMap((track) => track.type === "limb" ? [track.limb] : []),
+    single.motion.tracks.flatMap((track) =>
+      track.type === "limb" ? [track.limb] : [],
+    ),
     ["leftArm"],
   );
   TestValidator.predicate(

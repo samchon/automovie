@@ -55,12 +55,20 @@ export async function test_motions_authoring_base_brace_bearing(): Promise<void>
   });
   const base = AutoMovieMotionHumanBase.brace(entry, { phases, time: "hold" });
   const bare = AutoMovieMotionHumanAuthoring.prepare(entry, {
-    phases, base, parts: [],
+    phases,
+    base,
+    parts: [],
   });
   const braced = AutoMovieMotionHumanEvaluator.prepareRead(body, bare)(
-    set, [], undefined, entry.entry.posture,
+    set,
+    [],
+    undefined,
+    entry.entry.posture,
   );
-  const display = AutoMovieMotionHumanPosture.prepareDisplay(body, entry.entry.pose);
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(
+    body,
+    entry.entry.pose,
+  );
   const bracedBones = body.poseResolution.resolveMap(display(braced));
   const sternum = body.surfaces.regions.sternum;
   const chest: IAutoMovieVector3 = AutoMovieEngineKinematics
@@ -116,7 +124,9 @@ export async function test_motions_authoring_base_brace_bearing(): Promise<void>
     base: supported,
     parts: [],
   });
-  assert.ok(nclose(motion.events.find(({ name }) => name === "set")!.time, set));
+  assert.ok(
+    nclose(motion.events.find(({ name }) => name === "set")!.time, set),
+  );
   const plants = motion.contacts.filter(({ kind }) => kind === "plant");
   for (const side of sides)
     assert.ok(plants.some(({ part, support, start, end }) =>
@@ -129,7 +139,10 @@ export async function test_motions_authoring_base_brace_bearing(): Promise<void>
     const window = bearings.find(({ part }) => part === `${side}Hand`);
     assert.ok(window);
     assert.deepEqual(window.support, {
-      kind: "prop", subject: wall.subject, point: id, carries: false,
+      kind: "prop",
+      subject: wall.subject,
+      point: id,
+      carries: false,
     });
     assert.ok(nclose(window.start * motion.end, set));
     assert.equal(window.end, 1);
@@ -161,25 +174,40 @@ export async function test_motions_authoring_base_brace_bearing(): Promise<void>
   const palms = pads.map(({ side, point }) => ({
     side,
     point,
-    read: AutoMovieMotionHumanHandFrame.prepareOfPose(body, side, "palm", "flat"),
+    read: AutoMovieMotionHumanHandFrame.prepareOfPose(
+      body,
+      side,
+      "palm",
+      "flat",
+    ),
   }));
   const opposed: number = -Math.cos(
     (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
   );
   for (const t of [set, (set + motion.end) / 2, motion.end - 1e-6]) {
     const posture: IAutoMovieMotionHumanPosture = read(
-      t, inputs.map(({ sample, delay }) => sample(t - delay)), undefined, context.entry.posture,
+      t,
+      inputs.map(({ sample, delay }) => sample(t - delay)),
+      undefined,
+      context.entry.posture,
     );
-    assert.ok(posture.root.y < context.entry.posture.root.y, `pelvis lowers at ${t} s`);
+    assert.ok(
+      posture.root.y < context.entry.posture.root.y,
+      `pelvis lowers at ${t} s`,
+    );
     assert.ok(AutoMovieEngineMath.preparePointInHull(
       hull(support({ posture }).points),
     )(centre({ posture }).centre));
     const pose: IAutoMoviePose = display(posture);
     const bones = body.poseResolution.resolveMap(pose);
     for (const { index, point } of soles) {
-      assert.ok(vclose(
-        point(bones[index]!), point(bracedBones[index]!), AutoMovieEngineFilmTolerance.SLIP,
-      ));
+      assert.ok(
+        vclose(
+          point(bones[index]!),
+          point(bracedBones[index]!),
+          AutoMovieEngineFilmTolerance.SLIP,
+        ),
+      );
     }
     for (const palm of palms) {
       const shown: IAutoMovieMotionHumanHand.IFrame = palm.read(pose);
@@ -194,7 +222,9 @@ export async function test_motions_authoring_base_brace_bearing(): Promise<void>
       assert.ok(AutoMovieEngineVector3.dot(shown.normal, normal) <= opposed);
       assert.ok(Math.abs(shown.point.x - palm.point.x) <= padSize / 2);
       assert.ok(Math.abs(shown.point.y - palm.point.y) <= padSize / 2);
-      assert.ok(shown.point.z - palm.point.z <= AutoMovieEngineFilmTolerance.RIGID);
+      assert.ok(
+        shown.point.z - palm.point.z <= AutoMovieEngineFilmTolerance.RIGID,
+      );
     }
   }
 
@@ -208,7 +238,11 @@ export async function test_motions_authoring_base_brace_bearing(): Promise<void>
   };
   for (const refused of [onStage(pointOnly, true), onStage(wall, false)]) {
     const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-      AutoMovieMotionHumanBase.brace(refused, { phases, time: "hold", palms: targets }),
+      AutoMovieMotionHumanBase.brace(refused, {
+        phases,
+        time: "hold",
+        palms: targets,
+      }),
     );
     assert.equal(refusal?.kind, "affordance");
     assert.equal(refusal?.axis, "palms.left");
@@ -218,11 +252,15 @@ export async function test_motions_authoring_base_brace_bearing(): Promise<void>
     fixture: IAutoMovieMotionHumanProp,
     stationary: boolean,
   ): IAutoMovieMotionHumanActionContext {
-    const placed: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-      posture: entry.entry.posture,
-      pose: entry.entry.pose,
-      props: [fixture],
-    });
+    const placed: IAutoMovieMotionHumanActionContext = motionActionContext(
+      body,
+      {},
+      {
+        posture: entry.entry.posture,
+        pose: entry.entry.pose,
+        props: [fixture],
+      },
+    );
     return {
       ...placed,
       prop: (subject) => ({

@@ -1,15 +1,12 @@
-import { AutoMovieMotionHumanFrame } from "@automovie/motions";
 import type {
   IAutoMovieMotionHumanFrame,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanFrame } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
-
-/** Rounding of one rotation about +Y and one sum, metres or degrees. */
-const ROUNDING: number = 1e-12;
 
 /**
  * `HumanFrame` converts between a performer's floor frame and the world: `x`
@@ -72,3 +69,6 @@ export function test_motions_posture_frame(): void {
     ),
   );
 }
+
+/** Rounding of one rotation about +Y and one sum, metres or degrees. */
+const ROUNDING: number = 1e-12;

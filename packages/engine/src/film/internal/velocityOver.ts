@@ -3,8 +3,9 @@ import {
   IAutoMovieSceneNode,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { prepareRootVelocityOfWorldRootAt } from "./rootVelocityOfWorldRootAt";
+import { prepareRootVelocityOfWorldRootAt } from "./prepareRootVelocityOfWorldRootAt";
 
 /*
  * Difference of the world root over `[t0, t1]`; zero for an empty window.

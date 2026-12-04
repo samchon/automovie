@@ -1,4 +1,7 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineLoftTopology } from "@automovie/engine";
+import {
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineLoftTopology,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanLoftMesh,
@@ -258,7 +261,11 @@ export namespace AutoMovieHumanLoftMesh {
     upperPhases: readonly number[],
   ): void {
     AutoMovieEngineLoftTopology.zipper(
-      context.indices, lower, lowerPhases, upper, upperPhases,
+      context.indices,
+      lower,
+      lowerPhases,
+      upper,
+      upperPhases,
     );
   }
 
@@ -329,9 +336,15 @@ export namespace AutoMovieHumanLoftMesh {
     return out;
   }
 
-  interface IGroupLast { name: string; start: number }
+  interface IGroupLast {
+    name: string;
+    start: number;
+  }
 
-  interface ISplitPiecesEntry { piece: IAutoMovieHumanLoftMesh.IPiece; remap: Map<number, number> }
+  interface ISplitPiecesEntry {
+    piece: IAutoMovieHumanLoftMesh.IPiece;
+    remap: Map<number, number>;
+  }
 
   interface ISplitEntry {
     piece: IAutoMovieHumanLoftMesh.IPiece;

@@ -4,22 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  MotionKeyFraction as F,
-  type IMotionKeyFraction as Fraction,
-} from "../../math/internal/motionKeyFraction";
-import { encloseUnitPolynomialRoots } from "../../math/internal/solveUnitPolynomialRoots";
-
-/** The fixed centre segment and radius of a supported convex round shape. */
-export interface IProjectileContactRound {
-  readonly a: IAutoMovieVector3;
-  readonly b: IAutoMovieVector3;
-  readonly radius: number;
-}
-
-type ExactVector = readonly [Fraction, Fraction, Fraction];
-type QuadraticPath = readonly [ExactVector, ExactVector, ExactVector];
-type Quadratic = readonly [Fraction, Fraction, Fraction];
+import { MotionKeyFraction as F } from "../../math/internal/MotionKeyFraction";
+import { solveUnitPolynomialRoots } from "../../math/internal/solveUnitPolynomialRoots";
 
 /**
  * Bind a constant-acceleration point path for sphere and capsule contact.
@@ -41,23 +27,31 @@ export function prepareProjectileRoundContact(
   span: IAutoMovieProjectileFirstContact.ISpan,
   radius: number,
   tail: IAutoMovieVector3 | undefined,
-): (round: IProjectileContactRound) => number | undefined {
-  const epoch: Fraction = F.from(span.start);
-  const duration: Fraction = F.subtract(F.from(span.end), epoch);
+): (round: prepareProjectileRoundContact.IProjectileContactRound) => number | undefined {
+  const epoch: F.IMotionKeyFraction = F.from(span.start);
+  const duration: F.IMotionKeyFraction = F.subtract(F.from(span.end), epoch);
   const velocity: ExactVector = vector(projectile.velocity);
-  const halfAcceleration: ExactVector = scale(vector(projectile.gravity), F.make(1n, 2n));
+  const halfAcceleration: ExactVector = scale(
+    vector(projectile.gravity),
+    F.make(1n, 2n),
+  );
   const travel: QuadraticPath = [
-    add(vector(projectile.origin), scale(add(velocity, scale(halfAcceleration, epoch)), epoch)),
+    add(
+      vector(projectile.origin),
+      scale(add(velocity, scale(halfAcceleration, epoch)), epoch),
+    ),
     scale(add(velocity, scale(halfAcceleration, F.scale(epoch, 2n))), duration),
     scale(halfAcceleration, F.multiply(duration, duration)),
   ];
-  const extent: Fraction = F.from(radius);
-  const tailAxis: ExactVector | undefined = tail === undefined ? undefined : vector(tail);
-  return ({ a, b, radius }: IProjectileContactRound): number | undefined => {
+  const extent: F.IMotionKeyFraction = F.from(radius);
+  const tailAxis: ExactVector | undefined = tail === undefined
+    ? undefined
+    : vector(tail);
+  return ({ a, b, radius }: prepareProjectileRoundContact.IProjectileContactRound): number | undefined => {
     const first: ExactVector = vector(a);
     const fixedAxis: ExactVector = subtract(vector(b), first);
-    const combined: Fraction = F.add(extent, F.from(radius));
-    const squaredRadius: Fraction = F.multiply(combined, combined);
+    const combined: F.IMotionKeyFraction = F.add(extent, F.from(radius));
+    const squaredRadius: F.IMotionKeyFraction = F.multiply(combined, combined);
     const relative: QuadraticPath = shift(travel, first);
     if (tailAxis === undefined)
       return capsule(relative, fixedAxis, squaredRadius);
@@ -76,11 +70,12 @@ export function prepareProjectileRoundContact(
   function capsule(
     relative: QuadraticPath,
     axis: ExactVector,
-    squaredRadius: Fraction,
+    squaredRadius: F.IMotionKeyFraction,
   ): number | undefined {
     const aTime: number = firstRoot(squaredGap(relative, squaredRadius));
-    const squaredLength: Fraction = dot(axis, axis);
-    if (squaredLength.numerator === 0n || aTime === span.start) return aTime;
+    if (aTime === span.start) return aTime;
+    const squaredLength: F.IMotionKeyFraction = dot(axis, axis);
+    if (squaredLength.numerator === 0n) return aTime;
     const bTime: number = firstRoot(
       squaredGap(shift(relative, axis), squaredRadius),
     );
@@ -92,8 +87,8 @@ export function prepareProjectileRoundContact(
   function cylinder(
     relative: QuadraticPath,
     axis: ExactVector,
-    squaredLength: Fraction,
-    squaredRadius: Fraction,
+    squaredLength: F.IMotionKeyFraction,
+    squaredRadius: F.IMotionKeyFraction,
     earlier: number,
   ): number | undefined {
     const along: Quadratic = project(relative, axis);
@@ -127,10 +122,10 @@ export function prepareProjectileRoundContact(
     relative: QuadraticPath,
     first: ExactVector,
     second: ExactVector,
-    squaredRadius: Fraction,
+    squaredRadius: F.IMotionKeyFraction,
   ): number | undefined {
     const normal: ExactVector = cross(first, second);
-    const squaredArea: Fraction = dot(normal, normal);
+    const squaredArea: F.IMotionKeyFraction = dot(normal, normal);
     if (squaredArea.numerator === 0n)
       return dot(first, second).numerator < 0n
         ? capsule(
@@ -140,18 +135,23 @@ export function prepareProjectileRoundContact(
           )
         : capsule(relative, add(first, second), squaredRadius);
 
+    // An opening vertex hit already owns the first possible second.
+    let earlier: number = firstRoot(squaredGap(relative, squaredRadius));
+    if (earlier === span.start) return earlier;
     const atFirst: QuadraticPath = shift(relative, first);
+    earlier = Math.min(earlier, firstRoot(squaredGap(atFirst, squaredRadius)));
+    if (earlier === span.start) return earlier;
     const atSecond: QuadraticPath = shift(relative, second);
-    let earlier: number = Math.min(
-      firstRoot(squaredGap(relative, squaredRadius)),
-      firstRoot(squaredGap(atFirst, squaredRadius)),
-      firstRoot(squaredGap(atSecond, squaredRadius)),
+    earlier = Math.min(earlier, firstRoot(squaredGap(atSecond, squaredRadius)));
+    if (earlier === span.start) return earlier;
+    earlier = Math.min(
+      earlier,
       firstRoot(squaredGap(shift(atFirst, second), squaredRadius)),
     );
     if (earlier === span.start) return earlier;
 
-    const lengthFirst: Fraction = dot(first, first);
-    const lengthSecond: Fraction = dot(second, second);
+    const lengthFirst: F.IMotionKeyFraction = dot(first, first);
+    const lengthSecond: F.IMotionKeyFraction = dot(second, second);
     const edges: readonly IRoundEdge[] = [
       { path: relative, axis: first, squaredLength: lengthFirst },
       { path: atSecond, axis: first, squaredLength: lengthFirst },
@@ -188,12 +188,12 @@ export function prepareProjectileRoundContact(
   }
 
   function firstFeature(
-    gap: readonly Fraction[],
+    gap: readonly F.IMotionKeyFraction[],
     coordinates: readonly Quadratic[],
-    coordinateLimit: Fraction,
+    coordinateLimit: F.IMotionKeyFraction,
     earlier: number,
   ): number | undefined {
-    const roots = encloseUnitPolynomialRoots(
+    const roots = solveUnitPolynomialRoots.encloseUnitPolynomialRoots(
       gap,
       span.start,
       span.end,
@@ -207,8 +207,8 @@ export function prepareProjectileRoundContact(
       return span.start;
     for (const root of roots.interior) {
       if (root.end >= earlier) return earlier;
-      const begin: Fraction = fraction(root.start);
-      const end: Fraction = fraction(root.end);
+      const begin: F.IMotionKeyFraction = fraction(root.start);
+      const end: F.IMotionKeyFraction = fraction(root.end);
       const projected: IProjectionHull[] = coordinates.map(
         (coordinate): IProjectionHull => quadraticHull(coordinate, begin, end),
       );
@@ -236,21 +236,41 @@ export function prepareProjectileRoundContact(
       : earlier;
   }
 
-  function firstRoot(gap: readonly Fraction[]): number {
-    const roots = encloseUnitPolynomialRoots(gap, span.start, span.end, epoch, duration);
-    if (roots.atStart <= 0) return span.start;
+  function firstRoot(gap: readonly F.IMotionKeyFraction[]): number {
+    // At the opening second the squared gap is its constant coefficient.
+    if (gap[0]!.numerator <= 0n) return span.start;
+    const roots = solveUnitPolynomialRoots.encloseUnitPolynomialRoots(
+      gap,
+      span.start,
+      span.end,
+      epoch,
+      duration,
+    );
     return roots.interior[0]?.end ?? (roots.atEnd === 0 ? span.end : Infinity);
   }
 
-  function fraction(t: number): Fraction {
+  function fraction(t: number): F.IMotionKeyFraction {
     return F.divide(F.subtract(F.from(t), epoch), duration);
   }
 }
 
+export namespace prepareProjectileRoundContact {
+  /** The fixed centre segment and radius of a supported convex round shape. */
+  export interface IProjectileContactRound {
+    readonly a: IAutoMovieVector3;
+    readonly b: IAutoMovieVector3;
+    readonly radius: number;
+  }
+}
+type ExactVector = readonly [F.IMotionKeyFraction, F.IMotionKeyFraction, F.IMotionKeyFraction];
+type QuadraticPath = readonly [ExactVector, ExactVector, ExactVector];
+
+type Quadratic = readonly [F.IMotionKeyFraction, F.IMotionKeyFraction, F.IMotionKeyFraction];
+
 interface IRoundEdge {
   readonly path: QuadraticPath;
   readonly axis: ExactVector;
-  readonly squaredLength: Fraction;
+  readonly squaredLength: F.IMotionKeyFraction;
 }
 
 /** Express a quadratic path relative to a feature's origin. */
@@ -264,7 +284,7 @@ function project(path: QuadraticPath, axis: ExactVector): Quadratic {
 }
 
 /** Write the squared separation minus radius squared in ascending powers. */
-function squaredGap(path: QuadraticPath, radius: Fraction): readonly Fraction[] {
+function squaredGap(path: QuadraticPath, radius: F.IMotionKeyFraction): readonly F.IMotionKeyFraction[] {
   const [p, v, a]: QuadraticPath = path;
   return [
     F.subtract(dot(p, p), radius),
@@ -276,28 +296,37 @@ function squaredGap(path: QuadraticPath, radius: Fraction): readonly Fraction[] 
 }
 
 interface IProjectionHull {
-  readonly low: Fraction;
-  readonly high: Fraction;
+  readonly low: F.IMotionKeyFraction;
+  readonly high: F.IMotionKeyFraction;
 }
 
 /** Bound feature coordinates across the isolated binary64 root enclosure. */
 function quadraticHull(
   path: Quadratic,
-  start: Fraction,
-  end: Fraction,
+  start: F.IMotionKeyFraction,
+  end: F.IMotionKeyFraction,
 ): IProjectionHull {
-  const a: Fraction = evaluate(path, start);
-  const b: Fraction = evaluate(path, end);
-  const slope: Fraction = F.add(path[1], F.scale(F.multiply(path[2], start), 2n));
-  const middle: Fraction = F.add(a, F.scale(F.multiply(slope, F.subtract(end, start)), 1n, 2n));
-  return { low: F.minimum(a, F.minimum(middle, b)), high: F.maximum(a, F.maximum(middle, b)) };
+  const a: F.IMotionKeyFraction = evaluate(path, start);
+  const b: F.IMotionKeyFraction = evaluate(path, end);
+  const slope: F.IMotionKeyFraction = F.add(
+    path[1],
+    F.scale(F.multiply(path[2], start), 2n),
+  );
+  const middle: F.IMotionKeyFraction = F.add(
+    a,
+    F.scale(F.multiply(slope, F.subtract(end, start)), 1n, 2n),
+  );
+  return {
+    low: F.minimum(a, F.minimum(middle, b)),
+    high: F.maximum(a, F.maximum(middle, b)),
+  };
 }
 
-function evaluate(path: Quadratic, t: Fraction): Fraction {
+function evaluate(path: Quadratic, t: F.IMotionKeyFraction): F.IMotionKeyFraction {
   return F.add(path[0], F.multiply(t, F.add(path[1], F.multiply(t, path[2]))));
 }
 
-function inside(projection: Fraction, squaredLength: Fraction): boolean {
+function inside(projection: F.IMotionKeyFraction, squaredLength: F.IMotionKeyFraction): boolean {
   return projection.numerator >= 0n && F.compare(projection, squaredLength) <= 0;
 }
 
@@ -310,19 +339,26 @@ function add(a: ExactVector, b: ExactVector): ExactVector {
 }
 
 function subtract(a: ExactVector, b: ExactVector): ExactVector {
-  return [F.subtract(a[0], b[0]), F.subtract(a[1], b[1]), F.subtract(a[2], b[2])];
+  return [
+    F.subtract(a[0], b[0]),
+    F.subtract(a[1], b[1]),
+    F.subtract(a[2], b[2]),
+  ];
 }
 
 function negate(a: ExactVector): ExactVector {
   return [F.scale(a[0], -1n), F.scale(a[1], -1n), F.scale(a[2], -1n)];
 }
 
-function scale(a: ExactVector, b: Fraction): ExactVector {
+function scale(a: ExactVector, b: F.IMotionKeyFraction): ExactVector {
   return [F.multiply(a[0], b), F.multiply(a[1], b), F.multiply(a[2], b)];
 }
 
-function dot(a: ExactVector, b: ExactVector): Fraction {
-  return F.add(F.add(F.multiply(a[0], b[0]), F.multiply(a[1], b[1])), F.multiply(a[2], b[2]));
+function dot(a: ExactVector, b: ExactVector): F.IMotionKeyFraction {
+  return F.add(
+    F.add(F.multiply(a[0], b[0]), F.multiply(a[1], b[1])),
+    F.multiply(a[2], b[2]),
+  );
 }
 
 function cross(a: ExactVector, b: ExactVector): ExactVector {

@@ -94,11 +94,7 @@ export const GOAL_BANDS: Readonly<
       1.05,
       `${GoalBandsData.FIBA}: the backboard`,
     ),
-    thickness: AutoMovieArchetypeBand.metres(
-      0.0118,
-      0.0135,
-      GoalBandsData.FIBA,
-    ),
+    thickness: AutoMovieArchetypeBand.metres(0.0118, 0.0135, GoalBandsData.FIBA),
     height: AutoMovieArchetypeBand.metres(
       3.05,
       3.05,

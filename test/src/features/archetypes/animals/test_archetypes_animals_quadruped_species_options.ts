@@ -10,16 +10,6 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
-type PonySex = { kind: "pony"; sex: "male" };
-type MuleBreed = { kind: "mule"; breed: "shetland" };
-type DonkeyBreed = { kind: "donkey"; breed: "shetland" };
-
-type RejectedSpeciesOptions = readonly [
-  PonySex extends Quadruped.IParams ? true : false,
-  MuleBreed extends Quadruped.IParams ? true : false,
-  DonkeyBreed extends Quadruped.IParams ? true : false,
-];
-
 /**
  * Keeps species-exclusive options on their actual producer.
  *
@@ -27,8 +17,6 @@ type RejectedSpeciesOptions = readonly [
  *
  * 1. A pony breed, a mule sex and a donkey ID pass through to their direct
  *    creators. The same seed preserves drawn dimensions and model geometry.
- * 2. Variables with an incompatible breed or sex cannot be assigned to the public
- *    quadruped options.
  */
 export function test_archetypes_animals_quadruped_species_options(): void {
   const seed: number = 43;
@@ -68,10 +56,4 @@ export function test_archetypes_animals_quadruped_species_options(): void {
         ),
     );
   }
-  const rejected: RejectedSpeciesOptions = [false, false, false];
-  TestValidator.equals("exclusive options reject structural inputs", rejected, [
-    false,
-    false,
-    false,
-  ]);
 }

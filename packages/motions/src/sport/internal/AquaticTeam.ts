@@ -23,10 +23,10 @@ import type {
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticTeamBase } from "./AquaticTeamBase";
 import { aquaticArtisticSchedule } from "./aquaticArtisticSchedule";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 
 /*
  * An artistic figure with optional team support. Flat and vertical sculls
@@ -165,7 +165,9 @@ export namespace AquaticTeam {
     const support: ReturnType<typeof AquaticTeamBase.prepare> | undefined = base
       ? AquaticTeamBase.prepare(context, water, tHigh, high)
       : undefined;
-    const flat: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(AquaticTeamBase.UP)(high.yaw);
+    const flat: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(AquaticTeamBase.UP)(
+      high.yaw,
+    );
     const transfers: Readonly<
       Record<AutoMovieHumanSide, ReturnType<typeof AquaticTeamBase.prepareTransfer>>
     > = {
@@ -186,8 +188,12 @@ export namespace AquaticTeam {
       const region: IAutoMovieHumanoidSurfaces.IFrame = partner.body.surfaces.regions[name];
       const read = partner.prepareBones([region.bone]);
       const index: number = AutoMovieEngineBoneIndex[region.bone];
-      const place = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(region);
-      return (t: number): IAutoMovieHumanoidSurfaces.IPlaceResult => place(read(t)[index]!);
+      const place = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+        region,
+      );
+      return (t: number): IAutoMovieHumanoidSurfaces.IPlaceResult => place(
+        read(t)[index]!,
+      );
     }
     const palms = partners === undefined
       ? undefined

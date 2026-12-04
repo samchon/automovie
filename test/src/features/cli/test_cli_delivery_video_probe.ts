@@ -13,12 +13,6 @@ import * as path from "node:path";
 
 import { writeDeliveryMp4Header } from "../internal/writeDeliveryMp4Header";
 
-/** The video track facts the header writer takes. */
-type Video = NonNullable<Parameters<typeof writeDeliveryMp4Header>[0]["video"]>;
-
-/** What the delivery probe reads from one file. */
-type Probed = IAutoMovieCliDeliveryProbe;
-
 /**
  * The delivery probe reads every picture and sound fact the delivery profiles
  * check from an MP4 file's own boxes.
@@ -265,3 +259,9 @@ export async function test_cli_delivery_video_probe(): Promise<void> {
     await fs.rm(root, { recursive: true });
   }
 }
+
+/** The video track facts the header writer takes. */
+type Video = NonNullable<Parameters<typeof writeDeliveryMp4Header>[0]["video"]>;
+
+/** What the delivery probe reads from one file. */
+type Probed = IAutoMovieCliDeliveryProbe;

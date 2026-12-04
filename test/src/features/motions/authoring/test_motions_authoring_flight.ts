@@ -16,8 +16,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanEvaluator,
@@ -26,6 +24,8 @@ import {
   AutoMovieMotionHumanPose,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
+import { TestValidator } from "@nestia/e2e";
+
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { makeRng } from "../../internal/makeRng";
@@ -41,6 +41,7 @@ import { vclose } from "../../internal/vclose";
  *
  * 1. `solve` with an apex: the vertical speed reaches exactly the apex
  *    (`vy² / 2g`), and the projectile arrives on descent or right at the apex.
+ *    A body-relative apex uses the thigh and shank's combined length.
  * 2. `solve` with a time: the projectile arrives at `end` after exactly that
  *    time.
  * 3. `solve` refuses neither or both of apex and time and a non-positive one
@@ -148,6 +149,20 @@ export async function test_motions_authoring_flight(): Promise<void> {
     return caught === null ? null : [caught.kind, caught.axis];
   }
   const low: IAutoMovieMotionFrameTarget = world({ x: 0, y: 1, z: 0 });
+  const hop: IAutoMovieMotionHumanFlight.ISolved = AutoMovieMotionHumanFlight.solve(
+    context,
+    {
+      start: low,
+      end: low,
+      apex: { type: "leg-length", share: 0.25 },
+    },
+  );
+  const measuredApex: number = (body.measure.thigh + body.measure.shank) / 4;
+  TestValidator.predicate(
+    "a leg-scaled hop rises a quarter of the thigh and shank length",
+    nclose(hop.velocity.y ** 2 / (2 * g), measuredApex, 1e-12) &&
+      nclose(hop.duration, 2 * hop.velocity.y / g, 1e-12),
+  );
   const rim: IAutoMovieMotionFrameTarget = world({ x: 0, y: 3.05, z: 1 });
   const atApex: IAutoMovieMotionHumanFlight.ISolved =
     AutoMovieMotionHumanFlight.solve(context, {

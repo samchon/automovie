@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanRefusal,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -69,7 +70,8 @@ export async function test_motions_authoring_phases_refusal(): Promise<void> {
     );
     refused(
       "a negative hold",
-      () => AutoMovieMotionHumanPhases.of(context, { approach: 0.5, hold: -0.1 }),
+      () =>
+        AutoMovieMotionHumanPhases.of(context, { approach: 0.5, hold: -0.1 }),
       "spec.hold",
       { kind: "range", minimum: 0, maximum: null, unit: "s" },
     );
@@ -132,13 +134,25 @@ export async function test_motions_authoring_phases_refusal(): Promise<void> {
           end: "start",
         }),
       "end",
-      { kind: "range", minimum: from, maximum: null, unit: "s", open: "minimum" },
+      {
+        kind: "range",
+        minimum: from,
+        maximum: null,
+        unit: "s",
+        open: "minimum",
+      },
     );
     refused(
       "an influence closing when it opens",
       () => phases.influence({ start: "approach", end: "approach" }),
       "end",
-      { kind: "range", minimum: from, maximum: null, unit: "s", open: "minimum" },
+      {
+        kind: "range",
+        minimum: from,
+        maximum: null,
+        unit: "s",
+        open: "minimum",
+      },
     );
     refused(
       "ramps longer than the window",

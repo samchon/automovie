@@ -1,4 +1,7 @@
-import type { AutoMovieHumanDigit, AutoMovieHumanSide } from "@automovie/interface";
+import type {
+  AutoMovieHumanDigit,
+  AutoMovieHumanSide,
+} from "@automovie/interface";
 
 /*
  * Each hand's digits, thumb first, as the posture names their goals.

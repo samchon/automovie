@@ -2,11 +2,11 @@ import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieSwivelSeed } from "../pose/IAutoMovieSwivelSeed";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMovieHumanEffectorPointLimit } from "./IAutoMovieHumanEffectorPointLimit";
 import type { IAutoMovieHumanLimbGoalAxisRange } from "./IAutoMovieHumanLimbGoalAxisRange";
 import type { IAutoMovieHumanLimbGoalAxisValues } from "./IAutoMovieHumanLimbGoalAxisValues";
-import type { IAutoMovieMotionContactFreedom } from "./IAutoMovieMotionContactFreedom";
-import type { IAutoMovieHumanEffectorPointLimit } from "./IAutoMovieHumanEffectorPointLimit";
 import type { IAutoMovieHumanLimbReference } from "./IAutoMovieHumanLimbReference";
+import type { IAutoMovieMotionContactFreedom } from "./IAutoMovieMotionContactFreedom";
 import type { IAutoMovieMotionHumanColliders } from "./IAutoMovieMotionHumanColliders";
 import type { IAutoMovieMotionHumanPrimitive } from "./IAutoMovieMotionHumanPrimitive";
 
@@ -22,6 +22,12 @@ export interface IAutoMovieHumanLimbGoal {
 
   /** A world point the middle joint (elbow or knee) bends toward. */
   bend: IAutoMovieVector3;
+
+  /**
+   * The law has placed the middle joint at `bend`. The fit keeps that
+   * position where the joint's range and the rest of the limb admit it.
+   */
+  bendPlaced?: true;
 
   /**
    * What the goal promises about `point` when the limb cannot reach it from
@@ -270,24 +276,6 @@ export namespace IAutoMovieHumanLimbGoal {
    */
   export type IFamily = IValueFamily | IReadFamily | IPreparedFamily;
 
-  interface IFamilyAxes {
-    /**
-     * The family's identity across the instants of a hold and the arms of a
-     * planned group: goals whose families share it take one choice of values
-     * (two hands on one ball), each arm its own goal from them. When
-     * `identity` is given, this key labels the family in refusals.
-     */
-    key: string;
-
-    /** The authored object shared by the instants or arms of this family. */
-    identity?: object;
-
-    /**
-     * The axes, in the order they are chosen.
-     */
-    axes: readonly IAxis[];
-  }
-
   export interface IValueFamily extends IFamilyAxes {
     /**
      * Told the values the planner took, once it has chosen, so that the law's
@@ -359,4 +347,22 @@ export namespace IAutoMovieHumanLimbGoal {
   export type IAxis =
     | IAutoMovieHumanLimbGoalAxisRange
     | IAutoMovieHumanLimbGoalAxisValues;
+
+  interface IFamilyAxes {
+    /**
+     * The family's identity across the instants of a hold and the arms of a
+     * planned group: goals whose families share it take one choice of values
+     * (two hands on one ball), each arm its own goal from them. When
+     * `identity` is given, this key labels the family in refusals.
+     */
+    key: string;
+
+    /** The authored object shared by the instants or arms of this family. */
+    identity?: object;
+
+    /**
+     * The axes, in the order they are chosen.
+     */
+    axes: readonly IAxis[];
+  }
 }

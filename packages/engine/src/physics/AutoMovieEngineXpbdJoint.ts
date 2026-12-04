@@ -9,14 +9,11 @@ import type {
 import { AutoMovieEnginePhysicalJointChart } from "./AutoMovieEnginePhysicalJointChart";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
-import { prepareReachesXpbdJointBound } from "./internal/reachesXpbdJointBound";
-import { prepareReadXpbdJointCoordinate } from "./internal/readXpbdJointCoordinate";
-import { prepareReadXpbdJointDirections } from "./internal/readXpbdJointDirections";
-import { prepareReadXpbdJointRelation } from "./internal/readXpbdJointRelation";
-import {
-  type XpbdJointPlace,
-  prepareXpbdJointPlace,
-} from "./internal/respondXpbdArticulation";
+import { prepareReachesXpbdJointBound } from "./internal/prepareReachesXpbdJointBound";
+import { prepareReadXpbdJointCoordinate } from "./internal/prepareReadXpbdJointCoordinate";
+import { prepareReadXpbdJointDirections } from "./internal/prepareReadXpbdJointDirections";
+import { prepareReadXpbdJointRelation } from "./internal/prepareReadXpbdJointRelation";
+import { respondXpbdArticulation } from "./internal/respondXpbdArticulation";
 
 /**
  * One articulation of the engine's extended position-based dynamics world
@@ -63,7 +60,7 @@ export class AutoMovieEngineXpbdJoint {
    * Its placing of the child from the parent's present pose, at its new
    * position variables.
    */
-  public readonly place: XpbdJointPlace;
+  public readonly place: respondXpbdArticulation.XpbdJointPlace;
   /** The normalised relative rotation of the anchor frames at the live pose. */
   public readonly relation: () => IAutoMovieQuaternion;
   /** Velocity motors by free axis. */
@@ -96,7 +93,7 @@ export class AutoMovieEngineXpbdJoint {
     this.limit = joint.swingTwist === undefined
       ? undefined
       : AutoMovieEnginePhysics.prepareLimitPhysicalSwingTwist(joint.swingTwist);
-    this.place = prepareXpbdJointPlace(this);
+    this.place = respondXpbdArticulation.prepareXpbdJointPlace(this);
     this.relation = prepareReadXpbdJointRelation(this);
     this.directions = prepareReadXpbdJointDirections(joint, this.chart);
     this.axes = joint.axes.map(

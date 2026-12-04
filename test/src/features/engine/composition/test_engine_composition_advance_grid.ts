@@ -33,37 +33,16 @@ export function test_engine_composition_advance_grid(): void {
     10,
     () => undefined,
   );
-  const negativeBound = AutoMovieEngineSchedule.prepareAdvanceGrid(10, () => -1);
-  TestValidator.equals(
-    "first uncertified",
-    advance(0, 5),
-    5,
+  const negativeBound = AutoMovieEngineSchedule.prepareAdvanceGrid(
+    10,
+    () => -1,
   );
-  TestValidator.equals(
-    "all certified",
-    advance(0, 100),
-    11,
-  );
-  TestValidator.equals(
-    "no margin",
-    advance(0, 0),
-    1,
-  );
-  TestValidator.equals(
-    "at the end",
-    advance(10, 5),
-    11,
-  );
-  TestValidator.equals(
-    "no bound",
-    withoutBound(3, 5),
-    4,
-  );
-  TestValidator.equals(
-    "from the middle",
-    advance(4, 2.5),
-    7,
-  );
+  TestValidator.equals("first uncertified", advance(0, 5), 5);
+  TestValidator.equals("all certified", advance(0, 100), 11);
+  TestValidator.equals("no margin", advance(0, 0), 1);
+  TestValidator.equals("at the end", advance(10, 5), 11);
+  TestValidator.equals("no bound", withoutBound(3, 5), 4);
+  TestValidator.equals("from the middle", advance(4, 2.5), 7);
   TestValidator.predicate(
     "negative",
     throwsError(() => negativeBound(0, 5)),

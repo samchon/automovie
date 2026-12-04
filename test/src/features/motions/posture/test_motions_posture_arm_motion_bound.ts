@@ -11,25 +11,21 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanArmConnect } from "../../../../../packages/motions/src/posture/internal/HumanArmConnect";
 import { HUMAN_ARM_SURFACE_PROBE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_SURFACE_PROBE";
-import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HumanArmConnect } from "../../../../../packages/motions/src/posture/internal/HumanArmConnect";
 import { HumanArmMotionBound } from "../../../../../packages/motions/src/posture/internal/HumanArmMotionBound";
+import { HumanArmShapes } from "../../../../../packages/motions/src/posture/internal/HumanArmShapes";
+import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmSeedSpace } from "../../../../../packages/motions/src/posture/internal/IHumanArmSeedSpace";
+import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryContextProblem";
+import {
+  prepareHumanArmTrajectoryContext,
+} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";
+import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/preparePlaceHumanArm";
 import { readHumanArmSeedSpace } from "../../../../../packages/motions/src/posture/internal/readHumanArmSeedSpace";
 import { splitHumanArmCoordinates } from "../../../../../packages/motions/src/posture/internal/splitHumanArmCoordinates";
-import { HumanArmShapes } from "../../../../../packages/motions/src/posture/internal/HumanArmShapes";
-import { prepareHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
-import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryContextProblem";
-
-/**
- * Binary64 rounding of a displacement of points a metre from the shoulder,
- * metres: far below a micrometre.
- */
-const ROUNDING: number = 1e-9;
 
 /**
  * The arm's motion bound covers every point its validity reads, and a state a
@@ -88,8 +84,12 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
 
   // 1. The bound covers every read point, by its own lever and by its
   // segment's whole reach.
-  const places = c.setups.map((setup, a) => preparePlaceHumanArm(setup)(c.frames[a]![0]!));
-  const displacements = c.frames.map(frames => HumanArmMotionBound.prepareDisplacement(frames[0]!.reach));
+  const places = c.setups.map((setup, a) =>
+    preparePlaceHumanArm(setup)(c.frames[a]![0]!),
+  );
+  const displacements = c.frames.map((frames) =>
+    HumanArmMotionBound.prepareDisplacement(frames[0]!.reach),
+  );
   let worst: number = -Infinity;
   let whole: number = -Infinity;
   for (let i: number = 0; i < 200; ++i)
@@ -236,6 +236,12 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
     advanced.reads < plain.reads,
   );
 }
+
+/**
+ * Binary64 rounding of a displacement of points a metre from the shoulder,
+ * metres: far below a micrometre.
+ */
+const ROUNDING: number = 1e-9;
 
 /**
  * A point the arm's validity reads, and the segment carrying it: 0 the upper

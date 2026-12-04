@@ -271,27 +271,25 @@ export namespace crutchWalkTrajectory {
       (station: IAutoMovieMotionHumanAidWalk.IStation): IAutoMovieRigidTransform =>
         stationed(start, centre, station),
     );
-    return floors.map(
-      (next: IAutoMovieRigidTransform, i: number): IAdvance => {
-        const before: IAutoMovieRigidTransform = i === 0 ? start : floors[i - 1]!;
-        const lift: number = timing.stations[i]!.lift;
-        const plant: number = timing.stations[i]!.plant;
-        return {
-          start: lift,
-          end: plant,
-          duration: plant - lift,
-          floor: [before, next],
-          position: AutoMovieEngineVector3.prepareLerp(
-            before.position,
-            next.position,
-          ),
-          rotation: AutoMovieEngineQuaternion.prepareSlerp(
-            before.rotation,
-            next.rotation,
-          ),
-        };
-      },
-    );
+    return floors.map((next: IAutoMovieRigidTransform, i: number): IAdvance => {
+      const before: IAutoMovieRigidTransform = i === 0 ? start : floors[i - 1]!;
+      const lift: number = timing.stations[i]!.lift;
+      const plant: number = timing.stations[i]!.plant;
+      return {
+        start: lift,
+        end: plant,
+        duration: plant - lift,
+        floor: [before, next],
+        position: AutoMovieEngineVector3.prepareLerp(
+          before.position,
+          next.position,
+        ),
+        rotation: AutoMovieEngineQuaternion.prepareSlerp(
+          before.rotation,
+          next.rotation,
+        ),
+      };
+    });
   }
 
   /*

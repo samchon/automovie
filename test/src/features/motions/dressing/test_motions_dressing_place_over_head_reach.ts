@@ -3,12 +3,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 
-/** The horizontal shoulder-to-apex gap after the greatest clear step, metres. */
-const GAP: number = 0.65;
-
-/** The apex height above the standing shoulder, metres. */
-const HEIGHT: number = 0.32;
-
 /**
  * Check which body can reach the reconstructed over-head placement point.
  *
@@ -46,3 +40,9 @@ export async function test_motions_dressing_place_over_head_reach(): Promise<voi
     nearest(average) <= reach(average),
   );
 }
+
+/** The horizontal shoulder-to-apex gap after the greatest clear step, metres. */
+const GAP: number = 0.65;
+
+/** The apex height above the standing shoulder, metres. */
+const HEIGHT: number = 0.32;

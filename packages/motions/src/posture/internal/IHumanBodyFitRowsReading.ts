@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
+
 import type { IHumanFitBalanceReading } from "./IHumanFitBalanceReading";
-import type { IHumanFloorReadingReading } from "./IHumanFloorReadingReading";
 import type { IHumanFitGoalsReading } from "./IHumanFitGoalsReading";
+import type { IHumanFloorReadingReading } from "./IHumanFloorReadingReading";
 
 /*
  * A posture's reading for a fit, with its balance when the fit keeps one.

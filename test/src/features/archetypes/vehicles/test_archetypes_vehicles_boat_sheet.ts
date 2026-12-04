@@ -19,6 +19,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionVehicle } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -90,7 +91,11 @@ export function test_archetypes_vehicles_boat_sheet(): void {
     startSpeed: v,
     endSpeed: v,
   });
-  const rowed: IAutoMovieMotionEntityPlan<string> = drive(boat, sheet, trajectory);
+  const rowed: IAutoMovieMotionEntityPlan<string> = drive(
+    boat,
+    sheet,
+    trajectory,
+  );
   const start: number = trajectory.knots[0]!;
   const drive0: number = AutoMovieArchetypeBoat.drive(
     AutoMovieArchetypeBoat.rate(v),

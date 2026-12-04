@@ -14,10 +14,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
+import { StrikingBody } from "../../striking/internal/StrikingBody";
 import type { ISupportPinFloor } from "./ISupportPinFloor";
+import { prepareSupportContactForm } from "./prepareSupportContactForm";
 
 /*
  * Read the pin and floor of a support interval's direct joint blend together.

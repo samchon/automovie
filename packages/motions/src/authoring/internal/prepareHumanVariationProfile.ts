@@ -14,7 +14,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { WALK_STEPS_WIDTH } from "../../compose/locomotion/walkSteps";
+import { WALK_STEPS_WIDTH } from "../../compose/locomotion/WALK_STEPS_WIDTH";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -64,20 +64,86 @@ const CHILD: readonly IProfileRow[] = [
     swing: (0.34 * 2.45 + 0.33 * 2.5) / 4,
     citation: "Reference Values of Spatial and Temporal Gait Parameters in a Contemporary Sample of Spanish Preschool Children (2022), Table 1, equal average of the age 4 boys' and girls' means, doi:10.3390/children9081150",
   },
-  { step: 0.545, cadence: 140, width: 0.078, swing: 0.424, citation: SCHOOL_AGE },
-  { step: 0.581, cadence: 136.6, width: 0.078, swing: 0.43, citation: SCHOOL_AGE },
-  { step: 0.597, cadence: 133.1, width: 0.085, swing: 0.429, citation: SCHOOL_AGE },
-  { step: 0.631, cadence: 130.8, width: 0.08, swing: 0.43, citation: SCHOOL_AGE },
-  { step: 0.631, cadence: 125.8, width: 0.089, swing: 0.426, citation: SCHOOL_AGE },
-  { step: 0.674, cadence: 123.4, width: 0.091, swing: 0.427, citation: SCHOOL_AGE },
-  { step: 0.687, cadence: 119.9, width: 0.09, swing: 0.417, citation: SCHOOL_AGE },
-  { step: 0.726, cadence: 114.6, width: 0.087, swing: 0.418, citation: SCHOOL_AGE },
+  {
+    step: 0.545,
+    cadence: 140,
+    width: 0.078,
+    swing: 0.424,
+    citation: SCHOOL_AGE,
+  },
+  {
+    step: 0.581,
+    cadence: 136.6,
+    width: 0.078,
+    swing: 0.43,
+    citation: SCHOOL_AGE,
+  },
+  {
+    step: 0.597,
+    cadence: 133.1,
+    width: 0.085,
+    swing: 0.429,
+    citation: SCHOOL_AGE,
+  },
+  {
+    step: 0.631,
+    cadence: 130.8,
+    width: 0.08,
+    swing: 0.43,
+    citation: SCHOOL_AGE,
+  },
+  {
+    step: 0.631,
+    cadence: 125.8,
+    width: 0.089,
+    swing: 0.426,
+    citation: SCHOOL_AGE,
+  },
+  {
+    step: 0.674,
+    cadence: 123.4,
+    width: 0.091,
+    swing: 0.427,
+    citation: SCHOOL_AGE,
+  },
+  {
+    step: 0.687,
+    cadence: 119.9,
+    width: 0.09,
+    swing: 0.417,
+    citation: SCHOOL_AGE,
+  },
+  {
+    step: 0.726,
+    cadence: 114.6,
+    width: 0.087,
+    swing: 0.418,
+    citation: SCHOOL_AGE,
+  },
 ];
 
 const ELDERLY: readonly IProfileRow[] = [
-  { step: 0.5515, cadence: 106.31, width: 0.0954, swing: 0.3579, citation: OLDER_ADULT },
-  { step: 0.5169, cadence: 104.47, width: 0.0976, swing: 0.3487, citation: OLDER_ADULT },
-  { step: 0.4568, cadence: 102.01, width: 0.1003, swing: 0.3444, citation: OLDER_ADULT },
+  {
+    step: 0.5515,
+    cadence: 106.31,
+    width: 0.0954,
+    swing: 0.3579,
+    citation: OLDER_ADULT,
+  },
+  {
+    step: 0.5169,
+    cadence: 104.47,
+    width: 0.0976,
+    swing: 0.3487,
+    citation: OLDER_ADULT,
+  },
+  {
+    step: 0.4568,
+    cadence: 102.01,
+    width: 0.1003,
+    swing: 0.3444,
+    citation: OLDER_ADULT,
+  },
 ];
 
 const BELOW_KNEE: IProfileRow = {
@@ -200,11 +266,25 @@ function profileRow(props: IAutoMovieMotionHumanVariationProfile): IProfileRow {
       bound("age", props.age ?? 2.5, 2, 3, "years", "maximum");
       return TODDLER;
     case "child": {
-      const age: number = bound("age", props.age ?? 8, 3, 13, "years", "maximum");
+      const age: number = bound(
+        "age",
+        props.age ?? 8,
+        3,
+        13,
+        "years",
+        "maximum",
+      );
       return CHILD[Math.floor(age) - 3]!;
     }
     case "elderly": {
-      const age: number = bound("age", props.age ?? 75, 60, 90, "years", "maximum");
+      const age: number = bound(
+        "age",
+        props.age ?? 75,
+        60,
+        90,
+        "years",
+        "maximum",
+      );
       return ELDERLY[Math.floor(age / 10) - 6]!;
     }
     case "prosthetic":
@@ -218,7 +298,10 @@ function profileRow(props: IAutoMovieMotionHumanVariationProfile): IProfileRow {
         kind: "parameter",
         axis: "week",
         value: week,
-        feasible: { kind: "alternatives", values: ["12", "25–29.1", "34.6–38.4"] },
+        feasible: {
+          kind: "alternatives",
+          values: ["12", "25–29.1", "34.6–38.4"],
+        },
         reason: "no measured pregnancy cohort covers the requested week",
         fix: "give week 12 or a week in one of the two measured ranges",
       });

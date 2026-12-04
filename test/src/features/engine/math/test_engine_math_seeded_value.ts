@@ -19,7 +19,10 @@ export function test_engine_math_seeded_value(): void {
   const value: number = AutoMovieEngineMath.seededValue(1, 2, 3);
   TestValidator.equals("pure", AutoMovieEngineMath.seededValue(1, 2, 3), value);
   TestValidator.predicate("range", value >= 0 && value < 1);
-  TestValidator.predicate("order", AutoMovieEngineMath.seededValue(1, 2) !== AutoMovieEngineMath.seededValue(2, 1));
+  TestValidator.predicate(
+    "order",
+    AutoMovieEngineMath.seededValue(1, 2) !== AutoMovieEngineMath.seededValue(2, 1),
+  );
   TestValidator.predicate(
     "extra part",
     AutoMovieEngineMath.seededValue(1, 2) !== AutoMovieEngineMath.seededValue(1, 2, 0),

@@ -17,13 +17,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
-import { prepareBlendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
-import { prepareHumanFrameWorld } from "../../posture/internal/humanFrameWorld";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
+import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
+import { prepareHumanFrameWorld } from "../../posture/internal/prepareHumanFrameWorld";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /*
  * Pool and boat sequences use the same clinical keys and prepared joint blends

@@ -1,4 +1,7 @@
-import { AutoMovieArchetypeFrame, AutoMovieArchetypeHolster } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeFrame,
+  AutoMovieArchetypeHolster,
+} from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
 import { archetypeExtent } from "../../internal/archetypeExtent";

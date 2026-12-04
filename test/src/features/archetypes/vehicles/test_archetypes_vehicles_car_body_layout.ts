@@ -1,8 +1,8 @@
-import {
-  CarBody
-} from "../../../../../packages/archetypes/src/vehicles/internal/CarBody";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  CarBody,
+} from "../../../../../packages/archetypes/src/vehicles/internal/CarBody";
 import { nclose } from "../../internal/nclose";
 
 /** Allows the few station additions and subtractions in this layout. */

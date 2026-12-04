@@ -5,9 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePlaceHumanArm } from "./placeHumanArm";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
+import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
 
 /*
  * A hand's error on its site at a waypoint, the very function the trajectory's
@@ -67,9 +67,9 @@ export namespace HumanArmTrajectorySiteError {
     return (
       error: ILinearisation,
     ): IAutoMovieMotionHumanQuadraticProgram.IRow[] => {
-    const length: number = Math.hypot(...error.offsets);
-    const shift: number = length > radius ? radius / length - 1 : 0;
-    return error.offsets.map(
+      const length: number = Math.hypot(...error.offsets);
+      const shift: number = length > radius ? radius / length - 1 : 0;
+      return error.offsets.map(
       (
         offset: number,
         i: number,
@@ -106,8 +106,8 @@ export namespace HumanArmTrajectorySiteError {
     return (
       error: ILinearisation,
     ): IAutoMovieMotionHumanQuadraticProgram.IRow[] => {
-    const half: number = radius / Math.sqrt(error.offsets.length);
-    return error.offsets.flatMap(
+      const half: number = radius / Math.sqrt(error.offsets.length);
+      return error.offsets.flatMap(
       (
         offset: number,
         i: number,
@@ -167,15 +167,14 @@ export namespace HumanArmTrajectorySiteError {
       const riding: number | undefined = site.on?.arm;
       const arms: number[] =
         riding !== undefined && riding !== a ? [a, riding] : [a];
-      const variables: IVariable[] = arms.flatMap(
-        (arm: number): IVariable[] =>
-          c.free[arm]!.map(
-            (coordinate: number, f: number): IVariable => ({
-              arm,
-              coordinate,
-              index: index(arm, k, f),
-            }),
-          ),
+      const variables: IVariable[] = arms.flatMap((arm: number): IVariable[] =>
+        c.free[arm]!.map(
+          (coordinate: number, f: number): IVariable => ({
+            arm,
+            coordinate,
+            index: index(arm, k, f),
+          }),
+        ),
       );
       return (
         placed: HumanArmTrajectoryModel.IEvaluation["placed"],
@@ -278,28 +277,28 @@ export namespace HumanArmTrajectorySiteError {
         x: readonly (readonly (readonly number[])[])[],
         variable?: IVariable,
       ): IValue => {
-    let moved: IAutoMovieMotionHumanArmGeometry.IPlaced | undefined;
-    if (variable !== undefined) {
-      const { arm, coordinate }: IVariable = variable;
-      const q: number[] = [...x[arm]![k]!];
-      q[coordinate] = q[coordinate]! + EPSILON;
+        let moved: IAutoMovieMotionHumanArmGeometry.IPlaced | undefined;
+        if (variable !== undefined) {
+          const { arm, coordinate }: IVariable = variable;
+          const q: number[] = [...x[arm]![k]!];
+          q[coordinate] = q[coordinate]! + EPSILON;
       // The site uses the chain frames. Its finite difference needs no
       // surface probe positions or copies of the other waypoints.
-      moved = placing[arm]!(q);
-    }
-    function read(b: number): IAutoMovieMotionHumanArmGeometry.IPlaced {
-      return b === variable?.arm && moved !== undefined
-        ? moved
-        : placed[b]![k]!;
-    }
-    const at: HumanArmTrajectoryPairs.ILocated = located(read);
-    const contact: IAutoMovieVector3 = pad(read(a));
-    const off: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(contact, at.point),
-      1000,
-    );
-    const normal: IAutoMovieVector3 | undefined = at.normal;
-    const slide: IAutoMovieVector3 =
+          moved = placing[arm]!(q);
+        }
+        function read(b: number): IAutoMovieMotionHumanArmGeometry.IPlaced {
+          return b === variable?.arm && moved !== undefined
+            ? moved
+            : placed[b]![k]!;
+        }
+        const at: HumanArmTrajectoryPairs.ILocated = located(read);
+        const contact: IAutoMovieVector3 = pad(read(a));
+        const off: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.subtract(contact, at.point),
+          1000,
+        );
+        const normal: IAutoMovieVector3 | undefined = at.normal;
+        const slide: IAutoMovieVector3 =
       normal === undefined
         ? off
         : AutoMovieEngineVector3.subtract(
@@ -309,14 +308,16 @@ export namespace HumanArmTrajectorySiteError {
               AutoMovieEngineVector3.dot(off, normal),
             ),
           );
-    const axes: readonly IAutoMovieVector3[] =
-      normal === undefined ? HumanArmTrajectoryPairs.AXES : HumanArmTrajectoryPairs.tangents(normal);
-    return {
-      excess: AutoMovieEngineVector3.length(slide) - disc,
-      offsets: axes.map((e: IAutoMovieVector3): number =>
-        AutoMovieEngineVector3.dot(off, e),
-      ),
-    };
+        const axes: readonly IAutoMovieVector3[] =
+      normal === undefined
+        ? HumanArmTrajectoryPairs.AXES
+        : HumanArmTrajectoryPairs.tangents(normal);
+        return {
+          excess: AutoMovieEngineVector3.length(slide) - disc,
+          offsets: axes.map((e: IAutoMovieVector3): number =>
+            AutoMovieEngineVector3.dot(off, e),
+          ),
+        };
       };
     };
   }

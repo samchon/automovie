@@ -86,7 +86,10 @@ export namespace AutoMovieRecoveryTrackLineage {
         !error.message.startsWith("singular-matrix:")
       )
         throw error;
-      return { point: null, reasons: [`point-design-refusal: ${error.message}`] };
+      return {
+        point: null,
+        reasons: [`point-design-refusal: ${error.message}`],
+      };
     }
     if (
       factors.singularValues[2]! / factors.singularValues[0]! <
@@ -108,8 +111,17 @@ export namespace AutoMovieRecoveryTrackLineage {
     if (point.some((value: number): boolean => Math.abs(value) === Infinity))
       return { point: null, reasons: ["overflowed-point"] };
     const measured: IAutoMovieRecoveryScenePointEvaluation =
-      AutoMovieRecoveryCameraMap.evaluateScenePoint(point, observations, poses, charts, policy);
-    return { point: measured.accepted ? point : null, reasons: measured.reasons };
+      AutoMovieRecoveryCameraMap.evaluateScenePoint(
+        point,
+        observations,
+        poses,
+        charts,
+        policy,
+      );
+    return {
+      point: measured.accepted ? point : null,
+      reasons: measured.reasons,
+    };
   }
 
   /**
@@ -137,7 +149,9 @@ export namespace AutoMovieRecoveryTrackLineage {
       Infinity,
     );
     const forwardIndex: Int32Array = new Int32Array(first.length).fill(-1);
-    const reverse: Float64Array = new Float64Array(second.length).fill(Infinity);
+    const reverse: Float64Array = new Float64Array(second.length).fill(
+      Infinity,
+    );
     const reverseSecond: Float64Array = new Float64Array(second.length).fill(
       Infinity,
     );

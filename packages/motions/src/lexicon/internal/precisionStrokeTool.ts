@@ -14,13 +14,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingHeldFrame } from "../../striking/internal/StrikingHeldFrame";
 import { StrikingQuality } from "../../striking/internal/StrikingQuality";
 import type { PrecisionStrokeForms } from "./PrecisionStrokeForms";
-import { prepareHumanHeldPoint } from "../../compose/internal/humanHeldPoint";
 
 /*
  * What a precision stroke strikes with, read from the implement as the hand

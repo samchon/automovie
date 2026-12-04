@@ -46,15 +46,9 @@ export namespace AutoMovieEngineMotionRide {
       const root: IAutoMovieRigidTransform = {
         position: AutoMovieEngineVector3.add(
           frame.position,
-          AutoMovieEngineQuaternion.rotateVector(
-            frame.rotation,
-            position,
-          ),
+          AutoMovieEngineQuaternion.rotateVector(frame.rotation, position),
         ),
-        rotation: AutoMovieEngineQuaternion.multiply(
-          frame.rotation,
-          rotation,
-        ),
+        rotation: AutoMovieEngineQuaternion.multiply(frame.rotation, rotation),
       };
       return balance(root, site.acceleration);
     };

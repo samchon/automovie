@@ -205,12 +205,12 @@ export namespace SurfaceQualityData {
       for (let j: number = 0; j < count; ++j)
         for (let order: number = 0; order < 3; ++order) {
           const a: Readonly<AutoMovieVector2Tuple> = point(
-              row,
-              (j + 0.371) / count,
-              false,
-              anchored,
-              order,
-            ),
+            row,
+            (j + 0.371) / count,
+            false,
+            anchored,
+            order,
+          ),
             b: Readonly<AutoMovieVector2Tuple> = point(
               row,
               (j + 0.371) / count,
@@ -229,11 +229,11 @@ export namespace SurfaceQualityData {
       for (let j: number = 0; j < count; ++j) {
         const q: number = (j + 0.371) / count;
         const pa: Readonly<AutoMovieVector2Tuple> = point(
-            a,
-            q,
-            false,
-            anchored,
-          ),
+          a,
+          q,
+          false,
+          anchored,
+        ),
           pb: Readonly<AutoMovieVector2Tuple> = point(b, q, false, anchored),
           na: Readonly<AutoMovieVector2Tuple> = point(a, q, true, anchored),
           nb: Readonly<AutoMovieVector2Tuple> = point(b, q, true, anchored);
@@ -263,11 +263,11 @@ export namespace SurfaceQualityData {
           const previous: Row = rows[i - 1]!,
             hp: number = a.loop.heightMm - previous.loop.heightMm;
           const po: Readonly<AutoMovieVector2Tuple> = point(
-              previous,
-              q,
-              false,
-              anchored,
-            ),
+            previous,
+            q,
+            false,
+            anchored,
+          ),
             pn: Readonly<AutoMovieVector2Tuple> = point(
               previous,
               q,
@@ -283,12 +283,12 @@ export namespace SurfaceQualityData {
         }
         for (const v of [0, 0.5, 1]) {
           const ad: Readonly<AutoMovieVector2Tuple> = point(
-              a,
-              q,
-              false,
-              anchored,
-              1,
-            ),
+            a,
+            q,
+            false,
+            anchored,
+            1,
+          ),
             bd: Readonly<AutoMovieVector2Tuple> = point(
               b,
               q,
@@ -311,9 +311,9 @@ export namespace SurfaceQualityData {
               1,
             );
           const so: N.Point = V.cross(
-              [(1 - v) * ad[0] + v * bd[0], 0, (1 - v) * ad[1] + v * bd[1]],
-              ss,
-            ),
+            [(1 - v) * ad[0] + v * bd[0], 0, (1 - v) * ad[1] + v * bd[1]],
+            ss,
+          ),
             sn: N.Point = V.cross(
               [(1 - v) * an[0] + v * bn[0], 0, (1 - v) * an[1] + v * bn[1]],
               ns,

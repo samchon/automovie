@@ -123,5 +123,8 @@ export namespace AutoMovieHumanArmFrame {
     };
   }
 
-  interface ICreateMappedResult { bone: number; share: number }
+  interface ICreateMappedResult {
+    bone: number;
+    share: number;
+  }
 }

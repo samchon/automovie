@@ -24,17 +24,17 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
-import { prepareHumanGraspRoll } from "./HumanGraspRoll";
 import { heldDigits } from "./heldDigits";
 import { pickUpPosture } from "./pickUpPosture";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanGraspRoll } from "./prepareHumanGraspRoll";
 
 /*
  * The free hand working a contact of a prop the other hand holds still: the

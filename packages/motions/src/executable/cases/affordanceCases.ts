@@ -11,14 +11,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { operateState } from "../../affordance/internal/operateState";
 import { AutoMovieMotionHumanAffordance } from "../../affordance/AutoMovieMotionHumanAffordance";
+import { operateState } from "../../affordance/internal/operateState";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { prepareMotionCaseSocket } from "./internal/motionCaseSocket";
+import { prepareMotionCaseSocket } from "./internal/prepareMotionCaseSocket";
 
 /*
  * Capture cases of the articulated affordances family, each from quiet standing

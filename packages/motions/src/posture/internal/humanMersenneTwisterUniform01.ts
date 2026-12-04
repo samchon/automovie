@@ -1,8 +1,6 @@
+import type { IHumanMersenneTwisterDrawn } from "./IHumanMersenneTwisterDrawn";
 import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
-import {
-  humanMersenneTwisterNext,
-  type IHumanMersenneTwisterDrawn,
-} from "./humanMersenneTwisterNext";
+import { humanMersenneTwisterNext } from "./humanMersenneTwisterNext";
 
 /*
  * A double on [0, 1) (`RNG::uniform01`): the C++ standard's

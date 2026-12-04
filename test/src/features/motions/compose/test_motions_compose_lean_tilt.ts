@@ -2,8 +2,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-import { humanTrunkPoseTilt } from "../../../../../packages/motions/src/compose/internal/humanTrunkPoseTilt";
 import { TestValidator } from "@nestia/e2e";
+
+import { humanTrunkPoseTilt } from "../../../../../packages/motions/src/compose/internal/humanTrunkPoseTilt";
 
 /**
  * A torso tilt adds signed sagittal and frontal angles about its current root.

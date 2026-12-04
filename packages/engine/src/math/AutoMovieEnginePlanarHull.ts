@@ -1,4 +1,4 @@
-import { prepareSortedPlanarHull } from "./internal/walkSortedPlanarHull";
+import { prepareSortedPlanarHull } from "./internal/prepareSortedPlanarHull";
 
 /** Deterministic convex envelopes over two coordinate fields of point data. */
 export namespace AutoMovieEnginePlanarHull {

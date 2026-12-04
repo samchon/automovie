@@ -78,7 +78,12 @@ export function test_engine_motion_ballistic_spin(): void {
   );
 
   const omega: number = (2 * 1.225 * (4 * Math.PI / 3) * 0.11 ** 3 * 36) / 0.43;
-  const backspin: Ballistic.IPrepared = Ballistic.prepare({ ...ball, spin, start: 2, end: 3 });
+  const backspin: Ballistic.IPrepared = Ballistic.prepare({
+    ...ball,
+    spin,
+    start: 2,
+    end: 3,
+  });
   const topspin: Ballistic.IPrepared = Ballistic.prepare({
     ...ball,
     spin: { ...spin, angular: { x: 0, y: 0, z: -36 } },
@@ -139,7 +144,10 @@ export function test_engine_motion_ballistic_spin(): void {
     ...ball,
     end: 0.4,
     spin: { ...spin, angular: { x: 0, y: 0, z: -36 } },
-    impacts: [floor, { ...floor, point: { x: 0, y: height - ball.radius, z: 0 } }],
+    impacts: [
+      floor,
+      { ...floor, point: { x: 0, y: height - ball.radius, z: 0 } },
+    ],
   });
   const impact: Ballistic.IImpact | undefined = curved.impacts[0];
   if (impact === undefined) throw new Error("The curved ball missed the plane.");

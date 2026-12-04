@@ -154,7 +154,7 @@ export namespace HumanForce {
   export function prepareAt(
     force: IAutoMovieMotionHumanSustainedForce,
   ): (t: number) => IAutoMovieVector3 {
-    const { start: start, end: end }: IAutoMovieMotionHumanSustainedForce = force;
+    const { start, end }: IAutoMovieMotionHumanSustainedForce = force;
     const value: IAutoMovieMotionHumanSustainedForceValue = force.force;
     const read: (t: number) => IAutoMovieVector3 =
       value.type === "rule"

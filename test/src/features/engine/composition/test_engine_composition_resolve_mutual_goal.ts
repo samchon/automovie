@@ -9,9 +9,6 @@ import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
 
-/** Shoulder height of both people, metres. */
-const SHOULDER: number = 1.5;
-
 /**
  * `resolveMutualGoal` finds where two hands meet. Without a preferred height it
  * is the lowest point of the circle where both comfortable-reach spheres meet,
@@ -126,3 +123,6 @@ export function test_engine_composition_resolve_mutual_goal(): void {
       ),
   );
 }
+
+/** Shoulder height of both people, metres. */
+const SHOULDER: number = 1.5;

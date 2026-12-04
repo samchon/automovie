@@ -62,7 +62,9 @@ export function test_engine_physics_physical_icp_planner_tools(): void {
   // 2. On the pivot.
   TestValidator.equals(
     "on the pivot",
-    tools.prepareCapturePoint(omega, pivot, { x: pivot.x + 1e-16, z: pivot.z })(0.3),
+    tools.prepareCapturePoint(omega, pivot, { x: pivot.x + 1e-16, z: pivot.z })(
+      0.3,
+    ),
     {
       position: pivot,
       velocity: { x: 0, z: 0 },

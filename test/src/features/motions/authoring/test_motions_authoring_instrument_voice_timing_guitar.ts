@@ -48,23 +48,49 @@ const { zero: ZERO, contact: CONTACT, rest: REST } = instrumentVoiceTimingFixtur
 export async function test_motions_authoring_instrument_voice_timing_guitar(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const guitar: ReturnType<typeof AutoMovieArchetypeGuitar.create> = AutoMovieArchetypeGuitar.create();
-  const board: IAutoMovieAffordance = guitar.affordances.find(({ id }) => id === "body")!;
-  const strings = [{ site: "string3", pitch: 55 }, { site: "string2", pitch: 59 }] as const;
-  const points: IAutoMovieVector3[] = strings.map(({ site }): IAutoMovieVector3 => {
-    const string: IAutoMovieAffordance = guitar.affordances.find(({ id }) => id === site)!;
-    const center: IAutoMovieVector3 = string.frame.translation;
-    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(string.frame.rotation, { x: 1, y: 0, z: 0 });
-    const offset: number = AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(board.frame.translation, center), along);
-    return AutoMovieEngineVector3.addScaled(center, along, offset);
-  });
+  const board: IAutoMovieAffordance = guitar.affordances.find(
+    ({ id }) => id === "body",
+  )!;
+  const strings = [
+    { site: "string3", pitch: 55 },
+    { site: "string2", pitch: 59 },
+  ] as const;
+  const points: IAutoMovieVector3[] = strings.map(
+    ({ site }): IAutoMovieVector3 => {
+      const string: IAutoMovieAffordance = guitar.affordances.find(({ id }) => id === site)!;
+      const center: IAutoMovieVector3 = string.frame.translation;
+      const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        string.frame.rotation,
+        { x: 1, y: 0, z: 0 },
+      );
+      const offset: number = AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(board.frame.translation, center),
+        along,
+      );
+      return AutoMovieEngineVector3.addScaled(center, along, offset);
+    },
+  );
   const frame: IAutoMovieRigidTransform = {
-    position: AutoMovieEngineVector3.subtract(CONTACT, AutoMovieEngineVector3.prepareLerp(points[0]!, points[1]!)(0.5)),
+    position: AutoMovieEngineVector3.subtract(
+      CONTACT,
+      AutoMovieEngineVector3.prepareLerp(points[0]!, points[1]!)(0.5),
+    ),
     rotation: AutoMovieEngineQuaternion.identity(),
   };
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    posture: REST, offset: 4,
-    props: [AutoMovieMotionHumanObject.prop("guitar", guitar, { ...frame, fixed: true })],
-  });
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      posture: REST,
+      offset: 4,
+      props: [
+        AutoMovieMotionHumanObject.prop("guitar", guitar, {
+          ...frame,
+          fixed: true,
+        }),
+      ],
+    },
+  );
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "approach", length: 0.5, fixed: true },
@@ -73,36 +99,91 @@ export async function test_motions_authoring_instrument_voice_timing_guitar(): P
     ],
   });
   const notes = [
-    { pitch: 55, time: 0.25, duration: 0.375, fretTiming: { site: "string3", stop: 0.125, sound: 0.375 } },
-    { pitch: 59, time: 0.25, duration: 0.375, fretTiming: { site: "string2", stop: 0.125, sound: 0.25 } },
+    {
+      pitch: 55,
+      time: 0.25,
+      duration: 0.375,
+      fretTiming: { site: "string3", stop: 0.125, sound: 0.375 },
+    },
+    {
+      pitch: 59,
+      time: 0.25,
+      duration: 0.375,
+      fretTiming: { site: "string2", stop: 0.125, sound: 0.25 },
+    },
   ] as const;
   const request = {
-    phases, start: "start", time: "play", end: "return",
-    instrument: { type: "fretted", prop: "guitar", frets: 20, stop: "left", sound: "strum", strings }, notes,
+    phases,
+    start: "start",
+    time: "play",
+    end: "return",
+    instrument: {
+      type: "fretted",
+      prop: "guitar",
+      frets: 20,
+      stop: "left",
+      sound: "strum",
+      strings,
+    },
+    notes,
   } as const;
   const part = AutoMovieMotionHumanHand.voice(context, request);
   const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases, base: AutoMovieMotionHumanBase.entered(context, { phases }), parts: [part],
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [part],
   });
   const sample = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
-  const show = AutoMovieMotionHumanPosture.prepareDisplay(body, context.entry.pose);
-  const tip = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "indexTip");
+  const show = AutoMovieMotionHumanPosture.prepareDisplay(
+    body,
+    context.entry.pose,
+  );
+  const tip = AutoMovieMotionHumanHandFrame.prepareOfPose(
+    body,
+    "right",
+    "indexTip",
+  );
   const input: IAutoMovieMotionFrameSample = {
-    transform: frame, velocity: ZERO, angularVelocity: ZERO, acceleration: ZERO,
+    transform: frame,
+    velocity: ZERO,
+    angularVelocity: ZERO,
+    acceleration: ZERO,
   };
-  for (const [time, index] of [[0.875, 0], [0.75, 1], [0.875, 0]] as const) {
-    const point: IAutoMovieVector3 = tip(show(sample(time, [input], undefined, context.entry.posture))).point;
-    assert(vclose(point, AutoMovieEngineVector3.add(frame.position, points[index]!),
-      AutoMovieEngineFilmTolerance.RIGID), `crossing of ${strings[index].site} at ${time}`);
+  for (const [time, index] of [
+    [0.875, 0],
+    [0.75, 1],
+    [0.875, 0],
+  ] as const) {
+    const point: IAutoMovieVector3 = tip(
+      show(sample(time, [input], undefined, context.entry.posture)),
+    ).point;
+    assert(
+      vclose(
+        point,
+        AutoMovieEngineVector3.add(frame.position, points[index]!),
+        AutoMovieEngineFilmTolerance.RIGID,
+      ),
+      `crossing of ${strings[index].site} at ${time}`,
+    );
   }
-  assert.deepEqual(part.events.filter(({ name }) => name.startsWith("note")), [
-    { name: "note1", time: 0.875 }, { name: "note2", time: 0.75 },
-  ]);
-  assert.deepEqual(part.contacts.map(({ support, start }) => [support, start * phases.end]), [
-    [{ kind: "prop", subject: "guitar", point: "string2" }, 0.75],
-    [{ kind: "prop", subject: "guitar", point: "string3" }, 0.875],
-  ]);
-  const together = [{ ...notes[0], fretTiming: { ...notes[0].fretTiming, sound: 0.25 } }, notes[1]] as const;
+  assert.deepEqual(
+    part.events.filter(({ name }) => name.startsWith("note")),
+    [
+      { name: "note1", time: 0.875 },
+      { name: "note2", time: 0.75 },
+    ],
+  );
+  assert.deepEqual(
+    part.contacts.map(({ support, start }) => [support, start * phases.end]),
+    [
+      [{ kind: "prop", subject: "guitar", point: "string2" }, 0.75],
+      [{ kind: "prop", subject: "guitar", point: "string3" }, 0.875],
+    ],
+  );
+  const together = [
+    { ...notes[0], fretTiming: { ...notes[0].fretTiming, sound: 0.25 } },
+    notes[1],
+  ] as const;
   const simultaneous = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanHand.voice(context, { ...request, notes: together }),
   );

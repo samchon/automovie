@@ -1,8 +1,8 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanAdaptiveKnots } from "../../../../../packages/motions/src/posture/internal/prepareHumanAdaptiveKnots";
-import type { PrepareHumanAdaptiveKnotsTolerance } from "../../../../../packages/motions/src/posture/internal/PrepareHumanAdaptiveKnotsTolerance";
 import type { IPrepareHumanAdaptiveKnotsKnots } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanAdaptiveKnotsKnots";
+import type { PrepareHumanAdaptiveKnotsTolerance } from "../../../../../packages/motions/src/posture/internal/PrepareHumanAdaptiveKnotsTolerance";
+import { prepareHumanAdaptiveKnots } from "../../../../../packages/motions/src/posture/internal/prepareHumanAdaptiveKnots";
 
 /**
  * Knots bounded to a finest width of half a 60 fps frame stop refining a span

@@ -76,10 +76,12 @@ function facingPlacement(performer: IAutoMovieMotionHumanPerformer): void {
   for (const [facing, yaw] of cases) {
     const take = performance(
       performer,
-      approach.play(sidewaysWalk({
-        to: LATERAL,
-        ...(facing === undefined ? {} : { facing }),
-      })),
+      approach.play(
+        sidewaysWalk({
+          to: LATERAL,
+          ...(facing === undefined ? {} : { facing }),
+        }),
+      ),
     );
     const slide: IAutoMovieMotionHumanSegment = take.segments(SUBJECT)[1]!;
     TestValidator.predicate(
@@ -115,7 +117,10 @@ function facingPlacement(performer: IAutoMovieMotionHumanPerformer): void {
  *    walk takes less time and starts later, and both sample a continuous join.
  */
 function speedFit(performer: IAutoMovieMotionHumanPerformer): void {
-  const atSlide: IAutoMovieMotionHumanPerformer = { ...performer, at: APPROACH };
+  const atSlide: IAutoMovieMotionHumanPerformer = {
+    ...performer,
+    at: APPROACH,
+  };
   const route: IAutoMovieVector3 = { x: 1.25, y: 0, z: 3 };
   const arrival: number = 12;
   const cues = { clock: [{ name: "receipt", time: arrival }] };
@@ -167,7 +172,10 @@ function speedFit(performer: IAutoMovieMotionHumanPerformer): void {
     checkJoin(placed, slide.entryTime);
     starts.push(slide.entryTime);
   }
-  TestValidator.predicate("the faster fit starts later", starts[1]! > starts[0]!);
+  TestValidator.predicate(
+    "the faster fit starts later",
+    starts[1]! > starts[0]!,
+  );
 }
 
 /**

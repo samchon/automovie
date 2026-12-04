@@ -18,11 +18,13 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanFoot,
+  type AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanPosture,
+} from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { prepareHumanCollidersReading } from "../../packages/motions/src/posture/internal/HumanColliders";
-import { prepareHumanFootSockets } from "../../packages/motions/src/posture/internal/humanFootSockets";
 import { HUMAN_FOOT_BEARING } from "../../packages/motions/src/posture/internal/HUMAN_FOOT_BEARING";
 import { seated } from "../../packages/motions/src/everyday/internal/seated";
 import { PlaygroundPerformance } from "../src/playground/package/PlaygroundPerformance";
@@ -141,7 +143,25 @@ function checkRide(
 ): void {
   const params: IAutoMovieMotionHumanRide.IParams =
     ride.params as IAutoMovieMotionHumanRide.IParams;
-  const colliders = prepareHumanCollidersReading(actor.body);
+  const colliders = AutoMovieMotionHumanPosture.prepareColliderDistance(
+    actor.body,
+  );
+  const sides = (["left", "right"] as const).map((side) => {
+    const rest = params.feet?.[side];
+    return {
+      side,
+      foot:
+        rest === undefined
+          ? undefined
+          : {
+              rest,
+              sockets: AutoMovieMotionHumanFoot.prepareDisplayedSockets(
+                actor.body,
+                side,
+              ),
+            },
+    };
+  });
   const bonesAt = performance.bones(actor.subject);
   for (const share of RIDE_SHARES) {
     const at: number = ride.offset + share * ride.motion.end;
@@ -177,10 +197,9 @@ function checkRide(
       onSeat.z <= 0 && onSeat.z >= -support.site.depth!,
       label + " seat depth",
     );
-    for (const side of ["left", "right"] as const) {
-      const rest: string | undefined = params.feet?.[side];
-      if (rest !== undefined) {
-        const ball: IAutoMovieVector3 = prepareHumanFootSockets(actor.body, side)(bones).find(
+    for (const { side, foot } of sides) {
+      if (foot !== undefined) {
+        const ball: IAutoMovieVector3 = foot.sockets(bones).find(
           ({ socket }: IAutoMovieMotionHumanFoot.ISocket): boolean =>
             socket === "ball",
         )!.point;
@@ -188,12 +207,12 @@ function checkRide(
           performance,
           model,
           subject,
-          rest,
+          foot.rest,
           at,
         ).pose.translation;
         assert(
           AutoMovieEngineVector3.distance(ball, anchor) <= HUMAN_FOOT_BEARING,
-          label + " " + rest,
+          label + " " + foot.rest,
         );
       }
       const grip: string | undefined = params.hands?.[side];
@@ -207,9 +226,12 @@ function checkRide(
           grip,
           at,
         );
+        const index = AutoMovieEngineBoneIndex[hand];
+        const selected: IAutoMovieResolvedBones = Object.assign([], {
+          [index]: bones[index],
+        });
         assert(
-          colliders(Object.assign([], { [AutoMovieEngineBoneIndex[hand]]: bones[AutoMovieEngineBoneIndex[hand]] }))
-            .segment(anchor.pose.translation, anchor.pose.translation).distance <=
+          colliders(selected)(anchor.pose.translation, anchor.pose.translation).distance <=
             (anchor.site.aperture ?? 0) / 2 + GRIP,
           label + " " + grip,
         );

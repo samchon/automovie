@@ -1,13 +1,14 @@
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieGripKind } from "../model/AutoMovieGripKind";
 import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
-import type { IAutoMoviePoseVelocity } from "./IAutoMoviePoseVelocity";
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
+import type { IAutoMovieMotionHumanBase } from "./IAutoMovieMotionHumanBase";
+import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
 import type { IAutoMovieMotionHumanGraspUse } from "./IAutoMovieMotionHumanGraspUse";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPrepared } from "./IAutoMovieMotionHumanPrepared";
-import type { IAutoMovieMotionHumanBase } from "./IAutoMovieMotionHumanBase";
-import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
+import type { IAutoMoviePoseVelocity } from "./IAutoMoviePoseVelocity";
 
 /**
  * The displayed state an action is entered from: the pose and its velocity at
@@ -73,6 +74,15 @@ export interface IAutoMovieMotionHumanEntryState {
   holds: Partial<Record<"left" | "right", string>>;
 
   /**
+   * The acquired grip recorded by each holding hand. A live attachment
+   * with no named site still has a record. A static entry without a record
+   * may use an action's documented default.
+   */
+  holdSites?: Partial<
+    Record<"left" | "right", IAutoMovieMotionHumanEntryState.IHoldSite>
+  >;
+
+  /**
    * The use each held prop's grip was chosen for, by the holding hand
    * (`IAutoMovieMotionPropHold.use`); a hand whose grip was chosen for its
    * reach alone is absent. An act that uses the prop reads whether the grip
@@ -86,6 +96,18 @@ export interface IAutoMovieMotionHumanEntryState {
 
 /** Contracts used by jumpTakeoff, stand.feet, standFeet, walkFacing.share. */
 export namespace IAutoMovieMotionHumanEntryState {
+  /** The observed registration of a prop on its holding hand. */
+  export interface IHoldSite {
+    /** The prop affordance this hand took, when known. */
+    site?: string;
+
+    /** The grip kind the acquisition used, including an authored override. */
+    grip?: AutoMovieGripKind;
+
+    /** Whether the attachment permits rotation about the named site's axis. */
+    axialRoll?: boolean;
+  }
+
   /**
    * Whether an entry foot stands on the floor: planted, with its ankle within
    * half a thigh's radius of its standing height. A foot planted on a rest,

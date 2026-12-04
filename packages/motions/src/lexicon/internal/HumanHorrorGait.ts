@@ -5,8 +5,9 @@ import type {
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
-import { prepareHumanGaitStyled } from "./HumanGaitStyled";
+
 import { walkWalking } from "../../compose/locomotion/walkWalking";
+import { prepareHumanGaitStyled } from "./prepareHumanGaitStyled";
 
 /*
  * Horror and fantasy gaits as screen exaggerations of pathological walks (Perry
@@ -134,9 +135,8 @@ export namespace HumanHorrorGait {
    * A stalk: a hunched creep on deeply bent knees.
    */
   export const stalk: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.IParams> =
-    prepareHumanGaitStyled(
-      "stalk",
-      (): IAutoMovieMotionHumanWalkGait => prepareGait(STALK),
+    prepareHumanGaitStyled("stalk", (): IAutoMovieMotionHumanWalkGait =>
+      prepareGait(STALK),
     );
 
   /*

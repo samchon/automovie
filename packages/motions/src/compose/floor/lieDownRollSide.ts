@@ -29,7 +29,7 @@ export function lieDownRollSide(
 /*
  * What `lieDown.plan` prepared for its `rollSide`.
  */
-export interface ILieDownRollSidePrepared {
+interface ILieDownRollSidePrepared {
   /*
    * The `position` `lieDown.plan` prepared.
    */

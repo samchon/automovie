@@ -3,8 +3,8 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicleDrive,
   IAutoMovieQuaternion,
   IAutoMovieVector3,

@@ -16,167 +16,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { namedFacts } from "../../internal/predicates";
 
-/** The identity placement every staged object starts from. */
-function transform(): IAutoMovieTransform {
-  return {
-    translation: { x: 0, y: 0, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  };
-}
-
-/** A scene camera looking from the origin with the given vertical field. */
-function camera(id: string, fovY: number): IAutoMovieCamera {
-  return {
-    id,
-    transform: transform(),
-    fovY,
-    near: 0.1,
-    far: 100,
-    depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
-  };
-}
-
-/** A scene the shot validator cross-references without complaint. */
-function scene(): IAutoMovieScene {
-  return {
-    id: "sc",
-    name: null,
-    nodes: [
-      {
-        id: "hero",
-        model: "m",
-        transform: transform(),
-        motion: null,
-        pose: null,
-      },
-    ],
-    cameras: [camera("cam", 50), camera("wide", 70)],
-    lights: [
-      {
-        id: "key",
-        transform: transform(),
-        color: { r: 1, g: 1, b: 1, a: null, hex: null },
-        intensity: 1,
-        type: "spot",
-        range: 10,
-        coneAngle: 30,
-      },
-    ],
-  };
-}
-
-/** A shot the validator accepts, so each case reports only what it broke. */
-function shot(overrides: Partial<IAutoMovieShot> = {}): IAutoMovieShot {
-  return {
-    id: "opening",
-    name: null,
-    scene: "sc",
-    camera: "cam",
-    cameraMotion: null,
-    performances: [],
-    objectMotions: [],
-    duration: 2,
-    ...overrides,
-  };
-}
-
-/** An event the validator accepts. */
-function event(
-  overrides: Partial<IAutoMovieInteractionEvent> = {},
-): IAutoMovieInteractionEvent {
-  return {
-    id: "contact-1",
-    kind: "contact",
-    source: "collisionSolver",
-    time: 1,
-    actor: null,
-    target: null,
-    object: null,
-    reaction: null,
-    point: null,
-    actionIndex: null,
-    ...overrides,
-  };
-}
-
-/** A camera intent span the validator accepts. */
-function intent(
-  overrides: Partial<IAutoMovieCameraIntent> = {},
-): IAutoMovieCameraIntent {
-  return {
-    start: 0,
-    framing: "medium",
-    move: "static",
-    focus: null,
-    focalLength: null,
-    ...overrides,
-  };
-}
-
-/**
- * A coverage take the validator accepts.
- *
- * Coverage plays another angle, so its camera is never the shot's own `cam`.
- */
-function take(
-  overrides: Partial<IAutoMovieShotCoverage> = {},
-): IAutoMovieShotCoverage {
-  return {
-    camera: "wide",
-    cameraMotion: null,
-    cameraIntent: [],
-    ...overrides,
-  };
-}
-
-/**
- * A light-time clip the validator accepts.
- *
- * The scene stages `key` as a spot light, so `/lights/key/intensity` addresses
- * a property that light actually carries.
- */
-function lightClip(overrides: Partial<IAutoMovieTrack> = {}): IAutoMovieClip {
-  return {
-    id: "key-fade",
-    name: null,
-    duration: 2,
-    loop: "none",
-    tracks: [
-      {
-        channel: {
-          kind: "pointer",
-          pointer: "/lights/key/intensity",
-          valueType: "scalar",
-        },
-        times: [0, 1],
-        values: [1, 0],
-        interpolation: "linear",
-        ...overrides,
-      },
-    ],
-  };
-}
-
-/** An empty object clip with the given id. */
-function objectClip(id: string): IAutoMovieClip {
-  return { id, name: null, duration: 1, loop: "none", tracks: [] };
-}
-
-function pathsOf(validation: IAutoMovieValidation): string[] {
-  return validation.success === true
-    ? []
-    : validation.violations.map(
-        (violation: IAutoMovieConstraintViolation): string => violation.path,
-      );
-}
-
-interface IShotCase {
-  title: string;
-  shot: IAutoMovieShot;
-  path: string;
-}
-
 /**
  * Requires a located error for each out-of-range or unresolved shot field.
  *
@@ -433,4 +272,165 @@ export function test_engine_validation_shot_artifact_paths(): void {
       cases.map((entry: IShotCase): [string, true] => [entry.title, true]),
     ),
   );
+}
+
+/** The identity placement every staged object starts from. */
+function transform(): IAutoMovieTransform {
+  return {
+    translation: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
+
+/** A scene camera looking from the origin with the given vertical field. */
+function camera(id: string, fovY: number): IAutoMovieCamera {
+  return {
+    id,
+    transform: transform(),
+    fovY,
+    near: 0.1,
+    far: 100,
+    depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
+  };
+}
+
+/** A scene the shot validator cross-references without complaint. */
+function scene(): IAutoMovieScene {
+  return {
+    id: "sc",
+    name: null,
+    nodes: [
+      {
+        id: "hero",
+        model: "m",
+        transform: transform(),
+        motion: null,
+        pose: null,
+      },
+    ],
+    cameras: [camera("cam", 50), camera("wide", 70)],
+    lights: [
+      {
+        id: "key",
+        transform: transform(),
+        color: { r: 1, g: 1, b: 1, a: null, hex: null },
+        intensity: 1,
+        type: "spot",
+        range: 10,
+        coneAngle: 30,
+      },
+    ],
+  };
+}
+
+/** A shot the validator accepts, so each case reports only what it broke. */
+function shot(overrides: Partial<IAutoMovieShot> = {}): IAutoMovieShot {
+  return {
+    id: "opening",
+    name: null,
+    scene: "sc",
+    camera: "cam",
+    cameraMotion: null,
+    performances: [],
+    objectMotions: [],
+    duration: 2,
+    ...overrides,
+  };
+}
+
+/** An event the validator accepts. */
+function event(
+  overrides: Partial<IAutoMovieInteractionEvent> = {},
+): IAutoMovieInteractionEvent {
+  return {
+    id: "contact-1",
+    kind: "contact",
+    source: "collisionSolver",
+    time: 1,
+    actor: null,
+    target: null,
+    object: null,
+    reaction: null,
+    point: null,
+    actionIndex: null,
+    ...overrides,
+  };
+}
+
+/** A camera intent span the validator accepts. */
+function intent(
+  overrides: Partial<IAutoMovieCameraIntent> = {},
+): IAutoMovieCameraIntent {
+  return {
+    start: 0,
+    framing: "medium",
+    move: "static",
+    focus: null,
+    focalLength: null,
+    ...overrides,
+  };
+}
+
+/**
+ * A coverage take the validator accepts.
+ *
+ * Coverage plays another angle, so its camera is never the shot's own `cam`.
+ */
+function take(
+  overrides: Partial<IAutoMovieShotCoverage> = {},
+): IAutoMovieShotCoverage {
+  return {
+    camera: "wide",
+    cameraMotion: null,
+    cameraIntent: [],
+    ...overrides,
+  };
+}
+
+/**
+ * A light-time clip the validator accepts.
+ *
+ * The scene stages `key` as a spot light, so `/lights/key/intensity` addresses
+ * a property that light actually carries.
+ */
+function lightClip(overrides: Partial<IAutoMovieTrack> = {}): IAutoMovieClip {
+  return {
+    id: "key-fade",
+    name: null,
+    duration: 2,
+    loop: "none",
+    tracks: [
+      {
+        channel: {
+          kind: "pointer",
+          pointer: "/lights/key/intensity",
+          valueType: "scalar",
+        },
+        times: [0, 1],
+        values: [1, 0],
+        interpolation: "linear",
+        ...overrides,
+      },
+    ],
+  };
+}
+
+/** An empty object clip with the given id. */
+function objectClip(id: string): IAutoMovieClip {
+  return { id, name: null, duration: 1, loop: "none", tracks: [] };
+}
+
+function pathsOf(validation: IAutoMovieValidation): string[] {
+  return validation.success === true
+    ? []
+    : validation.violations.map(
+        (violation: IAutoMovieConstraintViolation): string => violation.path,
+      );
+}
+
+interface IShotCase {
+  title: string;
+  shot: IAutoMovieShot;
+  path: string;
 }

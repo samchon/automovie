@@ -48,14 +48,6 @@ const SKELETON: IAutoMovieSkeleton = {
   ],
 };
 
-/** A pose of the skeleton with the given root and joints. */
-function pose(
-  root: IAutoMovieTransform | null,
-  joints: IAutoMoviePose["joints"],
-): IAutoMoviePose {
-  return { skeleton: "skeleton", root, joints };
-}
-
 /**
  * A prepared skeleton rig walks from its root, composing each bone's rest
  * offset with its pose rotation, to the world position of every bone.
@@ -212,4 +204,12 @@ export function test_engine_kinematics_resolve_pose(): void {
   TestValidator.error("a copied reading cannot lend native frames", () =>
     demand.read({ ...reading }),
   );
+}
+
+/** A pose of the skeleton with the given root and joints. */
+function pose(
+  root: IAutoMovieTransform | null,
+  joints: IAutoMoviePose["joints"],
+): IAutoMoviePose {
+  return { skeleton: "skeleton", root, joints };
 }

@@ -1,10 +1,10 @@
 import type { IAutoMovieLoftContract } from "../construction/IAutoMovieLoftContract";
 import type { IAutoMovieLoftSectionFrame } from "../construction/IAutoMovieLoftSectionFrame";
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
-import type { IAutoMovieHumanLimbFrame } from "./IAutoMovieHumanLimbFrame";
 import type { IAutoMovieHumanFootFrame } from "./IAutoMovieHumanFootFrame";
 import type { IAutoMovieHumanFootGuide } from "./IAutoMovieHumanFootGuide";
 import type { IAutoMovieHumanFootWebLine } from "./IAutoMovieHumanFootWebLine";
+import type { IAutoMovieHumanLimbFrame } from "./IAutoMovieHumanLimbFrame";
 
 /**
  * Foot guide inputs and station/phase readers for section rings and loft

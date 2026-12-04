@@ -2,9 +2,6 @@ import { AutoMovieRenderSemanticMask } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-/** Tolerance of the hue read back from a colour. */
-const HUE_TOLERANCE: number = 1e-6;
-
 /**
  * `AutoMovieRenderSemanticMask.colorForIndex` gives each mask index a fully saturated colour whose hue steps
  * 137.508 degrees, so neighbouring indices differ.
@@ -26,7 +23,10 @@ export function test_render_scene_mask_color(): void {
     [1, 0, 0],
   );
   const hsl: THREE.HSL = { h: 0, s: 0, l: 0 };
-  AutoMovieRenderSemanticMask.colorForIndex(1).getHSL(hsl, THREE.LinearSRGBColorSpace);
+  AutoMovieRenderSemanticMask.colorForIndex(1).getHSL(
+    hsl,
+    THREE.LinearSRGBColorSpace,
+  );
   TestValidator.predicate(
     "step",
     Math.abs(hsl.h - 137.508 / 360) < HUE_TOLERANCE &&
@@ -43,3 +43,6 @@ export function test_render_scene_mask_color(): void {
     12,
   );
 }
+
+/** Tolerance of the hue read back from a colour. */
+const HUE_TOLERANCE: number = 1e-6;

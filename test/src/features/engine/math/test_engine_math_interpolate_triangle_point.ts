@@ -27,11 +27,14 @@ export function test_engine_math_interpolate_triangle_point(): void {
   ];
   TestValidator.predicate(
     "the barycentric seat",
-    vclose(AutoMovieEngineMath.interpolateTrianglePoint(points, [0.5, 0.25, 0.25]), {
-      x: 0.5,
-      y: 0.5,
-      z: 1,
-    }),
+    vclose(
+      AutoMovieEngineMath.interpolateTrianglePoint(points, [0.5, 0.25, 0.25]),
+      {
+        x: 0.5,
+        y: 0.5,
+        z: 1,
+      },
+    ),
   );
 
   // 2. Weights off the simplex.
@@ -56,6 +59,9 @@ export function test_engine_math_interpolate_triangle_point(): void {
   );
   TestValidator.predicate(
     "the largest finite seat",
-    vclose(AutoMovieEngineMath.interpolateTrianglePoint(largest, [1, 0, 0]), largest[0]!),
+    vclose(
+      AutoMovieEngineMath.interpolateTrianglePoint(largest, [1, 0, 0]),
+      largest[0]!,
+    ),
   );
 }

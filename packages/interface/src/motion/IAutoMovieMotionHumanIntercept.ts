@@ -135,4 +135,58 @@ export namespace IAutoMovieMotionHumanIntercept {
     /** Stages after the catch, the prop held; none when absent. */
     stages?: readonly IAutoMovieMotionHumanReach.IStage<Instant>[];
   }
+
+  /** A pinned reception of one launched sphere by both palms. */
+  export interface IPaired {
+    /** The throwing action's anchor, whose launch carries the ball. */
+    partner: string;
+    /** The portable, drag-free ball with a spherical `grip` site. */
+    ball: string;
+    /** Positive seconds after launch when both palms receive the ball. */
+    intercept: number;
+  }
+
+  /**
+   * A pinned reception of an anchored launch by one hand.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The selected hand takes the anchored launch at the requested flight second.
+   * @evidence contracts/development/design.md#principled-representation The anchored prop and flight second share the existing paired reception contract.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface The input supplies the authored cue durations without exposing the flight search or the reach fitter.
+   */
+  export interface ISingle extends IPaired {
+    /** The hand that receives the ball. */
+    hand: AutoMovieHumanSide;
+
+    /** Seconds of anticipation before the contact. */
+    anticipation: number;
+
+    /** Seconds after the contact for accepting and securing the ball. */
+    recovery: number;
+  }
+
+  /**
+   * The prepared single-hand reception and its base.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The clock names the anticipation and contact boundaries in action seconds.
+   * @evidence contracts/development/design.md#principled-representation The typed phase names are the ones the prepared take reads.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface Ordinary authoring composes the parts directly.
+   */
+  export interface IPreparedSingle {
+    /** The approach, anticipation and contact on one clock. */
+    phases: IAutoMovieMotionHumanPhases<"start" | "approach" | "prepare" | "contact" | "end">;
+    /** The entered or carried base. */
+    base: IAutoMovieMotionHumanPreparedPart;
+    /** The fitted hand and its capture receipt. */
+    part: IAutoMovieMotionHumanPreparedPart;
+  }
+
+  /** The prepared two-palm reception and the base it takes over. */
+  export interface IPreparedPaired {
+    /** The approach, flight contact, give, carry and hold on one clock. */
+    phases: IAutoMovieMotionHumanPhases<string>;
+    /** The entered or carried base, with arm channels yielded to the part. */
+    base: IAutoMovieMotionHumanPreparedPart;
+    /** The fitted arms and digits, with a capture of the launch per palm. */
+    part: IAutoMovieMotionHumanPreparedPart;
+  }
 }

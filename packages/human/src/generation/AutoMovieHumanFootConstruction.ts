@@ -16,7 +16,6 @@ import type {
   IAutoMovieLoftContract,
 } from "@automovie/interface";
 
-import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
 import { AutoMovieHumanFootBody } from "./AutoMovieHumanFootBody";
 import { AutoMovieHumanFootBodyChain } from "./AutoMovieHumanFootBodyChain";
 import { AutoMovieHumanFootBones } from "./AutoMovieHumanFootBones";
@@ -24,6 +23,7 @@ import { AutoMovieHumanFootCrestForefoot } from "./AutoMovieHumanFootCrestForefo
 import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
 import { AutoMovieHumanFootKnots } from "./AutoMovieHumanFootKnots";
 import { AutoMovieHumanFootMalleolus } from "./AutoMovieHumanFootMalleolus";
+import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
 import { AutoMovieHumanFootReflection } from "./AutoMovieHumanFootReflection";
 import { AutoMovieHumanFootToeChain } from "./AutoMovieHumanFootToeChain";
 import { AutoMovieHumanFootToeSpan } from "./AutoMovieHumanFootToeSpan";

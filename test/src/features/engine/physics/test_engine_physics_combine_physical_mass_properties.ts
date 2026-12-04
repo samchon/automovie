@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieCombinePhysicalMassProperties,
   IAutoMovieVector3,
@@ -87,13 +90,15 @@ export function test_engine_physics_combine_physical_mass_properties(): void {
   const coordinates: ("x" | "y" | "z")[] = ["x", "y", "z"];
   for (const rotation of rotations)
     for (const scale of [1e-20, 1, 1e20]) {
-      const rotated: IAutoMovieCombinePhysicalMassProperties.IPart = AutoMovieEnginePhysics.combineMassProperties([
-        {
-          ...base,
-          inertia: { x: scale, y: 2 * scale, z: 3 * scale },
-          inertiaRotation: rotation.quaternion,
-        },
-      ]);
+      const rotated: IAutoMovieCombinePhysicalMassProperties.IPart = AutoMovieEnginePhysics.combineMassProperties(
+        [
+          {
+            ...base,
+            inertia: { x: scale, y: 2 * scale, z: 3 * scale },
+            inertiaRotation: rotation.quaternion,
+          },
+        ],
+      );
       const axes: IAutoMovieVector3[] = [
         { x: 1, y: 0, z: 0 },
         { x: 0, y: 1, z: 0 },

@@ -1,48 +1,14 @@
 import { AutoMovieEngineProp, AutoMovieEngineResolve } from "@automovie/engine";
 import {
   IAutoMovieConstraintViolation,
-  type IAutoMovieForgedProp,
   IAutoMovieNode,
   IAutoMoviePropSpec,
+  type IAutoMovieForgedProp,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { createDoorPropSpec } from "../../internal/createDoorPropSpec";
 import { hasViolation, namedFacts } from "../../internal/predicates";
-
-/**
- * Apply an authored mutation to a fresh door's articulation node list.
- *
- * The owning test chooses node indexes and panel/sash identities independently
- * of forge output. The copied list retains the fixture's original order.
- */
-function withNodes(
-  mutate: (nodes: IAutoMovieNode[]) => IAutoMovieNode[],
-): IAutoMoviePropSpec {
-  const spec: IAutoMoviePropSpec = createDoorPropSpec();
-  return {
-    ...spec,
-    articulation: {
-      ...spec.articulation!,
-      nodes: mutate([...spec.articulation!.nodes]),
-    },
-  };
-}
-
-/**
- * Give one authored joint index the requested mesh reference.
- *
- * Index one is the fixture hinge; panel is declared and sash is absent. The
- * owning test asserts admission and lowering of the resulting authored inputs.
- */
-function drives(index: number, part: string): IAutoMoviePropSpec {
-  return withNodes((nodes: IAutoMovieNode[]): IAutoMovieNode[] =>
-    nodes.map(
-      (node: IAutoMovieNode, i: number): IAutoMovieNode =>
-        i === index ? { ...node, mesh: part } : node,
-    ),
-  );
-}
 
 /**
  * A prop joint may name the part it drives, and `forgeProp` holds that name to
@@ -108,7 +74,9 @@ export function test_engine_film_forge_prop_articulation_mesh(): void {
     [[AutoMovieEngineResolve.placementChildNode("frontDoor", "hinge"), "panel"]],
   );
 
-  const unknown: IAutoMovieForgedProp = AutoMovieEngineProp.forgeProp(drives(1, "sash"));
+  const unknown: IAutoMovieForgedProp = AutoMovieEngineProp.forgeProp(
+    drives(1, "sash"),
+  );
   TestValidator.predicate(
     "a joint driving a part the model does not declare violates",
     hasViolation(unknown, "type", "$input.articulation.nodes[1].mesh"),
@@ -126,9 +94,8 @@ export function test_engine_film_forge_prop_articulation_mesh(): void {
 
   const twice: IAutoMovieForgedProp = AutoMovieEngineProp.forgeProp(
     withNodes((nodes: IAutoMovieNode[]): IAutoMovieNode[] =>
-      nodes.map(
-        (node: IAutoMovieNode, i: number): IAutoMovieNode =>
-          i === 1 || i === 2 ? { ...node, mesh: "panel" } : node,
+      nodes.map((node: IAutoMovieNode, i: number): IAutoMovieNode =>
+        i === 1 || i === 2 ? { ...node, mesh: "panel" } : node,
       ),
     ),
   );
@@ -157,5 +124,38 @@ export function test_engine_film_forge_prop_articulation_mesh(): void {
     "a prop whose joints drive nothing still forges",
     AutoMovieEngineProp.forgeProp(createDoorPropSpec()).success,
     true,
+  );
+}
+
+/**
+ * Apply an authored mutation to a fresh door's articulation node list.
+ *
+ * The owning test chooses node indexes and panel/sash identities independently
+ * of forge output. The copied list retains the fixture's original order.
+ */
+function withNodes(
+  mutate: (nodes: IAutoMovieNode[]) => IAutoMovieNode[],
+): IAutoMoviePropSpec {
+  const spec: IAutoMoviePropSpec = createDoorPropSpec();
+  return {
+    ...spec,
+    articulation: {
+      ...spec.articulation!,
+      nodes: mutate([...spec.articulation!.nodes]),
+    },
+  };
+}
+
+/**
+ * Give one authored joint index the requested mesh reference.
+ *
+ * Index one is the fixture hinge; panel is declared and sash is absent. The
+ * owning test asserts admission and lowering of the resulting authored inputs.
+ */
+function drives(index: number, part: string): IAutoMoviePropSpec {
+  return withNodes((nodes: IAutoMovieNode[]): IAutoMovieNode[] =>
+    nodes.map((node: IAutoMovieNode, i: number): IAutoMovieNode =>
+      i === index ? { ...node, mesh: part } : node,
+    ),
   );
 }

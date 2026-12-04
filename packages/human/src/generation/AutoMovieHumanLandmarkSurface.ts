@@ -56,7 +56,11 @@ export namespace AutoMovieHumanLandmarkSurface {
       return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
     }
     function cross(a: V, b: V): [number, number, number] {
-      return [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!];
+      return [
+        a[1]! * b[2]! - a[2]! * b[1]!,
+        a[2]! * b[0]! - a[0]! * b[2]!,
+        a[0]! * b[1]! - a[1]! * b[0]!,
+      ];
     }
     function unit(a: V): [number, number, number] {
       const l: number = Math.hypot(a[0]!, a[1]!, a[2]!);
@@ -66,8 +70,14 @@ export namespace AutoMovieHumanLandmarkSurface {
       return a - 2 * Math.PI * Math.floor(a / (2 * Math.PI));
     }
 
-    const mean: [number, number, number] = [0, 1, 2].map((k: number): number => landmarks.reduce((sum: number, p: V): number => sum + p[k]!, 0) / landmarks.length) as [number, number, number];
-    const S: number[][] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    const mean: [number, number, number] = [0, 1, 2].map(
+      (k: number): number => landmarks.reduce((sum: number, p: V): number => sum + p[k]!, 0) / landmarks.length,
+    ) as [number, number, number];
+    const S: number[][] = [
+      [0, 0, 0],
+      [0, 0, 0],
+      [0, 0, 0],
+    ];
     for (const p of landmarks) {
       const q: [number, number, number] = sub(p, mean);
       for (let i: number = 0; i < 3; ++i) for (let j: number = 0; j < 3; ++j) S[i]![j] = S[i]![j]! + q[i]! * q[j]!;
@@ -80,15 +90,27 @@ export namespace AutoMovieHumanLandmarkSurface {
     // The plane's chart: `pu` level where the normal is not upright, as the fit's.
     const pu: [number, number, number] = unit(cross(n, [0, 1, 0]));
     const pv: [number, number, number] = cross(pu, n);
-    const origin: [number, number, number] = [0, 1, 2].map((k: number): number => centre[k]! - dot(sub(centre, mean), n) * n[k]!) as [number, number, number];
+    const origin: [number, number, number] = [0, 1, 2].map(
+      (k: number): number => centre[k]! - dot(sub(centre, mean), n) * n[k]!,
+    ) as [number, number, number];
     function polar(p: V): ICreatePolarResult {
       const q: [number, number, number] = sub(p, origin);
-      return { theta: wrap(Math.atan2(dot(q, pv), dot(q, pu))), off: dot(q, n), r: Math.hypot(dot(q, pu), dot(q, pv)) };
+      return {
+        theta: wrap(Math.atan2(dot(q, pv), dot(q, pu))),
+        off: dot(q, n),
+        r: Math.hypot(dot(q, pu), dot(q, pv)),
+      };
     }
-    const knots: ICreateKnot[] = landmarks.map(polar).sort((a: { theta: number }, b: { theta: number }): number => a.theta - b.theta);
+    const knots: ICreateKnot[] = landmarks.map(polar).sort(
+      (a: { theta: number }, b: { theta: number }): number => a.theta - b.theta,
+    );
     const K: number = knots.length;
     if (knots.some((k: { r: number }): boolean => k.r <= 0)) throw new Error("landmark surface: the centre stands on a landmark");
-    const h: number[] = knots.map((k: { theta: number }, i: number): number => (i + 1 < K ? knots[i + 1]!.theta - k.theta : knots[0]!.theta + 2 * Math.PI - k.theta));
+    const h: number[] = knots.map(
+      (k: { theta: number }, i: number): number => (i + 1 < K
+        ? knots[i + 1]!.theta - k.theta
+        : knots[0]!.theta + 2 * Math.PI - k.theta),
+    );
     if (h.some((step: number): boolean => step <= 0)) throw new Error("landmark surface: two landmarks stand at one phase about the centre");
 
     // The periodic natural cubic's second derivatives: one cyclic tridiagonal system, by elimination.
@@ -111,7 +133,9 @@ export namespace AutoMovieHumanLandmarkSurface {
         for (let k: number = c; k <= K; ++k) G[r]![k] = G[r]![k]! - m * G[c]![k]!;
       }
     }
-    const M: number[] = G.map((row: number[], i: number): number => row[K]! / row[i]!);
+    const M: number[] = G.map(
+      (row: number[], i: number): number => row[K]! / row[i]!,
+    );
     function offset(theta: number): number {
       const t: number = wrap(theta);
       let i: number = K - 1;
@@ -132,7 +156,15 @@ export namespace AutoMovieHumanLandmarkSurface {
   }
   type V = readonly number[];
 
-  interface ICreatePolarResult { theta: number; off: number; r: number }
+  interface ICreatePolarResult {
+    theta: number;
+    off: number;
+    r: number;
+  }
 
-  interface ICreateKnot { theta: number; off: number; r: number }
+  interface ICreateKnot {
+    theta: number;
+    off: number;
+    r: number;
+  }
 }

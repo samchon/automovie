@@ -105,15 +105,10 @@ export namespace EquineHoofRows {
             }
           : placed(lift(eased((share - LOAD) / (1 - LOAD)))),
       hold: (t: number): EquineBodyPose.IGoal => {
-        const k: number = Math.min(
-          cue.strokes - 1,
-          Math.floor(t / period),
-        );
+        const k: number = Math.min(cue.strokes - 1, Math.floor(t / period));
         const u: number = Math.min(1, t / period - k);
         return placed(
-          u < 0.5
-            ? advance(eased(u / 0.5))
-            : swept(eased((u - 0.5) / 0.5)),
+          u < 0.5 ? advance(eased(u / 0.5)) : swept(eased((u - 0.5) / 0.5)),
         );
       },
     };

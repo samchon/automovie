@@ -21,7 +21,9 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
-import { prepareAssembleHumanPosture } from "../../../../../packages/motions/src/posture/internal/assembleHumanPosture";
+import {
+  prepareAssembleHumanPosture,
+} from "../../../../../packages/motions/src/posture/internal/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";

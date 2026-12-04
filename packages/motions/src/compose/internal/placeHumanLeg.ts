@@ -4,7 +4,10 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-import { prepareHumanLegGoal } from "./humanLegGoal";
+
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "./prepareLiveHumanLegGoal";
 
 /*
  * A leg whose foot follows a placement.

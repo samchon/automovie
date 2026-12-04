@@ -20,6 +20,10 @@ import { vclose } from "../../internal/vclose";
  *    outside the plan and pose replay after out-of-order reads.
  * 3. Refill may consume all remaining time. A refill just beyond that limit
  *    is refused on the refill axis by both templates.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the pulse cues, forward course, endpoint holds and refill boundary.
+ * @evidence contracts/development/testing.md#behavioral-verification Evaluates the public jellyfish and squid plans at film seconds and passes matching refill inputs across the boundary.
+ * @evidence contracts/development/testing.md#independent-expectations The written two-second pulse and its quarter shares give the contraction and refill keys. The authored axis and closed and open cue values give the pose and deformation checks.
  */
 export function test_motions_entity_aquatic_jets(): void {
   const bell: AutoMovieMotionJellyfish.IPulse = {

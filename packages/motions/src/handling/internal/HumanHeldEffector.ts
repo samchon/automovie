@@ -10,12 +10,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTouchEffectorAxis } from "../../compose/internal/humanTouchEffectorAxis";
-import { prepareHumanTouchEffectorDirection } from "../../compose/internal/humanTouchEffectorDirection";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
+import { prepareHumanTouchEffectorAxis } from "../../compose/internal/prepareHumanTouchEffectorAxis";
+import { prepareHumanTouchEffectorDirection } from "../../compose/internal/prepareHumanTouchEffectorDirection";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanHeldPoint } from "../../compose/internal/humanHeldPoint";
 
 /*
  * Prepare the effector of a held prop's point: the point
@@ -268,9 +268,7 @@ function across(
 function turning(
   fixed: IGeometry,
 ): (turn?: number) => IAutoMovieMotionHumanTouchEffector.IEffector {
-  const weights: ReturnType<typeof prepareWeights> = prepareWeights(
-    fixed.axes,
-  );
+  const weights: ReturnType<typeof prepareWeights> = prepareWeights(fixed.axes);
   const along: Record<WeightsEntryResult, number> = weights(fixed.along);
   return (turn: number = 0): IAutoMovieMotionHumanTouchEffector.IEffector => {
     let at: IAutoMovieVector3 = fixed.at;

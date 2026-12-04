@@ -34,7 +34,9 @@ export async function test_motions_authoring_custody_bend(): Promise<void> {
   const standing = motionActionContext(body, {});
   const model = AutoMovieArchetypeVaultingPole.create();
   const top = model.affordance("topGrip").frame.translation.y + 0.05;
-  const wrist = body.poseResolution.resolveMap(standing.entry.pose)[AutoMovieEngineBoneIndex.rightHand]!;
+  const wrist = body.poseResolution.resolveMap(
+    standing.entry.pose,
+  )[AutoMovieEngineBoneIndex.rightHand]!;
   const grip: IAutoMovieRigidTransform = {
     position: AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "grip")(standing.entry.pose).point,
     rotation: wrist.worldRotation,
@@ -43,9 +45,14 @@ export async function test_motions_authoring_custody_bend(): Promise<void> {
     at: { ...grip.position, y: grip.position.y - top },
     yaw: 0,
   });
-  const context = motionActionContext(body, {}, {
-    props: [pole], holds: { right: pole.subject },
-  });
+  const context = motionActionContext(
+    body,
+    {},
+    {
+      props: [pole],
+      holds: { right: pole.subject },
+    },
+  );
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "approach", length: 0.4, fixed: true },
@@ -57,7 +64,11 @@ export async function test_motions_authoring_custody_bend(): Promise<void> {
     rotation: AutoMovieEngineQuaternion.identity(),
   };
   const props = {
-    phases, prop: pole.subject, side: "right", start: "bend", end: "end",
+    phases,
+    prop: pole.subject,
+    side: "right",
+    start: "bend",
+    end: "end",
     plant: { type: "world", transform: plant },
   } as const;
   const part = AutoMovieMotionHumanCustody.bend(context, props);
@@ -66,7 +77,9 @@ export async function test_motions_authoring_custody_bend(): Promise<void> {
   ));
   assert.ok(Object.values(state).some((value) => value > 0));
   const posed = pole.articulate!(state);
-  const tip = posed.affordances.find(({ id }) => id === "tip")!.frame.translation;
+  const tip = posed.affordances.find(
+    ({ id }) => id === "tip",
+  )!.frame.translation;
   const chain = [
     tip,
     ...model.affordances
@@ -87,14 +100,23 @@ export async function test_motions_authoring_custody_bend(): Promise<void> {
       AutoMovieEngineRigidTransform.prepareCompose(shift)(kept),
     );
     const point = AutoMovieEngineRigidTransform.preparePoint(moved);
-    assert.ok(AutoMovieEngineVector3.distance(point(tip), plant.position) <= AutoMovieEngineFilmTolerance.SITE);
-    assert.ok(AutoMovieEngineVector3.distance(point({ x: 0, y: top, z: 0 }), grip.position) <= AutoMovieEngineFilmTolerance.SITE);
+    assert.ok(
+      AutoMovieEngineVector3.distance(point(tip), plant.position) <= AutoMovieEngineFilmTolerance.SITE,
+    );
+    assert.ok(
+      AutoMovieEngineVector3.distance(point({ x: 0, y: top, z: 0 }), grip.position) <= AutoMovieEngineFilmTolerance.SITE,
+    );
   }
   const refused = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanCustody.bend(context, {
-      ...props, plant: { type: "world", transform: {
-        ...plant, position: { ...plant.position, y: plant.position.y - 10 },
-      }},
+      ...props,
+      plant: {
+        type: "world",
+        transform: {
+          ...plant,
+          position: { ...plant.position, y: plant.position.y - 10 },
+        },
+      },
     }),
   );
   assert.ok(refused?.kind === "reach" && refused.axis === "plant");

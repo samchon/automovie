@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanMotionDrives } from "./humanMotionChannels";
+import { refuseHumanOccupiedHand } from "../../law/internal/refuseHumanOccupiedHand";
+import { humanMotionDrives } from "./humanMotionDrives";
 
 /*
  * The holds a person's placed actions take, hand over and leave.
@@ -49,28 +49,24 @@ export namespace HumanPerformanceContacts {
         held.takenBy = segment.entry;
         if (riding) held.riding = true;
       } else if (humanMotionDrives(motion, held.side))
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "affordance",
-          axis: "hand",
-          value: held.side,
-          feasible: {
-            kind: "alternatives",
-            values: person.holds.some(
-              (h: IAutoMovieMotionHumanSegment.IHeld): boolean =>
-                h.end === Infinity && h.side !== held.side,
-            )
-              ? []
-              : [held.side === "left" ? "right" : "left"],
-          },
-          reason: `${segment.name} needs the ${held.side} hand, which holds ${held.prop} since ${held.source === undefined ? "the film's start" : `${held.source.name} (${held.source.id})`}`,
-          fix: `put ${held.prop} down or hand it over first, or perform ${segment.name} with the free hand`,
-        });
+        refuseHumanOccupiedHand(
+          segment.name,
+          held.side,
+          held.prop,
+          person.holds.some((h) => h.end === Infinity && h.side !== held.side),
+          held.source === undefined
+            ? "the film's start"
+            : `${held.source.name} (${held.source.id})`,
+        );
     }
     for (const hold of motion.holds) {
-      const from: number = segment.offset + hold.start * motion.end;
+      // Use the admitted film second of a pinned catch: reconstructing it
+      // from the fraction can place a receipt past a coincident cut.
+      const from: number = hold.caught?.at ?? segment.offset + hold.start * motion.end;
       if (
         from > segment.end + 1e-9 ||
-        (hold.caught !== undefined && from < segment.entryTime - 1e-9)
+        ((hold.caught !== undefined || hold.rebound !== undefined) &&
+          from < segment.entryTime - 1e-9)
       )
         continue;
       person.holds.push({
@@ -78,9 +74,13 @@ export namespace HumanPerformanceContacts {
         prop: hold.prop,
         fingers: hold.fingers ?? {},
         source: segment,
+        ...(hold.site === undefined ? {} : { site: hold.site }),
+        ...(hold.grip === undefined ? {} : { grip: hold.grip }),
+        ...(hold.axialRoll === undefined ? {} : { axialRoll: hold.axialRoll }),
         ...(hold.use === undefined ? {} : { use: hold.use }),
         start: from,
         ...(hold.caught === undefined ? {} : { caught: hold.caught }),
+        ...(hold.rebound === undefined ? {} : { rebound: hold.rebound }),
         end: Infinity,
       });
     }

@@ -1,11 +1,14 @@
 import {
   AutoMovieArchetypeBuilder,
   AutoMovieArchetypeDrawSession,
-  type AutoMovieArchetypeQuadrupedBody,
   AutoMovieArchetypeQuadrupedEars as Ears,
+  type AutoMovieArchetypeQuadrupedBody,
 } from "@automovie/archetypes";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModelPart,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
@@ -47,11 +50,20 @@ export function test_archetypes_animals_ear_plate_extent(): void {
   };
   const target: ReturnType<typeof builder> = builder();
   const prepared: Ears.IPrepared = Ears.prepare(head, 2, profile);
-  TestValidator.equals("the two physical plate volumes", prepared.volume, 1 / 512);
+  TestValidator.equals(
+    "the two physical plate volumes",
+    prepared.volume,
+    1 / 512,
+  );
   prepared.emit(target, "#8a5a3a");
   const parts: readonly IAutoMovieModelPart[] = target.build(1).parts;
-  for (const [id, sign] of [["leftEar", 1], ["rightEar", -1]] as const) {
-    const part: IAutoMovieModelPart | undefined = parts.find((item) => item.id === id);
+  for (const [id, sign] of [
+    ["leftEar", 1],
+    ["rightEar", -1],
+  ] as const) {
+    const part: IAutoMovieModelPart | undefined = parts.find(
+      (item) => item.id === id,
+    );
     assert.ok(part?.transform !== null && part?.transform !== undefined);
     const geometry: IAutoMovieModelPart["geometry"] = part.geometry;
     assert.ok(geometry.type === "primitive" && geometry.shape.type === "box");
@@ -61,7 +73,10 @@ export function test_archetypes_animals_ear_plate_extent(): void {
         geometry.shape.height === 1 / 4 &&
         geometry.shape.depth === 1 / 32,
     );
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(part.transform.rotation, { x: 0, y: 1, z: 0 });
+    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      part.transform.rotation,
+      { x: 0, y: 1, z: 0 },
+    );
     TestValidator.predicate(
       `${id} preserves its finite diagonal after normalizing`,
       nclose(axis.x, sign * Math.SQRT1_2, ROTATION_ROUNDOFF) &&
@@ -73,17 +88,38 @@ export function test_archetypes_animals_ear_plate_extent(): void {
   const rejected: ReturnType<typeof builder> = builder();
   const before: string = JSON.stringify(rejected.build(1));
   assert.throws(
-    () => Ears.lay(rejected, head, 2, { ...profile, length: Number.MAX_VALUE }, "#8a5a3a"),
+    () =>
+      Ears.lay(
+        rejected,
+        head,
+        2,
+        { ...profile, length: Number.MAX_VALUE },
+        "#8a5a3a",
+      ),
     (error: unknown): boolean => error instanceof RangeError && error.message.includes("fit in metres"),
   );
   const extent: number = 2 ** 341;
   assert.throws(
-    () => Ears.lay(rejected, head, 1, {
-      ...profile, length: extent, width: extent, plateThickness: extent,
-    }, "#8a5a3a"),
+    () =>
+      Ears.lay(
+        rejected,
+        head,
+        1,
+        {
+          ...profile,
+          length: extent,
+          width: extent,
+          plateThickness: extent,
+        },
+        "#8a5a3a",
+      ),
     (error: unknown): boolean => error instanceof RangeError && error.message.includes("ear pair"),
   );
-  TestValidator.equals("refused geometry emits neither plate", JSON.stringify(rejected.build(1)), before);
+  TestValidator.equals(
+    "refused geometry emits neither plate",
+    JSON.stringify(rejected.build(1)),
+    before,
+  );
 }
 
 /** A real builder with one actual solid so writes are observable. */

@@ -50,10 +50,16 @@ export function test_engine_geometry_signed_mesh_features(): void {
   ] satisfies [number[], number[], number, IAutoMovieSignedMeshQueryHit["feature"]][]) {
     const hit: IAutoMovieSignedMeshQueryHit = sample(p);
     TestValidator.equals(`${p} feature`, hit.feature, feature);
-    TestValidator.predicate(`${p} point`, hit.point.every((v: number, k: number): boolean => nclose(v, q[k]!)));
+    TestValidator.predicate(
+      `${p} point`,
+      hit.point.every((v: number, k: number): boolean => nclose(v, q[k]!)),
+    );
     TestValidator.predicate(`${p} signed`, nclose(hit.signedDistance, d));
     TestValidator.predicate(`${p} unsigned`, nclose(hit.distance, Math.abs(d)));
-    TestValidator.predicate(`${p} unit normal`, nclose(Math.hypot(...hit.normal), 1));
+    TestValidator.predicate(
+      `${p} unit normal`,
+      nclose(Math.hypot(...hit.normal), 1),
+    );
   }
 
   // 2.
@@ -74,14 +80,26 @@ export function test_engine_geometry_signed_mesh_features(): void {
   );
   const inner: IAutoMovieSignedMeshQueryHit = voxels([0.9, 0.9, 0.5]);
   TestValidator.equals("concave edge", inner.feature, "edge");
-  TestValidator.predicate("inner bisector", nclose(inner.signedDistance, -Math.sqrt(0.02)));
-  TestValidator.predicate("notch outside", nclose(voxels([1.1, 1.1, 0.5]).signedDistance, 0.1));
+  TestValidator.predicate(
+    "inner bisector",
+    nclose(inner.signedDistance, -Math.sqrt(0.02)),
+  );
+  TestValidator.predicate(
+    "notch outside",
+    nclose(voxels([1.1, 1.1, 0.5]).signedDistance, 0.1),
+  );
 
   // 4.
   const reversed: IAutoMovieMesh = createSignedOctahedron();
   const ix: number[] = reversed.indices!;
   for (let at: number = 0; at < ix.length; at += 3) [ix[at], ix[at + 1]] = [ix[at + 1]!, ix[at]!];
-  TestValidator.predicate("inside out", nclose(AutoMovieEngineGeometry.createSignedMeshQuery(reversed)([2, 0, 0]).signedDistance, -1));
+  TestValidator.predicate(
+    "inside out",
+    nclose(
+      AutoMovieEngineGeometry.createSignedMeshQuery(reversed)([2, 0, 0]).signedDistance,
+      -1,
+    ),
+  );
 
   // 5.
   source.positions.fill(400);
@@ -89,5 +107,8 @@ export function test_engine_geometry_signed_mesh_features(): void {
   const hit: IAutoMovieSignedMeshQueryHit = sample([2, 0, 0]);
   hit.point.fill(-100);
   hit.normal.fill(0);
-  TestValidator.predicate("owned snapshot", nclose(sample([2, 0, 0]).signedDistance, 1));
+  TestValidator.predicate(
+    "owned snapshot",
+    nclose(sample([2, 0, 0]).signedDistance, 1),
+  );
 }

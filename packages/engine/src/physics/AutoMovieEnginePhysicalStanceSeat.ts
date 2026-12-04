@@ -64,9 +64,7 @@ export namespace AutoMovieEnginePhysicalStanceSeat {
       const seated: boolean = turned ? !seat.seated : seat.seated;
       const since: number = !opposite || turned ? t : seat.start;
       const load: number = lowPass(seat.load ?? 0, input.load);
-      const bearing: number = input.grounded
-        ? toward(seat.bearing ?? 1, 1)
-        : 0;
+      const bearing: number = input.grounded ? toward(seat.bearing ?? 1, 1) : 0;
       const flat: number = toward(
         seat.flat ?? 1,
         input.grounded && seated ? 1 : 0,

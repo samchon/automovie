@@ -258,7 +258,9 @@ export namespace AutoMovieRenderSceneTexture {
      * allocation identity independently of its texture's Source. No target state,
      * pixels or caller lifetime is changed.
      */
-    const cube: boolean = AutoMovieRenderThreeKind.isWebGLCubeRenderTarget(target);
+    const cube: boolean = AutoMovieRenderThreeKind.isWebGLCubeRenderTarget(
+      target,
+    );
     const unsupported: boolean =
       target.depth !== 1 ||
       target.textures.some(

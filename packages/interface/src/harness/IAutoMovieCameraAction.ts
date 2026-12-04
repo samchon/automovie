@@ -1,5 +1,5 @@
-import type { IAutoMovieActionBase } from "./IAutoMovieActionBase";
 import type { AutoMovieCameraFraming } from "./AutoMovieCameraFraming";
+import type { IAutoMovieActionBase } from "./IAutoMovieActionBase";
 import type { IAutoMovieActionTarget } from "./IAutoMovieActionTarget";
 import type { IAutoMovieCameraActionFocusPull } from "./IAutoMovieCameraActionFocusPull";
 

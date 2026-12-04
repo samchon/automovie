@@ -69,15 +69,10 @@ export async function test_motions_sport_swim_strokes(): Promise<void> {
       index,
     );
   }
-  check(
-    context,
-    { stroke: "treadWater", water: 0.8, cycles: 3 },
-    3,
-    [
-      ["cycle3", 2],
-      ["relax", 3],
-    ],
-  );
+  check(context, { stroke: "treadWater", water: 0.8, cycles: 3 }, 3, [
+    ["cycle3", 2],
+    ["relax", 3],
+  ]);
 }
 
 function check(
@@ -110,7 +105,10 @@ function check(
       cue !== undefined && nclose(cue.time, second, 1e-12),
     );
   }
-  TestValidator.predicate("surface swim has no ground contacts", swim.contacts.length === 0);
+  TestValidator.predicate(
+    "surface swim has no ground contacts",
+    swim.contacts.length === 0,
+  );
   if (index !== undefined)
     TestValidator.predicate(
       "the crawl reports its measured coordination index",

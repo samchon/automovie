@@ -38,110 +38,6 @@ import { toolCases } from "./toolCases";
 import { variationCases } from "./variationCases";
 
 /*
- * The names of the capture cases, in capture order.
- */
-export function listMotionCaptureCases(): readonly string[] {
-  return [
-    "gallery",
-    "bodies",
-    "walk",
-    "run",
-    "jump-e1",
-    "jump-e1-f-small",
-    "jump-e1-m-average",
-    "jump-e1-m-tall",
-    "jump-e1-sweep",
-    "colliders",
-    "stand",
-    "stand-sweep",
-    "everyday-approach",
-    "everyday-look",
-    "everyday-gesture",
-    "everyday-rest",
-    "everyday-seat",
-    "everyday-bend",
-    "everyday-step",
-    "everyday-brace",
-    "everyday-type",
-    "everyday-approach-sweep",
-    "everyday-look-sweep",
-    "everyday-gesture-sweep",
-    "everyday-rest-sweep",
-    "everyday-seat-sweep",
-    "everyday-bend-sweep",
-    "everyday-step-sweep",
-    "everyday-brace-sweep",
-    "everyday-type-sweep",
-    "reaction",
-    "reaction-sweep",
-    "handling-handshake",
-    "handling-grasp",
-    "handling-handover",
-    "striking",
-    "striking-jab-cover",
-    "striking-observed-cover",
-    "striking-crosses",
-    "striking-kicks",
-    "striking-redirect",
-    "striking-fooled",
-    "striking-knee",
-    "striking-air",
-    "variation",
-    "diversity",
-    "hand-face",
-    "hand-face-sweep",
-    "crouch",
-    "crouch-sweep",
-    "stairs",
-    "stairs-sweep",
-    "throw",
-    "throw-sweep",
-    "affordance",
-    "affordance-sweep",
-    "floor",
-    "floor-sweep",
-    "climb",
-    "climb-sweep",
-    "grapple",
-    "grapple-sweep",
-    "ball",
-    "ball-sweep",
-    "tool",
-    "tool-sweep",
-    "household",
-    "household-sweep",
-    "dress",
-    "dress-sweep",
-    "carry",
-    "carry-sweep",
-    "affection",
-    "affection-sweep",
-    "self",
-    "self-sweep",
-    "exercise",
-    "exercise-sweep",
-    "stretch",
-    "stretch-sweep",
-    "dance",
-    "dance-sweep",
-    "athletics",
-    "athletics-sweep",
-    "gymnastics",
-    "gymnastics-sweep",
-    "martial",
-    "martial-sweep",
-    "team-ball",
-    "team-ball-sweep",
-    "baseball",
-    "baseball-sweep",
-    "racket",
-    "racket-sweep",
-    "swim",
-    "swim-sweep",
-  ];
-}
-
-/*
  * The captures one name stands for, or none for an unknown name: a sweep or a
  * proficiency fan expands into several. It may read the harness's name filter
  * and skip building the cases it rejects; the harness filters again.
@@ -153,12 +49,12 @@ export function prepareMotionCaptureCases(
   switch (name) {
     case "gallery":
       return galleryCases().filter(
-      (c: IMotionCaptureCase): boolean => c.name === "gallery",
-    );
+        (c: IMotionCaptureCase): boolean => c.name === "gallery",
+      );
     case "bodies":
       return galleryCases().filter(
-      (c: IMotionCaptureCase): boolean => c.name === "bodies",
-    );
+        (c: IMotionCaptureCase): boolean => c.name === "bodies",
+      );
     case "walk":
       return locomotionCases("walk", only);
     case "run":
@@ -354,10 +250,10 @@ export function prepareMotionCaptureCases(
 
 function* jumpE1Captures(): Iterable<IMotionCaptureCase> {
     // One body at a time, so each body's sheets and verdicts are written as it finishes.
-    for (const who of ["f-small", "m-average", "m-tall"] as const)
+  for (const who of ["f-small", "m-average", "m-tall"] as const)
       yield* jumpCases(who);
-  }
+}
 
 function* jumpE1SweepCaptures(): Iterable<IMotionCaptureCase> {
-    for (const who of MotionBodies.SWEEP) yield* jumpCases(who);
-  }
+  for (const who of MotionBodies.SWEEP) yield* jumpCases(who);
+}

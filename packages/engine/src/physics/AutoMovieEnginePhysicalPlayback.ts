@@ -16,7 +16,7 @@ import { admitPhysicalPlaybackMetadata } from "./internal/admitPhysicalPlaybackM
 import { encodePhysicalPlayback } from "./internal/encodePhysicalPlayback";
 import { physicalPlaybackInterpolation } from "./internal/physicalPlaybackInterpolation";
 import { decodePhysicalPlayback } from "./internal/playback/decodePhysicalPlayback";
-import { prepareCompletedPhysicalOwnership } from "./internal/samplePhysicalOwnership";
+import { samplePhysicalOwnership } from "./internal/samplePhysicalOwnership";
 
 /**
  * Compact precomputed playback, loaded without initializing the native solver.
@@ -54,7 +54,7 @@ export class AutoMovieEnginePhysicalPlayback {
   /*
    * A segment's recorded authority.
    */
-  private readonly owned: ReturnType<typeof prepareCompletedPhysicalOwnership>;
+  private readonly owned: ReturnType<typeof samplePhysicalOwnership.prepareCompletedPhysicalOwnership>;
 
   /*
    * Only an admitted owned archive can construct a playback reader.
@@ -109,7 +109,7 @@ export class AutoMovieEnginePhysicalPlayback {
         frames,
       );
     }
-    this.owned = prepareCompletedPhysicalOwnership(
+    this.owned = samplePhysicalOwnership.prepareCompletedPhysicalOwnership(
       header.ownership,
       header.end,
     );
@@ -247,6 +247,24 @@ export class AutoMovieEnginePhysicalPlayback {
   }
 }
 
+/** Named shapes of `AutoMovieEnginePhysicalPlayback`. */
+export namespace AutoMovieEnginePhysicalPlayback {
+  /** The `budget` argument of `AutoMovieEnginePhysicalPlayback.decode`. */
+  export interface IDecodeBudget {
+    /** The most archive bytes admitted; a positive safe integer. */
+    maximumBytes: number;
+
+    /**
+     * The most cached frames admitted, counting both ends of the duration; a
+     * positive safe integer.
+     */
+    maximumFrames: number;
+
+    /** The most cached segments admitted; a positive safe integer. */
+    maximumSegments: number;
+  }
+}
+
 /*
  * A segment's reader of its stored state at a frame.
  */
@@ -300,22 +318,4 @@ function prepareRecords(
     }
     return curve(u);
   };
-}
-
-/** Named shapes of `AutoMovieEnginePhysicalPlayback`. */
-export namespace AutoMovieEnginePhysicalPlayback {
-  /** The `budget` argument of `AutoMovieEnginePhysicalPlayback.decode`. */
-  export interface IDecodeBudget {
-    /** The most archive bytes admitted; a positive safe integer. */
-    maximumBytes: number;
-
-    /**
-     * The most cached frames admitted, counting both ends of the duration; a
-     * positive safe integer.
-     */
-    maximumFrames: number;
-
-    /** The most cached segments admitted; a positive safe integer. */
-    maximumSegments: number;
-  }
 }

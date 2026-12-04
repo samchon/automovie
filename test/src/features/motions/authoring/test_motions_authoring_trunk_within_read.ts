@@ -1,12 +1,18 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPhases } from "@automovie/motions";
-import { preparedMotion } from "../../internal/prepared/preparedMotion";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPhases,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanTrunk } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrunk";
@@ -15,6 +21,7 @@ import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 
 /**
  * A lean read at its arrival alone keeps the hinge it needed there for the rest
@@ -48,7 +55,9 @@ export async function test_motions_authoring_trunk_within_read(): Promise<void> 
     phases: [{ name: "hold", fixed: true, length: 1.4 }],
   });
   const arm: number = body.measure.upperArm + body.measure.forearm;
-  const shoulder = body.poseResolution.prepareBones(["rightUpperArm"]).map(context.entry.pose)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+  const shoulder = body.poseResolution.prepareBones(["rightUpperArm"]).map(
+    context.entry.pose,
+  )[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
   const drop: number = 0.25;
   const distance: number = 1.1 * arm;
   const goal: IAutoMovieMotionHumanEffectorGoal = {
@@ -99,15 +108,26 @@ export async function test_motions_authoring_trunk_within_read(): Promise<void> 
       ...(read === undefined ? {} : { readEnd: read }),
     };
     const moving = preparedMotion.part({
-      tracks: [{
-        type: "posture", name: "moving", slot: 0, over: false,
-        start: 0, end: until, channels: ["root"], driven: ["root"], read: before,
-      }],
+      tracks: [
+        {
+          type: "posture",
+          name: "moving",
+          slot: 0,
+          over: false,
+          start: 0,
+          end: until,
+          channels: ["root"],
+          driven: ["root"],
+          read: before,
+        },
+      ],
     });
     const owner = AutoMovieMotionHumanAuthoring.over(context, [moving]);
     const part = AutoMovieMotionHumanTrunk.within(owner, { leans: [one] });
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases, base: preparedMotion.part(), parts: [part],
+      phases,
+      base: preparedMotion.part(),
+      parts: [part],
     });
     const evaluate = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     reads.length = 0;

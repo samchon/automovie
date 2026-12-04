@@ -26,12 +26,6 @@ import {
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
 
-/** Roundoff after a rotation and a model-to-world translation, metres. */
-const POSITION: number = 1e-9;
-
-/** Roundoff of a projected panel extent, pixels. */
-const PIXEL: number = 1e-6;
-
 /**
  * Printed map keys remain on the folding panel through a seek and shot change.
  *
@@ -276,3 +270,9 @@ export async function test_render_scene_articulated_surface_graphic(): Promise<v
     undefined,
   );
 }
+
+/** Roundoff after a rotation and a model-to-world translation, metres. */
+const POSITION: number = 1e-9;
+
+/** Roundoff of a projected panel extent, pixels. */
+const PIXEL: number = 1e-6;

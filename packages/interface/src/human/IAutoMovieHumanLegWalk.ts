@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanFootSource } from "./IAutoMovieHumanFootSource";
-import type { IAutoMovieHumanSourceDefinition } from "./IAutoMovieHumanSourceDefinition";
 import type { IAutoMovieHumanLegProximal } from "./IAutoMovieHumanLegProximal";
+import type { IAutoMovieHumanSourceDefinition } from "./IAutoMovieHumanSourceDefinition";
 
 /**
  * Public and intermediate leg-site laws and the actual pre-loft ankle/proximal

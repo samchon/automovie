@@ -156,8 +156,8 @@ export function test_archetype_fracture_sets(): void {
         };
       }
     | undefined = kicked?.fragments.find(
-    (f: { id: string }): boolean => f.id === "leaf",
-  );
+      (f: { id: string }): boolean => f.id === "leaf",
+    );
   if (kicked === null || kicked.remainder === null || leaf === undefined)
     findings.push("a door does not lose its leaf at 80 J");
   else {

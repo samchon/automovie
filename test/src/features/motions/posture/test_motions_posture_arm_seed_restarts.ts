@@ -1,9 +1,11 @@
 import { TestValidator } from "@nestia/e2e";
 
 import {
-  prepareHumanArmSeedRestarts,
   HUMAN_ARM_SEED_RESTARTS_RESTARTS,
-} from "../../../../../packages/motions/src/posture/internal/HumanArmSeedRestarts";
+} from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_SEED_RESTARTS_RESTARTS";
+import {
+  prepareHumanArmSeedRestarts,
+} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSeedRestarts";
 import { nclose } from "../../internal/nclose";
 
 /**

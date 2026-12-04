@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineMotionTrajectory } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionTrajectory,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
@@ -8,12 +11,12 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanForceExchangeEdge } from "../../../../../packages/motions/src/compose/internal/humanForceExchangeEdge";
-import { prepareHumanForceExchangeSite } from "../../../../../packages/motions/src/compose/internal/humanForceExchangeSite";
-import { humanForceExchangeSustained } from "../../../../../packages/motions/src/compose/internal/humanForceExchangeSustained";
-import { prepareHumanForceExchangeSwing } from "../../../../../packages/motions/src/compose/internal/humanForceExchangeSwing";
 import type { IHumanForceExchangeSwing } from "../../../../../packages/motions/src/compose/internal/IHumanForceExchangeSwing";
 import type { IHumanForceExchangeSwingState } from "../../../../../packages/motions/src/compose/internal/IHumanForceExchangeSwingState";
+import { humanForceExchangeSustained } from "../../../../../packages/motions/src/compose/internal/humanForceExchangeSustained";
+import { prepareHumanForceExchangeEdge } from "../../../../../packages/motions/src/compose/internal/prepareHumanForceExchangeEdge";
+import { prepareHumanForceExchangeSite } from "../../../../../packages/motions/src/compose/internal/prepareHumanForceExchangeSite";
+import { prepareHumanForceExchangeSwing } from "../../../../../packages/motions/src/compose/internal/prepareHumanForceExchangeSwing";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -121,16 +124,18 @@ export async function test_motions_authoring_force_exchange(): Promise<void> {
       JSON.stringify(free.sample(free.release + 1)) ===
         JSON.stringify(released),
   );
-  const driven: IHumanForceExchangeSwing | null = prepareHumanForceExchangeSwing({
-    mass: 70,
-    inertia: 10,
-    radius: 1,
-    angle: 0.2,
-    rate: 0.5,
-    torque: 40,
-    end: 10,
-    gravity: 10,
-  });
+  const driven: IHumanForceExchangeSwing | null = prepareHumanForceExchangeSwing(
+    {
+      mass: 70,
+      inertia: 10,
+      radius: 1,
+      angle: 0.2,
+      rate: 0.5,
+      torque: 40,
+      end: 10,
+      gravity: 10,
+    },
+  );
   const drivenRate: number = Math.sqrt(
     0.25 + 2 * K * Math.cos(0.2) + 2 * (40 / 80) * (Math.PI / 2 - 0.2),
   );

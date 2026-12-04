@@ -9,7 +9,9 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanTransition } from "../../../../../packages/motions/src/perform/internal/prepareHumanTransition";
-import { preparePosedHumanFrame } from "../../../../../packages/motions/src/perform/internal/readHumanFrame";
+import {
+  preparePosedHumanFrame,
+} from "../../../../../packages/motions/src/perform/internal/preparePosedHumanFrame";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";
 
@@ -56,7 +58,13 @@ export async function test_motions_perform_carry_seat_transition(): Promise<void
     boolean,
   ][] = [
     ["the same named saddle", material, 0.75, 0.5, true],
-    ["an unnamed seat on the carrier", { kind: "prop", subject: "horse" }, 0.75, 0.5, true],
+    [
+      "an unnamed seat on the carrier",
+      { kind: "prop", subject: "horse" },
+      0.75,
+      0.5,
+      true,
+    ],
     ["another saddle", { ...material, point: "other" }, 0.75, 0.5, false],
     ["another carrier", { ...material, subject: "other" }, 0.75, 0.5, false],
     ["a coincident floor seat", floor, 1, 0.5, true],

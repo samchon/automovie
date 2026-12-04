@@ -111,7 +111,13 @@ export namespace AutoMovieHumanForearmBelly {
     };
   }
 
-  interface IPieceNear { row: IAutoMovieHumanArmPiece.IRow; knot: [number, number] }
+  interface IPieceNear {
+    row: IAutoMovieHumanArmPiece.IRow;
+    knot: [number, number];
+  }
 
-  interface IPieceFar { row: IAutoMovieHumanArmPiece.IRow; knot: [number, number] }
+  interface IPieceFar {
+    row: IAutoMovieHumanArmPiece.IRow;
+    knot: [number, number];
+  }
 }

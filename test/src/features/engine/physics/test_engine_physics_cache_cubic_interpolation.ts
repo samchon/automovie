@@ -67,7 +67,10 @@ export async function test_engine_physics_cache_cubic_interpolation(): Promise<v
   const t: number = 0.15;
   const cubic: IAutoMoviePhysicalSegmentState = cache.at(t).bodies.ball!.root!;
   const exact: IAutoMoviePhysicalSegmentState = truth(t);
-  const chord: IAutoMoviePhysicalSegmentState = midpoint(truth(0.1), truth(0.2));
+  const chord: IAutoMoviePhysicalSegmentState = midpoint(
+    truth(0.1),
+    truth(0.2),
+  );
   TestValidator.predicate(
     "the position and velocity follow the parabola",
     distance(cubic.position, exact.position) < 1e-12 &&

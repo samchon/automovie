@@ -1,4 +1,12 @@
-import { AutoMovieEngineIllinois, AutoMovieEngineLoftSectionNative, AutoMovieEngineLoftViewRead, AutoMovieEngineLoftViewSource, AutoMovieEngineSolidVector, AutoMovieEngineViewOutline, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineIllinois,
+  AutoMovieEngineLoftSectionNative,
+  AutoMovieEngineLoftViewRead,
+  AutoMovieEngineLoftViewSource,
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineViewOutline,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanGlutealCut,
@@ -58,7 +66,10 @@ export namespace AutoMovieHumanGlutealCut {
       if (prepared === null || prepared.source === null)
         return fail(`${part.name}: level cut needs its admitted direct-fullness original: ${JSON.stringify(prepared?.diagnostics ?? [])}`);
       const source: IAutoMovieLoftViewSource.ISource = prepared.source;
-      const partitionResult: IAutoMovieResult<number[]> = stations(part, source);
+      const partitionResult: IAutoMovieResult<number[]> = stations(
+        part,
+        source,
+      );
       if (!partitionResult.success) return partitionResult;
       const partitions: number[] = partitionResult.value;
       const cache: Map<number, IAutoMovieResult<Station>> = new Map();
@@ -90,16 +101,19 @@ export namespace AutoMovieHumanGlutealCut {
             value: { point: [...station.frame.origin], collapsed: true },
           };
         const local: [number, number] = station.point(phi);
-        return { success: true, value: {
-          point: AutoMovieEngineSolidVector.add(
-            station.frame.origin,
-            AutoMovieEngineSolidVector.add(
-              AutoMovieEngineSolidVector.scale(station.frame.u, local[0]),
-              AutoMovieEngineSolidVector.scale(station.frame.v, local[1]),
+        return {
+          success: true,
+          value: {
+            point: AutoMovieEngineSolidVector.add(
+              station.frame.origin,
+              AutoMovieEngineSolidVector.add(
+                AutoMovieEngineSolidVector.scale(station.frame.u, local[0]),
+                AutoMovieEngineSolidVector.scale(station.frame.v, local[1]),
+              ),
             ),
-          ),
-          collapsed: false,
-        } };
+            collapsed: false,
+          },
+        };
       }
       const points: IAutoMovieHumanGlutealCut.IPoint[] = [];
       for (let k: number = 0; k < count; k++) {
@@ -151,7 +165,12 @@ export namespace AutoMovieHumanGlutealCut {
         if (Math.abs(read.point[1] - y) > TOLERANCE)
           return fail(`${part.name}: level cut has no admitted height residual.`);
         const result: ReturnType<typeof AutoMovieEngineConstruction.loftViewWorldJet> =
-          AutoMovieEngineConstruction.loftViewWorldJet(source, part.axis, s, phi);
+          AutoMovieEngineConstruction.loftViewWorldJet(
+            source,
+            part.axis,
+            s,
+            phi,
+          );
         if (!result.success)
           return fail(`${part.name}: level cut transversality is unavailable: ${result.reason}`);
         const jet: typeof result.value = result.value;
@@ -174,11 +193,16 @@ export namespace AutoMovieHumanGlutealCut {
       }
       return { success: true, value: points };
     } catch (error: unknown) {
-      return fail(`${part.name}: original level cut: ${error instanceof Error ? error.message : String(error)}`);
+      return fail(
+        `${part.name}: original level cut: ${error instanceof Error ? error.message : String(error)}`,
+      );
     }
   }
 
-  interface IRecordsPrior { station: number; residual: number }
+  interface IRecordsPrior {
+    station: number;
+    residual: number;
+  }
 }
 
 /*

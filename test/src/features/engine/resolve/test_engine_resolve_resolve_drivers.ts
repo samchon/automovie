@@ -17,88 +17,6 @@ import { TestValidator } from "@nestia/e2e";
 import { qclose } from "../../internal/predicates";
 import { throwsError } from "../../internal/throwsError";
 
-/** Rounding of one blend. */
-const ROUNDING: number = 1e-12;
-
-/** A group node at a place. */
-function node(id: string, x: number, y: number, z: number): IAutoMovieNode {
-  return {
-    id,
-    name: null,
-    parent: null,
-    kind: "group",
-    transform: {
-      translation: { x, y, z },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      scale: { x: 1, y: 1, z: 1 },
-    },
-    mesh: null,
-    camera: null,
-    light: null,
-    skin: null,
-  };
-}
-
-/** The nodes: a at the origin, b at (2, 4, 6), c at the origin. */
-function nodes(): Map<string, IAutoMovieNode> {
-  return new Map(
-    [node("a", 0, 0, 0), node("b", 2, 4, 6), node("c", 0, 0, 0)].map(
-      (entry: IAutoMovieNode): [string, IAutoMovieNode] => [entry.id, entry],
-    ),
-  );
-}
-
-/** A copy of the translation of `source` onto `owner`. */
-function copy(
-  owner: string,
-  source: string,
-  influence: number,
-): IAutoMovieCopyDriver {
-  return {
-    type: "copy",
-    owner,
-    source,
-    translation: true,
-    rotation: false,
-    scale: false,
-    influence,
-  };
-}
-
-/** A scalar pointer channel. */
-function scalar(pointer: string): IAutoMovieChannel {
-  return { kind: "pointer", pointer, valueType: "scalar" };
-}
-
-/** A sample holding a scalar on a pointer. */
-function sample(
-  pointer: string,
-  value: number,
-): Map<string, IAutoMovieSampledChannel> {
-  return new Map([
-    [`ptr:${pointer}`, { channel: scalar(pointer), value: [value] }],
-  ]);
-}
-
-/** A driven driver from /in to /out. */
-function driven(
-  change: Partial<IAutoMovieDrivenDriver>,
-): IAutoMovieDrivenDriver {
-  return {
-    type: "driven",
-    output: scalar("/out"),
-    source: scalar("/in"),
-    ...change,
-  };
-}
-
-/** The value written to /out after one driver. */
-function out(source: number, change: Partial<IAutoMovieDrivenDriver>): number {
-  const sampled: Map<string, IAutoMovieSampledChannel> = sample("/in", source);
-  AutoMovieEngineResolve.resolveDrivers([driven(change)], sampled, nodes());
-  return sampled.get("ptr:/out")!.value[0]!;
-}
-
 /**
  * `resolveDrivers` applies the value drivers (copy and driven) to a sample in
  * dependency order and hands back the drivers it does not apply.
@@ -258,4 +176,86 @@ export function test_engine_resolve_resolve_drivers(): void {
         "must be a scalar channel",
       ),
   );
+}
+
+/** Rounding of one blend. */
+const ROUNDING: number = 1e-12;
+
+/** A group node at a place. */
+function node(id: string, x: number, y: number, z: number): IAutoMovieNode {
+  return {
+    id,
+    name: null,
+    parent: null,
+    kind: "group",
+    transform: {
+      translation: { x, y, z },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    mesh: null,
+    camera: null,
+    light: null,
+    skin: null,
+  };
+}
+
+/** The nodes: a at the origin, b at (2, 4, 6), c at the origin. */
+function nodes(): Map<string, IAutoMovieNode> {
+  return new Map(
+    [node("a", 0, 0, 0), node("b", 2, 4, 6), node("c", 0, 0, 0)].map(
+      (entry: IAutoMovieNode): [string, IAutoMovieNode] => [entry.id, entry],
+    ),
+  );
+}
+
+/** A copy of the translation of `source` onto `owner`. */
+function copy(
+  owner: string,
+  source: string,
+  influence: number,
+): IAutoMovieCopyDriver {
+  return {
+    type: "copy",
+    owner,
+    source,
+    translation: true,
+    rotation: false,
+    scale: false,
+    influence,
+  };
+}
+
+/** A scalar pointer channel. */
+function scalar(pointer: string): IAutoMovieChannel {
+  return { kind: "pointer", pointer, valueType: "scalar" };
+}
+
+/** A sample holding a scalar on a pointer. */
+function sample(
+  pointer: string,
+  value: number,
+): Map<string, IAutoMovieSampledChannel> {
+  return new Map([
+    [`ptr:${pointer}`, { channel: scalar(pointer), value: [value] }],
+  ]);
+}
+
+/** A driven driver from /in to /out. */
+function driven(
+  change: Partial<IAutoMovieDrivenDriver>,
+): IAutoMovieDrivenDriver {
+  return {
+    type: "driven",
+    output: scalar("/out"),
+    source: scalar("/in"),
+    ...change,
+  };
+}
+
+/** The value written to /out after one driver. */
+function out(source: number, change: Partial<IAutoMovieDrivenDriver>): number {
+  const sampled: Map<string, IAutoMovieSampledChannel> = sample("/in", source);
+  AutoMovieEngineResolve.resolveDrivers([driven(change)], sampled, nodes());
+  return sampled.get("ptr:/out")!.value[0]!;
 }

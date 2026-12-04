@@ -1,14 +1,14 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanCollapse,
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
@@ -157,8 +157,18 @@ export function collapse(
   const p: IAutoMovieMotionHumanCollapse.IParams = context.params;
   const direction: IAutoMovieMotionHumanCollapse.Direction =
     p.direction ?? "forward";
-  const sag: number = AutoMovieMotionHumanRefusal.Bound.least("sag", p.sag ?? 0, 0, "s");
-  const hold: number = AutoMovieMotionHumanRefusal.Bound.least("hold", p.hold ?? 1, 0, "s");
+  const sag: number = AutoMovieMotionHumanRefusal.Bound.least(
+    "sag",
+    p.sag ?? 0,
+    0,
+    "s",
+  );
+  const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
+    "hold",
+    p.hold ?? 1,
+    0,
+    "s",
+  );
   const phases: IAutoMovieMotionHumanPhases<CollapseInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       names: { knees: "stroke" },

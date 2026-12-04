@@ -1,8 +1,8 @@
+import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
-import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 
 /**
  * A capability for reading another performer's body, resolved bones, root and

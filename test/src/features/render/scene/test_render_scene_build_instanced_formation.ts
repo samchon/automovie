@@ -3,7 +3,7 @@ import {
   AutoMovieRenderThreeKind,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
-import { Matrix4, type Object3D, PerspectiveCamera } from "three";
+import { Matrix4, PerspectiveCamera, type Object3D } from "three";
 
 import { createFormationShadowInputs } from "../../internal/createFormationShadowInputs";
 import { nclose } from "../../internal/predicates";

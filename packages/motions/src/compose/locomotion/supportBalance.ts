@@ -5,15 +5,15 @@ import type {
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { prepareHumanPostureCorrection } from "../internal/prepareHumanPostureCorrection";
-import { HUMAN_BALANCE_TOLERANCE } from "../internal/HUMAN_BALANCE_TOLERANCE";
 import { prepareBearingTrunkBalance } from "../../everyday/internal/prepareBearingTrunkBalance";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
+import { HUMAN_BALANCE_TOLERANCE } from "../internal/HUMAN_BALANCE_TOLERANCE";
+import { prepareHumanPostureCorrection } from "../internal/prepareHumanPostureCorrection";
 import { prepareSupportCorrection } from "./prepareSupportCorrection";
-import type { IAutoMovieMotionHumanPrimitive } from "@automovie/interface";
 
 /*
  * Apply the authored clock of a support action or its composition after the

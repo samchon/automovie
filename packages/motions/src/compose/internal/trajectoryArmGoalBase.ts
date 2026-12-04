@@ -5,15 +5,14 @@ import type {
   IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import { HUMAN_CHANNEL_ORDER } from "./HUMAN_CHANNEL_ORDER";
-import { prepareHumanArmObservationLimbs } from "./humanArmObservationReaching";
 import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
-import type {
-  ITrajectoryArmGoalBaseScope,
-  ITrajectoryArmGoalEndings,
-} from "./ITrajectoryArmGoalBaseScope";
-import { prepareTrajectoryArmGoalBaseEnded } from "./trajectoryArmGoalBaseEnded";
+import type { ITrajectoryArmGoalBaseScope } from "./ITrajectoryArmGoalBaseScope";
+import type { ITrajectoryArmGoalEndings } from "./ITrajectoryArmGoalEndings";
 import type { TrajectoryArmGoalLimb } from "./TrajectoryArmGoalLimb";
+import { prepareHumanArmObservationLimbs } from "./prepareHumanArmObservationLimbs";
+import { prepareTrajectoryArmGoalBaseEnded } from "./prepareTrajectoryArmGoalBaseEnded";
 
 /*
  * The base a traced plan is composed on (`trajectoryArmGoal`): the plan with each
@@ -74,8 +73,12 @@ export function trajectoryArmGoalBase(
     const all: IAutoMovieMotionHumanActionPlan.Read =
       channels === undefined ? full : prepare(selected);
     if (requested.length === 0) return all;
-    const left: boolean = requested.some(([, arm]) => arm.limb === "leftArm" && !arm.tracked);
-    const right: boolean = requested.some(([, arm]) => arm.limb === "rightArm" && !arm.tracked);
+    const left: boolean = requested.some(
+      ([, arm]) => arm.limb === "leftArm" && !arm.tracked,
+    );
+    const right: boolean = requested.some(
+      ([, arm]) => arm.limb === "rightArm" && !arm.tracked,
+    );
     function demand(t: number): "all" | "unleft" | "unright" | "neither" {
       if (!laid()) return "all";
       let left: boolean = false;
@@ -98,7 +101,9 @@ export function trajectoryArmGoalBase(
       all,
       unleft: left ? prepare(without(selected, "leftArm")) : all,
       unright: right ? prepare(without(selected, "rightArm")) : all,
-      neither: left && right ? prepare(without(selected, "leftArm", "rightArm")) : all,
+      neither: left && right
+        ? prepare(without(selected, "leftArm", "rightArm"))
+        : all,
     };
     return (
       t: number,

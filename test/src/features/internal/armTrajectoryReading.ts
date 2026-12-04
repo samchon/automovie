@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmSetup } from "../../../../packages/motions/src/posture/internal/prepareHumanArmSetup";
 import type { HumanArmTrajectoryModel } from "../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
+import { prepareHumanArmSetup } from "../../../../packages/motions/src/posture/internal/prepareHumanArmSetup";
 
 /** Straight, axis-aligned arms and spherical colliders with dyadic lengths. */
 export namespace armTrajectoryReading {

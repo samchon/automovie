@@ -21,12 +21,12 @@ import type {
 } from "@automovie/interface";
 
 import { HumanRide } from "../../lexicon/internal/HumanRide";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import type { IHumanMaterialContactInterval } from "../../posture/internal/IHumanMaterialContactInterval";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
-import type { IHumanMaterialContactInterval } from "../../posture/internal/IHumanMaterialContactInterval";
-import { prepareHumanMaterialContactIntervals } from "../../posture/internal/humanMaterialContactIntervals";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { prepareHumanMaterialContactIntervals } from "../../posture/internal/prepareHumanMaterialContactIntervals";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /*
  * Ride a seesaw seat: the seated ride with the hands on the handles

@@ -2,6 +2,7 @@ import type {
   IAutoMovieFormationPlacement,
   IAutoMovieModelColumn,
 } from "@automovie/interface";
+
 import type { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
 import type { IFormationMemberPoint } from "./IFormationMemberPoint";
 

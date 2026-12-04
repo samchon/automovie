@@ -87,14 +87,15 @@ export async function test_motions_authoring_base_hang_surface(): Promise<void> 
       target: { type: "surface", under: { x: right.x, y: 0, z: right.z } },
     },
   ];
-  const base = AutoMovieMotionHumanBase.hang(
-    context,
-    {
-      phases,
-      stances: [{ time: "on", holds }],
-    },
-  );
-  const plan = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] });
+  const base = AutoMovieMotionHumanBase.hang(context, {
+    phases,
+    stances: [{ time: "on", holds }],
+  });
+  const plan = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base,
+    parts: [],
+  });
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
   const native = base.tracks.find((track) => track.type === "posture");
@@ -122,8 +123,12 @@ export async function test_motions_authoring_base_hang_surface(): Promise<void> 
   );
   const demand = body.poseResolution.prepareBones(["leftToes", "rightToes"]);
   const toes = (time: number, side: "left" | "right"): IAutoMovieRigidTransform => {
-    const posture = time === plan.end ? native.read(time) : read(time, [], undefined, context.entry.posture);
-    const bone = demand.map(display(posture))[AutoMovieEngineBoneIndex[`${side}Toes`]]!;
+    const posture = time === plan.end
+      ? native.read(time)
+      : read(time, [], undefined, context.entry.posture);
+    const bone = demand.map(
+      display(posture),
+    )[AutoMovieEngineBoneIndex[`${side}Toes`]]!;
     return { position: bone.worldPosition, rotation: bone.worldRotation };
   };
   const floor: IAutoMovieVector3 = { x: right.x, y: 0, z: right.z };

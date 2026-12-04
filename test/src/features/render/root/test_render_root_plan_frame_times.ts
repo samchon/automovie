@@ -30,32 +30,65 @@ export function test_render_root_plan_frame_times(): void {
   };
   TestValidator.equals(
     "every 20 frames over one second",
-    AutoMovieRenderScrub.planViewerFrameTimes({ ...film, from: 120, to: 121, every: 20 }),
+    AutoMovieRenderScrub.planViewerFrameTimes({
+      ...film,
+      from: 120,
+      to: 121,
+      every: 20,
+    }),
     [3600 / 30, 3620 / 30],
   );
   TestValidator.equals(
     "every 10 frames reaches the range end",
-    AutoMovieRenderScrub.planViewerFrameTimes({ ...film, from: 120, to: 121, every: 10 }),
+    AutoMovieRenderScrub.planViewerFrameTimes({
+      ...film,
+      from: 120,
+      to: 121,
+      every: 10,
+    }),
     [3600 / 30, 3610 / 30, 3620 / 30, 3630 / 30],
   );
   TestValidator.equals(
     "step equals the frame interval",
-    AutoMovieRenderScrub.planViewerFrameTimes({ ...film, from: 120, to: 121, step: 10 / 30 }),
-    AutoMovieRenderScrub.planViewerFrameTimes({ ...film, from: 120, to: 121, every: 10 }),
+    AutoMovieRenderScrub.planViewerFrameTimes({
+      ...film,
+      from: 120,
+      to: 121,
+      step: 10 / 30,
+    }),
+    AutoMovieRenderScrub.planViewerFrameTimes({
+      ...film,
+      from: 120,
+      to: 121,
+      every: 10,
+    }),
   );
   TestValidator.equals(
     "off-grid start begins at the next frame",
-    AutoMovieRenderScrub.planViewerFrameTimes({ ...film, from: 0.01, to: 0.1, every: 1 }),
+    AutoMovieRenderScrub.planViewerFrameTimes({
+      ...film,
+      from: 0.01,
+      to: 0.1,
+      every: 1,
+    }),
     [1 / 30, 2 / 30, 3 / 30],
   );
   TestValidator.equals(
     "single-frame range",
-    AutoMovieRenderScrub.planViewerFrameTimes({ ...film, from: 150, to: 150, every: 5 }),
+    AutoMovieRenderScrub.planViewerFrameTimes({
+      ...film,
+      from: 150,
+      to: 150,
+      every: 5,
+    }),
     [150],
   );
   TestValidator.equals(
     "explicit seconds sorted and deduplicated",
-    AutoMovieRenderScrub.planViewerFrameTimes({ ...film, at: [150.4, 12, 150.4, 0] }),
+    AutoMovieRenderScrub.planViewerFrameTimes({
+      ...film,
+      at: [150.4, 12, 150.4, 0],
+    }),
     [0, 12, 150.4],
   );
   const finalRange: IAutoMoviePlanViewerFrameTimesRequest = {

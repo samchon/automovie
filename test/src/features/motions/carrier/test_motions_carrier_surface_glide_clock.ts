@@ -1,8 +1,8 @@
-import {
-  HumanSurfaceGlide
-} from "../../../../../packages/motions/src/carrier/internal/HumanSurfaceGlide";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  HumanSurfaceGlide,
+} from "../../../../../packages/motions/src/carrier/internal/HumanSurfaceGlide";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 

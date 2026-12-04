@@ -168,7 +168,6 @@ export namespace AutoMovieHumanCaptureCurves {
   }
 }
 
-
 /*
  * Samples round a section ring; a multiple of four, so the guides' quarter
  * phases are ring samples.

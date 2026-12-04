@@ -9,12 +9,6 @@ import { TestValidator } from "@nestia/e2e";
 import { PhysicalDisturbance } from "../../internal/PhysicalDisturbance";
 import { PhysicalModelFixtures } from "../../internal/PhysicalModelFixtures";
 
-/** The records' step rate, per second. */
-const RATE: number = 120;
-
-/** The synthetic body's id. */
-const ID: string = "body";
-
 /**
  * The disturbance verdicts tell each failure mode from its passing run on
  * synthetic records of the four-support primitive, without a simulation
@@ -304,3 +298,9 @@ export function test_engine_physics_physical_disturbance_verdicts(): void {
     ),
   );
 }
+
+/** The records' step rate, per second. */
+const RATE: number = 120;
+
+/** The synthetic body's id. */
+const ID: string = "body";

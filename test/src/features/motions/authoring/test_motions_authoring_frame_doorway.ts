@@ -10,9 +10,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
+  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanFrame as Frame,
   AutoMovieMotionHumanObject as MotionObject,
-  AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
@@ -35,11 +35,13 @@ const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 export async function test_motions_authoring_frame_doorway(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const stock = AutoMovieArchetypeDoor.create();
-  const aperture: IAutoMovieMotionObstacleAperture = MotionObject.prepareApertures(stock)({
-    at: { x: 0, y: 0.15, z: 2 },
-    yaw: 0,
-    fixed: true,
-  })[0]!;
+  const aperture: IAutoMovieMotionObstacleAperture = MotionObject.prepareApertures(stock)(
+    {
+      at: { x: 0, y: 0.15, z: 2 },
+      yaw: 0,
+      fixed: true,
+    },
+  )[0]!;
   const obstacle: IAutoMovieMotionHumanObstacle = {
     subject: "entry",
     footprint: [
@@ -59,8 +61,12 @@ export async function test_motions_authoring_frame_doorway(): Promise<void> {
     };
   }
   const fromNear: IAutoMovieMotionHumanActionContext = approach(0);
-  const a = AutoMovieMotionHumanRefusal.unwrap(Frame.doorway(fromNear, { obstacle: "entry" }));
-  const b = AutoMovieMotionHumanRefusal.unwrap(Frame.doorway(approach(4), { obstacle: "entry" }));
+  const a = AutoMovieMotionHumanRefusal.unwrap(
+    Frame.doorway(fromNear, { obstacle: "entry" }),
+  );
+  const b = AutoMovieMotionHumanRefusal.unwrap(
+    Frame.doorway(approach(4), { obstacle: "entry" }),
+  );
   TestValidator.predicate("opening dimensions and elevated sill", nclose(a.width, aperture.width) &&
     nclose(a.height, aperture.height) &&
     vclose(a.near.position, { x: aperture.at.x, y: 0.15, z: 1.8 }) &&
@@ -71,15 +77,38 @@ export async function test_motions_authoring_frame_doorway(): Promise<void> {
     vclose(axis(b.far, FORWARD), { x: 0, y: 0, z: -1 }));
   const ambiguous: IAutoMovieMotionHumanActionContext = {
     ...fromNear,
-    obstacles: () => [{ ...obstacle, apertures: [aperture, { ...aperture, id: "side" }] }],
+    obstacles: () => [
+      { ...obstacle, apertures: [aperture, { ...aperture, id: "side" }] },
+    ],
   };
-  const found = AutoMovieMotionHumanRefusal.unwrap(Frame.doorway(ambiguous, {
-    obstacle: "entry", aperture: "side",
-  }));
-  TestValidator.predicate("name disambiguates", vclose(found.near.position, a.near.position));
-  failure("absent obstacle", Frame.doorway(fromNear, { obstacle: "missing" }), "participant", "obstacle");
-  failure("absent aperture", Frame.doorway(fromNear, { obstacle: "entry", aperture: "missing" }), "affordance", "aperture");
-  failure("ambiguous aperture", Frame.doorway(ambiguous, { obstacle: "entry" }), "affordance", "aperture");
+  const found = AutoMovieMotionHumanRefusal.unwrap(
+    Frame.doorway(ambiguous, {
+      obstacle: "entry",
+      aperture: "side",
+    }),
+  );
+  TestValidator.predicate(
+    "name disambiguates",
+    vclose(found.near.position, a.near.position),
+  );
+  failure(
+    "absent obstacle",
+    Frame.doorway(fromNear, { obstacle: "missing" }),
+    "participant",
+    "obstacle",
+  );
+  failure(
+    "absent aperture",
+    Frame.doorway(fromNear, { obstacle: "entry", aperture: "missing" }),
+    "affordance",
+    "aperture",
+  );
+  failure(
+    "ambiguous aperture",
+    Frame.doorway(ambiguous, { obstacle: "entry" }),
+    "affordance",
+    "aperture",
+  );
 }
 
 /** Read a frame axis in the world for a direction assertion. */
@@ -94,5 +123,8 @@ function failure(
   kind: "participant" | "affordance" | "reach",
   name: string,
 ): void {
-  TestValidator.predicate(label, !result.success && result.kind === kind && result.axis === name);
+  TestValidator.predicate(
+    label,
+    !result.success && result.kind === kind && result.axis === name,
+  );
 }

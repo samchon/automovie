@@ -1,6 +1,6 @@
-import type { IAutoMovieMotionHumanWalkParams } from "./IAutoMovieMotionHumanWalkParams";
 import type { IAutoMovieMotionHumanCarryHang } from "./IAutoMovieMotionHumanCarryHang";
 import type { IAutoMovieMotionHumanPushSled } from "./IAutoMovieMotionHumanPushSled";
+import type { IAutoMovieMotionHumanWalkParams } from "./IAutoMovieMotionHumanWalkParams";
 
 /**
  * Open parameters of the sportCarry lexicon family, keyed by each runtime

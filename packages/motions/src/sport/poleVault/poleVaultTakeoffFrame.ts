@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -7,11 +8,11 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { IWalkPoleFrameHand } from "../../compose/locomotion/IWalkPoleFrameHand";
+import type { IWalkPoleFramePole } from "../../compose/locomotion/IWalkPoleFramePole";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import type { IWalkPoleFramePole } from "../../compose/locomotion/walkPoleFrame";
-import type { IWalkPoleFrameHand } from "../../compose/locomotion/walkPoleFrame";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /*
  * The plant's shoulders and root on the take-off's trunk (`poleVault.plan`):

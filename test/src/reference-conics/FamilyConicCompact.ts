@@ -1,8 +1,5 @@
 import { AutoMovieEngineLoftRelief } from "@automovie/engine";
-import {
-  AutoMovieHumanF1,
-  AutoMovieHumanF1Placement,
-} from "@automovie/human";
+import { AutoMovieHumanF1, AutoMovieHumanF1Placement } from "@automovie/human";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieLoftRelief,

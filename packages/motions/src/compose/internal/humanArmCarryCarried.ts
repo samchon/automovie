@@ -1,4 +1,4 @@
-import { prepareHumanArmJointCarry } from "./motionHumanArmJointCarry";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -12,27 +12,28 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import { prepareHumanArmSwingEntry } from "../../posture/internal/HumanArmSwing";
+
 import { HumanHandAttitude } from "../../posture/internal/HumanHandAttitude";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareHumanArmChainContinued } from "./AutoMovieMotionHumanArmChain";
-import { prepareHumanArmFollowFollower } from "./AutoMovieMotionHumanArmFollow";
 import {
-  humanArmPlannedPlanned,
-  humanArmPlannedTogether,
-} from "./AutoMovieMotionHumanArmPlanned";
-import type { IHumanArmPlannedDecision } from "./AutoMovieMotionHumanArmPlanned";
-import { prepareHumanArmPlayedWritten } from "./humanArmPlayedWritten";
-import { motionHumanArmCarryHung } from "./motionHumanArmCarryHung";
-import { prepareHumanArmCarrySpan } from "./motionHumanArmCarrySpan";
-import { prepareHumanArmJointTrajectory } from "./motionHumanArmJointTrajectory";
-import { prepareHumanArmCarryHungEntering } from "./humanArmCarryHungEntering";
+  prepareHumanArmSwingEntry,
+} from "../../posture/internal/prepareHumanArmSwingEntry";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { HUMAN_CHANNEL_ORDER } from "./HUMAN_CHANNEL_ORDER";
 import type { HumanArmJointTrajectoryReader } from "./HumanArmJointTrajectoryReader";
 import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryInput";
-import { HUMAN_CHANNEL_ORDER } from "./HUMAN_CHANNEL_ORDER";
-import { prepareHumanArmCarryPace } from "./humanArmCarryPace";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import type { IHumanArmPlannedDecision } from "./IHumanArmPlannedDecision";
+import { humanArmPlannedPlanned } from "./humanArmPlannedPlanned";
+import { humanArmPlannedTogether } from "./humanArmPlannedTogether";
+import { motionHumanArmCarryHung } from "./motionHumanArmCarryHung";
+import { prepareHumanArmCarryHungEntering } from "./prepareHumanArmCarryHungEntering";
+import { prepareHumanArmCarryPace } from "./prepareHumanArmCarryPace";
+import { prepareHumanArmCarrySpan } from "./prepareHumanArmCarrySpan";
+import { prepareHumanArmChainContinued } from "./prepareHumanArmChainContinued";
+import { prepareHumanArmFollowFollower } from "./prepareHumanArmFollowFollower";
+import { prepareHumanArmJointCarry } from "./prepareHumanArmJointCarry";
+import { prepareHumanArmJointTrajectory } from "./prepareHumanArmJointTrajectory";
+import { prepareHumanArmPlayedWritten } from "./prepareHumanArmPlayedWritten";
 
 /*
  * An arm carried toward a goal: the joint-space carry between held angles
@@ -54,6 +55,7 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
  * (`humanArmFollowFollower`).
  * Parameter props: The carry.
  * Parameter preplay: The solve on a prefix already prepared by the caller.
+ * Parameter retain: Receive the solved path when the staged arm binds it.
  * Returns: The primitive, on the arm's channel.
  * When a planned arm has no trajectory that meets its
  * constraints, when its action is composed.
@@ -67,6 +69,7 @@ export function humanArmCarryCarried(
   preplay?: (
     carry: IAutoMovieMotionHumanArmCarry.ICarry,
   ) => IAutoMovieMotionHumanArmTrajectory.Played,
+  retain?: (played: IAutoMovieMotionHumanArmTrajectory.Played) => void,
 ): IAutoMovieMotionHumanPrimitive {
   const left: boolean = props.side === "left";
   const limb: "leftArm" | "rightArm" = left ? "leftArm" : "rightArm";
@@ -118,7 +121,18 @@ export function humanArmCarryCarried(
           carry: props,
           ...(span === undefined
             ? {}
-            : { stage: { solve, bind: preparePrimitive } }),
+            : {
+                stage: {
+                  solve,
+                  bind:
+                    retain === undefined
+                      ? preparePrimitive
+                      : (played): IAutoMovieMotionHumanPrimitive => {
+                          retain(played);
+                          return preparePrimitive(played);
+                        },
+                },
+              }),
         };
 
   // A group planned beside solves each member alone, in turn, on the shared
@@ -134,7 +148,12 @@ export function humanArmCarryCarried(
     members: readonly IAutoMovieMotionHumanArmCarry.ICarry[],
   ): readonly IAutoMovieMotionHumanArmTrajectory.Played[] {
     const before: IAutoMovieMotionHumanActionPlan.Read =
-      (t, projection, evaluation) => prefix(t, undefined, projection, evaluation);
+      (t, projection, evaluation) => prefix(
+        t,
+        undefined,
+        projection,
+        evaluation,
+      );
     return props.beside === undefined
       ? humanArmPlannedPlanned(
           props.body,
@@ -224,7 +243,12 @@ export function humanArmCarryCarried(
     readGoal?: IAutoMovieMotionHumanArmCarry.ICarry["goal"],
   ): IHumanArmJointTrajectoryInput {
     const weight: number = props.weight(t);
-    const aimed: IAutoMovieMotionHumanPosture = goaled(posture, t, projector, readGoal);
+    const aimed: IAutoMovieMotionHumanPosture = goaled(
+      posture,
+      t,
+      projector,
+      readGoal,
+    );
     return {
       posture: chain !== undefined && weight > 0 ? chain(t, aimed) : aimed,
       sides,
@@ -463,7 +487,11 @@ function prepareShown(
   const written: ReturnType<typeof prepareHumanArmPlayedWritten> =
     prepareHumanArmPlayedWritten(side);
   return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
-    const posture: IAutoMovieMotionHumanPosture = before(t, projection, evaluation);
+    const posture: IAutoMovieMotionHumanPosture = before(
+      t,
+      projection,
+      evaluation,
+    );
     if (t < start || t > end) return posture;
     const arm: IAutoMovieMotionHumanArmTrajectory.IPlayed = played(t);
     return written(posture, arm, arm.digits);

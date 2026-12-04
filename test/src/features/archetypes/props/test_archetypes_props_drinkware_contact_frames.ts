@@ -29,21 +29,6 @@ const PROBE: IAutoMoviePhysicalShape = {
 /** The vessel lies in its own frame for a direct radial probe. */
 const ORIGIN: IAutoMovieRigidTransform = PROBE.transform;
 
-/** A recorded dimension band from the catalogue's vessel contact campaign. */
-interface ISpan {
-  /** Minimum allowed dimension, metres. */
-  minimum: number;
-
-  /** Maximum allowed dimension, metres. */
-  maximum: number;
-
-  /** Lowest value observed over the seeded population, metres. */
-  low: number;
-
-  /** Highest value observed over the seeded population, metres. */
-  high: number;
-}
-
 /**
  * Pin the actual collider and affordance agreement for each of the 200 mug and
  * glass seeds from the catalogue contact sweep.
@@ -159,7 +144,26 @@ export function test_archetypes_props_drinkware_contact_frames(): void {
   if (!nclose(cup.affordance("handle").frame.translation.y, (cupBar.low + cupBar.high) / 2, ROUNDING))
     failures.set("cup/handle", "the short cup hook misses the centre of its bar");
 
-  TestValidator.equals("seeded vessel contact geometry", [...failures.values()], []);
+  TestValidator.equals(
+    "seeded vessel contact geometry",
+    [...failures.values()],
+    [],
+  );
+}
+
+/** A recorded dimension band from the catalogue's vessel contact campaign. */
+interface ISpan {
+  /** Minimum allowed dimension, metres. */
+  minimum: number;
+
+  /** Maximum allowed dimension, metres. */
+  maximum: number;
+
+  /** Lowest value observed over the seeded population, metres. */
+  low: number;
+
+  /** Highest value observed over the seeded population, metres. */
+  high: number;
 }
 
 /** Check the signed distance to a sphere on each radial support line. */

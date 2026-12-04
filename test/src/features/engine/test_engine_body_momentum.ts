@@ -78,7 +78,10 @@ export function test_engine_body_momentum(): void {
               ),
               shift,
             ),
-            worldRotation: AutoMovieEngineQuaternion.multiply(q, bone.worldRotation),
+            worldRotation: AutoMovieEngineQuaternion.multiply(
+              q,
+              bone.worldRotation,
+            ),
           },
     );
   }
@@ -101,10 +104,18 @@ export function test_engine_body_momentum(): void {
         body.skeleton,
         body.profile,
       );
-    const resolve = AutoMovieEngineKinematics.prepareResolvePoseMap(body.skeleton);
-    const centreOf = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
-    const momentum = AutoMovieEngineKinematics.prepareResolveAutoMovieMomentum(model);
-    const inertia = AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumInertia(model);
+    const resolve = AutoMovieEngineKinematics.prepareResolvePoseMap(
+      body.skeleton,
+    );
+    const centreOf = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+      model,
+    );
+    const momentum = AutoMovieEngineKinematics.prepareResolveAutoMovieMomentum(
+      model,
+    );
+    const inertia = AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumInertia(
+      model,
+    );
     const posed = (joints: IAutoMovieJointPose[]): IAutoMovieResolvedBones =>
       resolve({ skeleton: body.skeleton.id, root: null, joints });
     const poses: Record<"rest" | "crouch", IAutoMovieResolvedBones> = {
@@ -138,8 +149,12 @@ export function test_engine_body_momentum(): void {
       }
       const m: IAutoMovieBodyMomentum = momentum(half(-1), half(1), dt);
       const tensor: number[][] = inertia(bones);
-      const apply = AutoMovieEngineKinematics.prepareApplyAutoMovieMomentumTensor(tensor);
-      const expected: IAutoMovieVector3 = apply(AutoMovieEngineVector3.scale(axis, rate));
+      const apply = AutoMovieEngineKinematics.prepareApplyAutoMovieMomentumTensor(
+        tensor,
+      );
+      const expected: IAutoMovieVector3 = apply(
+        AutoMovieEngineVector3.scale(axis, rate),
+      );
       const relative: number =
         AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(m.angular, expected),
@@ -249,7 +264,9 @@ export function test_engine_body_momentum(): void {
     y: (mass * (w * w + d * d)) / 12,
     z: (mass * (w * w + h * h)) / 12,
   };
-  const quarter: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
+  const quarter: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+    90,
+  );
   const twoBox: IAutoMovieResolveCenterOfMass.IModel = {
     mass: 2 * mass,
     segments: [
@@ -284,7 +301,9 @@ export function test_engine_body_momentum(): void {
     [0, 0, 2 * box.z + 2 * mass * 0.09],
   ];
   const twoTensor: number[][] =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumInertia(twoBox)(pair);
+    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumInertia(twoBox)(
+      pair,
+    );
   for (let i: number = 0; i < 3; i++)
     for (let j: number = 0; j < 3; j++)
       if (!(Math.abs(twoTensor[i]![j]! - closed[i]![j]!) <= 1e-12))
@@ -296,7 +315,11 @@ export function test_engine_body_momentum(): void {
   TestValidator.predicate(
     "a zero interval is refused",
     throwsError((): void => {
-      AutoMovieEngineKinematics.prepareResolveAutoMovieMomentum(twoBox)(pair, pair, 0);
+      AutoMovieEngineKinematics.prepareResolveAutoMovieMomentum(twoBox)(
+        pair,
+        pair,
+        0,
+      );
     }),
   );
 

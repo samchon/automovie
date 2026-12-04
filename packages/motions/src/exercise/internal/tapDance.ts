@@ -19,19 +19,20 @@ import type {
   IAutoMovieMotionHumanTapDance,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { WALK_LEG_ANKLE } from "../../compose/locomotion/WALK_LEG_ANKLE";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { DanceFootwork } from "./DanceFootwork";
 import { ExerciseKey } from "./ExerciseKey";
 import { dance } from "./dance";
 import { prepareDanceBeats } from "./prepareDanceBeats";
 import { tapDanceFlights } from "./tapDanceFlights";
 import { tapDanceSteps } from "./tapDanceSteps";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { WALK_LEG_ANKLE } from "../../compose/locomotion/walkLeg";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 
 /*
  * Tap dance on the dance law's beat clock. Each step is a table of strikes in

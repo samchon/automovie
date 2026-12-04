@@ -48,12 +48,13 @@ export namespace AutoMovieMotionInvertebrate {
 
   /** The clock and phase settings for a metachronal leg wave. */
   export interface IWaveStride
-    extends IStride,
-      Omit<AutoMovieEngineMotionCycle.IMetachronal, "pairs"> {}
+    extends IStride, Omit<AutoMovieEngineMotionCycle.IMetachronal, "pairs"> {}
 
   /** A segmented body along a prepared path, with an authored leg wave. */
-  export interface IMyriapodTravel
-    extends Omit<IAutoMovieEngineMotionChainAlong.IProps, "links"> {
+  export interface IMyriapodTravel extends Omit<
+    IAutoMovieEngineMotionChainAlong.IProps,
+    "links"
+  > {
     /** Body segments from head to tail, with at least one leg pair in all. */
     segments: readonly ISegment[];
 
@@ -84,8 +85,10 @@ export namespace AutoMovieMotionInvertebrate {
       >;
 
   /** The wing settings for a single mirrored stroke, including coupled wings. */
-  export interface IWings
-    extends Omit<AutoMovieEngineMotionWing.IProps, "duty" | "mode"> {
+  export interface IWings extends Omit<
+    AutoMovieEngineMotionWing.IProps,
+    "duty" | "mode"
+  > {
     /** Elevation strokes, horizontal hover sweep or a held spread glide. */
     mode: "flap" | "flapGlide" | "hover" | "glide";
 
@@ -212,7 +215,10 @@ export namespace AutoMovieMotionInvertebrate {
   export function insectWings(
     props: IWings,
   ): ReturnType<typeof AutoMovieEngineMotionWing.prepare> {
-    return AutoMovieEngineMotionWing.prepare({ ...props, duty: props.duty ?? 1 });
+    return AutoMovieEngineMotionWing.prepare({
+      ...props,
+      duty: props.duty ?? 1,
+    });
   }
 
   /**

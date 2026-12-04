@@ -355,7 +355,9 @@ function prepareLowest(
     rest.position,
   );
   const rotation: IAutoMovieQuaternion = { ...shape.transform.rotation };
-  const boundsAt = AutoMovieEnginePhysics.preparePhysicalShapeBoundsFromFrame(shape);
+  const boundsAt = AutoMovieEnginePhysics.preparePhysicalShapeBoundsFromFrame(
+    shape,
+  );
   return (world: IAutoMovieRigidTransform): IAutoMovieVector3 => {
     const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       world.rotation,

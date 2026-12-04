@@ -16,6 +16,9 @@ export interface IAutoMovieMotionHumanPreparedProp
   /** The live input whose frame it is expressed in; the world when absent. */
   input?: string;
 
+  /** Keep the prop's +Y upright after applying its live course frame. */
+  upright?: true;
+
   /** The place, metres, width 3. */
   position: IAutoMovieMotionHumanPreparedCurve;
 

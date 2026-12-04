@@ -1,7 +1,9 @@
 import type {
+  IAutoMoviePreparePhysicalGeometry,
   IAutoMovieSceneCollision,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
+
 import { physicalShapeBoundsImplementation } from "../../physics/internal/physicalShapeBoundsImplementation";
 import type { IPreparedPart } from "./IPreparedPart";
 
@@ -19,13 +21,17 @@ export function preparePart(part: IAutoMovieSceneCollision.IPart): IPreparedPart
   )
     return null;
   let bounds: IAutoMovieSubjectBox;
+  let shape: IPreparedPart["shape"] = null;
   try {
-    bounds =
-      source.kind === "envelope"
-        ? source.bounds
-        : physicalShapeBoundsImplementation.preparePhysicalShapeBounds(
-            source.collider.shape,
-          )(source.collider.pose);
+    if (source.kind === "envelope") bounds = source.bounds;
+    else {
+      const collider: IAutoMoviePreparePhysicalGeometry.ICollider =
+        source.collider;
+      bounds = physicalShapeBoundsImplementation.preparePhysicalShapeBounds(
+        collider.shape,
+      )(collider.pose);
+      shape = { collider, bounds };
+    }
   } catch (_error) {
     return null;
   }
@@ -62,5 +68,5 @@ export function preparePart(part: IAutoMovieSceneCollision.IPart): IPreparedPart
       z: bounds.max.z + margin,
     },
   };
-  return { source: part, bounds: padded, margin };
+  return { source: part, bounds: padded, shape, margin };
 }

@@ -12,44 +12,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/predicates";
 
-/** Builds an empty-motion shot with a supplied id and span. */
-function shot(id: string, duration: number): IAutoMovieShot {
-  return {
-    id,
-    name: null,
-    scene: "scene-yard",
-    camera: "cam-main",
-    cameraMotion: null,
-    performances: [],
-    objectMotions: [],
-    duration,
-  };
-}
-
-/** Whether a result has the expected relation and live shot clocks. */
-function relates(
-  result: IAutoMovieClassifyPlaybackBoundary.IResult,
-  boundary: "cut" | "continuous" | "discontinuity" | "unavailable",
-  before?: readonly [number, string, number],
-  after?: readonly [number, string, number],
-): boolean {
-  if ((result.success ? result.boundary : "unavailable") !== boundary)
-    return false;
-  if (!result.success) return true;
-  function same(
-    end: IAutoMovieClassifyPlaybackBoundary.IEndpoint,
-    expected: readonly [number, string, number] | undefined,
-  ): boolean {
-    return (
-      expected === undefined ||
-      (end.entry === expected[0] &&
-        end.shot === expected[1] &&
-        nclose(end.seconds, expected[2]))
-    );
-  }
-  return same(result.before, before) && same(result.after, after);
-}
-
 /**
  * Classify output-frame pairs of a hand-laid cut and pin each edit relation and
  * both retimed shot clocks.
@@ -174,4 +136,42 @@ export function test_engine_film_playback_boundary(): void {
       !classify(-Infinity, 1).success &&
       !classify(1, Infinity).success,
   );
+}
+
+/** Builds an empty-motion shot with a supplied id and span. */
+function shot(id: string, duration: number): IAutoMovieShot {
+  return {
+    id,
+    name: null,
+    scene: "scene-yard",
+    camera: "cam-main",
+    cameraMotion: null,
+    performances: [],
+    objectMotions: [],
+    duration,
+  };
+}
+
+/** Whether a result has the expected relation and live shot clocks. */
+function relates(
+  result: IAutoMovieClassifyPlaybackBoundary.IResult,
+  boundary: "cut" | "continuous" | "discontinuity" | "unavailable",
+  before?: readonly [number, string, number],
+  after?: readonly [number, string, number],
+): boolean {
+  if ((result.success ? result.boundary : "unavailable") !== boundary)
+    return false;
+  if (!result.success) return true;
+  function same(
+    end: IAutoMovieClassifyPlaybackBoundary.IEndpoint,
+    expected: readonly [number, string, number] | undefined,
+  ): boolean {
+    return (
+      expected === undefined ||
+      (end.entry === expected[0] &&
+        end.shot === expected[1] &&
+        nclose(end.seconds, expected[2]))
+    );
+  }
+  return same(result.before, before) && same(result.after, after);
 }

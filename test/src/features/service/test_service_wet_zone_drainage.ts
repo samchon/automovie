@@ -23,50 +23,6 @@ import {
 } from "../internal/serviceFixtures";
 
 const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
-function refuse(
-  network: IAutoMovieServiceNetwork = serviceNetwork(),
-): IAutoMovieValidation {
-  return AutoMovieEngineService.validateWetZones({ network, environment });
-}
-
-/** A lattice over the bath floor: four columns of `x`, five rows of `z`. */
-function bathFloor(
-  overrides: Partial<IAutoMovieFluidDomain> = {},
-): IAutoMovieFluidDomain {
-  const bed: number[] = new Array(20).fill(0);
-  bed[14] = 0.125;
-  return {
-    version: 1,
-    id: "bath-floor",
-    units: "meter",
-    grid: {
-      columns: 4,
-      rows: 5,
-      cellX: 1,
-      cellZ: 1,
-      origin: { x: 0, y: 0, z: 0 },
-    },
-    solver: {
-      fixedStepDuration: 0.0625,
-      gravity: 8,
-      drag: 0,
-      dryDepth: 0,
-      referenceDepth: 0.5,
-      maxSteps: 1000,
-    },
-    boundaries: { xMin: "wall", xMax: "wall", zMin: "wall", zMax: "wall" },
-    bed,
-    depth: new Array(20).fill(0),
-    solid: new Array(20).fill(false),
-    sources: [
-      { id: "rain", column: 0, row: 0, flowRate: 0.001, start: 0, end: null },
-    ],
-    drains: [],
-    sprays: [],
-    ...overrides,
-  };
-}
-
 /**
  * A wet room is a claim about where the water goes, and the claim is checked
  * against the two records that already know: the architecture and the network.
@@ -476,4 +432,48 @@ export function test_service_wet_zone_drainage(): void {
     { unknown: true, elsewhere: true, noWastePort: true, repeated: true },
   );
   assertWetZoneDrainageLowering(clean, basin, bathFloor, refuse);
+}
+
+function refuse(
+  network: IAutoMovieServiceNetwork = serviceNetwork(),
+): IAutoMovieValidation {
+  return AutoMovieEngineService.validateWetZones({ network, environment });
+}
+
+/** A lattice over the bath floor: four columns of `x`, five rows of `z`. */
+function bathFloor(
+  overrides: Partial<IAutoMovieFluidDomain> = {},
+): IAutoMovieFluidDomain {
+  const bed: number[] = new Array(20).fill(0);
+  bed[14] = 0.125;
+  return {
+    version: 1,
+    id: "bath-floor",
+    units: "meter",
+    grid: {
+      columns: 4,
+      rows: 5,
+      cellX: 1,
+      cellZ: 1,
+      origin: { x: 0, y: 0, z: 0 },
+    },
+    solver: {
+      fixedStepDuration: 0.0625,
+      gravity: 8,
+      drag: 0,
+      dryDepth: 0,
+      referenceDepth: 0.5,
+      maxSteps: 1000,
+    },
+    boundaries: { xMin: "wall", xMax: "wall", zMin: "wall", zMax: "wall" },
+    bed,
+    depth: new Array(20).fill(0),
+    solid: new Array(20).fill(false),
+    sources: [
+      { id: "rain", column: 0, row: 0, flowRate: 0.001, start: 0, end: null },
+    ],
+    drains: [],
+    sprays: [],
+    ...overrides,
+  };
 }

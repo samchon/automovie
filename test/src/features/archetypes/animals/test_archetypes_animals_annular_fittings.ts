@@ -1,11 +1,11 @@
 import {
   AutoMovieArchetypeDog,
-  type AutoMovieArchetypeEquine,
   AutoMovieArchetypeEquineHobble,
   AutoMovieArchetypeFrame,
   AutoMovieArchetypeHobble,
   AutoMovieArchetypeHorse,
   AutoMovieArchetypeRide,
+  type AutoMovieArchetypeEquine,
 } from "@automovie/archetypes";
 import {
   AutoMovieEnginePhysics,

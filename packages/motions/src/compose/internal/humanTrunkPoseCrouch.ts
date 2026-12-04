@@ -1,5 +1,3 @@
-import { prepareHumanTrunkPoseCrouched } from "./humanTrunkPoseCrouched";
-import type { IHumanTrunkPoseCrouchFit } from "./IHumanTrunkPoseCrouchFit";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBalance,
@@ -9,7 +7,9 @@ import type {
 
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import type { IHumanTrunkPoseCrouch } from "./IHumanTrunkPoseCrouch";
+import type { IHumanTrunkPoseCrouchFit } from "./IHumanTrunkPoseCrouchFit";
 import { prepareHumanTrunkPoseCrouch } from "./prepareHumanTrunkPoseCrouch";
+import { prepareHumanTrunkPoseCrouched } from "./prepareHumanTrunkPoseCrouched";
 
 /*
  * A crouch: the hips sink and the trunk inclines forward over them (`sunk`),

@@ -13,9 +13,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { PhysicalModelFixtures } from "../../internal/PhysicalModelFixtures";
 
-/** How near the reached surface lands on its target, metres: a centimetre. */
-const REACH: number = 0.01;
-
 /**
  * `resolveRelationalGoal` resolves a goal on another subject's named region,
  * never on a scene coordinate: within its window the performer's surface is
@@ -134,3 +131,6 @@ export function test_engine_composition_resolve_relational_goal(): void {
       JSON.stringify(outside.targets) === JSON.stringify(bodies.a!.pose(2.5)),
   );
 }
+
+/** How near the reached surface lands on its target, metres: a centimetre. */
+const REACH: number = 0.01;

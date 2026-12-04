@@ -42,7 +42,9 @@ export namespace AutoMovieEnginePhysicalFootstepAdjustor {
 
     // The region's boundary beyond its centroid, away from the support
     // (l.120-147).
-    const centroid: AutoMovieEnginePhysicalPlanarPolygon.IPoint = AutoMovieEnginePhysicalPlanarPolygon.centroid(region);
+    const centroid: AutoMovieEnginePhysicalPlanarPolygon.IPoint = AutoMovieEnginePhysicalPlanarPolygon.centroid(
+      region,
+    );
     const dx: number = centroid.x - support.x;
     const dy: number = centroid.y - support.y;
     const length: number = Math.hypot(dx, dy);

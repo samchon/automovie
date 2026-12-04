@@ -163,11 +163,7 @@ export function test_engine_motion_attitude(): void {
       (2 * step);
     TestValidator.predicate(
       "a slew's turning speed is its rotation's rate",
-      vclose(
-        slew.at(seconds).angularVelocity,
-        { x: 0, y: turned, z: 0 },
-        1e-4,
-      ),
+      vclose(slew.at(seconds).angularVelocity, { x: 0, y: turned, z: 0 }, 1e-4),
     );
   }
 

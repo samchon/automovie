@@ -16,13 +16,12 @@ import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinemati
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { IAutoMovieEngineMotionChainAlong } from "./IAutoMovieEngineMotionChainAlong";
+import type { IAutoMovieEngineMotionChainCrack } from "./IAutoMovieEngineMotionChainCrack";
 import type { IAutoMovieEngineMotionChainWave } from "./IAutoMovieEngineMotionChainWave";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { prepareAnchoredPeristalticWave } from "./internal/prepareAnchoredPeristalticWave";
-import {
-  prepareChainAlong,
-  type IChainLinkOffsets,
-} from "./internal/prepareChainAlong";
+import { prepareChainAlong } from "./internal/prepareChainAlong";
+import { prepareChainCrack } from "./internal/prepareChainCrack";
 import { preparePeristalticWave } from "./internal/preparePeristalticWave";
 import { refuseKernel } from "./internal/refuseKernel";
 
@@ -317,7 +316,7 @@ export namespace AutoMovieEngineMotionChain {
         minimum: 1,
         unit: "links",
       });
-    const offsets: IChainLinkOffsets[] = [];
+    const offsets: prepareChainAlong.IChainLinkOffsets[] = [];
     let length: number = 0;
     for (const [index, link] of links.entries()) {
       if (!(link.length > 0 && Number.isFinite(link.length)))
@@ -369,6 +368,36 @@ export namespace AutoMovieEngineMotionChain {
         at: prepareChainAlong(path, head, twist, offsets, length),
       },
     };
+  }
+
+  /**
+   * Prepare a travelling planar loop on a finite tapered cord.
+   *
+   * The nominal axis is local +Z and the loop rises in local +Y. The
+   * centreline follows the inextensible travelling-loop profile, translated
+   * to keep its material root at the origin. The leading-order thin,
+   * slowly tapered model holds the loop scale fixed and increases the crest
+   * speed inversely with the local radius.
+   *
+   * The visual crack cue marks the crest's arrival at the finite tip. It
+   * represents no acoustic calculation, collision response or recoil.
+   * Reads outside the release-to-arrival interval hold the closer end at
+   * rest. The arrival itself retains the incoming velocity. Station reads
+   * clamp to the finite cord. Preparation, time selection and each station
+   * read take constant time.
+   *
+   * @param props The cord's length, loop scale, linear taper and release.
+   * @returns The prepared pulse or a typed domain refusal.
+   * @see {@link https://doi.org/10.1103/PhysRevLett.88.244301 | Goriely and McMillen's travelling loop and taper asymptotics}
+   */
+  export function crack(
+    props: IAutoMovieEngineMotionChainCrack,
+  ):
+    | IAutoMovieMotionPreparationSuccess<
+        IAutoMovieEngineMotionChainCrack.IPrepared
+      >
+    | IAutoMovieEngineRefusal<IAutoMovieEngineMotionChainCrack.RefusalKind> {
+    return prepareChainCrack(props);
   }
 
   /**

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPropReader } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPropReader,
+} from "@automovie/interface";
 
 /*
  * A prop the context reads, or none for an id the performance does not place.

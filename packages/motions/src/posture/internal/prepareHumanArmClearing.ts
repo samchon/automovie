@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
 
 import { HUMAN_ARM_CLEARING_RATIOS } from "./HUMAN_ARM_CLEARING_RATIOS";
-import { prepareBlendHumanArmClearing } from "./blendHumanArmClearing";
-import { prepareSolveHumanArmClearingTurn } from "./solveHumanArmClearingTurn";
+import { prepareBlendHumanArmClearing } from "./prepareBlendHumanArmClearing";
+import { prepareSolveHumanArmClearingTurn } from "./prepareSolveHumanArmClearingTurn";
 
 /*
  * An arm on its way between two poses, kept clear along the way by one

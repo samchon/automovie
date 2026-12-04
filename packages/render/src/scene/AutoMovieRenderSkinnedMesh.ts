@@ -16,17 +16,17 @@ import { readBufferAttribute } from "./internal/readBufferAttribute";
  * (Three's `Mesh.getVertexPosition`, relative or absolute as the geometry
  * declares), then the skin's own method over the joint transforms `K_j =
  * bindMatrixInverse * boneWorld_j * boneInverse_j * bindMatrix` that the shader
- * blends, giving a point in the mesh's own frame. The world placement cancels
- * inside `K_j`, so moving the model root changes no local result.
+ * blends, giving a point in the mesh's own frame. Moving an attached mesh
+ * and its bones together cancels the world placement inside `K_j`.
  *
- * The posed positions are cached, three floats per vertex, under a key of
- * everything they depend on: the geometry object and the versions of its
- * position and skin attributes, the morph influences, and `K_j` of each joint
- * that weighs on some vertex. A writer that changes bones or morph influences
- * calls {@link AutoMovieRenderSkinnedMesh.invalidatePose}, the duty Three places
- * on any animated skinned mesh's bounds; the next query then rebuilds only the
- * key, and evaluates the vertices again only when the key changed, so a pose
- * that leaves this mesh's joints alone costs it O(joints).
+ * Each mesh owns one palette of `K_j` for the joints with a nonzero weight.
+ * Bounds and posed positions share it. The posed positions are cached under
+ * the position and skin attribute identities and versions, the live morph
+ * targets and weights, and the transforms in the palette. A writer that
+ * changes bones or morph influences calls
+ * {@link AutoMovieRenderSkinnedMesh.invalidatePose} so Three requests fresh
+ * bounds. Explicit bounds, ray and tolerance queries compare the current joint
+ * inputs. Repeated point queries follow the writer's pose revision.
  *
  * Bounds come in two tiers. The box is the exact CPU extent of the cache. The
  * sphere, which frustum culling, shadow culling and Three's raycast prefilter
@@ -85,8 +85,8 @@ export class AutoMovieRenderSkinnedMesh<
    * an empty mesh.
    */
   public tolerance(): number {
-    this.cpu.evaluate();
-    return this.cpu.largest * AutoMovieSkinBlend.GPU_RELATIVE_ERROR;
+    this.cpu.evaluate(true);
+    return this.cpu.padding;
   }
 
   /**
@@ -122,6 +122,40 @@ export class AutoMovieRenderSkinnedMesh<
   ): THREE.Vector3 {
     this.cpu.evaluate();
     return target.fromArray(this.cpu.posed, index * 3);
+  }
+
+  /**
+   * Bind the stock local pose for one synchronous, admitted collision read.
+   * The vertex reader borrows the current CPU buffer for that read only.
+   *
+   * @internal
+   */
+  public static prepareCollisionVertices(
+    mesh: AutoMovieRenderSkinnedMesh,
+  ): IAutoMovieRenderSkinnedVertexRead | undefined {
+    const prototype: AutoMovieRenderSkinnedMesh =
+      AutoMovieRenderSkinnedMesh.prototype;
+    if (
+      Object.getPrototypeOf(mesh) !== prototype ||
+      Object.getOwnPropertyDescriptor(mesh, "getVertexPosition") !== undefined ||
+      Object.getOwnPropertyDescriptor(mesh, "tolerance") !== undefined ||
+      Object.getOwnPropertyDescriptor(prototype, "getVertexPosition")?.value !==
+        STOCK_VERTEX_POSITION ||
+      Object.getOwnPropertyDescriptor(prototype, "tolerance")?.value !==
+        STOCK_TOLERANCE ||
+      Object.getOwnPropertyDescriptor(mesh.geometry, "getAttribute") !==
+        undefined ||
+      mesh.geometry.getAttribute !== STOCK_ATTRIBUTE
+    )
+      return undefined;
+
+    mesh.cpu.evaluate(true);
+    const { posed, padding }: AutoMovieSkinPose = mesh.cpu;
+    return {
+      read: (index: number, target: THREE.Vector3): THREE.Vector3 =>
+        target.fromArray(posed, index * 3),
+      tolerance: padding,
+    };
   }
 
   /** Apply this skin's blend to an already morphed point or direction. */
@@ -185,12 +219,16 @@ export class AutoMovieRenderSkinnedMesh<
 
   /** Exact posed local box of the current key, grown by {@link tolerance}. */
   public override computeBoundingBox(): void {
-    this.cpu.evaluate();
+    this.cpu.evaluate(true);
+    this.writeBoundingBox();
+  }
+
+  private writeBoundingBox(): void {
     const bounds: IAutoMovieRenderSkinnedMeshBounds = this;
     const box: THREE.Box3 = (bounds.boundingBox ?? new THREE.Box3()).copy(
       this.cpu.extent,
     );
-    if (!box.isEmpty()) box.expandByScalar(this.tolerance());
+    if (!box.isEmpty()) box.expandByScalar(this.cpu.padding);
     this.boundingBox = box;
   }
 
@@ -200,17 +238,31 @@ export class AutoMovieRenderSkinnedMesh<
    * either is grown by the float32 rounding bound.
    */
   public override computeBoundingSphere(): void {
+    this.readBoundingSphere();
+  }
+
+  /**
+   * Read the current sphere, asking for vertex work only when the joint
+   * bound falls back to the posed buffer. A refusal leaves cached bounds unchanged.
+   *
+   * @param admitExact Admission for the entire posed buffer, when requested.
+   * @returns The current sphere, or null when exact bounds were refused.
+   * @internal
+   */
+  public readBoundingSphere(admitExact?: () => boolean): THREE.Sphere | null {
     const bounds: IAutoMovieRenderSkinnedMeshBoundsShape = this;
     const sphere: THREE.Sphere = bounds.boundingSphere ?? new THREE.Sphere();
     if (!this.cpu.enclose(sphere)) {
+      if (admitExact !== undefined && !admitExact()) return null;
       this.cpu.evaluate();
       if (this.cpu.extent.isEmpty()) sphere.makeEmpty();
       else {
         this.cpu.extent.getCenter(sphere.center);
-        sphere.radius = this.cpu.radius + this.tolerance();
+        sphere.radius = this.cpu.radius + this.cpu.padding;
       }
     }
     this.boundingSphere = sphere;
+    return sphere;
   }
 
   /** Raycast the posed surface of the current key. */
@@ -220,11 +272,11 @@ export class AutoMovieRenderSkinnedMesh<
   ): void {
     // The culling sphere may be loose; a ray that meets it earns the exact
     // box, which Three tests before any triangle.
-    const bounds: IAutoMovieRenderSkinnedMeshBoundsBounds = this;
-    if (bounds.boundingSphere === null) this.computeBoundingSphere();
+    this.computeBoundingSphere();
     _sphere.copy(this.boundingSphere).applyMatrix4(this.matrixWorld);
     if (!raycaster.ray.intersectsSphere(_sphere)) return;
-    if (bounds.boundingBox === null) this.computeBoundingBox();
+    this.cpu.evaluate();
+    this.writeBoundingBox();
     super.raycast(raycaster, intersects);
   }
 
@@ -236,6 +288,18 @@ export class AutoMovieRenderSkinnedMesh<
     this.invalidatePose();
     return this;
   }
+}
+
+const STOCK_VERTEX_POSITION: AutoMovieRenderSkinnedMesh["getVertexPosition"] =
+  AutoMovieRenderSkinnedMesh.prototype.getVertexPosition;
+const STOCK_TOLERANCE: AutoMovieRenderSkinnedMesh["tolerance"] =
+  AutoMovieRenderSkinnedMesh.prototype.tolerance;
+const STOCK_ATTRIBUTE: THREE.BufferGeometry["getAttribute"] =
+  THREE.BufferGeometry.prototype.getAttribute;
+
+interface IAutoMovieRenderSkinnedVertexRead {
+  read(index: number, target: THREE.Vector3): THREE.Vector3;
+  tolerance: number;
 }
 
 /*
@@ -262,10 +326,5 @@ interface IAutoMovieRenderSkinnedMeshBounds {
 }
 
 interface IAutoMovieRenderSkinnedMeshBoundsShape {
-  boundingSphere: THREE.Sphere | null;
-}
-
-interface IAutoMovieRenderSkinnedMeshBoundsBounds {
-  boundingBox: THREE.Box3 | null;
   boundingSphere: THREE.Sphere | null;
 }

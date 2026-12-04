@@ -22,15 +22,15 @@ import type {
   IAutoMovieMotionPhasesCycleSpan,
 } from "@automovie/interface";
 
-import { motionManner } from "../compose/internal/motionManner";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import { HUMAN_TIMING_PAUSES } from "../compose/internal/HUMAN_TIMING_PAUSES";
 import { MOTION_CLOCK_END } from "../compose/internal/MOTION_CLOCK_END";
 import { MOTION_CLOCK_START } from "../compose/internal/MOTION_CLOCK_START";
 import { motionClockPhrase } from "../compose/internal/motionClockPhrase";
 import { motionClockSequence } from "../compose/internal/motionClockSequence";
-import { HUMAN_TIMING_PAUSES } from "../compose/internal/HUMAN_TIMING_PAUSES";
+import { motionManner } from "../compose/internal/motionManner";
 import { motionMannerTime } from "../compose/internal/motionMannerTime";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 
 /**
  * Times a person's action: lays out its phases on one clock, so every part of
@@ -52,7 +52,9 @@ import { motionMannerTime } from "../compose/internal/motionMannerTime";
  * of another entity's cycle (`IAutoMovieMotionPhasesCycleSpan`: posting on a
  * horse's stride, pedalling); a body-scaled length
  * (`IAutoMovieMotionHumanPhasesScaled`); or the second the phase must end at
- * (`IAutoMovieMotionPhasesAt`: a catch's contact at an intercept).
+ * (`IAutoMovieMotionPhasesAt`: a catch's contact at an intercept). An
+ * `action-tempo` length takes the action's time scale alone when a movement
+ * must keep its resulting seconds under the rest of the performer's manner.
  *
  * For `type: "scaled"`, choose `hipHeight`, `legLength` or `stature` in
  * `by`. Set `reference` to that measurement in metres and `duration` to the
@@ -166,7 +168,7 @@ export namespace AutoMovieMotionHumanPhases {
             retract: release,
           }),
           modifiers,
-          { holds: ["start", "stroke"], fixed: anchored(lengths) },
+          { holds: ["start", "stroke"], fixed: fixedLengths(lengths) },
         );
       },
     );
@@ -196,7 +198,7 @@ export namespace AutoMovieMotionHumanPhases {
    * the last, so the instants are the running sum of the lengths; mark a
    * first phase `event: false` so it does not repeat `start` as an event. The
    * manner scales the moving phases by its tempo and the `still` phases by its
-   * hold factor, as {@link of} does; only a `fixed` phase keeps its seconds. A
+   * hold factor, as {@link of} does; a `fixed` phase keeps its seconds. A
    * phase with `event: false` is an instant but no event, and each of `names`
    * is one more name for its instant.
    *
@@ -292,7 +294,7 @@ export namespace AutoMovieMotionHumanPhases {
           });
         return motionMannerTime(motionClockSequence(phases), modifiers, {
           holds,
-          fixed: [...fixed, ...anchored(lengths)],
+          fixed: [...fixed, ...fixedLengths(lengths)],
         });
       },
     );
@@ -307,6 +309,110 @@ export namespace AutoMovieMotionHumanPhases {
       silent,
       uses,
     });
+  }
+
+  /**
+   * Split a measured duration into authored shares before laying out phases.
+   *
+   * Shares are independent and may overlap or extend beyond the duration.
+   * Each resulting phase still takes its own fixed, moving or holding timing.
+   */
+  export function partition<const Shares extends readonly number[]>(
+    duration: number,
+    shares: Shares,
+  ): { -readonly [Index in keyof Shares]: number } {
+    return shares.map((share: number): number => duration * share) as {
+      -readonly [Index in keyof Shares]: number;
+    };
+  }
+
+  /**
+   * Allocate an opening inside the total and retain at least the minimum tail.
+   *
+   * An opening that exhausts the total is clipped. A positive minimum can
+   * extend the tail beyond the nominal total, such as a mandatory rest. The
+   * clipping follows OpenTimelineIO `TimeRange::clamped` (`363d71e`,
+   * `src/opentime/timeRange.h`).
+   */
+  export function fit(
+    total: number,
+    opening: number,
+    minimum: number = 0,
+  ): IAutoMovieMotionHumanPhases.IFittedDuration {
+    return {
+      opening: Math.min(opening, total),
+      remaining: Math.max(minimum, total - opening),
+    };
+  }
+
+  /** Read the elapsed seconds between two named clock instants. */
+  export function span<Instant extends string>(
+    phases: IAutoMovieMotionPhases<Instant>,
+    start: NoInfer<Instant>,
+    end: NoInfer<Instant>,
+  ): number {
+    return phases.time(end) - phases.time(start);
+  }
+
+  /**
+   * Prepare numbered events and advancing keys for repeated authored legs.
+   *
+   * Each arrival can hold its value until the next departure. Keys that do
+   * not advance beyond the preceding authored key are excluded after timing.
+   * Patterned event schedules follow Godot's `Animation::track_get_key_indices_in_range`
+   * looped key ranges (`7c97c297`, `scene/resources/animation.cpp`).
+   */
+  export function repeat<Value>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanPhases.IRepeatedSpec<Value>,
+  ): IAutoMovieMotionHumanPhases.IRepeated<Value> {
+    const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
+      "count",
+      props.count,
+    );
+    const hold: number | undefined = props.hold === undefined
+      ? undefined
+      : AutoMovieMotionHumanRefusal.Bound.least("hold", props.hold, 0, "s");
+    const cycle: readonly IRepeatedLeg<Value>[] = Array.from(
+      { length: count },
+      (_, index: number): IRepeatedLeg<Value>[] => props.steps.map(
+        (step: IAutoMovieMotionHumanPhases.IRepeatedStep<Value>): IRepeatedLeg<Value> => ({
+          ...step,
+          leave: `${step.leave}${index + 1}`,
+          arrive: `${step.arrive}${index + 1}`,
+          hold: (step.seconds === 0 ? hold : undefined) ?? step.hold ?? 0,
+        }),
+      ),
+    ).flat();
+    const phases: IAutoMovieMotionHumanPhases<string> = sequence(context, {
+      ...(props.manner === undefined ? {} : { manner: props.manner }),
+      phases: [
+        props.enter,
+        ...cycle.flatMap(
+          (step: IRepeatedLeg<Value>): IAutoMovieMotionHumanPhases.IPhase<string>[] => [
+            { name: step.leave, length: step.seconds },
+            { name: step.arrive, length: step.hold, still: true },
+          ],
+        ),
+        ...(props.release === undefined ? [] : [props.release]),
+        { name: props.end, length: 0 },
+      ],
+    });
+    const keys: IAutoMovieMotionHumanPhases.IRepeatedKey<Value>[] = [];
+    let previous: number | undefined;
+    function key(time: string, value: Value): void {
+      const current: number = phases.time(time);
+      if (previous === undefined || current > previous) keys.push({ time, value });
+      previous = current;
+    }
+    if (props.first !== undefined) key(cycle[0]!.leave, props.first);
+    for (const [index, step] of cycle.entries()) {
+      key(step.arrive, step.key);
+      if (step.hold !== 0)
+        key(cycle[index + 1]?.leave ?? props.release?.name ?? props.end, step.key);
+    }
+    if (props.last !== undefined) key(props.end, props.last);
+    return { phases, keys };
   }
 
   /**
@@ -462,6 +568,80 @@ export namespace AutoMovieMotionHumanPhases {
     }
     return { beats, bars, accents: accented, spans };
   }
+
+  /**
+   * Place a fixed lead-in before each beat and hold after the last one.
+   *
+   * The first beat needs a positive lead from the action start. The last
+   * interval sets the tail length, or the given BPM when there is one beat.
+   * The lead-ins name `lift1`, `lift2`, and so on, and the cues name `beat1`,
+   * `beat2`, and so on. Action tempo and manner leave their seconds fixed.
+   */
+  export function beatSequence(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanPhases.IBeatSequenceSpec,
+  ): IAutoMovieMotionHumanPhases.IBeatSequence {
+    const nominal: number = 60 / props.bpm;
+    const { beats: times, spans }: IAutoMovieMotionHumanPhasesBeats = beats(
+      context,
+      {
+        source: props.source ?? { type: "tempo", bpm: props.bpm, offset: nominal },
+        count: props.count,
+      },
+    );
+    const first: number = AutoMovieMotionHumanRefusal.Bound.above(
+      "first beat",
+      times[0]!,
+      0,
+      "s",
+    );
+    const lead: number = AutoMovieMotionHumanRefusal.Bound.within(
+      "lead",
+      props.lead,
+      0,
+      1,
+    );
+    const windows: IAutoMovieMotionHumanPhases.IBeatWindow[] = [];
+    const lengths: IAutoMovieMotionHumanPhases.IPhase<string>[] = [];
+    let previous: string = "ready";
+    for (const [index, time] of times.entries()) {
+      const window: IAutoMovieMotionHumanPhases.IBeatWindow = {
+        leave: `lift${index + 1}`,
+        time: `beat${index + 1}`,
+      };
+      lengths.push(
+        {
+          name: previous,
+          length: {
+            type: "at",
+            time: time - (spans[index - 1] ?? first) * lead,
+          },
+          event: index !== 0,
+        },
+        { name: window.leave, length: { type: "at", time }, event: false },
+      );
+      windows.push(window);
+      previous = window.time;
+    }
+    lengths.push({
+      name: previous,
+      length: spans.at(-1) ?? nominal,
+      fixed: true,
+    });
+    return {
+      phases: sequence(context, {
+        phases: lengths,
+        ...(props.finish === undefined ? {} : { names: { [previous]: props.finish } }),
+      }),
+      windows,
+    };
+  }
+}
+
+interface IRepeatedLeg<
+  Value,
+> extends IAutoMovieMotionHumanPhases.IRepeatedStep<Value> {
+  hold: number;
 }
 
 /*
@@ -996,17 +1176,18 @@ function anchor(
 }
 
 /*
- * The phases the manner leaves as they are: a cycle span or a pinned phase,
- * since the cycle or the pin fixes its end. A ranged phase is the performer's
- * own time at their skill, which the manner's tempo scales as it scales an
- * aimed or a free-space movement's.
+ * The phases whose lengths already account for a time source. A cycle or
+ * pin fixes their end, and an action-tempo phase already takes the occurrence's
+ * tempo. Manner still scales ranged, aimed and free-space lengths.
  */
-function anchored(lengths: readonly IAxis[]): string[] {
+function fixedLengths(lengths: readonly IAxis[]): string[] {
   return lengths
     .filter(
       (axis: IAxis): boolean =>
         typeof axis.length === "object" &&
-        (axis.length.type === "cycle" || axis.length.type === "at"),
+        (axis.length.type === "cycle" ||
+          axis.length.type === "at" ||
+          axis.length.type === "action-tempo"),
     )
     .map((axis: IAxis): string => axis.opening);
 }
@@ -1034,6 +1215,8 @@ function measured(
   }
   if (length.type === "scaled")
     return { duration: scaled(context, axis, length), uses: [] };
+  if (length.type === "action-tempo")
+    return { duration: given(axis, length.seconds * (context.tempo ?? 1)), uses: [] };
   const timed: IAutoMovieMotionHumanVariation.IAccurate =
     length.type === "aimed"
       ? AutoMovieMotionHumanVariation.accuracy(context, {

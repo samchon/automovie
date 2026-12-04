@@ -69,7 +69,10 @@ export namespace AutoMovieHumanNativeControlLaw {
           ],
         ),
         tangents: original.input.tangents.map(
-          (point: AutoMovieVector2Tuple): AutoMovieVector2Tuple => [scale[0] * point[0], scale[1] * point[1]],
+          (point: AutoMovieVector2Tuple): AutoMovieVector2Tuple => [
+            scale[0] * point[0],
+            scale[1] * point[1],
+          ],
         ),
       },
     };
@@ -92,8 +95,7 @@ export namespace AutoMovieHumanNativeControlLaw {
     rail: number,
     release: number,
   ): IAutoMovieViewAxis.IAxis {
-    if (release <= rail)
-      throw new Error("root release must follow its rail");
+    if (release <= rail) throw new Error("root release must follow its rail");
     if (skin === bone) return skin;
     function weight(station: number): readonly [number, number, number] {
       if (station <= rail) return [0, 0, 0];

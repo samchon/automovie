@@ -9,10 +9,10 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 import { AutoMovieEngineConstructionProfilePhase } from "./AutoMovieEngineConstructionProfilePhase";
 import { AutoMovieEngineConstructionProfileTopology } from "./AutoMovieEngineConstructionProfileTopology";
 import { AutoMovieEngineLoftAdmissionError } from "./AutoMovieEngineLoftAdmissionError";
-import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 
 /**
  * Evaluate original piecewise sections through the existing surface/atlas

@@ -1,4 +1,7 @@
-import type { AutoMovieHumanoidBone, IAutoMoviePhysicalShapePairContact } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMoviePhysicalShapePairContact,
+} from "@automovie/interface";
 
 /*
  * A measured pair at the fit's current pose.

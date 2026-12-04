@@ -3,11 +3,11 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
-import {
-  climbCaseLadder
-} from "../../../../../packages/motions/src/executable/cases/internal/climbCaseLadder";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  climbCaseLadder,
+} from "../../../../../packages/motions/src/executable/cases/internal/climbCaseLadder";
 import { vclose } from "../../internal/vclose";
 
 /**

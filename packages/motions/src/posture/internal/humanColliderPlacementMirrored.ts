@@ -1,5 +1,11 @@
 import { AutoMovieEnginePhysicalHullFaces } from "@automovie/engine";
-import type { IAutoMovieMotionHumanColliders, IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanColliders,
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { humanColliderPlacementMirrorPoint } from "./humanColliderPlacementMirrorPoint";
 import { humanColliderPlacementMirrorTurn } from "./humanColliderPlacementMirrorTurn";
 

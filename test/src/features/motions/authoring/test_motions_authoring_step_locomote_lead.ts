@@ -1,4 +1,8 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionEvent,
@@ -37,7 +41,10 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_authoring_step_locomote_lead(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
     AutoMovieMotionHumanPosture.prepareDisplay(body);
   const wait: number = 0.5;
@@ -56,18 +63,33 @@ export async function test_motions_authoring_step_locomote_lead(): Promise<void>
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "wait", length: wait, fixed: true, event: false },
-        { name: "travel", length: measure.duration + 0.2, fixed: true, event: false },
+        {
+          name: "travel",
+          length: measure.duration + 0.2,
+          fixed: true,
+          event: false,
+        },
       ],
     });
-    const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanStep.locomote(context, {
-        ...request, phases, start: "travel", end: "end",
-      }),
-      parts: [],
-    });
-    const lift: IAutoMovieMotionEvent = motion.events.find(({ name }) => /ToeOff\d+$/.test(name))!;
-    const strike: IAutoMovieMotionEvent = motion.events.find(({ name }) => /HeelStrike\d+$/.test(name))!;
+    const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
+      context,
+      {
+        phases,
+        base: AutoMovieMotionHumanStep.locomote(context, {
+          ...request,
+          phases,
+          start: "travel",
+          end: "end",
+        }),
+        parts: [],
+      },
+    );
+    const lift: IAutoMovieMotionEvent = motion.events.find(({ name }) =>
+      /ToeOff\d+$/.test(name),
+    )!;
+    const strike: IAutoMovieMotionEvent = motion.events.find(({ name }) =>
+      /HeelStrike\d+$/.test(name),
+    )!;
     assert.ok(lift.name.startsWith(lead) && strike.name.startsWith(lead));
     assert.ok(lift.time >= wait && lift.time < strike.time);
     assert.ok(nclose(strike.time, wait + landing.time, 1e-8));
@@ -76,18 +98,24 @@ export async function test_motions_authoring_step_locomote_lead(): Promise<void>
       AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     const swing: number = (lift.time + strike.time) / 2;
     const mid: IAutoMovieVector3 = ankle(lead, swing);
-    assert.ok(!vclose(mid, context.entry.feet[lead].ankle, AutoMovieEngineFilmTolerance.SITE));
-    assert.ok(vclose(
-      AutoMovieEngineVector3.horizontal(ankle(lead, strike.time)),
-      landing.point,
-      AutoMovieEngineFilmTolerance.SITE,
-    ));
+    assert.ok(
+      !vclose(mid, context.entry.feet[lead].ankle, AutoMovieEngineFilmTolerance.SITE),
+    );
+    assert.ok(
+      vclose(
+        AutoMovieEngineVector3.horizontal(ankle(lead, strike.time)),
+        landing.point,
+        AutoMovieEngineFilmTolerance.SITE,
+      ),
+    );
     assert.ok(vclose(ankle(lead, wait / 2), context.entry.feet[lead].ankle));
     assert.ok(vclose(ankle(lead, swing), mid, 1e-9));
 
     function ankle(side: AutoMovieHumanSide, t: number): IAutoMovieVector3 {
       const pose = display(read(t, [], undefined, context.entry.posture));
-      return body.poseResolution.resolveMap(pose)[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldPosition;
+      return body.poseResolution.resolveMap(
+        pose,
+      )[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldPosition;
     }
   }
 }

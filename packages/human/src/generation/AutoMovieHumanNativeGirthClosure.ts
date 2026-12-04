@@ -1,10 +1,14 @@
-import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
-import { AutoMovieEnginePlanarHull, AutoMovieEngineViewChain } from "@automovie/engine";
+import {
+  AutoMovieEnginePlanarHull,
+  AutoMovieEngineViewChain,
+} from "@automovie/engine";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieHumanConicSection,
   IAutoMovieViewChain,
 } from "@automovie/interface";
+
+import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
 
 /**
  * A girth closed by fullness: the section whose extremes are given takes the one fullness at which its taut tape measures a published
@@ -52,13 +56,19 @@ export namespace AutoMovieHumanNativeGirthClosure {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing past the call.
    */
   export function tape(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout): number {
-    const section: IAutoMovieViewChain.ISection = AutoMovieHumanConicSection.chain(values, layout);
+    const section: IAutoMovieViewChain.ISection = AutoMovieHumanConicSection.chain(
+      values,
+      layout,
+    );
     if (section.fault !== null) throw new Error("girth closure: the section is not admitted: " + section.fault);
-    const points: AutoMovieVector2Tuple[] = Array.from({ length: PHASES }, (_: unknown, k: number): AutoMovieVector2Tuple => {
-      const phi: number = (2 * Math.PI * k) / PHASES;
-      const r: number = AutoMovieEngineViewChain.radius(section, phi);
-      return [r * Math.cos(phi), r * Math.sin(phi)];
-    });
+    const points: AutoMovieVector2Tuple[] = Array.from(
+      { length: PHASES },
+      (_: unknown, k: number): AutoMovieVector2Tuple => {
+        const phi: number = (2 * Math.PI * k) / PHASES;
+        const r: number = AutoMovieEngineViewChain.radius(section, phi);
+        return [r * Math.cos(phi), r * Math.sin(phi)];
+      },
+    );
 
     return AutoMovieEnginePlanarHull.preparePerimeter(0, 1)(points);
   }
@@ -79,17 +89,23 @@ export namespace AutoMovieHumanNativeGirthClosure {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one fresh array.
    */
   export function shift(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout, fullness: number): number[] {
-    const { at, shoulders }: { at: number[]; shoulders: number } = AutoMovieHumanConicSection.offsets(layout);
-    const arcs: number = layout.mirror ? layout.anchors.length - 1 : layout.anchors.length;
+    const { at, shoulders }: { at: number[]; shoulders: number } = AutoMovieHumanConicSection.offsets(
+      layout,
+    );
+    const arcs: number = layout.mirror
+      ? layout.anchors.length - 1
+      : layout.anchors.length;
     if (values.length < shoulders + arcs) throw new Error("girth closure: the field vector has " + values.length + " numbers, its layout " + (shoulders + arcs));
     function moved(share: number): number {
       const held: number = AutoMovieHumanConicSection.clamp(share);
       return 1 / (1 + Math.exp(-(Math.log(held / (1 - held)) + fullness)));
     }
     const out: number[] = [...values];
-    layout.anchors.forEach((anchor: IAutoMovieHumanConicSection.IAnchor, k: number): void => {
-      if (anchor.kind === "m") out[at[k]!] = moved(values[at[k]!]!);
-    });
+    layout.anchors.forEach(
+      (anchor: IAutoMovieHumanConicSection.IAnchor, k: number): void => {
+        if (anchor.kind === "m") out[at[k]!] = moved(values[at[k]!]!);
+      },
+    );
     for (let arc: number = 0; arc < arcs; ++arc) out[shoulders + arc] = moved(values[shoulders + arc]!);
     return out;
   }
@@ -118,7 +134,10 @@ export namespace AutoMovieHumanNativeGirthClosure {
     const edge: number = AutoMovieHumanConicSection.clamp(0);
     const limit: number = 2 * Math.log((1 - edge) / edge);
     let [low, high]: [number, number] = [-limit, limit];
-    const [least, most]: [number, number] = [tape(shift(values, layout, low), layout), tape(shift(values, layout, high), layout)];
+    const [least, most]: [number, number] = [
+      tape(shift(values, layout, low), layout),
+      tape(shift(values, layout, high), layout),
+    ];
     if (girth < least || girth > most)
       throw new Error("girth closure: a girth of " + girth + " mm lies outside what these extremes can measure, " + least + " to " + most + " mm");
     for (let k: number = 0; k < HALVINGS; ++k) {

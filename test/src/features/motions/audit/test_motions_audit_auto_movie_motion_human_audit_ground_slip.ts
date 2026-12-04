@@ -11,12 +11,6 @@ import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
-/** Rounding of a few sums, metres. */
-const ROUNDING: number = 1e-9;
-
-/** How fast the body slides, metres per second. */
-const SLIDE: number = 0.2;
-
 /**
  * `AutoMovieMotionHumanAuditGround.slip` reads the largest horizontal distance
  * a planted foot's contact travels from where it was first the contact in its
@@ -112,3 +106,9 @@ export async function test_motions_audit_auto_movie_motion_human_audit_ground_sl
       nclose(onDeck(1.1), 0.1, ROUNDING),
   );
 }
+
+/** Rounding of a few sums, metres. */
+const ROUNDING: number = 1e-9;
+
+/** How fast the body slides, metres per second. */
+const SLIDE: number = 0.2;

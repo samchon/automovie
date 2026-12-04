@@ -25,14 +25,10 @@ import {
 } from "../authoring";
 import { AutoMovieMotionHumanRefusal } from "../law";
 import { AutoMovieMotionHumanCourt } from "./AutoMovieMotionHumanCourt";
-import {
-  type IStrideSportBallThrow,
-  prepareStrideSportBallThrow,
-} from "./internal/prepareStrideSportBallThrow";
-import {
-  type IStyledSportBallThrow,
-  prepareStyledSportBallThrow,
-} from "./internal/prepareStyledSportBallThrow";
+import type { IStrideSportBallThrow } from "./internal/IStrideSportBallThrow";
+import type { IStyledSportBallThrow } from "./internal/IStyledSportBallThrow";
+import { prepareStrideSportBallThrow } from "./internal/prepareStrideSportBallThrow";
+import { prepareStyledSportBallThrow } from "./internal/prepareStyledSportBallThrow";
 
 /** Standing can take over the delivery once the ball leaves. */
 const THROW_CUTS: IAutoMovieMotionHumanPreparedCuts =
@@ -85,6 +81,7 @@ export namespace AutoMovieMotionHumanThrowing {
    *   custody, or on clock, speed or reach outside the admitted range.
    * @see https://doi.org/10.1016/0021-9290(93)90084-R
    * @see https://doi.org/10.1080/02640410050074304
+   * @mechanics delegated
    */
   export function throwObject(
     context: IAutoMovieMotionHumanActionContext<IThrow>,
@@ -104,7 +101,11 @@ export namespace AutoMovieMotionHumanThrowing {
     if (ball === undefined)
       AutoMovieMotionHumanEntry.free(context, { side, axis: "side" });
     else {
-      AutoMovieMotionHumanEntry.held(context, { prop: ball, side, axis: "ball" });
+      AutoMovieMotionHumanEntry.held(context, {
+        prop: ball,
+        side,
+        axis: "ball",
+      });
       if (AutoMovieMotionHumanEntry.holding(context, ball).length > 1)
         throw new AutoMovieMotionHumanRefusal({
           kind: "affordance",
@@ -164,6 +165,7 @@ export namespace AutoMovieMotionHumanThrowing {
               sides: [side],
               time: "release",
               aim: { type: "velocity", velocity },
+              followDisplayedHand: true,
             },
           );
     return AutoMovieMotionHumanAuthoring.prepare(context, {
@@ -196,6 +198,7 @@ export namespace AutoMovieMotionHumanThrowing {
    * @returns The prepared delivery with its physical launch.
    * @throws {AutoMovieMotionHumanRefusal} On an unsupported ball or stance,
    *   a target above the release line, or an inadmissible arm trajectory.
+   * @mechanics delegated
    */
   export function throwBall(
     context: IAutoMovieMotionHumanActionContext<IStyledThrow>,
@@ -216,6 +219,7 @@ export namespace AutoMovieMotionHumanThrowing {
    * @throws {AutoMovieMotionHumanRefusal} On inadmissible support, custody,
    *   travel, speed, aim or arm reach.
    * @see https://pubmed.ncbi.nlm.nih.gov/25804970/
+   * @mechanics delegated
    */
   export function strideThrow(
     context: IAutoMovieMotionHumanActionContext<IStrideThrow>,
@@ -245,6 +249,7 @@ export namespace AutoMovieMotionHumanThrowing {
    * @throws {AutoMovieMotionHumanRefusal} If the paired staged catch cannot
    *   take the ball at the authored time.
    * @see {@link AutoMovieMotionHumanCourt.stageCatch}
+   * @mechanics delegated
    */
   export function catchObject(
     context: IAutoMovieMotionHumanActionContext<ICatch>,

@@ -1,13 +1,3 @@
-import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
-import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
-import { AutoMovieHumanNativeControlLaw } from "./AutoMovieHumanNativeControlLaw";
-import {
-  AutoMovieHumanNativeScaleProfile,
-} from "./AutoMovieHumanNativeScaleProfile";
-import {
-  AutoMovieHumanNativeSourceAuthority,
-} from "./conic/AutoMovieHumanNativeSourceAuthority";
-import { AutoMovieHumanNativeSourceLaw } from "./AutoMovieHumanNativeSourceLaw";
 import {
   AutoMovieEngineGeometry,
   AutoMovieEngineLoftViewRead,
@@ -22,6 +12,17 @@ import type {
   IAutoMovieViewPart,
   IAutoMovieViewPartTop,
 } from "@automovie/interface";
+
+import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
+import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
+import { AutoMovieHumanNativeControlLaw } from "./AutoMovieHumanNativeControlLaw";
+import {
+  AutoMovieHumanNativeScaleProfile,
+} from "./AutoMovieHumanNativeScaleProfile";
+import { AutoMovieHumanNativeSourceLaw } from "./AutoMovieHumanNativeSourceLaw";
+import {
+  AutoMovieHumanNativeSourceAuthority,
+} from "./conic/AutoMovieHumanNativeSourceAuthority";
 
 /** A full native source generated from qualified F1 controls, independently of any loft. */
 export namespace AutoMovieHumanNativeFamily {
@@ -133,7 +134,9 @@ export namespace AutoMovieHumanNativeFamily {
     // A scale that carries its jet is applied to the source function itself, a(s)·f(s), when the original source is read in this
     // family's own material stations; knot-sampled controls would leave the wall between knots off the law. Such a scale is uniform
     // only when it is constant by construction: equal samples at the family's knots do not show what it does between them.
-    const profile: AutoMovieHumanNativeScaleProfile.IScale | null = AutoMovieHumanNativeScaleProfile.of(spec.scale);
+    const profile: AutoMovieHumanNativeScaleProfile.IScale | null = AutoMovieHumanNativeScaleProfile.of(
+      spec.scale,
+    );
     const firstScale: AutoMovieVector2Tuple = spec.scale(prior.knots[0]!);
     const uniform: boolean =
       (profile === null || profile.constant !== null) &&
@@ -153,8 +156,14 @@ export namespace AutoMovieHumanNativeFamily {
      */
     function prepareSource(family: IAutoMovieHumanConicLoft.IFamily): IPreparedSource {
       const caps: string = JSON.stringify(family.tips ?? null);
-      const selected: IAutoMovieViewPart | undefined = spec.authority === undefined ? undefined :
-        AutoMovieHumanNativeSourceAuthority.select(spec.authority, family, made, spec.originals);
+      const selected: IAutoMovieViewPart | undefined = spec.authority === undefined
+        ? undefined
+        : AutoMovieHumanNativeSourceAuthority.select(
+            spec.authority,
+            family,
+            made,
+            spec.originals,
+          );
       if (
         prepared === undefined ||
         prepared.values !== family.values ||
@@ -166,7 +175,10 @@ export namespace AutoMovieHumanNativeFamily {
           { ...family, native: undefined, reliefs: undefined, turn: undefined },
           original.stations.map(spec.station),
         );
-        const sameControls: boolean = AutoMovieHumanNativeSourceAuthority.controls(family, made);
+        const sameControls: boolean = AutoMovieHumanNativeSourceAuthority.controls(
+          family,
+          made,
+        );
         const sameCaps: boolean =
           AutoMovieHumanNativeSourceAuthority.capEqual(family.tips?.[0], made.tips?.[0]) &&
           AutoMovieHumanNativeSourceAuthority.capEqual(family.tips?.[1], made.tips?.[1]) &&
@@ -291,21 +303,21 @@ export namespace AutoMovieHumanNativeFamily {
             label: string,
           ): IAutoMovieViewPart.ISplit {
             return ({
-            u: scalar(item.u, (p) => select(p).u, true, label + ".u"),
-            v: scalar(item.v, (p) => select(p).v, true, label + ".v"),
-            angle: scalar(
-              item.angle,
-              (p) => select(p).angle,
-              false,
-              label + ".angle",
-            ),
-            shoulder: scalar(
-              item.shoulder,
-              (p) => select(p).shoulder,
-              false,
-              label + ".shoulder",
-            ),
-          });
+              u: scalar(item.u, (p) => select(p).u, true, label + ".u"),
+              v: scalar(item.v, (p) => select(p).v, true, label + ".v"),
+              angle: scalar(
+                item.angle,
+                (p) => select(p).angle,
+                false,
+                label + ".angle",
+              ),
+              shoulder: scalar(
+                item.shoulder,
+                (p) => select(p).shoulder,
+                false,
+                label + ".shoulder",
+              ),
+            });
           }
           fullness = {
             ...fullness,
@@ -545,7 +557,9 @@ export namespace AutoMovieHumanNativeFamily {
     );
     const result: number[] = [...values];
     const offsets = AutoMovieHumanConicSection.offsets(layout);
-    const done: (AutoMovieVector2Tuple | null)[] = layout.anchors.map((): null => null);
+    const done: (AutoMovieVector2Tuple | null)[] = layout.anchors.map(
+      (): null => null,
+    );
     let previous: number = 0;
     layout.anchors.forEach((anchor: IAutoMovieHumanConicSection.IAnchor, k: number): void => {
       const f: number = offsets.at[k]!;
@@ -579,7 +593,10 @@ export namespace AutoMovieHumanNativeFamily {
     for (const k of AutoMovieHumanConicSection.dependents(layout)) {
       const anchor: IAutoMovieHumanConicSection.IAnchor = layout.anchors[k]!;
       if (anchor.kind === "i") {
-        const [before, after]: [number, number] = AutoMovieHumanConicSection.neighbours(k, done);
+        const [before, after]: [number, number] = AutoMovieHumanConicSection.neighbours(
+          k,
+          done,
+        );
         const a: AutoMovieVector2Tuple = chain.input.points[before]!;
         const b: AutoMovieVector2Tuple = chain.input.points[after]!;
         const t: AutoMovieVector2Tuple = chain.input.tangents[k]!;

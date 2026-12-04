@@ -3,70 +3,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IClosestSegmentParameters } from "./IClosestSegmentParameters";
 import { AutoMovieEngineMath } from "../AutoMovieEngineMath";
-
-/* A segment's raw span, with its start borrowed from the caller. */
-export interface IPreparedClosestSegment {
-  start: IAutoMovieVector3;
-  span: IAutoMovieVector3;
-}
-
-/* Subtract the endpoints now; admission still belongs to the pair read. */
-export function prepareClosestSegment(
-  start: IAutoMovieVector3,
-  end: IAutoMovieVector3,
-): IPreparedClosestSegment {
-  return {
-    start,
-    span: { x: end.x - start.x, y: end.y - start.y, z: end.z - start.z },
-  };
-}
-
-/* Read the closest witnesses and distance using the shared parameter solve. */
-export function closestPreparedSegmentPoints(
-  first: IPreparedClosestSegment,
-  second: IPreparedClosestSegment,
-): IAutoMovieClosestSegmentPoints {
-  const along: IClosestSegmentParameters | null =
-    solveClosestSegmentParameters(first, second);
-  const { start: a, span: u }: IPreparedClosestSegment = first;
-  const { start: c, span: v }: IPreparedClosestSegment = second;
-  if (along === null)
-    return { pointA: { ...a }, pointB: { ...c }, distance: 0 };
-  const { s, t }: IClosestSegmentParameters = along;
-  const pointA: IAutoMovieVector3 = {
-    x: a.x + u.x * s,
-    y: a.y + u.y * s,
-    z: a.z + u.z * s,
-  };
-  const pointB: IAutoMovieVector3 = {
-    x: c.x + v.x * t,
-    y: c.y + v.y * t,
-    z: c.z + v.z * t,
-  };
-  const distance: number = Math.hypot(
-    pointA.x - pointB.x,
-    pointA.y - pointB.y,
-    pointA.z - pointB.z,
-  );
-  if (AutoMovieEngineMath.overflowsBinary64(distance))
-    throw new Error(
-      "Segment proximity cannot represent its witness distance.",
-    );
-  return { pointA, pointB, distance };
-}
+import type { IClosestSegmentParameters } from "./IClosestSegmentParameters";
 
 /*
  * The closest pair's parameters along the two segments, or null when every
  * difference is zero, so the segments are one point.
  */
 export function solveClosestSegmentParameters(
-  first: IPreparedClosestSegment,
-  second: IPreparedClosestSegment,
+  first: solveClosestSegmentParameters.IPreparedClosestSegment,
+  second: solveClosestSegmentParameters.IPreparedClosestSegment,
 ): IClosestSegmentParameters | null {
-  const { start: a, span: u }: IPreparedClosestSegment = first;
-  const { start: c, span: v }: IPreparedClosestSegment = second;
+  const { start: a, span: u }: solveClosestSegmentParameters.IPreparedClosestSegment = first;
+  const { start: c, span: v }: solveClosestSegmentParameters.IPreparedClosestSegment = second;
   const { x: rawUx, y: rawUy, z: rawUz }: IAutoMovieVector3 = u;
   const { x: rawVx, y: rawVy, z: rawVz }: IAutoMovieVector3 = v;
   const rawRx: number = a.x - c.x;
@@ -196,6 +145,65 @@ export function solveClosestSegmentParameters(
     },
     { s: 0, t: 0, distance: 0 },
   );
+}
+
+export namespace solveClosestSegmentParameters {
+  /* A segment's raw span, with its start borrowed from the caller. */
+  export interface IPreparedClosestSegment {
+    start: IAutoMovieVector3;
+    span: IAutoMovieVector3;
+  }
+
+  /* Subtract the endpoints now; admission still belongs to the pair read. */
+  export function prepareClosestSegment(
+    start: IAutoMovieVector3,
+    end: IAutoMovieVector3,
+  ): solveClosestSegmentParameters.IPreparedClosestSegment {
+    return {
+      start,
+      span: { x: end.x - start.x, y: end.y - start.y, z: end.z - start.z },
+    };
+  }
+
+  /* Read the closest witnesses and distance using the shared parameter solve. */
+  export function closestPreparedSegmentPoints(
+    first: solveClosestSegmentParameters.IPreparedClosestSegment,
+    second: solveClosestSegmentParameters.IPreparedClosestSegment,
+  ): IAutoMovieClosestSegmentPoints {
+    const along: IClosestSegmentParameters | null =
+      solveClosestSegmentParameters(first, second);
+    const { start: a, span: u }: solveClosestSegmentParameters.IPreparedClosestSegment = first;
+    const { start: c, span: v }: solveClosestSegmentParameters.IPreparedClosestSegment = second;
+    if (along === null)
+      return { pointA: { ...a }, pointB: { ...c }, distance: 0 };
+    const { s, t }: IClosestSegmentParameters = along;
+    const pointA: IAutoMovieVector3 = {
+      x: a.x + u.x * s,
+      y: a.y + u.y * s,
+      z: a.z + u.z * s,
+    };
+    const pointB: IAutoMovieVector3 = {
+      x: c.x + v.x * t,
+      y: c.y + v.y * t,
+      z: c.z + v.z * t,
+    };
+    const distance: number = residualDistance(
+      pointA.x - pointB.x,
+      pointA.y - pointB.y,
+      pointA.z - pointB.z,
+    );
+    return { pointA, pointB, distance };
+  }
+
+  /** Read the finite metre norm of the same reconstructed witness difference. */
+  export function residualDistance(x: number, y: number, z: number): number {
+    const distance: number = Math.hypot(x, y, z);
+    if (AutoMovieEngineMath.overflowsBinary64(distance))
+      throw new Error(
+        "Segment proximity cannot represent its witness distance.",
+      );
+    return distance;
+  }
 }
 
 /*

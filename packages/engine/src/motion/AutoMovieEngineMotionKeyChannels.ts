@@ -9,18 +9,9 @@ import type { IAutoMovieEngineMotionKeyChannelRotation } from "./IAutoMovieEngin
 import type { IAutoMovieEngineMotionKeyChannelScalar } from "./IAutoMovieEngineMotionKeyChannelScalar";
 import type { IAutoMovieEngineMotionKeyChannelVector } from "./IAutoMovieEngineMotionKeyChannelVector";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import {
-  prepareMotionKeyClock,
-  type IMotionKeyClock,
-  type IMotionKeyLocation,
-} from "./internal/prepareMotionKeyClock";
+import { prepareMotionKeyClock } from "./internal/prepareMotionKeyClock";
 import { prepareMotionKeyRotation } from "./internal/prepareMotionKeyRotation";
-import {
-  prepareMotionKeyScalar,
-  prepareMotionKeyVector,
-  type ICompiledMotionKeyChannel,
-  type IMotionKeySourcePaths,
-} from "./internal/prepareMotionKeySegments";
+import { prepareMotionKeySegments } from "./internal/prepareMotionKeySegments";
 
 /** Prepare aligned scalar, vector and rotation channels on one clock. */
 export namespace AutoMovieEngineMotionKeyChannels {
@@ -30,10 +21,17 @@ export namespace AutoMovieEngineMotionKeyChannels {
     | IAutoMovieEngineMotionKeyChannelVector
     | IAutoMovieEngineMotionKeyChannelRotation;
 
-  /** Shared key seconds and the channels on them. */
+  /**
+   * Shared key seconds and the channels on them.
+   *
+   * `peak` defaults to true. With `peak: false`, scalar and vector `peak()`
+   * reads return `undefined`. Admission, segment bounds and rotation peaks
+   * use their usual rules.
+   */
   export interface IProps<
     Channels extends readonly IChannel[] = readonly IChannel[],
-  > {
+  >
+    extends Curve.IPeakOptions {
     readonly times: readonly number[];
     readonly channels: Channels;
   }
@@ -53,13 +51,6 @@ export namespace AutoMovieEngineMotionKeyChannels {
   export interface IReadSelection {
     readonly channel: number;
     readonly demand: ReadDemand;
-  }
-
-  interface IReadValues<Channel extends IPreparedChannel> {
-    readonly value: ReturnType<Channel["at"]>;
-    readonly rate: ReturnType<Channel["rate"]>;
-    readonly incomingRate: ReturnType<Channel["rateBefore"]>;
-    readonly sample: ReturnType<Channel["sample"]>;
   }
 
   /** Read results in selection order with each slot's own value and rate types. */
@@ -107,6 +98,7 @@ export namespace AutoMovieEngineMotionKeyChannels {
       props.channels.length > 0,
     );
     if (!clock.success) return clock;
+    const estimatePeak: boolean = props.peak ?? true;
     const channels: Compiled[] = [];
     for (const [i, channel] of props.channels.entries()) {
       const prefix: string = `channels[${i}]`;
@@ -128,20 +120,30 @@ export namespace AutoMovieEngineMotionKeyChannels {
             fix: "Supply one entry per key second.",
           };
       }
-      const paths: IMotionKeySourcePaths = {
+      const paths: prepareMotionKeySegments.IMotionKeySourcePaths = {
         value: (k: number): string => `${prefix}.values[${k}]`,
         interpolation: (k: number): string => `${prefix}.interpolation[${k}]`,
       };
       const compiled: Compiled | IAutoMovieEngineRefusal<Curve.RefusalKind> =
         channel.type === "scalar"
-          ? prepareMotionKeyScalar(clock.value, channel, paths)
+          ? prepareMotionKeySegments.prepareMotionKeyScalar(
+              clock.value,
+              channel,
+              paths,
+              estimatePeak,
+            )
           : channel.type === "vector"
-            ? prepareMotionKeyVector(clock.value, channel, paths)
+            ? prepareMotionKeySegments.prepareMotionKeyVector(
+                clock.value,
+                channel,
+                paths,
+                estimatePeak,
+              )
             : prepareMotionKeyRotation(clock.value, channel, paths);
       if ("success" in compiled) return compiled;
       channels.push(compiled);
     }
-    const { times, locate }: IMotionKeyClock = clock.value;
+    const { times, locate }: prepareMotionKeyClock.IMotionKeyClock = clock.value;
     const prepared: IPrepared<Channels> = {
       times,
       channels: Object.freeze(
@@ -165,14 +167,21 @@ export namespace AutoMovieEngineMotionKeyChannels {
     return { success: true, value: Object.freeze(prepared) };
   }
 
+  interface IReadValues<Channel extends IPreparedChannel> {
+    readonly value: ReturnType<Channel["at"]>;
+    readonly rate: ReturnType<Channel["rate"]>;
+    readonly incomingRate: ReturnType<Channel["rateBefore"]>;
+    readonly sample: ReturnType<Channel["sample"]>;
+  }
+
   type Compiled =
-    | ICompiledMotionKeyChannel<number, number, Curve.IPrepared>
-    | ICompiledMotionKeyChannel<
+    | prepareMotionKeySegments.ICompiledMotionKeyChannel<number, number, Curve.IPrepared>
+    | prepareMotionKeySegments.ICompiledMotionKeyChannel<
         IAutoMovieVector3,
         IAutoMovieVector3,
         Curve.IPreparedVector
       >
-    | ICompiledMotionKeyChannel<
+    | prepareMotionKeySegments.ICompiledMotionKeyChannel<
         IAutoMovieQuaternion,
         IAutoMovieVector3 | undefined,
         Curve.IPreparedRotation
@@ -199,7 +208,7 @@ export namespace AutoMovieEngineMotionKeyChannels {
   }
 
   function bind(
-    locate: IMotionKeyClock["locate"],
+    locate: prepareMotionKeyClock.IMotionKeyClock["locate"],
     channels: readonly Compiled[],
     selections: readonly IReadSelection[],
   ):
@@ -254,7 +263,7 @@ export namespace AutoMovieEngineMotionKeyChannels {
     return {
       success: true,
       value: (t: number): readonly unknown[] => {
-        const at: IMotionKeyLocation = locate(t);
+        const at: prepareMotionKeyClock.IMotionKeyLocation = locate(t);
         const reads: IMeasures[] = plan.map(
           (entry: IChannelDemand): IMeasures => {
             const shared: boolean = at.type !== "key";

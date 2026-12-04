@@ -1,8 +1,9 @@
-import { IAutoMovieImage } from "@automovie/interface";
-import type {
-  IAutoMovieTextureImageFacts,
-  IAutoMovieViolationAppendRangeSink,
+import {
+  IAutoMovieImage,
+  type IAutoMovieTextureImageFacts,
+  type IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
+
 import { AutoMovieEngineMaxTextureEdge } from "../AutoMovieEngineMaxTextureEdge";
 import { AutoMovieEngineModelValidation } from "../AutoMovieEngineModelValidation";
 import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";

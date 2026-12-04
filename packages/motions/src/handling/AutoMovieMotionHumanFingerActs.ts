@@ -12,8 +12,8 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanCustody } from "../authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanGrip } from "../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanHand } from "../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
@@ -41,6 +41,7 @@ export namespace AutoMovieMotionHumanFingerActs {
    *   coincident keys for one thumb, unreachable goals or a screen contact
    *   that cannot stay stationary relative to the wrist through release.
    * @see https://doi.org/10.1145/2371574.2371612
+   * @mechanics delegated
    */
   export function text(
     context: IAutoMovieMotionHumanActionContext<IText>,
@@ -67,7 +68,11 @@ export namespace AutoMovieMotionHumanFingerActs {
             },
             { name: stroke.landed, length: stroke.dwell, fixed: true },
             { name: stroke.released, length: stroke.lift, fixed: true },
-            { name: stroke.lifted, length: i === strokes.length - 1 ? settle : 0, fixed: true },
+            {
+              name: stroke.lifted,
+              length: i === strokes.length - 1 ? settle : 0,
+              fixed: true,
+            },
           ],
         ),
       });
@@ -107,6 +112,7 @@ export namespace AutoMovieMotionHumanFingerActs {
    *   grip drive's refusals for unordered boundaries, unreachable wrists or a
    *   swing outside the page hinge's remaining range.
    * @see https://api.repository.cam.ac.uk/server/api/core/bitstreams/4d1c1392-b98d-4319-b8ce-cb00bee54afa/content
+   * @mechanics delegated
    */
   export function turnPage(
     context: IAutoMovieMotionHumanActionContext<ITurnPage>,
@@ -154,6 +160,7 @@ export namespace AutoMovieMotionHumanFingerActs {
    * @throws {AutoMovieMotionHumanRefusal} For absent custody, invalid timing,
    *   or a destination the card cannot meet within the placement bounds.
    * @see https://github.com/shlomif/PySolFC/blob/0d48f10c96a1040a432f2f3bf6697d1a340e01f4/pysollib/stack.py#L1728-L1740
+   * @mechanics delegated
    */
   export function dealCard(
     context: IAutoMovieMotionHumanActionContext<IPiecePlacement>,
@@ -172,6 +179,7 @@ export namespace AutoMovieMotionHumanFingerActs {
    * @returns The placement and release, with `pieceCounted` decisive.
    * @throws {AutoMovieMotionHumanRefusal} For absent custody, invalid timing,
    *   or a destination the piece cannot meet within the placement bounds.
+   * @mechanics delegated
    */
   export function countMoney(
     context: IAutoMovieMotionHumanActionContext<IPiecePlacement>,
@@ -331,7 +339,11 @@ function thumbKeys(
 function recoveredCuts(window: string): IAutoMovieMotionHumanPreparedCuts {
   return AutoMovieMotionHumanCut.table({
     rows: [
-      { target: "stand", window: { start: window, end: 1 }, blend: "deliberate" },
+      {
+        target: "stand",
+        window: { start: window, end: 1 },
+        blend: "deliberate",
+      },
       { target: "walk", window: { start: window, end: 1 }, blend: "deliberate" },
     ],
   });

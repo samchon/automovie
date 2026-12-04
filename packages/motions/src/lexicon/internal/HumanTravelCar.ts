@@ -7,14 +7,14 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  IAutoMovieHumanLimbGoal,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSeated,
@@ -26,22 +26,27 @@ import type {
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanClearance } from "../../authoring/AutoMovieMotionHumanClearance";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import type {
+  ISupportTrajectoryTrajectory,
+} from "../../compose/locomotion/ISupportTrajectoryTrajectory";
+import { SUPPORT_SECONDS } from "../../compose/locomotion/SUPPORT_SECONDS";
+import { planSupport } from "../../compose/locomotion/planSupport";
+import {
+  prepareSupportContactOnFloors,
+} from "../../compose/locomotion/prepareSupportContactOnFloors";
+import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
-import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
-import { prepareSupportContactOnFloors } from "../../compose/locomotion/supportContact";
-import { planSupport } from "../../compose/locomotion/support";
-import { prepareReadHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
-import { SUPPORT_SECONDS } from "../../compose/locomotion/support";
-import type { ISupportTrajectoryTrajectory } from "../../compose/locomotion/supportTrajectory";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Getting into a car through its door, leg first: standing beside the door,

@@ -251,10 +251,7 @@ export function test_engine_math_quaternion(): void {
   );
   TestValidator.predicate(
     "inverse of Y90 is Y-90",
-    qclose(
-      AutoMovieEngineQuaternion.inverse(y90),
-      yaw(-90),
-    ),
+    qclose(AutoMovieEngineQuaternion.inverse(y90), yaw(-90)),
   );
   TestValidator.predicate(
     "inverse of a non-unit",
@@ -325,14 +322,8 @@ export function test_engine_math_quaternion(): void {
     return q(0, Math.sin(halfAngle), 0, Math.cos(halfAngle));
   }
   const quarterYaw = AutoMovieEngineQuaternion.prepareSlerp(identity, y90);
-  TestValidator.predicate(
-    "slerp at 0",
-    same(quarterYaw(0), identity),
-  );
-  TestValidator.predicate(
-    "slerp at 1",
-    same(quarterYaw(1), turnY(90)),
-  );
+  TestValidator.predicate("slerp at 0", same(quarterYaw(0), identity));
+  TestValidator.predicate("slerp at 1", same(quarterYaw(1), turnY(90)));
   TestValidator.predicate(
     "slerp midpoint Y45",
     same(quarterYaw(0.5), turnY(45)),
@@ -347,10 +338,7 @@ export function test_engine_math_quaternion(): void {
     "opposite hemisphere takes the short arc",
     same(shortMidpoint, turnY(-80)),
   );
-  TestValidator.predicate(
-    "opposite midpoint unit",
-    qunit(shortMidpoint),
-  );
+  TestValidator.predicate("opposite midpoint unit", qunit(shortMidpoint));
   TestValidator.predicate(
     "near-parallel midpoint",
     same(
@@ -418,18 +406,9 @@ export function test_engine_math_quaternion(): void {
       `multiply stays unit #${i}`,
       qunit(AutoMovieEngineQuaternion.multiply(a, b)),
     );
-    TestValidator.predicate(
-      `slerp stays unit #${i}`,
-      qunit(along(share)),
-    );
-    TestValidator.predicate(
-      `slerp at 0 is a #${i}`,
-      qclose(along(0), a),
-    );
-    TestValidator.predicate(
-      `slerp at 1 is b #${i}`,
-      qclose(along(1), b),
-    );
+    TestValidator.predicate(`slerp stays unit #${i}`, qunit(along(share)));
+    TestValidator.predicate(`slerp at 0 is a #${i}`, qclose(along(0), a));
+    TestValidator.predicate(`slerp at 1 is b #${i}`, qclose(along(1), b));
     const unit: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(a);
     TestValidator.predicate(
       `normalize is idempotent #${i}`,

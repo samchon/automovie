@@ -22,31 +22,33 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
+import type { IWalkPoleFramePlant } from "../../compose/locomotion/IWalkPoleFramePlant";
+import type { IWalkPoleFramePole } from "../../compose/locomotion/IWalkPoleFramePole";
+import {
+  preparePlaceWalkPoleFrame,
+} from "../../compose/locomotion/preparePlaceWalkPoleFrame";
+import { walkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
+import { walkPoleFrameNeutral } from "../../compose/locomotion/walkPoleFrameNeutral";
+import { walkPoleFramePlant } from "../../compose/locomotion/walkPoleFramePlant";
+import { walkPoleFrameWrite } from "../../compose/locomotion/walkPoleFrameWrite";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { GymnasticsFlight } from "../internal/GymnasticsFlight";
-import { planTakeoff } from "../internal/GymnasticsTakeoff";
+import { planTakeoff } from "../internal/planTakeoff";
 import { poleVaultFinish } from "./poleVaultFinish";
 import { poleVaultGrip } from "./poleVaultGrip";
 import { poleVaultLean } from "./poleVaultLean";
-import { preparePoleVaultOnLine } from "./poleVaultOnLine";
 import { poleVaultSwinging } from "./poleVaultSwinging";
 import { poleVaultTakeoffAngle } from "./poleVaultTakeoffAngle";
 import { poleVaultTakeoffFrame } from "./poleVaultTakeoffFrame";
+import { preparePoleVaultOnLine } from "./preparePoleVaultOnLine";
 import { preparePoleVaultPlant } from "./preparePoleVaultPlant";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { walkPoleFramePlant } from "../../compose/locomotion/walkPoleFrame";
-import { walkPoleFrameNeutral } from "../../compose/locomotion/walkPoleFrame";
-import { preparePlaceWalkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
-import { walkPoleFrameWrite } from "../../compose/locomotion/walkPoleFrame";
-import { prepareHumanHeldPoint } from "../../compose/internal/humanHeldPoint";
-import type { IWalkPoleFramePole } from "../../compose/locomotion/walkPoleFrame";
-import type { IWalkPoleFramePlant } from "../../compose/locomotion/walkPoleFrame";
 
 /*
  * A pole vault: out of a run, the hand that holds the pole plants its end on

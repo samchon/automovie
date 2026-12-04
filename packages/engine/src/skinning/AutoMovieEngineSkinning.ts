@@ -1,22 +1,20 @@
 import {
-  IAutoMovieMesh,
-  IAutoMovieMeshMorphTarget,
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
+  IAutoMovieMesh,
+  IAutoMovieMeshMorphTarget,
   IAutoMovieMeshSkin,
-  IAutoMovieVector3,
   IAutoMovieQuaternion,
-} from "@automovie/interface";
-import type {
-  IAutoMoviePose,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+  type IAutoMoviePose,
+  type IAutoMovieResolvedBone,
+  type IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { AutoMovieEngineBoneIndex } from "../kinematics/AutoMovieEngineBoneIndex";
 import { indexResolvedBones } from "../kinematics/internal/indexResolvedBones";
-import { AutoMovieEngineResolve } from "../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineResolve } from "../resolve/AutoMovieEngineResolve";
 
 /** Public pose-driven mesh deformation operations. */
 export namespace AutoMovieEngineSkinning {

@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "./HUMAN_VARIATION_DRAW_TRUNCATE";
-import { prepareHumanVariationDrawUniforms } from "./humanVariationDrawUniforms";
+import { prepareHumanVariationDrawUniforms } from "./prepareHumanVariationDrawUniforms";
 
 /*
  * A point of the disc of `TRUNCATE` spreads under a standard normal on each

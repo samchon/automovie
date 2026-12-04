@@ -1,10 +1,13 @@
 import {
   AutoMovieArchetypeHorse,
   AutoMovieArchetypeQuadruped,
-  type AutoMovieArchetypeQuadrupedGait,
   AutoMovieArchetypeTrajectory,
+  type AutoMovieArchetypeQuadrupedGait,
 } from "@automovie/archetypes";
-import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { EquineTuck } from "../../../../../packages/archetypes/src/animals/equine/EquineTuck";

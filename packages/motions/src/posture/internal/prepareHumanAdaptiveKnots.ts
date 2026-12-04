@@ -1,7 +1,7 @@
-import type { IPrepareHumanAdaptiveKnotsPoint } from "./IPrepareHumanAdaptiveKnotsPoint";
-import type { IPrepareHumanAdaptiveKnotsSeededKnots } from "./IPrepareHumanAdaptiveKnotsSeededKnots";
-import type { IPrepareHumanAdaptiveKnotsProps } from "./IPrepareHumanAdaptiveKnotsProps";
 import type { IPrepareHumanAdaptiveKnotsKnots } from "./IPrepareHumanAdaptiveKnotsKnots";
+import type { IPrepareHumanAdaptiveKnotsPoint } from "./IPrepareHumanAdaptiveKnotsPoint";
+import type { IPrepareHumanAdaptiveKnotsProps } from "./IPrepareHumanAdaptiveKnotsProps";
+import type { IPrepareHumanAdaptiveKnotsSeededKnots } from "./IPrepareHumanAdaptiveKnotsSeededKnots";
 import { prepareHumanSeededKnots } from "./prepareHumanSeededKnots";
 
 /*
@@ -59,5 +59,9 @@ export function prepareHumanAdaptiveKnots(
         payload: undefined,
       }),
     });
-  return { times: knots.times, values: knots.values, trajectory: knots.trajectory };
+  return {
+    times: knots.times,
+    values: knots.values,
+    trajectory: knots.trajectory,
+  };
 }

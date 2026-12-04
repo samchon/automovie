@@ -9,7 +9,9 @@ import { TestValidator } from "@nestia/e2e";
 
 import { HumanSegmentClock } from "../../../../../packages/motions/src/perform/internal/HumanSegmentClock";
 import { composeHumanSegment } from "../../../../../packages/motions/src/perform/internal/composeHumanSegment";
-import { preparePosedHumanFrame } from "../../../../../packages/motions/src/perform/internal/readHumanFrame";
+import {
+  preparePosedHumanFrame,
+} from "../../../../../packages/motions/src/perform/internal/preparePosedHumanFrame";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
@@ -56,7 +58,10 @@ export async function test_motions_perform_overlay_handoff(): Promise<void> {
     end: 2,
     motion: motion(2, base.joints),
   };
-  const placed: composeHumanSegment.IPerson = { ...person, segments: [carrier] };
+  const placed: composeHumanSegment.IPerson = {
+    ...person,
+    segments: [carrier],
+  };
   const pose = preparePosedHumanFrame(person.performer.body);
   let composed = composeHumanSegment(placed, carrier);
   function read(t: number, entering?: number): IAutoMoviePose {

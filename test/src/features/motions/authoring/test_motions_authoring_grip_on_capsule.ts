@@ -24,11 +24,19 @@ import { GripGeometryFixture } from "./internal/GripGeometryFixture";
 export async function test_motions_authoring_grip_on_capsule(): Promise<void> {
   const body = await humanFixtureBody("m-average");
   const entered = motionActionContext(body, {});
-  const shoulder: IAutoMovieVector3 = body.poseResolution.resolveMap(entered.entry.pose)[
+  const shoulder: IAutoMovieVector3 = body.poseResolution.resolveMap(
+    entered.entry.pose,
+  )[
     AutoMovieEngineBoneIndex.rightUpperArm
   ]!.worldPosition;
   const radius: number = 0.035;
-  const { bottle, collider } = pickUpBottle(body, shoulder, radius, "bottle", "handle");
+  const { bottle, collider } = pickUpBottle(
+    body,
+    shoulder,
+    radius,
+    "bottle",
+    "handle",
+  );
   const context = motionActionContext(body, {}, { props: [bottle] });
   const phases = GripGeometryFixture.phasesOf(context);
   const grip = AutoMovieMotionHumanGrip.on(context, {

@@ -44,6 +44,7 @@ export namespace AutoMovieMotionHumanAquatic {
    *   the crew's named sites are missing, shared or out of reach.
    * @see AutoMovieMotionHumanAquaticCrew.prepareScull
    * @see https://doi.org/10.1111/sms.12800 Cuijpers et al., catch and finish landmarks.
+   * @mechanics delegated
    */
   export function doubleScull<Link extends string>(
     props: IAutoMovieMotionHumanAquaticCrew.IProps<Link>,
@@ -101,13 +102,17 @@ export namespace AutoMovieMotionHumanAquatic {
    * @throws {AutoMovieMotionHumanRefusal} For a nonimmersed entry, a busy hand,
    *   an undeclared water surface or an inadmissible cycle count.
    * @see https://doi.org/10.1055/s-2000-8855 Chollet, Chalies and Chatard (2000), front-crawl arm coordination.
+   * @mechanics delegated
    */
   export function surfaceInPlace(
     context: IAutoMovieMotionHumanActionContext<ISurfaceInPlace>,
   ): IAutoMovieMotionHumanPrepared {
     AutoMovieMotionHumanEntry.base(context, ["immersed"]);
     AutoMovieMotionHumanEntry.free(context, { side: "left", axis: "leftHand" });
-    AutoMovieMotionHumanEntry.free(context, { side: "right", axis: "rightHand" });
+    AutoMovieMotionHumanEntry.free(context, {
+      side: "right",
+      axis: "rightHand",
+    });
     const { kind, water, cycles }: ISurfaceInPlace = context.params;
     const request: IAutoMovieMotionHumanBase.IMeasureSwim = {
       stroke: kind,
@@ -150,6 +155,7 @@ export namespace AutoMovieMotionHumanAquatic {
    * @param context The immersed swimmer, water plane and optional cycle count.
    * @returns The treading row of {@link surfaceInPlace}, with `cycleN` cues.
    * @throws {AutoMovieMotionHumanRefusal} As {@link surfaceInPlace}.
+   * @mechanics delegated
    */
   export function treadWater(
     context: IAutoMovieMotionHumanActionContext<Omit<ISurfaceInPlace, "kind">>,
@@ -166,6 +172,7 @@ export namespace AutoMovieMotionHumanAquatic {
    * @param context The immersed swimmer, water plane and optional cycle count.
    * @returns The back-float row of {@link surfaceInPlace}.
    * @throws {AutoMovieMotionHumanRefusal} As {@link surfaceInPlace}.
+   * @mechanics delegated
    */
   export function floating(
     context: IAutoMovieMotionHumanActionContext<Omit<ISurfaceInPlace, "kind">>,

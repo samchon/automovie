@@ -1,5 +1,5 @@
-import type { Object3D } from "three";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { Object3D } from "three";
 
 /** One half-open support phase. */
 export interface IAutoMovieRenderSelectPlacedChecksSupportPhase {

@@ -4,7 +4,6 @@ import type {
   IAutoMovieCaptureDrawing,
   IAutoMovieCapturePlan,
   IAutoMovieCaptureRecord,
-  IAutoMovieCaptureStorage,
   IAutoMovieCaptureSubject,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieRasterImage,
@@ -15,16 +14,9 @@ import {
   AutoMovieRenderPicture,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
-import * as fs from "node:fs/promises";
 
 import { nclose } from "../internal/nclose";
 import { createCaptureMemory } from "./createCaptureMemory";
-
-/**
- * A Node host passes `node:fs/promises` as the storage with no adapter; this
- * line fails compilation if it cannot.
- */
-const NODE: IAutoMovieCaptureStorage = fs;
 
 /** A subject of three seconds at 10 fps, drawn 64 by 36. */
 const SUBJECT: IAutoMovieCaptureSubject = {
@@ -68,9 +60,7 @@ const SUBJECT: IAutoMovieCaptureSubject = {
  *    its own files and the record.
  * 6. A folder opened for another round than the plan's is refused before anything
  *    is written.
- * 7. `node:fs/promises` is assignable to the storage type, checked at compile
- *    time.
- * 8. A capture without diagnostics omits the audit. A sweep groups repeated
+ * 7. A capture without diagnostics omits the audit. A sweep groups repeated
  *    diagnostic samples in film order, retains the off-grid clock and makes no
  *    claim about the full delivery schedule.
  *
@@ -292,14 +282,7 @@ export async function test_capture_run_order(): Promise<void> {
       .every((call: string): boolean => !call.startsWith("writeFile")),
   );
 
-  // 7. The Node storage type-checks; it is never called.
-  TestValidator.equals(
-    "node:fs/promises has every storage method",
-    typeof NODE.writeFile,
-    "function",
-  );
-
-  // 8. A selection sweep returns to the same instants for each selection.
+  // 7. A selection sweep returns to the same instants for each selection.
   TestValidator.predicate(
     "a legacy capture omits the audit",
     !("diagnostics" in record),

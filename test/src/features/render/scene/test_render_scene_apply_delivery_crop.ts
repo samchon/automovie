@@ -3,9 +3,6 @@ import { AutoMovieRenderSceneDeliveryCrop } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-/** Closed-form tolerance for projected normalized coordinates. */
-const NDC_TOLERANCE: number = 1e-9;
-
 /**
  * `AutoMovieRenderSceneDeliveryCrop.apply` installs a normalized window on a
  * perspective camera and `AutoMovieRenderSceneDeliveryCrop.read` recovers it.
@@ -92,3 +89,6 @@ export function test_render_scene_apply_delivery_crop(): void {
     Math.abs(left + 1) < NDC_TOLERANCE && Math.abs(right - 1) < NDC_TOLERANCE,
   );
 }
+
+/** Closed-form tolerance for projected normalized coordinates. */
+const NDC_TOLERANCE: number = 1e-9;

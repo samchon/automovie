@@ -86,7 +86,10 @@ export namespace AutoMovieEngineConstructionSharedLoop {
     // The contact: the loop through the host, its foot on the part from the seed's part point when the seed states one.
     const start: [number, number] | undefined =
       seed.type === "point"
-        ? [seed.part.station * AutoMovieEngineConstructionViews.SCALE, seed.part.phase]
+        ? [
+            seed.part.station * AutoMovieEngineConstructionViews.SCALE,
+            seed.part.phase,
+          ]
         : undefined;
     const made: IAutoMovieSolidSharedCurve.IResult =
       AutoMovieEngineSolidSharedCurve.create({

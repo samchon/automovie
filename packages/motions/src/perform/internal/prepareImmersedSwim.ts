@@ -22,7 +22,7 @@ import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { SwimStroke } from "../../sport/internal/SwimStroke";
 import { HumanWater } from "./HumanWater";
 
@@ -70,7 +70,9 @@ export function prepareImmersedSwim(
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   const bones: IAutoMovieResolvedBones = bonesOf(resolve(shape).pose);
-  const lift: number | null = HumanWater.prepareFloat(body, { ...water, density })(bones);
+  const lift: number | null = HumanWater.prepareFloat(body, { ...water, density })(
+    bones,
+  );
   if (lift === null)
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",

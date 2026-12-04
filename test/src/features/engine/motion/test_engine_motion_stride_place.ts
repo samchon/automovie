@@ -53,19 +53,21 @@ export function test_engine_motion_stride_place(): void {
   });
   const placed:
     | IAutoMovieMotionStride.ISuccess
-    | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.preparePlace({
-    carrier,
-    mount: { x: 0.2, y: 0, z: 0.5 },
-    stances: [
-      { start: 1, end: 1.6 },
-      { start: 2.2, end: 2.8 },
-      { start: 3, end: 3 },
-      { start: 3, end: Infinity },
-    ],
-    lift: 0.1,
-    start: 0,
-    end: 5,
-  });
+    | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.preparePlace(
+      {
+        carrier,
+        mount: { x: 0.2, y: 0, z: 0.5 },
+        stances: [
+          { start: 1, end: 1.6 },
+          { start: 2.2, end: 2.8 },
+          { start: 3, end: 3 },
+          { start: 3, end: Infinity },
+        ],
+        lift: 0.1,
+        start: 0,
+        end: 5,
+      },
+    );
   if (!placed.success) throw new Error(placed.reason);
   const plan: IAutoMovieMotionStride.IPlan = placed.value;
   TestValidator.predicate(
@@ -84,21 +86,23 @@ export function test_engine_motion_stride_place(): void {
     let carrierReads: number = 0;
     const bounded:
       | IAutoMovieMotionStride.ISuccess
-      | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.preparePlace({
-      carrier: (t: number): IAutoMovieTransform => {
-        ++carrierReads;
-        return carrier(t);
-      },
-      mount: { x: 0.2, y: 0, z: 0.5 },
-      stances: [{ start: 1, end: 1.6 }],
-      lift: 0.1,
-      range: {
-        nominal: { x: 0.2, y: 0, z: 0.3 },
-        deviation: { x: 0.1, y: 0, z: deviation },
-      },
-      start: 0,
-      end: 5,
-    });
+      | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.preparePlace(
+        {
+          carrier: (t: number): IAutoMovieTransform => {
+            ++carrierReads;
+            return carrier(t);
+          },
+          mount: { x: 0.2, y: 0, z: 0.5 },
+          stances: [{ start: 1, end: 1.6 }],
+          lift: 0.1,
+          range: {
+            nominal: { x: 0.2, y: 0, z: 0.3 },
+            deviation: { x: 0.1, y: 0, z: deviation },
+          },
+          start: 0,
+          end: 5,
+        },
+      );
     if (!bounded.success) throw new Error(bounded.reason);
     const at: IAutoMovieVector3 = bounded.value.stances[0]!.position;
     TestValidator.predicate(
@@ -116,8 +120,16 @@ export function test_engine_motion_stride_place(): void {
         ),
       );
     }
-    TestValidator.equals("reads eight grid nodes, the end and midpoint", count, 10);
-    TestValidator.equals("sampling makes no carrier reads", carrierReads, count);
+    TestValidator.equals(
+      "reads eight grid nodes, the end and midpoint",
+      count,
+      10,
+    );
+    TestValidator.equals(
+      "sampling makes no carrier reads",
+      carrierReads,
+      count,
+    );
   }
   const before: IAutoMovieMotionStride.IFoot = plan.sample(0.5);
   TestValidator.predicate(
@@ -152,31 +164,35 @@ export function test_engine_motion_stride_place(): void {
   };
   const steady:
     | IAutoMovieMotionStride.ISuccess
-    | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.preparePlan({
-    carrier,
-    mount: { x: 0.2, y: 0, z: 0.5 },
-    cycle,
-    footfall,
-    lift: 0.1,
-    start: 0,
-    end: 4,
-  });
+    | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.preparePlan(
+      {
+        carrier,
+        mount: { x: 0.2, y: 0, z: 0.5 },
+        cycle,
+        footfall,
+        lift: 0.1,
+        start: 0,
+        end: 4,
+      },
+    );
   if (!steady.success) throw new Error(steady.reason);
   const windows:
     | IAutoMovieMotionStride.ISuccess
-    | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.preparePlace({
-    carrier,
-    mount: { x: 0.2, y: 0, z: 0.5 },
-    stances: [-1, 0, 1, 2, 3, 4].map(
-      (cycle: number): IAutoMovieMotionStride.IWindow => ({
-        start: cycle + 0.25,
-        end: cycle + 0.75,
-      }),
-    ),
-    lift: 0.1,
-    start: 0,
-    end: 4,
-  });
+    | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.preparePlace(
+      {
+        carrier,
+        mount: { x: 0.2, y: 0, z: 0.5 },
+        stances: [-1, 0, 1, 2, 3, 4].map(
+          (cycle: number): IAutoMovieMotionStride.IWindow => ({
+            start: cycle + 0.25,
+            end: cycle + 0.75,
+          }),
+        ),
+        lift: 0.1,
+        start: 0,
+        end: 4,
+      },
+    );
   if (!windows.success) throw new Error(windows.reason);
   for (const t of [0, 0.25, 0.5, 0.75, 1, 3.75, 4]) {
     const authored: IAutoMovieMotionStride.IFoot = windows.value.sample(t);
@@ -193,19 +209,21 @@ export function test_engine_motion_stride_place(): void {
 
   const changing:
     | IAutoMovieMotionStride.ISuccess
-    | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.preparePlace({
-    carrier,
-    mount: { x: 0.2, y: 0, z: 0.5 },
-    stances: [
-      { start: 0, end: 0.6 },
-      { start: 1, end: 1.5 },
-      { start: 1.8, end: 2.2 },
-      { start: 2.5, end: 2.9 },
-    ],
-    lift: 0.1,
-    start: 0,
-    end: 3,
-  });
+    | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.preparePlace(
+      {
+        carrier,
+        mount: { x: 0.2, y: 0, z: 0.5 },
+        stances: [
+          { start: 0, end: 0.6 },
+          { start: 1, end: 1.5 },
+          { start: 1.8, end: 2.2 },
+          { start: 2.5, end: 2.9 },
+        ],
+        lift: 0.1,
+        start: 0,
+        end: 3,
+      },
+    );
   if (!changing.success) throw new Error(changing.reason);
   for (const [t, planted, stance, z] of [
     [0.599, true, 0, 0.95],

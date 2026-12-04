@@ -9,13 +9,15 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
+import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryEvaluate";
+import {
+  prepareHumanArmTrajectoryInvalid,
+} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryInvalid";
+import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/preparePlaceHumanArm";
 import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryReading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
-import { prepareHumanArmTrajectoryInvalid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryInvalid";
-import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryEvaluate";
 
 /**
  * The bind rotations are identities and all geometry is collinear. Budget 64
@@ -272,13 +274,21 @@ function readMaterialAfterRemoteKnot(
     },
   });
   const witnessSeconds: number[] = [];
+  let witnessTipReads: number = 0;
   const context: HumanArmTrajectoryModel.IContext = {
     ...fixture.context([setup], [times.map(frame)], times, false),
     material: {
       parts: [shape.part],
       frame(_: number, t: number): IAutoMovieMotionHumanArmGeometry.IFrame {
         witnessSeconds.push(t);
-        return frame(t);
+        const actual: IAutoMovieMotionHumanArmGeometry.IFrame = frame(t);
+        return {
+          ...actual,
+          get tip(): IAutoMovieVector3 {
+            ++witnessTipReads;
+            return actual.tip;
+          },
+        };
       },
     },
   };
@@ -286,9 +296,9 @@ function readMaterialAfterRemoteKnot(
   const turningWrist: number[][] = [...stillWrist];
   turningWrist[4] = fixture.zero();
   turningWrist[4]![6] = 45;
-  prepareHumanArmTrajectoryEvaluate(context, [true, true, false, false, false])([
-    stillWrist,
-  ]);
+  prepareHumanArmTrajectoryEvaluate(context, [true, true, false, false, false])(
+    [stillWrist],
+  );
   TestValidator.equals("a stationary edge prepares no curve", preparations, 0);
 
   const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
@@ -332,5 +342,10 @@ function readMaterialAfterRemoteKnot(
     "retaining the first interior edge still recomputes its material",
     kept.swept[0]![1]!.length,
     fresh.swept[0]![1]!.length,
+  );
+  TestValidator.equals(
+    "material witnesses leave the unrelated axis tip unread",
+    witnessTipReads,
+    0,
   );
 }

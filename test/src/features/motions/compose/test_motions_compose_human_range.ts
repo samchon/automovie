@@ -2,14 +2,11 @@ import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 import { HUMAN_RANGE_LEVEL_NAMES } from "../../../../../packages/motions/src/compose/internal/HUMAN_RANGE_LEVEL_NAMES";
-import { prepareHumanRangeDegrees } from "../../../../../packages/motions/src/compose/internal/humanRangeDegrees";
-import { prepareHumanRangeLean } from "../../../../../packages/motions/src/compose/internal/humanRangeLean";
 import { HUMAN_REACH_LEAN_LIMIT } from "../../../../../packages/motions/src/compose/internal/HUMAN_REACH_LEAN_LIMIT";
+import { prepareHumanRangeDegrees } from "../../../../../packages/motions/src/compose/internal/prepareHumanRangeDegrees";
+import { prepareHumanRangeLean } from "../../../../../packages/motions/src/compose/internal/prepareHumanRangeLean";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
-
-/** Rounding of one product, degrees. */
-const ROUNDING: number = 1e-12;
 
 /**
  * `AutoMovieMotionHumanRange` turns an amount into degrees: a level is a share
@@ -44,18 +41,13 @@ export function test_motions_compose_human_range(): void {
   TestValidator.equals(
     "the level shares",
     HUMAN_RANGE_LEVEL_NAMES.map(
-      (l: (typeof HUMAN_RANGE_LEVEL_NAMES)[number]): number =>
-        share(l),
+      (l: (typeof HUMAN_RANGE_LEVEL_NAMES)[number]): number => share(l),
     ),
     [0.1, 0.25, 0.5, 0.75, 0.9],
   );
   TestValidator.predicate(
     "a scaled level",
-    nclose(
-      share({ level: "light", scale: 1.2 }),
-      0.3,
-      ROUNDING,
-    ),
+    nclose(share({ level: "light", scale: 1.2 }), 0.3, ROUNDING),
   );
 
   // 2. Scale refusals.
@@ -142,10 +134,9 @@ export function test_motions_compose_human_range(): void {
   // 5. Lean.
   TestValidator.predicate(
     "a lean",
-    nclose(
-      lean("half"),
-      0.5 * HUMAN_REACH_LEAN_LIMIT,
-      ROUNDING,
-    ),
+    nclose(lean("half"), 0.5 * HUMAN_REACH_LEAN_LIMIT, ROUNDING),
   );
 }
+
+/** Rounding of one product, degrees. */
+const ROUNDING: number = 1e-12;

@@ -53,5 +53,9 @@ export namespace AutoMovieHumanLumbarSection {
     return { breadth: placed.breadth, depth: placed.depth };
   }
 
-  interface IBoxPlaced { breadth: number; depth: number; girth: number }
+  interface IBoxPlaced {
+    breadth: number;
+    depth: number;
+    girth: number;
+  }
 }

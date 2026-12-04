@@ -3,119 +3,13 @@ import {
   AutoMovieEngineFramingAimFraction,
   AutoMovieEngineFramingHeightFraction,
 } from "@automovie/engine";
-import {
-  IAutoMovieModel,
-  IAutoMovieModelPart,
-  IAutoMovieSkeleton,
-  type IAutoMovieTransform,
-} from "@automovie/interface";
+import type { IAutoMovieModel } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { cameraSubjectExtentFixture } from "../../internal/cameraSubjectExtentFixture";
 import { namedFacts, nclose } from "../../internal/predicates";
 
-const HEIGHT: number = 1.72;
-
-function transform(y: number): IAutoMovieTransform {
-  return {
-    translation: { x: 0, y, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  };
-}
-
-/**
- * Existing conventional fixture rig with its highest joint at 0.92 of the
- * declared height and lowest at 0.24, without foot or head-top joints.
- */
-function skeleton(): IAutoMovieSkeleton {
-  return {
-    id: "probe-rig",
-    bones: [
-      {
-        bone: "hips",
-        parent: null,
-        rest: transform(HEIGHT * 0.5),
-        constraint: null,
-      },
-      {
-        bone: "spine",
-        parent: "hips",
-        rest: transform(HEIGHT * 0.18),
-        constraint: null,
-      },
-      {
-        bone: "head",
-        parent: "spine",
-        rest: transform(HEIGHT * 0.24),
-        constraint: null,
-      },
-      {
-        bone: "leftUpperLeg",
-        parent: "hips",
-        rest: transform(-HEIGHT * 0.04),
-        constraint: null,
-      },
-      {
-        bone: "leftLowerLeg",
-        parent: "leftUpperLeg",
-        rest: transform(-HEIGHT * 0.22),
-        constraint: null,
-      },
-    ],
-  };
-}
-
-function part(
-  id: string,
-  attachedBone: IAutoMovieModelPart["attachedBone"],
-  shape: Extract<
-    IAutoMovieModelPart["geometry"],
-    { type: "primitive" }
-  >["shape"],
-  y: number,
-): IAutoMovieModelPart {
-  return {
-    id,
-    name: null,
-    geometry: { type: "primitive", shape },
-    material: "body",
-    attachedBone,
-    transform: transform(y),
-  };
-}
-
-/**
- * A figure that reaches the ground under its lowest joint and past its highest:
- * legs hanging below `leftLowerLeg` and a head sphere above the head joint, so
- * the drawn extent runs 0 to `HEIGHT` while the joints span far less.
- */
-function model(): IAutoMovieModel {
-  return {
-    id: "probe-model",
-    name: null,
-    origin: "generated",
-    parts: [
-      // Legs: a box centred so its bottom lands on the ground under the knee.
-      part(
-        "legs",
-        "leftLowerLeg",
-        { type: "box", width: 0.2, height: HEIGHT * 0.24, depth: 0.2 },
-        -HEIGHT * 0.12,
-      ),
-      // Head: a sphere sitting above the head joint, crown at exactly HEIGHT.
-      part(
-        "head",
-        "head",
-        { type: "sphere", radius: HEIGHT * 0.04 },
-        HEIGHT * 0.04,
-      ),
-    ],
-    skeleton: skeleton(),
-    body: null,
-    materials: [],
-    asset: null,
-  };
-}
+const { height: HEIGHT, model, part, skeleton } = cameraSubjectExtentFixture;
 
 /**
  * Portable part bounds include geometry beyond the skeleton's extreme joints,
@@ -143,7 +37,9 @@ function model(): IAutoMovieModel {
  * @evidence contracts/development/testing.md#independent-expectations The fixture places floor and crown at zero and 1.72 metres while joints cover 0.24 through 0.92 of that height. Their 0.68 fraction must differ from visible height. Substituting each into the public framing fractions determines the illustrative floor and crown coverage.
  */
 export function test_engine_film_camera_subject_extent(): void {
-  const jointSpan: number = AutoMovieEngineFraming.computeRestHeight(skeleton());
+  const jointSpan: number = AutoMovieEngineFraming.computeRestHeight(
+    skeleton(),
+  );
   const extent: ReturnType<typeof AutoMovieEngineFraming.computeModelRestExtentY> =
     AutoMovieEngineFraming.computeModelRestExtentY(model());
 

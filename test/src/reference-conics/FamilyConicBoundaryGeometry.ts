@@ -5,38 +5,6 @@ import type {
   AutoMovieVector3Tuple as V,
 } from "@automovie/interface";
 
-type Address = [number, number];
-type Witness = {
-  magnitude: number;
-  point: number;
-  here: Address;
-  there: Address;
-};
-
-/** The second fundamental form in a common seam frame, in inverse millimetres. */
-function curvature(
-  j: IAutoMovieSolidSurface.IJet,
-  n: V,
-  along: V,
-  across: V,
-): [number, number, number] {
-  const area = Vector.dot(Vector.cross(j.u, j.v), n);
-  const dualU = Vector.scale(Vector.cross(j.v, n), 1 / area);
-  const dualV = Vector.scale(Vector.cross(n, j.u), 1 / area);
-  const a = Vector.dot(dualU, along);
-  const b = Vector.dot(dualV, along);
-  const c = Vector.dot(dualU, across);
-  const d = Vector.dot(dualV, across);
-  const L = Vector.dot(n, j.uu);
-  const M = Vector.dot(n, j.uv);
-  const N = Vector.dot(n, j.vv);
-  return [
-    a * a * L + 2 * a * b * M + b * b * N,
-    a * c * L + (a * d + b * c) * M + b * d * N,
-    c * c * L + 2 * c * d * M + d * d * N,
-  ];
-}
-
 /** Observe the two realized surface jets at the same published boundary vertex. */
 export function FamilyConicBoundaryGeometry(
   real: IAutoMovieConstructionRealization.IRealization,
@@ -160,4 +128,36 @@ export function FamilyConicBoundaryGeometry(
         }
       }
   return Object.fromEntries(report);
+}
+type Address = [number, number];
+
+type Witness = {
+  magnitude: number;
+  point: number;
+  here: Address;
+  there: Address;
+};
+
+/** The second fundamental form in a common seam frame, in inverse millimetres. */
+function curvature(
+  j: IAutoMovieSolidSurface.IJet,
+  n: V,
+  along: V,
+  across: V,
+): [number, number, number] {
+  const area = Vector.dot(Vector.cross(j.u, j.v), n);
+  const dualU = Vector.scale(Vector.cross(j.v, n), 1 / area);
+  const dualV = Vector.scale(Vector.cross(n, j.u), 1 / area);
+  const a = Vector.dot(dualU, along);
+  const b = Vector.dot(dualV, along);
+  const c = Vector.dot(dualU, across);
+  const d = Vector.dot(dualV, across);
+  const L = Vector.dot(n, j.uu);
+  const M = Vector.dot(n, j.uv);
+  const N = Vector.dot(n, j.vv);
+  return [
+    a * a * L + 2 * a * b * M + b * b * N,
+    a * c * L + (a * d + b * c) * M + b * d * N,
+    c * c * L + 2 * c * d * M + d * d * N,
+  ];
 }

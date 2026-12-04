@@ -34,8 +34,16 @@ export function test_render_scene_inspection_path_of(): void {
   hero.add(group);
   group.add(arm, wire);
 
-  TestValidator.equals("nested", AutoMovieRenderInspectionPath.pathOf({ root, object: arm }), "hero/arm");
-  TestValidator.equals("root", AutoMovieRenderInspectionPath.pathOf({ root, object: root }), "");
+  TestValidator.equals(
+    "nested",
+    AutoMovieRenderInspectionPath.pathOf({ root, object: arm }),
+    "hero/arm",
+  );
+  TestValidator.equals(
+    "root",
+    AutoMovieRenderInspectionPath.pathOf({ root, object: root }),
+    "",
+  );
   TestValidator.error("outside", (): void => {
     AutoMovieRenderInspectionPath.pathOf({ root, object: new THREE.Object3D() });
   });

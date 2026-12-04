@@ -20,8 +20,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixture } from "../../internal/fixtures/humanFixture";
 import type { IHumanFixture } from "../../internal/fixtures/IHumanFixture";
+import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { throwsError } from "../../internal/throwsError";
 
 /**

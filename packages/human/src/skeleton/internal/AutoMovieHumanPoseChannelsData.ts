@@ -51,7 +51,14 @@ export namespace AutoMovieHumanPoseChannelsData {
     ],
     ["arms.<side>.shoulder.rotation", "<side>UpperArm", "twist", 1, -70, 90],
     ["arms.<side>.elbow.flexion", "<side>LowerArm", "flexion", 1, -2.75, 147.3],
-    ["arms.<side>.forearm.pronation", "<side>LowerArm", "twist", 1, -87.8, 79.45],
+    [
+      "arms.<side>.forearm.pronation",
+      "<side>LowerArm",
+      "twist",
+      1,
+      -87.8,
+      79.45,
+    ],
     ["arms.<side>.wrist.flexion", "<side>Hand", "flexion", 1, -70, 80],
     ["arms.<side>.wrist.radialDeviation", "<side>Hand", "abduction", 1, -30, 20],
     [
@@ -132,7 +139,14 @@ export namespace AutoMovieHumanPoseChannelsData {
     ["legs.<side>.hip.rotation", "<side>UpperLeg", "twist", 1, -45, 45],
     ["legs.<side>.knee.flexion", "<side>LowerLeg", "flexion", 1, -1.3, 139.8],
     ["legs.<side>.knee.rotation", "<side>LowerLeg", "twist", 1, -25, 35],
-    ["legs.<side>.ankle.dorsiflexion", "<side>Foot", "flexion", 1, -58.35, 13.25],
+    [
+      "legs.<side>.ankle.dorsiflexion",
+      "<side>Foot",
+      "flexion",
+      1,
+      -58.35,
+      13.25,
+    ],
     [
       "legs.<side>.foot.subtalarInversion",
       "<side>Subtalar",

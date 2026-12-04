@@ -15,7 +15,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanConicLoft } from "../AutoMovieHumanConicLoft";
-import { AutoMovieHumanPathRuns } from "../AutoMovieHumanPathRuns";
 import { AutoMovieHumanF1BreastProjection } from "../AutoMovieHumanF1BreastProjection";
 import { AutoMovieHumanF1NativeCalibration } from "../AutoMovieHumanF1NativeCalibration";
 import { AutoMovieHumanF1NativePath } from "../AutoMovieHumanF1NativePath";
@@ -24,10 +23,11 @@ import { AutoMovieHumanF1SegmentLengths } from "../AutoMovieHumanF1SegmentLength
 import { AutoMovieHumanF1TrunkLength } from "../AutoMovieHumanF1TrunkLength";
 import { AutoMovieHumanNativeFamily } from "../AutoMovieHumanNativeFamily";
 import { AutoMovieHumanNativeFeatureLaw } from "../AutoMovieHumanNativeFeatureLaw";
+import { AutoMovieHumanNativeScaleProfile } from "../AutoMovieHumanNativeScaleProfile";
 import { AutoMovieHumanNativeSourceLaw } from "../AutoMovieHumanNativeSourceLaw";
+import { AutoMovieHumanPathRuns } from "../AutoMovieHumanPathRuns";
 import { AutoMovieHumanSegmentFrame } from "../AutoMovieHumanSegmentFrame";
 import { AutoMovieHumanF1NativeRoots } from "./AutoMovieHumanF1NativeRoots";
-import { AutoMovieHumanNativeScaleProfile } from "../AutoMovieHumanNativeScaleProfile";
 
 /*
  * Qualified native field/source construction under one immutable original
@@ -78,7 +78,9 @@ export namespace AutoMovieHumanF1NativeBuild {
     if (fields.breastProjection <= 0)
       throw new Error("breastProjection must be positive");
     // Lengths enter through each family's course in material stations (NativeCourse).
-    const trunkAxis: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(original.body.trunk);
+    const trunkAxis: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(
+      original.body.trunk,
+    );
     // The person's trunk course in f1's material stations: the trunk's length stretches it between the hip centres and suprasternale.
     // How far the pelvis moved: a person's legs stand the figure on the floor (`AutoMovieHumanF1SegmentLengths.stand`).
     const rootMove: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(
@@ -541,15 +543,21 @@ export namespace AutoMovieHumanF1NativeBuild {
         generated.set("trunk", host);
         generated.set("breast", mound);
         const parent: IAutoMovieViewPart = AutoMovieHumanConicLoft.source(host);
-        for (const child of [mound, AutoMovieHumanConicLoft.mirror(mound, mound.name + ".mirror")]) {
+        for (const child of [
+          mound,
+          AutoMovieHumanConicLoft.mirror(mound, mound.name + ".mirror"),
+        ]) {
           const previous = rootPorts.get(child.name)!;
           rootPorts.set(
             child.name,
-            rootPrepared.get(child.name)!.resolve(AutoMovieHumanConicLoft.source(child), {
-              parent,
-              loop: previous.loop,
-              stationAdvance: Math.max(0, advance),
-            }),
+            rootPrepared.get(child.name)!.resolve(
+              AutoMovieHumanConicLoft.source(child),
+              {
+                parent,
+                loop: previous.loop,
+                stationAdvance: Math.max(0, advance),
+              },
+            ),
           );
         }
       }

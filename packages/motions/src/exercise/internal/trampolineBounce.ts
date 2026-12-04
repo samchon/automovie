@@ -27,14 +27,16 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { motionClock } from "../../compose/internal/motionClock";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../../compose/internal/prepareLiveHumanLegGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { ExerciseKey } from "./ExerciseKey";
 
 /*

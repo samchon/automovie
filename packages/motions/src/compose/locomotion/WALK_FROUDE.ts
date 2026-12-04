@@ -1,7 +1,7 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieMotionHumanWalkParams } from "@automovie/interface";
 
-import { WALK_ROOT_REFERENCE_HIP } from "./walkRoot";
+import { WALK_ROOT_REFERENCE_HIP } from "./WALK_ROOT_REFERENCE_HIP";
 
 /*
  * Froude number of each pace. Normal uses the metabolic minimum reported for

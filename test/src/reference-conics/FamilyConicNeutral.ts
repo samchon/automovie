@@ -6,10 +6,10 @@ import {
 } from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft,
-  AutoMovieHumanConicPose as Q,
   AutoMovieHumanF1,
   AutoMovieHumanF1Bind,
   AutoMovieHumanF1Placement as P,
+  AutoMovieHumanConicPose as Q,
   AutoMovieHumanF1Placing as T,
 } from "@automovie/human";
 import type {
@@ -154,7 +154,9 @@ namespace FamilyConicNeutral {
         ?.slice("--pose=".length)
         .split(",");
       const placed = AutoMovieHumanF1.assemble(
-        held === undefined ? undefined : (name) => (held.includes(name) ? undefined : P.NEUTRAL(name)),
+        held === undefined
+          ? undefined
+          : (name) => (held.includes(name) ? undefined : P.NEUTRAL(name)),
       );
       const region: string | undefined = process.argv
         .find((arg) => arg.startsWith("--region="))
@@ -216,7 +218,9 @@ namespace FamilyConicNeutral {
     }
     const reference: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.assemble();
     const pose: IAutoMovieHumanF1Placement.IPose = P.NEUTRAL;
-    const neutral: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.assemble(pose);
+    const neutral: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.assemble(
+      pose,
+    );
     const lines: string[] = [
       "f1 neutral pre-check: every joint's rotation the identity; mm and degrees; reference -> neutral",
       "",
@@ -593,7 +597,10 @@ namespace FamilyConicNeutral {
         : premises.length + " selected legacy readings reported refusals",
       ...premises.map((text: string): string => "  " + text),
     );
-    await fs.writeFile(nodePath.join(out, "precheck.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(
+      nodePath.join(out, "precheck.txt"),
+      lines.join("\n") + "\n",
+    );
     process.stdout.write(
       lines.join("\n") + "\nout " + nodePath.join(out, "precheck.txt") + "\n",
     );
@@ -950,7 +957,10 @@ namespace FamilyConicNeutral {
           read.join("; "),
       );
     }
-    await fs.writeFile(nodePath.join(out, "measures.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(
+      nodePath.join(out, "measures.txt"),
+      lines.join("\n") + "\n",
+    );
     process.stdout.write(
       lines.join("\n") + "\nout " + nodePath.join(out, "measures.txt") + "\n",
     );
@@ -977,7 +987,10 @@ namespace FamilyConicNeutral {
   ): N.Camera {
     const back: N.Point = NodeCanvasCamera.unit(direction);
     const right: N.Point = NodeCanvasCamera.unit(
-      NodeCanvasCamera.cross(Math.abs(back[1]) > 0.99 ? [-1, 0, 0] : [0, 1, 0], back),
+      NodeCanvasCamera.cross(
+        Math.abs(back[1]) > 0.99 ? [-1, 0, 0] : [0, 1, 0],
+        back,
+      ),
     );
     const up: N.Point = NodeCanvasCamera.cross(back, right);
     const low: N.Point = [Infinity, Infinity, Infinity];
@@ -987,7 +1000,11 @@ namespace FamilyConicNeutral {
         low[c] = Math.min(low[c]!, p[c]!);
         high[c] = Math.max(high[c]!, p[c]!);
       }
-    const target: N.Point = [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2];
+    const target: N.Point = [
+      (low[0] + high[0]) / 2,
+      (low[1] + high[1]) / 2,
+      (low[2] + high[2]) / 2,
+    ];
     let across: number = 0;
     let tall: number = 0;
     for (const p of points) {
@@ -1006,28 +1023,49 @@ namespace FamilyConicNeutral {
    */
   function earLines(placed: IAutoMovieHumanF1.IAssembly): N.Curve[] {
     const ear: IAutoMovieHumanConicLoft.IFamily = placed.body.ear;
-    const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(ear, ear.knots);
+    const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
+      ear,
+      ear.knots,
+    );
     if (loft.chain === null) return [];
     const chain = loft.chain;
     const [from, to]: number[] = [ear.knots[0]!, ear.knots.at(-1)!];
-    const metres = (p: readonly number[]): N.Point => [p[0]! / 1000, p[1]! / 1000, p[2]! / 1000];
+    const metres = (p: readonly number[]): N.Point => [
+      p[0]! / 1000,
+      p[1]! / 1000,
+      p[2]! / 1000,
+    ];
     const rings: N.Curve[] = ear.knots.map((s: number, i: number): N.Curve => {
-      const at: (phase: number) => number[] = AutoMovieEngineLoftPoint.sampler(chain, s);
+      const at: (phase: number) => number[] = AutoMovieEngineLoftPoint.sampler(
+        chain,
+        s,
+      );
       return {
         id: "ear.ring." + i,
-        points: Array.from({ length: 96 }, (_: unknown, k: number): N.Point => metres(at((2 * Math.PI * k) / 96))),
+        points: Array.from({ length: 96 }, (_: unknown, k: number): N.Point =>
+          metres(at((2 * Math.PI * k) / 96)),
+        ),
         closed: true,
         colour: "B73724",
       };
     });
-    const along: N.Curve[] = Array.from({ length: 24 }, (_: unknown, j: number): N.Curve => ({
-      id: "ear.line." + j,
-      points: Array.from({ length: 121 }, (_: unknown, k: number): N.Point =>
-        metres(AutoMovieEngineLoftPoint.point(chain, from + ((to - from) * k) / 120, (2 * Math.PI * j) / 24)),
-      ),
-      closed: false,
-      colour: "2F5FA8",
-    }));
+    const along: N.Curve[] = Array.from(
+      { length: 24 },
+      (_: unknown, j: number): N.Curve => ({
+        id: "ear.line." + j,
+        points: Array.from({ length: 121 }, (_: unknown, k: number): N.Point =>
+          metres(
+            AutoMovieEngineLoftPoint.point(
+              chain,
+              from + ((to - from) * k) / 120,
+              (2 * Math.PI * j) / 24,
+            ),
+          ),
+        ),
+        closed: false,
+        colour: "2F5FA8",
+      }),
+    );
     return [...rings, ...along];
   }
 
@@ -1060,21 +1098,39 @@ namespace FamilyConicNeutral {
         return node as IAutoMovieConstructionNode;
       for (const value of Object.values(node))
         for (const item of Array.isArray(value) ? value : [value]) {
-          const found: IAutoMovieConstructionNode | undefined = find(item, test);
+          const found: IAutoMovieConstructionNode | undefined = find(
+            item,
+            test,
+          );
           if (found !== undefined) return found;
         }
       return undefined;
     }
     if (region !== "ear") {
-      const face: string = region === "leg" ? placed.body.leg.name : placed.body.hand.name;
+      const face: string = region === "leg"
+        ? placed.body.leg.name
+        : placed.body.hand.name;
       // The limb with every digit on it: the merge that holds the others and is held by none.
-      const last = find(declared.root, (n) => n.type === "join" && n.seed.hostFace === face);
+      const last = find(
+        declared.root,
+        (n) => n.type === "join" && n.seed.hostFace === face,
+      );
       if (last === undefined) throw new Error("the construction has no digit merged onto " + face);
       return last;
     }
-    const port = find(declared.root, (n) => n.type === "port" && n.partFace === placed.body.ear.name);
+    const port = find(
+      declared.root,
+      (n) => n.type === "port" && n.partFace === placed.body.ear.name,
+    );
     if (port === undefined || port.type !== "port") throw new Error("the construction has no port for " + placed.body.ear.name);
-    return { ...port, host: { type: "source", name: placed.body.trunk.name, source: placed.body.trunk.name } };
+    return {
+      ...port,
+      host: {
+        type: "source",
+        name: placed.body.trunk.name,
+        source: placed.body.trunk.name,
+      },
+    };
   }
 
   /** The neutral's bound joints turned on the realized skin (`AutoMovieHumanF1Bind`), the assembly built at `P.NEUTRAL`. */
@@ -1120,7 +1176,9 @@ namespace FamilyConicNeutral {
     }: IRealizeOptions = {},
   ): Promise<void> {
     function message(error: unknown): string {
-      return error instanceof Error ? (error.stack ?? error.message) : String(error);
+      return error instanceof Error
+        ? (error.stack ?? error.message)
+        : String(error);
     }
     const started: number = performance.now();
     let real: ReturnType<typeof AutoMovieEngineConstruction.realize>;
@@ -1138,7 +1196,11 @@ namespace FamilyConicNeutral {
     } catch (error) {
       await fs.writeFile(
         nodePath.join(out, "realization.json"),
-        JSON.stringify({ realized: false, pose, refusal: message(error) }, null, 2),
+        JSON.stringify(
+          { realized: false, pose, refusal: message(error) },
+          null,
+          2,
+        ),
       );
       process.stdout.write(
         pose + ": REFUSED before a mesh: " +
@@ -1166,48 +1228,79 @@ namespace FamilyConicNeutral {
       return mesh.owners[mesh.coordinates[v * 3]!]!;
     }
     // A bind moves the skin after it is realized: each zone's datum then follows its nearest skin vertex.
-    const unbound: number[] | null = deform === undefined ? null : Array.from(mesh.positions);
+    const unbound: number[] | null = deform === undefined
+      ? null
+      : Array.from(mesh.positions);
     deform?.(mesh.positions, owner, mesh);
     const comparison = !compareBind || unbound === null
       ? undefined
-      : FamilyConicRealizedSeams(real, new Set(["root.arm", "root.arm.mirror", "band.leg", "band.leg.mirror"]));
-    const guides = comparison === undefined ? undefined : FamilyConicInteriorGuides(real, root);
+      : FamilyConicRealizedSeams(
+          real,
+          new Set([
+            "root.arm",
+            "root.arm.mirror",
+            "band.leg",
+            "band.leg.mirror",
+          ]),
+        );
+    const guides = comparison === undefined
+      ? undefined
+      : FamilyConicInteriorGuides(real, root);
     if (comparison !== undefined && unbound !== null) {
       /** Read topology from this exact indexed skin with one set of positions. */
       function topology(positions: number[]) {
-        const surface: IAutoMovieMesh = { positions, indices: mesh!.indices, normals: null, uvs: null, skin: null };
+        const surface: IAutoMovieMesh = {
+          positions,
+          indices: mesh!.indices,
+          normals: null,
+          uvs: null,
+          skin: null,
+        };
         return {
           ...FamilyConicMeshTopology(surface),
           pieces: AutoMovieEngineGeometry.measureMeshPieces(surface),
         };
       }
-      await fs.writeFile(nodePath.join(out, "bind-comparison.json"), JSON.stringify({
-        unbound: topology(unbound),
-        bound: topology(mesh.positions),
-        diagnostics,
-        seams: comparison.evidence,
-        interiorGuides: guides?.evidence(unbound, mesh.positions),
-      }, null, 2));
+      await fs.writeFile(
+        nodePath.join(out, "bind-comparison.json"),
+        JSON.stringify(
+          {
+            unbound: topology(unbound),
+            bound: topology(mesh.positions),
+            diagnostics,
+            seams: comparison.evidence,
+            interiorGuides: guides?.evidence(unbound, mesh.positions),
+          },
+          null,
+          2,
+        ),
+      );
     }
     function follow(p: number[]): number[] {
       if (unbound === null) return p;
       let best: number = 0;
       let least: number = Infinity;
       for (let v: number = 0; v < unbound.length / 3; ++v) {
-        const d: number = Math.hypot(unbound[3 * v]! - p[0]!, unbound[3 * v + 1]! - p[1]!, unbound[3 * v + 2]! - p[2]!);
+        const d: number = Math.hypot(
+          unbound[3 * v]! - p[0]!,
+          unbound[3 * v + 1]! - p[1]!,
+          unbound[3 * v + 2]! - p[2]!,
+        );
         if (d < least) {
           least = d;
           best = v;
         }
       }
-      return [0, 1, 2].map((k: number): number => p[k]! + mesh.positions[3 * best + k]! - unbound[3 * best + k]!);
+      return [0, 1, 2].map(
+        (k: number): number => p[k]! + mesh.positions[3 * best + k]! - unbound[3 * best + k]!,
+      );
     }
     function corner(v: number): N.Point {
       return [
-      mesh.positions[v * 3]!,
-      mesh.positions[v * 3 + 1]!,
-      mesh.positions[v * 3 + 2]!,
-    ];
+        mesh.positions[v * 3]!,
+        mesh.positions[v * 3 + 1]!,
+        mesh.positions[v * 3 + 2]!,
+      ];
     }
     const count: number = mesh.indices.length / 3;
     const owned: string[] = Array.from(
@@ -1305,11 +1398,15 @@ namespace FamilyConicNeutral {
     );
     NodeCanvasRaster.initialize();
     const frames: { file: string; sha256: string; camera?: N.Camera }[] = [];
-    const beforeMeshes: N.Mesh[] = comparison === undefined ? [] : [{ ...clay[0]!, positions: unbound! }];
-    const beforeCurves: N.Curve[] = unbound === null ? [] : [
-      ...(comparison?.curves(unbound) ?? []),
-      ...(guides?.curves(unbound) ?? []),
-    ];
+    const beforeMeshes: N.Mesh[] = comparison === undefined
+      ? []
+      : [{ ...clay[0]!, positions: unbound! }];
+    const beforeCurves: N.Curve[] = unbound === null
+      ? []
+      : [
+          ...(comparison?.curves(unbound) ?? []),
+          ...(guides?.curves(unbound) ?? []),
+        ];
     const afterCurves: N.Curve[] = [
       ...(comparison?.curves(mesh.positions) ?? []),
       ...(guides?.curves(mesh.positions) ?? []),
@@ -1337,21 +1434,48 @@ namespace FamilyConicNeutral {
     }
     /** Observe both poses using the bound view's exact camera and the same indices. */
     async function shootComparison(prefix: string, camera: N.Camera): Promise<void> {
-      await shoot(`${prefix}.unbound.clay.png`, camera, beforeMeshes, "f1 | before neutral bind");
-      await shoot(`${prefix}.unbound.curves-over-clay.png`, camera, beforeMeshes, "f1 | before neutral bind | rails and interior guides", beforeCurves);
-      await shoot(`${prefix}.bound.curves-over-clay.png`, camera, clay, "f1 | after neutral bind | rails and interior guides", afterCurves);
+      await shoot(
+        `${prefix}.unbound.clay.png`,
+        camera,
+        beforeMeshes,
+        "f1 | before neutral bind",
+      );
+      await shoot(
+        `${prefix}.unbound.curves-over-clay.png`,
+        camera,
+        beforeMeshes,
+        "f1 | before neutral bind | rails and interior guides",
+        beforeCurves,
+      );
+      await shoot(
+        `${prefix}.bound.curves-over-clay.png`,
+        camera,
+        clay,
+        "f1 | after neutral bind | rails and interior guides",
+        afterCurves,
+      );
     }
     if (region !== undefined) {
       // The region's own parts, without the host they leave: the digits and their bands, or the auricle on the head.
-      const host: string = region === "arm" ? neutral.body.hand.name : region === "leg" ? neutral.body.leg.name : neutral.body.trunk.name;
+      const host: string = region === "arm"
+        ? neutral.body.hand.name
+        : region === "leg"
+          ? neutral.body.leg.name
+          : neutral.body.trunk.name;
       // `--frame=<x0,x1,y0,y1,z0,z1>` (mm): every view is fitted to that box's corners instead of this run's parts, so two runs of a
       // changed part are seen through the same cameras; `--close=<box>` adds a front view fitted to a smaller box.
       const box = (flag: string): N.Point[] | undefined => {
-        const text: string | undefined = process.argv.find((arg: string): boolean => arg.startsWith(flag))?.slice(flag.length);
+        const text: string | undefined = process.argv.find((arg: string): boolean => arg.startsWith(flag))?.slice(
+          flag.length,
+        );
         if (text === undefined) return undefined;
-        const [x0, x1, y0, y1, z0, z1] = text.split(",").map((x: string): number => Number(x) / 1000) as number[];
+        const [x0, x1, y0, y1, z0, z1] = text.split(",").map(
+          (x: string): number => Number(x) / 1000,
+        ) as number[];
         return [x0!, x1!].flatMap((x: number): N.Point[] =>
-          [y0!, y1!].flatMap((y: number): N.Point[] => [z0!, z1!].map((z: number): N.Point => [x, y, z])),
+          [y0!, y1!].flatMap((y: number): N.Point[] =>
+            [z0!, z1!].map((z: number): N.Point => [x, y, z]),
+          ),
         );
       };
       const parts: N.Point[] = box("--frame=") ?? bounds.filter((_: N.Point, v: number): boolean => owner(v) !== host);
@@ -1370,8 +1494,18 @@ namespace FamilyConicNeutral {
       const lines: N.Curve[] = region === "ear" ? earLines(neutral) : [];
       for (const [view, direction, framed] of views) {
         const camera: N.Camera = aimed(view, direction, framed, 1000, 1000);
-        await shoot(region + "." + view + ".clay.png", camera, clay, `f1 | ${pose} | ${region} | ${view}`);
-        await shoot(region + "." + view + ".owners.png", camera, owners, `f1 | ${pose} | ${region} owners | ${view}`);
+        await shoot(
+          region + "." + view + ".clay.png",
+          camera,
+          clay,
+          `f1 | ${pose} | ${region} | ${view}`,
+        );
+        await shoot(
+          region + "." + view + ".owners.png",
+          camera,
+          owners,
+          `f1 | ${pose} | ${region} owners | ${view}`,
+        );
         if (lines.length > 0)
           await shoot(region + "." + view + ".curves-over-clay.png", camera, clay, `f1 | ${pose} | ${region} | ${view}`, lines);
       }
@@ -1502,8 +1636,8 @@ namespace FamilyConicNeutral {
 
     // The folds: every edge two triangles share, by the cell of its middle, with each of the two owners.
     function normal(t: number): N.Point {
-      const [a, b, c]: N.Point[] = [0, 1, 2].map(
-        (k: number): N.Point => corner(mesh.indices[t * 3 + k]!),
+      const [a, b, c]: N.Point[] = [0, 1, 2].map((k: number): N.Point =>
+        corner(mesh.indices[t * 3 + k]!),
       );
       const [u, w]: N.Point[] = [
         [b![0] - a![0], b![1] - a![1], b![2] - a![2]],
@@ -1544,8 +1678,8 @@ namespace FamilyConicNeutral {
     const vertices: number = mesh.positions.length / 3;
     for (let t: number = 0; t < count; ++t) {
       const n: N.Point = normal(t);
-      const corners: N.Point[] = [0, 1, 2].map(
-        (k: number): N.Point => corner(mesh.indices[t * 3 + k]!),
+      const corners: N.Point[] = [0, 1, 2].map((k: number): N.Point =>
+        corner(mesh.indices[t * 3 + k]!),
       );
       share(
         [
@@ -1638,21 +1772,33 @@ namespace FamilyConicNeutral {
         columns.set(name, band);
         band.set(clock, [...(band.get(clock) ?? []), v]);
       }
-      const reports: string[] = ["band  clock rad  least step share along the chord  chord mm  cross station of the step"];
-      const chords: string[] = ["band  clock rad  chord mm (first to last own vertex)  least step share"];
-      for (const [name, band] of [...columns].sort((a, b) => a[0].localeCompare(b[0]))) {
+      const reports: string[] = [
+        "band  clock rad  least step share along the chord  chord mm  cross station of the step",
+      ];
+      const chords: string[] = [
+        "band  clock rad  chord mm (first to last own vertex)  least step share",
+      ];
+      for (const [name, band] of [...columns].sort((a, b) =>
+        a[0].localeCompare(b[0]),
+      )) {
         let back: number = 0;
         for (const [clock, ids] of [...band].sort((a, b) => a[0] - b[0])) {
           const column: number[] = [...new Set(ids)].sort(
             (a: number, b: number): number => mesh.coordinates[a * 3 + 1]! - mesh.coordinates[b * 3 + 1]!,
           );
-          const [p, q]: N.Point[] = [corner(column[0]!), corner(column.at(-1)!)];
+          const [p, q]: N.Point[] = [
+            corner(column[0]!),
+            corner(column.at(-1)!),
+          ];
           const chord: N.Point = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
           const length: number = Math.hypot(...chord);
           let least: number = Infinity;
           let at: number = 0;
           for (let k: number = 1; k < column.length; ++k) {
-            const [a, b]: N.Point[] = [corner(column[k - 1]!), corner(column[k]!)];
+            const [a, b]: N.Point[] = [
+              corner(column[k - 1]!),
+              corner(column[k]!),
+            ];
             const step: N.Point = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
             const share: number = NodeCanvasCamera.dot(step, chord) / (Math.hypot(...step) * length || 1);
             if (share < least) {
@@ -1660,13 +1806,23 @@ namespace FamilyConicNeutral {
               at = mesh.coordinates[column[k]! * 3 + 1]!;
             }
           }
-          chords.push([name, (clock / 1e4).toFixed(4), (length * 1000).toFixed(2), least.toFixed(3)].join("  "));
+          chords.push(
+            [name, (clock / 1e4).toFixed(4), (length * 1000).toFixed(2), least.toFixed(3)].join(
+              "  ",
+            ),
+          );
           if (least < 0) {
             ++back;
-            reports.push([name, (clock / 1e4).toFixed(4), least.toFixed(3), (length * 1000).toFixed(2), at.toFixed(2)].join("  "));
+            reports.push(
+              [name, (clock / 1e4).toFixed(4), least.toFixed(3), (length * 1000).toFixed(2), at.toFixed(2)].join(
+                "  ",
+              ),
+            );
           }
         }
-        reports.push(name + ": " + back + " of " + band.size + " columns turn back");
+        reports.push(
+          name + ": " + back + " of " + band.size + " columns turn back",
+        );
         // Each row (the same place in every column) against the order of the loop and the rail it runs between: a step between
         // neighbouring columns that runs against it is a row folding over its neighbour, the band crossing itself between two columns.
         const ordered: number[][] = [...band]
@@ -1674,7 +1830,9 @@ namespace FamilyConicNeutral {
           .map(([, ids]): number[] =>
             [...new Set(ids)].sort((a: number, b: number): number => mesh.coordinates[a * 3 + 1]! - mesh.coordinates[b * 3 + 1]!),
           );
-        const rows: number = Math.min(...ordered.map((column: number[]): number => column.length));
+        const rows: number = Math.min(
+          ...ordered.map((column: number[]): number => column.length),
+        );
         const crossed: string[] = [];
         for (let c: number = 0; c + 1 < ordered.length; ++c) {
           const [here, next]: number[][] = [ordered[c]!, ordered[c + 1]!];
@@ -1697,10 +1855,19 @@ namespace FamilyConicNeutral {
               );
           }
         }
-        reports.push(...crossed, name + ": " + crossed.length + " row steps run against the loop");
+        reports.push(
+          ...crossed,
+          name + ": " + crossed.length + " row steps run against the loop",
+        );
       }
-      await fs.writeFile(nodePath.join(out, "columns.txt"), reports.join("\n") + "\n");
-      await fs.writeFile(nodePath.join(out, "chords.txt"), chords.join("\n") + "\n");
+      await fs.writeFile(
+        nodePath.join(out, "columns.txt"),
+        reports.join("\n") + "\n",
+      );
+      await fs.writeFile(
+        nodePath.join(out, "chords.txt"),
+        chords.join("\n") + "\n",
+      );
       // Each realized relief net's footprint in its chain's chart: the stations and phases of its controls over 0.1 mm, at their Greville
       // abscissae (control i of n at parameter i - 1 of [0, n - 3]).
       await fs.writeFile(

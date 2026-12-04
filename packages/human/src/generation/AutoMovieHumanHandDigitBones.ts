@@ -1,3 +1,4 @@
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanDigitLine,
@@ -13,16 +14,15 @@ import { AutoMovieHumanMonotoneCubic } from "../lofting/AutoMovieHumanMonotoneCu
 import { AutoMovieHumanSeamUnion } from "../lofting/AutoMovieHumanSeamUnion";
 import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
 import { AutoMovieHumanDigitLine } from "./AutoMovieHumanDigitLine";
-import { AutoMovieHumanDigitSection } from "./AutoMovieHumanDigitSection";
 import { AutoMovieHumanDigitPalmarShare } from "./AutoMovieHumanDigitPalmarShare";
 import { AutoMovieHumanDigitProfile } from "./AutoMovieHumanDigitProfile";
 import { AutoMovieHumanDigitRing } from "./AutoMovieHumanDigitRing";
+import { AutoMovieHumanDigitSection } from "./AutoMovieHumanDigitSection";
 import { AutoMovieHumanDigitTipCap } from "./AutoMovieHumanDigitTipCap";
 import { AutoMovieHumanHandDigitLaw } from "./AutoMovieHumanHandDigitLaw";
 import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
 import { AutoMovieHumanHandWebCrest } from "./AutoMovieHumanHandWebCrest";
 import { sampleHumanDigitKnots } from "./internal/sampleHumanDigitKnots";
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
 
 /**
  * A digit on its bones: its centre line from its legs, its sections as palmar
@@ -84,10 +84,7 @@ export namespace AutoMovieHumanHandDigitBones {
         d.cap,
         Math.min(1, Math.max(0, (s - rootAt) / (length - rootAt))) * formEnd,
       );
-      return [
-        widthAt(f) * hand.across,
-        depthAt(f) * hand.through,
-      ];
+      return [widthAt(f) * hand.across, depthAt(f) * hand.through];
     }
     function radius(s: number): number {
       const [w, h] = size(s);

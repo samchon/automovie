@@ -5,8 +5,8 @@ import type {
   IAutoMovieHumanDigitWalk,
 } from "@automovie/interface";
 
-import { AutoMovieHumanDigitJoints } from "./AutoMovieHumanDigitJoints";
 import { AutoMovieHumanArmInterim } from "./AutoMovieHumanArmInterim";
+import { AutoMovieHumanDigitJoints } from "./AutoMovieHumanDigitJoints";
 
 /**
  * The digits' walks from their published joints. Each finger and the thumb

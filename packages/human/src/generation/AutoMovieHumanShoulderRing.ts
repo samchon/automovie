@@ -1,3 +1,4 @@
+import { AutoMovieEngineEnvelope } from "@automovie/engine";
 import type {
   IAutoMovieHumanDeltoidCap,
   IAutoMovieHumanShoulderRing,
@@ -9,7 +10,6 @@ import { AutoMovieHumanArmRootArc } from "./AutoMovieHumanArmRootArc";
 import { AutoMovieHumanArmRootOval } from "./AutoMovieHumanArmRootOval";
 import { AutoMovieHumanShoulderGirdle } from "./AutoMovieHumanShoulderGirdle";
 import { AutoMovieHumanTrunkRing } from "./AutoMovieHumanTrunkRing";
-import { AutoMovieEngineEnvelope } from "@automovie/engine";
 
 /**
  * One section of the shoulders' chain `upper`, from the axilla to the neck's

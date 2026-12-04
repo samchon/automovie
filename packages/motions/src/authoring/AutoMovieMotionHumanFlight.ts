@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionInterval,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
@@ -26,11 +27,13 @@ import { placeHumanKeys } from "../compose/prepared/placeHumanKeys";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedRotation } from "../perform/internal/readPreparedRotation";
-import { prepareAssembleHumanPosture } from "../posture/internal/assembleHumanPosture";
-import { prepareHumanPostureRawTranslated } from "../posture/internal/humanPostureRawTranslated";
-import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
+import { prepareReadPreparedRotation } from "../perform/internal/prepareReadPreparedRotation";
 import type { IHumanPoseBones } from "../posture/internal/IHumanPoseBones";
+import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
+import {
+  prepareAssembleHumanPosture,
+} from "../posture/internal/prepareAssembleHumanPosture";
+import { prepareHumanPostureRawTranslated } from "../posture/internal/prepareHumanPostureRawTranslated";
 import { preparePoseBones } from "../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
@@ -42,14 +45,14 @@ import { prepareHumanFlightBouncePart } from "./internal/prepareHumanFlightBounc
 import { prepareHumanFlightDiveLineup } from "./internal/prepareHumanFlightDiveLineup";
 import { prepareHumanFlightFeetFirstImmersion } from "./internal/prepareHumanFlightFeetFirstImmersion";
 import { prepareHumanFlightImpact } from "./internal/prepareHumanFlightImpact";
-import { measureHumanFlightLeap, prepareHumanFlightLeap } from "./internal/prepareHumanFlightLeap";
+import { prepareHumanFlightLeap } from "./internal/prepareHumanFlightLeap";
 import { prepareHumanFlightMatArrival } from "./internal/prepareHumanFlightMatArrival";
 import { prepareHumanFlightOneFootSupport } from "./internal/prepareHumanFlightOneFootSupport";
 import { prepareHumanFlightRotation } from "./internal/prepareHumanFlightRotation";
 import { prepareHumanFlightSwing } from "./internal/prepareHumanFlightSwing";
 import { prepareHumanFlightSwingPart } from "./internal/prepareHumanFlightSwingPart";
-import { prepareHumanFlightLanding, prepareHumanFlightTakeoff } from "./internal/prepareHumanFlightTakeoffLanding";
-import { measureHumanFlightTether, prepareHumanFlightTether } from "./internal/prepareHumanFlightTether";
+import { prepareHumanFlightTakeoffLanding } from "./internal/prepareHumanFlightTakeoffLanding";
+import { prepareHumanFlightTether } from "./internal/prepareHumanFlightTether";
 import { prepareHumanFlightWaterImmersion } from "./internal/prepareHumanFlightWaterImmersion";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 
@@ -257,7 +260,7 @@ export namespace AutoMovieMotionHumanFlight {
     };
     return {
       ...measured,
-      prepareImmersion: prepareHumanFlightWaterImmersion(
+      prepareImmersion: prepareHumanFlightWaterImmersion.prepare(
         release,
         measured,
         markers,
@@ -288,8 +291,8 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IFeetFirstWaterEntry,
   ): IAutoMovieMotionHumanFlight.IPreparedFeetFirstWaterEntry {
-    return prepareHumanFlightFeetFirstImmersion(
-      context, props, () => waterEntrySupport(context, props.support),
+    return prepareHumanFlightFeetFirstImmersion(context, props, () =>
+      waterEntrySupport(context, props.support),
     );
   }
 
@@ -317,11 +320,14 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.ISolve,
   ): IAutoMovieMotionHumanFlight.ISolved {
-    if ((props.apex === undefined) === (props.duration === undefined))
+    const apex: number | undefined = typeof props.apex === "object"
+      ? props.apex.share * (context.body.measure.thigh + context.body.measure.shank)
+      : props.apex;
+    if ((apex === undefined) === (props.duration === undefined))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "apex",
-        value: props.apex ?? null,
+        value: apex ?? null,
         reason:
           "a flight between two points is fixed by its apex or by its time, and exactly one must be given",
         fix: "give either apex or duration",
@@ -337,24 +343,24 @@ export namespace AutoMovieMotionHumanFlight {
     const rise: number = to.y - from.y;
     let vy: number;
     let duration: number;
-    if (props.apex !== undefined) {
-      positive("apex", props.apex, "m");
-      if (props.apex < rise)
+    if (apex !== undefined) {
+      positive("apex", apex, "m");
+      if (apex < rise)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: "apex",
-          value: props.apex,
+          value: apex,
           feasible: {
             kind: "range",
             minimum: rise,
             maximum: null,
             unit: "m",
           },
-          reason: `the arrival lies ${rise.toFixed(3)} m above the take-off, higher than the ${props.apex.toFixed(3)} m apex`,
+          reason: `the arrival lies ${rise.toFixed(3)} m above the take-off, higher than the ${apex.toFixed(3)} m apex`,
           fix: "jump higher, or aim lower",
         });
-      vy = Math.sqrt(2 * g * props.apex);
-      duration = (vy + Math.sqrt(2 * g * (props.apex - rise))) / g;
+      vy = Math.sqrt(2 * g * apex);
+      duration = (vy + Math.sqrt(2 * g * (apex - rise))) / g;
     } else {
       duration = props.duration!;
       positive("seconds", duration, "s");
@@ -387,7 +393,10 @@ export namespace AutoMovieMotionHumanFlight {
    * reads the incoming side at `end`. The fit checks angular error at the
    * quarter, half and three-quarter points of each span. An opaque posture
    * reader can vary between those checks. With `land`, the part emits `land`
-   * at `end`.
+   * at `end`. An explicit-velocity arc under positive gravity that spans the
+   * whole action without a named landing hands the next action an airborne
+   * entry. Use {@link land} in the next action to absorb the incoming velocity
+   * and open its foot plants.
    *
    * @param context The occurrence's context.
    * @param props The phases, the window, the take-off velocity, the flying
@@ -469,6 +478,12 @@ export namespace AutoMovieMotionHumanFlight {
     const heading: IAutoMovieQuaternion = humanPostureHeading(takeoff);
     const parts: readonly IAutoMovieMotionHumanPreparedPart[] =
       context.beneath ?? [];
+    const airborne: boolean =
+      start === 0 &&
+      end === props.phases.end &&
+      g > 0 &&
+      props.velocity !== undefined &&
+      props.land === undefined;
     return prepareHumanPart({
       tracks: [
         {
@@ -509,6 +524,7 @@ export namespace AutoMovieMotionHumanFlight {
         props.land === undefined
           ? []
           : [{ name: "land", time: end }],
+      ...(airborne ? { ends: { kind: "airborne" as const } } : {}),
     });
   }
 
@@ -543,7 +559,7 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IBed,
   ): IAutoMovieMotionHumanFlight.IBounced {
-    return prepareHumanFlightBounce(context.body.massModel.mass, props);
+    return prepareHumanFlightBounce.prepare(context.body.massModel.mass, props);
   }
 
   /**
@@ -608,7 +624,7 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IPendulum,
   ): IAutoMovieMotionHumanFlight.ISwung {
-    return prepareHumanFlightSwing(context, props, 0).timing;
+    return prepareHumanFlightSwing.prepare(context, props, 0).timing;
   }
 
   /**
@@ -680,11 +696,13 @@ export namespace AutoMovieMotionHumanFlight {
   }
 
   /**
-   * Crouch and push vertically off two still, flat feet.
+   * Crouch and push off the displayed, still ground support.
    *
    * The first half lowers the root to the requested knee depth. The second
-   * half raises it as the feet pivot on their balls and reaches the requested
-   * vertical root rate at `time`. Arms optionally swing forward. Emits
+   * half raises it as the bearing foot or feet pivot on their balls and
+   * reaches the requested root rate at `time`. A two-foot push is vertical.
+   * A one-foot push holds the other leg in its displayed shape, clear of the
+   * ground through the crouch. Arms optionally swing forward. Emits
    * `takeoff` at `time` and ends `airborne`. Skill and seed leave this unchanged.
    *
    * Source: AutoMovie `eb9a001c`, `compose/airborne/jumpPath.ts`,
@@ -694,23 +712,28 @@ export namespace AutoMovieMotionHumanFlight {
    * @param props The phases, instants, feet, velocity, depth and arms.
    * @returns The prepared part.
    * @throws {AutoMovieMotionHumanRefusal} For a moving or unplanted stance,
-   *   one-foot or horizontal propulsion, an unordered cue or a depth or speed
-   *   outside the push's available range.
+   *   a loaded opposite foot in a one-foot push, a horizontal two-foot push,
+   *   an unordered cue, or depth, speed or clearance outside the push's range.
    */
   export function takeoff<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.ITakeoff<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanFlightTakeoff(context, props);
+    return prepareHumanFlightTakeoffLanding.prepareHumanFlightTakeoff(
+      context,
+      props,
+    );
   }
 
   /**
-   * Absorb a simultaneous two-foot touchdown into a stand on a level plane.
+   * Absorb a flat touchdown and settle on its bearing feet.
    *
    * Read an airborne entry or a keyed incoming root tangent. The displayed
    * soles must already meet the floor or their fixed world targets at `time`.
-   * The root keeps its incoming vertical speed at contact, stops horizontal
-   * travel and sinks before rising. Both feet plant from `time` to `end`.
+   * On two feet the root keeps its incoming vertical speed at contact and
+   * stops horizontal travel. On one foot it arrests the displayed incoming
+   * tangent over the compression interval before recovering, with the other
+   * leg held clear in its displayed shape. Only the selected feet plant.
    * Emits `touchdown` and `stood` and ends `standing`.
    *
    * @param context The occurrence's context.
@@ -724,7 +747,10 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.ILand<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanFlightLanding(context, props);
+    return prepareHumanFlightTakeoffLanding.prepareHumanFlightLanding(
+      context,
+      props,
+    );
   }
 
   /**
@@ -747,8 +773,16 @@ export namespace AutoMovieMotionHumanFlight {
   ): IAutoMovieMotionHumanPreparedPart {
     const { phases, side, depth, heel, velocity, height = 0 } = props;
     return prepareHumanFlightOneFootSupport(context, {
-      start: phases.time(props.start), pivot: phases.time(props.pivot), end: phases.time(props.end),
-      clockEnd: phases.end, side, depth, heel, velocity, height,
+      type: "rebound",
+      start: phases.time(props.start),
+      pivot: phases.time(props.pivot),
+      end: phases.time(props.end),
+      clockEnd: phases.end,
+      side,
+      depth,
+      heel,
+      velocity,
+      height,
     });
   }
 
@@ -771,8 +805,14 @@ export namespace AutoMovieMotionHumanFlight {
   ): IAutoMovieMotionHumanPreparedPart {
     const { phases, mat, land, frequency, travel } = props;
     return prepareHumanFlightMatArrival(context, {
-      start: phases.time(props.start), through: phases.time(props.through), end: phases.time(props.end),
-      clockEnd: phases.end, mat, land, frequency, travel,
+      start: phases.time(props.start),
+      through: phases.time(props.through),
+      end: phases.time(props.end),
+      clockEnd: phases.end,
+      mat,
+      land,
+      frequency,
+      travel,
     });
   }
 
@@ -794,8 +834,10 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IDive,
   ): IAutoMovieMotionHumanFlight.IPreparedDive {
-    const prepared: ReturnType<typeof prepareHumanFlightDiveLineup> =
-      prepareHumanFlightDiveLineup(context, props, (entry) => prepareWaterEntry(context, entry));
+    const prepared: ReturnType<typeof prepareHumanFlightDiveLineup.prepare> =
+      prepareHumanFlightDiveLineup.prepare(context, props, (entry) =>
+        prepareWaterEntry(context, entry),
+      );
     return {
       entry: prepared.entry,
       prepareLineup<Instant extends string>(
@@ -934,7 +976,63 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IFall<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanFallPart(context, props);
+    const clock: IAutoMovieMotionInterval = readFallClock(
+      props,
+      props.phases.time(props.start),
+    );
+    const { entry, path }: IPreparedFallAt = prepareFallAt(
+      context,
+      props,
+      clock.start,
+    );
+    return prepareHumanFallPart(
+      context.body.measure.stature,
+      props,
+      clock,
+      entry,
+      path,
+    );
+  }
+
+  /**
+   * Prepare a fall before timing its opening and touchdown cues.
+   *
+   * Read the displayed root and landing frame once at `start`. Use the
+   * measured seconds for the phase clock, then place the same trajectory
+   * with its posture keys. Placement keeps the prepared exit second and
+   * fits the displayed curve without preparing the drag response again.
+   *
+   * @param context The occurrence's context.
+   * @param props The exit velocity, drag, canopy and landing frame.
+   * @param start The exit second on the action clock. Defaults to zero.
+   * @returns The elapsed measures and the placement command.
+   * @throws {AutoMovieMotionHumanRefusal} For a negative exit second or the
+   *   physical refusals of {@link fall}. Placement applies its cue and key refusals.
+   */
+  export function prepareFall(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.IMeasureFall,
+    start: number = 0,
+  ): IAutoMovieMotionHumanFlight.IPreparedFall {
+    AutoMovieMotionHumanRefusal.Bound.least("start", start, 0, "s");
+    const stature: number = context.body.measure.stature;
+    const { entry, path }: IPreparedFallAt = prepareFallAt(
+      context,
+      props,
+      start,
+    );
+    return {
+      measure: { ...path.measure },
+      inflatedDuration: props.canopy === undefined
+        ? 0
+        : path.measure.land - path.measure.open - props.canopy.inflation,
+      place<Instant extends string>(
+        window: IAutoMovieMotionHumanFlight.IFallWindow<Instant>,
+      ): IAutoMovieMotionHumanPreparedPart {
+        const clock: IAutoMovieMotionInterval = readFallClock(window, start);
+        return prepareHumanFallPart(stature, window, clock, entry, path);
+      },
+    };
   }
 
   /**
@@ -965,9 +1063,9 @@ export namespace AutoMovieMotionHumanFlight {
   ): IAutoMovieMotionHumanFlight.IFallMeasure {
     try {
       const origin: IAutoMovieVector3 = (context.beneath?.length ?? 0) === 0
-        ? context.entry.pose.root?.translation ?? context.entry.posture.root
+        ? (context.entry.pose.root?.translation ?? context.entry.posture.root)
         : prepareHumanBeneath(context)(0).root;
-      return prepareHumanFall(context, props, origin, 0).measure;
+      return prepareHumanFall.prepare(context, props, origin, 0).measure;
     } catch (error) {
       if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
       const { kind, axis, value, feasible, reason, fix } = error;
@@ -992,7 +1090,7 @@ export namespace AutoMovieMotionHumanFlight {
     props: IAutoMovieMotionHumanFlight.IMeasureTether,
   ): IAutoMovieMotionHumanFlight.ITetherMeasure {
     try {
-      return measureHumanFlightTether(context, props);
+      return prepareHumanFlightTether.measureHumanFlightTether(context, props);
     } catch (error) {
       if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
       const { kind, axis, value, feasible, reason, fix } = error;
@@ -1040,7 +1138,7 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.ILeap<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanFlightLeap(context, props);
+    return prepareHumanFlightLeap.prepare(context, props);
   }
 
   /**
@@ -1060,7 +1158,7 @@ export namespace AutoMovieMotionHumanFlight {
     props: IAutoMovieMotionHumanFlight.IMeasureLeap,
   ): IAutoMovieMotionHumanFlight.ILeapMeasure {
     try {
-      return measureHumanFlightLeap(context, props);
+      return prepareHumanFlightLeap.measureHumanFlightLeap(context, props);
     } catch (error) {
       if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
       const { kind, axis, value, feasible, reason, fix } = error;
@@ -1088,10 +1186,39 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.ITether<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanFlightTether(context, props);
+    return prepareHumanFlightTether.prepare(context, props);
   }
 }
 
+interface IPreparedFallAt {
+  entry: IAutoMovieMotionHumanPosture;
+  path: prepareHumanFall.IHumanFallPath;
+}
+
+/** Bind the exit posture and the drag response at the same second. */
+function prepareFallAt(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanFlight.IMeasureFall,
+  start: number,
+): IPreparedFallAt {
+  const entry: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(
+    start,
+  );
+  return {
+    entry,
+    path: prepareHumanFall.prepare(context, props, entry.root, start),
+  };
+}
+
+/** Read the placement window before laying out its trajectory and keys. */
+function readFallClock<Instant extends string>(
+  window: IAutoMovieMotionHumanFlight.IFallWindow<Instant>,
+  start: number,
+): IAutoMovieMotionInterval {
+  const end: number = window.phases.time(window.end);
+  AutoMovieMotionHumanRefusal.Bound.above("end", end, start, "s");
+  return { start, end };
+}
 
 /* The horizontal launch surface, frozen at action origin. */
 function waterEntrySupport(

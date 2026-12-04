@@ -27,4 +27,7 @@ export interface IPreparedLimbGoal {
    * The mid joint's clinical twist, radians.
    */
   twist: number;
+
+  /* The prepared clinical wrist angles, degrees, when it turns with the arm. */
+  wrist?: IAutoMovieVector3;
 }

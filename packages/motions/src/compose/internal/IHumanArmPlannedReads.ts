@@ -1,12 +1,13 @@
-import type { IHumanArmPlannedInstant } from "./IHumanArmPlannedInstant";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import type { IHumanArmPlannedAtResult } from "./IHumanArmPlannedAtResult";
+import type { IHumanArmPlannedInstant } from "./IHumanArmPlannedInstant";
 import type { IHumanArmPlannedReadEntry } from "./IHumanArmPlannedReadEntry";
 
 /*

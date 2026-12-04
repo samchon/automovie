@@ -17,13 +17,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import {
+  prepareAlignHumanHandSurface,
+} from "../../posture/internal/prepareAlignHumanHandSurface";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /*
  * Prepare a flat palm's contact frame and any carried target surface.

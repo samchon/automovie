@@ -7,10 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieRecoveryShape } from "../../geometry/AutoMovieRecoveryShape";
-import {
-  type IRecoveryCancellation,
-  pollRecoveryCancellation,
-} from "../../internal/pollRecoveryCancellation";
+import type { IRecoveryCancellation } from "../../internal/IRecoveryCancellation";
+import { pollRecoveryCancellation } from "../../internal/pollRecoveryCancellation";
 
 /*
  * Measure opaque row supports using a supplied fixed RGB background and

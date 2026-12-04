@@ -1,6 +1,5 @@
-import assert from "node:assert/strict";
-
 import { AutoMovieEngineMotionBound } from "@automovie/engine";
+import assert from "node:assert/strict";
 
 /**
  * Rounds a composed material-speed certificate toward greater travel.

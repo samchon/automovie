@@ -4,9 +4,9 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { prepareHandReach } from "./handReach";
+import { prepareHandReach } from "./prepareHandReach";
+import { prepareSeatedFlatHand } from "./prepareSeatedFlatHand";
 import { prepareThighSkin } from "./prepareThighSkin";
-import { prepareSeatedFlatHand } from "./seatedFlatHand";
 
 /*
  * Prepare thigh-local rays and the flat palms' geometry for a seated shift. The

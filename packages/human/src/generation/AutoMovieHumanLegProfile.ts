@@ -133,7 +133,10 @@ export namespace AutoMovieHumanLegProfile {
     const low: number = placed[0]!.at;
     const high: number = placed[placed.length - 1]!.at;
     return (s: number): number =>
-      AutoMovieEngineNaturalSpline.evaluate(spline, Math.min(high, Math.max(low, s)));
+      AutoMovieEngineNaturalSpline.evaluate(
+        spline,
+        Math.min(high, Math.max(low, s)),
+      );
   }
 
   /**

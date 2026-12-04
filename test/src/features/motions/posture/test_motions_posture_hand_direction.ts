@@ -1,13 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareSolveHumanHandDirection } from "../../../../../packages/motions/src/posture/internal/solveHumanHandDirection";
+import { prepareHumanHandDirection } from "../../../../../packages/motions/src/posture/internal/prepareHumanHandDirection";
+import { prepareSolveHumanHandDirection } from "../../../../../packages/motions/src/posture/internal/prepareSolveHumanHandDirection";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
-import { prepareHumanHandDirection } from "../../../../../packages/motions/src/posture/internal/prepareHumanHandDirection";
-
-/** Rounding of a heading's turn. */
-const ROUNDING: number = 1e-15;
 
 /**
  * `HumanHandDirection` is a hand's named direction as a world unit vector for a
@@ -165,3 +162,6 @@ export function test_motions_posture_hand_direction(): void {
       vclose(left("down")(-120), { x: 0, y: -1, z: 0 }, ROUNDING),
   );
 }
+
+/** Rounding of a heading's turn. */
+const ROUNDING: number = 1e-15;

@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
+
 import { humanJointsAdd } from "./humanJointsAdd";
 import { humanJointsChannels } from "./humanJointsChannels";
 

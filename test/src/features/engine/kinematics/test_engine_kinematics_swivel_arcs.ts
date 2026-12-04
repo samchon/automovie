@@ -100,10 +100,7 @@ export function test_engine_kinematics_swivel_arcs(): void {
   );
   TestValidator.equals(
     "lowest trough",
-    [
-      lowest(90, 270),
-      lowest(0, 400),
-    ],
+    [lowest(90, 270), lowest(0, 400)],
     [-1, -1],
   );
 
@@ -208,13 +205,12 @@ export function test_engine_kinematics_swivel_arcs(): void {
   );
 
   // 9.
-  const holding = AutoMovieEngineSwivelArcs.prepareHolding([{ from: 10, to: 20 }]);
+  const holding = AutoMovieEngineSwivelArcs.prepareHolding([
+    { from: 10, to: 20 },
+  ]);
   TestValidator.equals(
     "holding",
-    [
-      holding(375),
-      holding(25),
-    ],
+    [holding(375), holding(25)],
     [{ from: 370, to: 380 }, null],
   );
 }

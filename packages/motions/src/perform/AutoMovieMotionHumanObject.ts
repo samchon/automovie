@@ -36,10 +36,10 @@ import type {
 
 import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeadingAngles";
 import { HumanObjectCord } from "./internal/HumanObjectCord";
 import { HumanObstacle } from "./internal/HumanObstacle";
 import { HumanPropHold } from "./internal/HumanPropHold";
-import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeadingAngles";
 
 /**
  * Attach actions to an object: an object says where a person meets it through
@@ -271,7 +271,12 @@ export namespace AutoMovieMotionHumanObject {
             },
           }),
     };
-    return AutoMovieEngineRigidCarrierSample.adapt(prop, model, motion, contact);
+    return AutoMovieEngineRigidCarrierSample.adapt(
+      prop,
+      model,
+      motion,
+      contact,
+    );
   }
 
   /**

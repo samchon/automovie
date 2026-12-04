@@ -2,9 +2,10 @@ import type {
   IAutoMovieGrammarDiagnostic,
   IAutoMovieNormalizedGrammarShot,
 } from "@automovie/interface";
+
+import type { ScreenSign } from "./ScreenSign";
 import { actionAxisSide } from "./actionAxisSide";
 import { crossesActionAxisOnScreen } from "./crossesActionAxisOnScreen";
-import type { ScreenSign } from "./ScreenSign";
 
 /*
  * Files an axis finding when an unseen cut puts the camera across the axis.

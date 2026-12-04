@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedCuts,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTracePolyline,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -16,8 +16,8 @@ import type {
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCut,
   AutoMovieMotionHumanCustody,
+  AutoMovieMotionHumanCut,
   AutoMovieMotionHumanHand,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanTrace,
@@ -38,6 +38,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * @returns The prepared motion, decisive at `snipped`.
    * @throws {AutoMovieMotionHumanRefusal} If the scissors are unheld, the
    *   ring does not ride a joint with travel, or the timing or digit fit fails.
+   * @mechanics delegated
    */
   export function snip(
     context: IAutoMovieMotionHumanActionContext<ISnip>,
@@ -58,11 +59,21 @@ export namespace AutoMovieMotionHumanUtensilTasks {
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [
         AutoMovieMotionHumanCustody.carry(context, {
-          phases, prop: scissors, sides: [side], start: "start", end: "end",
+          phases,
+          prop: scissors,
+          sides: [side],
+          start: "start",
+          end: "end",
         }),
         AutoMovieMotionHumanHand.driveHeld(context, {
-          phases, prop: scissors, side, by: { digit: "thumb", site: thumbRing },
-          start: "start", time: "opened", holdEnd: "closing", end: "snipped",
+          phases,
+          prop: scissors,
+          side,
+          by: { digit: "thumb", site: thumbRing },
+          start: "start",
+          time: "opened",
+          holdEnd: "closing",
+          end: "snipped",
         }),
       ],
       decisive: "snipped",
@@ -84,6 +95,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * @throws {AutoMovieMotionHumanRefusal} If the pair is unheld, the site
    *   does not ride a joint with travel, or the timing or digit fit fails.
    * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC6938489/
+   * @mechanics delegated
    */
   export function pinchChopsticks(
     context: IAutoMovieMotionHumanActionContext<IPinchChopsticks>,
@@ -103,11 +115,21 @@ export namespace AutoMovieMotionHumanUtensilTasks {
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [
         AutoMovieMotionHumanCustody.carry(context, {
-          phases, prop: chopsticks, sides: [side], start: "start", end: "end",
+          phases,
+          prop: chopsticks,
+          sides: [side],
+          start: "start",
+          end: "end",
         }),
         AutoMovieMotionHumanHand.driveHeld(context, {
-          phases, prop: chopsticks, side, by: { digit: "index", site: indexSite },
-          start: "start", time: "pinched", holdEnd: "opening", end: "end",
+          phases,
+          prop: chopsticks,
+          side,
+          by: { digit: "index", site: indexSite },
+          start: "start",
+          time: "pinched",
+          holdEnd: "opening",
+          end: "end",
         }),
       ],
       decisive: "pinched",
@@ -130,6 +152,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * @throws {AutoMovieMotionHumanRefusal} For absent custody, an invalid
    *   course or duration, a missing blade site or an unreachable blade key.
    * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC3932548/
+   * @mechanics delegated
    */
   export function cutWithKnifeAndFork(
     context: IAutoMovieMotionHumanActionContext<ICutWithKnifeAndFork>,
@@ -148,14 +171,26 @@ export namespace AutoMovieMotionHumanUtensilTasks {
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [
         AutoMovieMotionHumanCustody.carry(context, {
-          phases, prop: fork, sides: [forkSide], start: "start", end: "end",
+          phases,
+          prop: fork,
+          sides: [forkSide],
+          start: "start",
+          end: "end",
         }),
         AutoMovieMotionHumanCustody.carry(context, {
-          phases, prop: knife, sides: [knifeSide], start: "start", end: "end",
+          phases,
+          prop: knife,
+          sides: [knifeSide],
+          start: "start",
+          end: "end",
         }),
         AutoMovieMotionHumanTrace.along(context, {
-          phases, start: "cutStart", end: "cutEnd", frame: course,
-          effector: { type: "held", prop: knife, site: blade }, path,
+          phases,
+          start: "cutStart",
+          end: "cutEnd",
+          frame: course,
+          effector: { type: "held", prop: knife, site: blade },
+          path,
         }),
       ],
       decisive: "cutEnd",
@@ -178,6 +213,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * @throws {AutoMovieMotionHumanRefusal} For invalid timing or course,
    *   missing grip sites or custody, or an unreachable grip key.
    * @see https://obis.osha.gov/SLTC/etools/hospital/hazards/ergo/ergo.html
+   * @mechanics delegated
    */
   export function sweep(
     context: IAutoMovieMotionHumanActionContext<ITwoHandFloorStroke>,
@@ -201,6 +237,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * @throws {AutoMovieMotionHumanRefusal} For invalid timing or course,
    *   missing grip sites or custody, or an unreachable grip key.
    * @see https://obis.osha.gov/SLTC/etools/hospital/hazards/ergo/ergo.html
+   * @mechanics delegated
    */
   export function mop(
     context: IAutoMovieMotionHumanActionContext<ITwoHandFloorStroke>,
@@ -224,6 +261,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * @throws {AutoMovieMotionHumanRefusal} For invalid timing or course,
    *   a missing grip site or custody, or an unreachable grip key.
    * @see https://obis.osha.gov/SLTC/etools/hospital/hazards/ergo/ergo.html
+   * @mechanics delegated
    */
   export function vacuum(
     context: IAutoMovieMotionHumanActionContext<IVacuum>,
@@ -246,11 +284,17 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * @throws {AutoMovieMotionHumanRefusal} For absent custody, invalid
    *   timing or frame, or an unreachable lid key.
    * @see https://pubmed.ncbi.nlm.nih.gov/28027044/
+   * @mechanics delegated
    */
   export function openJar(
     context: IAutoMovieMotionHumanActionContext<IOpenJar>,
   ): IAutoMovieMotionHumanPrepared {
-    return openClosure(context, context.params.jar, context.params.lid, "openJar");
+    return openClosure(
+      context,
+      context.params.jar,
+      context.params.lid,
+      "openJar",
+    );
   }
 
   /**
@@ -265,11 +309,17 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * @throws {AutoMovieMotionHumanRefusal} For absent custody, invalid
    *   timing or frame, or an unreachable cap key.
    * @see https://pubmed.ncbi.nlm.nih.gov/21452681/
+   * @mechanics delegated
    */
   export function openBottle(
     context: IAutoMovieMotionHumanActionContext<IOpenBottle>,
   ): IAutoMovieMotionHumanPrepared {
-    return openClosure(context, context.params.bottle, context.params.cap, "openBottle");
+    return openClosure(
+      context,
+      context.params.bottle,
+      context.params.cap,
+      "openBottle",
+    );
   }
 
   /**
@@ -285,6 +335,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * @throws {AutoMovieMotionHumanRefusal} For absent custody, invalid
    *   timing or frame, or an unreachable wrench key.
    * @see https://www.ccohs.ca/oshanswers/safety_haz/hand_tools/wrenches.html
+   * @mechanics delegated
    */
   export function wrenchTurn(
     context: IAutoMovieMotionHumanActionContext<IWrenchTurn>,
@@ -304,8 +355,14 @@ export namespace AutoMovieMotionHumanUtensilTasks {
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [
         AutoMovieMotionHumanCustody.move(context, {
-          phases, prop: wrench, lead: side, frame,
-          path: [{ time: "via", pose: via }, { time: "turned", pose: turned }],
+          phases,
+          prop: wrench,
+          lead: side,
+          frame,
+          path: [
+            { time: "via", pose: via },
+            { time: "turned", pose: turned },
+          ],
         }),
       ],
       decisive: "turned",
@@ -327,6 +384,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * @throws {AutoMovieMotionHumanRefusal} For absent custody, a missing
    *   bit or driven trigger site, invalid timing, or an infeasible fit.
    * @see https://www.bosch-professional.com/binary/manualsmedia/o479476v21_160992A9WR_202408.pdf#page=12
+   * @mechanics delegated
    */
   export function drill(
     context: IAutoMovieMotionHumanActionContext<IDrill>,
@@ -344,20 +402,36 @@ export namespace AutoMovieMotionHumanUtensilTasks {
           { name: "withdrawn", length: releaseSeconds, fixed: true },
         ],
       });
-    const ratio: (seconds: number) => number = phases.linear("feed", "withdrawn");
+    const ratio: (seconds: number) => number = phases.linear(
+      "feed",
+      "withdrawn",
+    );
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [
         AutoMovieMotionHumanCustody.carry(context, {
-          phases, prop: tool, sides: [side], start: "start", end: "end",
+          phases,
+          prop: tool,
+          sides: [side],
+          start: "start",
+          end: "end",
         }),
         AutoMovieMotionHumanHand.driveHeld(context, {
-          phases, prop: tool, side, by: { digit: "index", site: trigger },
-          start: "start", time: "feed", holdEnd: "withdrawn", end: "end",
+          phases,
+          prop: tool,
+          side,
+          by: { digit: "index", site: trigger },
+          start: "start",
+          time: "feed",
+          holdEnd: "withdrawn",
+          end: "end",
         }),
         AutoMovieMotionHumanTrace.along(context, {
-          phases, start: "feed", end: "withdrawn", frame: work,
+          phases,
+          start: "feed",
+          end: "withdrawn",
+          frame: work,
           effector: { type: "held", prop: tool, site: bit },
           path: { type: "polyline", points: [ready, depth, ready] },
           ratios: [0, ratio(phases.time("fed")), 1],
@@ -567,7 +641,11 @@ function floorStroke(
       AutoMovieMotionHumanCustody.share(
         AutoMovieMotionHumanAuthoring.over(context, [base]),
         {
-          phases, prop: tool, frame, holders, recourse: [],
+          phases,
+          prop: tool,
+          frame,
+          holders,
+          recourse: [],
           path: [
             { time: "start", pose: ready },
             { time: turn, pose: far },
@@ -604,11 +682,21 @@ function openClosure(
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
       AutoMovieMotionHumanCustody.carry(context, {
-        phases, prop: vessel, sides: [steady], start: "start", end: "end",
+        phases,
+        prop: vessel,
+        sides: [steady],
+        start: "start",
+        end: "end",
       }),
       AutoMovieMotionHumanCustody.move(context, {
-        phases, prop: closure, lead: side, frame,
-        path: [{ time: "loosened", pose: loosened }, { time: "opened", pose: lifted }],
+        phases,
+        prop: closure,
+        lead: side,
+        frame,
+        path: [
+          { time: "loosened", pose: loosened },
+          { time: "opened", pose: lifted },
+        ],
       }),
     ],
     decisive: "opened",

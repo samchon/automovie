@@ -4,13 +4,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareFindPreparedSegment } from "../../perform/internal/findPreparedSegment";
-import { prepareReadPreparedRotation } from "../../perform/internal/readPreparedRotation";
-import { prepareReadPreparedVector } from "../../perform/internal/readPreparedVector";
+import { prepareFindPreparedSegment } from "../../perform/internal/prepareFindPreparedSegment";
+import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";
+import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import { HUMAN_KEY_FINEST } from "./HUMAN_KEY_FINEST";
 import type { IHumanBeneathLimbKey } from "./IHumanBeneathLimbKey";
 import type { IHumanClearLimbKeys } from "./IHumanClearLimbKeys";
-import { prepareCertifyHumanLimb } from "./certifyHumanLimb";
+import { prepareCertifyHumanLimb } from "./prepareCertifyHumanLimb";
 import { prepareHumanBeneathLimbTrack } from "./prepareHumanBeneathLimbTrack";
 
 /*

@@ -11,10 +11,13 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanLegGoal } from "../internal/humanLegGoal";
-import type { SupportTrajectoryWrite } from "./supportTrajectory";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../internal/prepareLiveHumanLegGoal";
+import type { SupportTrajectoryWrite } from "./SupportTrajectoryWrite";
 
 /*
  * Prepare a writer that puts one foot, flat and facing the route's heading, on

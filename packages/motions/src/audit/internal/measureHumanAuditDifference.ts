@@ -1,11 +1,19 @@
-import type { IAutoMovieMotionHumanAuditDifference, IAutoMovieMotionHumanAuditMeasure, IAutoMovieMotionHumanAuditMotion, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3, AutoMovieHumanoidBone } from "@automovie/interface";
-
-import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
-import { mirrorHumanBone } from "./mirrorHumanBone";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineBoneNames,
 } from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanAuditDifference,
+  IAutoMovieMotionHumanAuditMeasure,
+  IAutoMovieMotionHumanAuditMotion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
+import { mirrorHumanBone } from "./mirrorHumanBone";
 
 /*
  * How far two displayed motions are apart: the largest distance between the

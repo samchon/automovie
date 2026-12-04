@@ -12,15 +12,15 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePhysicalRootTracking } from "./AutoMovieEnginePhysicalRootTracking";
+import { AutoMovieEnginePhysicalStanceJointTarget } from "./AutoMovieEnginePhysicalStanceJointTarget";
+import { AutoMovieEnginePhysicalSwingReference } from "./AutoMovieEnginePhysicalSwingReference";
+import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type {
   IAutoMovieEnginePhysicalBinding,
 } from "./IAutoMovieEnginePhysicalBinding";
-import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
-import { AutoMovieEnginePhysicalStanceJointTarget } from "./AutoMovieEnginePhysicalStanceJointTarget";
-import { AutoMovieEnginePhysicalSwingReference } from "./AutoMovieEnginePhysicalSwingReference";
-import { AutoMovieEnginePhysicalRootTracking } from "./AutoMovieEnginePhysicalRootTracking";
 
 /** The joints' phase's inputs. */
 export namespace AutoMovieEnginePhysicalWorldJointTracking {
@@ -74,7 +74,7 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
     return (
       scope: IScope,
     ): IAutoMoviePhysicalSimulationInput.IDiagnostic[] => {
-    const {
+      const {
       step,
       recovery,
       time: t,
@@ -88,35 +88,35 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
       rooted,
       gravity,
     }: IScope = scope;
-    const diagnostics: IAutoMoviePhysicalSimulationInput.IDiagnostic[] = [];
-    const state: IAutoMoviePhysicalRecoveryState | undefined =
+      const diagnostics: IAutoMoviePhysicalSimulationInput.IDiagnostic[] = [];
+      const state: IAutoMoviePhysicalRecoveryState | undefined =
       recovery[body.id];
     // Each limb's lift, swing and recovery this substep, by its place.
-    const lifted: readonly string[] =
+      const lifted: readonly string[] =
       AutoMovieEnginePhysics.physicalRecoveryLifted(state);
-    const swinging: readonly boolean[] = limbs.map(({ bone }): boolean =>
-      lifted.includes(bone),
-    );
-    const swings: readonly (IAutoMovieStepPlanner.IStep | undefined)[] =
+      const swinging: readonly boolean[] = limbs.map(({ bone }): boolean =>
+        lifted.includes(bone),
+      );
+      const swings: readonly (IAutoMovieStepPlanner.IStep | undefined)[] =
       limbs.map(({ swing }) => swing(state));
-    const recovering: readonly boolean[] = limbs.map(
+      const recovering: readonly boolean[] = limbs.map(
       ({ bone }, limb): boolean =>
         swings[limb] !== undefined || state?.offsets[bone] !== undefined,
     );
-    for (const [
+      for (const [
       index,
       { joint, native, roles, reference: referenceOf, configure },
     ] of joints.entries()) {
-      if (!dynamic.includes(joint.child)) continue;
-      const { parent, child }: AutoMovieEngineXpbdJoint = native;
-      const parentRotation = parent.rotation();
-      const parentFrame: IAutoMovieRigidTransform["rotation"] =
+        if (!dynamic.includes(joint.child)) continue;
+        const { parent, child }: AutoMovieEngineXpbdJoint = native;
+        const parentRotation = parent.rotation();
+        const parentFrame: IAutoMovieRigidTransform["rotation"] =
         AutoMovieEngineQuaternion.multiply(
           parentRotation,
           joint.parentFrame.rotation,
         );
-      const childRotation = child.rotation();
-      const childFrame: IAutoMovieRigidTransform["rotation"] =
+        const childRotation = child.rotation();
+        const childFrame: IAutoMovieRigidTransform["rotation"] =
         AutoMovieEngineQuaternion.multiply(
           childRotation,
           joint.childFrame.rotation,
@@ -129,21 +129,19 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
       // holds the trunk at its intended world orientation over the actual
       // thigh (Yin, Loken and van de Panne 2007, Section 3.2); the rest keep
       // the goal posture refit to the present footholds.
-      const stance: ITrackRole | undefined = actuation
-        ? roles.find(
-            (role, limb): boolean => !swinging[limb] && role.member,
-          )
-        : undefined;
-      const planted: boolean = stance?.foot === true;
+        const stance: ITrackRole | undefined = actuation
+          ? roles.find((role, limb): boolean => !swinging[limb] && role.member)
+          : undefined;
+        const planted: boolean = stance?.foot === true;
       // A swinging foot is held at its authored world orientation, level,
       // apart from its path, so a toe or heel neither drags nor strikes first
       // (Pratt et al., M2V2, Section VII-D1).
-      const level: boolean =
+        const level: boolean =
         !!actuation &&
         roles.some((role, limb): boolean => swinging[limb]! && role.foot);
-      const parentSpin: IAutoMovieVector3 = parent.angvel();
-      const childSpin: IAutoMovieVector3 = child.angvel();
-      const reference: AutoMovieEnginePhysicalStanceJointTarget.IResult =
+        const parentSpin: IAutoMovieVector3 = parent.angvel();
+        const childSpin: IAutoMovieVector3 = child.angvel();
+        const reference: AutoMovieEnginePhysicalStanceJointTarget.IResult =
         referenceOf({
           actual: {
             parent: parentRotation,
@@ -178,12 +176,12 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
                 }
               : { role: "posture" as const }),
         });
-      const inv: IAutoMovieRigidTransform["rotation"] =
+        const inv: IAutoMovieRigidTransform["rotation"] =
         AutoMovieEngineQuaternion.inverse(parentFrame);
-      const rate: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        inv,
-        AutoMovieEngineVector3.subtract(childSpin, parentSpin),
-      );
+        const rate: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+          inv,
+          AutoMovieEngineVector3.subtract(childSpin, parentSpin),
+        );
       // A lifted swing starts from the leg's present state, its rates as
       // well as its angles: through the fade its joints' reference rates are
       // drawn from their actual rates toward the path's, as their angles are
@@ -193,23 +191,23 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
       // reference left at the path's first, near rest, would have the joints'
       // damping hold back a leg the advancing pelvis is turning, pressing the
       // lifted foot back into the floor.
-      const swing: IAutoMovieStepPlanner.IStep | undefined =
+        const swing: IAutoMovieStepPlanner.IStep | undefined =
         swings[
           roles.findIndex(
             (role, limb): boolean => swinging[limb]! && role.member,
           )
         ];
-      const targetVelocity: IAutoMovieVector3 = swing
-        ? AutoMovieEnginePhysicalSwingReference.rate({
-            actual: rate,
-            path: reference.velocity,
-            time: t - swing.start,
-          })
-        : reference.velocity;
-      const moving: boolean = roles.some(
-        (role, limb): boolean => recovering[limb]! && role.chained,
-      );
-      const strength: number = AutoMovieEnginePhysics.physicalJointEffort({
+        const targetVelocity: IAutoMovieVector3 = swing
+          ? AutoMovieEnginePhysicalSwingReference.rate({
+              actual: rate,
+              path: reference.velocity,
+              time: t - swing.start,
+            })
+          : reference.velocity;
+        const moving: boolean = roles.some(
+          (role, limb): boolean => recovering[limb]! && role.chained,
+        );
+        const strength: number = AutoMovieEnginePhysics.physicalJointEffort({
         effort: effort.strength,
         override:
           target.jointStrength && Object.hasOwn(target.jointStrength, joint.id)
@@ -220,7 +218,7 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
         time: t,
         compliance: body.complianceStrength,
       });
-      const result: AutoMovieEnginePhysics.IConfigurePhysicalJointMotorResult =
+        const result: AutoMovieEnginePhysics.IConfigurePhysicalJointMotorResult =
         configure({
           current: AutoMovieEngineQuaternion.multiply(inv, childFrame),
           target: reference.target,
@@ -232,9 +230,9 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
             actuation?.[index] ?? { x: 0, y: 0, z: 0 },
           ),
         });
-      for (const [axis, motor] of result.motors.entries())
+        for (const [axis, motor] of result.motors.entries())
         native.motors[axis] = motor;
-      if (
+        if (
         result.saturated.length > 0 &&
         Math.abs(t * frameRate - step) < 1e-7
       )
@@ -245,8 +243,8 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
           error: result.error,
           saturated: result.saturated,
         });
-    }
-    return diagnostics;
+      }
+      return diagnostics;
     };
   }
 
@@ -263,39 +261,6 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
 
     /** The body. */
     body: IAutoMoviePhysicalSimulationInput.IBody;
-  }
-
-  interface ITrackLimb {
-    bone: string;
-    swing: ReturnType<
-      typeof AutoMovieEnginePhysics.preparePhysicalRecoveryLimbSwing
-    >;
-  }
-
-  /*
-   * A joint's part in one limb of the balance's pattern.
-   */
-  interface ITrackRole {
-    /* Its child is in the limb's chain. */
-    chained: boolean;
-    /* Its child is in the limb's chain or contacts. */
-    member: boolean;
-    /* Its child is the limb's endpoint or a contact. */
-    foot: boolean;
-    /* Its child is the chain's first. */
-    first: boolean;
-  }
-
-  interface ITrackJoint {
-    joint: IAutoMoviePhysicalJoint;
-    native: AutoMovieEngineXpbdJoint;
-    roles: readonly ITrackRole[];
-    reference: ReturnType<
-      typeof AutoMovieEnginePhysicalStanceJointTarget.prepareCompute
-    >;
-    configure: ReturnType<
-      typeof AutoMovieEnginePhysics.prepareConfigurePhysicalJointMotor
-    >;
   }
 
   /** What the joints' phase reads of the substep. */
@@ -337,5 +302,38 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
 
     /** The gravity compensation's joint moments. */
     gravity: IAutoMoviePhysicalGravityTorques.IResult;
+  }
+
+  interface ITrackLimb {
+    bone: string;
+    swing: ReturnType<
+      typeof AutoMovieEnginePhysics.preparePhysicalRecoveryLimbSwing
+    >;
+  }
+
+  /*
+   * A joint's part in one limb of the balance's pattern.
+   */
+  interface ITrackRole {
+    /* Its child is in the limb's chain. */
+    chained: boolean;
+    /* Its child is in the limb's chain or contacts. */
+    member: boolean;
+    /* Its child is the limb's endpoint or a contact. */
+    foot: boolean;
+    /* Its child is the chain's first. */
+    first: boolean;
+  }
+
+  interface ITrackJoint {
+    joint: IAutoMoviePhysicalJoint;
+    native: AutoMovieEngineXpbdJoint;
+    roles: readonly ITrackRole[];
+    reference: ReturnType<
+      typeof AutoMovieEnginePhysicalStanceJointTarget.prepareCompute
+    >;
+    configure: ReturnType<
+      typeof AutoMovieEnginePhysics.prepareConfigurePhysicalJointMotor
+    >;
   }
 }

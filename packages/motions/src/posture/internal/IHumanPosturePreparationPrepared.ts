@@ -1,4 +1,5 @@
 import type { IAutoMoviePose } from "@automovie/interface";
+
 import type { IHumanPosturePreparationSource } from "./IHumanPosturePreparationSource";
 
 /*

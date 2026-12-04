@@ -7,6 +7,8 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieHullEdge,
+  IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
@@ -22,17 +24,15 @@ import type {
 
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { prepareHumanSupportPatch } from "../../posture/internal/HumanSupportPatch";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanFootBones } from "../../posture/internal/humanFootBones";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { humanSupportPatchFrame } from "../../posture/internal/humanSupportPatchFrame";
-import { prepareHumanSupportPatchPoint } from "../../posture/internal/humanSupportPatchPoint";
 import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
-import { prepareHumanBodyFitFit } from "../../posture/internal/HumanBodyFit";
-import type { IAutoMovieHumanoidSurfaces } from "@automovie/interface";
-import type { IAutoMovieHullEdge } from "@automovie/interface";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { humanFootBones } from "../../posture/internal/humanFootBones";
+import { humanSupportPatchFrame } from "../../posture/internal/humanSupportPatchFrame";
+import { prepareHumanBodyFitFit } from "../../posture/internal/prepareHumanBodyFitFit";
+import { prepareHumanSupportPatch } from "../../posture/internal/prepareHumanSupportPatch";
+import { prepareHumanSupportPatchPoint } from "../../posture/internal/prepareHumanSupportPatchPoint";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /*
  * Fit the requested mass displacement while preserving a support key's active

@@ -1,3 +1,7 @@
+import {
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieArcLengthJet,
@@ -5,10 +9,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanSeam } from "../lofting/AutoMovieHumanSeam";
-import {
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 
 /**
  * The two curve readings a web's surface needs: a station curve's jet at a

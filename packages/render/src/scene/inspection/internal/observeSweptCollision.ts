@@ -27,7 +27,7 @@ export function observeSweptCollision(
   const {
     sweeps,
     allowances,
-    groups,
+    parts,
     exclusions,
     give,
     budget,
@@ -41,23 +41,25 @@ export function observeSweptCollision(
     report(key("sweeps"), "unsupported", "no-certified-motion-cells", false, {
       basis: "swept",
     });
-    for (const group of new Set(
-      [...groups.values()]
-        .filter(
-          (group: IAutoMovieSceneCollision.IGroup): boolean =>
-            group.kind === "deformable-body",
-        )
-        .map((group: IAutoMovieSceneCollision.IGroup): string => group.id),
-    ))
+    const disclosed: Set<string> = new Set();
+    for (const { group } of parts) {
+      if (group?.kind !== "deformable-body" || disclosed.has(group.id))
+        continue;
+      disclosed.add(group.id);
       report(
-        key("sweeps", group),
+        key("sweeps", group.id),
         "unsupported",
         "uncertified-cord-motion",
         false,
         { basis: "swept" },
       );
+    }
     return;
   }
+  if (sweeps.length === 0) return;
+  const groups: Map<string, IAutoMovieSceneCollision.IGroup> = new Map();
+  for (const { id, group } of parts)
+    if (group !== undefined) groups.set(id, group);
   const cells: Set<string> = new Set();
   for (const interval of sweeps) {
     const paths: [string, string] =
@@ -71,8 +73,12 @@ export function observeSweptCollision(
     if (cells.has(identity)) throw new Error("Repeated collision motion cell");
     cells.add(identity);
     const location = { paths, basis: "swept" as const };
-    const group: IAutoMovieSceneCollision.IGroup | undefined = groups.get(paths[0]);
-    const other: IAutoMovieSceneCollision.IGroup | undefined = groups.get(paths[1]);
+    const group: IAutoMovieSceneCollision.IGroup | undefined = groups.get(
+      paths[0],
+    );
+    const other: IAutoMovieSceneCollision.IGroup | undefined = groups.get(
+      paths[1],
+    );
     if (
       group !== undefined &&
       other !== undefined &&
@@ -188,9 +194,9 @@ export namespace observeSweptCollision {
      */
     readonly allowances: readonly IAutoMovieSceneCollision.IAllowance[];
     /*
-     * The managed group of each collected part.
+     * The parts collected for the frame, including their managed groups.
      */
-    readonly groups: ReadonlyMap<string, IAutoMovieSceneCollision.IGroup>;
+    readonly parts: readonly IAutoMovieSceneCollision.IPart[];
     /*
      * The parts each collected part never collides with, both ways: the pairs
      * jointed bodies declared (`collectCollisionParts`' `exclusions`).

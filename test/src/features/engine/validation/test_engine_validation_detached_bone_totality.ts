@@ -4,8 +4,6 @@ import {
   AutoMovieEngineSupportValidation,
 } from "@automovie/engine";
 import {
-  type IAutoMovieBodyCollisionResult,
-  type IAutoMovieCollisionActor,
   IAutoMovieConstraintViolation,
   IAutoMovieKeyframe,
   IAutoMovieMotion,
@@ -13,6 +11,8 @@ import {
   IAutoMovieSkeleton,
   IAutoMovieTransform,
   IAutoMovieValidation,
+  type IAutoMovieBodyCollisionResult,
+  type IAutoMovieCollisionActor,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 

@@ -10,10 +10,10 @@ import { AutoMovieEngineLoftCapSource } from "./AutoMovieEngineLoftCapSource";
 import { AutoMovieEngineLoftChain } from "./AutoMovieEngineLoftChain";
 import { AutoMovieEngineLoftFrame } from "./AutoMovieEngineLoftFrame";
 import { AutoMovieEngineLoftJet } from "./AutoMovieEngineLoftJet";
+import { AutoMovieEngineLoftPoint } from "./AutoMovieEngineLoftPoint";
 import { AutoMovieEngineLoftSection } from "./AutoMovieEngineLoftSection";
 import { AutoMovieEngineSeamStation } from "./AutoMovieEngineSeamStation";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
-import { AutoMovieEngineLoftPoint } from "./AutoMovieEngineLoftPoint";
 
 /**
  * A lofted chain read as a solid surface: `u` its station in mm, `v` its phase

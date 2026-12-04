@@ -20,13 +20,14 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
+import { getUpPoses } from "../../compose/floor/getUpPoses";
+import { planSupport } from "../../compose/locomotion/planSupport";
+import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareStandPosture } from "../../compose/locomotion/stand";
-import { planSupport } from "../../compose/locomotion/support";
-import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * Brace a hand on a named rail after a lost foot: the hand closes on the bar's
@@ -163,7 +164,7 @@ export function environmentRailCatch(
           contacts: [anchor, recovered],
           duration: LET_GO,
           event: "railReleased",
-          prefer: GET_UP_POSES_POSES.stood,
+          prefer: getUpPoses.POSES.stood,
         },
       ],
     },

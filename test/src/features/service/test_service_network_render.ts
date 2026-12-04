@@ -24,19 +24,6 @@ import {
   withZone,
 } from "../internal/serviceFixtures";
 
-/** Extremes of a lowered run's baked triangle mesh, in world metres. */
-function extents(
-  mesh: number[],
-): Record<"x" | "y" | "z", { min: number; max: number }> {
-  function axis(offset: number): { min: number; max: number } {
-    const values: number[] = mesh.filter(
-      (_unused: number, index: number): boolean => index % 3 === offset,
-    );
-    return { min: Math.min(...values), max: Math.max(...values) };
-  }
-  return { x: axis(0), y: axis(1), z: axis(2) };
-}
-
 /**
  * A run is drawn from the same centre line the validator measured, and from
  * nothing else.
@@ -261,4 +248,17 @@ export function test_service_network_render(): void {
     ]),
     { graphDefect: true, zoneDefect: true },
   );
+}
+
+/** Extremes of a lowered run's baked triangle mesh, in world metres. */
+function extents(
+  mesh: number[],
+): Record<"x" | "y" | "z", { min: number; max: number }> {
+  function axis(offset: number): { min: number; max: number } {
+    const values: number[] = mesh.filter(
+      (_unused: number, index: number): boolean => index % 3 === offset,
+    );
+    return { min: Math.min(...values), max: Math.max(...values) };
+  }
+  return { x: axis(0), y: axis(1), z: axis(2) };
 }

@@ -1,5 +1,5 @@
-import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 
 /*
  * The trajectory a transport is laid into and what it is read on.

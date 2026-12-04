@@ -1,20 +1,19 @@
 import type {
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanTrajectory,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanTrajectory,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanTrajectory } from "../../../../../packages/motions/src/compose/internal/solveHumanTrajectory";
 import { prepareHumanBalanceCentre } from "../../../../../packages/motions/src/compose/internal/prepareHumanBalanceCentre";
+import {
+  prepareHumanTrajectory,
+} from "../../../../../packages/motions/src/compose/internal/prepareHumanTrajectory";
+import {
+  prepareHumanTrajectorySolver,
+} from "../../../../../packages/motions/src/compose/internal/prepareHumanTrajectorySolver";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
-
-/** A one-second trajectory at half film frames has 48 knot intervals. */
-const INTERVALS: number = 48;
-
-/** Clamping reads the same knot or the same cubic input, preserving its bits. */
-const CLAMP_TOLERANCE: number = 0;
 
 /**
  * `solveHumanTrajectory` traces the hips so the body's
@@ -200,4 +199,67 @@ export async function test_motions_compose_human_trajectory(): Promise<void> {
       nclose(held(seconds), 0.125, trajectoryRounding),
     ),
   );
+
+  const solver = prepareHumanTrajectorySolver(body, 0);
+  const frames: number[] = [];
+  const samples: number[] = [];
+  const endpoint: number = solver.end({
+    ...props,
+    posture: (seconds: number) => {
+      frames.push(seconds);
+      return (along: number): IAutoMovieMotionHumanPosture => {
+        samples.push(seconds);
+        return posture(seconds, along);
+      };
+    },
+  });
+  TestValidator.predicate(
+    "the entry and final key bind once for the endpoint fits and verification",
+    nclose(endpoint, expected(1), trajectoryRounding) &&
+      frames.length === 2 &&
+      frames[0] === 0 && frames[1] === 1 &&
+      samples.length === 4 &&
+      samples[0] === 0 &&
+      samples.slice(1).every((seconds) => seconds === 1),
+  );
+  frames.length = 0;
+  samples.length = 0;
+  const bound: (seconds: number) => number = solver.prepare({
+    ...props,
+    posture: (seconds: number) => {
+      frames.push(seconds);
+      return (along: number): IAutoMovieMotionHumanPosture => {
+        samples.push(seconds);
+        return posture(seconds, along);
+      };
+    },
+  });
+  TestValidator.predicate(
+    "each knot shares one timed frame across both hip fits, with no fit at playback",
+    [1, 0.185, 0, 0.75, 0.185].every((seconds: number): boolean =>
+      nclose(bound(seconds), trajectory(seconds), trajectoryRounding),
+    ) &&
+      frames.length === INTERVALS + 1 &&
+      samples.length === 2 * INTERVALS + 1 &&
+      frames[0] === 0 &&
+      samples[0] === 0 &&
+      frames.slice(1).every((seconds: number, index: number): boolean =>
+        samples[2 * index + 1] === seconds && samples[2 * index + 2] === seconds,
+      ),
+  );
+  const fixed: IAutoMovieMotionHumanTrajectory.IProps = {
+    ...props,
+    posture: (seconds): IAutoMovieMotionHumanPosture => posture(seconds, 0),
+  };
+  TestValidator.predicate(
+    "a fixed posture keeps the original continuation when it cannot reach the endpoint",
+    solver.end({ ...fixed, posture: () => () => posture(0, 0) }) ===
+      prepareHumanTrajectory(fixed)(fixed.end),
+  );
 }
+
+/** A one-second trajectory at half film frames has 48 knot intervals. */
+const INTERVALS: number = 48;
+
+/** Clamping reads the same knot or the same cubic input, preserving its bits. */
+const CLAMP_TOLERANCE: number = 0;

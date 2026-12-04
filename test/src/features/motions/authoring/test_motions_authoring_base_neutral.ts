@@ -91,12 +91,18 @@ function crawlDown(standing: IAutoMovieMotionHumanActionContext): void {
   assert.equal(event(part, "down"), 1.5);
   for (const side of ["left", "right"] as const) {
     const palm = part.contacts.find(({ part }) => part === `${side}Hand`);
-    const lowerLeg = part.contacts.find(({ part }) => part === `${side}LowerLeg`);
+    const lowerLeg = part.contacts.find(
+      ({ part }) => part === `${side}LowerLeg`,
+    );
     assert.ok(palm?.kind === "plant" && palm.support.kind === "ground");
     assert.ok(lowerLeg?.kind === "bear" && lowerLeg.support.kind === "ground");
     assert.ok(nclose(palm.start * phases.end, 0.75));
-    assert.ok(0.25 < lowerLeg.start * phases.end && lowerLeg.start < palm.start);
-    assert.ok(lowerLeg.material && Math.abs(lowerLeg.material.clearance) < 0.005);
+    assert.ok(
+      0.25 < lowerLeg.start * phases.end && lowerLeg.start < palm.start,
+    );
+    assert.ok(
+      lowerLeg.material && Math.abs(lowerLeg.material.clearance) < 0.005,
+    );
     assert.equal(palm.end, 1);
     assert.equal(lowerLeg.end, 1);
   }
@@ -131,11 +137,15 @@ function slideAndTumbleAdmission(
   })(back);
   const posture = { ...back, root: { ...ZERO, y: height } };
   const body = standing.body;
-  const lying = motionActionContext(body, {}, {
-    posture,
-    base: { kind: "lying" },
-    supports: [{ part: "back", kind: "bear", support: { kind: "ground" } }],
-  });
+  const lying = motionActionContext(
+    body,
+    {},
+    {
+      posture,
+      base: { kind: "lying" },
+      supports: [{ part: "back", kind: "bear", support: { kind: "ground" } }],
+    },
+  );
   const phases = transitionClock(lying);
   const props: IAutoMovieMotionHumanBase.ISlide<
     "start" | "move" | "middle" | "settle" | "end"
@@ -153,11 +163,21 @@ function slideAndTumbleAdmission(
   assert.equal(event(part, "slide"), 0.25);
   assert.ok(nclose(event(part, "stopped"), 0.25 + stopAfter));
   assert.equal(part.ends?.kind, "lying");
-  assert.deepEqual(part.contacts.map(({ part, kind, start, end }) => (
-    { part, kind, start, end }
-  )), [{ part: "back", kind: "bear", start: 0, end: 1 }]);
+  assert.deepEqual(
+    part.contacts.map(({ part, kind, start, end }) => ({
+      part,
+      kind,
+      start,
+      end,
+    })),
+    [{ part: "back", kind: "bear", start: 0, end: 1 }],
+  );
   const read = prepareRead(lying, phases, part);
-  const checkpoint = { x: 2 * 0.2 - acceleration * 0.2 ** 2 / 2, y: height, z: 0 };
+  const checkpoint = {
+    x: 2 * 0.2 - acceleration * 0.2 ** 2 / 2,
+    y: height,
+    z: 0,
+  };
   const stopped = { x: 2 ** 2 / (2 * acceleration), y: height, z: 0 };
   assert.ok(vclose(read(0.45).root, checkpoint));
   assert.ok(vclose(read(1.75).root, stopped));
@@ -169,11 +189,15 @@ function slideAndTumbleAdmission(
       velocity: { x: 2, y: 0.1, z: 0 },
     }),
   );
-  const unsupported = motionActionContext(body, {}, {
-    posture,
-    base: { kind: "lying" },
-    supports: [],
-  });
+  const unsupported = motionActionContext(
+    body,
+    {},
+    {
+      posture,
+      base: { kind: "lying" },
+      supports: [],
+    },
+  );
   refuses("reach", "on", () =>
     AutoMovieMotionHumanBase.tumble(unsupported, {
       phases,
@@ -187,12 +211,16 @@ function slideAndTumbleAdmission(
 
 function coast(standing: IAutoMovieMotionHumanActionContext): void {
   const origin = { x: 0.4, y: 2, z: -0.5 };
-  const airborne = motionActionContext(standing.body, {}, {
-    posture: { ...standing.entry.posture, root: origin, limbs: {} },
-    base: { kind: "airborne" },
-    supports: [],
-    velocity: { x: 0.8, y: 0.25, z: -0.4 },
-  });
+  const airborne = motionActionContext(
+    standing.body,
+    {},
+    {
+      posture: { ...standing.entry.posture, root: origin, limbs: {} },
+      base: { kind: "airborne" },
+      supports: [],
+      velocity: { x: 0.8, y: 0.25, z: -0.4 },
+    },
+  );
   const phases = transitionClock(airborne);
   const part = AutoMovieMotionHumanBase.coast(airborne, { phases });
   assert.equal(part.ends?.kind, "airborne");
@@ -201,15 +229,21 @@ function coast(standing: IAutoMovieMotionHumanActionContext): void {
   assert.ok(vclose(read(1.5).root, { x: 1.6, y: 2.375, z: -1.1 }));
   assert.ok(vclose(read(0.5).root, { x: 0.8, y: 2.125, z: -0.7 }));
   assert.ok(vclose(read(0).root, origin));
-  refuses("base", "base", () => AutoMovieMotionHumanBase.coast(standing, { phases }));
+  refuses("base", "base", () =>
+    AutoMovieMotionHumanBase.coast(standing, { phases }),
+  );
 }
 
 function swing(standing: IAutoMovieMotionHumanActionContext): void {
   const body = standing.body;
   const display = motionActionContext.prepareDisplay(body);
-  const mass = AutoMovieEngineKinematics.prepareAutoMovieMassModel(body.massModel);
+  const mass = AutoMovieEngineKinematics.prepareAutoMovieMassModel(
+    body.massModel,
+  );
   const palm = body.surfaces.regions.palmLeft;
-  const projectPalm = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(palm);
+  const projectPalm = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    palm,
+  );
   const raised: IAutoMovieMotionHumanPosture = {
     ...standing.entry.posture,
     root: { x: 0, y: 2, z: 0 },
@@ -223,7 +257,10 @@ function swing(standing: IAutoMovieMotionHumanActionContext): void {
   const pivot = projectPalm(raisedBones[AutoMovieEngineBoneIndex[palm.bone]]!);
   const initialCentre = mass.pose(raisedBones).centre;
   assert.ok(initialCentre.y < pivot.y, "the bar is above the centre of mass");
-  const opening = Math.atan2(pivot.z - initialCentre.z, pivot.y - initialCentre.y);
+  const opening = Math.atan2(
+    pivot.z - initialCentre.z,
+    pivot.y - initialCentre.y,
+  );
   const amplitude = 20;
   const pitch = amplitude - opening / AutoMovieEngineQuaternion.DEG2RAD;
   const radians = pitch * AutoMovieEngineQuaternion.DEG2RAD;
@@ -238,34 +275,55 @@ function swing(standing: IAutoMovieMotionHumanActionContext): void {
       z: pivot.z + y * Math.sin(radians) + z * Math.cos(radians),
     },
   };
-  const hanging = motionActionContext(body, {}, {
-    posture,
-    base: { kind: "hanging" },
-    props: [{
-      subject: "bar",
-      frame: { position: pivot, rotation: IDENTITY },
-      points: { grip: { point: ZERO, normal: { x: 0, y: 1, z: 0 } } },
-      fixed: true,
-    }],
-    supports: [{
-      part: "leftHand",
-      kind: "grip",
-      support: { kind: "prop", subject: "bar", point: "grip" },
-    }],
+  const hanging = motionActionContext(
+    body,
+    {},
+    {
+      posture,
+      base: { kind: "hanging" },
+      props: [
+        {
+          subject: "bar",
+          frame: { position: pivot, rotation: IDENTITY },
+          points: { grip: { point: ZERO, normal: { x: 0, y: 1, z: 0 } } },
+          fixed: true,
+        },
+      ],
+      supports: [
+        {
+          part: "leftHand",
+          kind: "grip",
+          support: { kind: "prop", subject: "bar", point: "grip" },
+        },
+      ],
+    },
+  );
+  const holds: readonly IAutoMovieMotionHumanBase.IHold[] = [
+    {
+      effector: { type: "hand", side: "left" },
+      target: { type: "site", entity: "bar", site: "grip" },
+    },
+  ];
+  const measured = AutoMovieMotionHumanBase.measureSwing(hanging, {
+    holds,
+    amplitude,
   });
-  const holds: readonly IAutoMovieMotionHumanBase.IHold[] = [{
-    effector: { type: "hand", side: "left" },
-    target: { type: "site", entity: "bar", site: "grip" },
-  }];
-  const measured = AutoMovieMotionHumanBase.measureSwing(hanging, { holds, amplitude });
-  assert.ok(measured.success, "the displayed palm and its fixed bar admit a swing");
+  assert.ok(
+    measured.success,
+    "the displayed palm and its fixed bar admit a swing",
+  );
   const { period, speed } = measured;
   assert.ok(period > 0 && speed > 0);
   const phases = AutoMovieMotionHumanPhases.sequence(hanging, {
     phases: [{ name: "cycle", length: period, fixed: true, event: false }],
   });
   const part = AutoMovieMotionHumanBase.swing(hanging, {
-    phases, holds, amplitude, start: "start", end: "end", release: true,
+    phases,
+    holds,
+    amplitude,
+    start: "start",
+    end: "end",
+    release: true,
   });
   assert.equal(part.ends?.kind, "airborne");
   assert.ok(nclose(event(part, "bottom1"), period / 4));
@@ -274,7 +332,9 @@ function swing(standing: IAutoMovieMotionHumanActionContext): void {
   const read = prepareRead(hanging, phases, part);
   const bottom = display(read(period / 4)).bones;
   const centre = mass.pose(bottom).centre;
-  assert.ok(vclose(projectPalm(bottom[AutoMovieEngineBoneIndex[palm.bone]]!), pivot));
+  assert.ok(
+    vclose(projectPalm(bottom[AutoMovieEngineBoneIndex[palm.bone]]!), pivot),
+  );
   assert.ok(nclose(centre.z, pivot.z) && centre.y < pivot.y);
   const dt = 1e-4;
   const hips = (time: number): IAutoMovieVector3 =>
@@ -294,9 +354,15 @@ function swimPath(standing: IAutoMovieMotionHumanActionContext): void {
   const hip = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
     display(posture).bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
   const posture = { ...standing.entry.posture, root: ZERO, limbs: {} };
-  const trial = motionActionContext(body, {}, {
-    posture, base: { kind: "immersed" }, supports: [],
-  });
+  const trial = motionActionContext(
+    body,
+    {},
+    {
+      posture,
+      base: { kind: "immersed" },
+      supports: [],
+    },
+  );
   const phases = AutoMovieMotionHumanPhases.sequence(trial, {
     phases: [
       { name: "stroke", length: 1.4, fixed: true, event: false },
@@ -306,20 +372,33 @@ function swimPath(standing: IAutoMovieMotionHumanActionContext): void {
   const stroke = "frontCrawl";
   const water = 0;
   const depthReference = AutoMovieMotionHumanBase.swim(trial, {
-    stroke, water, cycles: 1, phases, start: "start", end: "settle",
+    stroke,
+    water,
+    cycles: 1,
+    phases,
+    start: "start",
+    end: "settle",
   });
   const depth = hip(prepareRead(trial, phases, depthReference)(0)).y;
-  const immersed = motionActionContext(body, {}, {
-    posture: { ...posture, root: { ...ZERO, y: depth - hip(posture).y } },
-    base: { kind: "immersed" },
-    supports: [],
-  });
+  const immersed = motionActionContext(
+    body,
+    {},
+    {
+      posture: { ...posture, root: { ...ZERO, y: depth - hip(posture).y } },
+      base: { kind: "immersed" },
+      supports: [],
+    },
+  );
   const origin = hip(immersed.entry.posture);
   assert.ok(Math.abs(origin.z - immersed.entry.posture.root.z) > 0.005);
   const middle = { ...origin, z: origin.z + 0.7 };
   const last = { ...origin, z: origin.z + 1.4 };
   const path = [middle, last];
-  const measured = AutoMovieMotionHumanBase.measureSwim(immersed, { stroke, water, path });
+  const measured = AutoMovieMotionHumanBase.measureSwim(immersed, {
+    stroke,
+    water,
+    path,
+  });
   if (!measured.success)
     assert.fail(
       `${measured.kind}/${measured.axis}: ${measured.reason} (${JSON.stringify(measured.value)})`,
@@ -327,23 +406,42 @@ function swimPath(standing: IAutoMovieMotionHumanActionContext): void {
   assert.equal(measured.cycles, 1);
   assert.ok(nclose(measured.duration, 1.4));
   const part = AutoMovieMotionHumanBase.swim(immersed, {
-    stroke, water, path, phases, start: "start", end: "settle",
+    stroke,
+    water,
+    path,
+    phases,
+    start: "start",
+    end: "settle",
   });
   assert.equal(part.ends?.kind, "immersed");
   assert.deepEqual(part.contacts, []);
   assert.equal(event(part, "stroke1"), 0);
   assert.ok(nclose(event(part, "relax"), 1.4));
   const read = prepareRead(immersed, phases, part);
-  assert.ok(vclose(hip(read(1.6)), last, 0.005), "the hips hold the final waypoint");
-  assert.ok(vclose(hip(read(1.4)), last, 0.005), "the hips reach the final waypoint at relax");
-  assert.ok(vclose(hip(read(0.7)), middle, 0.005), "the hips pass the middle waypoint");
-  assert.ok(vclose(hip(read(0)), origin, 0.005), "the hips enter without a position jump");
+  assert.ok(
+    vclose(hip(read(1.6)), last, 0.005),
+    "the hips hold the final waypoint",
+  );
+  assert.ok(
+    vclose(hip(read(1.4)), last, 0.005),
+    "the hips reach the final waypoint at relax",
+  );
+  assert.ok(
+    vclose(hip(read(0.7)), middle, 0.005),
+    "the hips pass the middle waypoint",
+  );
+  assert.ok(
+    vclose(hip(read(0)), origin, 0.005),
+    "the hips enter without a position jump",
+  );
   for (const [rejected, reason] of [
     [[middle], "whole number of stroke cycles"],
     [[{ ...middle, x: middle.x + 0.2 }, last], "waypoint 1 falls off"],
   ] as const) {
     const failure = AutoMovieMotionHumanBase.measureSwim(immersed, {
-      stroke, water, path: rejected,
+      stroke,
+      water,
+      path: rejected,
     });
     assert.ok(!failure.success);
     assert.equal(failure.kind, "parameter");
@@ -353,33 +451,45 @@ function swimPath(standing: IAutoMovieMotionHumanActionContext): void {
 }
 
 function lapAdmission(standing: IAutoMovieMotionHumanActionContext): void {
-  const actor = motionActionContext(standing.body, {}, {
-    partners: [{
-      subject: "partner",
-      body: standing.body,
-      plan: {
-        end: 2,
-        events: [],
-        contacts: [],
-        posture: () => standing.entry.posture,
-        base: { kind: "standing" },
-      },
-    }],
-  });
+  const actor = motionActionContext(
+    standing.body,
+    {},
+    {
+      partners: [
+        {
+          subject: "partner",
+          body: standing.body,
+          plan: {
+            end: 2,
+            events: [],
+            contacts: [],
+            posture: () => standing.entry.posture,
+            base: { kind: "standing" },
+          },
+        },
+      ],
+    },
+  );
   const phases = transitionClock(actor);
   refuses("parameter", "seated", () =>
     AutoMovieMotionHumanBase.lap(actor, {
-      phases, partner: "partner", times: { seated: "start" },
+      phases,
+      partner: "partner",
+      times: { seated: "start" },
     }),
   );
   refuses("parameter", "partner", () =>
     AutoMovieMotionHumanBase.lap(actor, {
-      phases, partner: actor.subject, times: { seated: "settle" },
+      phases,
+      partner: actor.subject,
+      times: { seated: "settle" },
     }),
   );
   refuses("base", "partner", () =>
     AutoMovieMotionHumanBase.lap(actor, {
-      phases, partner: "partner", times: { seated: "settle" },
+      phases,
+      partner: "partner",
+      times: { seated: "settle" },
     }),
   );
 }
@@ -400,7 +510,11 @@ function prepareRead(
   phases: IAutoMovieMotionHumanPhases<string>,
   base: IAutoMovieMotionHumanPreparedPart,
 ): (time: number) => IAutoMovieMotionHumanPosture {
-  const motion = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] });
+  const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base,
+    parts: [],
+  });
   const read = AutoMovieMotionHumanEvaluator.prepareRead(context.body, motion);
   return (time) => read(time, [], undefined, context.entry.posture);
 }

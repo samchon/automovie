@@ -9,7 +9,8 @@ import { vclose } from "../internal/vclose";
  * Scenarios:
  * 1. A neighbour overhead repels, aligns or attracts according to its distance.
  * 2. A narrow visual field hides the same overhead neighbour.
- * 3. A tangential ring mills while a radial group has zero polarization and milling.
+ * 3. At the outer radius, attraction uses each member's own field of view.
+ * 4. A tangential ring mills while a radial group has zero polarization and milling.
  */
 export function test_engine_motion_flock_zones(): void {
   const base: Crowd.IFlock = {
@@ -45,6 +46,28 @@ export function test_engine_motion_flock_zones(): void {
       "zone heading",
       vclose(result.value.agents[0]!.at(0.05).velocity, velocity),
     );
+  }
+  const facing = { x: 1, y: 0, z: 0 };
+  const pair = [
+    { at: { x: 0, y: 0, z: 0 }, velocity: facing },
+    { at: { x: 4, y: 3, z: 0 }, velocity: facing },
+  ];
+  const expected = [{ x: 0.8, y: 0.6, z: 0 }, facing];
+  for (const order of [
+    [0, 1],
+    [1, 0],
+  ]) {
+    const result = Crowd.flock({
+      ...base,
+      vision: 90,
+      agents: order.map((index) => pair[index]!),
+    });
+    if (!result.success) throw new Error(result.fix);
+    for (const [slot, index] of order.entries())
+      TestValidator.predicate(
+        `attraction boundary in slot ${slot}`,
+        vclose(result.value.agents[slot]!.at(0.05).velocity, expected[index]!),
+      );
   }
   for (const milling of [true, false]) {
     const agents = Array.from({ length: 8 }, (_, i) => {

@@ -63,7 +63,9 @@ export namespace AutoMovieEngineViewSectionRange {
         if (Math.abs(anchor.source.girth - girth) <= TOLERANCE)
           return { range: null, accepted: anchor, at };
         const probe: number =
-          girth < anchor.source.girth ? viewSectionEllipse / 2 : (viewSectionEllipse + 1) / 2;
+          girth < anchor.source.girth
+            ? viewSectionEllipse / 2
+            : (viewSectionEllipse + 1) / 2;
         if (allowed(probe)) {
           const other: IAutoMovieViewSectionRange.ITrial = at(probe);
           const low: IAutoMovieViewSectionRange.ITrial =

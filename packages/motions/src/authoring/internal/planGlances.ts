@@ -8,7 +8,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
-import { HUMAN_GAPS } from "./humanGap";
+import { HUMAN_GAPS } from "./HUMAN_GAPS";
 
 /*
  * Where a person in a conversation looks: at the partner's face for seeded

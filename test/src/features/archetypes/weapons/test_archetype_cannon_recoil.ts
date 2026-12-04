@@ -1,7 +1,7 @@
 import {
-  type AutoMovieArchetype,
   AutoMovieArchetypeCannon,
   AutoMovieArchetypeRefusal,
+  type AutoMovieArchetype,
 } from "@automovie/archetypes";
 import {
   AutoMovieEngineEntity,
@@ -15,12 +15,6 @@ import { AutoMovieMotionProp } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { archetypeExtent } from "../../internal/archetypeExtent";
-
-/** A pound, kilograms. */
-const LB: number = 0.45359237;
-
-/** A foot, metres. */
-const FT: number = 0.3048;
 
 /**
  * A field gun's recoil track, played by the prop law, runs the gun back on
@@ -122,6 +116,12 @@ export function test_archetype_cannon_recoil(): void {
   );
 }
 
+/** A pound, kilograms. */
+const LB: number = 0.45359237;
+
+/** A foot, metres. */
+const FT: number = 0.3048;
+
 /* The gun's recoil from a shot second played by the prop law. */
 function played(
   gun: AutoMovieArchetype<
@@ -133,13 +133,13 @@ function played(
   const result:
     | IAutoMovieMotionProp.ISuccess<string>
     | IAutoMovieMotionProp.IFailure = AutoMovieMotionProp.articulate<string>({
-    entity: AutoMovieEngineEntity.fromModel(gun),
-    placement: {
-      position: { x: 0, y: 0, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-    },
-    tracks: [AutoMovieArchetypeCannon.recoil(gun, start)],
-  });
+      entity: AutoMovieEngineEntity.fromModel(gun),
+      placement: {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+      tracks: [AutoMovieArchetypeCannon.recoil(gun, start)],
+    });
   if (!result.success) throw new Error(result.reason);
   return result.plan;
 }

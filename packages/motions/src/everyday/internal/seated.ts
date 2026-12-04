@@ -17,9 +17,9 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { seatedHandsThighs } from "./seatedHandsThighs";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The geometry every seat law shares: where on a seat the body's seat socket

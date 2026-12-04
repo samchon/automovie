@@ -10,21 +10,9 @@ import type {
   IAutoMovieProjectileFirstContact,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 import { nclose } from "../../internal/nclose";
-
-/**
- * How far a sampled rebound's apex may stand from its closed form, metres: the
- * apex is read from the flight's samples, whose spacing leaves it within a
- * millimetre.
- */
-const REBOUND: number = 1e-3;
-
-/**
- * How far a stuck projectile may rest from its embedding depth, metres: the
- * contact's resolution of a tenth of a millimetre.
- */
-const REST: number = 1e-4;
 
 /**
  * A projectile's continuation after a contact (#3478): bounce, roll, stick and
@@ -368,3 +356,16 @@ export function test_engine_physics_projectile_continue_bounce(): void {
     failures.length === 0,
   );
 }
+
+/**
+ * How far a sampled rebound's apex may stand from its closed form, metres: the
+ * apex is read from the flight's samples, whose spacing leaves it within a
+ * millimetre.
+ */
+const REBOUND: number = 1e-3;
+
+/**
+ * How far a stuck projectile may rest from its embedding depth, metres: the
+ * contact's resolution of a tenth of a millimetre.
+ */
+const REST: number = 1e-4;

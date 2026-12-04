@@ -62,8 +62,8 @@ export async function bakeDeck(
       maximumSegments: bodies.length,
     });
   const targetIds: readonly string[] = input.targets.map(
-      (target: IAutoMovieMotionHumanPrecisionDeck.IRigid): string => target.id,
-    );
+    (target: IAutoMovieMotionHumanPrecisionDeck.IRigid): string => target.id,
+  );
   let firstTarget:
     | IAutoMovieMotionHumanPrecisionDeck.ITargetContact
     | undefined;

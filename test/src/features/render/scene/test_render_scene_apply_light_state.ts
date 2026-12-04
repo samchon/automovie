@@ -13,9 +13,6 @@ import { nclose, vclose } from "../../internal/predicates";
 /** Multiplication and division by 180 contribute at most two ulps near pi/6. */
 const ANGLE_TOLERANCE: number = 2 * Number.EPSILON;
 
-/** Linear colour and length samples are copied as exact binary fractions. */
-const COPY_TOLERANCE: number = 0;
-
 /**
  * Map a staged light's linear colour, local fields and type-specific dimensions
  * onto the native light.
@@ -87,3 +84,6 @@ export function test_render_scene_apply_light_state(): void {
       nclose(panel.height, 0.5, COPY_TOLERANCE),
   );
 }
+
+/** Linear colour and length samples are copied as exact binary fractions. */
+const COPY_TOLERANCE: number = 0;

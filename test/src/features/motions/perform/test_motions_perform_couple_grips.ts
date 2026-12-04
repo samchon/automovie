@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareCoupleHumanSimulationGrips } from "../../../../../packages/motions/src/perform/internal/coupleHumanSimulationGrips";
+import { prepareCoupleHumanSimulationGrips } from "../../../../../packages/motions/src/perform/internal/prepareCoupleHumanSimulationGrips";
 
 /**
  * Mutual grips couple simulated performers while both still track.

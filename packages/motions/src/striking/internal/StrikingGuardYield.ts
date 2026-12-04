@@ -22,14 +22,14 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerception } from "../../law/internal/HumanPerception";
+import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
+import { prepareHumanCollidersReading } from "../../posture/internal/prepareHumanCollidersReading";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingLegGoals } from "./StrikingLegGoals";
 import { StrikingStance } from "./StrikingStance";
 import { StrikingTarget } from "./StrikingTarget";
-import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
-import { prepareHumanCollidersReading } from "../../posture/internal/HumanColliders";
 
 /*
  * How far a guard facing a person steps back so that the two fighters' guards,
@@ -76,7 +76,9 @@ export namespace StrikingGuardYield {
     const other: IAutoMovieMotionHumanPerformerReader = context.performer(
       facing.subject,
     );
-    const shown: IAutoMovieResolvedBones = other.prepareBones(STANCE_BONES)(seen);
+    const shown: IAutoMovieResolvedBones = other.prepareBones(STANCE_BONES)(
+      seen,
+    );
     const hips: IAutoMovieResolvedBone = shown[AutoMovieEngineBoneIndex.hips]!;
     const facingOf: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       hips.worldRotation,

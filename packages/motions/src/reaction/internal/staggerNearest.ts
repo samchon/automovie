@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /*
@@ -29,7 +29,9 @@ export namespace staggerNearest {
         prepareEdge(a, fixed[(i + 1) % fixed.length]!),
     );
     const contains: ((point: IAutoMovieVector3) => boolean) | undefined =
-      fixed.length >= 3 ? AutoMovieEngineMath.preparePointInHull(fixed) : undefined;
+      fixed.length >= 3
+        ? AutoMovieEngineMath.preparePointInHull(fixed)
+        : undefined;
     return (point: IAutoMovieVector3): IAutoMovieVector3 => {
       if (contains?.(point) === true) return point;
       let best: IAutoMovieVector3 = fixed[0]!;

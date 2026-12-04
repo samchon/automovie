@@ -1,5 +1,7 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedContact,
@@ -9,6 +11,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import {
+  AutoMovieMotionHumanBase,
   AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanSeatedTransitions,
 } from "@automovie/motions";
@@ -34,6 +37,36 @@ export async function test_motions_everyday_seated_transitions_plan(): Promise<v
   await checkRefusals();
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const chair: IAutoMovieMotionHumanSeated.ISeat = ordinarySeat(body);
+  const floor: number = 0.5;
+  const raised: IAutoMovieMotionHumanSeated.ISeat = {
+    ...chair,
+    at: { ...chair.at, y: chair.at.y + floor },
+  };
+  const raisedEntry: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    { seat: raised },
+    {
+      at: { x: 0, y: floor, z: 0 },
+      supports: [
+        {
+          part: "leftFoot",
+          kind: "plant",
+          support: { kind: "ground", height: floor },
+        },
+        {
+          part: "rightFoot",
+          kind: "plant",
+          support: { kind: "ground", height: floor },
+        },
+      ],
+    },
+  );
+  assert.ok(
+    nclose(
+      AutoMovieMotionHumanBase.measureSit(raisedEntry, { seat: raised }).descent,
+      2,
+    ),
+  );
   const carrier: IAutoMovieMotionHumanProp = {
     subject: "platform",
     frame: {
@@ -73,12 +106,23 @@ export async function test_motions_everyday_seated_transitions_plan(): Promise<v
   ];
 
   for (const row of rows) {
-    const plan: IAutoMovieMotionHumanPrepared = row.template(
+    const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSit.IParams> =
       motionActionContext(body, row.params, {
         props: row.carrier === undefined ? [] : [row.carrier],
-      }),
+      });
+    if (row.carrier === undefined) {
+      const measured: IAutoMovieMotionHumanBase.ISitMeasure =
+        AutoMovieMotionHumanBase.measureSit(context, row.params);
+      assert.ok(
+        nclose(measured.descent, row.seated),
+        `chair's floor-relative descent: expected ${row.seated} s, received ${measured.descent} s`,
+      );
+    }
+    const plan: IAutoMovieMotionHumanPrepared = row.template(context);
+    assert.ok(
+      nclose(plan.end, row.end),
+      `${row.name} duration: expected ${row.end} s, received ${plan.end} s`,
     );
-    assert.ok(nclose(plan.end, row.end), `${row.name} duration`);
     assert.equal(plan.decisive, "seatContact");
     assert.deepEqual(
       plan.events.map(({ name }): string => name),

@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPerformanceState,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanSkill,
   IAutoMovieMotionMeeting,
@@ -14,12 +13,12 @@ import type {
   IAutoMovieMotionMeetingRole,
 } from "@automovie/interface";
 
-import { prepareMotionMeeting } from "../../compose/internal/motionMeeting";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareMotionMeeting } from "../../compose/internal/prepareMotionMeeting";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPerformanceStyle } from "./HumanPerformanceStyle";
-import { preparePlaceDemandedHumanPerformer } from "./placeDemandedHumanPerformer";
+import type { IHumanFrame } from "./IHumanFrame";
+import { preparePlaceDemandedHumanPerformer } from "./preparePlaceDemandedHumanPerformer";
+import { prepareReadHumanFrame } from "./prepareReadHumanFrame";
 
 /*
  * The action context's meeting reader (`IHumanActionContext.meeting`): one
@@ -53,16 +52,31 @@ export namespace HumanPerformanceMeeting {
   ): IAutoMovieMotionHumanActionContext["meeting"] {
     // Each role's skill for this family, so a kind's timing reads every
     // role's approach at its own performer's skill whichever role plans.
-    function skill(of: string): IAutoMovieMotionHumanSkill {
-      const person: IAutoMovieMotionHumanSegment.IPerson =
-        HumanPerformanceRead.person(self, of);
+    function skill(
+      person: IAutoMovieMotionHumanSegment.IPerson,
+    ): IAutoMovieMotionHumanSkill {
       return HumanPerformanceStyle.skill(
         person.performer,
         family,
         person.skill,
       );
     }
-    const bones: IHumanPoseBones = preparePoseBones(body);
+    function own(role: string): IAutoMovieMotionMeetingRole {
+      return {
+        name: role,
+        subject,
+        body,
+        posture: entry.posture,
+        bones: body.poseResolution.resolveMap(entry.pose),
+        seated: entry.supports.some(
+          (s: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
+            s.kind === "seat",
+        ),
+        entry: { posture: entry.posture, pose: entry.pose },
+        skill: skill(HumanPerformanceRead.person(self, subject)),
+        start,
+      };
+    }
     return (
       kind: IAutoMovieMotionMeetingKind,
       role: string,
@@ -70,24 +84,10 @@ export namespace HumanPerformanceMeeting {
       window?: IAutoMovieMotionMeeting.IWindow,
     ): IAutoMovieMotionMeeting => {
       const context: IReaderContext = { start };
-      const own: IAutoMovieMotionMeetingRole = {
-        name: role,
-        subject,
-        body,
-        posture: entry.posture,
-        bones: bones(entry.pose),
-        seated: entry.supports.some(
-          (s: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
-            s.kind === "seat",
-        ),
-        entry: { posture: entry.posture, pose: entry.pose },
-        skill: skill(subject),
-        start,
-      };
       const others: readonly IPartner[] =
         partner === undefined ? [] : "subject" in partner ? [partner] : partner;
       if (others.length === 0)
-        return prepareMotionMeeting(kind)([own], context, window);
+        return prepareMotionMeeting(kind)([own(role)], context, window);
 
       // The role planned first computes the meeting; every other reads
       // that record while it still lies ahead of its own start.
@@ -123,7 +123,7 @@ export namespace HumanPerformanceMeeting {
       if (planned !== undefined) return planned;
       const meeting: IAutoMovieMotionMeeting = prepareMotionMeeting(kind)(
         [
-          own,
+          own(role),
           ...others.map(
             (
               other: IAutoMovieMotionHumanActionContext.IPartner,
@@ -132,30 +132,22 @@ export namespace HumanPerformanceMeeting {
                 self,
                 other.subject,
               )(start);
-              const posture: IAutoMovieMotionHumanPosture =
-                HumanPerformanceRead.preparePosture(self, other.subject)(time);
+              const person: IAutoMovieMotionHumanSegment.IPerson =
+                HumanPerformanceRead.person(self, other.subject);
+              const body: IAutoMovieMotionHumanBody = person.performer.body;
+              // Both entry forms and their bones describe one displayed frame.
+              const { posture, pose }: IHumanFrame =
+                prepareReadHumanFrame(person)(time);
               return {
                 name: other.role,
                 subject: other.subject,
-                body: HumanPerformanceRead.person(self, other.subject).performer
-                  .body,
+                body,
                 posture,
-                bones: HumanPerformanceRead.prepareBones(
-                  self,
-                  other.subject,
-                )(time),
+                bones: body.poseResolution.resolveMap(pose),
                 start: time,
-                seated: prepareSeated(
-                  HumanPerformanceRead.segments(self, other.subject),
-                )(time),
-                entry: {
-                  posture,
-                  pose: HumanPerformanceRead.preparePose(
-                    self,
-                    other.subject,
-                  )(time),
-                },
-                skill: skill(other.subject),
+                seated: prepareSeated(person.segments)(time),
+                entry: { posture, pose },
+                skill: skill(person),
               };
             },
           ),
@@ -284,4 +276,3 @@ type ReaderPartner =
  * Another performer of a mutual act.
  */
 type IPartner = IAutoMovieMotionHumanActionContext.IPartner;
-

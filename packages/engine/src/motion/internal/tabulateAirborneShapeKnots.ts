@@ -20,7 +20,7 @@ export function tabulateAirborneShapeKnots(
     t: number,
     uniformIndex?: number,
   ) => AutoMovieEngineKinematics.IPosedBody,
-): IKnots {
+): tabulateAirborneShapeKnots.IKnots {
   const times: number[] = [grid.start];
   const knots: AutoMovieEngineKinematics.IPosedBody[] = [read(grid.start, 0)];
   const spacing: number = (grid.end - grid.start) / grid.intervals;
@@ -77,12 +77,14 @@ interface IGrid {
   readonly turn: number;
 }
 
-/*
- * Parallel owned arrays of increasing seconds and sampled poses.
- */
-export interface IKnots {
-  times: number[];
-  knots: AutoMovieEngineKinematics.IPosedBody[];
+export namespace tabulateAirborneShapeKnots {
+  /*
+   * Parallel owned arrays of increasing seconds and sampled poses.
+   */
+  export interface IKnots {
+    times: number[];
+    knots: AutoMovieEngineKinematics.IPosedBody[];
+  }
 }
 
 /*

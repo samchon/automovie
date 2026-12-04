@@ -9,25 +9,6 @@ import { StrikingVerdicts } from "../../../../../packages/motions/src/executable
 import type { IMotionCaptureCase } from "../../../../../packages/motions/src/executable/internal/IMotionCaptureCase";
 
 /**
- * A strike over 1 to 2 s on a 1 s plan with its events, its contact one of
- * them.
- */
-function timed(
-  decisive: string | undefined,
-  events: IAutoMovieMotionEvent[],
-): StrikingVerdicts.ITimed {
-  return {
-    offset: 1,
-    end: 2,
-    motion: {
-      end: 1,
-      events,
-      ...(decisive === undefined ? {} : { decisive }),
-    },
-  };
-}
-
-/**
  * The striking captures' verdicts: the class of the bone a strike met, the
  * second a strike peaks, a defence's timing class, and the refused late cut.
  *
@@ -109,4 +90,23 @@ export function test_motions_executable_striking_verdicts(): void {
     ],
     [true, false],
   );
+}
+
+/**
+ * A strike over 1 to 2 s on a 1 s plan with its events, its contact one of
+ * them.
+ */
+function timed(
+  decisive: string | undefined,
+  events: IAutoMovieMotionEvent[],
+): StrikingVerdicts.ITimed {
+  return {
+    offset: 1,
+    end: 2,
+    motion: {
+      end: 1,
+      events,
+      ...(decisive === undefined ? {} : { decisive }),
+    },
+  };
 }

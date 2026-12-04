@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineConstructionViews } from "./AutoMovieEngineConstructionViews";
-import { AutoMovieEngineSolidMeshWrite } from "./AutoMovieEngineSolidMeshWrite";
 import { AutoMovieEngineSolidMeshTessellate } from "./AutoMovieEngineSolidMeshTessellate";
+import { AutoMovieEngineSolidMeshWrite } from "./AutoMovieEngineSolidMeshWrite";
 
 /**
  * A realized construction's skin: every face's open end that its chain closes

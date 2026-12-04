@@ -53,8 +53,12 @@ export namespace AutoMovieEngineConstructionSplitSeam {
     );
     const A: AutoMovieVector3Tuple = [first.p[0]!, first.p[1]!, first.p[2]!];
     const B: AutoMovieVector3Tuple = [second.p[0]!, second.p[1]!, second.p[2]!];
-    const chord: number = AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(B, A));
-    const axis: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.sub(B, A));
+    const chord: number = AutoMovieEngineSolidVector.norm(
+      AutoMovieEngineSolidVector.sub(B, A),
+    );
+    const axis: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+      AutoMovieEngineSolidVector.sub(B, A),
+    );
     if (axis === null)
       return { success: false, reason: "the seam's ends coincide" };
     // Bound after the refusal, so the hoisted readers below see a present axis.
@@ -62,7 +66,13 @@ export namespace AutoMovieEngineConstructionSplitSeam {
     // The plane's second axis: the declared heading, or the end normal, square to the chord and out of the host.
     const toward: AutoMovieVector3Tuple = input.heading ?? input.normal;
     const square: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
-      AutoMovieEngineSolidVector.sub(toward, AutoMovieEngineSolidVector.scale(e1, AutoMovieEngineSolidVector.dot(toward, e1))),
+      AutoMovieEngineSolidVector.sub(
+        toward,
+        AutoMovieEngineSolidVector.scale(
+          e1,
+          AutoMovieEngineSolidVector.dot(toward, e1),
+        ),
+      ),
     );
     if (square === null)
       return {
@@ -73,8 +83,13 @@ export namespace AutoMovieEngineConstructionSplitSeam {
             : "the seam's heading runs along the chord, so no seam plane stands",
       };
     const e2: AutoMovieVector3Tuple =
-      AutoMovieEngineSolidVector.dot(square, input.normal) < 0 ? AutoMovieEngineSolidVector.scale(square, -1) : square;
-    const normal: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(e1, e2);
+      AutoMovieEngineSolidVector.dot(square, input.normal) < 0
+        ? AutoMovieEngineSolidVector.scale(square, -1)
+        : square;
+    const normal: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+      e1,
+      e2,
+    );
 
     // Knots in the plane's coordinates: (along e1 from A, along e2), mm. The
     // spline below is parameterized by chord length between knots, so a knot
@@ -101,7 +116,10 @@ export namespace AutoMovieEngineConstructionSplitSeam {
       const u: AutoMovieVector3Tuple = [j.u[0]!, j.u[1]!, j.u[2]!];
       const v: AutoMovieVector3Tuple = [j.v[0]!, j.v[1]!, j.v[2]!];
       const along: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
-        AutoMovieEngineSolidVector.cross(AutoMovieEngineSolidVector.cross(u, v), normal),
+        AutoMovieEngineSolidVector.cross(
+          AutoMovieEngineSolidVector.cross(u, v),
+          normal,
+        ),
       );
       // A direction square to the station derivative runs along the end
       // ring: it cannot leave the host.
@@ -110,7 +128,10 @@ export namespace AutoMovieEngineConstructionSplitSeam {
         along,
         Math.sign(AutoMovieEngineSolidVector.dot(along, u)) * input.into * sign,
       );
-      return [AutoMovieEngineSolidVector.dot(out, e1), AutoMovieEngineSolidVector.dot(out, e2)];
+      return [
+        AutoMovieEngineSolidVector.dot(out, e1),
+        AutoMovieEngineSolidVector.dot(out, e2),
+      ];
     }
     const start: [number, number] | null = tangent(first, 1);
     const finish: [number, number] | null = tangent(second, -1);
@@ -210,11 +231,7 @@ export namespace AutoMovieEngineConstructionSplitSeam {
       ];
       const [p, p1, p2]: [number, number, number] = endpointBasis(x);
       const [q, q1, q2]: [number, number, number] = endpointBasis(1 - x);
-      return [
-        H * H * (a * p + b * q),
-        H * (a * p1 - b * q1),
-        a * p2 + b * q2,
-      ];
+      return [H * H * (a * p + b * q), H * (a * p1 - b * q1), a * p2 + b * q2];
     }
 
     // One corrected span on s in [0, h_i]: value and derivative.
@@ -274,7 +291,13 @@ export namespace AutoMovieEngineConstructionSplitSeam {
       0,
     );
     function world(p: [number, number]): AutoMovieVector3Tuple {
-      return AutoMovieEngineSolidVector.add(A, AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(e1, p[0]), AutoMovieEngineSolidVector.scale(e2, p[1])));
+      return AutoMovieEngineSolidVector.add(
+        A,
+        AutoMovieEngineSolidVector.add(
+          AutoMovieEngineSolidVector.scale(e1, p[0]),
+          AutoMovieEngineSolidVector.scale(e2, p[1]),
+        ),
+      );
     }
     const value: IAutoMovieConstructionSplitSeam.ISeam = {
       ends: [A, B],
@@ -349,13 +372,21 @@ export namespace AutoMovieEngineConstructionSplitSeam {
     ).p;
     const A: AutoMovieVector3Tuple = [pa[0]!, pa[1]!, pa[2]!];
     const B: AutoMovieVector3Tuple = [pb[0]!, pb[1]!, pb[2]!];
-    const e1: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.sub(B, A));
+    const e1: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+      AutoMovieEngineSolidVector.sub(B, A),
+    );
     if (e1 === null)
       return { success: false, reason: "the seam's ends coincide" };
     // The plane's second axis, as `create` takes it: a composed end's bisector when one is given, else the end normal.
     const toward: AutoMovieVector3Tuple = input.heading ?? input.normal;
     const square: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
-      AutoMovieEngineSolidVector.sub(toward, AutoMovieEngineSolidVector.scale(e1, AutoMovieEngineSolidVector.dot(toward, e1))),
+      AutoMovieEngineSolidVector.sub(
+        toward,
+        AutoMovieEngineSolidVector.scale(
+          e1,
+          AutoMovieEngineSolidVector.dot(toward, e1),
+        ),
+      ),
     );
     if (square === null)
       return {
@@ -366,14 +397,24 @@ export namespace AutoMovieEngineConstructionSplitSeam {
             : "the seam's heading runs along the chord, so no seam plane stands",
       };
     const e2: AutoMovieVector3Tuple =
-      AutoMovieEngineSolidVector.dot(square, input.normal) < 0 ? AutoMovieEngineSolidVector.scale(square, -1) : square;
-    const length: number = AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(B, A));
+      AutoMovieEngineSolidVector.dot(square, input.normal) < 0
+        ? AutoMovieEngineSolidVector.scale(square, -1)
+        : square;
+    const length: number = AutoMovieEngineSolidVector.norm(
+      AutoMovieEngineSolidVector.sub(B, A),
+    );
     const value: IAutoMovieConstructionSplitSeam.ISeam = {
       ends: [A, B],
       normal: AutoMovieEngineSolidVector.cross(e1, e2),
       length,
       at: (t: number): IAutoMovieConstructionSplitSeam.IPoint => ({
-        point: AutoMovieEngineSolidVector.add(A, AutoMovieEngineSolidVector.scale(e1, Math.min(1, Math.max(0, t)) * length)),
+        point: AutoMovieEngineSolidVector.add(
+          A,
+          AutoMovieEngineSolidVector.scale(
+            e1,
+            Math.min(1, Math.max(0, t)) * length,
+          ),
+        ),
         tangent: e1,
         bend: [0, 0, 0],
       }),

@@ -4,21 +4,18 @@ import type {
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
 
-import {
-  JUMP_INTERRUPTS,
-  JUMP_PHYSICAL,
-  JUMP_YIELDS,
-  planJump,
-} from "../../compose/airborne/jump";
 import { kickBall } from "../../ballStrike/internal/kickBall";
-import { run } from "./HumanGait";
+import { JUMP_INTERRUPTS } from "../../compose/airborne/JUMP_INTERRUPTS";
+import { JUMP_PHYSICAL } from "../../compose/airborne/JUMP_PHYSICAL";
+import { JUMP_YIELDS } from "../../compose/airborne/JUMP_YIELDS";
+import { planJump } from "../../compose/airborne/planJump";
+import { catchObject } from "../../compose/intercept/catchObject";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import {
   bowlingSlideHumanSportThrow,
 } from "../../sport/internal/bowlingSlideHumanSportThrow";
 import { cartwheel } from "../../sport/internal/cartwheel";
 import { salto } from "../../sport/internal/salto";
-import { catchObject } from "../../throwing/internal/catchObject";
 import { throwObject } from "../../throwing/internal/throwObject";
 import { HUMAN_BOWLING_DELIVERY } from "../presets/HUMAN_BOWLING_DELIVERY";
 import { HUMAN_THROWCATCH_CRICKET_BOWL } from "../presets/HUMAN_THROWCATCH_CRICKET_BOWL";
@@ -33,6 +30,7 @@ import { HUMAN_THROWCATCH_RUGBY_PASS } from "../presets/HUMAN_THROWCATCH_RUGBY_P
 import { HUMAN_THROWCATCH_SOFTBALL_WINDMILL } from "../presets/HUMAN_THROWCATCH_SOFTBALL_WINDMILL";
 import { HUMAN_THROWCATCH_TWO_HAND_CATCH } from "../presets/HUMAN_THROWCATCH_TWO_HAND_CATCH";
 import { HUMAN_THROWCATCH_UNDERARM_PITCH } from "../presets/HUMAN_THROWCATCH_UNDERARM_PITCH";
+import { run } from "./run";
 
 /*
  * The jump as the action the named rows are rows of: its name, cancel table,

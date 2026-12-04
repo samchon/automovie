@@ -71,13 +71,10 @@ export function test_cli_test_selection(): void {
     );
 
   // 3. Nothing selected.
-  TestValidator.error(
-    "excluding every match",
-    (): Set<string> =>
-      AutoMovieCliTest.select(["--include=walk", "--exclude=walk"], names),
+  TestValidator.error("excluding every match", (): Set<string> =>
+    AutoMovieCliTest.select(["--include=walk", "--exclude=walk"], names),
   );
-  TestValidator.error(
-    "empty discovery",
-    (): Set<string> => AutoMovieCliTest.select([], []),
+  TestValidator.error("empty discovery", (): Set<string> =>
+    AutoMovieCliTest.select([], []),
   );
 }

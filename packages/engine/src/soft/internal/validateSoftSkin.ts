@@ -4,6 +4,7 @@ import {
   IAutoMovieSoftTethers,
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
+
 import { AutoMovieEngineSoftBody } from "../AutoMovieEngineSoftBody";
 import { AutoMovieEngineSoftMaxParticles } from "../AutoMovieEngineSoftMaxParticles";
 

@@ -101,11 +101,18 @@ export function test_motions_handling_pick_up_round_rail_reach(): void {
   )!;
   const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     placed.position,
-    AutoMovieEngineQuaternion.rotateVector(placed.rotation, rail.frame.translation),
+    AutoMovieEngineQuaternion.rotateVector(
+      placed.rotation,
+      rail.frame.translation,
+    ),
   );
   // The carton's round bars run along its depth, its +Z.
   const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineQuaternion.rotateVector(placed.rotation, { x: 0, y: 0, z: 1 }),
+    AutoMovieEngineQuaternion.rotateVector(placed.rotation, {
+      x: 0,
+      y: 0,
+      z: 1,
+    }),
   );
   const radius: number = rail.aperture! / 2;
   const off: number =

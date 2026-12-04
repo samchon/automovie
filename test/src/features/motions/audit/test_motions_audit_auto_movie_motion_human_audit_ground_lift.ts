@@ -6,9 +6,6 @@ import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
-/** Rounding of a few sums, metres. */
-const ROUNDING: number = 1e-9;
-
 /**
  * `AutoMovieMotionHumanAuditGround.lift` reads the farthest a planted foot's
  * contact lies from its declared stationary surface, `|y - height|`; a foot
@@ -63,3 +60,6 @@ export async function test_motions_audit_auto_movie_motion_human_audit_ground_li
     0,
   );
 }
+
+/** Rounding of a few sums, metres. */
+const ROUNDING: number = 1e-9;

@@ -96,7 +96,11 @@ export function test_engine_motion_chain_peristaltic_preview(): void {
 
   const negativeDuty = wave({ ...props, duty: -Number.EPSILON });
   const overflow = wave({ ...props, links: [8e307, 8e307] });
-  const collapsed = wave({ ...props, links: [1, Number.EPSILON], strain: 3 / 4 });
+  const collapsed = wave({
+    ...props,
+    links: [1, Number.EPSILON],
+    strain: 3 / 4,
+  });
   TestValidator.predicate(
     "an invalid duty or a nonrepresentable position or rate refuses in preparation",
     !negativeDuty.success &&

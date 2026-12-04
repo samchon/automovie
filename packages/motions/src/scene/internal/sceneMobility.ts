@@ -25,10 +25,10 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanAidWalk } from "../../lexicon/internal/HumanAidWalk";
 import { HumanHandrimStroke } from "../../lexicon/internal/HumanHandrimStroke";
 import { HumanTravelLeaf } from "../../lexicon/internal/HumanTravelLeaf";
+import type { humanTravelDoorWay } from "../../lexicon/internal/humanTravelDoorWay";
 import {
-  type humanTravelDoorWay,
   prepareHumanTravelDoorWay,
-} from "../../lexicon/internal/humanTravelDoorWay";
+} from "../../lexicon/internal/prepareHumanTravelDoorWay";
 
 /*
  * Mobility aids in shared everyday spaces: a manual wheelchair through a

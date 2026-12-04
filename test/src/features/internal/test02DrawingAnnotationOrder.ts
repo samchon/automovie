@@ -66,28 +66,27 @@ function sliverSlab(
 ): IAutoMovieBuiltEnvironment {
   return {
     ...environment,
-    models: environment.models.map(
-      (model: IAutoMovieModel): IAutoMovieModel =>
-        model.id === "slab"
-          ? {
-              ...model,
-              parts: [
-                {
-                  ...model.parts[0]!,
-                  geometry: {
-                    type: "mesh" as const,
-                    mesh: {
-                      positions: [0, 0, 0, 1e-7, 0, 0, 0, 0, 1],
-                      normals: null,
-                      uvs: null,
-                      indices: [0, 1, 2],
-                      skin: null,
-                    },
+    models: environment.models.map((model: IAutoMovieModel): IAutoMovieModel =>
+      model.id === "slab"
+        ? {
+            ...model,
+            parts: [
+              {
+                ...model.parts[0]!,
+                geometry: {
+                  type: "mesh" as const,
+                  mesh: {
+                    positions: [0, 0, 0, 1e-7, 0, 0, 0, 0, 1],
+                    normals: null,
+                    uvs: null,
+                    indices: [0, 1, 2],
+                    skin: null,
                   },
                 },
-              ],
-            }
-          : model,
+              },
+            ],
+          }
+        : model,
     ),
   };
 }
@@ -121,11 +120,10 @@ function twoPartWall(
   ];
   return {
     ...environment,
-    models: environment.models.map(
-      (model: IAutoMovieModel): IAutoMovieModel =>
-        model.id === "wall"
-          ? { ...model, parts: reversed ? [...parts].reverse() : parts }
-          : model,
+    models: environment.models.map((model: IAutoMovieModel): IAutoMovieModel =>
+      model.id === "wall"
+        ? { ...model, parts: reversed ? [...parts].reverse() : parts }
+        : model,
     ),
   };
 }

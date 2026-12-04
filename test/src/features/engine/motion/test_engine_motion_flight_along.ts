@@ -48,7 +48,9 @@ export function test_engine_motion_flight_along(): void {
   const rolling = AutoMovieEngineMotionFlight.along({ plan: eased.plan });
   if (!rolling.success) throw new Error(rolling.fix);
   const entry = eased.plan.easements[0]!;
-  const middle = rolling.value.state(eased.plan.when(entry.from + entry.span / 2));
+  const middle = rolling.value.state(
+    eased.plan.when(entry.from + entry.span / 2),
+  );
   TestValidator.predicate(
     "halfway through the clothoid the lateral acceleration is half a gravity",
     nclose(middle.bank, Math.atan(0.5) * 180 / Math.PI, 1e-9) &&

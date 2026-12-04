@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanEffectorPointLimit,
   IAutoMovieHumanLimbGoal,
@@ -91,6 +94,9 @@ export namespace StrikingHeldGoal {
     tool: IAutoMovieMotionHumanStrikingHeld.ITool,
     back: number,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.subtract(tool.tip, AutoMovieEngineVector3.scale(tool.axis, back));
+    return AutoMovieEngineVector3.subtract(
+      tool.tip,
+      AutoMovieEngineVector3.scale(tool.axis, back),
+    );
   }
 }

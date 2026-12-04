@@ -10,7 +10,7 @@ export interface IHumanGuardFist {
   jaw: IAutoMovieVector3;
 
   /*
-   * The jaw's horizontal outward, unit.
+   * The face's horizontal lateral direction toward this hand, unit.
    */
   outward: IAutoMovieVector3;
 

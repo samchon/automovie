@@ -64,6 +64,8 @@ const INSTANTS = ["start", "walk", "grip", "steady", "release", "end"] as const;
  *    phase given as a skill range halves as well.
  * 7. A zero-length touch and its release keep distinct events at second 1 of a
  *    four-second action. The touch is complete at that exact second.
+ * 8. A phase set by action tempo keeps its measured seconds under a separate
+ *    manner, while a neighboring ordinary phase also takes the manner's pace.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the running sum, the still, fixed and timed phases, the progress, the events and names, and the repeat.
  * @evidence contracts/development/testing.md#behavioral-verification Builds the phases from a performer's context and reads their instants, progress and events.
@@ -243,6 +245,22 @@ export async function test_motions_authoring_phases_sequence(): Promise<void> {
   TestValidator.predicate(
     "a pace of 2 halves a ranged phase",
     nclose(ranged(2), ranged(1) / 2, 1e-12),
+  );
+
+  const synchronized = AutoMovieMotionHumanPhases.sequence(
+    { ...trained, tempo: 1.5 },
+    {
+      manner: { pace: 2 },
+      phases: [
+        { name: "carry", length: { type: "action-tempo", seconds: 0.8 } },
+        { name: "release", length: 0.8 },
+      ],
+    },
+  );
+  TestValidator.predicate(
+    "the synchronized phase applies action tempo alone",
+    nclose(synchronized.time("release"), 1.2, 1e-12) &&
+      nclose(synchronized.end, 1.8, 1e-12),
   );
 
   const touch = AutoMovieMotionHumanPhases.sequence(trained, {

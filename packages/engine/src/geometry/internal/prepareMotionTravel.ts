@@ -5,39 +5,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
-import {
-  MotionKeyFraction,
-  type IMotionKeyFraction,
-} from "../../math/internal/motionKeyFraction";
+import { MotionKeyFraction } from "../../math/internal/MotionKeyFraction";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import type { AutoMovieEngineMotionBound } from "../AutoMovieEngineMotionBound";
 
 interface ISpan {
-  readonly start: IMotionKeyFraction;
-  readonly speed: IMotionKeyFraction;
-  readonly prefix: IMotionKeyFraction;
-  readonly endPrefix: IMotionKeyFraction;
-}
-
-/** Admits adjacent speed spans and locates the resulting closed coverage. */
-export function admitMotionSpeedSpans(
-  bounds: readonly IAutoMovieMotionLinearSpeedBound[],
-):
-  | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionInterval>
-  | IAutoMovieEngineRefusal<"coverage"> {
-  if (bounds.length === 0) return refuse("bounds.length", 0);
-  const start: number = bounds[0]!.start;
-  let end: number = start;
-  for (const [i, bound] of bounds.entries()) {
-    if (bound.start < 0 || bound.start !== end)
-      return refuse(`bounds[${i}].start`, bound.start);
-    if (bound.end <= bound.start || bound.end === Infinity)
-      return refuse(`bounds[${i}].end`, bound.end);
-    if (bound.speed < 0 || bound.speed === Infinity)
-      return refuse(`bounds[${i}].speed`, bound.speed);
-    end = bound.end;
-  }
-  return { success: true, value: { start, end } };
+  readonly start: MotionKeyFraction.IMotionKeyFraction;
+  readonly speed: MotionKeyFraction.IMotionKeyFraction;
+  readonly prefix: MotionKeyFraction.IMotionKeyFraction;
+  readonly endPrefix: MotionKeyFraction.IMotionKeyFraction;
 }
 
 /** Prepares the exact integral of contiguous material speed bounds. */
@@ -46,24 +22,25 @@ export function prepareMotionTravel(
 ):
   | IAutoMovieMotionPreparationSuccess<AutoMovieEngineMotionBound.IPrepared>
   | IAutoMovieEngineRefusal<"coverage"> {
-  const admitted = admitMotionSpeedSpans(bounds);
+  const admitted = prepareMotionTravel.admitMotionSpeedSpans(bounds);
   if (!admitted.success) return admitted;
   const { start, end }: IAutoMovieMotionInterval = admitted.value;
-  let prefix: IMotionKeyFraction = MotionKeyFraction.zero;
+  let prefix: MotionKeyFraction.IMotionKeyFraction = MotionKeyFraction.zero;
   const spans: ISpan[] = [];
   const ends: number[] = [];
   const speeds: number[] = [];
   for (const bound of bounds) {
-    const spanStart: IMotionKeyFraction = MotionKeyFraction.from(bound.start);
-    const speed: IMotionKeyFraction = MotionKeyFraction.from(bound.speed);
-    const endPrefix: IMotionKeyFraction = MotionKeyFraction.add(
+    const spanStart: MotionKeyFraction.IMotionKeyFraction = MotionKeyFraction.from(
+      bound.start,
+    );
+    const speed: MotionKeyFraction.IMotionKeyFraction = MotionKeyFraction.from(
+      bound.speed,
+    );
+    const endPrefix: MotionKeyFraction.IMotionKeyFraction = MotionKeyFraction.add(
       prefix,
       MotionKeyFraction.multiply(
         speed,
-        MotionKeyFraction.subtract(
-          MotionKeyFraction.from(bound.end),
-          spanStart,
-        ),
+        MotionKeyFraction.subtract(MotionKeyFraction.from(bound.end), spanStart),
       ),
     );
     spans.push({ start: spanStart, speed, prefix, endPrefix });
@@ -82,7 +59,7 @@ export function prepareMotionTravel(
       (i: number): number => ends[i]!,
     );
 
-  function integral(t: number): IMotionKeyFraction {
+  function integral(t: number): MotionKeyFraction.IMotionKeyFraction {
     if (t === end) return prefix;
     const span: ISpan = spans[after(t)]!;
     return MotionKeyFraction.add(
@@ -104,8 +81,10 @@ export function prepareMotionTravel(
     if (to < from || to > end) return refuse("interval.end", to);
     const first: number = Math.min(after(from), spans.length - 1);
     const last: number = from === to ? first : firstEnd(to);
-    const origin: IMotionKeyFraction = integral(from);
-    const limit: IMotionKeyFraction = from === to ? origin : integral(to);
+    const origin: MotionKeyFraction.IMotionKeyFraction = integral(from);
+    const limit: MotionKeyFraction.IMotionKeyFraction = from === to
+      ? origin
+      : integral(to);
     let speed: number = 0;
     for (let i: number = first; i <= last; ++i)
       speed = Math.max(speed, speeds[i]!);
@@ -128,7 +107,7 @@ export function prepareMotionTravel(
       if (t < from || t > to) return undefined;
       if (gap <= 0) return t;
       if (gap === Infinity) return Infinity;
-      const target: IMotionKeyFraction = MotionKeyFraction.add(
+      const target: MotionKeyFraction.IMotionKeyFraction = MotionKeyFraction.add(
         t === from ? origin : integral(t),
         MotionKeyFraction.from(gap),
       );
@@ -162,6 +141,29 @@ export function prepareMotionTravel(
   }
 
   return { success: true, value: { interval: { start, end }, prepareWindow } };
+}
+
+export namespace prepareMotionTravel {
+  /** Admits adjacent speed spans and locates the resulting closed coverage. */
+  export function admitMotionSpeedSpans(
+    bounds: readonly IAutoMovieMotionLinearSpeedBound[],
+  ):
+    | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionInterval>
+    | IAutoMovieEngineRefusal<"coverage"> {
+    if (bounds.length === 0) return refuse("bounds.length", 0);
+    const start: number = bounds[0]!.start;
+    let end: number = start;
+    for (const [i, bound] of bounds.entries()) {
+      if (bound.start < 0 || bound.start !== end)
+        return refuse(`bounds[${i}].start`, bound.start);
+      if (bound.end <= bound.start || bound.end === Infinity)
+        return refuse(`bounds[${i}].end`, bound.end);
+      if (bound.speed < 0 || bound.speed === Infinity)
+        return refuse(`bounds[${i}].speed`, bound.speed);
+      end = bound.end;
+    }
+    return { success: true, value: { start, end } };
+  }
 }
 
 function refuse(

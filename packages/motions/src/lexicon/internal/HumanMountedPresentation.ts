@@ -1,4 +1,8 @@
-import { AutoMovieEngineDefaultHumanoidRom, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineDefaultHumanoidRom,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAngleRange,
@@ -6,9 +10,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HUMAN_TRUNK_POSE_CHEST";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanWeaponPresent } from "./HumanWeaponPresent";
-import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HUMAN_TRUNK_POSE_CHEST";
 
 /*
  * A mounted presentation: a rider seated in the saddle turns the trunk toward a
@@ -183,10 +187,7 @@ export namespace HumanMountedPresentation {
     reach: number,
     axis: string,
   ): IStation {
-    const trunk: number = prepareTurn(side, axis)(
-      bearing(0, root, target),
-      0,
-    );
+    const trunk: number = prepareTurn(side, axis)(bearing(0, root, target), 0);
     const shoulder: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       root,
       AutoMovieEngineQuaternion.rotateVector(
@@ -198,14 +199,20 @@ export namespace HumanMountedPresentation {
         },
       ),
     );
-    const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(target, shoulder);
+    const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      target,
+      shoulder,
+    );
     if (AutoMovieEngineVector3.length(line) === 0)
       throw new Error("A mounted station's target lies at its shoulder");
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(line);
     return {
       turn: trunk,
       shoulder,
-      grip: AutoMovieEngineVector3.add(shoulder, AutoMovieEngineVector3.scale(along, reach)),
+      grip: AutoMovieEngineVector3.add(
+        shoulder,
+        AutoMovieEngineVector3.scale(along, reach),
+      ),
       axis: along,
     };
   }

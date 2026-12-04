@@ -28,11 +28,17 @@ export function subjectPlacedBounds(
     transform.rotation,
     transform.scale,
   );
-  const first: IAutoMovieVector3 = AutoMovieEngineMatrix4.transformPoint(matrix, points[0]!);
+  const first: IAutoMovieVector3 = AutoMovieEngineMatrix4.transformPoint(
+    matrix,
+    points[0]!,
+  );
   const min: IAutoMovieVector3 = { ...first };
   const max: IAutoMovieVector3 = { ...first };
   for (const point of points) {
-    const placed: IAutoMovieVector3 = AutoMovieEngineMatrix4.transformPoint(matrix, point);
+    const placed: IAutoMovieVector3 = AutoMovieEngineMatrix4.transformPoint(
+      matrix,
+      point,
+    );
     min.x = Math.min(min.x, placed.x);
     min.y = Math.min(min.y, placed.y);
     min.z = Math.min(min.z, placed.z);

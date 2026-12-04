@@ -530,7 +530,11 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
       detail: "Five exact full-pose matches per take on independent rebuilds",
     },
   ];
-  const invariant: IMotionCaptureCase.IVerdict | undefined = outcome(pair, a, b);
+  const invariant: IMotionCaptureCase.IVerdict | undefined = outcome(
+    pair,
+    a,
+    b,
+  );
   if (invariant !== undefined) verdicts.push(invariant);
   for (const [variant, take] of [
     [pair.variants[0], a],
@@ -542,7 +546,11 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
     else {
       const water: number = pair.water;
       const mouth: ReturnType<typeof TouchVerdicts.preparePlace> =
-        TouchVerdicts.preparePlace(take, { subject: "a", body, region: "mouth" });
+        TouchVerdicts.preparePlace(take, {
+          subject: "a",
+          body,
+          region: "mouth",
+        });
       const breaths: number[] = [1, 2].map((cycle): number =>
         TouchVerdicts.event(take, "a", `breath${cycle}`),
       );

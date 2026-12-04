@@ -57,7 +57,11 @@ export async function test_motions_authoring_grip_operate_fixed_slider(): Promis
     interrupts: {},
   });
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
-  const grip = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "grip");
+  const grip = AutoMovieMotionHumanHandFrame.prepareOfPose(
+    body,
+    "right",
+    "grip",
+  );
   TestValidator.predicate(
     "the displayed grip follows the fixed slider when read out of order",
     [1, 0, 0.5, 1].every((share: number): boolean => {

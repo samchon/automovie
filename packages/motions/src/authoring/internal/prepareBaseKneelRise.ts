@@ -5,24 +5,36 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { floorEntry } from "../../compose/floor/floorEntry";
+import { kneel } from "../../compose/floor/kneel";
+import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
+import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
-/** Rise along a fitted descent that still matches the displayed entry. */
+/** Reverse the fitted half-kneel phases from the displayed entry. */
 export function prepareBaseKneelRise<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IKneelDown<Instant>,
@@ -48,62 +60,82 @@ export function prepareBaseKneelRise<Instant extends string>(
 
   const { entry, body }: IAutoMovieMotionHumanActionContext = context;
   const from: IAutoMovieMotionHumanEntryState["from"] = entry.from;
-  const motion = from?.motion;
-  const track = motion?.tracks[0];
-  if (
-    from === undefined ||
-    motion === undefined ||
-    motion.ends?.kind !== "kneeling" ||
-    motion.overlay === true ||
-    motion.physical === true ||
-    motion.balance !== undefined ||
-    motion.balanceWindow != null ||
-    motion.inputs.length !== 0 ||
-    motion.tracks.length !== 2 ||
-    track?.type !== "posture" ||
-    track.name !== prepareBaseKneelRise.DESCENT
-  )
-    throw unavailable("the preceding action did not leave a reusable prepared half-kneel descent");
+  const preceding: IAutoMovieMotionHumanPrepared | undefined = from?.motion;
+  const first: IAutoMovieMotionHumanPreparedTrack | undefined = preceding?.tracks[0];
+  const reusable: IAutoMovieMotionHumanEntryState["from"] =
+    preceding !== undefined &&
+    preceding.ends?.kind === "kneeling" &&
+    preceding.overlay !== true &&
+    preceding.physical !== true &&
+    preceding.balance === undefined &&
+    (preceding.balanceWindow === undefined ||
+      preceding.balanceWindow === null) &&
+    preceding.inputs.length === 0 &&
+    preceding.tracks.length === 2 &&
+    first?.type === "posture" &&
+    first.name === prepareBaseKneelRise.DESCENT
+      ? from
+      : undefined;
+  const lead: AutoMovieHumanSide = props.lead ?? "right";
+  const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
+    AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const motion: IAutoMovieMotionHumanPrepared =
+    reusable?.motion ?? prepareEnteredDescent(context, lead, contact, end, display);
+  const track: IAutoMovieMotionHumanPreparedTrack | undefined = motion.tracks[0];
+  if (track?.type !== "posture")
+    throw unavailable("the half-kneel has no prepared posture to reverse");
 
   const knee: IAutoMovieMotionHumanPreparedContact["part"] =
-    `${props.lead ?? "right"}LowerLeg`;
+    `${lead}LowerLeg`;
   const bearing: IAutoMovieMotionHumanPreparedContact | undefined =
     motion.contacts.find(
       (window): boolean => window.part === knee && window.kind === "bear" &&
         window.end === 1 && window.material !== undefined,
     );
-  if (bearing === undefined || !(0 < bearing.start && bearing.start <= from.share))
+  const enteredAt: number = reusable?.share ?? 1;
+  if (bearing === undefined || !(0 < bearing.start && bearing.start <= enteredAt))
     throw unavailable("the requested leading knee has no prepared bearing at entry");
 
   const landingShare: number = bearing.start;
   const landed: number = landingShare * motion.end;
   const retained: readonly IAutoMovieMotionHumanPreparedContact[] =
     motion.contacts.filter(({ end }): boolean => end === 1);
+  const supports = new Map(retained.map((window) =>
+    [window, findSupport(window, entry.supports)] as const,
+  ));
   if (
     motion.contacts.some(({ support }): boolean => support.kind !== "ground") ||
     retained.length !== 3 ||
     entry.supports.length !== retained.length ||
-    !retained.every((window): boolean => matchesSupport(window, entry.supports))
+    [...supports.values()].includes(undefined)
   )
     throw unavailable("the entered knee and feet must still bear on the descent's original ground");
 
-  const opening: IAutoMovieMotionHumanPosture = track.read(landed);
-  const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
-    AutoMovieMotionHumanPosture.prepareDisplay(body);
-  const bones = body.poseResolution.prepareBones(ENTRY_BONES);
+  const entered: IAutoMovieMotionHumanPosture | undefined =
+    reusable === undefined ? floorEntry.displayed(context) : undefined;
+  const opening: IAutoMovieMotionHumanPosture = entered ?? track.read(landed);
+  const observed: readonly AutoMovieHumanoidBone[] =
+    entered === undefined ? ENTRY_BONES : body.colliders.bones;
+  const bones = body.poseResolution.prepareBones(observed);
   const drawn: IAutoMovieResolvedBones = bones.map(entry.pose);
   // The posture track leaves ankle goals for the descent's evaluator to close.
   const readDescent = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
   const expected: IAutoMovieResolvedBones = bones.map(
     display(readDescent(landed, [])),
   );
-  if (ENTRY_BONES.some((bone): boolean => {
+  const position: number = entered === undefined
+    ? AutoMovieEngineFilmTolerance.SITE
+    : AutoMovieEngineFilmTolerance.REFINEMENT;
+  const attitude: number = entered === undefined
+    ? AutoMovieEngineFilmTolerance.SITE_ATTITUDE
+    : AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE;
+  if (observed.some((bone): boolean => {
     const index: number = AutoMovieEngineBoneIndex[bone];
     return (
       AutoMovieEngineVector3.distance(drawn[index]!.worldPosition, expected[index]!.worldPosition) >
-        AutoMovieEngineFilmTolerance.SITE ||
+        position ||
       AutoMovieEngineQuaternion.angle(drawn[index]!.worldRotation, expected[index]!.worldRotation) >
-        (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180
+        (attitude * Math.PI) / 180
     );
   }))
     throw unavailable("the displayed entry has moved away from the fitted half kneel");
@@ -114,6 +146,7 @@ export function prepareBaseKneelRise<Instant extends string>(
   const remapped: IAutoMovieMotionHumanPreparedContact[] = motion.contacts.map(
     (window): IAutoMovieMotionHumanPreparedContact => ({
       ...window,
+      ...(entered === undefined ? undefined : supports.get(window)),
       // The fitted landing is still during the new opening hold.
       start: window.end === 1 ? 0 : riseShare(window.end),
       end: window.start === 0 ? 1 : riseShare(window.start),
@@ -123,7 +156,7 @@ export function prepareBaseKneelRise<Instant extends string>(
   // window to reverse. It still plants on its original ground when standing.
   for (const part of ["leftFoot", "rightFoot"] as const) {
     if (remapped.some((window) =>
-      window.part === part && window.kind === "plant" && window.end === 1
+      window.part === part && window.kind === "plant" && window.end === 1,
     )) continue;
     const foot = retained.find(
       (window) => window.part === part && window.kind === "plant",
@@ -154,7 +187,7 @@ export function prepareBaseKneelRise<Instant extends string>(
       : {
           preparePosture: (channels) => {
             const read: IAutoMovieMotionHumanActionPlan.Read = prepareRead(channels);
-            return reverse(read, read(landed));
+            return reverse(read, entered ?? read(landed));
           },
         }),
   });
@@ -178,6 +211,98 @@ export function prepareBaseKneelRise<Instant extends string>(
   }
 }
 
+/** Prepare the quiet reverse lunge anchored to the displayed front plant. */
+function prepareEnteredDescent(
+  context: IAutoMovieMotionHumanActionContext,
+  lead: AutoMovieHumanSide,
+  hold: number,
+  end: number,
+  display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay>,
+): IAutoMovieMotionHumanPrepared {
+  const { body, entry }: IAutoMovieMotionHumanActionContext = context;
+  const front: AutoMovieHumanSide = lead === "left" ? "right" : "left";
+  const knee: IAutoMovieMotionHumanEntryState.ISupport | undefined = entry.supports.find(
+    ({ part }): boolean => part === `${lead}LowerLeg`,
+  );
+  const feet: IAutoMovieMotionHumanEntryState.ISupport[] = entry.supports.filter(
+    ({ part, kind }): boolean =>
+      kind === "plant" && (part === "leftFoot" || part === "rightFoot"),
+  );
+  const linear: number = AutoMovieEngineVector3.length(entry.velocity.linear);
+  const angular: number = AutoMovieEngineVector3.length(entry.velocity.angular);
+  const attitude: number = (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180;
+  if (
+    entry.supports.length !== 3 ||
+    entry.supports.some(({ support }): boolean =>
+      support.kind !== "ground" || (support.height ?? 0) !== 0,
+    ) ||
+    knee?.kind !== "bear" ||
+    knee.load !== undefined ||
+    knee.material?.bone !== knee.part ||
+    Math.abs(knee.material.clearance) > AutoMovieEngineFilmTolerance.SITE ||
+    !entry.feet.left.planted ||
+    !entry.feet.right.planted ||
+    feet.length !== 2 ||
+    feet[0]!.part === feet[1]!.part ||
+    feet.some(({ socket, load, material }): boolean =>
+      socket !== undefined || load !== undefined || material !== undefined,
+    ) ||
+    entry.holds.left !== undefined ||
+    entry.holds.right !== undefined ||
+    linear * end > AutoMovieEngineFilmTolerance.REFINEMENT ||
+    angular * end > attitude
+  )
+    throw unavailable(
+      "the entry needs a still free-handed half kneel bearing on the requested knee and both feet on the default ground plane",
+    );
+
+  const yaw: number = entry.posture.yaw;
+  const ankleOffset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    humanFrameTurn(yaw),
+    body.rest[AutoMovieEngineBoneIndex[`${front}Foot`]]!,
+  );
+  const ankle: IAutoMovieVector3 = entry.feet[front].ankle;
+  const standing: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
+    { x: ankle.x - ankleOffset.x, y: 0, z: ankle.z - ankleOffset.z },
+    yaw,
+  );
+  const pose: IAutoMoviePose = display(standing);
+  const bones: IAutoMovieResolvedBones = body.poseResolution
+    .prepareBones(["leftFoot", "rightFoot"])
+    .map(pose);
+  const reference: IAutoMovieMotionHumanActionContext = {
+    ...context,
+    entry: {
+      ...entry,
+      base: { kind: "standing" },
+      posture: standing,
+      pose,
+      feet: { left: foot("left"), right: foot("right") },
+      supports: feet,
+    },
+  };
+  const plan: IHumanPlan = planHumanAction(
+    kneel.plan(
+      {
+        ...reference,
+        params: { kind: "one", knee: lead, hold, rise: false },
+      },
+      "free",
+    ),
+    reference,
+  );
+  return { ...prepareHumanPlan(plan), end: plan.end, interrupts: {} };
+
+  function foot(side: AutoMovieHumanSide): IAutoMovieMotionHumanEntryState.IFoot {
+    const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+    return {
+      ...entry.feet[side],
+      ankle: bone.worldPosition,
+      rotation: bone.worldRotation,
+    };
+  }
+}
+
 /** The source posture an unassisted rise can reuse. */
 export namespace prepareBaseKneelRise {
   /** Posture track of a free-handed, carrier-free half-kneel descent. */
@@ -185,12 +310,13 @@ export namespace prepareBaseKneelRise {
 }
 
 /** Check that the entered support still names the same material bearing. */
-function matchesSupport(
+function findSupport(
   window: IAutoMovieMotionHumanPreparedContact,
   entered: readonly IAutoMovieMotionHumanEntryState.ISupport[],
-): boolean {
+): IAutoMovieMotionHumanEntryState.ISupport | undefined {
   const { support, material }: IAutoMovieMotionHumanPreparedContact = window;
-  return support.kind === "ground" && entered.some(
+  if (support.kind !== "ground") return undefined;
+  return entered.find(
     (contact): boolean =>
       contact.part === window.part &&
       contact.kind === window.kind &&
@@ -210,10 +336,14 @@ function unavailable(reason: string): AutoMovieMotionHumanRefusal {
     axis: "rise",
     value: true,
     reason,
-    fix: "enter directly from a matching free-handed half-kneel descent on stationary ground",
+    fix: "enter a stationary reverse-lunge half kneel with free hands and the requested knee bearing",
   });
 }
 
 const ENTRY_BONES: readonly AutoMovieHumanoidBone[] = [
-  "hips", "leftLowerLeg", "rightLowerLeg", "leftFoot", "rightFoot",
+  "hips",
+  "leftLowerLeg",
+  "rightLowerLeg",
+  "leftFoot",
+  "rightFoot",
 ];

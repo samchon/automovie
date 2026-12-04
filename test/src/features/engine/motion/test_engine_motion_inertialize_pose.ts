@@ -14,18 +14,6 @@ import { nclose } from "../../internal/nclose";
 import { bolloOffset } from "../../internal/oracles/bolloOffset";
 import { vclose } from "../../internal/vclose";
 
-/** The requested decay time, seconds. */
-const DECAY: number = 0.3;
-
-/** Rounding of a rotation round trip through the joint chart, degrees. */
-const ANGLE: number = 1e-9;
-
-/** Rounding of the quintic's few products, metres. */
-const ROUNDING: number = 1e-12;
-
-/** The displayed pose of a transition for an elapsed time and a target pose. */
-type Blend = (elapsed: number, pose: IAutoMoviePose) => IAutoMoviePose;
-
 /**
  * `inertializePose` shows the target pose plus the source's offset from it at
  * the cut, decayed on Bollo's quintic (GDC 2018): a joint's rotation offset
@@ -182,3 +170,15 @@ export function test_engine_motion_inertialize_pose(): void {
       closing(true) < 0,
   );
 }
+
+/** The requested decay time, seconds. */
+const DECAY: number = 0.3;
+
+/** Rounding of a rotation round trip through the joint chart, degrees. */
+const ANGLE: number = 1e-9;
+
+/** Rounding of the quintic's few products, metres. */
+const ROUNDING: number = 1e-12;
+
+/** The displayed pose of a transition for an elapsed time and a target pose. */
+type Blend = (elapsed: number, pose: IAutoMoviePose) => IAutoMoviePose;

@@ -1,7 +1,7 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
 
-import { prepareHumanLegArc } from "../../compose/internal/humanLegArc";
+import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
 
 /*
  * Prepare a dance foot's fixed footfalls and rigid swing geometry. Each
@@ -138,8 +138,6 @@ interface IReading {
  * The record of `IPrepareDanceFootTrajectoryReadNext`'s site.
  */
 type IPrepareDanceFootTrajectoryReadNext = { beat: number; at: IOffset };
-
-
 
 /*
  * The record of `IPrepareDanceFootTrajectoryResult`'s site.

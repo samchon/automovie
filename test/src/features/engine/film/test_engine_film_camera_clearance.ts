@@ -9,14 +9,15 @@ import {
   IAutoMovieClip,
   IAutoMovieConstraintViolation,
   IAutoMovieModel,
-  type IAutoMoviePerformedShotSuccess,
   IAutoMovieSceneNode,
-  type IAutoMovieStagedSetSuccess,
   IAutoMovieTransform,
   IAutoMovieVector3,
+  type IAutoMoviePerformedShotSuccess,
+  type IAutoMovieStagedSetSuccess,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
 import type { IFilmCameraClearanceAdapterOverrides } from "../../internal/IFilmCameraClearanceAdapterOverrides";
 import type { IFilmCameraClearanceAdapterResult } from "../../internal/IFilmCameraClearanceAdapterResult";
 import type { IFilmCameraClearanceBox } from "../../internal/IFilmCameraClearanceBox";
@@ -27,67 +28,6 @@ import { assertFilmCameraClearanceDeformation } from "../../internal/assertFilmC
 import { assertFilmCameraClearanceEvaluation } from "../../internal/assertFilmCameraClearanceEvaluation";
 import { createModel, createValidMotion } from "../../internal/fixtures";
 import { throwsError as throws } from "../../internal/throwsError";
-
-function identity(
-  x: number = 0,
-  y: number = 0,
-  z: number = 0,
-): IAutoMovieTransform {
-  return {
-    translation: { x, y, z },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  };
-}
-
-function box(
-  center: IAutoMovieVector3,
-  half: number = 0.1,
-): IFilmCameraClearanceBox {
-  return {
-    min: { x: center.x - half, y: center.y - half, z: center.z - half },
-    max: { x: center.x + half, y: center.y + half, z: center.z + half },
-  };
-}
-
-function envelope(
-  body: IAutoMovieCameraClearanceEnvelope["body"] = {
-    center: { x: 0, y: 0, z: 0 },
-    radius: 0.1,
-  },
-  parentRig: IAutoMovieCameraClearanceEnvelope["parentRig"] = null,
-): IAutoMovieCameraClearanceEnvelope {
-  return { body, parentRig };
-}
-
-function evaluate(
-  over: IFilmCameraClearanceEvaluationOverrides = {},
-): ReturnType<typeof AutoMovieEngineCameraClearance.evaluateCameraClearance> {
-  return AutoMovieEngineCameraClearance.evaluateCameraClearance({
-    camera: "camera-main",
-    envelope: over.envelope ?? envelope(),
-    revision: over.revision ?? "revision-7",
-    currentRevision: over.currentRevision ?? "revision-7",
-    sampleRate: over.sampleRate ?? 1,
-    duration: over.duration ?? 1,
-    samples:
-      over.samples ??
-      [0, 1].map(
-        (time: number): IFilmCameraClearanceSample => ({
-          time,
-          camera: identity(),
-          obstacles: [{ node: "wall", bounds: box({ x: 5, y: 0, z: 0 }) }],
-        }),
-      ),
-  });
-}
-
-function runtimeModels(): IAutoMovieModel[] {
-  return [
-    { ...createModel(), id: "stickman" },
-    { ...createModel(), id: "knightB" },
-  ];
-}
 
 /**
  * Camera body and parent-rig clearance use sampled interval bounds and a
@@ -473,4 +413,65 @@ export function test_engine_film_camera_clearance(): void {
       staleBeforeGeometry.out.items[0]?.path ===
         "$input.cameraClearance.currentRevision",
   );
+}
+
+function identity(
+  x: number = 0,
+  y: number = 0,
+  z: number = 0,
+): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
+
+function box(
+  center: IAutoMovieVector3,
+  half: number = 0.1,
+): IFilmCameraClearanceBox {
+  return {
+    min: { x: center.x - half, y: center.y - half, z: center.z - half },
+    max: { x: center.x + half, y: center.y + half, z: center.z + half },
+  };
+}
+
+function envelope(
+  body: IAutoMovieCameraClearanceEnvelope["body"] = {
+    center: { x: 0, y: 0, z: 0 },
+    radius: 0.1,
+  },
+  parentRig: IAutoMovieCameraClearanceEnvelope["parentRig"] = null,
+): IAutoMovieCameraClearanceEnvelope {
+  return { body, parentRig };
+}
+
+function evaluate(
+  over: IFilmCameraClearanceEvaluationOverrides = {},
+): ReturnType<typeof AutoMovieEngineCameraClearance.evaluateCameraClearance> {
+  return AutoMovieEngineCameraClearance.evaluateCameraClearance({
+    camera: "camera-main",
+    envelope: over.envelope ?? envelope(),
+    revision: over.revision ?? "revision-7",
+    currentRevision: over.currentRevision ?? "revision-7",
+    sampleRate: over.sampleRate ?? 1,
+    duration: over.duration ?? 1,
+    samples:
+      over.samples ??
+      [0, 1].map(
+        (time: number): IFilmCameraClearanceSample => ({
+          time,
+          camera: identity(),
+          obstacles: [{ node: "wall", bounds: box({ x: 5, y: 0, z: 0 }) }],
+        }),
+      ),
+  });
+}
+
+function runtimeModels(): IAutoMovieModel[] {
+  return [
+    { ...createModel(), id: "stickman" },
+    { ...createModel(), id: "knightB" },
+  ];
 }

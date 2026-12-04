@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionCycle,
+  type AutoMovieEngineGroundImprint,
 } from "@automovie/engine";
 import type {
   IAutoMovieGaitTable,
@@ -8,14 +9,17 @@ import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionLegged,
   IAutoMovieMotionLeggedFailure,
+  IAutoMovieMotionLeggedMoved,
   IAutoMovieMotionTrajectory,
   IAutoMovieSpeedProfile,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { leggedPose } from "./internal/leggedPose";
 import { leggedStances } from "./internal/leggedStances";
 import { leggedStrides } from "./internal/leggedStrides";
 import { leggedTable } from "./internal/leggedTable";
+import { prepareLeggedImprint } from "./internal/prepareLeggedImprint";
 import { prepareLeggedLead } from "./internal/prepareLeggedLead";
 import { prepareLeggedPosture } from "./internal/prepareLeggedPosture";
 
@@ -32,6 +36,43 @@ import { prepareLeggedPosture } from "./internal/prepareLeggedPosture";
  * a person walks on the human step and base owners.
  */
 export namespace AutoMovieMotionLegged {
+  /**
+   * One selected stance and its authored bearing patch.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation States how to locate the stance and the units and frame of its load and outline.
+   * @evidence contracts/development/design.md#principled-representation One ordered stance index binds to the movement's actual film-clock support window at preparation.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface Only the authored load and outline are supplied, since the prepared movement already fixes timing and placement.
+   */
+  export interface IImprintContact {
+    /** Zero-based index into the movement's ordered `footfalls.stances`. */
+    stance: number;
+
+    /** Constant vertical load in newtons over the stance. */
+    load: number;
+
+    /** The grid-aligned XZ outline in world metres, around the sole's contact point. */
+    outline: readonly IAutoMovieVector3[];
+  }
+
+  /**
+   * A legged movement and the footprints to press into its ground.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names the original movement, ordering and inherited ground and material contract.
+   * @evidence contracts/development/design.md#principled-representation Accepts only a successful placed movement and binds each selected patch against its displayed touchdown.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface Reuses the imprint engine's ground and material types instead of redeclaring soil mechanics.
+   */
+  export interface IImprint<
+    Gait extends string,
+    Effector extends string,
+    Link extends string,
+  > extends Pick<AutoMovieEngineGroundImprint.IProps, "ground" | "material"> {
+    /** A successful displayed movement from {@link move}. */
+    movement: IAutoMovieMotionLeggedMoved<Gait, Effector, Link>;
+
+    /** The bearing patches in strictly increasing stance index order. */
+    contacts: readonly IImprintContact[];
+  }
+
   /**
    * Plan the footfalls of a legged entity along a trajectory.
    *
@@ -105,7 +146,7 @@ export namespace AutoMovieMotionLegged {
    * to its elevation, a point on the cannon between the fetlock's and the
    * carpus's or hock's heights at rest. The body follows the trajectory, fitted to
    * the ground over its feet's rest positions
-   * (`AutoMovieEngineMotionGroundFit.prepareFit`) and sunk by the gait's bob as many
+   * (`AutoMovieEngineMotionGroundFit.preparePlacement`) and sunk by the gait's bob as many
    * times a stride as the gait has beats, one for a leaded gait and two
    * otherwise, lowest at the reference foot's touchdown; the head nods about
    * `props.neck` within half its gait's nod range, timed to the footfalls as
@@ -123,16 +164,18 @@ export namespace AutoMovieMotionLegged {
    * times: each touchdown, lift-off and swing apex. Between them each link's
    * articulation follows a prepared cubic Hermite polynomial, and the two links
    * above the bent joint reach the foot in closed form, so a planted sole holds
-   * its point and attitude to rounding and no sample solves iteratively. A
-   * chain with joint limits keeps FABRIK at every sample. The sole holds its
+   * its point and attitude to rounding. Other multi-link chains fit their
+   * local joint tracks at contact and trajectory keys and refine against the
+   * displayed sole's path. Their touchdown and lift-off keys take their rates
+   * from the stance. A one-link chain turns in closed form. The sole holds its
    * heading at the plant and aligns to the terrain when `props.ground.normal`
    * supplies a normal. The sole turns between plant attitudes during the swing.
    * Where a plant has no terrain normal, it carries its rest attitude at the
-   * stance's heading. A foot the limits or the limb's length keep from its
-   * target stops short of it. The pose is a pure function of film seconds and
-   * holds its endpoints outside its plan. A tail named by `props.tail` trails
-   * its parent through the engine's damped secondary motion. It moves
-   * independently of planted limbs.
+   * stance's heading. A fitted track refuses if its foot cannot follow the
+   * path within the film's rigid-contact tolerance. The pose is a pure function
+   * of film seconds and holds its endpoints outside its plan. A tail named by
+   * `props.tail` trails its parent through the engine's damped secondary motion.
+   * It moves independently of planted limbs.
    *
    * An effector with `swingFold` folds its next-to-last joint to the gait's
    * `fold` at the swing's apex, reached and left on a minimum-jerk share of the
@@ -173,7 +216,8 @@ export namespace AutoMovieMotionLegged {
    *   links, the ground and any turn lean.
    * @returns The movement with its footfalls, or the first defect: any `plan`
    *   refuses, an entity the engine does not admit (`entity`), a limb no
-   *   effector carries (`entity.effectors`), a chain link off a spherical joint
+   *   effector carries or a foot path the fitted articulation cannot hold
+   *   (`entity.effectors`), a chain link off a spherical joint
    *   or a chain with no parent (`entity.rig`), or a swing fold whose link is
    *   not the next-to-last, with a flexion axis, of a chain of four or five
    *   unlocked, freely turning spherical joints (`entity.effectors.swingFold`).
@@ -198,18 +242,48 @@ export namespace AutoMovieMotionLegged {
     const posed:
       | IAutoMovieMotionEntityPlan<Link>
       | IAutoMovieMotionLeggedFailure = leggedPose.plan({
-      reading,
-      footfalls: planned.value,
-      trajectory: props.trajectory,
-      entity: props.entity,
-      neck: props.neck,
-      ground: props.ground,
-      withers: props.body.withers,
-      lean: props.lean ?? false,
-      tail: props.tail,
-    });
+        reading,
+        footfalls: planned.value,
+        trajectory: props.trajectory,
+        entity: props.entity,
+        neck: props.neck,
+        ground: props.ground,
+        withers: props.body.withers,
+        lean: props.lean ?? false,
+        tail: props.tail,
+      });
     if ("success" in posed) return posed;
     return { success: true, footfalls: planned.value, plan: posed };
+  }
+
+  /**
+   * Prepare persistent marks from selected displayed foot plants.
+   *
+   * Pass the movement's original ground. Each loaded patch on yielding ground
+   * must enclose the displayed sole's contact point at touchdown. That point
+   * must lie on the ground within the film's rigid contact bound. The load acts
+   * from touchdown until lift-off or the movement's end, whichever is earlier.
+   * The impression remains after release. Bind `value.at(second)` once at an
+   * earlier or shared film second and pass that ground to a subsequent
+   * `move`. Its plants use the heights present at the bound second. A sole in
+   * an impression keeps its rest attitude at the stance heading because the
+   * imprint surface supplies no normal there.
+   *
+   * @param props The placed movement, original ground, material and patches.
+   * @returns Prepared ground history in authored contact order, or the first refusal.
+   * @see AutoMovieEngineGroundImprint.prepare
+   * @evidence contracts/development/common.md#meaningful-documentation Describes the displayed contact, load window, fixed history cut for later moves and unknown normals at impressions.
+   * @evidence contracts/development/implementation.md#principled-implementation Uses the placed effector and the movement's own stance interval, with the original Engine imprint kernel determining material response.
+   * @evidence contracts/development/implementation.md#efficient-algorithms Binds selected stances by index, reads one pose per loaded touchdown second and delegates sampling to the prepared ground history.
+   */
+  export function imprint<
+    Gait extends string,
+    Effector extends string,
+    Link extends string,
+  >(
+    props: IImprint<Gait, Effector, Link>,
+  ): ReturnType<typeof AutoMovieEngineGroundImprint.prepare> {
+    return prepareLeggedImprint(props);
   }
 
   /**

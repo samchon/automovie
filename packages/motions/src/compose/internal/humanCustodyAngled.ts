@@ -22,9 +22,7 @@ export function humanCustodyAngled(
   const cos: number = Math.cos(theta);
   const over: number = range * Math.tan(theta) - rise;
   if (range < 1e-9 || over <= 0 || cos <= 0) return undefined;
-  const speed: number = Math.sqrt(
-    (g * range * range) / (2 * cos * cos * over),
-  );
+  const speed: number = Math.sqrt((g * range * range) / (2 * cos * cos * over));
   return {
     x: speed * cos * (dx / range),
     y: speed * Math.sin(theta),

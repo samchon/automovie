@@ -13,11 +13,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTouchEffectorAxis } from "../../compose/internal/humanTouchEffectorAxis";
-import { prepareHumanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanTouchEffectorAxis } from "../../compose/internal/prepareHumanTouchEffectorAxis";
+import { prepareHumanTouchEffectorPoint } from "../../compose/internal/prepareHumanTouchEffectorPoint";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * Place the implied phone beyond the palm-facing support of the laid hand.

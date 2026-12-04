@@ -24,12 +24,6 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-/** One prepared actual relieved source; no bare adapter stands in for it. */
-interface Source {
-  chain: IAutoMovieLoftChain;
-  surface: IAutoMovieSolidSurface;
-}
-
 /**
  * Read actual native-tree source and band premises without drawing the whole
  * skin.
@@ -723,4 +717,10 @@ export function FamilyConicNativePremises(
   };
   walk(root);
   return { rows, failures, backward, keptDomains };
+}
+
+/** One prepared actual relieved source; no bare adapter stands in for it. */
+interface Source {
+  chain: IAutoMovieLoftChain;
+  surface: IAutoMovieSolidSurface;
 }

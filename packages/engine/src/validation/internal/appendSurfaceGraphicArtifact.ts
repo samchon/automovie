@@ -95,7 +95,11 @@ function appendTextLayer(
     layer.size,
     "text layer size (face heights)",
   );
-  AutoMovieEngineValidation.validateColor(layer.color, `${path}.color`, collector);
+  AutoMovieEngineValidation.validateColor(
+    layer.color,
+    `${path}.color`,
+    collector,
+  );
   if (layer.lineHeight !== undefined)
     collector.positive(
       `${path}.lineHeight`,

@@ -3,8 +3,9 @@ import type {
   IAutoMovieRegionRing,
   IAutoMovieRegionTriangulation,
 } from "@automovie/interface";
-import { AutoMovieEnginePlanarRegion } from "../../AutoMovieEnginePlanarRegion";
+
 import { AutoMovieEnginePlanarArea } from "../../AutoMovieEnginePlanarArea";
+import { AutoMovieEnginePlanarRegion } from "../../AutoMovieEnginePlanarRegion";
 
 /*
  * Validate one planar region and lay its rings out canonically, without cutting
@@ -31,7 +32,10 @@ export function canonicalRegion(
   holes: ReadonlyArray<readonly IAutoMovieProfilePoint[]>,
   label: string,
 ): Omit<IAutoMovieRegionTriangulation, "triangles"> {
-  const failure: string | null = AutoMovieEnginePlanarRegion.failure({ outer, holes }, label);
+  const failure: string | null = AutoMovieEnginePlanarRegion.failure(
+    { outer, holes },
+    label,
+  );
   if (failure !== null) throw new Error(failure);
   const points: IAutoMovieProfilePoint[] = [];
   const sourceIndices: number[] = [];

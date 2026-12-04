@@ -1,15 +1,12 @@
-import type { IHumanKnotTimingLimit } from "../../../../../packages/motions/src/posture/internal/IHumanKnotTimingLimit";
-import {
-  prepareHumanKnotTrajectory
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanKnotTrajectory";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../internal/nclose";
-import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
+import type { IHumanKnotTimingLimit } from "../../../../../packages/motions/src/posture/internal/IHumanKnotTimingLimit";
 import type { IHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentState";
-
-/** Rounding of the spline solve and one quintic, coordinate units. */
-const ROUNDING: number = 1e-9;
+import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
+import {
+  prepareHumanKnotTrajectory,
+} from "../../../../../packages/motions/src/posture/internal/prepareHumanKnotTrajectory";
+import { nclose } from "../../internal/nclose";
 
 /**
  * `prepareHumanKnotTrajectory` with fixed timing: a hold at a knot with a dwell,
@@ -166,10 +163,10 @@ export function test_motions_posture_knot_trajectory(): void {
 
   // 8. One knot has no movement interval.
   const single: IPrepareHumanKnotTrajectoryTrajectory =
-    prepareHumanKnotTrajectory(
-      [{ position: [7], dwell: 0 }],
-      { kind: "fixed", times: [3] },
-    );
+    prepareHumanKnotTrajectory([{ position: [7], dwell: 0 }], {
+      kind: "fixed",
+      times: [3],
+    });
   TestValidator.predicate(
     "one knot holds its position before, at and after the key",
     single.start === 3 &&
@@ -183,3 +180,6 @@ export function test_motions_posture_knot_trajectory(): void {
       }),
   );
 }
+
+/** Rounding of the spline solve and one quintic, coordinate units. */
+const ROUNDING: number = 1e-9;

@@ -5,6 +5,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -21,28 +22,29 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { prepareHumanLegArc } from "../../compose/internal/humanLegArc";
-import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
 import { humanLegPlant } from "../../compose/internal/humanLegPlant";
+import { motionClock } from "../../compose/internal/motionClock";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { placeHumanRoot } from "../../compose/internal/placeHumanRoot";
+import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../../compose/internal/prepareLiveHumanLegGoal";
 import { travelHumanRoot } from "../../compose/internal/travelHumanRoot";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
-import type { IAutoMovieHumanoidSurfaces } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
+import { HumanFootOutline } from "../../posture/internal/HumanFootOutline";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { CurtsyData } from "./CurtsyData";
 import { curtsyCross } from "./curtsyCross";
-import { HumanFootOutline } from "../../posture/internal/HumanFootOutline";
-import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
-import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * A small ceremonial curtsy. The Royal Household describes a small curtsy as a

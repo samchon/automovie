@@ -1,11 +1,12 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { StageFootwearRecipe } from "./internal/StageFootwearRecipe";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { StageFootwearRecipe } from "./internal/StageFootwearRecipe";
 
 /** Public operations for Auto Movie Archetype Stage Footwear. */
 export namespace AutoMovieArchetypeStageFootwear {

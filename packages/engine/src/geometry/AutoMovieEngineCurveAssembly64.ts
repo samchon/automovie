@@ -3,6 +3,7 @@ import type {
   IAutoMovieCurveBoundaryEdge64,
   IAutoMovieCurveHierarchyFrame64,
 } from "@automovie/interface";
+
 import { AutoMovieEngineCurveParentContext } from "./AutoMovieEngineCurveParentContext";
 
 /** Assemble procedural curve regions that share named boundaries. */

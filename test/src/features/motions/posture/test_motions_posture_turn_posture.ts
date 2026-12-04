@@ -4,11 +4,11 @@ import type {
   IAutoMovieMotionHumanTurnHumanPosture,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import {
-  turnHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/turnHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  turnHumanPosture,
+} from "../../../../../packages/motions/src/posture/internal/turnHumanPosture";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
 

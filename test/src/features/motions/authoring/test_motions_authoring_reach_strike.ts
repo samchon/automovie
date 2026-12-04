@@ -220,7 +220,11 @@ export async function test_motions_authoring_reach_strike(): Promise<void> {
     rotation,
   )(coordinated.gains[2]!);
   const woundRotation: IAutoMovieQuaternion = rotationAtKey(wound, woundHit);
-  const woundContact: IAutoMovieVector3 = positionCoefficient(wound, woundHit, 0);
+  const woundContact: IAutoMovieVector3 = positionCoefficient(
+    wound,
+    woundHit,
+    0,
+  );
   TestValidator.predicate(
     "the attitude gain turns the hand while the fist stays on the target",
     woundHit > 0 &&
@@ -300,7 +304,9 @@ export async function test_motions_authoring_reach_strike(): Promise<void> {
       vclose(positionCoefficient(landing, landedHit + 1, 1), stopped),
   );
   const aroundPeak: number = transit / 10;
-  const landedWrist: (t: number) => IAutoMovieVector3 = preparePosition(landing);
+  const landedWrist: (t: number) => IAutoMovieVector3 = preparePosition(
+    landing,
+  );
   TestValidator.predicate(
     "the past-peak wrist reaches 5 m/s along +Z after its 5 / 0.78 m/s peak",
     vclose(velocityAt(landedWrist, at), { x: 0, y: 0, z: speed }, 1e-3) &&

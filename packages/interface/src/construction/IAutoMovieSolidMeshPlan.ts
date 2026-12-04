@@ -19,8 +19,10 @@ export namespace IAutoMovieSolidMeshPlan {
 
   /** A completed index plan and the original constraints' subdivision history. */
   export interface IPlan {
-    /** Positive native-chart triangle occurrences. */ triangles: IAutoMovieSolidMeshPlan.ITriangle[];
-    /** Subdivided original constraints with source-edge provenance. */ constraints: IAutoMovieSolidMeshConstraints.IEdge[];
+    /** Positive native-chart triangle occurrences. */
+    triangles: IAutoMovieSolidMeshPlan.ITriangle[];
+    /** Subdivided original constraints with source-edge provenance. */
+    constraints: IAutoMovieSolidMeshConstraints.IEdge[];
   }
 
   /**

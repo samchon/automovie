@@ -1,6 +1,9 @@
 import {
+  type AutoMovieBuiltPlacementBasis,
+  type IAutoMovieBoundaryFace,
   type IAutoMovieBoundaryWallCut,
   type IAutoMovieBuildingObservationCensus,
+  type IAutoMovieBuildingUnit,
   type IAutoMovieBuiltBoundary,
   type IAutoMovieBuiltConnector,
   type IAutoMovieBuiltElement,
@@ -12,78 +15,76 @@ import {
   type IAutoMovieBuiltEnvironmentPlacementOverlapSweep,
   type IAutoMovieBuiltEnvironmentSupportStatus,
   type IAutoMovieBuiltEnvironmentSupportSweep,
+  type IAutoMovieBuiltFloatingBody,
+  type IAutoMovieBuiltOpening,
+  type IAutoMovieBuiltPlacementBody,
+  type IAutoMovieBuiltPlacementBodyLocator,
   type IAutoMovieBuiltPlacementBounds,
+  type IAutoMovieBuiltPlacementOverlapPair,
   type IAutoMovieBuiltPlacementOverlapReport,
   type IAutoMovieBuiltPlacementOverlapResult,
+  type IAutoMovieBuiltPlacementSupportLocator,
   type IAutoMovieBuiltPopulation,
   type IAutoMovieBuiltSpace,
   type IAutoMovieBuiltSupportResult,
   type IAutoMovieBuiltSupportSweepReport,
-  type IAutoMovieConnectorCarriagePlacement,
-  type IAutoMovieConnectorGeometry,
-  type IAutoMovieConnectorSectionAt,
-  type IAutoMovieConvexSpaceCell,
-  type IAutoMovieInstanceSetDesign,
-  type IAutoMovieModel,
-  type IAutoMovieOpeningPanelPlacement,
-  type IAutoMovieOpeningSweep,
-  type IAutoMoviePlanarPoint,
-  type IAutoMovieSpaceObservationStation,
-  type IAutoMovieSpaceShell,
-  type IAutoMovieSubjectBox,
-  type IAutoMovieVector3,
-  type IAutoMovieViolationAppendSink,
-  type IAutoMovieWallOpening,
-  type IAutoMovieQuaternion,
-  type IAutoMovieConnectorState,
+  type IAutoMovieBuiltSurface,
   type IAutoMovieCarriageValue,
   type IAutoMovieConnectorCarriage,
-  type IAutoMovieConnectorStation,
+  type IAutoMovieConnectorCarriagePlacement,
+  type IAutoMovieConnectorGeometry,
   type IAutoMovieConnectorLanding,
   type IAutoMovieConnectorLandingAt,
   type IAutoMovieConnectorSection,
-  type IAutoMovieBuildingUnit,
-  type IAutoMovieBuiltOpening,
-  type IAutoMovieBoundaryFace,
-  type IAutoMovieBuiltPlacementBody,
-  type IAutoMovieBuiltPlacementBodyLocator,
-  type IAutoMovieBuiltPlacementOverlapPair,
-  type IAutoMovieBuiltSurface,
-  type IAutoMoviePropSupportFace,
-  type AutoMovieBuiltPlacementBasis,
-  type IAutoMovieBuiltPlacementSupportLocator,
+  type IAutoMovieConnectorSectionAt,
+  type IAutoMovieConnectorState,
+  type IAutoMovieConnectorStation,
+  type IAutoMovieConstraintViolation,
+  type IAutoMovieConvexSpaceCell,
+  type IAutoMovieExplicitInstanceTransform,
   type IAutoMovieFootprint,
-  type IAutoMovieBuiltFloatingBody,
-  type IAutoMovieOperationState,
-  type IAutoMovieMovablePanel,
-  type IAutoMoviePanelValue,
-  type IAutoMovieTravelMotion,
+  type IAutoMovieInstanceSetDesign,
   type IAutoMovieInstanceSetLayoutGrid,
   type IAutoMovieInstanceSetLayoutLattice,
-  type IAutoMovieViolationCollector,
-  type IAutoMovieConstraintViolation,
-  type IAutoMovieExplicitInstanceTransform,
   type IAutoMovieMeshWinding,
+  type IAutoMovieModel,
+  type IAutoMovieMovablePanel,
+  type IAutoMovieOpeningPanelPlacement,
+  type IAutoMovieOpeningSweep,
+  type IAutoMovieOperationState,
+  type IAutoMoviePanelValue,
+  type IAutoMoviePlanarPoint,
+  type IAutoMoviePropSupportFace,
+  type IAutoMovieQuaternion,
+  type IAutoMovieSpaceObservationStation,
+  type IAutoMovieSpaceShell,
+  type IAutoMovieSubjectBox,
+  type IAutoMovieTravelMotion,
+  type IAutoMovieVector3,
+  type IAutoMovieViolationAppendSink,
+  type IAutoMovieViolationCollector,
+  type IAutoMovieWallOpening,
 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
-import { ObservationGeometry } from "./internal/ObservationGeometry";
-import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
+
 import { AutoMovieEngineFraming } from "../film/AutoMovieEngineFraming";
 import { AutoMovieEngineProp } from "../film/AutoMovieEngineProp";
-import { AutoMovieEngineEnvelopeFacadeLimit } from "./AutoMovieEngineEnvelopeFacadeLimit";
+import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
+import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
 import { AutoMovieEngineSpace } from "../space";
-import { AutoMovieEngineSupportTolerance } from "./AutoMovieEngineSupportTolerance";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
-import { AutoMovieEngineFullTurnEpsilon } from "./AutoMovieEngineFullTurnEpsilon";
+import { AutoMovieEngineArchitecture } from "./AutoMovieEngineArchitecture";
+import { AutoMovieEngineBuiltEnvironmentWorkflow } from "./AutoMovieEngineBuiltEnvironmentWorkflow";
 import { AutoMovieEngineBuiltPlanarEpsilon } from "./AutoMovieEngineBuiltPlanarEpsilon";
+import { AutoMovieEngineEnvelopeFacadeLimit } from "./AutoMovieEngineEnvelopeFacadeLimit";
+import { AutoMovieEngineFullTurnEpsilon } from "./AutoMovieEngineFullTurnEpsilon";
+import { AutoMovieEnginePlanarGeometry } from "./AutoMovieEnginePlanarGeometry";
+import { AutoMovieEngineSupportTolerance } from "./AutoMovieEngineSupportTolerance";
+import { ObservationGeometry } from "./internal/ObservationGeometry";
 import { builtSpaceContainmentSlack } from "./internal/builtSpaceContainmentSlack";
 import { observationEye } from "./internal/observationEye";
-import { AutoMovieEnginePlanarGeometry } from "./AutoMovieEnginePlanarGeometry";
-import { AutoMovieEngineBuiltEnvironmentWorkflow } from "./AutoMovieEngineBuiltEnvironmentWorkflow";
-import { AutoMovieEngineArchitecture } from "./AutoMovieEngineArchitecture";
-import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
 
 /*
  * The world up axis every population heading turns about.
@@ -155,7 +156,9 @@ export namespace AutoMovieEngineBuiltEnvironment {
       throw new Error(
         `boundary "${boundaryId}" of built environment "${environment.id}" declares no face to cut`,
       );
-    const bounds: IBuiltBoundaryWallCutBounds = AutoMovieEnginePlanarGeometry.polygonBounds(face.outline);
+    const bounds: IBuiltBoundaryWallCutBounds = AutoMovieEnginePlanarGeometry.polygonBounds(
+      face.outline,
+    );
     const openings: IAutoMovieWallOpening[] = [];
     for (const opening of environment.openings) {
       if (opening.boundary !== boundaryId || opening.profile === undefined)
@@ -294,7 +297,9 @@ export namespace AutoMovieEngineBuiltEnvironment {
         route[index]!,
       );
       run += Math.hypot(delta.x, delta.z);
-      cumulative.push(cumulative[index]! + AutoMovieEngineVector3.length(delta));
+      cumulative.push(
+        cumulative[index]! + AutoMovieEngineVector3.length(delta),
+      );
     }
     const total: number = cumulative[cumulative.length - 1]!;
     if (route.length < 2 || total === 0)
@@ -457,16 +462,25 @@ export namespace AutoMovieEngineBuiltEnvironment {
           const a: IPlane = planes[i]!;
           const b: IPlane = planes[j]!;
           const c: IPlane = planes[k]!;
-          const bc: IAutoMovieVector3 = AutoMovieEngineVector3.cross(b.normal, c.normal);
+          const bc: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+            b.normal,
+            c.normal,
+          );
           const determinant: number = AutoMovieEngineVector3.dot(a.normal, bc);
           if (Math.abs(determinant) <= ObservationGeometry.Epsilon) continue;
           const point: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
             AutoMovieEngineVector3.add(
               AutoMovieEngineVector3.add(
                 AutoMovieEngineVector3.scale(bc, a.offset),
-                AutoMovieEngineVector3.scale(AutoMovieEngineVector3.cross(c.normal, a.normal), b.offset),
+                AutoMovieEngineVector3.scale(
+                  AutoMovieEngineVector3.cross(c.normal, a.normal),
+                  b.offset,
+                ),
               ),
-              AutoMovieEngineVector3.scale(AutoMovieEngineVector3.cross(a.normal, b.normal), c.offset),
+              AutoMovieEngineVector3.scale(
+                AutoMovieEngineVector3.cross(a.normal, b.normal),
+                c.offset,
+              ),
             ),
             1 / determinant,
           );
@@ -570,14 +584,21 @@ export namespace AutoMovieEngineBuiltEnvironment {
         const meetings: IAutoMovieVector3[] = [];
         for (const left of a.vertices)
           for (const right of b.vertices) {
-            const gap: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(left, right));
+            const gap: number = AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(left, right),
+            );
             if (gap > Math.min(tolerance, best + ObservationGeometry.Epsilon))
               continue;
             if (gap < best - ObservationGeometry.Epsilon) {
               best = gap;
               meetings.length = 0;
             }
-            meetings.push(AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(left, right), 0.5));
+            meetings.push(
+              AutoMovieEngineVector3.scale(
+                AutoMovieEngineVector3.add(left, right),
+                0.5,
+              ),
+            );
           }
         if (meetings.length === 0) continue;
         const meeting: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
@@ -590,9 +611,15 @@ export namespace AutoMovieEngineBuiltEnvironment {
           ),
           1 / meetings.length,
         );
-        const toB: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b.centroid, meeting);
+        const toB: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          b.centroid,
+          meeting,
+        );
         if (AutoMovieEngineVector3.length(toB) <= ObservationGeometry.Epsilon) continue;
-        const turn: number = AutoMovieEngineVector3.dot(a.normal, AutoMovieEngineVector3.normalize(toB));
+        const turn: number = AutoMovieEngineVector3.dot(
+          a.normal,
+          AutoMovieEngineVector3.normalize(toB),
+        );
         if (Math.abs(turn) <= ObservationGeometry.Epsilon) continue;
         corners.push({
           id: `${a.boundary}+${b.boundary}`,
@@ -600,7 +627,9 @@ export namespace AutoMovieEngineBuiltEnvironment {
           facades: [a.boundary, b.boundary],
           kind: turn < 0 ? "exterior" : "reentrant",
           position: meeting,
-          normal: AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.add(a.normal, b.normal)),
+          normal: AutoMovieEngineVector3.normalize(
+            AutoMovieEngineVector3.add(a.normal, b.normal),
+          ),
         });
       }
     return corners.sort(
@@ -630,7 +659,10 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
   ): string[] {
-    const space: IAutoMovieBuiltSpace = AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
+    const space: IAutoMovieBuiltSpace = AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(
+      environment,
+      spaceId,
+    );
     const adjacent: string[] = [];
     for (const boundary of environment.boundaries)
       if (boundary.spaces.includes(space.id))
@@ -891,7 +923,9 @@ export namespace AutoMovieEngineBuiltEnvironment {
   ): IAutoMovieSubjectBox | null {
     const parts: IAutoMovieSubjectBox[] | null =
       environmentElementPartBounds(environment, elementId);
-    return parts === null ? null : AutoMovieEngineFraming.unionSubjectBoxes(parts);
+    return parts === null
+      ? null
+      : AutoMovieEngineFraming.unionSubjectBoxes(parts);
   }
 
   /**
@@ -1007,12 +1041,18 @@ export namespace AutoMovieEngineBuiltEnvironment {
         space,
         AutoMovieEngineVector3.add(
           centroid,
-          AutoMovieEngineVector3.scale(authored, ObservationGeometry.ProbeMeters),
+          AutoMovieEngineVector3.scale(
+            authored,
+            ObservationGeometry.ProbeMeters,
+          ),
         ),
       )
         ? AutoMovieEngineVector3.scale(authored, -1)
         : authored;
-      const building: string = environmentBuildingOfSpace(environment, space.id);
+      const building: string = environmentBuildingOfSpace(
+        environment,
+        space.id,
+      );
       faces.push({
         boundary: boundary.id,
         building,
@@ -1109,12 +1149,14 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function environmentPlacementBounds(
     props: IAutoMovieBuiltEnvironmentPlacementBounds.IProps,
   ): IAutoMovieBuiltPlacementBounds | null {
-    const body: IAutoMovieBuiltPlacementBody | null = AutoMovieEngineBuiltEnvironmentWorkflow.resolvePlacementBody({
-      environment: props.environment,
-      target: props.target,
-      parts: (elementId: string): IAutoMovieSubjectBox[] | null =>
-        environmentElementPartBounds(props.environment, elementId),
-    });
+    const body: IAutoMovieBuiltPlacementBody | null = AutoMovieEngineBuiltEnvironmentWorkflow.resolvePlacementBody(
+      {
+        environment: props.environment,
+        target: props.target,
+        parts: (elementId: string): IAutoMovieSubjectBox[] | null =>
+          environmentElementPartBounds(props.environment, elementId),
+      },
+    );
     return body === null ? null : body.bounds;
   }
 
@@ -1143,16 +1185,20 @@ export namespace AutoMovieEngineBuiltEnvironment {
     function parts(elementId: string): IAutoMovieSubjectBox[] | null {
       return environmentElementPartBounds(props.environment, elementId);
     }
-    const left: IAutoMovieBuiltPlacementBody | null = AutoMovieEngineBuiltEnvironmentWorkflow.resolvePlacementBody({
-      environment: props.environment,
-      target: props.left,
-      parts,
-    });
-    const right: IAutoMovieBuiltPlacementBody | null = AutoMovieEngineBuiltEnvironmentWorkflow.resolvePlacementBody({
-      environment: props.environment,
-      target: props.right,
-      parts,
-    });
+    const left: IAutoMovieBuiltPlacementBody | null = AutoMovieEngineBuiltEnvironmentWorkflow.resolvePlacementBody(
+      {
+        environment: props.environment,
+        target: props.left,
+        parts,
+      },
+    );
+    const right: IAutoMovieBuiltPlacementBody | null = AutoMovieEngineBuiltEnvironmentWorkflow.resolvePlacementBody(
+      {
+        environment: props.environment,
+        target: props.right,
+        parts,
+      },
+    );
     const unresolved: ("left" | "right")[] = [];
     if (left === null) unresolved.push("left");
     if (right === null) unresolved.push("right");
@@ -1445,7 +1491,9 @@ export namespace AutoMovieEngineBuiltEnvironment {
     );
     if (used.length > 0) {
       const matrices: number[][] = environmentWorldMatrices(environment);
-      const modelIds = new Set(used.map((place) => environment.elements[place]!.model!));
+      const modelIds = new Set(
+        used.map((place) => environment.elements[place]!.model!),
+      );
       const models = new Map<string, ReturnType<typeof preparePlacedPartBoxes>>();
       for (const model of environment.models)
         if (modelIds.has(model.id) && !models.has(model.id))
@@ -1461,7 +1509,10 @@ export namespace AutoMovieEngineBuiltEnvironment {
     for (const population of environment.populations ?? []) {
       const buckets = targets.get(population.space);
       if (buckets === undefined) continue;
-      const box = instanceSetPlacementBounds(population.set, population.prototypeBounds);
+      const box = instanceSetPlacementBounds(
+        population.set,
+        population.prototypeBounds,
+      );
       for (const bucket of buckets) bucket.push(box);
     }
     const result = new Map<string, IAutoMovieSubjectBox | null>();
@@ -1814,7 +1865,10 @@ export namespace AutoMovieEngineBuiltEnvironment {
       }
       let nearest: IAutoMovieBuiltFloatingBody["below"] = null;
       for (
-        let index: number = firstAtOrBelow(descending, bounds.min.y + tolerance);
+        let index: number = firstAtOrBelow(
+          descending,
+          bounds.min.y + tolerance,
+        );
         index < descending.length;
         ++index
       ) {
@@ -1932,7 +1986,9 @@ export namespace AutoMovieEngineBuiltEnvironment {
       );
       const joint: number[] | undefined = joints[place];
       const local: number[] =
-        joint === undefined ? rest : AutoMovieEngineMatrix4.multiply(rest, joint);
+        joint === undefined
+          ? rest
+          : AutoMovieEngineMatrix4.multiply(rest, joint);
       const world: number[] =
         element.parent === null
           ? local
@@ -2014,7 +2070,11 @@ export namespace AutoMovieEngineBuiltEnvironment {
       );
     const collector: IAutoMovieViolationCollector =
       new AutoMovieEngineViolationCollector();
-    AutoMovieEngineArchitecture.validateBuiltPopulation({ set, prototypeBounds }, "$input", collector);
+    AutoMovieEngineArchitecture.validateBuiltPopulation(
+      { set, prototypeBounds },
+      "$input",
+      collector,
+    );
     const first: IAutoMovieConstraintViolation | undefined = collector.items[0];
     if (first !== undefined)
       throw new RangeError(
@@ -2452,7 +2512,10 @@ export namespace AutoMovieEngineBuiltEnvironment {
     spaceId: string,
     options: IAutoMovieSpaceObservationStation.IOptions = {},
   ): IAutoMovieSpaceObservationStation[] {
-    const space: IAutoMovieBuiltSpace = AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
+    const space: IAutoMovieBuiltSpace = AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(
+      environment,
+      spaceId,
+    );
     if (spaceStatesVolume(space) === false) return [];
     const obstacles: readonly IAutoMovieSubjectBox[] = options.obstacles ?? [];
     const bounds: IAutoMovieSubjectBox | null = spaceVolumeBounds(space);
@@ -2853,12 +2916,17 @@ function resolveSupport(
       basis: "surface-height-rule",
     };
   }
-  const body: IAutoMovieBuiltPlacementBody | null = AutoMovieEngineBuiltEnvironmentWorkflow.resolvePlacementBody({
-    environment,
-    target: locator,
-    parts: (elementId: string): IAutoMovieSubjectBox[] | null =>
-      AutoMovieEngineBuiltEnvironment.environmentElementPartBounds(environment, elementId),
-  });
+  const body: IAutoMovieBuiltPlacementBody | null = AutoMovieEngineBuiltEnvironmentWorkflow.resolvePlacementBody(
+    {
+      environment,
+      target: locator,
+      parts: (elementId: string): IAutoMovieSubjectBox[] | null =>
+        AutoMovieEngineBuiltEnvironment.environmentElementPartBounds(
+          environment,
+          elementId,
+        ),
+    },
+  );
   if (body === null) return null;
   const { min, max }: IAutoMovieSubjectBox = bearingSolid(body, subject);
   return {
@@ -3243,12 +3311,8 @@ function prototypeOffsetBounds(
   );
   return AutoMovieEngineBuiltEnvironment.pointBounds(
     corners.flatMap((corner: IAutoMovieVector3): IAutoMovieVector3[] =>
-      scales.map(
-        (scale: IAutoMovieVector3): IAutoMovieVector3 =>
-          AutoMovieEngineQuaternion.rotateVector(
-            rotation,
-            scaled(corner, scale),
-          ),
+      scales.map((scale: IAutoMovieVector3): IAutoMovieVector3 =>
+        AutoMovieEngineQuaternion.rotateVector(rotation, scaled(corner, scale)),
       ),
     ),
   )!;
@@ -3485,11 +3549,17 @@ function preparePlacedPartBoxes(
 ): (world: number[]) => IAutoMovieSubjectBox[] {
   const parts: IPreparedPartBox[] = [];
   for (const part of model?.parts ?? []) {
-    const positions: readonly number[] = AutoMovieEngineGeometry.realizeGeometry(part.geometry).mesh.positions;
+    const positions: readonly number[] = AutoMovieEngineGeometry.realizeGeometry(
+      part.geometry,
+    ).mesh.positions;
     if (positions.length < 3) continue;
     const local: number[] | null = part.transform === null
       ? null
-      : AutoMovieEngineMatrix4.compose(part.transform.translation, part.transform.rotation, part.transform.scale);
+      : AutoMovieEngineMatrix4.compose(
+          part.transform.translation,
+          part.transform.rotation,
+          part.transform.scale,
+        );
     parts.push({ positions, local });
   }
   return (world: number[]): IAutoMovieSubjectBox[] => {
@@ -3566,11 +3636,17 @@ function prepareSpaceShellContainsPoint(
       skin: null,
     });
     return (point) => {
-      const answer: IAutoMovieMeshWinding = winding([point.x, point.y, point.z]);
+      const answer: IAutoMovieMeshWinding = winding([
+        point.x,
+        point.y,
+        point.z,
+      ]);
       return answer.surface || answer.inside;
     };
   } catch (error) {
-    return (): never => { throw error; };
+    return (): never => {
+      throw error;
+    };
   }
 }
 
@@ -3600,7 +3676,9 @@ function readingAnchor(
         (bounds.max.y - bounds.min.y) / 2,
       ),
   };
-  return AutoMovieEngineBuiltEnvironment.spaceContainsPoint(space, eye) ? eye : interior;
+  return AutoMovieEngineBuiltEnvironment.spaceContainsPoint(space, eye)
+    ? eye
+    : interior;
 }
 
 /*
@@ -3619,7 +3697,9 @@ function interiorCentre(
   // Cell means are candidate interiors; numerical enumeration/averaging does
   // not replace checking the candidate through the space's own predicate.
   for (const cell of space.cells) {
-    const vertices: IAutoMovieVector3[] = AutoMovieEngineBuiltEnvironment.convexCellVertices(cell);
+    const vertices: IAutoMovieVector3[] = AutoMovieEngineBuiltEnvironment.convexCellVertices(
+      cell,
+    );
     if (vertices.length === 0) continue;
     const centre: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       vertices.reduce(
@@ -3669,7 +3749,9 @@ function openingCentre(
   let planar: IAutoMoviePlanarPoint;
   if (opening.profile === undefined) planar = AutoMovieEnginePlanarGeometry.outlineCentroid(face.outline);
   else {
-    const box: IOpeningCentreBox = AutoMovieEnginePlanarGeometry.polygonBounds(AutoMovieEnginePlanarGeometry.outlineHull(opening.profile));
+    const box: IOpeningCentreBox = AutoMovieEnginePlanarGeometry.polygonBounds(
+      AutoMovieEnginePlanarGeometry.outlineHull(opening.profile),
+    );
     planar = { x: (box.min.x + box.max.x) / 2, y: (box.min.y + box.max.y) / 2 };
   }
   return AutoMovieEngineVector3.add(

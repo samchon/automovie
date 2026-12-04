@@ -1,5 +1,8 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPosture, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 /*
  * Compose the existing world-Y yaw, local-X pitch and local-Z roll using three
@@ -12,7 +15,10 @@ export function humanPostureHeading(
   return AutoMovieEngineQuaternion.normalize(
     AutoMovieEngineQuaternion.multiply(
       YAW(posture.yaw),
-      AutoMovieEngineQuaternion.multiply(PITCH(posture.pitch), ROLL(posture.roll)),
+      AutoMovieEngineQuaternion.multiply(
+        PITCH(posture.pitch),
+        ROLL(posture.roll),
+      ),
     ),
   );
 }

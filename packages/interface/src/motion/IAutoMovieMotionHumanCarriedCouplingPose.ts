@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
-import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
-import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
 import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
+import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
+import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 
 /**
  * The borne body of a coupled carry placed on its bearer: the carry's key

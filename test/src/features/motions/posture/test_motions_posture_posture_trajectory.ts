@@ -1,39 +1,8 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import { prepareHumanPostureTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanPostureTrajectory";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareHumanPostureTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanPostureTrajectory";
 import { nclose } from "../../internal/nclose";
-
-/** Rounding of one quintic, in the coordinates' own units. */
-const ROUNDING: number = 1e-9;
-
-/**
- * A posture with a root height, a heading, the left forearm's twist and,
- * optionally, a left-hand goal at a height.
- */
-function posture(
-  height: number,
-  yaw: number,
-  twist: number,
-  hand?: number,
-): IAutoMovieMotionHumanPosture {
-  return {
-    root: { x: 0, y: height, z: 0 },
-    yaw,
-    pitch: 0,
-    roll: 0,
-    joints: { leftLowerArm: [0, 0, twist] },
-    limbs:
-      hand === undefined
-        ? {}
-        : {
-            leftArm: {
-              point: { x: 0, y: hand, z: 0 },
-              bend: { x: 0, y: hand, z: -1 },
-            },
-          },
-  };
-}
 
 /**
  * `prepareHumanPostureTrajectory` joins key postures by the minimum-jerk path at
@@ -95,4 +64,35 @@ export function test_motions_posture_posture_trajectory(): void {
     partial(0.5).limbs.leftArm?.point.y === 1 &&
       partial(1).limbs.leftArm === undefined,
   );
+}
+
+/** Rounding of one quintic, in the coordinates' own units. */
+const ROUNDING: number = 1e-9;
+
+/**
+ * A posture with a root height, a heading, the left forearm's twist and,
+ * optionally, a left-hand goal at a height.
+ */
+function posture(
+  height: number,
+  yaw: number,
+  twist: number,
+  hand?: number,
+): IAutoMovieMotionHumanPosture {
+  return {
+    root: { x: 0, y: height, z: 0 },
+    yaw,
+    pitch: 0,
+    roll: 0,
+    joints: { leftLowerArm: [0, 0, twist] },
+    limbs:
+      hand === undefined
+        ? {}
+        : {
+            leftArm: {
+              point: { x: 0, y: hand, z: 0 },
+              bend: { x: 0, y: hand, z: -1 },
+            },
+          },
+  };
 }

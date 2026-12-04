@@ -29,26 +29,28 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_perform_read(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const display: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
-    seed: "read",
-    performers: [
-      {
-        subject: "origin",
-        body,
-        at: { x: 0, y: 0, z: 0 },
-        yaw: 0,
-        proficiency: { type: "level", level: "trained" },
-      },
-      {
-        subject: "actor",
-        body,
-        at: { x: 2, y: 0, z: 0 },
-        yaw: 0,
-        proficiency: { type: "level", level: "trained" },
-      },
-    ],
-    composition: { type: "sequence", parts: [] },
-  });
+  const display: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance(
+    {
+      seed: "read",
+      performers: [
+        {
+          subject: "origin",
+          body,
+          at: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        },
+        {
+          subject: "actor",
+          body,
+          at: { x: 2, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        },
+      ],
+      composition: { type: "sequence", parts: [] },
+    },
+  );
   const originBones = display.bones("origin");
   const actorBones = display.bones("actor");
   const grip = AutoMovieMotionHumanObject.prepareGrip(body, { side: "right" });
@@ -85,10 +87,15 @@ export async function test_motions_perform_read(): Promise<void> {
   TestValidator.equals(
     "unknown performer",
     [person?.kind, person?.axis, person?.value, person?.feasible],
-    ["participant", "performer", "ghost", {
-      kind: "alternatives",
-      values: ["origin", "actor"],
-    }],
+    [
+      "participant",
+      "performer",
+      "ghost",
+      {
+        kind: "alternatives",
+        values: ["origin", "actor"],
+      },
+    ],
   );
   TestValidator.equals(
     "unknown prop",

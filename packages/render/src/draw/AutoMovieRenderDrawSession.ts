@@ -265,13 +265,15 @@ export class AutoMovieRenderDrawSession {
    * Draw one delivered frame in every given pass through the subject's own
    * camera, at its raster, one draw call per pass in the order given. With
    * `background` `transparent` the page draws over a transparent background and
-   * returns straight alpha.
+   * returns straight alpha. When `diagnosticPass` is given, only that pass
+   * collects diagnostics.
    */
   public async frame(
     seconds: number,
     passes: readonly AutoMovieInspectionShade[],
     inspectionDiagnostics?: IAutoMovieDrawCall["inspectionDiagnostics"],
     background?: IAutoMovieDrawCall["background"],
+    diagnosticPass?: AutoMovieInspectionShade,
   ): Promise<IAutoMovieDrawnPass[]> {
     const plain: IAutoMovieInspectionRequest = AutoMovieRenderInspectionRequest.parseRequest(
       (): undefined => undefined,
@@ -290,6 +292,9 @@ export class AutoMovieRenderDrawSession {
           ...(inspectionDiagnostics === undefined
             ? {}
             : { inspectionDiagnostics }),
+          ...(diagnosticPass !== undefined && diagnosticPass !== pass
+            ? { omitInspectionDiagnostics: true as const }
+            : {}),
           ...(background === undefined ? {} : { background }),
         },
         `Frame at ${seconds} s in pass ${pass}`,

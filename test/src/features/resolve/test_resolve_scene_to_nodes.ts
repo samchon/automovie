@@ -6,14 +6,14 @@ import {
 } from "@automovie/engine";
 import {
   IAutoMovieModel,
+  IAutoMovieScene,
+  IAutoMovieTransform,
   type IAutoMovieMotion,
   type IAutoMovieMotionClipBridge,
   type IAutoMovieNode,
   type IAutoMoviePose,
   type IAutoMovieResolvedBone,
-  IAutoMovieScene,
   type IAutoMovieSkeleton,
-  IAutoMovieTransform,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -26,22 +26,6 @@ import { makePose } from "../internal/makePose";
 import { namedFacts } from "../internal/namedFacts";
 import { qclose } from "../internal/qclose";
 import { vclose } from "../internal/vclose";
-
-function T(
-  x: number,
-  y: number,
-  z: number,
-  rotY?: { y: number; w: number },
-): IAutoMovieTransform {
-  return {
-    translation: { x, y, z },
-    rotation:
-      rotY === undefined
-        ? { x: 0, y: 0, z: 0, w: 1 }
-        : { x: 0, y: rotY.y, z: 0, w: rotY.w },
-    scale: { x: 1, y: 1, z: 1 },
-  };
-}
 
 /**
  * Lower scene rest structure into placement groups, camera/light payloads and
@@ -277,4 +261,20 @@ export function test_resolve_scene_to_nodes(): void {
     "…which differs from the bare placement (the fold is real)",
     !vclose(AutoMovieEngineMatrix4.position(rootWorld), placement.translation),
   );
+}
+
+function T(
+  x: number,
+  y: number,
+  z: number,
+  rotY?: { y: number; w: number },
+): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation:
+      rotY === undefined
+        ? { x: 0, y: 0, z: 0, w: 1 }
+        : { x: 0, y: rotY.y, z: 0, w: rotY.w },
+    scale: { x: 1, y: 1, z: 1 },
+  };
 }

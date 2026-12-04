@@ -23,21 +23,21 @@ import type {
 } from "@automovie/interface";
 
 import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
-import { prepareHandReach } from "../../everyday/internal/handReach";
+import { prepareHandReach } from "../../everyday/internal/prepareHandReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanMaterialContactPoint } from "../../posture/internal/humanMaterialContactPoint";
-import { prepareHumanMaterialContactBody } from "../../posture/internal/humanMaterialContactPrepareBody";
+import { prepareHumanMaterialContactBody } from "../../posture/internal/prepareHumanMaterialContactBody";
+import { prepareHumanMaterialContactPoint } from "../../posture/internal/prepareHumanMaterialContactPoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanAuthoring } from "../AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBalance } from "../AutoMovieMotionHumanBalance";
 import { AutoMovieMotionHumanBearing } from "../AutoMovieMotionHumanBearing";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHandFrame } from "../AutoMovieMotionHumanHandFrame";
-import { admitBasePhaseSupport } from "./prepareBasePhasePlan";
+import { admitBasePhaseSupport } from "./admitBasePhaseSupport";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { readHumanFrameProp } from "./readHumanFrameProp";
 
@@ -81,12 +81,16 @@ export function prepareBaseBracePalms<Instant extends string>(
       fix: "brace from stationary foot plants with no active balance correction",
     });
   admitBasePhaseSupport(context, end);
-  const contacts: readonly IBracePalm[] = (["left", "right"] as const).map(bind);
+  const contacts: readonly IBracePalm[] = (["left", "right"] as const).map(
+    bind,
+  );
   const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
     AutoMovieMotionHumanPosture.prepareDisplay(body, context.entry.pose);
   const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(
     body,
-    contacts.flatMap(({ bones }: IBracePalm): readonly AutoMovieHumanoidBone[] => bones),
+    contacts.flatMap(
+      ({ bones }: IBracePalm): readonly AutoMovieHumanoidBone[] => bones,
+    ),
   );
   const balance: ReturnType<typeof AutoMovieMotionHumanBalance.prepareMeasure> =
     AutoMovieMotionHumanBalance.prepareMeasure(context);
@@ -114,7 +118,9 @@ export function prepareBaseBracePalms<Instant extends string>(
     const shown: IAutoMovieResolvedBones = bones(display(held));
     const certified: IAutoMovieMotionHumanPreparedPart[] = contacts.map(
       ({ side, check }: IBracePalm, index: number): IAutoMovieMotionHumanPreparedPart => {
-        const material: IAutoMovieMotionHumanContactWindow.IMaterial = check(shown);
+        const material: IAutoMovieMotionHumanContactWindow.IMaterial = check(
+          shown,
+        );
         const bearing: IAutoMovieMotionHumanPreparedPart = bearings[index]!;
         return {
           ...bearing,

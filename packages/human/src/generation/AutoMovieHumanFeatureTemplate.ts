@@ -1,10 +1,10 @@
 import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
-
-import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
+
+import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 
 /**
  * A surface feature with its own centre as a template in its bone's frame: a bone end, a tendon, a pad, a plate's bed.
@@ -219,11 +219,20 @@ export namespace AutoMovieHumanFeatureTemplate {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function between(from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple, span: ISpan): ITemplate {
-    const line: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(to, from);
+    const line: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(
+      to,
+      from,
+    );
     const length: number = Math.hypot(line[0], line[1], line[2]);
     if (length <= 0) throw new Error("feature template: the landmarks of " + span.name + " coincide");
-    const along: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.scale(line, 1 / length);
-    const side: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.cross(span.outward, along);
+    const along: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.scale(
+      line,
+      1 / length,
+    );
+    const side: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.cross(
+      span.outward,
+      along,
+    );
     const breadth: number = Math.hypot(side[0], side[1], side[2]);
     if (breadth <= 1e-9 * Math.hypot(span.outward[0], span.outward[1], span.outward[2])) throw new Error("feature template: the outward direction of " + span.name + " runs along its span");
     const template: ITemplate = {
@@ -260,13 +269,27 @@ export namespace AutoMovieHumanFeatureTemplate {
     for (const ratio of [change.along, change.across, change.tissue]) if (ratio <= 0) throw new Error("feature template: every ratio must be positive");
     admit(template);
     const { along, across }: ITemplate = template;
-    const [a, b]: [number, number] = [AutoMovieHumanSegmentFrame.dot(template.centre, along), AutoMovieHumanSegmentFrame.dot(template.centre, across)];
-    const centre: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.add(template.centre, AutoMovieHumanSegmentFrame.add(AutoMovieHumanSegmentFrame.scale(along, (change.along - 1) * a), AutoMovieHumanSegmentFrame.scale(across, (change.across - 1) * b)));
+    const [a, b]: [number, number] = [
+      AutoMovieHumanSegmentFrame.dot(template.centre, along),
+      AutoMovieHumanSegmentFrame.dot(template.centre, across),
+    ];
+    const centre: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.add(
+      template.centre,
+      AutoMovieHumanSegmentFrame.add(
+        AutoMovieHumanSegmentFrame.scale(along, (change.along - 1) * a),
+        AutoMovieHumanSegmentFrame.scale(across, (change.across - 1) * b),
+      ),
+    );
     return {
       ...template,
       centre,
-      extent: { along: template.extent.along * change.along, across: template.extent.across * change.across },
-      height: template.class === "pad" ? template.height * change.tissue : template.height,
+      extent: {
+        along: template.extent.along * change.along,
+        across: template.extent.across * change.across,
+      },
+      height: template.class === "pad"
+        ? template.height * change.tissue
+        : template.height,
     };
   }
 
@@ -285,9 +308,20 @@ export namespace AutoMovieHumanFeatureTemplate {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function place(template: ITemplate, frame: IAutoMovieHumanSegmentFrame): IPlaced {
-    const along: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.toWorldDirection(frame, template.along);
-    const across: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.toWorldDirection(frame, template.across);
-    return { centre: AutoMovieHumanSegmentFrame.toWorld(frame, template.centre), along, across, normal: AutoMovieHumanSegmentFrame.cross(along, across) };
+    const along: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.toWorldDirection(
+      frame,
+      template.along,
+    );
+    const across: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.toWorldDirection(
+      frame,
+      template.across,
+    );
+    return {
+      centre: AutoMovieHumanSegmentFrame.toWorld(frame, template.centre),
+      along,
+      across,
+      normal: AutoMovieHumanSegmentFrame.cross(along, across),
+    };
   }
 
   /**
@@ -337,7 +371,10 @@ export namespace AutoMovieHumanFeatureTemplate {
     const centre: ILine = line(through);
     const middle: number = centre.at(centre.length / 2);
     const along: AutoMovieVector3Tuple = unit(centre.tangent(middle));
-    const side: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.cross(span.outward, along);
+    const side: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.cross(
+      span.outward,
+      along,
+    );
     const breadth: number = Math.hypot(side[0], side[1], side[2]);
     if (breadth <= 1e-9 * Math.hypot(span.outward[0], span.outward[1], span.outward[2])) throw new Error("feature template: the outward direction of " + span.name + " runs along its centre line");
     const template: ITemplate = {
@@ -351,7 +388,9 @@ export namespace AutoMovieHumanFeatureTemplate {
       height: span.height,
       ...(span.squareness === undefined ? {} : { squareness: span.squareness }),
       ...(span.flat === undefined ? {} : { flat: span.flat }),
-      through: through.map((p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [p[0], p[1], p[2]]),
+      through: through.map(
+        (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [p[0], p[1], p[2]],
+      ),
     };
     admit(template);
     return template;
@@ -379,19 +418,39 @@ export namespace AutoMovieHumanFeatureTemplate {
     admit(template);
     const n: AutoMovieVector3Tuple = direction(template, normal);
     if (template.through === undefined) {
-      const d: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(p, template.centre);
-      return { x: AutoMovieHumanSegmentFrame.dot(d, template.along), y: AutoMovieHumanSegmentFrame.dot(d, template.across) };
+      const d: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(
+        p,
+        template.centre,
+      );
+      return {
+        x: AutoMovieHumanSegmentFrame.dot(d, template.along),
+        y: AutoMovieHumanSegmentFrame.dot(d, template.across),
+      };
     }
     const centre: ILine = line(template.through);
     const u: number = centre.nearest(p);
     const tangent: AutoMovieVector3Tuple = centre.tangent(u);
-    const across: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.cross(n, tangent);
+    const across: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.cross(
+      n,
+      tangent,
+    );
     const length: number = Math.hypot(across[0], across[1], across[2]);
     if (!(length > 0)) throw new Error("feature template: the height of " + template.name + " stands along its centre line");
-    const offset: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(p, centre.point(u));
+    const offset: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(
+      p,
+      centre.point(u),
+    );
     // Past an end the line runs on along its end tangent, so a point beyond it reads past `x = +-a` and meets the end's ramp.
-    const past: number = u <= 0 || u >= centre.end ? AutoMovieHumanSegmentFrame.dot(offset, unit(tangent)) : 0;
-    return { x: centre.arc(u) - centre.length / 2 + past, y: AutoMovieHumanSegmentFrame.dot(offset, AutoMovieHumanSegmentFrame.scale(across, 1 / length)) };
+    const past: number = u <= 0 || u >= centre.end
+      ? AutoMovieHumanSegmentFrame.dot(offset, unit(tangent))
+      : 0;
+    return {
+      x: centre.arc(u) - centre.length / 2 + past,
+      y: AutoMovieHumanSegmentFrame.dot(
+        offset,
+        AutoMovieHumanSegmentFrame.scale(across, 1 / length),
+      ),
+    };
   }
 
   /**
@@ -444,7 +503,9 @@ export namespace AutoMovieHumanFeatureTemplate {
         field += h;
         return;
       }
-      const joined: ITemplate | undefined = templates.slice(0, i).find((other: ITemplate): boolean => other.name === template.joins!.template);
+      const joined: ITemplate | undefined = templates.slice(0, i).find(
+        (other: ITemplate): boolean => other.name === template.joins!.template,
+      );
       if (joined === undefined) throw new Error("feature template: " + template.name + " joins " + template.joins.template + ", which is not listed before it");
       if (Math.sign(joined.height) !== Math.sign(template.height)) throw new Error("feature template: " + template.name + " and the template it joins stand to opposite sides");
       const sign: number = Math.sign(template.height);
@@ -489,18 +550,31 @@ export namespace AutoMovieHumanFeatureTemplate {
     if (through.length < 3) throw new Error("feature template: a curved centre line needs three or more landmarks");
     const knots: number[] = [0];
     for (let i: number = 1; i < through.length; ++i) {
-      const step: number = Math.hypot(...AutoMovieHumanSegmentFrame.sub(through[i]!, through[i - 1]!));
+      const step: number = Math.hypot(
+        ...AutoMovieHumanSegmentFrame.sub(through[i]!, through[i - 1]!),
+      );
       if (!(step > 0)) throw new Error("feature template: two neighbouring landmarks of a centre line coincide");
       knots.push(knots[i - 1]! + step);
     }
-    const splines = [0, 1, 2].map((c: number) => AutoMovieEngineNaturalSpline.create(knots, through.map((p: AutoMovieVector3Tuple): number => p[c]!)));
+    const splines = [0, 1, 2].map((c: number) =>
+      AutoMovieEngineNaturalSpline.create(
+        knots,
+        through.map((p: AutoMovieVector3Tuple): number => p[c]!),
+      ),
+    );
     const end: number = knots.at(-1)!;
     const point = (u: number): AutoMovieVector3Tuple =>
-      splines.map((s): number => AutoMovieEngineNaturalSpline.evaluate(s, u)) as AutoMovieVector3Tuple;
+      splines.map((s): number =>
+        AutoMovieEngineNaturalSpline.evaluate(s, u),
+      ) as AutoMovieVector3Tuple;
     const tangent = (u: number): AutoMovieVector3Tuple =>
-      splines.map((s): number => AutoMovieEngineNaturalSpline.derivative(s, u)[0]) as AutoMovieVector3Tuple;
+      splines.map(
+        (s): number => AutoMovieEngineNaturalSpline.derivative(s, u)[0],
+      ) as AutoMovieVector3Tuple;
     const bend = (u: number): AutoMovieVector3Tuple =>
-      splines.map((s): number => AutoMovieEngineNaturalSpline.derivative(s, u)[1]) as AutoMovieVector3Tuple;
+      splines.map(
+        (s): number => AutoMovieEngineNaturalSpline.derivative(s, u)[1],
+      ) as AutoMovieVector3Tuple;
     const speed = (u: number): number => Math.hypot(...tangent(u));
     function between(a: number, b: number): number {
       let sum: number = 0;
@@ -531,11 +605,16 @@ export namespace AutoMovieHumanFeatureTemplate {
       let least: number = Infinity;
       for (let i: number = 0; i <= samples; ++i) {
         const v: number = (end * i) / samples;
-        const d: number = Math.hypot(...AutoMovieHumanSegmentFrame.sub(point(v), p));
+        const d: number = Math.hypot(
+          ...AutoMovieHumanSegmentFrame.sub(point(v), p),
+        );
         if (d < least) [least, u] = [d, v];
       }
       for (let i: number = 0; i < 32; ++i) {
-        const r: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(point(u), p);
+        const r: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(
+          point(u),
+          p,
+        );
         const t: AutoMovieVector3Tuple = tangent(u);
         const f: number = AutoMovieHumanSegmentFrame.dot(r, t);
         const df: number = AutoMovieHumanSegmentFrame.dot(t, t) + AutoMovieHumanSegmentFrame.dot(r, bend(u));
@@ -554,14 +633,16 @@ export namespace AutoMovieHumanFeatureTemplate {
 
   /** Eight-point Gauss-Legendre abscissae on [-1, 1]. */
   const GAUSS_X: readonly number[] = [
-    -0.9602898564975363, -0.7966664774136267, -0.525532409916329, -0.1834346424956498,
-    0.1834346424956498, 0.525532409916329, 0.7966664774136267, 0.9602898564975363,
+    -0.9602898564975363, -0.7966664774136267, -0.525532409916329,
+    -0.1834346424956498, 0.1834346424956498, 0.525532409916329,
+    0.7966664774136267, 0.9602898564975363,
   ];
 
   /** Their weights. */
   const GAUSS_W: readonly number[] = [
-    0.1012285362903763, 0.2223810344533745, 0.3137066458778873, 0.362683783378362,
-    0.362683783378362, 0.3137066458778873, 0.2223810344533745, 0.1012285362903763,
+    0.1012285362903763, 0.2223810344533745, 0.3137066458778873,
+    0.362683783378362, 0.362683783378362, 0.3137066458778873,
+    0.2223810344533745, 0.1012285362903763,
   ];
 
   /*
@@ -581,7 +662,9 @@ export namespace AutoMovieHumanFeatureTemplate {
    */
   function sized(template: ITemplate, x: number): ISizes {
     const centre: ILine = line(template.through!);
-    const arcs: number[] = centre.knots.map((u: number): number => centre.arc(u));
+    const arcs: number[] = centre.knots.map((u: number): number =>
+      centre.arc(u),
+    );
     const varying: IVarying = template.varying!;
     function at(values: readonly number[]): number {
       return AutoMovieEngineNaturalSpline.evaluate(
@@ -591,7 +674,10 @@ export namespace AutoMovieHumanFeatureTemplate {
     }
     return {
       height: at(varying.heights),
-      sides: [at(varying.sides.map((s: [number, number]): number => s[0])), at(varying.sides.map((s: [number, number]): number => s[1]))],
+      sides: [
+        at(varying.sides.map((s: [number, number]): number => s[0])),
+        at(varying.sides.map((s: [number, number]): number => s[1])),
+      ],
     };
   }
 
@@ -599,7 +685,11 @@ export namespace AutoMovieHumanFeatureTemplate {
    * The half width on a side of the centre line.
    */
   function half(template: ITemplate, y: number): number {
-    return template.sides === undefined ? template.extent.across : y >= 0 ? template.sides[0] : template.sides[1];
+    return template.sides === undefined
+      ? template.extent.across
+      : y >= 0
+        ? template.sides[0]
+        : template.sides[1];
   }
 
   /*
@@ -623,7 +713,11 @@ export namespace AutoMovieHumanFeatureTemplate {
       template.varying !== undefined
         ? Math.max(...sized(template, Math.sign(x || 1) * a).sides)
         : Math.max(template.extent.across, ...(template.sides ?? []));
-    const joined: number = template.joins === undefined ? 0 : template.joins.end === "end" ? 1 : -1;
+    const joined: number = template.joins === undefined
+      ? 0
+      : template.joins.end === "end"
+        ? 1
+        : -1;
     const out: number = Math.abs(x) - (Math.sign(x) === joined ? a : a - r);
     return out <= 0 ? 1 : 1 - smoothstep(out / r);
   }
@@ -646,7 +740,10 @@ export namespace AutoMovieHumanFeatureTemplate {
   }
 
   function unit(v: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-    return AutoMovieHumanSegmentFrame.scale(v, 1 / Math.hypot(v[0], v[1], v[2]));
+    return AutoMovieHumanSegmentFrame.scale(
+      v,
+      1 / Math.hypot(v[0], v[1], v[2]),
+    );
   }
 
   /*

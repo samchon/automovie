@@ -16,8 +16,8 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { HumanTravelLeaf } from "../../../../../packages/motions/src/lexicon/internal/HumanTravelLeaf";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
  * A hand that holds a door's handle does not carry the door: `openDoor` on a

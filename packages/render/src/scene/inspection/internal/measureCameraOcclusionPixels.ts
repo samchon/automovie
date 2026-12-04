@@ -95,7 +95,9 @@ export function measureCameraOcclusionPixels(
   )
     return unsupported("unsupported delivery framebuffer");
 
-  const binding: IAutoMovieSemanticMaskBinding | null = AutoMovieRenderSemanticMask.of(scene);
+  const binding: IAutoMovieSemanticMaskBinding | null = AutoMovieRenderSemanticMask.of(
+    scene,
+  );
   if (binding === null || scene.children.length < binding.design.nodes.length)
     return unsupported("no admitted source semantic binding");
   const roots: Map<THREE.Object3D, IAutoMovieSemanticMaskEntry> = maskRoots({

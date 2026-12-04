@@ -17,6 +17,7 @@ export function prepareHumanPropTrack(
     ...prepareHumanTrackBase(keys),
     prop: keys.prop,
     ...(keys.input === undefined ? {} : { input: keys.input }),
+    ...(keys.upright === undefined ? {} : { upright: keys.upright }),
     position: prepareHumanCurve({ type: "vector", keys: keys.position }),
     rotation: prepareHumanCurve({ type: "rotation", keys: keys.rotation }),
   };

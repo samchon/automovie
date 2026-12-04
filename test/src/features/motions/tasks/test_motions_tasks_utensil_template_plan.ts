@@ -67,11 +67,15 @@ export async function test_motions_tasks_utensil_template_plan(): Promise<void> 
  */
 async function checkArticulatedTools(): Promise<void> {
   const { body, posture, right, rightFrame, left }: IUtensils = await utensils();
-  const entered: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    posture,
-    holds: { right: right.subject, left: left.subject },
-    props: [right, left],
-  });
+  const entered: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      posture,
+      holds: { right: right.subject, left: left.subject },
+      props: [right, left],
+    },
+  );
   const snip: AutoMovieMotionHumanUtensilTasks.ISnip = {
     scissors: right.subject,
     side: "right",
@@ -106,25 +110,42 @@ async function checkArticulatedTools(): Promise<void> {
       plan: AutoMovieMotionHumanUtensilTasks.snip({ ...entered, params: snip }),
       family: "snip",
       decisive: "snipped",
-      events: [["opened", 0.25], ["closing", 0.375], ["snipped", 0.75]],
+      events: [
+        ["opened", 0.25],
+        ["closing", 0.375],
+        ["snipped", 0.75],
+      ],
       articulation: "scissorHinge",
       keys: [0, 0.25, 0.375, 0.75],
       digit: "rightThumb",
     },
     {
-      plan: AutoMovieMotionHumanUtensilTasks.pinchChopsticks({ ...entered, params: chopsticks }),
+      plan: AutoMovieMotionHumanUtensilTasks.pinchChopsticks({
+        ...entered,
+        params: chopsticks,
+      }),
       family: "pinchChopsticks",
       decisive: "pinched",
-      events: [["pinched", 0.25], ["opening", 0.5]],
+      events: [
+        ["pinched", 0.25],
+        ["opening", 0.5],
+      ],
       articulation: "chopstickHinge",
       keys: [0, 0.25, 0.5, 0.875],
       digit: "rightIndex",
     },
     {
-      plan: AutoMovieMotionHumanUtensilTasks.drill({ ...entered, params: drill }),
+      plan: AutoMovieMotionHumanUtensilTasks.drill({
+        ...entered,
+        params: drill,
+      }),
       family: "drill",
       decisive: "fed",
-      events: [["feed", 0.25], ["fed", 0.625], ["withdrawn", 0.875]],
+      events: [
+        ["feed", 0.25],
+        ["fed", 0.625],
+        ["withdrawn", 0.875],
+      ],
       articulation: "triggerSlider",
       keys: [0, 0.25, 0.875, 1],
       digit: "rightIndex",
@@ -158,33 +179,42 @@ async function checkArticulatedTools(): Promise<void> {
   );
   const immediate: IAutoMovieMotionHumanPrepared =
     AutoMovieMotionHumanUtensilTasks.snip({
-      ...entered, params: { ...snip, dwellSeconds: 0 },
+      ...entered,
+      params: { ...snip, dwellSeconds: 0 },
     });
   assertEvents(immediate, "snipped", [
-    ["opened", 0.25], ["closing", 0.25], ["snipped", 0.625],
+    ["opened", 0.25],
+    ["closing", 0.25],
+    ["snipped", 0.625],
   ]);
   TestValidator.predicate(
     "an immediate close shares one drive key with the opening",
     sameTimes(immediate.drives[0]!.travel.times, [0, 0.25, 0.625]),
   );
   assertRefusal(
-    () => AutoMovieMotionHumanUtensilTasks.snip({
-      ...entered, params: { ...snip, side: "left" },
-    }),
+    () =>
+      AutoMovieMotionHumanUtensilTasks.snip({
+        ...entered,
+        params: { ...snip, side: "left" },
+      }),
     "affordance",
     "prop",
   );
   assertRefusal(
-    () => AutoMovieMotionHumanUtensilTasks.pinchChopsticks({
-      ...entered, params: { ...chopsticks, indexSite: "tip" },
-    }),
+    () =>
+      AutoMovieMotionHumanUtensilTasks.pinchChopsticks({
+        ...entered,
+        params: { ...chopsticks, indexSite: "tip" },
+      }),
     "affordance",
     "by.site",
   );
   assertRefusal(
-    () => AutoMovieMotionHumanUtensilTasks.drill({
-      ...entered, params: { ...drill, squeezeSeconds: 0 },
-    }),
+    () =>
+      AutoMovieMotionHumanUtensilTasks.drill({
+        ...entered,
+        params: { ...drill, squeezeSeconds: 0 },
+      }),
     "parameter",
     "at",
   );
@@ -201,15 +231,24 @@ async function checkArticulatedTools(): Promise<void> {
  */
 async function checkRigidTools(): Promise<void> {
   const { body, posture, right, rightFrame, left }: IUtensils = await utensils();
-  const entered: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    posture,
-    holds: { right: right.subject, left: left.subject },
-    props: [right, left],
-  });
-  const frame: IAutoMovieMotionFrameTargetWorld = { type: "world", transform: rightFrame };
+  const entered: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      posture,
+      holds: { right: right.subject, left: left.subject },
+      props: [right, left],
+    },
+  );
+  const frame: IAutoMovieMotionFrameTargetWorld = {
+    type: "world",
+    transform: rightFrame,
+  };
   const turned: IAutoMovieRigidTransform = {
     position: ZERO,
-    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(4),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+      4,
+    ),
   };
   const closure: AutoMovieMotionHumanUtensilTasks.IClosureCourse = {
     side: "right",
@@ -240,7 +279,9 @@ async function checkRigidTools(): Promise<void> {
     via: turned,
     turned: {
       ...turned,
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(8),
+      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+        8,
+      ),
     },
     firstSeconds: 0.25,
     finishSeconds: 0.25,
@@ -248,39 +289,55 @@ async function checkRigidTools(): Promise<void> {
   const rows: readonly IRigidExpectation[] = [
     {
       plan: AutoMovieMotionHumanUtensilTasks.cutWithKnifeAndFork({
-        ...entered, params: cutlery,
+        ...entered,
+        params: cutlery,
       }),
       family: "cutWithKnifeAndFork",
       decisive: "cutEnd",
-      events: [["cutStart", 0], ["cutEnd", 0.625]],
+      events: [
+        ["cutStart", 0],
+        ["cutEnd", 0.625],
+      ],
       end: 0.625,
       steady: true,
     },
     {
       plan: AutoMovieMotionHumanUtensilTasks.openJar({
-        ...entered, params: { ...closure, jar: left.subject, lid: right.subject },
+        ...entered,
+        params: { ...closure, jar: left.subject, lid: right.subject },
       }),
       family: "openJar",
       decisive: "opened",
-      events: [["loosened", 0.5], ["opened", 0.75]],
+      events: [
+        ["loosened", 0.5],
+        ["opened", 0.75],
+      ],
       end: 0.75,
       steady: true,
     },
     {
       plan: AutoMovieMotionHumanUtensilTasks.openBottle({
-        ...entered, params: {
-          ...closure, bottle: left.subject, cap: right.subject, turnSeconds: 0.375,
+        ...entered,
+        params: {
+          ...closure,
+          bottle: left.subject,
+          cap: right.subject,
+          turnSeconds: 0.375,
         },
       }),
       family: "openBottle",
       decisive: "opened",
-      events: [["loosened", 0.375], ["opened", 0.625]],
+      events: [
+        ["loosened", 0.375],
+        ["opened", 0.625],
+      ],
       end: 0.625,
       steady: true,
     },
     {
       plan: AutoMovieMotionHumanUtensilTasks.wrenchTurn({
-        ...entered, params: wrench,
+        ...entered,
+        params: wrench,
       }),
       family: "wrenchTurn",
       decisive: "turned",
@@ -303,10 +360,11 @@ async function checkRigidTools(): Promise<void> {
   }
   assertRepeat(rows[0]!.plan, "cutWithKnifeAndFork");
   assertRefusal(
-    () => AutoMovieMotionHumanUtensilTasks.openBottle({
-      ...entered,
-      params: { ...closure, bottle: left.subject, cap: "unheld" },
-    }),
+    () =>
+      AutoMovieMotionHumanUtensilTasks.openBottle({
+        ...entered,
+        params: { ...closure, bottle: left.subject, cap: "unheld" },
+      }),
     "affordance",
     "prop",
   );
@@ -329,20 +387,30 @@ async function checkCleaningTools(): Promise<void> {
     frame: IDENTITY,
     points: {},
     affordances: [
-      testAffordance("leftGrip", "bar", ZERO, undefined, { aperture: 0.036, symmetry: "round" }),
-      testAffordance("rightGrip", "bar", ZERO, undefined, { aperture: 0.036, symmetry: "round" }),
+      testAffordance("leftGrip", "bar", ZERO, undefined, {
+        aperture: 0.036,
+        symmetry: "round",
+      }),
+      testAffordance("rightGrip", "bar", ZERO, undefined, {
+        aperture: 0.036,
+        symmetry: "round",
+      }),
     ],
-    shapes: [{
-      id: "shaft",
-      kind: "capsule",
-      material: "steel",
-      radius: 0.018,
-      halfLength: 0.42,
-      transform: {
-        position: ZERO,
-        rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
+    shapes: [
+      {
+        id: "shaft",
+        kind: "capsule",
+        material: "steel",
+        radius: 0.018,
+        halfLength: 0.42,
+        transform: {
+          position: ZERO,
+          rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+            90,
+          ),
+        },
       },
-    }],
+    ],
   };
   const unheld: IAutoMovieMotionHumanActionContext =
     motionActionContext(body, {}, { posture, props: [prop] });
@@ -364,11 +432,15 @@ async function checkCleaningTools(): Promise<void> {
       { aperture: 0.036, symmetry: "round" },
     );
   });
-  const shared: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    posture,
-    holds: { left: prop.subject, right: prop.subject },
-    props: [{ ...prop, affordances: sites }],
-  });
+  const shared: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      posture,
+      holds: { left: prop.subject, right: prop.subject },
+      props: [{ ...prop, affordances: sites }],
+    },
+  );
   const floor: AutoMovieMotionHumanUtensilTasks.ITwoHandFloorStroke = {
     tool: prop.subject,
     frame: WORLD,
@@ -381,7 +453,8 @@ async function checkCleaningTools(): Promise<void> {
     rightGrip: "rightGrip",
   };
   const oneHand: IAutoMovieMotionHumanActionContext = {
-    ...shared, entry: { ...shared.entry, holds: { right: prop.subject } },
+    ...shared,
+    entry: { ...shared.entry, holds: { right: prop.subject } },
   };
   const rows: readonly ICleaningExpectation[] = [
     {
@@ -398,7 +471,8 @@ async function checkCleaningTools(): Promise<void> {
     },
     {
       plan: AutoMovieMotionHumanUtensilTasks.vacuum({
-        ...oneHand, params: { ...floor, side: "right", grip: "rightGrip" },
+        ...oneHand,
+        params: { ...floor, side: "right", grip: "rightGrip" },
       }),
       family: "vacuum",
       turn: "forward",
@@ -406,7 +480,11 @@ async function checkCleaningTools(): Promise<void> {
     },
   ];
   for (const row of rows) {
-    assertEvents(row.plan, row.turn, [["stroke", 0], [row.turn, 0.5], ["recovered", 0.75]]);
+    assertEvents(row.plan, row.turn, [
+      ["stroke", 0],
+      [row.turn, 0.5],
+      ["recovered", 0.75],
+    ]);
     TestValidator.equals(`${row.family} family`, row.plan.family, row.family);
     const courses = row.plan.tracks.filter((track) => track.type === "prop");
     TestValidator.predicate(
@@ -427,9 +505,11 @@ async function checkCleaningTools(): Promise<void> {
     assertRepeat(row.plan, row.family);
   }
   assertRefusal(
-    () => AutoMovieMotionHumanUtensilTasks.sweep({
-      ...shared, params: { ...floor, leftGrip: "absent" },
-    }),
+    () =>
+      AutoMovieMotionHumanUtensilTasks.sweep({
+        ...shared,
+        params: { ...floor, leftGrip: "absent" },
+      }),
     "affordance",
     "holders[0].site",
   );
@@ -477,7 +557,10 @@ interface IUtensils {
 /** Stage distinct hinge and slider pads at their entry points. */
 async function utensils(): Promise<IUtensils> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const rest: IAutoMovieMotionHumanPosture = motionActionContext(body, {}).entry.posture;
+  const rest: IAutoMovieMotionHumanPosture = motionActionContext(
+    body,
+    {},
+  ).entry.posture;
   const posture: IAutoMovieMotionHumanPosture = {
     ...rest,
     joints: {
@@ -513,15 +596,39 @@ async function utensils(): Promise<IUtensils> {
     points: { tip: { point: ZERO, normal: { x: 0, y: 1, z: 0 } } },
     affordances: [
       testAffordance("tip", "socket", ZERO),
-      testAffordance("scissorHinge", "hinge", { ...thumb, z: thumb.z + 0.012 }, undefined, { travel: 12 }),
-      testAffordance("thumbRing", "handle", thumb, undefined, { rides: "scissorHinge" }),
-      testAffordance("chopstickHinge", "hinge", { ...index, z: index.z + 0.012 }, undefined, { travel: 8 }),
-      testAffordance("indexPad", "surface", index, undefined, { rides: "chopstickHinge" }),
-      testAffordance("triggerSlider", "slider", index, undefined, { travel: 0.002 }),
-      testAffordance("triggerPad", "button", index, undefined, { rides: "triggerSlider" }),
+      testAffordance(
+        "scissorHinge",
+        "hinge",
+        { ...thumb, z: thumb.z + 0.012 },
+        undefined,
+        { travel: 12 },
+      ),
+      testAffordance("thumbRing", "handle", thumb, undefined, {
+        rides: "scissorHinge",
+      }),
+      testAffordance(
+        "chopstickHinge",
+        "hinge",
+        { ...index, z: index.z + 0.012 },
+        undefined,
+        { travel: 8 },
+      ),
+      testAffordance("indexPad", "surface", index, undefined, {
+        rides: "chopstickHinge",
+      }),
+      testAffordance("triggerSlider", "slider", index, undefined, {
+        travel: 0.002,
+      }),
+      testAffordance("triggerPad", "button", index, undefined, {
+        rides: "triggerSlider",
+      }),
     ],
   };
-  const left: IAutoMovieMotionHumanProp = { subject: "leftTool", frame: leftFrame, points: {} };
+  const left: IAutoMovieMotionHumanProp = {
+    subject: "leftTool",
+    frame: leftFrame,
+    points: {},
+  };
   return { body, posture, right, left, rightFrame, leftFrame };
 }
 
@@ -541,7 +648,10 @@ function assertEvents(
   );
   TestValidator.predicate(
     "named events use the authored seconds",
-    sameTimes(actual.map(({ time }) => time), expected.map(([, seconds]) => seconds)),
+    sameTimes(
+      actual.map(({ time }) => time),
+      expected.map(([, seconds]) => seconds),
+    ),
   );
 }
 
@@ -580,5 +690,9 @@ function assertRefusal(
 ): void {
   const error: AutoMovieMotionHumanRefusal | null =
     captureRefusal(AutoMovieMotionHumanRefusal, read);
-  TestValidator.equals(`refusal on ${axis}`, [error?.kind, error?.axis], [kind, axis]);
+  TestValidator.equals(
+    `refusal on ${axis}`,
+    [error?.kind, error?.axis],
+    [kind, axis],
+  );
 }

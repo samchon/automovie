@@ -25,35 +25,6 @@ const ELBOW: IAutoMovieJointConstraint = {
   twist: { min: -30, max: 30 },
 };
 
-/** A joint pose with null for each omitted axis. */
-function pose(
-  axes: Partial<Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">>,
-): IAutoMovieJointPose {
-  return {
-    bone: "leftLowerArm",
-    flexion: axes.flexion ?? null,
-    abduction: axes.abduction ?? null,
-    twist: axes.twist ?? null,
-  };
-}
-
-/** Prepare the violation reader for one bone and constraint. */
-function prepareFaults(
-  bone: IAutoMovieJointPose["bone"],
-  constraint: IAutoMovieJointConstraint,
-): (joint: IAutoMovieJointPose) => IAutoMovieConstraintViolation[] {
-  const validate = AutoMovieEngineKinematics.prepareValidateJointRom(
-    bone,
-    constraint,
-  );
-  return (joint: IAutoMovieJointPose): IAutoMovieConstraintViolation[] => {
-    const collector: AutoMovieEngineViolationCollector =
-      new AutoMovieEngineViolationCollector();
-    validate(joint, "$input", collector);
-    return collector.items;
-  };
-}
-
 /**
  * `prepareValidateJointRom` files a violation for each axis outside its interval, with
  * the degrees past the nearest bound as the overshoot.
@@ -91,19 +62,25 @@ export function test_engine_rom_validate_joint_rom(): void {
     ),
     [0, 0],
   );
-  const over: IAutoMovieConstraintViolation[] = elbowFaults(pose({ flexion: 175 }));
+  const over: IAutoMovieConstraintViolation[] = elbowFaults(
+    pose({ flexion: 175 }),
+  );
   TestValidator.predicate(
     "past the maximum",
     over.length === 1 &&
       over[0]!.path === "$input.flexion" &&
       nclose(over[0]!.overshoot!, 25, EXACT),
   );
-  const under: IAutoMovieConstraintViolation[] = elbowFaults(pose({ flexion: -10 }));
+  const under: IAutoMovieConstraintViolation[] = elbowFaults(
+    pose({ flexion: -10 }),
+  );
   TestValidator.predicate(
     "below the minimum",
     under.length === 1 && nclose(under[0]!.overshoot!, 10, EXACT),
   );
-  const immobile: IAutoMovieConstraintViolation[] = elbowFaults(pose({ abduction: 20 }));
+  const immobile: IAutoMovieConstraintViolation[] = elbowFaults(
+    pose({ abduction: 20 }),
+  );
   TestValidator.predicate(
     "an immobile axis",
     immobile.length === 1 &&
@@ -153,7 +130,9 @@ export function test_engine_rom_validate_joint_rom(): void {
     ].map((items: IAutoMovieConstraintViolation[]): number => items.length),
     [0, 0, 0],
   );
-  const resting: IAutoMovieConstraintViolation[] = coneFaults(pose({ flexion: 150 }));
+  const resting: IAutoMovieConstraintViolation[] = coneFaults(
+    pose({ flexion: 150 }),
+  );
   const zero: IAutoMovieConstraintViolation[] = coneFaults(
     pose({ flexion: 150, abduction: 0 }),
   );
@@ -202,4 +181,33 @@ export function test_engine_rom_validate_joint_rom(): void {
     ),
     ["$input.twist"],
   );
+}
+
+/** A joint pose with null for each omitted axis. */
+function pose(
+  axes: Partial<Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">>,
+): IAutoMovieJointPose {
+  return {
+    bone: "leftLowerArm",
+    flexion: axes.flexion ?? null,
+    abduction: axes.abduction ?? null,
+    twist: axes.twist ?? null,
+  };
+}
+
+/** Prepare the violation reader for one bone and constraint. */
+function prepareFaults(
+  bone: IAutoMovieJointPose["bone"],
+  constraint: IAutoMovieJointConstraint,
+): (joint: IAutoMovieJointPose) => IAutoMovieConstraintViolation[] {
+  const validate = AutoMovieEngineKinematics.prepareValidateJointRom(
+    bone,
+    constraint,
+  );
+  return (joint: IAutoMovieJointPose): IAutoMovieConstraintViolation[] => {
+    const collector: AutoMovieEngineViolationCollector =
+      new AutoMovieEngineViolationCollector();
+    validate(joint, "$input", collector);
+    return collector.items;
+  };
 }

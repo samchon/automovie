@@ -17,10 +17,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanHandGoal } from "../../posture/internal/HumanHandTarget";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { prepareHumanCarriedCouplingPoseKey } from "./humanCarriedCouplingPoseKey";
+import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHumanHandGoal } from "../../posture/internal/prepareHumanHandGoal";
+import { prepareHumanCarriedCouplingPoseKey } from "./prepareHumanCarriedCouplingPoseKey";
 
 /*
  * Prepare the fixed carried key and actual clinging palm geometry. Each

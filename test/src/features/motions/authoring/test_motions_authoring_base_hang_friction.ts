@@ -132,7 +132,8 @@ export async function test_motions_authoring_base_hang_friction(): Promise<void>
   );
   const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
-    () => AutoMovieMotionHumanBase.hang(context, { phases, stances: wallStep(0.1) }),
+    () =>
+      AutoMovieMotionHumanBase.hang(context, { phases, stances: wallStep(0.1) }),
   );
   TestValidator.predicate(
     "a narrow cone refuses it on the hold's friction",

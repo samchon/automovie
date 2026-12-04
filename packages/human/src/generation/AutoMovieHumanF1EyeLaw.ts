@@ -70,16 +70,23 @@ export namespace AutoMovieHumanF1EyeLaw {
     if (upper.length !== UPPER_MM.length || lower.length !== LOWER_MM.length) throw new Error("eye law: a margin profile has thirteen values above and eleven below");
     if (degrees >= 0 && degrees <= 180) {
       const open: number = eye.above * ratio(upper, 0, 6, degrees);
-      return blink === 0 ? open : open - blink * (open + (degrees >= 15 && degrees <= 165 ? eye.below * ratio(lower, 195, 5, 360 - degrees) : 0));
+      return blink === 0
+        ? open
+        : open - blink * (open + (degrees >= 15 && degrees <= 165 ? eye.below * ratio(lower, 195, 5, 360 - degrees) : 0));
     }
     if (degrees >= 195 && degrees <= 345) return eye.below * ratio(lower, 195, 5, degrees);
-    throw new Error("eye law: no margin profile is published at " + degrees + " degrees");
+    throw new Error(
+      "eye law: no margin profile is published at " + degrees + " degrees",
+    );
   }
 
   /** A margin's point in the level frame at a direction. */
   export function point(eye: IEye, degrees: number, blink: number = 0): P2 {
     const r: number = margin(eye, degrees, blink);
-    return [-r * Math.cos((degrees * Math.PI) / 180), r * Math.sin((degrees * Math.PI) / 180)];
+    return [
+      -r * Math.cos((degrees * Math.PI) / 180),
+      r * Math.sin((degrees * Math.PI) / 180),
+    ];
   }
 
   /** The two canthi in the level frame, the medial first. */
@@ -101,12 +108,16 @@ export namespace AutoMovieHumanF1EyeLaw {
    * The upper margin's distance from the pupil's centre every 15 degrees from 0 (nasal) to 180 (temporal), mm: Shin et al. 2025, women,
    * right eye (read through a page reader; the digits want one check against the paper's table before a fit relies on them).
    */
-  const UPPER_MM: readonly number[] = [9.12, 7.24, 6.0, 5.23, 4.78, 4.59, 4.62, 4.87, 5.4, 6.28, 7.66, 9.73, 12.15];
+  const UPPER_MM: readonly number[] = [
+    9.12, 7.24, 6.0, 5.23, 4.78, 4.59, 4.62, 4.87, 5.4, 6.28, 7.66, 9.73, 12.15,
+  ];
 
   /*
    * The lower margin's distance every 15 degrees from 195 (temporal) to 345 (nasal), mm: PMC11179404, women aged 20 to 29 (page reader).
    */
-  const LOWER_MM: readonly number[] = [7.51, 5.86, 4.78, 4.12, 3.75, 3.58, 3.57, 3.87, 4.5, 5.86, 8.61];
+  const LOWER_MM: readonly number[] = [
+    7.51, 5.86, 4.78, 4.12, 3.75, 3.58, 3.57, 3.87, 4.5, 5.86, 8.61,
+  ];
 
   /*
    * A published profile read linearly at an angle, as its ratio to its value at the profile's sample `unit`.

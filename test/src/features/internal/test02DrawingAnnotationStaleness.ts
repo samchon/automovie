@@ -205,28 +205,27 @@ function emptyGeometry(
 ): IAutoMovieBuiltEnvironment {
   return {
     ...environment,
-    models: environment.models.map(
-      (model: IAutoMovieModel): IAutoMovieModel =>
-        model.id === "slab"
-          ? {
-              ...model,
-              parts: [
-                {
-                  ...model.parts[0]!,
-                  geometry: {
-                    type: "mesh" as const,
-                    mesh: {
-                      positions: [0, 0, 0, 1, 0, 0, 0, 0, 1],
-                      normals: null,
-                      uvs: null,
-                      indices: [],
-                      skin: null,
-                    },
+    models: environment.models.map((model: IAutoMovieModel): IAutoMovieModel =>
+      model.id === "slab"
+        ? {
+            ...model,
+            parts: [
+              {
+                ...model.parts[0]!,
+                geometry: {
+                  type: "mesh" as const,
+                  mesh: {
+                    positions: [0, 0, 0, 1, 0, 0, 0, 0, 1],
+                    normals: null,
+                    uvs: null,
+                    indices: [],
+                    skin: null,
                   },
                 },
-              ],
-            }
-          : model,
+              },
+            ],
+          }
+        : model,
     ),
   };
 }

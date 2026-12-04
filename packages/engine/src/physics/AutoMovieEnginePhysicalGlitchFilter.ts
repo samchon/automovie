@@ -1,5 +1,3 @@
-
-
 /** The state {@link physicalGlitchFilter} advances.
  * @see https://github.com/ihmcrobotics/ihmc-open-robotics-software/blob/201903_Stable/ihmc-robotics-toolkit/src/main/java/us/ihmc/robotics/math/filters/GlitchFilteredYoBoolean.java
  */

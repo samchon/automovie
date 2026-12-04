@@ -2,9 +2,10 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { IHumanTracePathSpan } from "./IHumanTracePathSpan";
 import type { IHumanTracePathTimed } from "./IHumanTracePathTimed";
 import type { IHumanTraceSize } from "./IHumanTraceSize";
-import type { IHumanTracePathSpan } from "./IHumanTracePathSpan";
 
 /*
  * A path laid out and timed over a window: its points in the frame, the

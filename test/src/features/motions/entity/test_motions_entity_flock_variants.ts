@@ -76,7 +76,10 @@ export function test_motions_entity_flock_variants(): void {
     {
       name: "swarm",
       actual: AutoMovieMotionFlock.swarm({ ...swarm, start, end }),
-      expected: AutoMovieMotionFlock.plan({ ...common, orientation: common.repulsion }),
+      expected: AutoMovieMotionFlock.plan({
+        ...common,
+        orientation: common.repulsion,
+      }),
     },
   ];
 
@@ -101,12 +104,21 @@ export function test_motions_entity_flock_variants(): void {
   }
 
   const admitted: AutoMovieMotionFlock.IResult = AutoMovieMotionFlock.swarm({
-    ...swarm, start, end, attraction: common.repulsion,
+    ...swarm,
+    start,
+    end,
+    attraction: common.repulsion,
   });
   const refused: AutoMovieMotionFlock.IResult = AutoMovieMotionFlock.swarm({
-    ...swarm, start, end, attraction: common.repulsion / 2,
+    ...swarm,
+    start,
+    end,
+    attraction: common.repulsion / 2,
   });
-  TestValidator.predicate("the collapsed alignment zone can meet attraction", admitted.success);
+  TestValidator.predicate(
+    "the collapsed alignment zone can meet attraction",
+    admitted.success,
+  );
   TestValidator.predicate(
     "a shorter attraction zone reports its axis",
     !refused.success && refused.type === "zones" && refused.axis === "attraction",

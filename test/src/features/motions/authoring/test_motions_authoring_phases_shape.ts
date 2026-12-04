@@ -84,7 +84,11 @@ export async function test_motions_authoring_phases_shape(): Promise<void> {
     phases.shape({
       keys: [
         { time: "arch", value: 0 },
-        { time: "snap", value: 20, ...(through === undefined ? {} : { through }) },
+        {
+          time: "snap",
+          value: 20,
+          ...(through === undefined ? {} : { through }),
+        },
         { time: "end", value: 40 },
       ],
     });
@@ -119,8 +123,15 @@ export async function test_motions_authoring_phases_shape(): Promise<void> {
     }),
   );
 
-  const progress = AutoMovieMotionHumanPhases.prepareProgress({ from: 90, to: 30 });
-  const linear = AutoMovieMotionHumanPhases.prepareProgress({ from: 90, to: 30, shape: "linear" });
+  const progress = AutoMovieMotionHumanPhases.prepareProgress({
+    from: 90,
+    to: 30,
+  });
+  const linear = AutoMovieMotionHumanPhases.prepareProgress({
+    from: 90,
+    to: 30,
+    shape: "linear",
+  });
   TestValidator.predicate(
     "scalar progress clamps outside a descending interval and distinguishes linear from eased progress",
     progress(90) === 0 && progress(30) === 1 &&

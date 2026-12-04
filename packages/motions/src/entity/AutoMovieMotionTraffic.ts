@@ -7,13 +7,19 @@ import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 /** Group drives on authored streets. */
 export namespace AutoMovieMotionTraffic {
   /** A lane built from the route of an existing trajectory. */
-  export interface ILane extends Omit<AutoMovieEngineMotionTraffic.ILane, "path"> {
+  export interface ILane extends Omit<
+    AutoMovieEngineMotionTraffic.ILane,
+    "path"
+  > {
     /** Its centreline in the direction of travel. Its original timing is unused. */
     trajectory: IAutoMovieMotionTrajectory.IPlan;
   }
 
   /** A street with traffic entering and leaving on the film clock. */
-  export interface IStreet extends Omit<AutoMovieEngineMotionTraffic.IProps, "lanes"> {
+  export interface IStreet extends Omit<
+    AutoMovieEngineMotionTraffic.IProps,
+    "lanes"
+  > {
     /** Centreline trajectories and lane connections. */
     lanes: readonly ILane[];
   }

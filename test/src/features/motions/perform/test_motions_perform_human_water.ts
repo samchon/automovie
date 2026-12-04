@@ -29,94 +29,6 @@ const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const HEADING: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 const WATER: IAutoMovieMotionHumanWater = { surface: 0 };
 
-/** Replace the fixture's load-bearing volume with one sphere on a hand. */
-function sphere(
-  body: IAutoMovieMotionHumanBody,
-  mass: number,
-): IAutoMovieMotionHumanBody {
-  const inertia: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
-  return {
-    ...body,
-    profile: {
-      ...body.profile,
-      mass,
-      centerOfMass: ZERO,
-      joints: [],
-      collisionExclusions: [],
-      segments: [
-        {
-          bone: "leftHand",
-          neutral: { position: ZERO, rotation: IDENTITY },
-          mass,
-          centerOfMass: ZERO,
-          inertia,
-          inertiaRotation: IDENTITY,
-          shapes: [
-            {
-              id: "ball",
-              material: body.profile.materials[0]!.id,
-              transform: { position: ZERO, rotation: IDENTITY },
-              kind: "sphere",
-              radius: RADIUS,
-            },
-          ],
-        },
-      ],
-    },
-    massModel: {
-      mass,
-      segments: [
-        {
-          bone: "leftHand",
-          mass,
-          point: ZERO,
-          inertia,
-          axes: IDENTITY,
-        },
-      ],
-    },
-  };
-}
-
-/** Bind the hand and sole heights before moving the hand along the heading. */
-function preparePosed(
-  height: number,
-  footHeight: number = -1,
-): (x?: number) => IAutoMovieResolvedBones {
-  const handSlot: number = AutoMovieEngineBoneIndex.leftHand;
-  const footSlot: number = AutoMovieEngineBoneIndex.leftFoot;
-  const foot: IAutoMovieResolvedBone = {
-    bone: "leftFoot",
-    localRotation: IDENTITY,
-    worldPosition: { x: 0, y: footHeight, z: 0 },
-    worldRotation: IDENTITY,
-  };
-  return (x: number = 0): IAutoMovieResolvedBones => {
-    const bones: (IAutoMovieResolvedBone | undefined)[] = [];
-    bones[handSlot] = {
-      bone: "leftHand",
-      localRotation: IDENTITY,
-      worldPosition: { x, y: height, z: 0 },
-      worldRotation: IDENTITY,
-    };
-    bones[footSlot] = foot;
-    return bones;
-  };
-}
-
-/** Move the hand backward with stops, then hold it for the coast. */
-function preparePull(
-  height: number,
-  duration: number,
-): (t: number) => IAutoMovieResolvedBones {
-  const inversePullDuration: number = 3 / duration;
-  const pose: ReturnType<typeof preparePosed> = preparePosed(height);
-  return (t: number): IAutoMovieResolvedBones => {
-    const u: number = Math.min(t * inversePullDuration, 1);
-    return pose(-0.25 * u * u * (3 - 2 * u));
-  };
-}
-
 /**
  * Verify the public force, trim and stroke readers on one spherical segment.
  *
@@ -268,4 +180,92 @@ export async function test_motions_perform_human_water(): Promise<void> {
       refusal.kind === "parameter" &&
       refusal.axis === "duration",
   );
+}
+
+/** Replace the fixture's load-bearing volume with one sphere on a hand. */
+function sphere(
+  body: IAutoMovieMotionHumanBody,
+  mass: number,
+): IAutoMovieMotionHumanBody {
+  const inertia: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
+  return {
+    ...body,
+    profile: {
+      ...body.profile,
+      mass,
+      centerOfMass: ZERO,
+      joints: [],
+      collisionExclusions: [],
+      segments: [
+        {
+          bone: "leftHand",
+          neutral: { position: ZERO, rotation: IDENTITY },
+          mass,
+          centerOfMass: ZERO,
+          inertia,
+          inertiaRotation: IDENTITY,
+          shapes: [
+            {
+              id: "ball",
+              material: body.profile.materials[0]!.id,
+              transform: { position: ZERO, rotation: IDENTITY },
+              kind: "sphere",
+              radius: RADIUS,
+            },
+          ],
+        },
+      ],
+    },
+    massModel: {
+      mass,
+      segments: [
+        {
+          bone: "leftHand",
+          mass,
+          point: ZERO,
+          inertia,
+          axes: IDENTITY,
+        },
+      ],
+    },
+  };
+}
+
+/** Bind the hand and sole heights before moving the hand along the heading. */
+function preparePosed(
+  height: number,
+  footHeight: number = -1,
+): (x?: number) => IAutoMovieResolvedBones {
+  const handSlot: number = AutoMovieEngineBoneIndex.leftHand;
+  const footSlot: number = AutoMovieEngineBoneIndex.leftFoot;
+  const foot: IAutoMovieResolvedBone = {
+    bone: "leftFoot",
+    localRotation: IDENTITY,
+    worldPosition: { x: 0, y: footHeight, z: 0 },
+    worldRotation: IDENTITY,
+  };
+  return (x: number = 0): IAutoMovieResolvedBones => {
+    const bones: (IAutoMovieResolvedBone | undefined)[] = [];
+    bones[handSlot] = {
+      bone: "leftHand",
+      localRotation: IDENTITY,
+      worldPosition: { x, y: height, z: 0 },
+      worldRotation: IDENTITY,
+    };
+    bones[footSlot] = foot;
+    return bones;
+  };
+}
+
+/** Move the hand backward with stops, then hold it for the coast. */
+function preparePull(
+  height: number,
+  duration: number,
+): (t: number) => IAutoMovieResolvedBones {
+  const inversePullDuration: number = 3 / duration;
+  const pose: ReturnType<typeof preparePosed> = preparePosed(height);
+  return (t: number): IAutoMovieResolvedBones => {
+    const u: number = Math.min(t * inversePullDuration, 1);
+    return pose(-0.25 * u * u * (3 - 2 * u));
+  };
 }

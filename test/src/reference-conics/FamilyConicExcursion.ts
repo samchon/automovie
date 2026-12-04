@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import nodePath from "node:path";
+
 import type { FamilyConicSection as C } from "./FamilyConicSection";
 import { FamilyConicSource as R } from "./FamilyConicSource";
 
@@ -64,13 +65,6 @@ export namespace FamilyConicExcursion {
     guided?: boolean;
   }
 
-  /**
-   * How far behind the skin's end a guided closure's side extreme stands, mm (`IPart.guided`). Fitted with its side guide on the skin's
-   * corner itself, f1's nose missed by 1.3 to 2.9 mm round that corner all the way up; 4 mm is about a quarter of the corner's distance
-   * from the path (17 to 20 mm), enough for the conic from the skin's last feature to the guide to stand clear of the skin.
-   */
-  const GUIDE_BEHIND: number = 4;
-
   /** A plane's closed section of the part. */
   export interface ISection {
     /** The skin's points, counter-clockwise in the chart, mm. */
@@ -85,6 +79,13 @@ export namespace FamilyConicExcursion {
     /** For a guided closure (`IPart.guided`), the skin's two ends: the closure is every point behind both, chart mm. */
     ends?: [C.P, C.P];
   }
+
+  /**
+   * How far behind the skin's end a guided closure's side extreme stands, mm (`IPart.guided`). Fitted with its side guide on the skin's
+   * corner itself, f1's nose missed by 1.3 to 2.9 mm round that corner all the way up; 4 mm is about a quarter of the corner's distance
+   * from the path (17 to 20 mm), enough for the conic from the skin's last feature to the guide to stand clear of the skin.
+   */
+  const GUIDE_BEHIND: number = 4;
 
   /** How many stations either side the median of the roots is read over. */
   const ROOT_WINDOW: number = 2;
@@ -123,7 +124,18 @@ export namespace FamilyConicExcursion {
    */
   export function reader(source: R.ISource, part: IPart): (y: number) => ISection | null {
     const [from, to, step] = part.heights;
-    return along(source, part, (y: number) => ({ origin: [part.origin[0], y, part.origin[1]], u: part.u, v: part.v }), from, to, step);
+    return along(
+      source,
+      part,
+      (y: number) => ({
+        origin: [part.origin[0], y, part.origin[1]],
+        u: part.u,
+        v: part.v,
+      }),
+      from,
+      to,
+      step,
+    );
   }
 
   /**
@@ -141,16 +153,27 @@ export namespace FamilyConicExcursion {
       if (section !== null && section.roots !== null) rooted.push({ y, roots: section.roots });
     }
     function median(values: number[]): number {
-      return [...values].sort((a: number, b: number): number => a - b)[Math.floor(values.length / 2)]!;
+      return [...values].sort(
+        (a: number, b: number): number => a - b,
+      )[Math.floor(values.length / 2)]!;
     }
     function limits(y: number): [number, number] | null {
-      const near: { y: number; roots: [number, number] }[] = rooted.filter((r): boolean => Math.abs(r.y - y) <= ROOT_WINDOW * step + 1e-9);
-      return near.length === 0 ? null : [median(near.map((r): number => r.roots[0])), median(near.map((r): number => r.roots[1]))];
+      const near: { y: number; roots: [number, number] }[] = rooted.filter(
+        (r): boolean => Math.abs(r.y - y) <= ROOT_WINDOW * step + 1e-9,
+      );
+      return near.length === 0
+        ? null
+        : [
+            median(near.map((r): number => r.roots[0])),
+            median(near.map((r): number => r.roots[1])),
+          ];
     }
     return (y: number): ISection | null => {
       const loops: C.P[][] = loopsAt(y);
       const own: ISection | null = cut(loops, part, null);
-      const at: [number, number] | null = own?.kind === "excursion" ? limits(y) : null;
+      const at: [number, number] | null = own?.kind === "excursion"
+        ? limits(y)
+        : null;
       return at === null ? own : cut(loops, part, at);
     };
   }
@@ -182,7 +205,11 @@ export namespace FamilyConicExcursion {
     // The section's inside lies to the left of its counter-clockwise travel from the outermost point to the root, so to the right of the
     // chord from the root outward.
     const inward: C.P = [along[1], -along[0]];
-    const rows: number[][] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    const rows: number[][] = [
+      [0, 0, 0],
+      [0, 0, 0],
+      [0, 0, 0],
+    ];
     const right: number[] = [0, 0, 0];
     for (const p of path) {
       const t: number = ((p[0] - A[0]) * along[0] + (p[1] - A[1]) * along[1]) / length;
@@ -198,7 +225,10 @@ export namespace FamilyConicExcursion {
       return c[0]! + c[1]! * t + c[2]! * t * t;
     }
     function point(t: number, h: number): C.P {
-      return [A[0] + t * chord[0] + h * inward[0], A[1] + t * chord[1] + h * inward[1]];
+      return [
+        A[0] + t * chord[0] + h * inward[0],
+        A[1] + t * chord[1] + h * inward[1],
+      ];
     }
 
     // The floor: the plate's thickness follows the valleys between the rolled features (the scapha's and the fossa's floors), the
@@ -209,12 +239,21 @@ export namespace FamilyConicExcursion {
     const lateral: C.P[] = loop
       .filter((p: C.P): boolean => !onPath.has(p))
       .map((p: C.P): C.P => [((p[0] - A[0]) * along[0] + (p[1] - A[1]) * along[1]) / length, (p[0] - A[0]) * inward[0] + (p[1] - A[1]) * inward[1]]);
-    const depth: number[][] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    const depth: number[][] = [
+      [0, 0, 0],
+      [0, 0, 0],
+      [0, 0, 0],
+    ];
     const deep: number[] = [0, 0, 0];
     for (let k: number = 0; k <= 40; ++k) {
       const t: number = 0.05 + (0.9 * k) / 40;
-      const near: number[] = lateral.filter((q: C.P): boolean => Math.abs(q[0] - t) <= 0.05).map((q: C.P): number => q[1] - offset(t));
-      const d: number = Math.min(deepest, Math.max(thickness, near.length === 0 ? thickness : Math.min(...near)));
+      const near: number[] = lateral.filter((q: C.P): boolean => Math.abs(q[0] - t) <= 0.05).map(
+        (q: C.P): number => q[1] - offset(t),
+      );
+      const d: number = Math.min(
+        deepest,
+        Math.max(thickness, near.length === 0 ? thickness : Math.min(...near)),
+      );
       const row: number[] = [1, t, t * t];
       for (let i: number = 0; i < 3; ++i) {
         deep[i]! += row[i]! * d;
@@ -229,7 +268,10 @@ export namespace FamilyConicExcursion {
     // The outer end stops `rim` mm short of the outermost point, under the rim's curl, which a tube merged on the plate carries.
     const to: number = 1 - rim / length;
     const count: number = 40;
-    const ts: number[] = Array.from({ length: count + 1 }, (_: unknown, k: number): number => from + ((to - from) * k) / count);
+    const ts: number[] = Array.from(
+      { length: count + 1 },
+      (_: unknown, k: number): number => from + ((to - from) * k) / count,
+    );
     // Each face bows out by a parabola over the lens's length, 1 mm at its middle, and the face the cranial skin's bend leaves hollow by
     // that bend's sag besides: a flat face has no one extreme square to the chart, and a family's extreme anchors wandered from one end
     // of such a face to the other between neighbouring stations, where the engine's chain between them was refused; at 0.5 mm they still did.
@@ -237,23 +279,42 @@ export namespace FamilyConicExcursion {
     function bow(t: number): number {
       return (4 * (t - from) * (to - t)) / (to - from) ** 2;
     }
-    const [cranial, lateralBow]: [number, number] = [1 + (c[2]! < 0 ? sag : 0), 1 + (c[2]! > 0 ? sag : 0)];
+    const [cranial, lateralBow]: [number, number] = [
+      1 + (c[2]! < 0 ? sag : 0),
+      1 + (c[2]! > 0 ? sag : 0),
+    ];
     // Each end is rounded, a half circle on the end's span: at a square end the extreme anchors stood on its corners, where the section
     // turns a right angle within a vertex, and the engine's chain between stations was refused beside them.
     function end(t: number, sign: number): C.P[] {
-      const [inner, outer]: [number, number] = [offset(t) - cranial * bow(t), floor(Math.max(0, t)) + lateralBow * bow(t)];
-      const [middle, radius]: [number, number] = [(inner + outer) / 2, (outer - inner) / 2];
+      const [inner, outer]: [number, number] = [
+        offset(t) - cranial * bow(t),
+        floor(Math.max(0, t)) + lateralBow * bow(t),
+      ];
+      const [middle, radius]: [number, number] = [
+        (inner + outer) / 2,
+        (outer - inner) / 2,
+      ];
       return Array.from({ length: 11 }, (_: unknown, k: number): C.P => {
         const angle: number = (Math.PI * (k + 1)) / 12;
-        return point(t + (sign * radius * Math.sin(angle)) / length, middle - radius * Math.cos(angle));
+        return point(
+          t + (sign * radius * Math.sin(angle)) / length,
+          middle - radius * Math.cos(angle),
+        );
       });
     }
-    const lens: C.P[] = [...ts.map((t: number): C.P => point(t, offset(t) - cranial * bow(t))), ...end(to, 1), ...[...ts].reverse().map((t: number): C.P => point(t, floor(Math.max(0, t)) + lateralBow * bow(t))), ...end(from, -1).reverse()];
+    const lens: C.P[] = [
+      ...ts.map((t: number): C.P => point(t, offset(t) - cranial * bow(t))),
+      ...end(to, 1),
+      ...[...ts].reverse().map((t: number): C.P => point(t, floor(Math.max(0, t)) + lateralBow * bow(t))),
+      ...end(from, -1).reverse(),
+    ];
     // Read as its convex hull, every edge carrying a point at least every millimetre: a conic chain's arcs each turn one way, and a lens that
     // bows (one face concave) needs inflection anchors on whichever face is hollow, which changes side up the auricle. The hollow of the
     // cranial face is the sulcus where the auricle leaves the head, and the plate's merge onto the head draws it; a hollow of the floor
     // lies under the features merged on the plate.
-    const sorted: C.P[] = [...lens].sort((p: C.P, q: C.P): number => p[0] - q[0] || p[1] - q[1]);
+    const sorted: C.P[] = [...lens].sort(
+      (p: C.P, q: C.P): number => p[0] - q[0] || p[1] - q[1],
+    );
     function half(points: readonly C.P[]): C.P[] {
       const chain: C.P[] = [];
       for (const q of points) {
@@ -271,8 +332,17 @@ export namespace FamilyConicExcursion {
     const hull: C.P[] = [...lower.slice(0, -1), ...upper.slice(0, -1)];
     return hull.flatMap((p: C.P, k: number): C.P[] => {
       const q: C.P = hull[(k + 1) % hull.length]!;
-      const pieces: number = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1])));
-      return Array.from({ length: pieces }, (_: unknown, j: number): C.P => [p[0] + ((q[0] - p[0]) * j) / pieces, p[1] + ((q[1] - p[1]) * j) / pieces]);
+      const pieces: number = Math.max(
+        1,
+        Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1])),
+      );
+      return Array.from(
+        { length: pieces },
+        (_: unknown, j: number): C.P => [
+          p[0] + ((q[0] - p[0]) * j) / pieces,
+          p[1] + ((q[1] - p[1]) * j) / pieces,
+        ],
+      );
     });
   }
 
@@ -299,12 +369,23 @@ export namespace FamilyConicExcursion {
         const b: C.P = loop[(i + 1) % loop.length]!;
         const e: C.P = [b[0] - a[0], b[1] - a[1]];
         const l: number = e[0] * e[0] + e[1] * e[1];
-        const t: number = l === 0 ? 0 : Math.max(0, Math.min(1, ((q[0] - a[0]) * e[0] + (q[1] - a[1]) * e[1]) / l));
+        const t: number = l === 0
+          ? 0
+          : Math.max(
+              0,
+              Math.min(1, ((q[0] - a[0]) * e[0] + (q[1] - a[1]) * e[1]) / l),
+            );
         d = Math.min(d, Math.hypot(q[0] - a[0] - t * e[0], q[1] - a[1] - t * e[1]));
       }
       return d;
     }
-    let best: { point: C.P; clearance: number } = { point: [(Math.min(...us) + Math.max(...us)) / 2, (Math.min(...vs) + Math.max(...vs)) / 2], clearance: -1 };
+    let best: { point: C.P; clearance: number } = {
+      point: [
+        (Math.min(...us) + Math.max(...us)) / 2,
+        (Math.min(...vs) + Math.max(...vs)) / 2,
+      ],
+      clearance: -1,
+    };
     for (let u: number = Math.min(...us); u <= Math.max(...us); u += 0.5)
       for (let v: number = Math.min(...vs); v <= Math.max(...vs); v += 0.5) {
         const q: C.P = [u, v];
@@ -343,7 +424,9 @@ export namespace FamilyConicExcursion {
       if (hits.length === 0) return null;
       if (hits.length > 1) ++folds;
       folded.push(hits.length > 1);
-      const r: number = keep === "inner" ? Math.min(...hits) : Math.max(...hits);
+      const r: number = keep === "inner"
+        ? Math.min(...hits)
+        : Math.max(...hits);
       points.push([r * d[0], r * d[1]]);
     }
     return { points, folds, folded };
@@ -416,15 +499,21 @@ export namespace FamilyConicExcursion {
     }
 
     // A loop of its own inside the box, standing out of the host: the free lobule.
-    const own: C.P[][] = loops.filter((loop: C.P[]): boolean => loop.every(inside) && loop.some((p: C.P): boolean => p[0] > 0));
+    const own: C.P[][] = loops.filter(
+      (loop: C.P[]): boolean => loop.every(inside) && loop.some((p: C.P): boolean => p[0] > 0),
+    );
 
     // The host's loop: the largest. Its line across the box: u = a + b v + c v^2 over its points beside the box on the part's side.
-    const host: C.P[] | undefined = [...loops].sort((a: C.P[], b: C.P[]): number => area(b) - area(a))[0];
+    const host: C.P[] | undefined = [...loops].sort(
+      (a: C.P[], b: C.P[]): number => area(b) - area(a),
+    )[0];
     let excursion: C.P[] | null = null;
     let roots: [number, number] | null = null;
     let ends: [C.P, C.P] | null = null;
     if (host !== undefined && !host.every(inside)) {
-      const beside: C.P[] = host.filter((p: C.P): boolean => p[0] > -25 && part.beside.some(([a, b]: [number, number]): boolean => p[1] >= a && p[1] <= b));
+      const beside: C.P[] = host.filter(
+        (p: C.P): boolean => p[0] > -25 && part.beside.some(([a, b]: [number, number]): boolean => p[1] >= a && p[1] <= b),
+      );
       const fit: ((v: number) => number) | null = quadratic(beside);
       if (fit !== null) {
         // The hoisted readers below see the line the branch established.
@@ -434,24 +523,36 @@ export namespace FamilyConicExcursion {
         function near(p: C.P): boolean {
           return inside(p) && p[0] > line(p[1]) - 15;
         }
-        const startAt: number = host.findIndex((p: C.P, i: number): boolean => near(p) && !near(host[(i - 1 + n) % n]!));
+        const startAt: number = host.findIndex(
+          (p: C.P, i: number): boolean => near(p) && !near(host[(i - 1 + n) % n]!),
+        );
         if (startAt >= 0) {
           const run: C.P[] = [];
           for (let k: number = 0; k < n && near(host[(startAt + k) % n]!); ++k) run.push(host[(startAt + k) % n]!);
           function past(p: C.P): boolean {
-            return (limits === null ? p[0] - line(p[1]) > part.threshold : p[1] <= limits[0] && p[1] >= limits[1]);
+            return (limits === null
+              ? p[0] - line(p[1]) > part.threshold
+              : p[1] <= limits[0] && p[1] >= limits[1]);
           }
-          const out: number[] = run.map((p: C.P, i: number): number => (past(p) ? i : -1)).filter((i: number): boolean => i >= 0);
+          const out: number[] = run.map((p: C.P, i: number): number => (past(p) ? i : -1)).filter(
+            (i: number): boolean => i >= 0,
+          );
           if (out.length >= 3) {
             const piece: C.P[] = run.slice(out[0]!, out.at(-1)! + 1);
             const [a, b]: [C.P, C.P] = [piece[0]!, piece.at(-1)!];
             roots = [Math.max(a[1], b[1]), Math.min(a[1], b[1])];
             // Closed across the root along the host's line sunk into it, from the last point back to the first.
-            const across: number = Math.max(2, Math.ceil(Math.abs(a[1] - b[1])));
-            const sunk: C.P[] = Array.from({ length: across + 1 }, (_: unknown, k: number): C.P => {
-              const v: number = b[1] + ((a[1] - b[1]) * k) / across;
-              return [line(v) - part.sink, v];
-            });
+            const across: number = Math.max(
+              2,
+              Math.ceil(Math.abs(a[1] - b[1])),
+            );
+            const sunk: C.P[] = Array.from(
+              { length: across + 1 },
+              (_: unknown, k: number): C.P => {
+                const v: number = b[1] + ((a[1] - b[1]) * k) / across;
+                return [line(v) - part.sink, v];
+              },
+            );
             // A part fitted to its skin as one wall (`IPart.smooth`) closes its root by a cubic that leaves each end along the skin's own
             // direction there and passes `sink` under the host's line midway, so the buried closure has no corner a conic chain must turn.
             if (part.smooth === true) {
@@ -465,22 +566,42 @@ export namespace FamilyConicExcursion {
               }
               const tb: C.P = back(piece.length - 1, -1);
               const ta: C.P = back(0, 1);
-              const reach: number = Math.max(2 * part.sink, Math.hypot(a[0] - b[0], a[1] - b[1]) / 3);
+              const reach: number = Math.max(
+                2 * part.sink,
+                Math.hypot(a[0] - b[0], a[1] - b[1]) / 3,
+              );
               const p1: C.P = [b[0] + reach * tb[0], b[1] + reach * tb[1]];
               const p2: C.P = [a[0] + reach * ta[0], a[1] + reach * ta[1]];
-              const across: number = Math.max(8, Math.ceil(Math.abs(a[1] - b[1])));
-              const curve: C.P[] = Array.from({ length: across - 1 }, (_: unknown, j: number): C.P => {
-                const s: number = (j + 1) / across;
-                const w: number[] = [(1 - s) ** 3, 3 * s * (1 - s) ** 2, 3 * s * s * (1 - s), s ** 3];
-                return [w[0]! * b[0] + w[1]! * p1[0] + w[2]! * p2[0] + w[3]! * a[0], w[0]! * b[1] + w[1]! * p1[1] + w[2]! * p2[1] + w[3]! * a[1]];
-              });
+              const across: number = Math.max(
+                8,
+                Math.ceil(Math.abs(a[1] - b[1])),
+              );
+              const curve: C.P[] = Array.from(
+                { length: across - 1 },
+                (_: unknown, j: number): C.P => {
+                  const s: number = (j + 1) / across;
+                  const w: number[] = [
+                    (1 - s) ** 3,
+                    3 * s * (1 - s) ** 2,
+                    3 * s * s * (1 - s),
+                    s ** 3,
+                  ];
+                  return [
+                    w[0]! * b[0] + w[1]! * p1[0] + w[2]! * p2[0] + w[3]! * a[0],
+                    w[0]! * b[1] + w[1]! * p1[1] + w[2]! * p2[1] + w[3]! * a[1],
+                  ];
+                },
+              );
               excursion = [...piece, ...curve];
             } else if (part.guided === true) {
               // From each end along the skin's direction (`tb` leaves `b`, `ta` leaves `a`) to a side extreme behind it and out past it, the
               // tangent square to the chart there; then round the back through the median line. Each stretch is a cubic Bezier.
               function outward(p: C.P, t: C.P): C.P {
                 const slope: number = t[0] < 0 ? Math.abs(t[1] / t[0]) : 0;
-                return [p[0] - GUIDE_BEHIND, p[1] + Math.sign(p[1]) * Math.max(0.5, (GUIDE_BEHIND * slope) / 2)];
+                return [
+                  p[0] - GUIDE_BEHIND,
+                  p[1] + Math.sign(p[1]) * Math.max(0.5, (GUIDE_BEHIND * slope) / 2),
+                ];
               }
               const tb: C.P = (() => {
                 const q: C.P = piece[Math.max(0, piece.length - 3)]!;
@@ -499,11 +620,22 @@ export namespace FamilyConicExcursion {
               const k: number = GUIDE_BEHIND / 2;
               const bulge: number = 0.55 * depth;
               function bezier(p0: C.P, p1: C.P, p2: C.P, p3: C.P, count: number): C.P[] {
-                return Array.from({ length: count }, (_: unknown, j: number): C.P => {
-                  const s: number = (j + 1) / count;
-                  const w: number[] = [(1 - s) ** 3, 3 * s * (1 - s) ** 2, 3 * s * s * (1 - s), s ** 3];
-                  return [w[0]! * p0[0] + w[1]! * p1[0] + w[2]! * p2[0] + w[3]! * p3[0], w[0]! * p0[1] + w[1]! * p1[1] + w[2]! * p2[1] + w[3]! * p3[1]];
-                });
+                return Array.from(
+                  { length: count },
+                  (_: unknown, j: number): C.P => {
+                    const s: number = (j + 1) / count;
+                    const w: number[] = [
+                      (1 - s) ** 3,
+                      3 * s * (1 - s) ** 2,
+                      3 * s * s * (1 - s),
+                      s ** 3,
+                    ];
+                    return [
+                      w[0]! * p0[0] + w[1]! * p1[0] + w[2]! * p2[0] + w[3]! * p3[0],
+                      w[0]! * p0[1] + w[1]! * p1[1] + w[2]! * p2[1] + w[3]! * p3[1],
+                    ];
+                  },
+                );
               }
               const sb: number = Math.sign(gb[1]);
               const closure: C.P[] = [
@@ -519,9 +651,13 @@ export namespace FamilyConicExcursion {
         }
       }
     }
-    const ownLargest: C.P[] | null = own.length === 0 ? null : own.reduce((x: C.P[], y: C.P[]): C.P[] => (area(y) > area(x) ? y : x));
+    const ownLargest: C.P[] | null = own.length === 0
+      ? null
+      : own.reduce((x: C.P[], y: C.P[]): C.P[] => (area(y) > area(x) ? y : x));
     if (excursion !== null && (ownLargest === null || area(excursion) >= area(ownLargest))) return { points: ccw(excursion), kind: "excursion", roots, ...(ends === null ? {} : { ends }) };
-    return ownLargest === null ? null : { points: ccw(ownLargest), kind: "loop", roots: null };
+    return ownLargest === null
+      ? null
+      : { points: ccw(ownLargest), kind: "loop", roots: null };
   }
 
   /**
@@ -530,7 +666,10 @@ export namespace FamilyConicExcursion {
    */
   export function landmarks(loop: readonly C.P[]): [number, number, number] {
     function best(f: (p: C.P) => number): number {
-      return loop.reduce((b: number, p: C.P, i: number): number => (f(p) > f(loop[b]!) ? i : b), 0);
+      return loop.reduce(
+        (b: number, p: C.P, i: number): number => (f(p) > f(loop[b]!) ? i : b),
+        0,
+      );
     }
     const a: number = best((p: C.P): number => p[1] - p[0]);
     const n: number = loop.length;
@@ -552,7 +691,10 @@ export namespace FamilyConicExcursion {
     for (let i: number = 0; i < n; ++i) lengths.push(lengths[i]! + Math.hypot(loop[(i + 1) % n]![0] - loop[i]![0], loop[(i + 1) % n]![1] - loop[i]![1]));
     const total: number = lengths[n]!;
     function heading(i: number): number {
-      return Math.atan2(loop[(i + 1) % n]![1] - loop[i]![1], loop[(i + 1) % n]![0] - loop[i]![0]);
+      return Math.atan2(
+        loop[(i + 1) % n]![1] - loop[i]![1],
+        loop[(i + 1) % n]![0] - loop[i]![0],
+      );
     }
     function turn(i: number): number {
       // Signed turning from the segment TURN_SPAN behind to the one TURN_SPAN ahead.
@@ -583,10 +725,49 @@ export namespace FamilyConicExcursion {
     return [...new Set(out)].sort((a: number, b: number): number => a - b);
   }
 
+  /** Cut the named part and write its sections with their landmarks and inflections. */
+  export async function main(): Promise<void> {
+    const name: string = process.argv[2] ?? "";
+    const part: IPart | undefined = PARTS.find(
+      (p: IPart): boolean => p.name === name,
+    );
+    if (part === undefined) throw new Error("No part " + name + "; the parts are " + PARTS.map((p: IPart): string => p.name).join(", "));
+    const root: string = nodePath.resolve(process.cwd(), "..");
+    const source: R.ISource = await R.load(root);
+    const rows = sections(source, part).map(({ y, section }) => {
+      if (section === null) return { y, kind: null };
+      const marks: [number, number, number] = landmarks(section.points);
+      const bends: number[] = inflections(section.points);
+      // The section's kernel point in the world, and how many rays from it cross the section more than once.
+      const core: { point: C.P; clearance: number } = kernel(section.points);
+      const shifted: C.P[] = section.points.map((p: C.P): C.P => [p[0] - core.point[0], p[1] - core.point[1]]);
+      const world: number[] = [0, 1, 2].map((k: number): number => (k === 1 ? y : 0) + (k === 0 ? part.origin[0] : k === 2 ? part.origin[1] : 0) + core.point[0] * part.u[k]! + core.point[1] * part.v[k]!);
+      process.stdout.write(JSON.stringify({ event: "excursion-section", part: part.name, y, kind: section.kind, points: section.points.length, roots: section.roots, inflections: bends.length, kernel: world.map(round), clearance: round(core.clearance), folds: star(shifted, 720, "inner")?.folds ?? -1 }) + "\n");
+      return { y, kind: section.kind, roots: section.roots, landmarks: marks, inflections: bends, points: section.points };
+    });
+    const out: string = nodePath.join(
+      root,
+      "test/.shots/family-conic-excursion",
+      new Date().toISOString().replaceAll(":", "-"),
+    );
+    await fs.mkdir(out, { recursive: true });
+    await fs.writeFile(
+      nodePath.join(out, part.name + ".sections.json"),
+      JSON.stringify({ part, stations: rows }),
+    );
+    process.stdout.write(
+      JSON.stringify({ event: "excursion-complete", part: part.name, out, stations: rows.filter((r): boolean => r.kind !== null).length }) + "\n",
+    );
+  }
+
   /** Least-squares quadratic u(v) through points, or null with too few. */
   function quadratic(points: readonly C.P[]): ((v: number) => number) | null {
     if (points.length < 6) return null;
-    const m: number[][] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    const m: number[][] = [
+      [0, 0, 0],
+      [0, 0, 0],
+      [0, 0, 0],
+    ];
     const r: number[] = [0, 0, 0];
     for (const [u, v] of points) {
       const row: number[] = [1, v, v * v];
@@ -596,7 +777,9 @@ export namespace FamilyConicExcursion {
       }
     }
     const c: number[] | null = solve(m, r);
-    return c === null ? null : (v: number): number => c[0]! + c[1]! * v + c[2]! * v * v;
+    return c === null
+      ? null
+      : (v: number): number => c[0]! + c[1]! * v + c[2]! * v * v;
   }
 
   /** The loop counter-clockwise in the chart. */
@@ -607,7 +790,10 @@ export namespace FamilyConicExcursion {
   /** Gaussian elimination with partial pivoting; null when singular. */
   function solve(m: number[][], r: number[]): number[] | null {
     const n: number = r.length;
-    const a: number[][] = m.map((row: number[], i: number): number[] => [...row, r[i]!]);
+    const a: number[][] = m.map((row: number[], i: number): number[] => [
+      ...row,
+      r[i]!,
+    ]);
     for (let c: number = 0; c < n; ++c) {
       let p: number = c;
       for (let i: number = c + 1; i < n; ++i) if (Math.abs(a[i]![c]!) > Math.abs(a[p]![c]!)) p = i;
@@ -625,35 +811,11 @@ export namespace FamilyConicExcursion {
   function round(x: number): number {
     return Math.round(x * 1000) / 1000;
   }
-
-  /** Cut the named part and write its sections with their landmarks and inflections. */
-  export async function main(): Promise<void> {
-    const name: string = process.argv[2] ?? "";
-    const part: IPart | undefined = PARTS.find((p: IPart): boolean => p.name === name);
-    if (part === undefined) throw new Error("No part " + name + "; the parts are " + PARTS.map((p: IPart): string => p.name).join(", "));
-    const root: string = nodePath.resolve(process.cwd(), "..");
-    const source: R.ISource = await R.load(root);
-    const rows = sections(source, part).map(({ y, section }) => {
-      if (section === null) return { y, kind: null };
-      const marks: [number, number, number] = landmarks(section.points);
-      const bends: number[] = inflections(section.points);
-      // The section's kernel point in the world, and how many rays from it cross the section more than once.
-      const core: { point: C.P; clearance: number } = kernel(section.points);
-      const shifted: C.P[] = section.points.map((p: C.P): C.P => [p[0] - core.point[0], p[1] - core.point[1]]);
-      const world: number[] = [0, 1, 2].map((k: number): number => (k === 1 ? y : 0) + (k === 0 ? part.origin[0] : k === 2 ? part.origin[1] : 0) + core.point[0] * part.u[k]! + core.point[1] * part.v[k]!);
-      process.stdout.write(JSON.stringify({ event: "excursion-section", part: part.name, y, kind: section.kind, points: section.points.length, roots: section.roots, inflections: bends.length, kernel: world.map(round), clearance: round(core.clearance), folds: star(shifted, 720, "inner")?.folds ?? -1 }) + "\n");
-      return { y, kind: section.kind, roots: section.roots, landmarks: marks, inflections: bends, points: section.points };
-    });
-    const out: string = nodePath.join(root, "test/.shots/family-conic-excursion", new Date().toISOString().replaceAll(":", "-"));
-    await fs.mkdir(out, { recursive: true });
-    await fs.writeFile(nodePath.join(out, part.name + ".sections.json"), JSON.stringify({ part, stations: rows }));
-    process.stdout.write(JSON.stringify({ event: "excursion-complete", part: part.name, out, stations: rows.filter((r): boolean => r.kind !== null).length }) + "\n");
-  }
 }
 
 // Run only as its own tool: the fit tool imports the reader.
 if (/FamilyConicExcursion\.c?[jt]s$/.test(process.argv[1] ?? ""))
   FamilyConicExcursion.main().catch((error: unknown): void => {
-  process.stderr.write((error instanceof Error ? error.stack ?? error.message : String(error)) + "\n");
+  process.stderr.write((error instanceof Error ? (error.stack ?? error.message) : String(error)) + "\n");
   process.exitCode = 1;
 });

@@ -1,4 +1,7 @@
-import { AutoMovieArchetypeRefusal, AutoMovieArchetypeProjectile } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeProjectile,
+  AutoMovieArchetypeRefusal,
+} from "@automovie/archetypes";
 import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
@@ -28,9 +31,11 @@ export function test_archetype_projectile_cartridge(): void {
   const findings: string[] = [];
   const inch: number = 0.0254;
   const ounce: number = 0.45359237 / 16;
-  const cartridge: ReturnType<typeof AutoMovieArchetypeProjectile.create> = AutoMovieArchetypeProjectile.create({
-    kind: "cartridge",
-  });
+  const cartridge: ReturnType<typeof AutoMovieArchetypeProjectile.create> = AutoMovieArchetypeProjectile.create(
+    {
+      kind: "cartridge",
+    },
+  );
   if (!AutoMovieEngineModelValidation.validateModel({ model: cartridge }).success)
     findings.push("the cartridge is not admitted");
   const length: number = cartridge.dimensions.length!;

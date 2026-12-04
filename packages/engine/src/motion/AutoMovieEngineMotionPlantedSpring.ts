@@ -84,11 +84,15 @@ export namespace AutoMovieEngineMotionPlantedSpring {
     const along: number =
       (velocity.forward * radius.forward + velocity.up * radius.up) / length;
     const kinetic: number = 0.5 * mass * speed * speed;
-    const lost: number = speed === 0 ? 0 : Math.min(
-      0.5 * mass * along * along,
-      (buckling * buckling / (2 * stiffness)) * (along / speed) ** 2,
-    );
-    const kept: number = kinetic === 0 ? 0 : Math.sqrt(Math.max(0, 1 - lost / kinetic));
+    const lost: number = speed === 0
+      ? 0
+      : Math.min(
+          0.5 * mass * along * along,
+          (buckling * buckling / (2 * stiffness)) * (along / speed) ** 2,
+        );
+    const kept: number = kinetic === 0
+      ? 0
+      : Math.sqrt(Math.max(0, 1 - lost / kinetic));
     let now: ISample = {
       time: 0,
       position: { ...radius },
@@ -109,7 +113,10 @@ export namespace AutoMovieEngineMotionPlantedSpring {
       };
       samples.push(now);
       const next: ISample = advance(now, k * STEP);
-      const reached: number = Math.hypot(next.position.forward, next.position.up);
+      const reached: number = Math.hypot(
+        next.position.forward,
+        next.position.up,
+      );
       if (reached >= length) {
         if (k === 1)
           return { success: false, reason: "the plant carries the moving end away from the pivot" };
@@ -118,15 +125,24 @@ export namespace AutoMovieEngineMotionPlantedSpring {
           return { success: false, reason: "the moving end falls to the pivot's height" };
         samples.push(released);
         const segment: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareSegment(
-          samples.length, (i: number): number => samples[i]!.time, "next",
+          samples.length,
+          (i: number): number => samples[i]!.time,
+          "next",
         );
-        return { success: true, value: {
-          length,
-          samples,
-          end: released.time,
-          at: (t: number): ISample => t <= 0 ? samples[0]!
-            : t >= released.time ? released : advance(samples[segment(t)]!, t),
-        } };
+        return {
+          success: true,
+          value: {
+            length,
+            samples,
+            end: released.time,
+            at: (t: number): ISample =>
+              t <= 0
+                ? samples[0]!
+                : t >= released.time
+                  ? released
+                  : advance(samples[segment(t)]!, t),
+          },
+        };
       }
       if (next.position.up <= 0)
         return { success: false, reason: "the moving end falls to the pivot's height" };
@@ -137,7 +153,10 @@ export namespace AutoMovieEngineMotionPlantedSpring {
         return { success: false, reason: "the loaded strut turns back before reaching its outgoing angle" };
       now = next;
     }
-    return { success: false, reason: "the strut has not recoiled after three seconds" };
+    return {
+      success: false,
+      reason: "the strut has not recoiled after three seconds",
+    };
   }
 
   /** Read a single step's uniformly accelerated path. */

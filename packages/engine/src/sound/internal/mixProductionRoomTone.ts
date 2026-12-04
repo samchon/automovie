@@ -4,9 +4,9 @@ import type {
   IAutoMovieRandom,
 } from "@automovie/interface";
 
+import { AutoMovieEngineProduction } from "../../film/AutoMovieEngineProduction";
 import { AutoMovieEngineRandom } from "../../random";
 import { AUTOMOVIE_ROOM_TONE } from "../constants/AUTOMOVIE_ROOM_TONE";
-import { AutoMovieEngineProduction } from "../../film/AutoMovieEngineProduction";
 
 /*
  * Generate every room-tone bed of a plan and add it, equally to both channels,

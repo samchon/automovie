@@ -10,8 +10,13 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-import { prepareHumanPerformancePropSnapshot } from "../../../../../packages/motions/src/perform/internal/HumanPerformancePropSnapshot";
-import { prepareHumanPropSites } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceSite";
+
+import {
+  prepareHumanPerformancePropSnapshot,
+} from "../../../../../packages/motions/src/perform/internal/prepareHumanPerformancePropSnapshot";
+import {
+  prepareHumanPropSites,
+} from "../../../../../packages/motions/src/perform/internal/prepareHumanPropSites";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 
 /** The neutral rotation, exact in binary64. */

@@ -50,6 +50,8 @@ import type { IAutoMovieMotionHumanHandover } from "./IAutoMovieMotionHumanHando
 import type { IAutoMovieMotionHumanMeeting } from "./IAutoMovieMotionHumanMeeting";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanReach } from "./IAutoMovieMotionHumanReach";
+import type { IAutoMovieMotionHumanSelectiveSetDown } from "./IAutoMovieMotionHumanSelectiveSetDown";
+import type { IAutoMovieMotionPropLaunchAimSpeed } from "./IAutoMovieMotionPropLaunchAimSpeed";
 
 /**
  * Contracts of who holds a prop and where it goes
@@ -58,6 +60,64 @@ import type { IAutoMovieMotionHumanReach } from "./IAutoMovieMotionHumanReach";
  * down, wears it, mounts it, hands it on or regrips it.
  */
 export namespace IAutoMovieMotionHumanCustody {
+  /**
+   * Bind a displayed wrist and the frame conversion for an in-hand move.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The world wrist and conversion belong to the same displayed pose.
+   * @evidence contracts/development/design.md#principled-representation Rigid transforms express the translation and rotation together.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface The same binding supplies the wrist fit's origin and the custody reader's conversion.
+   */
+  export interface IWristAttachment {
+    /** The wrist bone's world frame. */
+    wrist: IAutoMovieRigidTransform;
+    /** Map a displacement expressed at the wrist to the grip socket's axes. */
+    displacement: (wristLocal: IAutoMovieRigidTransform) => IAutoMovieRigidTransform;
+  }
+
+  /**
+   * Place a held prop at a shoulder-relative wrist landmark.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The landmark is shoulder relative and uses arm lengths.
+   * @evidence contracts/development/design.md#principled-representation The hand and prop identify the moving attach frame.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface The placement inputs allow a planted throw to use the entry and a striding throw to read its prepared motion at release.
+   */
+  export interface IWristRelease {
+    /** The prop and carrying hand. */
+    prop: string;
+    side: AutoMovieHumanSide;
+    /** Wrist offset in arm lengths, with X pointing out. */
+    landmark: IAutoMovieVector3;
+    /** A point in the prop's local coordinates to pass through the aim. */
+    point: IAutoMovieVector3;
+    /** The second of the prepared posture, or the displayed entry when absent. */
+    time?: number;
+  }
+
+  /**
+   * The world release frame, aim point on the prop and forward heading.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The release is the prop's rigid world frame.
+   * @evidence contracts/development/design.md#principled-representation The point comes from the chosen local point and the same frame that carries the prop.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface The fitted reach uses the release, the flight uses its material point and the staged strike reads the forward direction for admission.
+   */
+  export interface IWristReleaseFrame {
+    release: IAutoMovieRigidTransform;
+    centre: IAutoMovieVector3;
+    forward: IAutoMovieVector3;
+  }
+
+  /**
+   * Put a selected prop down while keeping a second prop in the same hand.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The placement input identifies the working hand, both loose items and the receiving tabletop and mark.
+   * @evidence contracts/development/design.md#principled-representation Distinct selected and retained roles correspond to the pinch and palm.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface The command reuses the staged shape of the physical props and mark.
+   */
+  export type ISelectivePlacement = Pick<
+    IAutoMovieMotionHumanSelectiveSetDown.IStage,
+    "hand" | "selected" | "retained" | "table"
+  >;
+
   /**
    * How a carried prop is turned: with the hand, or kept upright with its yaw
    * free.
@@ -371,14 +431,19 @@ export namespace IAutoMovieMotionHumanCustody {
     | IAutoMovieMotionHumanCustodyRegripPass;
 
   /**
-   * Where a launched prop goes: a target after a flight time, a target at a
-   * release angle, a stated release velocity, or back into the releasing hand.
+   * Where a launched prop goes: a target at a time, angle or speed, a stated
+   * release velocity, or back into the releasing hand.
    *
    * @template Instant The instants the phases name.
    */
   export type IAim<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > = IAutoMovieMotionHumanCustodyAimAt | IAutoMovieMotionHumanCustodyAimAngle | IAutoMovieMotionHumanCustodyAimVelocity | IAutoMovieMotionHumanCustodyRebound<Instant>;
+  > =
+    | IAutoMovieMotionHumanCustodyAimAt
+    | IAutoMovieMotionHumanCustodyAimAngle
+    | IAutoMovieMotionPropLaunchAimSpeed
+    | IAutoMovieMotionHumanCustodyAimVelocity
+    | IAutoMovieMotionHumanCustodyRebound<Instant>;
 
   /**
    * A held prop wielded as a tool: the working point the act aims and the line
@@ -517,7 +582,7 @@ export namespace IAutoMovieMotionHumanCustody {
     /** The instant of impact. */
     time: Instant;
 
-    /** Where the prop goes: an aim as `launch`'s, or a rebound. */
+    /** Aimed flight, a stated velocity, or a deflection off the effector. */
     aim: IStrikeAim;
   }
 
@@ -616,7 +681,7 @@ export namespace IAutoMovieMotionHumanCustody {
 
     /**
      * Every hand on the prop, of every performer; each performer's act gives
-     * the same list. At least one is open at every second of the path.
+     * the same list. At least one holds at every second of the path.
      */
     holders: readonly IHolder<Instant>[];
 

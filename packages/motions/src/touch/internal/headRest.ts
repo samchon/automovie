@@ -27,22 +27,22 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { prepareHumanHeadShare } from "../../compose/internal/humanHeadShare";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { prepareHumanHeadShare } from "../../compose/internal/prepareHumanHeadShare";
+import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerception } from "../../law/internal/HumanPerception";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { prepareHumanMaterialContactPair } from "../../posture/internal/prepareHumanMaterialContactPair";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { HeadRestData } from "./HeadRestData";
 import { headRestAim } from "./headRestAim";
-import { prepareKissBody } from "./kissBody";
+import { prepareKissBody } from "./prepareKissBody";
 import { requireOtherPerformer } from "./requireOtherPerformer";
 import { touchClock } from "./touchClock";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { prepareHumanMaterialContactPair } from "../../posture/internal/humanMaterialContactPreparePair";
 
 /*
  * Rest the head on a partner. The resting head's own region, the temple on the
@@ -160,10 +160,7 @@ function planHeadRest(
   const clock: touchClock.IContact = touchClock.phrase(context, {
     reach: {
       type: "transport",
-      reach: AutoMovieEngineVector3.distance(
-        entered,
-        at,
-      ),
+      reach: AutoMovieEngineVector3.distance(entered, at),
     },
     hold: p.hold,
     manner: p.manner,
@@ -271,10 +268,7 @@ function planHeadRest(
   );
   const otherBone: AutoMovieHumanoidBone =
     partner.body.surfaces.regions[p.region].bone;
-  const ownBones: IHumanPoseBones = preparePoseBones(
-    body,
-    [ownBone],
-  );
+  const ownBones: IHumanPoseBones = preparePoseBones(body, [ownBone]);
   const otherBones: readonly AutoMovieHumanoidBone[] = [otherBone];
   const partnerBones = partner.prepareBones(otherBones);
   const pair: ReturnType<typeof prepareHumanMaterialContactPair> =
@@ -282,7 +276,9 @@ function planHeadRest(
   const resolve = prepareResolveHumanPosture(body);
   const ownRegion = StrikingBody.prepareRegion(body, own);
   const partnerRegion = StrikingBody.prepareRegion(partner.body, p.region);
-  const variations = clock.variations === undefined ? {} : { variations: clock.variations };
+  const variations = clock.variations === undefined
+    ? {}
+    : { variations: clock.variations };
   return {
     ...plan,
     ...variations,
@@ -379,7 +375,10 @@ function prepareFollowing(
     entity: p.partner,
     site: p.region,
   };
-  const frame = AutoMovieMotionHumanFrame.prepareAt({ ...context, offset: 0 }, { target });
+  const frame = AutoMovieMotionHumanFrame.prepareAt(
+    { ...context, offset: 0 },
+    { target },
+  );
   return (t: number): headRestAim.IAngles => {
     const delay: number = HumanPerception.HELD * (1 - bearing(t));
     return follow(frame(context.offset + t - delay).position);

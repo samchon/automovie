@@ -11,36 +11,38 @@ import type {
 
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 
-/*
- * The pelvis's floor place the body goes down over: the hips joint of the
- * posture it starts from, the stand or the posture the entry displays.
- *
- * Part of `lieDown.plan`, which prepares it once per plan.
- * Parameter prepared: What the plan prepared for it.
- * Returns: The reader of the plan's `hips`, at the posture the body starts from.
- */
-export function prepareLieDownHips(
-  prepared: ILieDownHipsPrepared,
-): (from: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
-  const rest: IAutoMovieVector3 =
-    prepared.body.rest[AutoMovieEngineBoneIndex.hips]!;
-  return (from: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
-      from.root,
-      AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(from), rest),
-    );
-}
-
-/*
- * The `hips` of `lieDown.plan`, built from what that plan prepared.
- */
-
-/*
- * What `lieDown.plan` prepared for its `hips`.
- */
-export interface ILieDownHipsPrepared {
+export namespace lieDownHips {
   /*
-   * The `body` `lieDown.plan` prepared.
+   * The pelvis's floor place the body goes down over: the hips joint of the
+   * posture it starts from, the stand or the posture the entry displays.
+   *
+   * Part of `lieDown.plan`, which prepares it once per plan.
+   * Parameter prepared: What the plan prepared for it.
+   * Returns: The reader of the plan's `hips`, at the posture the body starts from.
    */
-  body: IAutoMovieMotionHumanBody;
+  export function prepareLieDownHips(
+    prepared: ILieDownHipsPrepared,
+  ): (from: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
+    const rest: IAutoMovieVector3 =
+      prepared.body.rest[AutoMovieEngineBoneIndex.hips]!;
+    return (from: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.add(
+        from.root,
+        AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(from), rest),
+      );
+  }
+
+  /*
+   * The `hips` of `lieDown.plan`, built from what that plan prepared.
+   */
+
+  /*
+   * What `lieDown.plan` prepared for its `hips`.
+   */
+  export interface ILieDownHipsPrepared {
+    /*
+     * The `body` `lieDown.plan` prepared.
+     */
+    body: IAutoMovieMotionHumanBody;
+  }
 }

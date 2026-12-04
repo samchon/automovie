@@ -1,9 +1,9 @@
 import { AutoMovieEngineEffect } from "@automovie/engine";
 import {
   IAutoMovieCompiledFilmEffect,
+  IAutoMovieFilmTimeline,
   type IAutoMovieEffectSample,
   type IAutoMovieFilmEffectCurrentIdentity,
-  IAutoMovieFilmTimeline,
   type IAutoMovieProductionFilmEffectSample,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";

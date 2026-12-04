@@ -9,9 +9,9 @@ import type { IMotionTrajectoryPathPiece } from "./IMotionTrajectoryPathPiece";
 import type { IMotionTrajectoryPathRow } from "./IMotionTrajectoryPathRow";
 import type { IMotionTrajectoryPathStraight } from "./IMotionTrajectoryPathStraight";
 import type { IMotionTrajectoryPathTurn } from "./IMotionTrajectoryPathTurn";
-import { prepareAdvanceMotionTrajectoryPath } from "./advanceMotionTrajectoryPath";
-import { prepareIntegrateMotionTrajectoryCurve } from "./integrateMotionTrajectoryCurve";
-import { prepareMotionTrajectoryCurvature } from "./readMotionTrajectoryCurvature";
+import { prepareAdvanceMotionTrajectoryPath } from "./prepareAdvanceMotionTrajectoryPath";
+import { prepareIntegrateMotionTrajectoryCurve } from "./prepareIntegrateMotionTrajectoryCurve";
+import { prepareMotionTrajectoryCurvature } from "./prepareMotionTrajectoryCurvature";
 import { refuseTrajectory } from "./refuseTrajectory";
 
 /*
@@ -149,9 +149,7 @@ export function prepareMotionTrajectoryPath(
     // and rate.
     const coreRun: number = measure.run - inward - outward;
     const rate: number =
-      leg.kind === "clothoid"
-        ? (measure.end - measure.start) / measure.run
-        : 0;
+      leg.kind === "clothoid" ? (measure.end - measure.start) / measure.run : 0;
     const own: IMotionTrajectoryPathBloss | undefined =
       leg.kind === "clothoid" && leg.easement === "bloss"
         ? {

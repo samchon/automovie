@@ -23,9 +23,9 @@ import type {
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
-import { ExerciseKey } from "./ExerciseKey";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { ExerciseKey } from "./ExerciseKey";
 
 /*
  * A conga line: each member steps forward on three counts, `STEP` foot lengths

@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkPosePivot } from "./humanTrunkPosePivot";
-import { prepareHumanTrunkPoseSettle } from "./humanTrunkPoseSettle";
+import { prepareHumanTrunkPosePivot } from "./prepareHumanTrunkPosePivot";
+import { prepareHumanTrunkPoseSettle } from "./prepareHumanTrunkPoseSettle";
 
 /*
  * The body swayed over its feet: tilted about the hips, the hips carried over

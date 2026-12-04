@@ -29,6 +29,7 @@ export namespace AutoMovieMotionHumanStandingTransitions {
    * @param context The performer, knee placement and optional kneeling style.
    * @returns The held row of {@link AutoMovieMotionHumanEveryday.kneel}.
    * @throws {AutoMovieMotionHumanRefusal} As the kneeling template refuses.
+   * @mechanics delegated
    */
   export function takeAKnee(
     context: IAutoMovieMotionHumanActionContext<
@@ -47,6 +48,7 @@ export namespace AutoMovieMotionHumanStandingTransitions {
    * @param context The performer, knee placement and optional kneeling style.
    * @returns The returning row of {@link AutoMovieMotionHumanEveryday.kneel}.
    * @throws {AutoMovieMotionHumanRefusal} As the kneeling template refuses.
+   * @mechanics delegated
    */
   export function kneelBriefly(
     context: IAutoMovieMotionHumanActionContext<
@@ -65,6 +67,7 @@ export namespace AutoMovieMotionHumanStandingTransitions {
    * @param context The performer, leading knee and optional knee placement.
    * @returns The heels-seated row of {@link AutoMovieMotionHumanEveryday.kneel}.
    * @throws {AutoMovieMotionHumanRefusal} As the kneeling template refuses.
+   * @mechanics delegated
    */
   export function kneelSit(
     context: IAutoMovieMotionHumanActionContext<
@@ -83,6 +86,7 @@ export namespace AutoMovieMotionHumanStandingTransitions {
    * @param context The standing entry, manner and optional balance.
    * @returns The deep row of {@link AutoMovieMotionHumanEveryday.crouch}.
    * @throws {AutoMovieMotionHumanRefusal} As the crouch template refuses.
+   * @mechanics delegated
    */
   export function squatSit(
     context: IAutoMovieMotionHumanActionContext<
@@ -101,6 +105,7 @@ export namespace AutoMovieMotionHumanStandingTransitions {
    * @param context The performer, optional force source, balance and duration.
    * @returns The impact row of {@link AutoMovieMotionHumanEveryday.brace}.
    * @throws {AutoMovieMotionHumanRefusal} As the brace template refuses.
+   * @mechanics delegated
    */
   export function braceForImpact(
     context: IAutoMovieMotionHumanActionContext<
@@ -142,6 +147,7 @@ export namespace AutoMovieMotionHumanStandingTransitions {
    * @see https://doi.org/10.1002/ajpa.1330630105
    * @see https://doi.org/10.1016/0966-6362(93)90042-Y
    * @see https://doi.org/10.1016/S0021-9290(96)00161-3
+   * @mechanics delegated
    */
   export function stepOver(
     context: IAutoMovieMotionHumanActionContext<

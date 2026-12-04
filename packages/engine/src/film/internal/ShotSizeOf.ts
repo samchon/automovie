@@ -1,4 +1,5 @@
 import type { IAutoMovieNormalizedGrammarShot } from "@automovie/interface";
+
 import type { Framing } from "./Framing";
 
 /*

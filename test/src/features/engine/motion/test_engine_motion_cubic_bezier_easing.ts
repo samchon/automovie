@@ -3,9 +3,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 
-/** Rounding of the Bézier abscissa's inversion, units of progress. */
-const INVERSION: number = 1e-6;
-
 /**
  * `prepareCubicBezierEasing` prepares CSS cubic-Bézier easing: the curve from (0, 0) to
  * (1, 1) with control points (x1, y1) and (x2, y2), its ordinate read at the
@@ -60,3 +57,6 @@ export function test_engine_motion_cubic_bezier_easing(): void {
         1,
   );
 }
+
+/** Rounding of the Bézier abscissa's inversion, units of progress. */
+const INVERSION: number = 1e-6;

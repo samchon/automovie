@@ -313,29 +313,38 @@ export namespace ProjectileDragFlightImplementation {
       extend(chunks, chunkIndex(end));
       return reader((index: number): Chunk => chunks[index]!, end);
     }
-    function startSearch(through: number): ISearch {
-      const chunks: Chunk[] = [launch];
-      return {
-        flight: reader(
-          (index: number): Chunk => extend(chunks, index),
-          flightTime(through),
-        ),
-        finish(lastTime: number): IAutoMovieProjectileFlight {
-          const last: number = chunkIndex(flightTime(lastTime));
-          const seed: Chunk = extend(chunks, last);
-          const retained: readonly Chunk[] = chunks.slice(0, last + 1);
-          return reader((index: number): Chunk =>
-            index <= last ? retained[index]! : replay(index, last, seed),
-          );
-        },
-      };
+    function unrestricted(
+      retained: readonly Chunk[],
+    ): IAutoMovieProjectileFlight {
+      const last: number = retained.length - 1;
+      const seed: Chunk = retained[last]!;
+      const flight: IAutoMovieProjectileFlight = reader(
+        (index: number): Chunk =>
+          index <= last ? retained[index]! : replay(index, last, seed),
+      );
+      function startSearch(through: number): ISearch {
+        // Each search keeps its own extension of the original dense output.
+        let extended: Chunk[] | undefined;
+        function read(index: number): Chunk {
+          return index <= last
+            ? retained[index]!
+            : extend((extended ??= retained.slice()), index);
+        }
+        return {
+          flight: reader(read, flightTime(through)),
+          finish(lastTime: number): IAutoMovieProjectileFlight {
+            const end: number = chunkIndex(flightTime(lastTime));
+            if (end <= last) return flight;
+            read(end);
+            return unrestricted(extended!.slice(0, end + 1));
+          },
+        };
+      }
+      return Object.defineProperty(flight, START_SEARCH, {
+        value: startSearch,
+      });
     }
-    const unrestricted: IAutoMovieProjectileFlight = reader(
-      (index: number): Chunk => replay(index, 0, launch),
-    );
-    return Object.defineProperty(unrestricted, START_SEARCH, {
-      value: startSearch,
-    });
+    return unrestricted([launch]);
   }
 
   interface IUnrestrictedFlight extends IAutoMovieProjectileFlight {

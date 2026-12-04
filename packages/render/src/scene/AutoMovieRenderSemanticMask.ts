@@ -182,8 +182,11 @@ export namespace AutoMovieRenderSemanticMask {
         },
       ]);
     }
-    const restore: () => void = AutoMovieRenderSceneRenderMode.restoreOnce((): void =>
-      AutoMovieRenderSceneRenderMode.guardRetirement(scene, { run: restoreState }),
+    const restore: () => void = AutoMovieRenderSceneRenderMode.restoreOnce(
+      (): void =>
+        AutoMovieRenderSceneRenderMode.guardRetirement(scene, {
+          run: restoreState,
+        }),
     );
     let painted: number = 0;
     let unaddressed: number = 0;

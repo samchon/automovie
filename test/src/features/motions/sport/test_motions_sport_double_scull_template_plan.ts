@@ -122,12 +122,32 @@ function fixture(
         frame(0, 0.15, centre - 0.1, { x: 0, y: 1, z: 0, w: 0 }),
         0.2,
       ),
-      leftFoot: site(`${role}LeftFoot`, "surface", frame(-0.1, -0.07, centre - 0.52)),
-      rightFoot: site(`${role}RightFoot`, "surface", frame(0.1, -0.07, centre - 0.52)),
-      leftGrip: site(`${role}LeftHandle`, "handle", frame(-0.16, 0.52, centre - 0.12)),
-      rightGrip: site(`${role}RightHandle`, "handle", frame(0.16, 0.52, centre - 0.12)),
+      leftFoot: site(
+        `${role}LeftFoot`,
+        "surface",
+        frame(-0.1, -0.07, centre - 0.52),
+      ),
+      rightFoot: site(
+        `${role}RightFoot`,
+        "surface",
+        frame(0.1, -0.07, centre - 0.52),
+      ),
+      leftGrip: site(
+        `${role}LeftHandle`,
+        "handle",
+        frame(-0.16, 0.52, centre - 0.12),
+      ),
+      rightGrip: site(
+        `${role}RightHandle`,
+        "handle",
+        frame(0.16, 0.52, centre - 0.12),
+      ),
       leftBlade: site(`${role}LeftBlade`, "surface", frame(-0.8, -0.03, centre)),
-      rightBlade: site(`${role}RightBlade`, "surface", frame(0.8, -0.03, centre)),
+      rightBlade: site(
+        `${role}RightBlade`,
+        "surface",
+        frame(0.8, -0.03, centre),
+      ),
     };
   }
   const crew: IAutoMovieMotionHumanAquaticCrew.IProps<"hull">["crew"] = {
@@ -140,7 +160,14 @@ function fixture(
       profile: null,
       rig: {
         id: "shell",
-        bones: [{ bone: "hull", parent: null, joint: { type: "fixed" }, rest: frame(0, 0, 0) }],
+        bones: [
+          {
+            bone: "hull",
+            parent: null,
+            joint: { type: "fixed" },
+            rest: frame(0, 0, 0),
+          },
+        ],
       },
       bodies: [],
       sites,
@@ -162,7 +189,13 @@ function fixture(
     }),
     rate: (): null => null,
   };
-  return { hull, crew, stroke: 1, waterline: 0, placement: { offset: 7, scale: 1.5 } };
+  return {
+    hull,
+    crew,
+    stroke: 1,
+    waterline: 0,
+    placement: { offset: 7, scale: 1.5 },
+  };
 }
 
 function frame(

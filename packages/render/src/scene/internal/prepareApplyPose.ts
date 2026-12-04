@@ -4,12 +4,12 @@ import {
 } from "@automovie/engine";
 import {
   AutoMovieHumanoidBone,
-  type IAutoMovieJointAxes,
   IAutoMovieMeshMorphTarget,
   IAutoMoviePose,
-  type IAutoMovieRestFrame,
   IAutoMovieSkeleton,
   IAutoMovieTransform,
+  type IAutoMovieJointAxes,
+  type IAutoMovieRestFrame,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -53,12 +53,19 @@ export function prepareApplyPose(
   restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
 ): (pose: IAutoMoviePose) => AutoMovieHumanoidBone[] {
   const topology = AutoMovieEngineKinematics.indexSkeletonTopology(skeleton);
-  const resolve = AutoMovieEngineKinematics.prepareResolvePose(skeleton, jointAxes, restFrames, topology);
+  const resolve = AutoMovieEngineKinematics.prepareResolvePose(
+    skeleton,
+    jointAxes,
+    restFrames,
+    topology,
+  );
   const bones = topology.reachableBones.map((bone) => ({
     bone,
     object: target.bones.get(bone),
   }));
-  const skipped = bones.filter(({ object }) => object === undefined).map(({ bone }) => bone);
+  const skipped = bones.filter(({ object }) => object === undefined).map(
+    ({ bone }) => bone,
+  );
   const morphs: IPreparedPoseMorph[] = [];
 
   target.object.traverse((object: THREE.Object3D): void => {
@@ -108,7 +115,10 @@ export function prepareApplyPose(
     // A null root puts the actor at its staged base. Root scale is excluded
     // because the resolved bone transforms use rotation and translation only.
     const root: IAutoMovieTransform = pose.root ?? IDENTITY_ROOT;
-    AutoMovieRenderSceneMotion.applyTransform(target.object, { ...root, scale: UNIT_SCALE });
+    AutoMovieRenderSceneMotion.applyTransform(target.object, {
+      ...root,
+      scale: UNIT_SCALE,
+    });
     return [...skipped];
   };
 }

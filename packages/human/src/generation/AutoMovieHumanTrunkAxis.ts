@@ -57,10 +57,7 @@ export namespace AutoMovieHumanTrunkAxis {
     ends: IAutoMovieViewOutline.IEnds,
   ): IAutoMovieResult<IAutoMovieHumanTrunkAxis.IResult> {
     const radialResult: IAutoMovieViewOutline.IResult =
-      AutoMovieEngineViewOutline.create(
-        radius,
-        ends,
-      );
+      AutoMovieEngineViewOutline.create(radius, ends);
     if (!radialResult.success) return fail(radialResult.detail);
     const radial: IAutoMovieViewOutline.IOutline = radialResult.value;
     if (
@@ -157,17 +154,17 @@ export namespace AutoMovieHumanTrunkAxis {
     return {
       success: true,
       value: {
-      back: world,
-      axis: {
-        type: "parallel",
-        origin: {
-          x: AutoMovieHumanConstructionView.length(centre),
-          y: AutoMovieHumanConstructionView.length(identity),
-          z: AutoMovieHumanConstructionView.length(zero),
+        back: world,
+        axis: {
+          type: "parallel",
+          origin: {
+            x: AutoMovieHumanConstructionView.length(centre),
+            y: AutoMovieHumanConstructionView.length(identity),
+            z: AutoMovieHumanConstructionView.length(zero),
+          },
+          u: { x: 1, y: 0, z: 0 },
+          v: { x: 0, y: 0, z: 1 },
         },
-        u: { x: 1, y: 0, z: 0 },
-        v: { x: 0, y: 0, z: 1 },
-      },
       },
     };
   }

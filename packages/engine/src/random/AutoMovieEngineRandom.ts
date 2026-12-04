@@ -1,7 +1,7 @@
 import type { IAutoMovieRandom } from "@automovie/interface";
 
-import { admitNoiseOctaves } from "./internal/admitNoiseOctaves";
 import { admitNoiseCoordinate } from "./internal/admitNoiseCoordinate";
+import { admitNoiseOctaves } from "./internal/admitNoiseOctaves";
 import { fadeGradientNoise } from "./internal/fadeGradientNoise";
 
 /**
@@ -301,7 +301,12 @@ export namespace AutoMovieEngineRandom {
       }
       const [hi0, lo0]: [number, number] = multiply(0xd2511f53, c0);
       const [hi1, lo1]: [number, number] = multiply(0xcd9e8d57, c2);
-      [c0, c1, c2, c3] = [(hi1 ^ c1 ^ k0) >>> 0, lo1, (hi0 ^ c3 ^ k1) >>> 0, lo0];
+      [
+        c0,
+        c1,
+        c2,
+        c3,
+      ] = [(hi1 ^ c1 ^ k0) >>> 0, lo1, (hi0 ^ c3 ^ k1) >>> 0, lo0];
     }
     return [c0, c1, c2, c3];
   }

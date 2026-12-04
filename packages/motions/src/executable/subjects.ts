@@ -103,8 +103,14 @@ function build(data: IMotionCaptureProps): IAutoMovieRenderDrawScene {
 
   const spheres: IBuildSphere[] = (data.spheres ?? []).map(
     ({ id, radius, color, centres }: IMotionCaptureProps.ISphere): IBuildSphere => {
-      const geometry: THREE.SphereGeometry = new THREE.SphereGeometry(radius, 24, 16);
-      const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({ color });
+      const geometry: THREE.SphereGeometry = new THREE.SphereGeometry(
+        radius,
+        24,
+        16,
+      );
+      const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial(
+        { color },
+      );
       const mesh: THREE.Mesh = new THREE.Mesh(geometry, material);
       mesh.name = id;
       scene.add(mesh);

@@ -1,7 +1,13 @@
-import { AutoMovieEngineMath, type AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPreparedCurve, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineMath,
+  type AutoMovieEngineMotionKeyCurve,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { prepareReadPreparedVector } from "../../perform/internal/readPreparedVector";
+import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import type { IHumanKnotTimingLimit } from "../../posture/internal/IHumanKnotTimingLimit";
 import { prepareHumanCurve } from "../prepared/prepareHumanCurve";
 import type { IHumanTracePathSpan } from "./IHumanTracePathSpan";
@@ -24,11 +30,13 @@ export function humanTraceKeyed(
   const stopped: ReadonlySet<number> = new Set(stops);
   const curve: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
     type: "vector",
-    keys: points.map((point: IAutoMovieVector3, i: number): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
-      time: times[i]!,
-      type: stopped.has(times[i]!) ? "stop" : "pass",
-      value: point,
-    })),
+    keys: points.map(
+      (point: IAutoMovieVector3, i: number): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+        time: times[i]!,
+        type: stopped.has(times[i]!) ? "stop" : "pass",
+        value: point,
+      }),
+    ),
   });
   let room: number = Infinity;
   let stretch: number = 1;
@@ -40,7 +48,9 @@ export function humanTraceKeyed(
       const velocity: number[] = curve.coefficients
         .slice(offset + 1, offset + stride)
         .map((value: number, power: number): number => (power + 1) * value * span ** power);
-      const acceleration: number[] = derivative(velocity).map((value: number): number => value / span);
+      const acceleration: number[] = derivative(velocity).map(
+        (value: number): number => value / span,
+      );
       const speedRatio: number = peak(velocity) / limit.velocity;
       const accelerationRatio: number = peak(acceleration) / limit.acceleration;
       stretch = Math.max(stretch, speedRatio, Math.sqrt(accelerationRatio));
@@ -48,17 +58,28 @@ export function humanTraceKeyed(
       if (axis !== 1) room = Math.min(room, 1 / speedRatio, 1 / accelerationRatio);
     }
   }
-  return { times, stops, surfaces, at: prepareReadPreparedVector(curve), room, stretch };
+  return {
+    times,
+    stops,
+    surfaces,
+    at: prepareReadPreparedVector(curve),
+    room,
+    stretch,
+  };
 }
 
 /** Differentiate a polynomial whose argument is the unit interval. */
 function derivative(coefficients: readonly number[]): number[] {
-  return coefficients.slice(1).map((value: number, power: number): number => (power + 1) * value);
+  return coefficients.slice(1).map(
+    (value: number, power: number): number => (power + 1) * value,
+  );
 }
 
 /** The continuous absolute peak occurs at an endpoint or a stationary point. */
 function peak(coefficients: readonly number[]): number {
-  const roots: number[] = AutoMovieEngineMath.polynomialUnitRoots(derivative(coefficients));
+  const roots: number[] = AutoMovieEngineMath.polynomialUnitRoots(
+    derivative(coefficients),
+  );
   return Math.max(...[0, ...roots, 1].map((u: number): number => Math.abs(
     coefficients.reduceRight((value: number, coefficient: number): number => value * u + coefficient, 0),
   )));

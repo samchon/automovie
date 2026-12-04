@@ -8,33 +8,36 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
-  IAutoMovieMotionHumanSupport,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
+import { type IPrepareSupportHeldFramesHeld } from "./IPrepareSupportHeldFramesHeld";
+import { type IPrepareSupportHeldFramesHeldFrames } from "./IPrepareSupportHeldFramesHeldFrames";
+import { type IPrepareSupportHeldLegsReader } from "./IPrepareSupportHeldLegsReader";
+import { type IPrepareSupportLiftTrajectoryTrajectory } from "./IPrepareSupportLiftTrajectoryTrajectory";
+import { type ISupportContactPlaced } from "./ISupportContactPlaced";
+import type { ISupportInterval } from "./ISupportInterval";
+import type { ISupportPinFloor } from "./ISupportPinFloor";
+import { PREPARE_SUPPORT_HELD_FRAMES_LIMBS } from "./PREPARE_SUPPORT_HELD_FRAMES_LIMBS";
+import { type PrepareSupportHeldFramesSocket } from "./PrepareSupportHeldFramesSocket";
+import type { PrepareSupportIntervalMaterial } from "./PrepareSupportIntervalMaterial";
+import type { PrepareSupportIntervalSite } from "./PrepareSupportIntervalSite";
+import { SUPPORT_NO_SITES } from "./SUPPORT_NO_SITES";
+import { type SupportContactPlace } from "./SupportContactPlace";
+import { prepareSupportContactPoints } from "./prepareSupportContactPoints";
 import { prepareSupportHeldFrames } from "./prepareSupportHeldFrames";
-import { PREPARE_SUPPORT_HELD_FRAMES_LIMBS } from "./prepareSupportHeldFrames";
 import { prepareSupportHeldLegs } from "./prepareSupportHeldLegs";
+import { prepareSupportIntervalMaterialPoint } from "./prepareSupportIntervalMaterialPoint";
+import { prepareSupportKeyBlended } from "./prepareSupportKeyBlended";
 import { prepareSupportLiftTrajectory } from "./prepareSupportLiftTrajectory";
 import { prepareSupportPinFloor } from "./prepareSupportPinFloor";
-import { prepareSupportKeyBlended } from "./supportKey";
-import { prepareSupportContactPoints } from "./supportContact";
-import { supportContactsByIdentity } from "./supportContact";
-import type { ISupportContactPlaced } from "./supportContact";
-import type { SupportContactPlace } from "./supportContact";
-import { prepareHumanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
-import type { PrepareSupportHeldFramesSocket } from "./prepareSupportHeldFrames";
-import type { IPrepareSupportHeldFramesHeld } from "./prepareSupportHeldFrames";
-import type { IPrepareSupportHeldFramesHeldFrames } from "./prepareSupportHeldFrames";
-import type { IPrepareSupportHeldLegsReader } from "./prepareSupportHeldLegs";
-import type { IPrepareSupportLiftTrajectoryTrajectory } from "./prepareSupportLiftTrajectory";
-import { SUPPORT_NO_SITES } from "./SUPPORT_NO_SITES";
-import type { ISupportPinFloor } from "./ISupportPinFloor";
-import type { ISupportInterval } from "./ISupportInterval";
+import type { prepareSupportStationInterval } from "./prepareSupportStationInterval";
+import { supportContactsByIdentity } from "./supportContactsByIdentity";
 
 /*
  * Prepare one support interval: the joint blend between its two keys, the root
@@ -65,6 +68,7 @@ import type { ISupportInterval } from "./ISupportInterval";
  * Parameter bind: The exact reader of a shared contact's named material, when
  * given.
  * Parameter floor: The unchanged body's prepared floor bound, shared by the plan.
+ * Parameter station: The prepared projection onto retained fixed stations.
  * Returns: The interior writer between a key and the key after it, by the
  * entry-time contact lookup, which may observe an unsettled schedule.
  */
@@ -73,6 +77,7 @@ export function prepareSupportInterval(
   socket?: PrepareSupportHeldFramesSocket,
   bind?: PrepareSupportIntervalMaterial,
   floor: Floor = prepareHumanFloorRestHeight(body),
+  station?: ReturnType<typeof prepareSupportStationInterval>,
 ): (a: IKey, b: IKey, place: SupportContactPlace) => ISupportInterval {
   const framesOf: ReturnType<typeof prepareSupportHeldFrames> =
     prepareSupportHeldFrames(body, socket);
@@ -167,7 +172,10 @@ export function prepareSupportInterval(
             },
           };
     };
-    return pinned.material ? { write } : resting(a, b, write);
+    const observed = station === undefined || a.posture === b.posture
+      ? write
+      : station(a, b, common, place, write);
+    return pinned.material ? { write: observed } : resting(a, b, observed);
   };
 }
 
@@ -365,22 +373,6 @@ function preparePinned(
     },
   };
 }
-
-/*
- * The material used by the support interval and its exact local placement.
- */
-
-/*
- * The full named frame at an action second.
- */
-export type PrepareSupportIntervalSite = (t: number) => IAutoMovieRigidTransform;
-
-/*
- * Bind an explicit retained contact to its material frame.
- */
-export type PrepareSupportIntervalMaterial = (
-  contact: IAutoMovieMotionHumanSupport.IContact,
-) => PrepareSupportIntervalSite | undefined;
 
 /*
  * The hands and feet among the contacts both keys hold, one per limb in contact
@@ -632,36 +624,3 @@ type IGoal = (
   ratio: number,
   sites: readonly IAutoMovieRigidTransform[],
 ) => IAutoMovieHumanLimbGoal;
-
-/*
- * Carry two achieved endpoint points in their common material frame. Their
- * residual at each solved key stays the same, while the material carries the
- * interval point through its actual intermediate translations and turns.
- * Parameter endpoints: The material's world frames at the two solved keys.
- * Parameter points: The achieved world points at those same keys.
- * Returns: The carried point at a full material frame and eased pose share.
- */
-export function prepareSupportIntervalMaterialPoint(
-  endpoints: readonly [IAutoMovieRigidTransform, IAutoMovieRigidTransform],
-  points: readonly [IAutoMovieVector3, IAutoMovieVector3],
-): (frame: IAutoMovieRigidTransform, ratio: number) => IAutoMovieVector3 {
-  function local(
-    frame: IAutoMovieRigidTransform,
-    point: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(frame.rotation),
-      AutoMovieEngineVector3.subtract(point, frame.position),
-    );
-  }
-  const between: (u: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(
-      local(endpoints[0], points[0]),
-      local(endpoints[1], points[1]),
-    );
-  return (frame, ratio) =>
-    AutoMovieEngineVector3.add(
-      frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, between(ratio)),
-    );
-}

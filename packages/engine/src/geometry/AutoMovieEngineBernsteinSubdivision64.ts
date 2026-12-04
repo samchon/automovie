@@ -33,9 +33,15 @@ export namespace AutoMovieEngineBernsteinSubdivision64 {
         c.map(AutoMovieEngineCurveMath64.clone),
         c.map((): AutoMovieVector3Tuple => AutoMovieEngineCurveMath64.clone(c.at(-1)!)),
       ];
-    let row: AutoMovieBernsteinPolynomial64 = c.map(AutoMovieEngineCurveMath64.clone);
-    const a: AutoMovieBernsteinPolynomial64 = [AutoMovieEngineCurveMath64.clone(row[0]!)],
-      b: AutoMovieBernsteinPolynomial64 = [AutoMovieEngineCurveMath64.clone(row.at(-1)!)];
+    let row: AutoMovieBernsteinPolynomial64 = c.map(
+      AutoMovieEngineCurveMath64.clone,
+    );
+    const a: AutoMovieBernsteinPolynomial64 = [
+      AutoMovieEngineCurveMath64.clone(row[0]!),
+    ],
+      b: AutoMovieBernsteinPolynomial64 = [
+        AutoMovieEngineCurveMath64.clone(row.at(-1)!),
+      ];
     while (row.length > 1) {
       row = row
         .slice(0, -1)

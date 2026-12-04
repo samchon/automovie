@@ -5,7 +5,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { closeHumanArmPaceDuration } from "../../posture/internal/closeHumanArmPaceDuration";
-import { prepareMinimizeHumanBrent } from "../../posture/internal/minimizeHumanBrent";
+import { prepareMinimizeHumanBrent } from "../../posture/internal/prepareMinimizeHumanBrent";
 
 /*
  * Refuse a limb track whose hand or foot moves faster than a law's own pace.

@@ -118,6 +118,7 @@ export function toolCases(
       if (tooled === undefined)
         throw new Error("The tool's motion offers no tool");
       const at: IAutoMovieVector3 = tooled.tool.on;
+      const offset: IAutoMovieVector3 = tooled.tool.offset;
       const bonesOf: ReturnType<typeof performance.bones> =
         performance.bones("a");
       const frame: IAutoMovieMotionHumanBody["surfaces"]["sockets"]["gripRight"] =
@@ -136,7 +137,7 @@ export function toolCases(
           grip,
           AutoMovieEngineQuaternion.rotateVector(
             bones[AutoMovieEngineBoneIndex.rightHand]!.worldRotation,
-            tooled.tool.offset,
+            offset,
           ),
         );
       }

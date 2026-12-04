@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -11,9 +12,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareMotionHumanAuditDepths } from "../../audit/internal/prepareMotionHumanAuditDepths";
+import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
-import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Prepare the displayed hand and measure its penetration into the moving head
@@ -76,12 +76,7 @@ export function kissHandClearance(
       const inside = skull.prepared(skull);
       for (let i: number = 0; i < placed.length; ++i) {
         const finger: IAutoMovieMotionHumanColliders.IPlaced = placed[i]!;
-        depths.push(
-          Math.max(
-            0,
-            ...inside(fingerProbes[i]!, finger),
-          ),
-        );
+        depths.push(Math.max(0, ...inside(fingerProbes[i]!, finger)));
         depths.push(
           Math.max(
             0,

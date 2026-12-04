@@ -1,7 +1,8 @@
-import {
-  planMotionCaptureInstants
-} from "../../../../../packages/motions/src/capture/internal/planMotionCaptureInstants";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  planMotionCaptureInstants,
+} from "../../../../../packages/motions/src/capture/internal/planMotionCaptureInstants";
 
 /**
  * Check grouping and labelling of capture instants at millisecond precision.

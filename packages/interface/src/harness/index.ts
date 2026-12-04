@@ -1,10 +1,10 @@
 export type * from "./AutoMovieCameraFraming";
 export type * from "./AutoMovieGestureKind";
 export type * from "./AutoMoviePropRelationKind";
+export type * from "./IAutoMovieActPayload";
 export type * from "./IAutoMovieActionBase";
 export type * from "./IAutoMovieActionCall";
 export type * from "./IAutoMovieActionTarget";
-export type * from "./IAutoMovieActPayload";
 export type * from "./IAutoMovieAttachAction";
 export type * from "./IAutoMovieBeat";
 export type * from "./IAutoMovieBeatEndActorState";

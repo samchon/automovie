@@ -10,8 +10,6 @@ import { ConstructionChecks } from "../../internal/construction/ConstructionChec
 import { ConstructionRead } from "../../internal/construction/ConstructionRead";
 import { ConstructionShapes } from "../../internal/construction/ConstructionShapes";
 
-type V3 = [number, number, number];
-
 /**
  * A trim realizes its opening as a loop in its face's chart whose knots are its
  * landmarks' feet.
@@ -108,3 +106,5 @@ export function test_engine_geometry_construction_trim(): void {
   // 2.
   TestValidator.predicate("shifted feet miss", feet(0.001).length !== 0);
 }
+
+type V3 = [number, number, number];

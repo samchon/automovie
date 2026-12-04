@@ -1,5 +1,8 @@
 import { AutoMovieEnginePopulationRuntime } from "@automovie/engine";
-import type { IAutoMovieCompiledShotSource } from "@automovie/interface";
+import type {
+  IAutoMovieCompiledShotSource,
+  IAutoMovieFormationSlotMotion,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { GEOMETRY_FORMATION_TEST_LOOKING_AWAY as LOOKING_AWAY } from "../internal/GEOMETRY_FORMATION_TEST_LOOKING_AWAY";
@@ -32,7 +35,8 @@ import { namedFacts, nclose, throwsError } from "../internal/predicates";
  * 2. The same unit staged one metre above its ground reports all three
  *    representative members, one staged over ground nobody may stand on reports
  *    all three for walkability alone, and a representative member the shot has
- *    removed is not measured.
+ *    removed is not measured. A shared cue prepares once for two of three
+ *    raised representatives, and removes both only at its exact endpoint.
  * 3. The unit's counts, extent, centroid, heading, identity motion, route
  *    clearance and digest are reported; from in front its five anonymous members
  *    are drawn near and its banner is visible, and from behind all five are
@@ -141,6 +145,65 @@ export function test_engine_geometry_query_formation(): void {
       ],
     ]),
     { raised: true, notWalkable: true, removedNotMeasured: true },
+  );
+
+  let slotsRead: number = 0;
+  let sharedEasingRead: number = 0;
+  let unselectedEasingRead: number = 0;
+  const shared: IAutoMovieFormationSlotMotion = {
+    ...removeSlotFive,
+    id: "remove-front-rank",
+    start: 1,
+    end: 2,
+    from: { ...removeSlotFive.from, present: true },
+    get slots(): number[] {
+      ++slotsRead;
+      return [0, 2];
+    },
+    get easing(): IAutoMovieFormationSlotMotion["easing"] {
+      ++sharedEasingRead;
+      return "linear";
+    },
+  };
+  const unselected: IAutoMovieFormationSlotMotion = {
+    ...removeSlotFive,
+    id: "remove-other-front-member",
+    slots: [1],
+    get easing(): IAutoMovieFormationSlotMotion["easing"] {
+      ++unselectedEasingRead;
+      return "easeIn";
+    },
+  };
+  const withShared: Map<string, IAutoMovieCompiledShotSource> = new Map([
+    [
+      "march",
+      compiledShot({
+        id: "march",
+        runtime: raised,
+        slotMotions: [shared, unselected],
+      }),
+    ],
+  ]);
+  const queries = [2, 0, 1.5, 2.5].map((time) => {
+    slotsRead = 0;
+    sharedEasingRead = 0;
+    unselectedEasingRead = 0;
+    const { groundViolations } = measure({
+      compiled: withShared,
+      design: raisedDesign,
+      time,
+    });
+    return [groundViolations, slotsRead, sharedEasingRead, unselectedEasingRead];
+  });
+  TestValidator.equals(
+    "shared cue prepares once for two measured members",
+    queries,
+    [
+      [1, 1, 1, 0],
+      [3, 1, 1, 0],
+      [3, 1, 1, 0],
+      [1, 1, 1, 0],
+    ],
   );
 
   const fromBehind: ReturnType<typeof measure> = measure({

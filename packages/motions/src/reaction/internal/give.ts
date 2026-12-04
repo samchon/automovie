@@ -17,8 +17,8 @@ import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLo
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Giving way to a contact: the head turned aside by a slap, or the trunk
@@ -143,12 +143,6 @@ const SHIFT: IAutoMovieMotionHumanVariation.IRange = provisional(
 );
 
 /*
- * Metres to the point the turned head looks at: far enough that the eyes'
- * convergence plays no part.
- */
-const FAR: number = 2;
-
-/*
  * A give's act: the rise, the hold and the return, the head turned and
  * rolled or the trunk tilted and shifted away from the contact.
  * Parameter context: The authored contact, part, way and intensity.
@@ -211,6 +205,12 @@ export function give(
     parts,
   });
 }
+
+/*
+ * Metres to the point the turned head looks at: far enough that the eyes'
+ * convergence plays no part.
+ */
+const FAR: number = 2;
 
 /*
  * The head's give: a look at a point `TURN` off the facing at eye height on

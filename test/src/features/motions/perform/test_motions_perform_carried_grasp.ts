@@ -201,7 +201,9 @@ export async function test_motions_perform_carried_grasp(): Promise<void> {
   // The fitted hand trajectory holds its exact keys. Between keys, allow its
   // millimetre origin error and the 0.02 rad turn over the ball's grip offset.
   const { point: socketPoint } =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(socket)(wrist);
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(socket)(
+      wrist,
+    );
   const angularBudget: number = 0.02;
   const positionBudget: number =
     1e-3 +

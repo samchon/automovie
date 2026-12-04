@@ -28,4 +28,43 @@ export interface IAutoMovieSoftBodyObserver {
     velocities: Float64Array<ArrayBufferLike>,
     loads: readonly (IAutoMovieVector3 | undefined)[],
   ): void;
+
+  /**
+   * Read the normal reaction from particle projection onto resolved capsules,
+   * once per completed step, after `step`. Each entry sums contacts with one
+   * capsule. The linear impulse is measured before particle friction. The
+   * caller may use it when placing a capsule for the next step.
+   */
+  capsuleImpulses?(
+    step: number,
+    impulses: readonly IAutoMovieSoftBodyObserver.ICapsuleImpulse[],
+  ): void;
+
+  /**
+   * Read the normal linear and angular reaction on resolved capsules. Each
+   * entry sums contact impulses in world axes over the completed step, before
+   * particle friction. Called after `step` and `capsuleImpulses` when supplied.
+   * Both capsule callbacks read the same records when requested together.
+   */
+  capsuleSpatialImpulses?(
+    step: number,
+    impulses: readonly IAutoMovieSoftBodyObserver.ICapsuleSpatialImpulse[],
+  ): void;
+}
+
+export namespace IAutoMovieSoftBodyObserver {
+  /** Normal impulse transferred to one resolved capsule in a completed step. */
+  export interface ICapsuleImpulse {
+    /** Stable identity from the resolved capsule. */
+    id: string;
+
+    /** World linear impulse on the capsule, in newton-seconds. */
+    impulse: IAutoMovieVector3;
+  }
+
+  /** Normal spatial impulse transferred to one capsule in a completed step. */
+  export interface ICapsuleSpatialImpulse extends ICapsuleImpulse {
+    /** World angular impulse about the resolved segment midpoint, in N m s. */
+    angularImpulse: IAutoMovieVector3;
+  }
 }

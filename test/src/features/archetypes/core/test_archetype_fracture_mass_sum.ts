@@ -2,8 +2,8 @@ import {
   AutoMovieArchetype,
   AutoMovieArchetypeBuilder,
   AutoMovieArchetypeDrawSession,
-  type AutoMovieArchetypeFracture,
   AutoMovieArchetypeRefusal,
+  type AutoMovieArchetypeFracture,
 } from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 

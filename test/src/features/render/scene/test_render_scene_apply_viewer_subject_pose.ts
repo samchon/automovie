@@ -2,9 +2,6 @@ import { AutoMovieRenderSubjectViewpoint } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-/** Tolerance of the camera's look direction. */
-const DIRECTION_TOLERANCE: number = 1e-9;
-
 /**
  * `applyViewerSubjectPose` writes a pose onto a perspective camera.
  *
@@ -28,7 +25,13 @@ export function test_render_scene_apply_viewer_subject_pose(): void {
   });
   TestValidator.equals(
     "camera",
-    [camera.position.toArray(), camera.fov, camera.aspect, camera.near, camera.far],
+    [
+      camera.position.toArray(),
+      camera.fov,
+      camera.aspect,
+      camera.near,
+      camera.far,
+    ],
     [[0, 0, 5], 40, 2, 0.5, 80],
   );
   TestValidator.predicate(
@@ -38,3 +41,6 @@ export function test_render_scene_apply_viewer_subject_pose(): void {
       .distanceTo(new THREE.Vector3(0, 0, -1)) < DIRECTION_TOLERANCE,
   );
 }
+
+/** Tolerance of the camera's look direction. */
+const DIRECTION_TOLERANCE: number = 1e-9;

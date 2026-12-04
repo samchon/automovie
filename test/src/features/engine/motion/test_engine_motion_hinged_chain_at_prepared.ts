@@ -127,10 +127,7 @@ export function test_engine_motion_hinged_chain_at_prepared(): void {
     );
     TestValidator.predicate(
       `the prepared free reading at swivel ${swivel} is the one-shot one`,
-      same(
-        oneShot.free(props, swivel, 0),
-        placer.free(props, swivel, 0),
-      ),
+      same(oneShot.free(props, swivel, 0), placer.free(props, swivel, 0)),
     );
   }
 

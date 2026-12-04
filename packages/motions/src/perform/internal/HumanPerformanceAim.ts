@@ -23,8 +23,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanPerception } from "../../law/internal/HumanPerception";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { refuseHumanMissing } from "./refuseHumanMissing";
 import { findHumanProp } from "./findHumanProp";
+import { refuseHumanMissing } from "./refuseHumanMissing";
 
 /*
  * A target's world point and outward normal at a film second: a person's
@@ -94,6 +94,38 @@ export namespace HumanPerformanceAim {
     t: number,
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPerformanceAim.IResult;
+
+  /*
+   * The aiming person, fixed for them: a `none` target's lines on a virtual
+   * opponent of the performer's own build, the thigh's middle, where a low kick
+   * lands; the chest joint; and the chin, whose mandible's lower border lies at
+   * about the third cervical vertebra (Gray's Anatomy), the middle of the
+   * cervical spine between the neck's base and the head joint. The opponent
+   * stands at the performer's arm's length, the measure a straight arm meets
+   * them at. All in metres.
+   * Parameter body: The performer's body.
+   * Parameter prepareBones: The stage that reads their bones on a posture, read
+   * only for a `self` target or a prop they carry.
+   * Parameter subject: Their subject id.
+   * Returns: The aiming person.
+   */
+  export function prepareOwn(
+    body: IAutoMovieMotionHumanBody,
+    prepareBones: IAutoMovieMotionHumanPerformanceAim.IOwn["prepareBones"],
+    subject?: string,
+  ): IAutoMovieMotionHumanPerformanceAim.IOwn {
+    return {
+      heights: {
+        low: body.measure.hipHeight - body.measure.thigh / 2,
+        middle: body.measure.chestHeight,
+        high: (body.measure.neckHeight + body.measure.headHeight) / 2,
+      },
+      range: body.measure.upperArm + body.measure.forearm + body.measure.hand,
+      body,
+      prepareBones,
+      ...(subject === undefined ? {} : { subject }),
+    };
+  }
 
   /*
    * The aim at another performer's region, or at one's own.
@@ -179,18 +211,18 @@ export namespace HumanPerformanceAim {
       own.body.surfaces.regions[name];
     if (region === undefined)
       return (): never => {
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "parameter",
-          axis: "target.region",
-          value: name,
-          feasible: {
-            kind: "alternatives",
-            values: Object.keys(own.body.surfaces.regions),
-          },
-          reason: `the performer's body has no region named ${name}`,
-          fix: "aim at one of the regions the body declares",
-        });
-      };
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "target.region",
+        value: name,
+        feasible: {
+          kind: "alternatives",
+          values: Object.keys(own.body.surfaces.regions),
+        },
+        reason: `the performer's body has no region named ${name}`,
+        fix: "aim at one of the regions the body declares",
+      });
+    };
     const place: ReturnType<
       typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
     > =
@@ -226,10 +258,10 @@ export namespace HumanPerformanceAim {
     )?.prop;
     if (prop === undefined)
       return (): never => {
-        throw refuseHumanMissing("prop", target.subject, [
-          ...self.props.map(({ prop }): string => prop.subject),
-        ]);
-      };
+      throw refuseHumanMissing("prop", target.subject, [
+        ...self.props.map(({ prop }): string => prop.subject),
+      ]);
+    };
     const point: ReturnType<typeof HumanPerformanceObject.preparePoint> =
       HumanPerformanceObject.preparePoint(prop, target.point);
     const displayed: ReturnType<typeof HumanPerformanceRead.prepareProp> =
@@ -355,38 +387,6 @@ export namespace HumanPerformanceAim {
       }),
       AutoMovieEngineVector3.scale(forward, v.z),
     );
-  }
-
-  /*
-   * The aiming person, fixed for them: a `none` target's lines on a virtual
-   * opponent of the performer's own build, the thigh's middle, where a low kick
-   * lands; the chest joint; and the chin, whose mandible's lower border lies at
-   * about the third cervical vertebra (Gray's Anatomy), the middle of the
-   * cervical spine between the neck's base and the head joint. The opponent
-   * stands at the performer's arm's length, the measure a straight arm meets
-   * them at. All in metres.
-   * Parameter body: The performer's body.
-   * Parameter prepareBones: The stage that reads their bones on a posture, read
-   * only for a `self` target or a prop they carry.
-   * Parameter subject: Their subject id.
-   * Returns: The aiming person.
-   */
-  export function prepareOwn(
-    body: IAutoMovieMotionHumanBody,
-    prepareBones: IAutoMovieMotionHumanPerformanceAim.IOwn["prepareBones"],
-    subject?: string,
-  ): IAutoMovieMotionHumanPerformanceAim.IOwn {
-    return {
-      heights: {
-        low: body.measure.hipHeight - body.measure.thigh / 2,
-        middle: body.measure.chestHeight,
-        high: (body.measure.neckHeight + body.measure.headHeight) / 2,
-      },
-      range: body.measure.upperArm + body.measure.forearm + body.measure.hand,
-      body,
-      prepareBones,
-      ...(subject === undefined ? {} : { subject }),
-    };
   }
 
   /*

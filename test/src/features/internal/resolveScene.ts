@@ -1,5 +1,22 @@
 import type { IAutoMovieNode } from "@automovie/interface";
 
+/**
+ * A small typed scene of five group nodes for the resolve and render tests: an
+ * arm `root` -> `mid` -> `tip` of two 1 m segments along +X, a `goal` 2 m above
+ * the origin, and a `ball` 3 m along +Z under the root.
+ *
+ * @returns Fresh nodes, each a local place with no rotation and unit scale.
+ */
+export function resolveScene(): IAutoMovieNode[] {
+  return [
+    place("root", null, 0, 0, 0),
+    place("mid", "root", 1, 0, 0),
+    place("tip", "mid", 1, 0, 0),
+    place("goal", null, 0, 2, 0),
+    place("ball", "root", 0, 0, 3),
+  ];
+}
+
 /** A group node under a parent at a local place, no rotation and unit scale. */
 function place(
   id: string,
@@ -23,21 +40,4 @@ function place(
     light: null,
     skin: null,
   };
-}
-
-/**
- * A small typed scene of five group nodes for the resolve and render tests: an
- * arm `root` -> `mid` -> `tip` of two 1 m segments along +X, a `goal` 2 m above
- * the origin, and a `ball` 3 m along +Z under the root.
- *
- * @returns Fresh nodes, each a local place with no rotation and unit scale.
- */
-export function resolveScene(): IAutoMovieNode[] {
-  return [
-    place("root", null, 0, 0, 0),
-    place("mid", "root", 1, 0, 0),
-    place("tip", "mid", 1, 0, 0),
-    place("goal", null, 0, 2, 0),
-    place("ball", "root", 0, 0, 3),
-  ];
 }

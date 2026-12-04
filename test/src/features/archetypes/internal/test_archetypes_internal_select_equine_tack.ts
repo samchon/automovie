@@ -1,7 +1,8 @@
-import {
-  selectEquineTack
-} from "../../../../../packages/archetypes/src/animals/fittings/selectEquineTack";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  selectEquineTack,
+} from "../../../../../packages/archetypes/src/animals/fittings/selectEquineTack";
 
 /**
  * Only the pack tack needs a croup clearance draw.

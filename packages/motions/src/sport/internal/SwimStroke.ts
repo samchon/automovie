@@ -11,15 +11,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
-import {
-  BUTTERFLY_CUES,
-  butterflyPeriod,
-  butterflyStroke,
-} from "./SwimButterfly";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { BUTTERFLY_CUES } from "./BUTTERFLY_CUES";
+import { butterflyPeriod } from "./butterflyPeriod";
+import { butterflyStroke } from "./butterflyStroke";
 
 /*
  * The swimming strokes written as keyed postures on the water plane : the

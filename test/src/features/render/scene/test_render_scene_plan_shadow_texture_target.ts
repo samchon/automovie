@@ -1,8 +1,9 @@
-import {
-  planShadowTextureTarget
-} from "../../../../../packages/render/src/scene/internal/planShadowTextureTarget";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
+
+import {
+  planShadowTextureTarget,
+} from "../../../../../packages/render/src/scene/internal/planShadowTextureTarget";
 
 /**
  * `planShadowTextureTarget` plans the target a light's shadow needs.

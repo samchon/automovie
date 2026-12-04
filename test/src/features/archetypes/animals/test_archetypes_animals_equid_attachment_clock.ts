@@ -1,12 +1,12 @@
 import {
   AutoMovieArchetypeDonkey,
-  type AutoMovieArchetypeEquine,
   AutoMovieArchetypeHorse,
   AutoMovieArchetypeMule,
   AutoMovieArchetypePony,
   AutoMovieArchetypeQuadruped,
   AutoMovieArchetypeQuadrupedBody as Body,
   AutoMovieArchetypeQuadrupedGait as Gait,
+  type AutoMovieArchetypeEquine,
 } from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 

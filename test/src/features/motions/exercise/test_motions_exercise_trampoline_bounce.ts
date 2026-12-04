@@ -11,9 +11,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { trampolineBounce } from "../../../../../packages/motions/src/exercise/internal/trampolineBounce";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
-import { trampolineBounce } from "../../../../../packages/motions/src/exercise/internal/trampolineBounce";
 import { nclose } from "../../internal/nclose";
 
 /**

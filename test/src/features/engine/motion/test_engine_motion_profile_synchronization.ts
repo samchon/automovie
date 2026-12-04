@@ -2,8 +2,6 @@ import { AutoMovieEngineMotionProfile } from "@automovie/engine";
 
 import { nclose } from "../../internal/nclose";
 
-const start = 4;
-
 /**
  * Synchronize joint transfers with endpoint derivatives and bounds.
  *
@@ -17,6 +15,8 @@ export function test_engine_motion_profile_synchronization(): void {
   boundaryStates();
   blockedTime();
 }
+
+const start = 4;
 
 function state(
   actual: AutoMovieEngineMotionProfile.ITransferState,
@@ -101,7 +101,10 @@ function blockedTime(): void {
     from: { value: 2, rate: 0, acceleration: 0 },
     to: { value: 2, rate: 0, acceleration: 0 },
   };
-  const identity = AutoMovieEngineMotionProfile.transfer({ start, joints: [loop] });
+  const identity = AutoMovieEngineMotionProfile.transfer({
+    start,
+    joints: [loop],
+  });
   if (!identity.success || identity.value.end !== start)
     throw new Error("The identical moving state must admit an immediate handoff.");
 

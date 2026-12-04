@@ -7,12 +7,13 @@ import type {
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { GymnasticsFlight } from "./GymnasticsFlight";
 import type { IPreparedGymnasticsFrame } from "./IPreparedGymnasticsFrame";
 import { prepareGymnasticsFrame } from "./prepareGymnasticsFrame";
-import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
 
 /*
  * Coming down lying on a landing surface after a jump over a bar: the high
@@ -72,8 +73,8 @@ export namespace GymnasticsMat {
     const tip: number = 180 * Math.round((from.pitch - 90) / 180) + 90;
     const back: boolean = Math.abs((((tip + 90) % 360) + 360) % 360) < 1;
     const lain: IAutoMovieMotionHumanLieDown.IPose = back
-      ? LIE_DOWN_POSES_POSES.supine
-      : LIE_DOWN_POSES_POSES.prone;
+      ? lieDownPoses.POSES.supine
+      : lieDownPoses.POSES.prone;
     const centre: IAutoMovieVector3 = GymnasticsFlight.prepareCentre(
       body,
       model,
@@ -90,9 +91,7 @@ export namespace GymnasticsMat {
     function pose(t: number): IAutoMovieMotionHumanPosture {
       t = Math.min(SETTLE, Math.max(0, t));
       const resting: boolean = t === SETTLE;
-      const u: number = resting
-        ? settledProgress
-        : share(t / SETTLE);
+      const u: number = resting ? settledProgress : share(t / SETTLE);
       const joints: IAutoMovieMotionHumanPosture["joints"] = blend(
         resting ? 1 : u,
       );
@@ -111,9 +110,7 @@ export namespace GymnasticsMat {
 
       // The centre's floor place, carried out from the touchdown.
       const carry: number =
-        t === SETTLE
-          ? settledCarry
-          : carried(t);
+        t === SETTLE ? settledCarry : carried(t);
       const frame: IPreparedGymnasticsFrame = prepareFrame(
         posed,
         {
@@ -134,9 +131,7 @@ export namespace GymnasticsMat {
     if (props.support === undefined) {
       const held: IAutoMovieMotionHumanPosture = read(SETTLE);
       return (t, projection) =>
-        t >= SETTLE
-          ? structuredClone(held)
-          : read(Math.max(0, t), projection);
+        t >= SETTLE ? structuredClone(held) : read(Math.max(0, t), projection);
     }
     const placement: (t: number) => number[] = prepareHumanSampledTrajectory({
       start: 0,

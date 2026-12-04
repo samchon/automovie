@@ -1,9 +1,7 @@
-import nodePath from "node:path";
 import { AutoMovieEngineLoftPoint } from "@automovie/engine";
-import {
-  AutoMovieHumanConicLoft,
-  AutoMovieHumanF1,
-} from "@automovie/human";
+import { AutoMovieHumanConicLoft, AutoMovieHumanF1 } from "@automovie/human";
+import nodePath from "node:path";
+
 import { FamilyConicSource as R } from "./FamilyConicSource";
 
 /**
@@ -16,15 +14,18 @@ import { FamilyConicSource as R } from "./FamilyConicSource";
  * Usage: `FamilyConicEar.ts [fromStationMm]`: prints the depths, one row per station from there to the tip and one column per 15 degrees.
  */
 namespace FamilyConicEar {
-  type V3 = [number, number, number];
-
   /** Print the depth map. */
   export async function main(): Promise<void> {
-    const source: R.ISource = await R.load(nodePath.resolve(process.cwd(), ".."));
+    const source: R.ISource = await R.load(
+      nodePath.resolve(process.cwd(), ".."),
+    );
     const family = AutoMovieHumanF1.BODY.ear;
     const tip: number = family.tips![1]!.tip;
     const from: number = Number(process.argv[2] ?? family.knots[0]);
-    const stations: number[] = Array.from({ length: Math.ceil((family.knots.at(-1)! - family.knots[0]!) / 1) + 1 }, (_: unknown, i: number): number => family.knots[0]! + i);
+    const stations: number[] = Array.from(
+      { length: Math.ceil((family.knots.at(-1)! - family.knots[0]!) / 1) + 1 },
+      (_: unknown, i: number): number => family.knots[0]! + i,
+    );
     const loft = AutoMovieHumanConicLoft.create(family, stations);
     if (loft.chain === null) throw new Error("the ear does not loft");
     const chain = loft.chain;
@@ -71,14 +72,24 @@ namespace FamilyConicEar {
         }
         return best;
       }
-      const xs: number[] = Array.from({ length: 19 }, (_: unknown, i: number): number => -8 + 2 * i);
-      process.stdout.write("   y\\x " + xs.map((x: number): string => String(x).padStart(4)).join("") + "\n");
+      const xs: number[] = Array.from(
+        { length: 19 },
+        (_: unknown, i: number): number => -8 + 2 * i,
+      );
+      process.stdout.write(
+        "   y\\x " + xs.map((x: number): string => String(x).padStart(4)).join("") + "\n",
+      );
       for (let y: number = 1604; y >= 1536; y -= 3) process.stdout.write(String(y).padStart(6) + " " + xs.map((x: number): string => (outer(x, y) ?? 0).toFixed(0).padStart(4)).join("") + "\n");
       return;
     }
-    process.stdout.write("triangles " + triangles.length + ", tip " + tip + "\nstation " + Array.from({ length: 24 }, (_: unknown, j: number): string => String(j * 15).padStart(5)).join("") + "\n");
+    process.stdout.write(
+      "triangles " + triangles.length + ", tip " + tip + "\nstation " + Array.from({ length: 24 }, (_: unknown, j: number): string => String(j * 15).padStart(5)).join("") + "\n",
+    );
     for (let s: number = from; s < tip - 0.05; s += s < family.tips![1]!.from ? 2 : 0.5) {
-      const point: (phase: number) => V3 = AutoMovieEngineLoftPoint.sampler(chain, s);
+      const point: (phase: number) => V3 = AutoMovieEngineLoftPoint.sampler(
+        chain,
+        s,
+      );
       const points: V3[] = Array.from(
         { length: 24 },
         (_: unknown, j: number): V3 => point((j * Math.PI) / 12),
@@ -87,11 +98,17 @@ namespace FamilyConicEar {
         const d: number | null = depth(p);
         return (d === null ? "." : d.toFixed(1)).padStart(5);
       });
-      process.stdout.write(s.toFixed(1).padStart(6) + "  " + cells.join("") + "   z " + points[0]![2].toFixed(1) + "\n");
+      process.stdout.write(
+        s.toFixed(1).padStart(6) + "  " + cells.join("") + "   z " + points[0]![2].toFixed(1) + "\n",
+      );
     }
   }
+
+  type V3 = [number, number, number];
 }
 void FamilyConicEar.main().catch((error: unknown): void => {
-  process.stderr.write((error instanceof Error ? error.stack ?? error.message : String(error)) + "\n");
+  process.stderr.write(
+    (error instanceof Error ? (error.stack ?? error.message) : String(error)) + "\n",
+  );
   process.exitCode = 1;
 });

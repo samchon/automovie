@@ -1,5 +1,6 @@
 import {
   EvidenceChecker,
+  createEvidenceConfigPlan,
   type IEvidenceCheckAnalysis,
   type IEvidenceClaim,
   type IEvidenceConfig,
@@ -8,7 +9,6 @@ import {
   type IEvidenceHost,
   type IEvidenceReference,
   type IEvidenceSourceFile,
-  createEvidenceConfigPlan,
 } from "@wrtnlabs/evidence";
 import fs from "node:fs";
 import os from "node:os";

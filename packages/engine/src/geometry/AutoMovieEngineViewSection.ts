@@ -7,13 +7,14 @@ import type {
   IAutoMovieViewSection,
   IAutoMovieViewSectionRange,
 } from "@automovie/interface";
+
 import { AutoMovieEngineConicFieldJet } from "./AutoMovieEngineConicFieldJet";
+import { AutoMovieEngineConicPreparation } from "./AutoMovieEngineConicPreparation";
 import { AutoMovieEngineIllinois } from "./AutoMovieEngineIllinois";
 import { AutoMovieEngineViewConic } from "./AutoMovieEngineViewConic";
 import { AutoMovieEngineViewSectionConic } from "./AutoMovieEngineViewSectionConic";
 import { AutoMovieEngineViewSectionRange } from "./AutoMovieEngineViewSectionRange";
 import { viewSectionEllipse } from "./curve/internal/viewSectionEllipse";
-import { AutoMovieEngineConicPreparation } from "./AutoMovieEngineConicPreparation";
 
 /**
  * One source section from four exact support extents and conic shoulders.

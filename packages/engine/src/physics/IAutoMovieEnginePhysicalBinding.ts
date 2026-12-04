@@ -174,7 +174,6 @@ export interface IAutoMovieEnginePhysicalBinding {
   /** Initialized convex queries shared by collider-relative tracking. */
   geometry?: IAutoMoviePreparePhysicalGeometry.IQueries;
 
-
   /**
    * Each body's fitted interval endpoints; solver substeps interpolate one
    * coherent moving reference instead of holding its first sample.

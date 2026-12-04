@@ -47,6 +47,27 @@ export namespace operateDrive {
     return surface(contactFrame(frame, affordance));
   }
 
+  /** The operated surface and its full contact frame on the same stroke. */
+  export interface IPart extends IAutoMovieMotionHumanOperateDrive.IPart {
+    frame(ratio: number, t?: number): IAutoMovieRigidTransform;
+  }
+
+  /*
+   * The placement and starting state of the operated prop.
+   */
+  export type IContext = Pick<
+    IAutoMovieMotionHumanActionContext,
+    "prop" | "offset"
+  >;
+
+  /*
+   * The stroke instants and progress that the published drive reads.
+   */
+  export type IClock = Pick<
+    IAutoMovieMotionClock,
+    "time" | "end" | "ratio"
+  >;
+
   /** A contact's full world transform, including the frame's tangent turn. */
   function contactFrame(
     frame: IAutoMovieRigidTransform,
@@ -80,27 +101,6 @@ export namespace operateDrive {
       }),
     };
   }
-
-  /** The operated surface and its full contact frame on the same stroke. */
-  export interface IPart extends IAutoMovieMotionHumanOperateDrive.IPart {
-    frame(ratio: number, t?: number): IAutoMovieRigidTransform;
-  }
-
-  /*
-   * The placement and starting state of the operated prop.
-   */
-  export type IContext = Pick<
-    IAutoMovieMotionHumanActionContext,
-    "prop" | "offset"
-  >;
-
-  /*
-   * The stroke instants and progress that the published drive reads.
-   */
-  export type IClock = Pick<
-    IAutoMovieMotionClock,
-    "time" | "end" | "ratio"
-  >;
 
   /*
    * The articulation kinds each mechanism moves: a hinge's leaf, a knob's turn

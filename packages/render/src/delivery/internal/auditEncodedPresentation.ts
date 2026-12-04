@@ -1,4 +1,7 @@
-import type { IAutoMovieAuditEncodedPresentationExpected, IAutoMovieAuditEncodedPresentationProbe } from "@automovie/interface";
+import type {
+  IAutoMovieAuditEncodedPresentationExpected,
+  IAutoMovieAuditEncodedPresentationProbe,
+} from "@automovie/interface";
 
 /*
  * Check an encoded delivery's probe against its commissioned profile: exactly

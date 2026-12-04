@@ -21,9 +21,9 @@ import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrup
 import { EquineExpressionAdmission } from "./equine/EquineExpressionAdmission";
 import { EquineExpressionConstants } from "./equine/EquineExpressionConstants";
 import { EquineExpressionPose } from "./equine/EquineExpressionPose";
-import { prepareEquineHeadClearance } from "./equine/EquineHeadClearance";
-import { EquineHeadTrajectory } from "./equine/EquineHeadTrajectory";
 import { EquineHeadReach } from "./equine/EquineHeadReach";
+import { EquineHeadTrajectory } from "./equine/EquineHeadTrajectory";
+import { prepareEquineHeadClearance } from "./equine/prepareEquineHeadClearance";
 import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
 import { prepareQuadrupedFrames } from "./quadruped/prepareQuadrupedFrames";
 
@@ -293,8 +293,7 @@ export namespace AutoMovieArchetypeEquineExpression {
         };
       const posed: AutoMovieArchetypeRide.IPose<Id, D> =
         pose(base, current, channels);
-      if (heading?.cue.kind === "reach")
-        clearReach!(posed.archetype, target!);
+      if (heading?.cue.kind === "reach") clearReach!(posed.archetype, target!);
       return { ...posed, trajectory: base.trajectory };
     }
 

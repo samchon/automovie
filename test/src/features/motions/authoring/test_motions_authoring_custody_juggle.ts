@@ -21,8 +21,13 @@ export async function test_motions_authoring_custody_juggle(): Promise<void> {
   const plan = AutoMovieMotionHumanCustody.measureJuggle(context, props);
   assert.ok(plan.success);
   assert.equal(plan.props, 3);
-  assert.deepEqual(plan.beats.map(({ prop }) => prop), [0, 1, 2, 0, 1, 2]);
-  const flight: number = Math.sqrt(8 * props.height / AutoMovieEngineGravity.STANDARD);
+  assert.deepEqual(
+    plan.beats.map(({ prop }) => prop),
+    [0, 1, 2, 0, 1, 2],
+  );
+  const flight: number = Math.sqrt(
+    8 * props.height / AutoMovieEngineGravity.STANDARD,
+  );
   assert.ok(Math.abs(plan.beat - flight / 1.5) < 1e-12);
   for (const [index, beat] of plan.beats.entries()) {
     assert.notEqual(beat.from, beat.to);
@@ -31,15 +36,20 @@ export async function test_motions_authoring_custody_juggle(): Promise<void> {
     if (next !== undefined) assert.ok(beat.catch! < next.release);
   }
   const collision = AutoMovieMotionHumanCustody.measureJuggle(context, {
-    ...props, pattern: "32",
+    ...props,
+    pattern: "32",
   });
   assert.ok(!collision.success && collision.axis === "pattern");
   const low = AutoMovieMotionHumanCustody.measureJuggle(context, {
-    ...props, height: 0.01,
+    ...props,
+    height: 0.01,
   });
-  assert.ok(!low.success && low.axis === "height" && low.feasible?.kind === "range");
+  assert.ok(
+    !low.success && low.axis === "height" && low.feasible?.kind === "range",
+  );
   const dropped = AutoMovieMotionHumanCustody.measureJuggle(context, {
-    ...props, drops: [1],
+    ...props,
+    drops: [1],
   });
   assert.ok(dropped.success);
   assert.equal(dropped.beats[0]?.catch, undefined);

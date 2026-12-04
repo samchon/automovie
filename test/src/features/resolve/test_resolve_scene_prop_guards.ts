@@ -1,9 +1,9 @@
 import { AutoMovieEngineResolve } from "@automovie/engine";
 import {
+  IAutoMovieScene,
   type IAutoMovieModel,
   type IAutoMovieNode,
   type IAutoMoviePropSpec,
-  IAutoMovieScene,
   type IAutoMovieTransform,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -12,36 +12,6 @@ import { createDoorPropSpec } from "../internal/createDoorPropSpec";
 import { createModel } from "../internal/createModel";
 import { namedFacts } from "../internal/namedFacts";
 import { throwsError } from "../internal/throwsError";
-
-function scene(
-  placements: ReadonlyArray<readonly [string, string]>,
-): IAutoMovieScene {
-  return {
-    id: "scene-pg",
-    name: null,
-    nodes: placements.map(
-      ([id, model]: readonly [string, string]): {
-        id: string;
-        model: string;
-        transform: IAutoMovieTransform;
-        motion: null;
-        pose: null;
-      } => ({
-        id,
-        model,
-        transform: {
-          translation: { x: 0, y: 0, z: 0 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-          scale: { x: 1, y: 1, z: 1 },
-        },
-        motion: null,
-        pose: null,
-      }),
-    ),
-    cameras: [],
-    lights: [],
-  };
-}
 
 /**
  * With either registry supplied, each placement must resolve in the model/prop
@@ -130,4 +100,34 @@ export function test_resolve_scene_prop_guards(): void {
     }).length,
     1,
   );
+}
+
+function scene(
+  placements: ReadonlyArray<readonly [string, string]>,
+): IAutoMovieScene {
+  return {
+    id: "scene-pg",
+    name: null,
+    nodes: placements.map(
+      ([id, model]: readonly [string, string]): {
+        id: string;
+        model: string;
+        transform: IAutoMovieTransform;
+        motion: null;
+        pose: null;
+      } => ({
+        id,
+        model,
+        transform: {
+          translation: { x: 0, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+        motion: null,
+        pose: null,
+      }),
+    ),
+    cameras: [],
+    lights: [],
+  };
 }

@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineAir,
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineGravity,
 } from "@automovie/engine";
@@ -10,10 +11,12 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStep,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanStep,
   AutoMovieMotionHumanTerrain,
@@ -45,21 +48,32 @@ import { vclose } from "../../internal/vclose";
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names every medium, the local cue and terminal contacts, displayed root and wind lean, deterministic reads and refusal boundaries.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public terrain template with a stored body on one level route, then inspects the two planted contacts and samples the prepared posture.
- * @evidence contracts/development/testing.md#independent-expectations The authored mark fixes the final horizontal pose. A wind with no wading or ground resistance keeps the clock and adds atan(drag/weight) of forward tilt, where NASA Glenn's flat-plate coefficient is 1.28.
+ * @evidence contracts/development/testing.md#independent-expectations The authored mark fixes the horizontal midpoint of the final ankle plants. A wind with no wading or ground resistance keeps the clock and adds atan(drag/weight) of forward tilt, where NASA Glenn's flat-plate coefficient is 1.28.
  */
 export async function test_motions_terrain_medium_walk_plan(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const destination: IAutoMovieVector3 = { x: 0, y: 0, z: 6 };
   const waypoint: IAutoMovieVector3 = { x: 0, y: 0, z: 2 };
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    seed: "terrain-medium-plan",
-    offset: 3,
-  });
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      seed: "terrain-medium-plan",
+      offset: 3,
+    },
+  );
   const air: number = 6;
-  const still: IAutoMovieMotionHumanStep.IMedium = { type: "water", depth: 1.2 };
+  const still: IAutoMovieMotionHumanStep.IMedium = {
+    type: "water",
+    depth: 1.2,
+  };
   const rows: readonly IMediumRow[] = [
     { name: "calm", clock: "same" },
-    { name: "headwind", clock: "same", medium: { type: "wind", velocity: { x: 0, y: 0, z: -air } } },
+    {
+      name: "headwind",
+      clock: "same",
+      medium: { type: "wind", velocity: { x: 0, y: 0, z: -air } },
+    },
     { name: "still water", clock: "longer", medium: still, via: [waypoint] },
     {
       name: "counter-current",
@@ -75,17 +89,23 @@ export async function test_motions_terrain_medium_walk_plan(): Promise<void> {
   const calm: IAutoMovieMotionHumanPrepared = plan({ to: destination });
   const calmRead: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
     AutoMovieMotionHumanEvaluator.prepareRead(body, calm);
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const ankles = body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
   const middle: number = calm.end / 2;
   const calmMiddle: IAutoMovieMotionHumanPosture =
     calmRead(middle, [], undefined, context.entry.posture);
   let stillWater: { end: number; pitch: number } | undefined;
   for (const { name, medium, via, clock } of rows) {
-    const media: readonly IAutoMovieMotionHumanStep.IMedium[] = medium === undefined ? [] : [medium];
-    const motion: IAutoMovieMotionHumanPrepared = name === "calm" ? calm : plan({
-      to: destination,
-      medium: media,
-      ...(via === undefined ? {} : { via }),
-    });
+    const media: readonly IAutoMovieMotionHumanStep.IMedium[] = medium === undefined
+      ? []
+      : [medium];
+    const motion: IAutoMovieMotionHumanPrepared = name === "calm"
+      ? calm
+      : plan({
+          to: destination,
+          medium: media,
+          ...(via === undefined ? {} : { via }),
+        });
     const measured: ReturnType<typeof AutoMovieMotionHumanStep.measureLocomote> =
       AutoMovieMotionHumanStep.measureLocomote(context, {
         mode: "walk",
@@ -99,24 +119,40 @@ export async function test_motions_terrain_medium_walk_plan(): Promise<void> {
       nclose(motion.end, measured.duration) &&
         (clock === "same" ? nclose(motion.end, calm.end) : motion.end > calm.end),
     );
-    const arrive: IAutoMovieMotionEvent | undefined = motion.events.find(({ name }) => name === "arrived");
+    const arrive: IAutoMovieMotionEvent | undefined = motion.events.find(
+      ({ name }) => name === "arrived",
+    );
     TestValidator.predicate(
       `${name} arrives on the local clock`,
       arrive !== undefined && nclose(arrive.time, measured.duration) && motion.decisive === "arrived",
     );
-    const strikes: readonly IAutoMovieMotionEvent[] = motion.events.filter(({ name }) => /HeelStrike\d+$/.test(name));
-    TestValidator.equals(`${name} preserves the step count`, strikes.length, measured.footfalls.length);
+    const strikes: readonly IAutoMovieMotionEvent[] = motion.events.filter(
+      ({ name }) => /HeelStrike\d+$/.test(name),
+    );
+    TestValidator.equals(
+      `${name} preserves the step count`,
+      strikes.length,
+      measured.footfalls.length,
+    );
     TestValidator.predicate(
       `${name} places the measured left and right strikes`,
       strikes.length > 0 && measured.footfalls.every(({ side, time }) =>
         strikes.some((event) => event.name.startsWith(side) && nclose(event.time, time)),
       ),
     );
-    TestValidator.equals(`${name} ends standing`, motion.ends?.kind, "standing");
-    TestValidator.equals(`${name} preserves the final stance at the cut`, motion.interrupts.stand?.[0]?.window, {
-      start: "arrived",
-      end: 1,
-    });
+    TestValidator.equals(
+      `${name} ends standing`,
+      motion.ends?.kind,
+      "standing",
+    );
+    TestValidator.equals(
+      `${name} preserves the final stance at the cut`,
+      motion.interrupts.stand?.[0]?.window,
+      {
+        start: "arrived",
+        end: 1,
+      },
+    );
     for (const part of ["leftFoot", "rightFoot"] as const)
       TestValidator.predicate(
         `${name} ${part} keeps its final plant`,
@@ -131,9 +167,15 @@ export async function test_motions_terrain_medium_walk_plan(): Promise<void> {
     const t: number = motion.end / 2;
     const midway: IAutoMovieMotionHumanPosture = pose(t);
     const terminal: IAutoMovieMotionHumanPosture = pose(motion.end - 1e-6);
+    const bones: IAutoMovieResolvedBones = ankles.map(display(terminal));
+    const left: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
+    const right: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
     TestValidator.predicate(
       `${name} reaches the floor mark`,
-      Math.hypot(terminal.root.x, terminal.root.z - destination.z) <= AutoMovieEngineFilmTolerance.SITE,
+      Math.hypot(
+        (left.x + right.x) / 2 - destination.x,
+        (left.z + right.z) / 2 - destination.z,
+      ) <= AutoMovieEngineFilmTolerance.SITE,
     );
     pose(0);
     const repeated: IAutoMovieMotionHumanPosture = pose(t);
@@ -151,7 +193,9 @@ export async function test_motions_terrain_medium_walk_plan(): Promise<void> {
     }
     if (name === "headwind") {
       const weight: number = body.massModel.mass * AutoMovieEngineGravity.STANDARD;
-      const speed: number = Math.sqrt(AutoMovieEngineGravity.STANDARD * body.measure.hipHeight / 4);
+      const speed: number = Math.sqrt(
+        AutoMovieEngineGravity.STANDARD * body.measure.hipHeight / 4,
+      );
       const area: number = 2 * body.measure.shoulderHalfWidth *
         (body.measure.shoulderHeight - body.measure.hipHeight);
       const force: number = 0.5 * AutoMovieEngineAir.DENSITY * (speed + air) ** 2 * 1.28 * area;
@@ -173,8 +217,11 @@ export async function test_motions_terrain_medium_walk_plan(): Promise<void> {
       AutoMovieMotionHumanRefusal,
       () => plan({ to: destination, medium: [medium] }),
     );
-    const maximum: number = medium.type === "water" ? body.measure.shoulderHeight :
-      medium.type === "ice" ? 0 : body.measure.shank;
+    const maximum: number = medium.type === "water"
+      ? body.measure.shoulderHeight
+      : medium.type === "ice"
+        ? 0
+        : body.measure.shank;
     TestValidator.predicate(
       `${medium.type} refuses depth ${medium.depth} m and reports its range`,
       refusal?.kind === "parameter" && refusal.axis === "medium.depth" &&
@@ -184,9 +231,17 @@ export async function test_motions_terrain_medium_walk_plan(): Promise<void> {
   }
   const friction: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
-    () => plan({ to: destination, medium: [{ type: "ice", depth: 0, friction: 0.05 }] }),
+    () =>
+      plan({
+        to: destination,
+        medium: [{ type: "ice", depth: 0, friction: 0.05 }],
+      }),
   );
-  TestValidator.equals("ice friction refusal", [friction?.kind, friction?.axis], ["parameter", "medium.friction"]);
+  TestValidator.equals(
+    "ice friction refusal",
+    [friction?.kind, friction?.axis],
+    ["parameter", "medium.friction"],
+  );
 
   function plan(params: AutoMovieMotionHumanTerrain.IMediumWalk): IAutoMovieMotionHumanPrepared {
     return AutoMovieMotionHumanTerrain.mediumWalk({ ...context, params });

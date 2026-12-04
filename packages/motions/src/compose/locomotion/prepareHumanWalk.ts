@@ -1,4 +1,3 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineKeyframeSearch,
@@ -6,6 +5,7 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -25,44 +25,43 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
-import { preparePlacePreparedBone } from "../../perform/internal/placePreparedBone";
-import { prepareReadPreparedRotation } from "../../perform/internal/readPreparedRotation";
-import { prepareReadPreparedVector } from "../../perform/internal/readPreparedVector";
+import { preparePlacePreparedBone } from "../../perform/internal/preparePlacePreparedBone";
+import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";
+import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
+import type { IHumanLegKey } from "../prepared/IHumanLegKey";
+import { orderHumanTracks } from "../prepared/orderHumanTracks";
 import { polynomialThroughReads } from "../prepared/polynomialThroughReads";
 import { prepareHumanCurve } from "../prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../prepared/prepareHumanJointTrack";
-import type { IHumanLegKey } from "../prepared/IHumanLegKey";
 import { prepareHumanLegTrack } from "../prepared/prepareHumanLegTrack";
 import { prepareHumanPart } from "../prepared/prepareHumanPart";
-import { orderHumanTracks } from "../prepared/orderHumanTracks";
 import { prepareHumanRootTrack } from "../prepared/prepareHumanRootTrack";
+import { type IHumanWalkBearing } from "./IHumanWalkBearing";
 import type { IHumanWalkFootKey } from "./IHumanWalkFootKey";
+import { type IHumanWalkFootTracks } from "./IHumanWalkFootTracks";
 import type { IHumanWalkPlan } from "./IHumanWalkPlan";
 import type { IHumanWalkPrint } from "./IHumanWalkPrint";
-import {
-  prepareHumanWalkFootTracks,
-  prepareKeyHumanWalkFoot,
-  WALK_NATIVE_SWING_LIFT,
-  type IHumanWalkBearing,
-  type IHumanWalkFootTracks,
-} from "./keyHumanWalkFoot";
 import type { IHumanWalkStep } from "./IHumanWalkStep";
+import { type IWalkReachGround } from "./IWalkReachGround";
+import { PREPARE_WALK_REACH_SWING_EASE } from "./PREPARE_WALK_REACH_SWING_EASE";
+import { WALK_NATIVE_SWING_LIFT } from "./WALK_NATIVE_SWING_LIFT";
+import { WALK_REACH_FADE } from "./WALK_REACH_FADE";
+import { WALK_REACH_SHORT_KNEE } from "./WALK_REACH_SHORT_KNEE";
+import { WALK_REACH_TWIST } from "./WALK_REACH_TWIST";
+import { prepareHumanWalkFootTracks } from "./prepareHumanWalkFootTracks";
+import { prepareKeyHumanWalkFoot } from "./prepareKeyHumanWalkFoot";
+import { prepareWalkReachSwingSaturate } from "./prepareWalkReachSwingSaturate";
 import { walkCarriage } from "./walkCarriage";
-import {
-  PREPARE_WALK_REACH_SWING_EASE,
-  prepareWalkReachSwingSaturate,
-} from "./prepareWalkReachSwing";
-import { WALK_REACH_FADE, WALK_REACH_TWIST, walkReachTurn, type IWalkReachGround } from "./walkReach";
-import { WALK_REACH_SHORT_KNEE } from "./walkReachShort";
-import { walkRootDistalShare } from "./walkRoot";
+import { walkReachTurn } from "./walkReachTurn";
+import { walkRootDistalShare } from "./walkRootDistalShare";
 
 /**
  * Prepare the tracks and bearing windows of a walk on its planned prints.
@@ -479,7 +478,11 @@ function root(
     context,
     left,
     right,
+    plan.ground !== undefined,
   );
+  const origin: IAutoMovieVector3 = plan.ground === undefined
+    ? entered
+    : { ...entered, y: plan.ground.entry };
   const sway: number = SWAY * context.body.measure.hipHeight;
   const places: IRootKey[] = plan.steps.flatMap(
     (
@@ -487,7 +490,7 @@ function root(
       i: number,
       steps: readonly IHumanWalkStep[],
     ): IRootKey[] => {
-      const before: IAutoMovieVector3 = steps[i - 1]?.middle ?? entered;
+      const before: IAutoMovieVector3 = steps[i - 1]?.middle ?? origin;
       const side: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         humanPostureHeading({ yaw: step.heading, pitch: 0, roll: 0 }),
         { x: step.side === "left" ? -sway : sway, y: 0, z: 0 },
@@ -578,10 +581,10 @@ function prepareBearingRotation(
       ...own,
     ];
     const foot: readonly IAutoMovieMotionHumanWalkFoot.IScheduled[] = prints.map(
-      ({ ankle, yaw }: IHumanWalkPrint): IAutoMovieMotionHumanWalkFoot.IScheduled => ({
+      ({ ankle, yaw, rotation }: IHumanWalkPrint): IAutoMovieMotionHumanWalkFoot.IScheduled => ({
         placement: {
           ankle,
-          rotation: humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
+          rotation: rotation ?? humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
         },
         toes: 0,
       }),
@@ -675,6 +678,7 @@ function prepareHeight(
   context: IAutoMovieMotionHumanActionContext,
   left: readonly IHumanWalkFootKey[],
   right: readonly IHumanWalkFootKey[],
+  grounded: boolean,
 ): (key: IRootKey) => number {
   const { thigh, shank, hipHeight, hipHalfWidth }: typeof context.body.measure =
     context.body.measure;
@@ -716,7 +720,7 @@ function prepareHeight(
     z: 0,
   });
   return (key: IRootKey): number =>
-    Math.min(0, leftLeg(key), rightLeg(key));
+    Math.min(grounded ? key.place.y : 0, leftLeg(key), rightLeg(key));
 }
 
 /*
@@ -870,7 +874,9 @@ function plants(
       part,
       kind: "plant",
       socket: phase.socket,
-      start: phase.start === 0 ? 0 : Math.min(1, (start + phase.start) / duration),
+      start: phase.start === 0
+        ? 0
+        : Math.min(1, (start + phase.start) / duration),
       end: Math.min(1, (start + phase.end) / duration),
       support: opening ? support : { kind: "ground" },
     });

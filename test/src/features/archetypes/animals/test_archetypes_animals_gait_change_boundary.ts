@@ -1,10 +1,13 @@
-import { type AutoMovieArchetypeQuadrupedBody as Body, AutoMovieArchetypeQuadruped } from "@automovie/archetypes";
 import {
-  QuadrupedChange
-} from "../../../../../packages/archetypes/src/animals/quadruped/QuadrupedChange";
+  AutoMovieArchetypeQuadruped,
+  type AutoMovieArchetypeQuadrupedBody as Body,
+} from "@automovie/archetypes";
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  QuadrupedChange,
+} from "../../../../../packages/archetypes/src/animals/quadruped/QuadrupedChange";
 import { nclose } from "../../internal/nclose";
 
 /** Roundoff in SI threshold arithmetic with these metre/kilogram inputs. */

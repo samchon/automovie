@@ -16,8 +16,6 @@ import { FamilyConicSource as R } from "./FamilyConicSource";
  * metacarpal's frame for the figure's join.
  */
 export namespace FamilyConicThumbRoot {
-  type V = [number, number, number];
-
   /**
    * The landmarks with what the surface is built about.
    *
@@ -64,16 +62,27 @@ export namespace FamilyConicThumbRoot {
       return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
     }
     function cross(a: V, b: V): V {
-      return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+      return [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+      ];
     }
     function unit(a: V): V {
       const l: number = Math.hypot(a[0], a[1], a[2]);
       return [a[0] / l, a[1] / l, a[2] / l];
     }
     function without(a: V, along: V): V {
-      return [0, 1, 2].map((k: number): number => a[k]! - dot(a, along) * along[k]!) as V;
+      return [0, 1, 2].map(
+        (k: number): number => a[k]! - dot(a, along) * along[k]!,
+      ) as V;
     }
-    const [centre, toward, knuckle, beyond]: V[] = [joint("thumb_02_r"), joint("thumb_03_r"), joint("index_01_r"), joint("index_02_r")];
+    const [centre, toward, knuckle, beyond]: V[] = [
+      joint("thumb_02_r"),
+      joint("thumb_03_r"),
+      joint("index_01_r"),
+      joint("index_02_r"),
+    ];
     const axis: V = unit(sub(toward!, centre!));
     const across: V = sub(knuckle!, centre!);
     const index: V = unit(without(across, axis));
@@ -83,7 +92,10 @@ export namespace FamilyConicThumbRoot {
       let best: number = Infinity;
       for (const chain of chains)
         for (let i: number = 0; i + (chain.closed ? 0 : 1) < chain.points.length; ++i) {
-          const [p, q]: [number, number][] = [chain.points[i]!, chain.points[(i + 1) % chain.points.length]!];
+          const [p, q]: [number, number][] = [
+            chain.points[i]!,
+            chain.points[(i + 1) % chain.points.length]!,
+          ];
           const e: [number, number] = [q[0] - p[0], q[1] - p[1]];
           const den: number = du * e[1] - dv * e[0];
           if (Math.abs(den) < 1e-12) continue;
@@ -91,28 +103,50 @@ export namespace FamilyConicThumbRoot {
           const w: number = (p[0] * dv - p[1] * du) / den;
           if (t > 1e-9 && w >= 0 && w <= 1 && t < best) best = t;
         }
-      return Number.isFinite(best) ? ([0, 1, 2].map((k: number): number => origin[k]! + best * (du * u[k]! + dv * v[k]!)) as V) : null;
+      return Number.isFinite(best)
+        ? ([0, 1, 2].map((k: number): number => origin[k]! + best * (du * u[k]! + dv * v[k]!)) as V)
+        : null;
     }
     function cut(origin: V, u: V, v: V): { points: [number, number][]; closed: boolean }[] {
-      return R.chains(source.all, { origin, u, v } as Parameters<typeof R.chains>[1]) as { points: [number, number][]; closed: boolean }[];
+      return R.chains(
+        source.all,
+        { origin, u, v } as Parameters<typeof R.chains>[1],
+      ) as { points: [number, number][]; closed: boolean }[];
     }
     const ring = cut(centre!, index, beside);
-    const bisector: V = unit([0, 1, 2].map((k: number): number => axis[k]! + unit(sub(beyond!, knuckle!))[k]!) as V);
+    const bisector: V = unit(
+      [0, 1, 2].map((k: number): number => axis[k]! + unit(sub(beyond!, knuckle!))[k]!) as V,
+    );
     const span: V = unit(without(across, bisector));
-    const middle: V = [0, 1, 2].map((k: number): number => (centre![k]! + knuckle![k]!) / 2) as V;
+    const middle: V = [0, 1, 2].map(
+      (k: number): number => (centre![k]! + knuckle![k]!) / 2,
+    ) as V;
     const web = cut(middle, span, bisector);
-    const crossings: V[] = [first(web, middle, span, bisector, 0, 1), first(web, middle, span, bisector, 0, -1)].filter((p: V | null): p is V => p !== null);
-    const floor: V | null = crossings.length === 0 ? null : crossings.reduce((best: V, p: V): V => (Math.hypot(...sub(p, middle)) < Math.hypot(...sub(best, middle)) ? p : best));
+    const crossings: V[] = [first(web, middle, span, bisector, 0, 1), first(web, middle, span, bisector, 0, -1)].filter(
+      (p: V | null): p is V => p !== null,
+    );
+    const floor: V | null = crossings.length === 0
+      ? null
+      : crossings.reduce(
+          (best: V, p: V): V => (Math.hypot(...sub(p, middle)) < Math.hypot(...sub(best, middle))
+            ? p
+            : best),
+        );
     return {
       centre: centre!,
       toward: toward!,
       middle,
       landmarks: [
         ["radial", first(ring, centre!, index, beside, -1, 0)],
-        ["beside, toward axis x index", first(ring, centre!, index, beside, 0, 1)],
+        [
+          "beside, toward axis x index",
+          first(ring, centre!, index, beside, 0, 1),
+        ],
         ["beside, the other way", first(ring, centre!, index, beside, 0, -1)],
         ["web floor", floor],
       ],
     };
   }
+
+  type V = [number, number, number];
 }

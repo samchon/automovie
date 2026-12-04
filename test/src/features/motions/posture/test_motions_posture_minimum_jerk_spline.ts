@@ -1,12 +1,9 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../internal/nclose";
 import type { IHumanMinimumJerkSplineDerivatives } from "../../../../../packages/motions/src/posture/internal/IHumanMinimumJerkSplineDerivatives";
-import { prepareHumanMinimumJerkSplineQuintic } from "../../../../../packages/motions/src/posture/internal/humanMinimumJerkSplineQuintic";
 import { humanMinimumJerkSplineDerivatives } from "../../../../../packages/motions/src/posture/internal/humanMinimumJerkSplineDerivatives";
-
-/** Rounding of the block-tridiagonal elimination, coordinate units. */
-const ROUNDING: number = 1e-9;
+import { prepareHumanMinimumJerkSplineQuintic } from "../../../../../packages/motions/src/posture/internal/prepareHumanMinimumJerkSplineQuintic";
+import { nclose } from "../../internal/nclose";
 
 /**
  * `HumanMinimumJerkSpline` places via points on the minimum-jerk path through
@@ -69,3 +66,6 @@ export function test_motions_posture_minimum_jerk_spline(): void {
     ),
   );
 }
+
+/** Rounding of the block-tridiagonal elimination, coordinate units. */
+const ROUNDING: number = 1e-9;

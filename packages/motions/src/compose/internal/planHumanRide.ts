@@ -21,11 +21,12 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { prepareHumanFrameScope } from "../../authoring/internal/prepareHumanFrameScope";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { prepareHumanFrameScope } from "../../authoring/internal/humanFrameScope";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 
 /*
@@ -76,9 +77,8 @@ export function planHumanRide(
     share,
     gravity: AutoMovieEngineGravity.STANDARD,
   });
-  const h: number = AutoMovieEngineMotionFrame.STEP;
-  const perVelocity: number = 1 / (2 * h);
-  const perAcceleration: number = 1 / (h * h);
+  const sample: (time: number) => IAutoMovieMotionFrameSample =
+    prepareRideSample(carrier, share);
   const attitude: number = props.attitude ?? 0;
   return {
     end: props.phases.end,
@@ -86,27 +86,9 @@ export function planHumanRide(
     contacts: rideContacts(context, props),
     ...(leaned === undefined ? {} : { defaults: [leaned.use] }),
     posture: (t: number): IAutoMovieMotionHumanPosture => {
-      // The carrying frame's motion by central differences of the pure
-      // frame read, so an averaged or two-footed site differentiates alike.
-      const time: number = start + t;
-      const before: IAutoMovieRigidTransform = carrier(time - h);
-      const now: IAutoMovieRigidTransform = carrier(time);
-      const after: IAutoMovieRigidTransform = carrier(time + h);
-      const carried: IAutoMovieMotionRide.IResult = carry({
-        transform: now,
-        velocity: AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.subtract(after.position, before.position),
-          perVelocity,
-        ),
-        angularVelocity: { x: 0, y: 0, z: 0 },
-        acceleration: AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.subtract(after.position, now.position),
-            AutoMovieEngineVector3.subtract(before.position, now.position),
-          ),
-          perAcceleration,
-        ),
-      });
+      const site: IAutoMovieMotionFrameSample = sample(start + t);
+      const now: IAutoMovieRigidTransform = site.transform;
+      const carried: IAutoMovieMotionRide.IResult = carry(site);
       // The seat response: the share of the site's tilt since the start the
       // body leans back against, the tilt being the turn of the world's up.
       const tilt: IAutoMovieQuaternion =
@@ -149,6 +131,47 @@ export function planHumanRide(
  */
 const IDENTITY_TURN: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
+const ZERO_RATE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+
+/**
+ * Prepare the carrier inputs the ride kernel uses.
+ *
+ * Balance needs horizontal acceleration only when it has a nonzero share.
+ * Differentiate the prepared frame, including averaged and two-foot sites,
+ * in chronological order with the current transform shared by placement.
+ */
+function prepareRideSample(
+  carrier: (time: number) => IAutoMovieRigidTransform,
+  share: number,
+): (time: number) => IAutoMovieMotionFrameSample {
+  if (share === 0)
+    return (time: number): IAutoMovieMotionFrameSample => ({
+      transform: carrier(time),
+      velocity: ZERO_RATE,
+      angularVelocity: ZERO_RATE,
+      acceleration: ZERO_RATE,
+    });
+
+  const h: number = AutoMovieEngineMotionFrame.STEP;
+  const perAcceleration: number = 1 / (h * h);
+  return (time: number): IAutoMovieMotionFrameSample => {
+    const before: IAutoMovieRigidTransform = carrier(time - h);
+    const now: IAutoMovieRigidTransform = carrier(time);
+    const after: IAutoMovieRigidTransform = carrier(time + h);
+    const { x, z }: IAutoMovieVector3 = now.position;
+    return {
+      transform: now,
+      velocity: ZERO_RATE,
+      angularVelocity: ZERO_RATE,
+      acceleration: {
+        x: (after.position.x - x + (before.position.x - x)) * perAcceleration,
+        y: 0,
+        z: (after.position.z - z + (before.position.z - z)) * perAcceleration,
+      },
+    };
+  };
+}
+
 /*
  * Prepare the world frame a carried base rides at a film second: the site, the
  * midpoint frame of two foot sites, or either averaged over one period of the
@@ -189,8 +212,8 @@ function prepareRideFrame(
     // A carrier at rest has an infinite period: nothing to average over.
     if (period === Infinity) return site(t);
     return mean(
-      ratios.map(
-        (ratio: number): IAutoMovieRigidTransform => site(t + period * ratio),
+      ratios.map((ratio: number): IAutoMovieRigidTransform =>
+        site(t + period * ratio),
       ),
     );
   };

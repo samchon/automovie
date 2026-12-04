@@ -8,6 +8,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -146,7 +147,12 @@ export function test_engine_kinematics_typed_joints(): void {
   );
   at(
     "reversible table derives its leader",
-    coupled.read(undefined, undefined, [undefined, undefined, undefined, 2], [3]),
+    coupled.read(
+      undefined,
+      undefined,
+      [undefined, undefined, undefined, 2],
+      [3],
+    ),
     1,
     [-0.5, 0, 0],
   );

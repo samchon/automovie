@@ -111,10 +111,14 @@ export async function test_motions_climbing_ledge_plan(): Promise<void> {
     { start: "hanging", end: 1 },
   );
 
-  TestValidator.equals("drop cut from a full hang", hang.interrupts.dropDown?.[0]?.window, {
-    start: "hanging",
-    end: 1,
-  });
+  TestValidator.equals(
+    "drop cut from a full hang",
+    hang.interrupts.dropDown?.[0]?.window,
+    {
+      start: "hanging",
+      end: 1,
+    },
+  );
 
   for (const lead of ["left", "right"] as const) {
     const forward: boolean = lead === "left";
@@ -166,11 +170,15 @@ export async function test_motions_climbing_ledge_plan(): Promise<void> {
       shimmy.decisive,
       "arrived",
     );
-    TestValidator.equals(`${lead} climb-up cut`, shimmy.interrupts.climbUp?.[0], {
-      kind: "inertialize",
-      entry: 0,
-      window: { start: "arrived", end: 1 },
-    });
+    TestValidator.equals(
+      `${lead} climb-up cut`,
+      shimmy.interrupts.climbUp?.[0],
+      {
+        kind: "inertialize",
+        entry: 0,
+        window: { start: "arrived", end: 1 },
+      },
+    );
     TestValidator.equals(
       `${lead} drop cut opens after the second grip takes`,
       shimmy.interrupts.dropDown?.[0]?.window,
@@ -238,7 +246,11 @@ export async function test_motions_climbing_ledge_plan(): Promise<void> {
     ["arrive", 0.75],
   ]);
   TestValidator.equals("ledge drop decisive cue", descent.decisive, "release");
-  TestValidator.equals("ledge drop ends standing", descent.ends?.kind, "standing");
+  TestValidator.equals(
+    "ledge drop ends standing",
+    descent.ends?.kind,
+    "standing",
+  );
   checkContacts(descent, [
     { part: "leftHand", kind: "grip", from: 0, to: 0.25 },
     { part: "rightHand", kind: "grip", from: 0, to: 0.25 },
@@ -247,8 +259,18 @@ export async function test_motions_climbing_ledge_plan(): Promise<void> {
   ]);
   const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
     AutoMovieMotionHumanEvaluator.prepareRead(body, descent);
-  const landing: IAutoMovieMotionHumanPosture = read(0.73, [], undefined, hanging.entry.posture);
-  const held: IAutoMovieMotionHumanPosture = read(0.1, [], undefined, hanging.entry.posture);
+  const landing: IAutoMovieMotionHumanPosture = read(
+    0.73,
+    [],
+    undefined,
+    hanging.entry.posture,
+  );
+  const held: IAutoMovieMotionHumanPosture = read(
+    0.1,
+    [],
+    undefined,
+    hanging.entry.posture,
+  );
   TestValidator.predicate(
     "the root holds the ledge height, then holds the floor mark",
     vclose(held.root, hanging.entry.posture.root) &&
@@ -256,19 +278,28 @@ export async function test_motions_climbing_ledge_plan(): Promise<void> {
       vclose(read(0.73, [], undefined, hanging.entry.posture).root, landing.root),
   );
   const immediate: IAutoMovieMotionHumanPrepared = drop(0);
-  checkCues(immediate, 0.5, [["release", 0], ["land", 0.46], ["arrive", 0.5]]);
+  checkCues(immediate, 0.5, [
+    ["release", 0],
+    ["land", 0.46],
+    ["arrive", 0.5],
+  ]);
   checkContacts(immediate, [
     { part: "leftFoot", kind: "plant", from: 0.46, to: 0.5 },
     { part: "rightFoot", kind: "plant", from: 0.46, to: 0.5 },
   ]);
   const standingDrop: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
-    () => AutoMovieMotionHumanLedge.dropDown({
-      ...initial,
-      params: { holdSeconds: 0, dropSeconds: 0.5, landingRootHeight: height },
-    }),
+    () =>
+      AutoMovieMotionHumanLedge.dropDown({
+        ...initial,
+        params: { holdSeconds: 0, dropSeconds: 0.5, landingRootHeight: height },
+      }),
   );
-  TestValidator.equals("a standing entry refuses the drop", [standingDrop?.kind, standingDrop?.axis], ["base", "base"]);
+  TestValidator.equals(
+    "a standing entry refuses the drop",
+    [standingDrop?.kind, standingDrop?.axis],
+    ["base", "base"],
+  );
 
   for (const { context, kind, axis } of [
     { context: { ...initial, params: hold }, kind: "base", axis: "base" },

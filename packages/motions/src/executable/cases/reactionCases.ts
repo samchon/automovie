@@ -12,6 +12,7 @@ import type {
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { prepareHumanCollidersLowest } from "../../posture/internal/prepareHumanCollidersLowest";
 import { AutoMovieMotionHumanReaction } from "../../reaction/AutoMovieMotionHumanReaction";
 import { flinch } from "../../reaction/internal/flinch";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
@@ -21,7 +22,6 @@ import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { prepareHumanCollidersLowest } from "../../posture/internal/humanCollidersLowest";
 
 /*
  * Capture cases of the reaction laws on the polygon man, each performed alone
@@ -177,9 +177,7 @@ export function reactionCases(
       }
       out.push({
         name: `reaction-knockdown${suffix}`,
-        times: FamilyCaseKit.times(performance, 0.1, [
-          [seated, "seated"],
-        ]),
+        times: FamilyCaseKit.times(performance, 0.1, [[seated, "seated"]]),
         performers: [FamilyCaseKit.figure(performance, man)],
         targets: [{ at, radius: 0.04, color: 0xd04040 }],
         verdicts: [

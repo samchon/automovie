@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { findHumanLayer } from "./findHumanLayer";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
+import { findHumanLayer } from "./findHumanLayer";
 import { readHumanLayerAnchors } from "./readHumanLayerAnchors";
 
 /*

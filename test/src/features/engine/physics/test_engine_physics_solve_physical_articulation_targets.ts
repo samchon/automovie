@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalSegment,
   IAutoMovieRigidTransform,
@@ -80,7 +83,9 @@ export function test_engine_physics_solve_physical_articulation_targets(): void 
   );
   const initial: string = JSON.stringify(targets);
   const point: V = { x: 0.00025, y: 0, z: 0 };
-  const supportPoint = AutoMovieEnginePhysics.preparePhysicalSupportPoint(point);
+  const supportPoint = AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+    point,
+  );
   const goal: V = {
     x: point.x * Math.cos(0.8),
     y: 1 + point.x * Math.sin(0.8),

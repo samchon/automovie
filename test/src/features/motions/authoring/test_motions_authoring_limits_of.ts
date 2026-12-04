@@ -80,18 +80,17 @@ export async function test_motions_authoring_limits_of(): Promise<void> {
     ...body,
     skeleton: {
       ...body.skeleton,
-      bones: body.skeleton.bones.map(
-        (bone: IAutoMovieBone): IAutoMovieBone =>
-          bone.bone === "leftLowerArm"
-            ? {
-                ...bone,
-                constraint: {
-                  flexion: { min: 0, max: 90 },
-                  abduction: null,
-                  twist: null,
-                },
-              }
-            : bone,
+      bones: body.skeleton.bones.map((bone: IAutoMovieBone): IAutoMovieBone =>
+        bone.bone === "leftLowerArm"
+          ? {
+              ...bone,
+              constraint: {
+                flexion: { min: 0, max: 90 },
+                abduction: null,
+                twist: null,
+              },
+            }
+          : bone,
       ),
     },
   };

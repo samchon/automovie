@@ -24,23 +24,16 @@ import { physicalInertiaFactor } from "../physics/internal/physicalInertiaFactor
 import { AutoMovieEngineMotionSampling } from "./AutoMovieEngineMotionSampling";
 import { AutoMovieEngineMotionTrajectory } from "./AutoMovieEngineMotionTrajectory";
 import { AutoMovieEngineMotionTrajectoryFailure } from "./AutoMovieEngineMotionTrajectoryFailure";
-import {
-  AirborneMomentumDefect,
-  prepareAirborneMomentumDefect,
-} from "./internal/airborne/AirborneMomentumDefect";
-import { prepareAirborneRotationFlight } from "./internal/airborne/AirborneRotationFlight";
-import { prepareAirborneShapeHistory } from "./internal/airborne/AirborneShapeHistory";
+import { AirborneMomentumDefect } from "./internal/airborne/AirborneMomentumDefect";
+import { AirborneShapeHistory } from "./internal/airborne/AirborneShapeHistory";
 import { AirborneShapeInertia } from "./internal/airborne/AirborneShapeInertia";
-import {
-  type AirborneShapeReduction,
-  prepareAirborneShapeReduction,
-} from "./internal/airborne/AirborneShapeReduction";
+import { AirborneShapeReduction } from "./internal/airborne/AirborneShapeReduction";
 import type { IAirborneOwnedInstant } from "./internal/airborne/IAirborneOwnedInstant";
 import { airborneInstantFactor } from "./internal/airborne/airborneInstantFactor";
-import { declareConstantAirborneFactor } from "./internal/airborne/constantAirborneFactor";
+import { constantAirborneFactor } from "./internal/airborne/constantAirborneFactor";
 import { isNativeAirborneHistory } from "./internal/airborne/isNativeAirborneHistory";
+import { prepareAirborneRotationFlight } from "./internal/airborne/prepareAirborneRotationFlight";
 import { solveAirborneInvariant } from "./internal/solveAirborneInvariant";
-import type { IKnots } from "./internal/tabulateAirborneShapeKnots";
 import { tabulateAirborneShapeKnots } from "./internal/tabulateAirborneShapeKnots";
 
 /**
@@ -149,7 +142,7 @@ export namespace AutoMovieEngineMotionAirborneRotation {
     // absent subtree without refusing it, so completeness is read here, before
     // the mass model would throw for the bone it cannot pose.
     const reduction: AirborneShapeReduction.IReduction =
-      prepareAirborneShapeReduction(model);
+      AirborneShapeReduction.prepareAirborneShapeReduction(model);
     for (const bone of reduction.bones)
       if (rates[AutoMovieEngineBoneIndex[bone]] === undefined) return undefined;
     const posed: AutoMovieEngineKinematics.IPosedBody = reduction.pose(bones);
@@ -172,7 +165,7 @@ export namespace AutoMovieEngineMotionAirborneRotation {
       physicalInertiaFactor(matrix);
     const inertia: IAutoMoviePrincipalTensorFrame =
       AutoMovieEnginePhysics.physicalPrincipalAxes(matrix);
-    return declareConstantAirborneFactor(
+    return constantAirborneFactor.declareConstantAirborneFactor(
       (): IAirborneOwnedInstant => ({
         factor: factor ?? undefined,
         inertia: {
@@ -217,7 +210,7 @@ export namespace AutoMovieEngineMotionAirborneRotation {
     shape: IShape,
     span?: IAutoMovieIntegrateAirborneRotation.IHistorySpan,
   ): IAutoMovieIntegrateAirborneRotation.IHistory {
-    return prepareAirborneShapeHistory(
+    return AirborneShapeHistory.prepareAirborneShapeHistory(
       model,
       shape,
       AutoMovieEngineMotionAirborneRotation.DELTA,
@@ -238,7 +231,7 @@ export namespace AutoMovieEngineMotionAirborneRotation {
     analytic: IRates,
     span?: IAutoMovieIntegrateAirborneRotation.IHistorySpan,
   ): IAutoMovieIntegrateAirborneRotation.IHistory {
-    return prepareAirborneShapeHistory(
+    return AirborneShapeHistory.prepareAirborneShapeHistory(
       model,
       shape,
       AutoMovieEngineMotionAirborneRotation.DELTA,
@@ -302,7 +295,7 @@ export namespace AutoMovieEngineMotionAirborneRotation {
     if (step <= 0)
       throw new Error("A tabulated shape history needs a positive step");
     const reduction: AirborneShapeReduction.IReduction =
-      prepareAirborneShapeReduction(model);
+      AirborneShapeReduction.prepareAirborneShapeReduction(model);
 
     // The fewest equal intervals no longer than the step; the subtraction
     // keeps a span that is a whole number of steps, up to the rounding of the
@@ -317,7 +310,7 @@ export namespace AutoMovieEngineMotionAirborneRotation {
     if (turn <= 0)
       throw new Error("A tabulated shape history needs a positive turn bound");
 
-    const { times, knots }: IKnots = tabulateAirborneShapeKnots(
+    const { times, knots }: tabulateAirborneShapeKnots.IKnots = tabulateAirborneShapeKnots(
       { start, end, intervals, turn },
       TABLE_KNOTS,
       (
@@ -626,7 +619,7 @@ export namespace AutoMovieEngineMotionAirborneRotation {
         rotationDefect:
           props.momentumTolerance === undefined
             ? undefined
-            : prepareAirborneMomentumDefect(
+            : AirborneMomentumDefect.prepareAirborneMomentumDefect(
                 history,
                 momentum,
                 props.momentumTolerance,

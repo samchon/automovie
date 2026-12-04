@@ -1,13 +1,13 @@
 import type { IAutoMovieLoftContract } from "../construction/IAutoMovieLoftContract";
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieHumanBodyMeasures } from "./IAutoMovieHumanBodyMeasures";
+import type { IAutoMovieHumanFootFrame } from "./IAutoMovieHumanFootFrame";
 import type { IAutoMovieHumanFootInterimAnkleSource } from "./IAutoMovieHumanFootInterimAnkleSource";
+import type { IAutoMovieHumanFootPart } from "./IAutoMovieHumanFootPart";
+import type { IAutoMovieHumanFootToeSources } from "./IAutoMovieHumanFootToeSources";
 import type { IAutoMovieHumanLegWalk } from "./IAutoMovieHumanLegWalk";
 import type { IAutoMovieHumanSiteControls } from "./IAutoMovieHumanSiteControls";
 import type { IAutoMovieHumanSourceDefinition } from "./IAutoMovieHumanSourceDefinition";
-import type { IAutoMovieHumanFootFrame } from "./IAutoMovieHumanFootFrame";
-import type { IAutoMovieHumanFootPart } from "./IAutoMovieHumanFootPart";
-import type { IAutoMovieHumanFootToeSources } from "./IAutoMovieHumanFootToeSources";
 
 /**
  * Type contracts exchanged by AutoMovieHumanFootInterim; runtime evaluation

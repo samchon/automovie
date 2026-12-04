@@ -1,34 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+import { TestValidator } from "@nestia/e2e";
+
 import type { IHumanBendSearchCandidate } from "../../../../../packages/motions/src/compose/internal/IHumanBendSearchCandidate";
 import type { IHumanBendSearchScore } from "../../../../../packages/motions/src/compose/internal/IHumanBendSearchScore";
 import { prepareHumanBendSide } from "../../../../../packages/motions/src/compose/internal/prepareHumanBendSide";
-import { TestValidator } from "@nestia/e2e";
-
 import { nclose } from "../../internal/nclose";
-
-/** Rounding of a cosine, a score. */
-const ROUNDING: number = 1e-12;
-
-/** A candidate's score. */
-type Score = IHumanBendSearchScore;
-
-/** A ranking of candidates. */
-type Rank = (candidate: IHumanBendSearchCandidate) => Score;
-
-/** An elbow candidate at a place, with an overshoot and a strain. */
-function candidate(
-  elbow: IAutoMovieVector3,
-): IHumanBendSearchCandidate {
-  return {
-    elbow,
-    angles: { flexion: 0, abduction: 0, twist: 0 },
-    forearm: { x: 0, y: 0, z: 0, w: 1 },
-    overshoot: 0.25,
-    floor: 0.25,
-    positive: (): boolean => true,
-    strain: 0.5,
-  };
-}
 
 /**
  * `motionHumanBendSide` ranks elbow candidates by the side of the
@@ -76,4 +52,28 @@ export function test_motions_compose_bend_side(): void {
       on.overshoot === 0.25 &&
       axial(candidate({ x: 0.2, y: 0, z: 0.4 })).deviation === 0.5,
   );
+}
+
+/** Rounding of a cosine, a score. */
+const ROUNDING: number = 1e-12;
+
+/** A candidate's score. */
+type Score = IHumanBendSearchScore;
+
+/** A ranking of candidates. */
+type Rank = (candidate: IHumanBendSearchCandidate) => Score;
+
+/** An elbow candidate at a place, with an overshoot and a strain. */
+function candidate(
+  elbow: IAutoMovieVector3,
+): IHumanBendSearchCandidate {
+  return {
+    elbow,
+    angles: { flexion: 0, abduction: 0, twist: 0 },
+    forearm: { x: 0, y: 0, z: 0, w: 1 },
+    overshoot: 0.25,
+    floor: 0.25,
+    positive: (): boolean => true,
+    strain: 0.5,
+  };
 }

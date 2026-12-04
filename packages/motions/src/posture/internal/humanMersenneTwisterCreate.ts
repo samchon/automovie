@@ -1,5 +1,5 @@
-import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
 import { HUMAN_MERSENNE_TWISTER_N } from "./HUMAN_MERSENNE_TWISTER_N";
+import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
 
 /*
  * A generator seeded with a word (`init_genrand`).

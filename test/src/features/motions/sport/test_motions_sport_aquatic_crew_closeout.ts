@@ -22,8 +22,8 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieSite,
   IAutoMovieTransform,
-  IAutoMovieVehicle,
   IAutoMovieVector3,
+  IAutoMovieVehicle,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanAquaticCrew,
@@ -135,7 +135,9 @@ function scullStations(): void {
           "leftBlade",
           "rightBlade",
         ] as const) {
-          const expected: IAutoMovieRigidTransform = read.site(ids[contact])(local);
+          const expected: IAutoMovieRigidTransform = read.site(ids[contact])(
+            local,
+          );
           const target = actual[contact];
           const world: IAutoMovieRigidTransform =
             "frame" in target ? target.frame : target;

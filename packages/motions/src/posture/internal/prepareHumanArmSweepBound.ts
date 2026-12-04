@@ -1,7 +1,7 @@
 import {
   AutoMovieEngineMotionBound,
-  type AutoMovieEnginePhysicsGjkTypes,
   AutoMovieEngineVector3,
+  type AutoMovieEnginePhysicsGjkTypes,
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 

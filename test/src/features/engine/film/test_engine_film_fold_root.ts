@@ -36,7 +36,10 @@ export function test_engine_film_fold_root(): void {
     rotation: quarterTurn,
     scale: { x: 1, y: 1, z: 1 },
   };
-  TestValidator.predicate("null root", AutoMovieEngineBeat.foldRoot(base, null) === base);
+  TestValidator.predicate(
+    "null root",
+    AutoMovieEngineBeat.foldRoot(base, null) === base,
+  );
   const root: IAutoMovieTransform = {
     translation: { x: 1, y: 0, z: 0 },
     rotation: quarterTurn,

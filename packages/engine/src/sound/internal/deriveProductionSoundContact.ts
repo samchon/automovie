@@ -9,9 +9,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AUTOMOVIE_CONTACT_MODES } from "../constants/AUTOMOVIE_CONTACT_MODES";
-import type { prepareSampleSoundSubject } from "./sampleSoundSubject";
 import type { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
+import { AUTOMOVIE_CONTACT_MODES } from "../constants/AUTOMOVIE_CONTACT_MODES";
+import type { prepareSampleSoundSubject } from "./prepareSampleSoundSubject";
 
 /*
  * The physical quantities of one contact event: each subject's acoustic class
@@ -57,8 +57,7 @@ export function deriveProductionSoundContact(
   const striker: string | null =
     recorded === undefined ? null : (recorded.object ?? recorded.actor);
   const before: number = time - VELOCITY_STEP_SECONDS;
-  const earlier: (IAutoMovieSampledChannel | undefined)[] =
-    objects.sample(before);
+  let earlier: (IAutoMovieSampledChannel | undefined)[] | undefined;
   const participants: IAutoMovieProductionSoundEvent.IContactParticipant[] = [];
   const velocities: IAutoMovieVector3[] = [];
   let moving: boolean = recorded !== undefined;
@@ -70,6 +69,7 @@ export function deriveProductionSoundContact(
       carried = true;
       velocities.push(recorded!.velocity!);
     } else {
+      earlier ??= objects.sample(before);
       const previous = readers[index]!(before, earlier)!;
       const sampled: boolean = current.moving && previous.moving;
       moving ||= sampled;

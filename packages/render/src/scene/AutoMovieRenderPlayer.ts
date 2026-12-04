@@ -123,6 +123,8 @@ function preparePlayerMotion(
     return AutoMovieEngineMotionSampling.prepareSampleMotion(motion);
   } catch (error) {
     // Assigning a clip does not sample it. Refuse it on the first update.
-    return (): never => { throw error; };
+    return (): never => {
+      throw error;
+    };
   }
 }

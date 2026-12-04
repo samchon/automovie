@@ -1,8 +1,8 @@
 import { AutoMovieEnginePractical } from "@automovie/engine";
 import {
+  IAutoMovieMaterial,
   type AutoMovieBuiltinTexturePurpose,
   type IAutoMovieColor,
-  IAutoMovieMaterial,
   type IAutoMovieMaterialOverlay,
   type IAutoMovieRenderTextureResidency,
   type IAutoMovieShot,
@@ -400,7 +400,9 @@ export namespace AutoMovieRenderMaterial {
       const { asset: _asset, ...texture }: ReturnType<typeof AutoMovieRenderSceneTexture.readSource> =
         AutoMovieRenderSceneTexture.readSource(purpose, value);
       const identity: string = key(purpose, texture.textureIdentity);
-      const previous: ObservedRuntimeSource | undefined = byTexture.get(identity);
+      const previous: ObservedRuntimeSource | undefined = byTexture.get(
+        identity,
+      );
       if (previous !== undefined) {
         previous.residents = [...new Set([...previous.residents, props.scope])];
         previous.texture = texture;

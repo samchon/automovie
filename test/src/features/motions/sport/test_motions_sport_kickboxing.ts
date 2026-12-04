@@ -11,77 +11,12 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../internal/nclose";
-import { throwsError } from "../../internal/throwsError";
-import { vclose } from "../../internal/vclose";
-
 import { KickboxingRing } from "../../../../../packages/motions/src/sport/kickboxing/KickboxingRing";
 import { KickboxingRules } from "../../../../../packages/motions/src/sport/kickboxing/KickboxingRules";
 import { KnockdownCount } from "../../../../../packages/motions/src/sport/kickboxing/KnockdownCount";
-
-/** A contact point of a ring prop, in its own frame. */
-function point(id: string, at: IAutoMovieVector3): IAutoMovieAffordance {
-  return {
-    id,
-    kind: "surface",
-    frame: {
-      translation: at,
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      scale: { x: 1, y: 1, z: 1 },
-    },
-    extent: null,
-  };
-}
-
-/**
- * A 6 m ring prop as `AutoMovieArchetypeRing.create` declares it, placed at
- * (10, 0, 0) and turned 90 degrees: its canvas at 1 m, its top ropes `east`
- * metres out east and 3 m out on the other sides, its posts' tops at the
- * corners.
- */
-function ring(east: number): IAutoMovieMotionHumanProp {
-  return {
-    subject: "ring",
-    frame: {
-      position: { x: 10, y: 0, z: 0 },
-      rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
-    },
-    points: {},
-    affordances: [
-      point("canvas", { x: 0, y: 1, z: 0 }),
-      point("northRope", { x: 0, y: 2, z: 3 }),
-      point("southRope", { x: 0, y: 2, z: -3 }),
-      point("eastRope", { x: east, y: 2, z: 0 }),
-      point("westRope", { x: -3, y: 2, z: 0 }),
-      point("corner1", { x: 3, y: 2.2, z: 3 }),
-      point("corner2", { x: -3, y: 2.2, z: 3 }),
-      point("corner3", { x: -3, y: 2.2, z: -3 }),
-      point("corner4", { x: 3, y: 2.2, z: -3 }),
-    ],
-  };
-}
-
-/** A schedule entry of one action. */
-function entry(
-  index: number,
-  subject: string,
-  capability: string,
-  start: number,
-  end: number,
-  params?: object,
-): IAutoMovieScheduleEntry {
-  return {
-    index,
-    subject,
-    start,
-    end,
-    intent: {
-      subject,
-      capability,
-      ...(params === undefined ? {} : { parameters: { params } }),
-    },
-  };
-}
+import { nclose } from "../../internal/nclose";
+import { throwsError } from "../../internal/throwsError";
+import { vclose } from "../../internal/vclose";
 
 /**
  * The kickboxing ring and its rules (GLORY Official Rules V2.2).
@@ -244,4 +179,68 @@ export function test_motions_sport_kickboxing(): void {
       1e-12,
     ) && KnockdownCount.number(3, KnockdownCount.TEN) === 13,
   );
+}
+
+/** A contact point of a ring prop, in its own frame. */
+function point(id: string, at: IAutoMovieVector3): IAutoMovieAffordance {
+  return {
+    id,
+    kind: "surface",
+    frame: {
+      translation: at,
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    extent: null,
+  };
+}
+
+/**
+ * A 6 m ring prop as `AutoMovieArchetypeRing.create` declares it, placed at
+ * (10, 0, 0) and turned 90 degrees: its canvas at 1 m, its top ropes `east`
+ * metres out east and 3 m out on the other sides, its posts' tops at the
+ * corners.
+ */
+function ring(east: number): IAutoMovieMotionHumanProp {
+  return {
+    subject: "ring",
+    frame: {
+      position: { x: 10, y: 0, z: 0 },
+      rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+    },
+    points: {},
+    affordances: [
+      point("canvas", { x: 0, y: 1, z: 0 }),
+      point("northRope", { x: 0, y: 2, z: 3 }),
+      point("southRope", { x: 0, y: 2, z: -3 }),
+      point("eastRope", { x: east, y: 2, z: 0 }),
+      point("westRope", { x: -3, y: 2, z: 0 }),
+      point("corner1", { x: 3, y: 2.2, z: 3 }),
+      point("corner2", { x: -3, y: 2.2, z: 3 }),
+      point("corner3", { x: -3, y: 2.2, z: -3 }),
+      point("corner4", { x: 3, y: 2.2, z: -3 }),
+    ],
+  };
+}
+
+/** A schedule entry of one action. */
+function entry(
+  index: number,
+  subject: string,
+  capability: string,
+  start: number,
+  end: number,
+  params?: object,
+): IAutoMovieScheduleEntry {
+  return {
+    index,
+    subject,
+    start,
+    end,
+    intent: {
+      subject,
+      capability,
+      ...(params === undefined ? {} : { parameters: { params } }),
+    },
+  };
 }

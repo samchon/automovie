@@ -1,4 +1,10 @@
-import { type IAutoMovieRenderDrawFunction, type IAutoMovieRenderDrawGlobal, type IAutoMovieRenderDrawScene, AutoMovieRenderInspectionRequest, AutoMovieRenderDraw } from "@automovie/render";
+import {
+  AutoMovieRenderDraw,
+  AutoMovieRenderInspectionRequest,
+  type IAutoMovieRenderDrawFunction,
+  type IAutoMovieRenderDrawGlobal,
+  type IAutoMovieRenderDrawScene,
+} from "@automovie/render";
 import assert from "node:assert/strict";
 import { setImmediate } from "node:timers/promises";
 
@@ -26,7 +32,9 @@ export async function test_capture_draw_lazy_subject(): Promise<void> {
   AutoMovieRenderDraw.installAutoMovieDraw(() => {
     offers++;
     return {
-      starter: { create: () => new Promise<IAutoMovieRenderDrawScene>(() => {}) },
+      starter: {
+        create: () => new Promise<IAutoMovieRenderDrawScene>(() => {}),
+      },
     };
   }, unused);
   assert.equal(offers, 0);
@@ -58,7 +66,9 @@ export async function test_capture_draw_lazy_subject(): Promise<void> {
   const drawn: ReturnType<IAutoMovieRenderDrawFunction["draw"]> = draw.draw({
     seconds: 0,
     view: "film",
-    request: AutoMovieRenderInspectionRequest.parseRequest((): undefined => undefined),
+    request: AutoMovieRenderInspectionRequest.parseRequest(
+      (): undefined => undefined,
+    ),
     width: 1,
     height: 1,
     frame: [0],

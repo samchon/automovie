@@ -22,6 +22,7 @@ export namespace AutoMovieMotionHumanAffordance {
    * @returns The prepared operation with its contacts and articulation drives.
    * @throws {AutoMovieMotionHumanRefusal} When the mechanism or reach cannot
    *   admit the requested operation.
+   * @mechanics delegated
    */
   export function operate(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanOperate.IParams>,

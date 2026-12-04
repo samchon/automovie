@@ -4,9 +4,10 @@ import type {
   IAutoMovieMotionHumanArmTrajectory,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { humanArmPlannedPlanned } from "./AutoMovieMotionHumanArmPlanned";
-import { prepareHumanArmObservationLimbs } from "./humanArmObservationReaching";
+
 import type { ITrajectoryHumanElbowPathProps } from "./ITrajectoryHumanElbowPathProps";
+import { humanArmPlannedPlanned } from "./humanArmPlannedPlanned";
+import { prepareHumanArmObservationLimbs } from "./prepareHumanArmObservationLimbs";
 import { trajectoryHumanElbowPathSide } from "./trajectoryHumanElbowPathSide";
 
 /*

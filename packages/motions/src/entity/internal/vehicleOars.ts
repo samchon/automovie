@@ -3,9 +3,9 @@ import {
   AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionTrajectory,
   IAutoMovieSpeedProfile,
   IAutoMovieVehicle,
 } from "@automovie/interface";
@@ -149,10 +149,7 @@ function prepareRhythm(
   table: IAutoMovieVehicle.IRhythm,
 ): (rate: number) => number {
   return (rate: number): number => {
-    const held: number = Math.min(
-      Math.max(rate, table.minimum),
-      table.maximum,
-    );
+    const held: number = Math.min(Math.max(rate, table.minimum), table.maximum);
     return table.slope * held + table.intercept;
   };
 }

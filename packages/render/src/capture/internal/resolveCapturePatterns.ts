@@ -44,7 +44,9 @@ export function resolveCapturePatterns(
           ),
     ]),
   );
-  const view: IAutoMovieInspectionView = AutoMovieRenderInspectionRequest.parseView(props.view);
+  const view: IAutoMovieInspectionView = AutoMovieRenderInspectionRequest.parseView(
+    props.view,
+  );
   const patterns: [IAutoMovieCaptureResolution["role"], string][] = [
     ...props.request.parts.map((pattern: string): ["parts", string] => [
       "parts",

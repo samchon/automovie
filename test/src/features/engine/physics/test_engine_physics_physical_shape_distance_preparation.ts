@@ -28,9 +28,13 @@ import { TestValidator } from "@nestia/e2e";
  * 6. Two unit spheres 1e200 m apart have a gap within 1e185 m of 1e200 m.
  * 7. A sphere of radius 1e-200 m sits 3e-200 m from a cube's centre on its
  *    X axis. The face at X = 1e-200 m leaves a gap in [0.999e-200, 1.001e-200] m.
+ *    Preparation reads the X extent at most once per corner and once for
+ *    the solid query's copy.
+ * 8. A signed minimum across unit spheres and a box keeps the cutoff for a
+ *    separated pair, reads a touching pair and keeps the deepest penetration.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describes the fixed capsule placement, reused hull geometry and pair distance at extreme scales.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares a capsule reader before mutating its parent. Counts hull reads during preparation and across shuffled queries. Reads the prepared pairs where squared distances overflow or underflow.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares a capsule reader before mutating its parent. Counts hull reads during preparation and across shuffled queries, and box extent reads while preparing a pair. Reads pairs where squared distances overflow or underflow.
  * @evidence contracts/development/testing.md#independent-expectations The capsule centre, half-length and radius give the point gaps directly. The sphere pair subtracts both radii from the centre separation. The tiny sphere's surface is 1e-200 m beyond the cube's right face.
  */
 export function test_engine_physics_physical_shape_distance_preparation(): void {
@@ -89,7 +93,9 @@ export function test_engine_physics_physical_shape_distance_preparation(): void 
   const start: IAutoMovieVector3 = { x: -0.25, y: 0.75, z: 0 };
   const end: IAutoMovieVector3 = { x: 0.25, y: 0.75, z: 0 };
   const taper: readonly [number, number] = [0, 0.125];
-  const cubeAt = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(raw);
+  const cubeAt = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+    raw,
+  );
   TestValidator.predicate(
     "preparation admits the raw cube once before placement",
     pointReads === 1,
@@ -158,13 +164,45 @@ export function test_engine_physics_physical_shape_distance_preparation(): void 
     position: { x: 1e200, y: 0, z: 0 },
     rotation: identity.rotation,
   });
+  const sphereBox = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+    sphere,
+    {
+      kind: "box",
+      id: "unit-box",
+      material: "solid",
+      transform: identity,
+      halfExtents: { x: 1, y: 1, z: 1 },
+    },
+  );
+  const alongX = (x: number): IAutoMovieRigidTransform => ({
+    position: { x, y: 0, z: 0 },
+    rotation: identity.rotation,
+  });
+  const separated: number = sphereBox(identity, alongX(4), 0.5);
+  const touching: number = sphereBox(identity, alongX(2), separated);
+  const shallow: number = spherePair(identity, alongX(1.75), touching);
+  const deep: number = sphereBox(identity, alongX(0.75), shallow);
+  const kept: number = spherePair(identity, alongX(1.75), deep);
+  TestValidator.equals(
+    "the minimum includes touching and keeps the deeper signed distance",
+    [0.5, 0, -0.25, -1.25, -1.25],
+    [separated, touching, shallow, deep, kept],
+  );
 
+  let tinyXReads: number = 0;
   const tinyBox: IAutoMoviePhysicalShape = {
     kind: "box",
     id: "tiny-box",
     material: "solid",
     transform: identity,
-    halfExtents: { x: 1e-200, y: 1e-200, z: 1e-200 },
+    halfExtents: {
+      get x(): number {
+        ++tinyXReads;
+        return 1e-200;
+      },
+      y: 1e-200,
+      z: 1e-200,
+    },
   };
   const tinySphere: IAutoMoviePhysicalShape = {
     ...sphere,
@@ -174,6 +212,10 @@ export function test_engine_physics_physical_shape_distance_preparation(): void 
   const tinyPair = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
     tinyBox,
     tinySphere,
+  );
+  TestValidator.predicate(
+    "box preparation shares the signed corners",
+    tinyXReads <= 9,
   );
   const tiny: number = tinyPair(identity, {
     position: { x: 3e-200, y: 0, z: 0 },

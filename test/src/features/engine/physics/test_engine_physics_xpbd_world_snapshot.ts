@@ -1,7 +1,7 @@
 import {
   AutoMovieEngineQuaternion,
-  type AutoMovieEngineXpbdBody,
   AutoMovieEngineXpbdWorld,
+  type AutoMovieEngineXpbdBody,
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";

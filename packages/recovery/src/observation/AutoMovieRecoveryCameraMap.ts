@@ -458,7 +458,11 @@ export namespace AutoMovieRecoveryCameraMap {
         )
           refusalReasons.push("low-parallax");
         const allErrors: IAutoMovieRecoveryEpipolarErrorsMeasurement.IResult =
-          AutoMovieRecoveryCameraGeometry.measureEpipolarErrors(pose.fundamental, first, second);
+          AutoMovieRecoveryCameraGeometry.measureEpipolarErrors(
+            pose.fundamental,
+            first,
+            second,
+          );
         const actualScore: IAutoMovieRecoveryCameraResidualsScore.IResult =
           AutoMovieRecoveryCameraGeometry.scoreCameraResiduals(
             allErrors.map(
@@ -1502,11 +1506,12 @@ export namespace AutoMovieRecoveryCameraMap {
           pose.rotation,
         ),
       );
-    const matrices: number[][] = essentials.map((essential: number[]): number[] =>
-      AutoMovieEngineMatrix3.multiply(
-        inverseTranspose,
-        AutoMovieEngineMatrix3.multiply(essential, first.inverse),
-      ),
+    const matrices: number[][] = essentials.map(
+      (essential: number[]): number[] =>
+        AutoMovieEngineMatrix3.multiply(
+          inverseTranspose,
+          AutoMovieEngineMatrix3.multiply(essential, first.inverse),
+        ),
     );
     return { matrix: matrices[0]!, derivatives: matrices.slice(1), tangent };
   }
@@ -2578,7 +2583,12 @@ export namespace AutoMovieRecoveryCameraMap {
   ): IAutoMovieRecoveryMapJointStep {
     if (damping < 0) throw new Error("camera-map: bounded joint blocks required");
     const prepared: IAutoMovieRecoveryMapJointPreparation =
-      AutoMovieRecoveryCameraMap.prepareMapJointBlocks(blocks, minimumRatio, budget, true);
+      AutoMovieRecoveryCameraMap.prepareMapJointBlocks(
+        blocks,
+        minimumRatio,
+        budget,
+        true,
+      );
     const cameraWidth: number = prepared.cameraWidth;
     const cameraScales: number[] = prepared.cameraScales;
     const pointScales: number[][] = prepared.pointScales;
@@ -2598,7 +2608,13 @@ export namespace AutoMovieRecoveryCameraMap {
       damping > 0 ? eliminate(damping) : original;
     const solution: IAutoMovieRecoveryMapDesignFit =
       damping > 0
-        ? AutoMovieRecoveryCameraMap.solveMapDesign(damped.rows, damped.right, 0, 0, budget)
+        ? AutoMovieRecoveryCameraMap.solveMapDesign(
+            damped.rows,
+            damped.right,
+            0,
+            0,
+            budget,
+          )
         : qualified;
     const cameraStep: number[] = solution.step.map(
       (value: number, at: number): number => value / cameraScales[at]!,
@@ -2764,7 +2780,9 @@ export namespace AutoMovieRecoveryCameraMap {
     const method: IAutoMovieRecoveryFeasibleJointOptions | undefined =
       prepared?.feasible ?? feasible;
     const reporting: IAutoMovieRecoveryFeasibleReportCapacity | undefined =
-      method === undefined ? undefined : (reportCapacity ?? prepared!.reporting);
+      method === undefined
+        ? undefined
+        : (reportCapacity ?? prepared!.reporting);
     const execution: IAutoMovieRecoveryCameraSceneBudget =
       reporting === undefined || reportCapacity !== undefined
         ? budget
@@ -2798,7 +2816,12 @@ export namespace AutoMovieRecoveryCameraMap {
         count,
         proposal.landmarks.length,
       );
-      AutoMovieRecoveryCameraMap.spendSceneWork(work, execution, "jointFits", 1);
+      AutoMovieRecoveryCameraMap.spendSceneWork(
+        work,
+        execution,
+        "jointFits",
+        1,
+      );
       const compact: IAutoMovieRecoveryMapLandmark[] = proposal.landmarks.map(
         (
           landmark: IAutoMovieRecoveryMapLandmark,
@@ -2835,11 +2858,21 @@ export namespace AutoMovieRecoveryCameraMap {
         policy,
         execution,
         (): void => {
-          AutoMovieRecoveryCameraMap.spendSceneWork(work, execution, "jointIterationAttempts", 1);
+          AutoMovieRecoveryCameraMap.spendSceneWork(
+            work,
+            execution,
+            "jointIterationAttempts",
+            1,
+          );
           checkpoint();
         },
         (amount: number): void =>
-          AutoMovieRecoveryCameraMap.spendSceneWork(work, execution, "linearWork", amount),
+          AutoMovieRecoveryCameraMap.spendSceneWork(
+            work,
+            execution,
+            "linearWork",
+            amount,
+          ),
         method,
         reporting,
       );
@@ -2975,7 +3008,12 @@ export namespace AutoMovieRecoveryCameraMap {
       report: IAutoMovieRecoveryMapJointFit | null,
     ): void => {
       if (!pending) {
-        AutoMovieRecoveryCameraMap.spendSceneWork(work, budget, "linearWork", 64);
+        AutoMovieRecoveryCameraMap.spendSceneWork(
+          work,
+          budget,
+          "linearWork",
+          64,
+        );
         pending = true;
         return;
       }
@@ -3223,7 +3261,12 @@ export namespace AutoMovieRecoveryCameraMap {
         landmarks.length,
         64 * observations.length + 128,
       );
-      AutoMovieRecoveryCameraMap.spendSceneWork(work, budget, "triangulations", 1);
+      AutoMovieRecoveryCameraMap.spendSceneWork(
+        work,
+        budget,
+        "triangulations",
+        1,
+      );
       AutoMovieRecoveryCameraMap.spendSceneWork(
         work,
         budget,
@@ -3293,7 +3336,12 @@ export namespace AutoMovieRecoveryCameraMap {
   ): IAutoMovieRecoveryMapMetricFit {
     if (damping < 0) throw new Error("camera-map: bounded joint blocks required");
     const prepared: IAutoMovieRecoveryMapJointPreparation =
-      AutoMovieRecoveryCameraMap.prepareMapJointBlocks(blocks, minimumRatio, budget, false);
+      AutoMovieRecoveryCameraMap.prepareMapJointBlocks(
+        blocks,
+        minimumRatio,
+        budget,
+        false,
+      );
     const original: IAutoMovieRecoveryMapElimination = prepared.eliminate(0);
     const cameraDesignRatio: number = AutoMovieRecoveryCameraMap.factorMapDesign(
       original.rows,
@@ -4614,7 +4662,10 @@ export namespace AutoMovieRecoveryCameraMap {
         );
         if ([squared, fourth, ...products].some(overflowed)) return null;
         const differential: [number, number, number][] | null =
-          AutoMovieRecoveryCameraMap.differentiateMapTangent(pose.translation, tangent);
+          AutoMovieRecoveryCameraMap.differentiateMapTangent(
+            pose.translation,
+            tangent,
+          );
         if (differential === null) return null;
         for (let axis: number = 0; axis < 2; axis++)
           for (let component: number = 0; component < 3; component++) {
@@ -5223,7 +5274,9 @@ export namespace AutoMovieRecoveryCameraMap {
       4 * budget.maxSingularSweeps * cameraWidth ** 3 +
       54 * budget.maxSingularSweeps * (observations + points) +
       512;
-    const identityGauge: boolean = AutoMovieRecoveryCameraMap.isMapIdentityGauge(initialPoses[0]!);
+    const identityGauge: boolean = AutoMovieRecoveryCameraMap.isMapIdentityGauge(
+      initialPoses[0]!,
+    );
     if (
       cameras < 2 ||
       intrinsics.length !== cameras ||
@@ -5558,7 +5611,12 @@ export namespace AutoMovieRecoveryCameraMap {
     routing: IAutoMovieRecoverySceneFeasibleRouting,
     work: IAutoMovieRecoverySceneWork,
   ): IAutoMovieRecoverySceneFeasibleRouting {
-    AutoMovieRecoveryCameraMap.spendSceneWork(work, routing.execution, "linearWork", 256);
+    AutoMovieRecoveryCameraMap.spendSceneWork(
+      work,
+      routing.execution,
+      "linearWork",
+      256,
+    );
     const reporting: IAutoMovieRecoveryFeasibleReportCapacity =
       AutoMovieRecoveryCameraMap.prepareFeasibleReportCapacity(
         routing.execution.maxResidentLinearEntries,
@@ -6181,10 +6239,7 @@ export namespace AutoMovieRecoveryCameraMap {
   export function validateMapMetricScales(
     scales: IAutoMovieRecoveryMapMetricScales,
   ): void {
-    validateRecoveryMapMetricScales(
-      scales.cameraScales,
-      scales.pointScales,
-    );
+    validateRecoveryMapMetricScales(scales.cameraScales, scales.pointScales);
   }
   /**
    * Validate a sparse physical row over a positive safe integer width. Supply
@@ -6541,10 +6596,11 @@ export namespace AutoMovieRecoveryCameraMap {
       trials.work += trialWork;
       used++;
       trials[path]++;
-      const increment: number[] = step.map((value: number, at: number): number =>
-        correction === null
-          ? amount * value
-          : amount * value + amount * amount * correction[at]!,
+      const increment: number[] = step.map(
+        (value: number, at: number): number =>
+          correction === null
+            ? amount * value
+            : amount * value + amount * amount * correction[at]!,
       );
       const trial: State = problem.retract(state, increment);
       const trialCost: number | null = problem.evaluate(trial);

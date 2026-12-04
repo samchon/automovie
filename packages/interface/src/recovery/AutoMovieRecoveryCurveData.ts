@@ -1,8 +1,8 @@
-import type { IAutoMovieCubicBezierCurve64 } from "../geometry/IAutoMovieCubicBezierCurve64";
 import type {
   AutoMovieRecoveryCurveFormat,
   IAutoMovieRecoveryHermiteCurve,
 } from "..";
+import type { IAutoMovieCubicBezierCurve64 } from "../geometry/IAutoMovieCubicBezierCurve64";
 
 /**
  * A saved data tree with every cubic occurrence expressed in the selected

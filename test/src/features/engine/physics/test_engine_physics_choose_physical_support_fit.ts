@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEnginePhysicalSupportFit, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalSupportFit,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalSegment,
@@ -8,12 +12,6 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { PhysicalModelFixtures } from "../../internal/PhysicalModelFixtures";
-
-/** One candidate fit: placements and per-endpoint metre residuals. */
-type Candidate = {
-  targets: Record<string, IAutoMovieRigidTransform>;
-  residuals: Record<string, number>;
-};
 
 /**
  * Support fits from different seeds are chosen by the fit's own residual
@@ -118,3 +116,9 @@ export function test_engine_physics_choose_physical_support_fit(): void {
     );
   }
 }
+
+/** One candidate fit: placements and per-endpoint metre residuals. */
+type Candidate = {
+  targets: Record<string, IAutoMovieRigidTransform>;
+  residuals: Record<string, number>;
+};

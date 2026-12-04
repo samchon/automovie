@@ -17,9 +17,9 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
-import { captureRefusal } from "../../internal/captureRefusal";
 
 /**
  * A held path recruits the same first viable recourse as an empty hand.
@@ -43,11 +43,20 @@ export async function test_motions_authoring_custody_move_recourse(): Promise<vo
     rotation: bones[AutoMovieEngineBoneIndex.rightHand]!.worldRotation,
   };
   const prop: IAutoMovieMotionHumanProp = {
-    subject: "load", frame: neutral, points: {}, shapes: [], affordances: [],
+    subject: "load",
+    frame: neutral,
+    points: {},
+    shapes: [],
+    affordances: [],
   };
-  const context = motionActionContext(body, {}, {
-    props: [prop], holds: { right: prop.subject },
-  });
+  const context = motionActionContext(
+    body,
+    {},
+    {
+      props: [prop],
+      holds: { right: prop.subject },
+    },
+  );
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "approach", length: 2, fixed: true },
@@ -60,22 +69,43 @@ export async function test_motions_authoring_custody_move_recourse(): Promise<vo
     rotation: neutral.rotation,
   };
   const props = {
-    phases, lead: "right", prop: prop.subject,
-    frame: { type: "world", transform: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieEngineQuaternion.identity() } },
-    path: [{ time: "low", pose: low }, { time: "raised", pose: neutral }],
+    phases,
+    lead: "right",
+    prop: prop.subject,
+    frame: {
+      type: "world",
+      transform: {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: AutoMovieEngineQuaternion.identity(),
+      },
+    },
+    path: [
+      { time: "low", pose: low },
+      { time: "raised", pose: neutral },
+    ],
     upright: "raised",
   } as const;
   const refused = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanCustody.move(context, { ...props, recourse: [] }),
   );
   assert.equal(refused?.kind, "reach");
-  const part = AutoMovieMotionHumanCustody.move(context, { ...props, recourse: ["lower"] });
+  const part = AutoMovieMotionHumanCustody.move(context, {
+    ...props,
+    recourse: ["lower"],
+  });
   const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases, base: AutoMovieMotionHumanBase.entered(context, { phases }), parts: [part],
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [part],
   });
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
   const dropped = read(phases.time("low"), [], ["root"], context.entry.posture);
-  const returned = read(phases.time("raised"), [], ["root"], context.entry.posture);
+  const returned = read(
+    phases.time("raised"),
+    [],
+    ["root"],
+    context.entry.posture,
+  );
   assert.ok(dropped.root.y < context.entry.posture.root.y - 0.1);
   assert.ok(Math.abs(returned.root.y - context.entry.posture.root.y) < 0.001);
   assert.equal(part.holds[0]?.prop, prop.subject);

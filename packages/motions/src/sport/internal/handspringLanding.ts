@@ -12,14 +12,15 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { JUMP_ABSORB } from "../../compose/airborne/jump";
-import { JUMP_RISE } from "../../compose/airborne/jump";
+
+import { JUMP_ABSORB } from "../../compose/airborne/JUMP_ABSORB";
+import { JUMP_RISE } from "../../compose/airborne/JUMP_RISE";
 import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
+import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { StrikingBody } from "../../striking/internal/StrikingBody";
 
 /*
  * Prepare the planted recovery from a handspring's touchdown posture.

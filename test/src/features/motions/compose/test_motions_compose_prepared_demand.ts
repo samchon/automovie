@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionHumanPrepared,
@@ -35,12 +38,17 @@ import { preparedMotion } from "../../internal/prepared/preparedMotion";
 export async function test_motions_compose_prepared_demand(): Promise<void> {
   const body = await humanFixtureBody("m-average");
   const { posture, pose } = motionActionContext(body, {}).entry;
-  const head = body.poseResolution.resolveMap(pose)[AutoMovieEngineBoneIndex.head]!
+  const head = body.poseResolution.resolveMap(
+    pose,
+  )[AutoMovieEngineBoneIndex.head]!
     .worldPosition;
   const rotation = AutoMovieEngineQuaternion.identity();
   const zero = { x: 0, y: 0, z: 0 };
   const target: IAutoMovieMotionFrameSample = {
-    transform: { position: { x: head.x + 0.5, y: head.y, z: head.z + 2 }, rotation },
+    transform: {
+      position: { x: head.x + 0.5, y: head.y, z: head.z + 2 },
+      rotation,
+    },
     velocity: zero,
     angularVelocity: zero,
     acceleration: zero,
@@ -87,7 +95,12 @@ export async function test_motions_compose_prepared_demand(): Promise<void> {
     tracks: [aim, later],
   });
   const spine = read(0.4, [target, target], undefined, posture).joints.spine!;
-  const neutral = withoutNeck(0.4, [target, target], undefined, posture).joints.spine!;
+  const neutral = withoutNeck(
+    0.4,
+    [target, target],
+    undefined,
+    posture,
+  ).joints.spine!;
   TestValidator.predicate(
     "turning the neck first changes the spine's share of the aim",
     spine.some((angle: number, i: number): boolean =>
@@ -117,11 +130,14 @@ export async function test_motions_compose_prepared_demand(): Promise<void> {
       rotation: [{ type: "stop", time: start, value: rotation }],
     });
   }
-  const place = AutoMovieMotionHumanEvaluator.prepareRead(body, preparedMotion.of([
-    root(0.5, 1, 2, 4),
-    root(0, 0.5, 1, 1),
-    root(1, 1, 99, 99),
-  ]));
+  const place = AutoMovieMotionHumanEvaluator.prepareRead(
+    body,
+    preparedMotion.of([
+      root(0.5, 1, 2, 4),
+      root(0, 0.5, 1, 1),
+      root(1, 1, 99, 99),
+    ]),
+  );
   for (const [t, x] of [[1, 4], [0.499, 1], [0.5, 2], [1, 4]] as const)
     TestValidator.predicate(
       `root at ${t} s is ${x} m`,

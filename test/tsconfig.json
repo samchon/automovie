@@ -4,7 +4,7 @@
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "rewriteRelativeImportExtensions": true,
-    "resolveJsonModule": true,
+    "resolveJsonModule": false,
     "jsx": "react-jsx",
     "types": [
       "node"

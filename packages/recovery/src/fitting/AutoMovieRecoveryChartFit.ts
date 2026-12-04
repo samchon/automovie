@@ -30,6 +30,11 @@ export namespace AutoMovieRecoveryChartFit {
       AutoMovieRecoveryObservation.createChartFitSystem(input, prepared);
     const solution: IAutoMovieRecoveryChartFitSolve.IResult =
       AutoMovieRecoveryObservation.solveChartFit(input, prepared, system);
-    return AutoMovieRecoveryObservation.createChartFitReport(input, prepared, system, solution);
+    return AutoMovieRecoveryObservation.createChartFitReport(
+      input,
+      prepared,
+      system,
+      solution,
+    );
   }
 }

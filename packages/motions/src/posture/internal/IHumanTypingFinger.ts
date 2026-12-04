@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanHand } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanHand,
+} from "@automovie/interface";
 
 /* One key's finger: the hand, the digit's tip and the finger's home key. */
 export interface IHumanTypingFinger {

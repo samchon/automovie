@@ -3,12 +3,6 @@ import { AutoMovieCliFfmpeg } from "automovie";
 
 import { throwsError } from "../internal/predicates";
 
-/** The production loader the resolver reads `ffmpeg-static` through. */
-type FfmpegLoad = Parameters<typeof AutoMovieCliFfmpeg.resolve>[0]["load"];
-
-/** What the test's `ffmpeg-static` exports: a path, null, or nothing installed. */
-type FfmpegExport = ReturnType<FfmpegLoad> | undefined;
-
 /**
  * A capture that plans a video finds FFmpeg in `FFMPEG_PATH`, else in the
  * production's `ffmpeg-static`; an installed `ffmpeg-static` without a binary
@@ -89,3 +83,9 @@ export function test_cli_capture_ffmpeg_missing(): void {
     ),
   );
 }
+
+/** The production loader the resolver reads `ffmpeg-static` through. */
+type FfmpegLoad = Parameters<typeof AutoMovieCliFfmpeg.resolve>[0]["load"];
+
+/** What the test's `ffmpeg-static` exports: a path, null, or nothing installed. */
+type FfmpegExport = ReturnType<FfmpegLoad> | undefined;

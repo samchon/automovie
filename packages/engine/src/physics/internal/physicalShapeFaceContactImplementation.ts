@@ -5,15 +5,17 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { AutoMovieEngineDrawing } from "../../drawing/AutoMovieEngineDrawing";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineRigidTransform } from "../../math/AutoMovieEngineRigidTransform";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import type { AutoMovieEnginePhysicsFaceContactTypes } from "../AutoMovieEnginePhysicsFaceContactTypes";
 import type { AutoMovieEnginePhysicsGjkTypes } from "../AutoMovieEnginePhysicsGjkTypes";
 import { PhysicalShapeFaceContactImplementationData } from "./PhysicalShapeFaceContactImplementationData";
-import { AutoMovieEngineDrawing } from "../../drawing/AutoMovieEngineDrawing";
-import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
-import { preparePhysicalShapeFrame } from "./physicalShapeFrame";
-import { prepareReadShapeSupport } from "./readShapeSupport";
+import { physicalShapeFrame } from "./physicalShapeFrame";
+import { prepareReadShapeSupport } from "./prepareReadShapeSupport";
 
 /*
  * Internal typed runtime implementations shared by the query entry modules.
@@ -66,8 +68,8 @@ function preparePhysicalShapeFaceContact(
     (sides) => prepareRoundPrism(sides, axis, project),
   );
   return (shape) => {
-    const frameAt: ReturnType<typeof preparePhysicalShapeFrame> =
-      preparePhysicalShapeFrame(shape);
+    const frameAt: ReturnType<typeof physicalShapeFrame.preparePhysicalShapeFrame> =
+      physicalShapeFrame.preparePhysicalShapeFrame(shape);
     const supportAt: ReturnType<typeof prepareSupport> = prepareSupport(shape);
     const loops: readonly (readonly IAutoMovieVector3[])[] | undefined =
       shape.kind === "box"
@@ -100,12 +102,11 @@ function preparePhysicalShapeFaceContact(
         rotation: AutoMovieEngineQuaternion.multiply(inverse, pose.rotation),
       };
       const { centre: at, rotation: q } = frameAt(parent);
-      function place(point: IAutoMovieVector3): IAutoMovieVector3 {
-        return AutoMovieEngineVector3.add(
-          at,
-          AutoMovieEngineQuaternion.rotateVector(q, point),
-        );
-      }
+      const place: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
+        AutoMovieEngineRigidTransform.preparePoint({
+          position: at,
+          rotation: q,
+        });
       const support: AutoMovieEnginePhysicsGjkTypes.Support = supportAt(at, q);
       const bottom: IAutoMovieVector3 = support({ x: 0, y: -1, z: 0 });
       const minimum: IAutoMovieVector3 = project(bottom);
@@ -178,7 +179,9 @@ function projectTangent(
     project(
       AutoMovieEngineVector3.addScaled(lowest, tangent, -capsule.halfLength),
     ),
-    project(AutoMovieEngineVector3.addScaled(lowest, tangent, capsule.halfLength)),
+    project(
+      AutoMovieEngineVector3.addScaled(lowest, tangent, capsule.halfLength),
+    ),
   ];
 }
 

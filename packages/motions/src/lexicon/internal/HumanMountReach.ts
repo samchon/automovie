@@ -11,10 +11,11 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { HumanMountRider } from "./HumanMountRider";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { HumanMountRider } from "./HumanMountRider";
 
 /*
  * How far a seated rider leans the trunk forward to reach what the hands hold
@@ -159,16 +160,16 @@ export namespace HumanMountReach {
       return (
         points: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
       ): number => {
-      const arms: IArc[] = [];
-      for (const c of circles) {
-        const point: IAutoMovieVector3 | undefined =
+        const arms: IArc[] = [];
+        for (const c of circles) {
+          const point: IAutoMovieVector3 | undefined =
           c.side === "left" ? points.left : points.right;
-        if (point === undefined) continue;
-        const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          c.a,
-          point,
-        );
-        arms.push({
+          if (point === undefined) continue;
+          const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+            c.a,
+            point,
+          );
+          arms.push({
           k:
             AutoMovieEngineVector3.dot(off, off) +
             AutoMovieEngineVector3.dot(c.b, c.b) -
@@ -176,56 +177,56 @@ export namespace HumanMountReach {
           cos: 2 * AutoMovieEngineVector3.dot(off, c.b),
           sin: 2 * AutoMovieEngineVector3.dot(off, c.c),
         });
-      }
-      const neutral: boolean = least <= 0 && most >= 0;
-      if (neutral && arms.every((arm: IArc): boolean => arm.k + arm.cos <= 0))
+        }
+        const neutral: boolean = least <= 0 && most >= 0;
+        if (neutral && arms.every((arm: IArc): boolean => arm.k + arm.cos <= 0))
         return 0;
-      const candidates: number[] = neutral ? [0, least, most] : [least, most];
+        const candidates: number[] = neutral ? [0, least, most] : [least, most];
       // The maximum of the two excesses can turn only at a stationary
       // point of an arm or where the arms tie. Include the zeros to find
       // the nearest point inside their overlap (zero excess).
-      for (const arc of arms) {
-        candidates.push(...zeroes(arc));
-        const phase: number = Math.atan2(arc.sin, arc.cos);
-        candidates.push(...within(phase), ...within(phase + Math.PI));
-      }
-      if (arms.length > 1) {
-        const [a, b] = arms as [IArc, IArc];
-        candidates.push(
-          ...zeroes({ k: a.k - b.k, cos: a.cos - b.cos, sin: a.sin - b.sin }),
-        );
-      }
-      let best: number = 0;
-      let gap: number = Infinity;
-      for (const angle of candidates) {
-        const sin: number = Math.sin(angle);
-        const cos: number = Math.cos(angle);
-        let excess: number = 0;
-        for (const arm of arms) {
+        for (const arc of arms) {
+          candidates.push(...zeroes(arc));
+          const phase: number = Math.atan2(arc.sin, arc.cos);
+          candidates.push(...within(phase), ...within(phase + Math.PI));
+        }
+        if (arms.length > 1) {
+          const [a, b] = arms as [IArc, IArc];
+          candidates.push(
+            ...zeroes({ k: a.k - b.k, cos: a.cos - b.cos, sin: a.sin - b.sin }),
+          );
+        }
+        let best: number = 0;
+        let gap: number = Infinity;
+        for (const angle of candidates) {
+          const sin: number = Math.sin(angle);
+          const cos: number = Math.cos(angle);
+          let excess: number = 0;
+          for (const arm of arms) {
           // An arccos root is exact only to the square root of the machine
           // epsilon near the ends of its range, so a crossing found there
           // reads a residue of that size: within it the arm reaches, or the
           // crossing nearest the posture loses to a deep lean whose excess
           // is exactly none, for a single instant.
-          const rounded: number =
+            const rounded: number =
             Math.sqrt(Number.EPSILON) *
             (Math.abs(arm.k) + Math.abs(arm.cos) + Math.abs(arm.sin));
-          excess = Math.max(
+            excess = Math.max(
             excess,
             arm.k + arm.cos * cos + arm.sin * sin - rounded,
           );
-        }
-        if (
+          }
+          if (
           excess < gap ||
           (excess === gap && Math.abs(angle) < Math.abs(best))
         ) {
-          best = angle;
-          gap = excess;
+            best = angle;
+            gap = excess;
+          }
         }
-      }
-      if (best === least) return span[0];
-      if (best === most) return span[1];
-      return (best * 180) / Math.PI;
+        if (best === least) return span[0];
+        if (best === most) return span[1];
+        return (best * 180) / Math.PI;
       };
     };
   }

@@ -1,13 +1,13 @@
 import {
-  type IAutoMovieGeometryActorReader,
-  type IAutoMovieGeometryMeasurementInput,
-  type IAutoMovieGeometryQueryReach,
   IAutoMovieGeometryResult,
-  type IAutoMoviePose,
-  type IAutoMovieResolvedBone,
   IAutoMovieSkeleton,
   IAutoMovieTransform,
   IAutoMovieVector3,
+  type IAutoMovieGeometryActorReader,
+  type IAutoMovieGeometryMeasurementInput,
+  type IAutoMovieGeometryQueryReach,
+  type IAutoMoviePose,
+  type IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieEngineHumanoidJointAxes } from "../kinematics/AutoMovieEngineHumanoidJointAxes";
@@ -15,7 +15,7 @@ import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinemati
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { prepareValidatePose } from "../validation/internal/validatePose";
+import { validatePose } from "../validation/internal/validatePose";
 import { createGeometryActorReader } from "./createGeometryActorReader";
 
 /*
@@ -77,9 +77,9 @@ export function measureGeometryReach(
     skeleton,
     AutoMovieEngineHumanoidJointAxes,
   )({ skeleton: skeleton.id, root: null, joints: [] });
-  let validate: ReturnType<typeof prepareValidatePose> | undefined;
+  let validate: ReturnType<typeof validatePose.prepareValidatePose> | undefined;
   const withinRom = (pose: IAutoMoviePose): boolean => {
-    validate ??= prepareValidatePose(skeleton);
+    validate ??= validatePose.prepareValidatePose(skeleton);
     return validate({ pose }).items.length === 0;
   };
   const left: IArmReachMeasurement | null = prepareArmReach(

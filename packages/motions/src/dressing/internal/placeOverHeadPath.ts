@@ -15,8 +15,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import {
+  prepareAlignHumanHandSurface,
+} from "../../posture/internal/prepareAlignHumanHandSurface";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * The path of a neck loop set over a partner's head, as frames of the loop,
@@ -150,6 +152,48 @@ export namespace placeOverHeadPath {
      * Complete the path from the presented loop and the chosen hands' gaps.
      */
     path: (start: IAutoMovieRigidTransform, handGap?: IHandGap) => IPath;
+
+    /** Select and certify the stop keys of an independently driven loop. */
+    stops: (
+      start: IAutoMovieRigidTransform,
+      handGap: IHandGap,
+      admit: AdmitSpan,
+    ) => IStops;
+  }
+
+  /** The phase-dependent constraints of the actual custody spans. */
+  export type AdmitSpan = (
+    phase: "lift" | "lower" | "assistedSeat" | "carriedSeat",
+    from: IAutoMovieRigidTransform,
+    to: IAutoMovieRigidTransform,
+  ) => boolean;
+
+  /** The admitted prop poses and the length of each intervening span. */
+  export interface IStops {
+    frames: readonly IAutoMovieRigidTransform[];
+    lengths: readonly number[];
+    released: boolean;
+  }
+
+  /** Certify the origin and short rotation arc used by two custody stop keys. */
+  export function clearsOriginSpan(
+    from: IAutoMovieRigidTransform,
+    to: IAutoMovieRigidTransform,
+    sweep: ISweep,
+    minimum: number,
+  ): boolean {
+    const position: (u: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(from.position, to.position);
+    const rotation: (u: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareSlerp(from.rotation, to.rotation);
+    const travel: number = AutoMovieEngineVector3.distance(from.position, to.position) +
+      sweep.radius(ZERO) * AutoMovieEngineQuaternion.angle(from.rotation, to.rotation);
+    return clearsSweep(
+      (u: number): number =>
+        sweep.gap({ position: position(u), rotation: rotation(u) }),
+      travel,
+      minimum,
+    );
   }
 
   /*
@@ -356,17 +400,80 @@ export namespace placeOverHeadPath {
       pivot: props.wear,
     };
 
-    return { apex: apex.frame, path };
+    return {
+      apex: apex.frame,
+      path,
+      stops(start, handGap, admit): IStops {
+        const { keys, lengths, released }: ICourse = choose(
+          start,
+          handGap,
+          admit,
+        );
+        return {
+          frames: keys.map(({ frame }: IKey): IAutoMovieRigidTransform => frame),
+          lengths,
+          released,
+        };
+      },
+    };
 
     function path(start: IAutoMovieRigidTransform, handGap?: IHandGap): IPath {
+      const { keys, lengths, released }: ICourse = choose(start, handGap);
+      const moves: readonly ReturnType<typeof prepareBetween>[] = keys
+        .slice(0, -1)
+        .map((key: IKey, i: number) => prepareBetween(key, keys[i + 1]!));
+      const eased: (u: number) => number =
+        AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+      const total: number = lengths.reduce(
+        (a: number, b: number): number => a + b,
+        0,
+      );
+      return {
+        apex: keys[1]!.frame,
+        worn: keys.at(-1)!.frame,
+        length: total,
+        ...(released ? { assistUntil: 1 - lengths.at(-1)! / total } : {}),
+        at: (ratio: number): IAutoMovieRigidTransform => {
+          let left: number = Math.min(1, Math.max(0, ratio)) * total;
+          let i: number = 0;
+          for (; i < lengths.length - 1 && left > lengths[i]!; ++i)
+            left -= lengths[i]!;
+          return moves[i]!(eased(Math.min(1, left / lengths[i]!)));
+        },
+      };
+    }
+
+    function choose(
+      start: IAutoMovieRigidTransform,
+      handGap?: IHandGap,
+      admit?: AdmitSpan,
+    ): ICourse {
+      const lowered: IAutoMovieRigidTransform = atFall(0);
+      if (admit !== undefined && !admit("lift", start, apex.frame))
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "reach",
+          axis: "prop",
+          value: "lift",
+          reason: "the loop or a carrying hand meets an upper body on the lift to the crown",
+          fix: "present the loop clear of both bodies before lifting",
+        });
       let fall: number = limit;
       let neckKey: IKey = neckLevel;
       let released: boolean = false;
       if (handGap !== undefined) {
-        const settled: number | undefined = settledFall(
+        const candidate: number | undefined = settledFall(
           fall,
           (degrees: number): number => handGap.shoulders(atFall(degrees)),
         );
+        const settled: number | undefined =
+          admit === undefined || candidate === undefined
+            ? candidate
+            : admit("lower", apex.frame, neckLevel.frame) &&
+                admit("assistedSeat", neckLevel.frame, lowered)
+              ? admittedFall(lowered, candidate, atFall, (from, to) =>
+                  admit("assistedSeat", from, to),
+                )
+              : undefined;
         if (settled !== undefined) fall = settled;
         else {
           // Use half the opening's spare radial clearance to pass behind the
@@ -383,9 +490,21 @@ export namespace placeOverHeadPath {
           };
           const sweeps: IHandGap["sweeps"] = handGap.sweeps;
           const carrierFall: number | undefined =
-            sweeps !== undefined && clear(apex, neckKey, sweeps.assisted)
-              ? carriedFall(neckKey, fall, atFall, sweeps.carried)
-              : undefined;
+            admit === undefined
+              ? sweeps !== undefined && clear(apex, neckKey, sweeps.assisted)
+                ? admittedFall(neckKey.frame, fall, atFall, (from, to) =>
+                    clear(
+                      { frame: from, pivot: neckKey.pivot },
+                      { frame: to, pivot: neckKey.pivot },
+                      sweeps.carried,
+                    ),
+                  )
+                : undefined
+              : admit("lower", apex.frame, neckKey.frame)
+                ? admittedFall(neckKey.frame, fall, atFall, (from, to) =>
+                    admit("carriedSeat", from, to),
+                  )
+                : undefined;
           if (carrierFall === undefined)
             throw new AutoMovieMotionHumanRefusal({
               kind: "reach",
@@ -405,7 +524,7 @@ export namespace placeOverHeadPath {
         apex,
         neckKey,
       ];
-      if (!released) keys.push({ frame: atFall(0), pivot: props.wear });
+      if (!released) keys.push({ frame: lowered, pivot: props.wear });
       keys.push({ frame: final, pivot: props.wear });
 
       // The last segment includes the front's travel about the nape as well
@@ -425,29 +544,7 @@ export namespace placeOverHeadPath {
           );
           return Math.max(1e-6, travel + (last ? turnLength : 0));
         });
-      const moves: readonly ReturnType<typeof prepareBetween>[] = keys
-        .slice(0, -1)
-        .map((key: IKey, i: number) => prepareBetween(key, keys[i + 1]!));
-      const eased: (u: number) => number =
-        AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
-      const total: number = lengths.reduce(
-        (a: number, b: number): number => a + b,
-        0,
-      );
-      return {
-        apex: keys[1]!.frame,
-        worn: final,
-        length: total,
-        ...(released ? { assistUntil: 1 - lengths.at(-1)! / total } : {}),
-        at: (ratio: number): IAutoMovieRigidTransform => {
-          // What is left of the path after each whole segment before it.
-          let left: number = Math.min(1, Math.max(0, ratio)) * total;
-          let i: number = 0;
-          for (; i < lengths.length - 1 && left > lengths[i]!; ++i)
-            left -= lengths[i]!;
-          return moves[i]!(eased(Math.min(1, left / lengths[i]!)));
-        },
-      };
+      return { keys, lengths, released };
     }
   }
 
@@ -462,6 +559,18 @@ export namespace placeOverHeadPath {
      * Final placement by the carrier alone.
      */
     carried: ISweep;
+
+    /** The lift while the second grip is still free. */
+    approaching: ISweep;
+
+    /** The final wear contact with both grips still held. */
+    seating: ISweep;
+  }
+
+  interface ICourse {
+    keys: readonly IKey[];
+    lengths: readonly number[];
+    released: boolean;
   }
 
   /*
@@ -497,17 +606,19 @@ export namespace placeOverHeadPath {
   }
 
   /*
-   * The carrier slides the released loop forward as its front descends.
+   * Descend from the preferred fall to the first certified seating span.
    */
-  function carriedFall(
-    neck: IKey,
+  function admittedFall(
+    from: IAutoMovieRigidTransform,
     limit: number,
     atFall: (degrees: number) => IAutoMovieRigidTransform,
-    carrier: ISweep,
+    admits: (
+      from: IAutoMovieRigidTransform,
+      to: IAutoMovieRigidTransform,
+    ) => boolean,
   ): number | undefined {
     for (let degrees: number = limit; ; degrees = Math.max(0, degrees - STEP)) {
-      if (clear(neck, { frame: atFall(degrees), pivot: neck.pivot }, carrier))
-        return degrees;
+      if (admits(from, atFall(degrees))) return degrees;
       if (degrees === 0) return undefined;
     }
   }
@@ -524,12 +635,17 @@ export namespace placeOverHeadPath {
     const from: IAutoMovieVector3 = pivotOf(a.frame);
     const to: IAutoMovieVector3 = pivotOf(b.frame);
     const turn: (u: number) => IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareSlerp(a.frame.rotation, b.frame.rotation);
+      AutoMovieEngineQuaternion.prepareSlerp(
+        a.frame.rotation,
+        b.frame.rotation,
+      );
     const slide: (u: number) => IAutoMovieVector3 =
       AutoMovieEngineVector3.prepareLerp(from, to);
     return (u: number): IAutoMovieRigidTransform => aligned(turn(u), slide(u));
   }
 }
+
+const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /*
  * How far above the crown the loop's plane passes, metres (provisional: clear

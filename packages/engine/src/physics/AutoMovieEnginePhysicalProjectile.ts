@@ -11,24 +11,19 @@ import {
   IAutoMovieSphere,
   IAutoMovieVector3,
   type IAutoMovieMotionPreparationSuccess,
-} from "@automovie/interface";
-import type {
-  IAutoMoviePhysicalShapeNearest,
-  IAutoMovieProjectileFirstContactCertifiedShapePose,
-  IAutoMovieProjectileFirstContactContinuousPose,
-  IAutoMovieProjectileFirstContactShapePose,
-  IAutoMovieResolveContactEvents,
-  IAutoMovieRigidTransform,
+  type IAutoMoviePhysicalShapeNearest,
+  type IAutoMovieProjectileFirstContactCertifiedShapePose,
+  type IAutoMovieProjectileFirstContactContinuousPose,
+  type IAutoMovieProjectileFirstContactShapePose,
+  type IAutoMovieResolveContactEvents,
+  type IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieEngineCompositionContact } from "../composition/AutoMovieEngineCompositionContact";
 import { AutoMovieEngineMotionBound } from "../geometry/AutoMovieEngineMotionBound";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import {
-  MotionKeyFraction as Fraction,
-  type IMotionKeyFraction,
-} from "../math/internal/motionKeyFraction";
+import { MotionKeyFraction as Fraction } from "../math/internal/MotionKeyFraction";
 import type { AutoMovieEngineMotionBallistic } from "../motion/AutoMovieEngineMotionBallistic";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 import { AutoMovieEngineAir } from "./AutoMovieEngineAir";
@@ -37,17 +32,15 @@ import { PROJECTILE_DRAG_INTEGRATION } from "./internal/PROJECTILE_DRAG_INTEGRAT
 import { ProjectileContinueImplementation } from "./internal/ProjectileContinueImplementation";
 import { ProjectileDragFlightImplementation } from "./internal/ProjectileDragFlightImplementation";
 import { physicalShapeQueryImplementation } from "./internal/physicalShapeQueryImplementation";
-import {
-  prepareProjectileRoundContact,
-  type IProjectileContactRound,
-} from "./internal/prepareProjectileRoundContact";
-import { prepareProjectilePlaneDeparture } from "./internal/projectilePlaneDeparture";
-import { prepareProjectileShapeDeparture } from "./internal/projectileShapeDeparture";
+import { prepareBallisticProjectileKinematics } from "./internal/prepareBallisticProjectileKinematics";
+import { prepareProjectilePlaneDeparture } from "./internal/prepareProjectilePlaneDeparture";
+import { prepareProjectileRoundContact } from "./internal/prepareProjectileRoundContact";
+import { prepareProjectileShapeDeparture } from "./internal/prepareProjectileShapeDeparture";
 
 const PROJECTILE_FIXED_ROUND: unique symbol = Symbol("fixed projectile round");
 
 interface IFixedRoundCollider {
-  readonly geometry: IProjectileContactRound;
+  readonly geometry: prepareProjectileRoundContact.IProjectileContactRound;
   readonly distance: IAutoMovieProjectileFirstContact.ICollider["distance"];
   readonly nearest: IAutoMovieProjectileFirstContact.ICollider["nearest"];
 }
@@ -147,9 +140,9 @@ export namespace AutoMovieEnginePhysicalProjectile {
       );
     if (start === end && !includeEnd) return { success: true, value: null };
 
-    const begin: IMotionKeyFraction = Fraction.from(start);
-    const close: IMotionKeyFraction = Fraction.from(end);
-    const radius: IMotionKeyFraction = Fraction.from(flight.radius);
+    const begin: Fraction.IMotionKeyFraction = Fraction.from(start);
+    const close: Fraction.IMotionKeyFraction = Fraction.from(end);
+    const radius: Fraction.IMotionKeyFraction = Fraction.from(flight.radius);
     const trajectory: IPlaneTrajectory = {
       origin: planeVector(flight.origin),
       velocity: planeVector(flight.velocity),
@@ -174,7 +167,7 @@ export namespace AutoMovieEnginePhysicalProjectile {
       const initial: bigint = valueAt(gap, begin).numerator;
       let crossing: IPlaneCrossing | undefined;
       if (slot === departing && initial <= 0n) {
-        const slope: IMotionKeyFraction = Fraction.add(
+        const slope: Fraction.IMotionKeyFraction = Fraction.add(
           gap.linear,
           Fraction.scale(Fraction.multiply(gap.quadratic, begin), 2n),
         );
@@ -247,7 +240,10 @@ export namespace AutoMovieEnginePhysicalProjectile {
       );
     }
     const time: number = first.bracket.end;
-    const gap: IMotionKeyFraction = valueAt(first.gap, Fraction.from(time));
+    const gap: Fraction.IMotionKeyFraction = valueAt(
+      first.gap,
+      Fraction.from(time),
+    );
     if (gap.numerator > 0n || (time === end && !includeEnd))
       return refusePlaneContact(
         "resolution",
@@ -257,7 +253,9 @@ export namespace AutoMovieEnginePhysicalProjectile {
       );
     const before: AutoMovieEngineMotionBallistic.IFlightLegState =
       flight.at(time);
-    const height: IMotionKeyFraction = first.gap.height(before.position);
+    const height: Fraction.IMotionKeyFraction = first.gap.height(
+      before.position,
+    );
     if (Fraction.compare(height, radius) > 0)
       return refusePlaneContact(
         "resolution",
@@ -349,17 +347,34 @@ export namespace AutoMovieEnginePhysicalProjectile {
    * once here.
    *
    * @param segment The segment.
+   * @param through Last second on the original launch clock to retain in a
+   *   bounded drag continuation, when known.
    * @returns The state at a second since the original launch, at or after
    *   `from`.
    */
   export function prepareContinued(
     segment: IAutoMovieProjectileContinue.ISegment,
+    through?: number,
   ): (t: number) => IAutoMovieProjectileState {
     switch (segment.kind) {
       case "flight": {
-        const at: (t: number) => IAutoMovieProjectileState =
-          AutoMovieEngineAir.prepareProjectile(segment.projectile);
         const start: number = segment.start;
+        const projectile: IAutoMovieProjectile = segment.projectile;
+        const horizon: number | undefined =
+          through === undefined ? undefined : through - start;
+        const retained: IAutoMovieProjectileFlight | undefined =
+          horizon === undefined || projectile.drag === undefined
+            ? undefined
+            : ProjectileDragFlightImplementation.prepareSearch(
+                projectile,
+                horizon,
+              )?.finish(horizon);
+        const at: (t: number) => IAutoMovieProjectileState =
+          AutoMovieEngineAir.prepareProjectile(
+            retained === undefined
+              ? projectile
+              : { ...projectile, flight: retained },
+          );
         return (t: number): IAutoMovieProjectileState => at(t - start);
       }
       case "roll": {
@@ -674,16 +689,18 @@ export namespace AutoMovieEnginePhysicalProjectile {
      * The signed plane height of one endpoint.
      */
     function height(endpoint: IAutoMovieVector3): number {
-      return AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(endpoint, fixedPoint),
-        n,
+      return (
+        (endpoint.x - fixedPoint.x) * n.x +
+        (endpoint.y - fixedPoint.y) * n.y +
+        (endpoint.z - fixedPoint.z) * n.z
       );
     }
     return {
       id,
       plane: { point: fixedPoint, normal: n },
       speed: (): number => 0,
-      distance: (a, b): number => Math.min(height(a), height(b)),
+      distance: (a, b): number =>
+        a === b ? height(a) : Math.min(height(a), height(b)),
       departure: colliderDeparture((projectile, options) =>
         prepareProjectilePlaneDeparture(id, n, projectile, options),
       ),
@@ -692,7 +709,7 @@ export namespace AutoMovieEnginePhysicalProjectile {
         b: IAutoMovieVector3,
       ): IAutoMovieProjectileFirstContact.INearest => {
         const da: number = height(a);
-        const db: number = height(b);
+        const db: number = a === b ? da : height(b);
         const low: IAutoMovieVector3 = da <= db ? a : b;
         const d: number = Math.min(da, db);
         return {
@@ -1049,8 +1066,10 @@ export namespace AutoMovieEnginePhysicalProjectile {
       flight === undefined || flight === projectile.flight
         ? projectile
         : { ...projectile, flight };
-    const at: (t: number) => IAutoMovieProjectileState =
-      AutoMovieEngineAir.prepareProjectile(flown);
+    const ballistic: prepareBallisticProjectileKinematics.IReader | undefined =
+      projectile.drag === undefined
+        ? prepareBallisticProjectileKinematics(projectile)
+        : undefined;
 
     // The resolver's weapon needs an owner no collider is named after: a name
     // longer than every one of theirs.
@@ -1065,20 +1084,24 @@ export namespace AutoMovieEnginePhysicalProjectile {
       "'",
     );
 
-    const fastest = prepareProjectileContactSpeed(flown, options, at, span);
+    const fastest = prepareProjectileContactSpeed(
+      flown,
+      options,
+      ballistic?.velocity,
+      span,
+    );
     const step: number = contactStep(span, options, fastest(span));
 
+    // The same resolver sees the fixed and opaque candidates. A drag-free
+    // sphere's geometry needs only its centre at each of those scan instants.
     const offset: IAutoMovieVector3 | undefined = options.tail;
-    const tail:
-      | ((state: IAutoMovieProjectileState) => IAutoMovieVector3)
-      | undefined =
-      offset === undefined
-        ? undefined
-        : (state: IAutoMovieProjectileState): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.add(
-              state.position,
-              AutoMovieEngineQuaternion.rotateVector(state.rotation!, offset),
-            );
+    const sample: (t: number) => IAutoMovieResolveContactEvents.IWeaponFrame =
+      offset === undefined && ballistic !== undefined
+        ? (t: number): IAutoMovieResolveContactEvents.IWeaponFrame => ({
+            position: ballistic.position(t),
+            tail: undefined,
+          })
+        : prepareProjectileContactFrame(flown, offset);
     const events: IAutoMovieResolveContactEvents.IEvent[] =
       AutoMovieEngineCompositionContact.prepareResolveEvents({
         weapons: [
@@ -1086,20 +1109,11 @@ export namespace AutoMovieEnginePhysicalProjectile {
             id: owner,
             owner,
             radius: options.radius,
-            position: (t: number): IAutoMovieVector3 => at(t).position,
-            sample:
-              tail === undefined
-                ? (t: number): IAutoMovieResolveContactEvents.IWeaponFrame => ({
-                    position: at(t).position,
-                    tail: undefined,
-                  })
-                : (t: number): IAutoMovieResolveContactEvents.IWeaponFrame => {
-                    const state: IAutoMovieProjectileState = at(t);
-                    return { position: state.position, tail: tail(state) };
-                  },
-            ...(tail === undefined
+            position: (t: number): IAutoMovieVector3 => sample(t).position,
+            sample,
+            ...(offset === undefined
               ? {}
-              : { tail: (t: number): IAutoMovieVector3 => tail(at(t)) }),
+              : { tail: (t: number): IAutoMovieVector3 => sample(t).tail! }),
             // Every point of the flight moves no faster over a window than the
             // step's own bound reads over it (`prepareContactSpeed`).
             speed:
@@ -1167,10 +1181,10 @@ export namespace AutoMovieEnginePhysicalProjectile {
       (c: IAutoMovieProjectileFirstContact.ICollider): boolean =>
         c.id === first.against,
     )!;
-    const met: IAutoMovieProjectileState = at(first.time);
+    const met: IAutoMovieResolveContactEvents.IWeaponFrame = sample(first.time);
     const near: IAutoMovieProjectileFirstContact.INearest = collider.nearest(
       met.position,
-      tail === undefined ? met.position : tail(met),
+      met.tail ?? met.position,
       first.time,
     );
     return finish({
@@ -1222,7 +1236,7 @@ interface IPlaneCollider {
 
 interface IRoundCollider {
   readonly collider: IAutoMovieProjectileFirstContact.ICollider;
-  readonly round: IProjectileContactRound;
+  readonly round: prepareProjectileRoundContact.IProjectileContactRound;
 }
 
 function firstFixedRoundContact(
@@ -1324,17 +1338,17 @@ function finiteProjectileVector(vector: IAutoMovieVector3): boolean {
 
 /** Signed distance polynomial to the plane, offset by the sphere radius. */
 interface IPlaneGap {
-  readonly quadratic: IMotionKeyFraction;
-  readonly linear: IMotionKeyFraction;
-  readonly constant: IMotionKeyFraction;
-  height(point: Readonly<IAutoMovieVector3>): IMotionKeyFraction;
+  readonly quadratic: Fraction.IMotionKeyFraction;
+  readonly linear: Fraction.IMotionKeyFraction;
+  readonly constant: Fraction.IMotionKeyFraction;
+  height(point: Readonly<IAutoMovieVector3>): Fraction.IMotionKeyFraction;
 }
 
 /** Exact coordinates of a point or a vector for a plane projection. */
 interface IPlaneVector {
-  readonly x: IMotionKeyFraction;
-  readonly y: IMotionKeyFraction;
-  readonly z: IMotionKeyFraction;
+  readonly x: Fraction.IMotionKeyFraction;
+  readonly y: Fraction.IMotionKeyFraction;
+  readonly z: Fraction.IMotionKeyFraction;
 }
 
 interface IPlaneTrajectory {
@@ -1368,10 +1382,10 @@ function refusePlaneContact(
 function planeGap(
   flight: IPlaneTrajectory,
   plane: IAutoMovieProjectileFirstContact.IPlane,
-  radius: IMotionKeyFraction,
+  radius: Fraction.IMotionKeyFraction,
 ): IPlaneGap {
   const { x, y, z }: IPlaneVector = planeVector(plane.normal);
-  function project(v: IPlaneVector): IMotionKeyFraction {
+  function project(v: IPlaneVector): Fraction.IMotionKeyFraction {
     return Fraction.add(
       Fraction.add(Fraction.multiply(x, v.x), Fraction.multiply(y, v.y)),
       Fraction.multiply(z, v.z),
@@ -1379,7 +1393,9 @@ function planeGap(
   }
   // Jolt 7f019b73, CastSphereVsTriangles.cpp, tests signed height against
   // radius and intersects the linear cast. Gravity adds the quadratic term.
-  const surface: IMotionKeyFraction = project(planeVector(plane.point));
+  const surface: Fraction.IMotionKeyFraction = project(
+    planeVector(plane.point),
+  );
   return {
     quadratic: Fraction.scale(project(flight.gravity), 1n, 2n),
     linear: project(flight.velocity),
@@ -1387,7 +1403,7 @@ function planeGap(
       Fraction.subtract(project(flight.origin), surface),
       radius,
     ),
-    height: (point: Readonly<IAutoMovieVector3>): IMotionKeyFraction =>
+    height: (point: Readonly<IAutoMovieVector3>): Fraction.IMotionKeyFraction =>
       Fraction.subtract(project(planeVector(point)), surface),
   };
 }
@@ -1400,7 +1416,7 @@ function planeVector(v: Readonly<IAutoMovieVector3>): IPlaneVector {
   };
 }
 
-function valueAt(gap: IPlaneGap, time: IMotionKeyFraction): IMotionKeyFraction {
+function valueAt(gap: IPlaneGap, time: Fraction.IMotionKeyFraction): Fraction.IMotionKeyFraction {
   return Fraction.add(
     Fraction.multiply(
       Fraction.add(Fraction.multiply(gap.quadratic, time), gap.linear),
@@ -1420,10 +1436,10 @@ function samePlaneGap(a: IPlaneGap, b: IPlaneGap): boolean {
 
 /** A rational root can be rounded directly in both directions. */
 function rationalPlaneRoot(
-  root: IMotionKeyFraction,
+  root: Fraction.IMotionKeyFraction,
   type: "entry" | "tangent",
-  begin: IMotionKeyFraction,
-  close: IMotionKeyFraction,
+  begin: Fraction.IMotionKeyFraction,
+  close: Fraction.IMotionKeyFraction,
   includeEnd: boolean,
 ): IPlaneCrossing | undefined {
   const right: number = Fraction.compare(root, close);
@@ -1442,8 +1458,8 @@ function rationalPlaneRoot(
 /** Select the descending root or an isolated tangent from positive clearance. */
 function enteringPlaneRoot(
   gap: IPlaneGap,
-  begin: IMotionKeyFraction,
-  close: IMotionKeyFraction,
+  begin: Fraction.IMotionKeyFraction,
+  close: Fraction.IMotionKeyFraction,
   start: number,
   end: number,
   includeEnd: boolean,
@@ -1459,7 +1475,7 @@ function enteringPlaneRoot(
           close,
           includeEnd,
         );
-  const discriminant: IMotionKeyFraction = Fraction.subtract(
+  const discriminant: Fraction.IMotionKeyFraction = Fraction.subtract(
     Fraction.multiply(b, b),
     Fraction.scale(Fraction.multiply(a, c), 4n),
   );
@@ -1476,9 +1492,9 @@ function enteringPlaneRoot(
   // The descending root obeys 2at + b = -sqrt(discriminant). Comparing
   // on the negative branch by squared magnitude keeps window tests exact.
   const sign: number = a.numerator > 0n ? 1 : -1;
-  const twice: IMotionKeyFraction = Fraction.scale(a, 2n);
-  function compare(time: IMotionKeyFraction): number {
-    const reduced: IMotionKeyFraction = Fraction.add(
+  const twice: Fraction.IMotionKeyFraction = Fraction.scale(a, 2n);
+  function compare(time: Fraction.IMotionKeyFraction): number {
+    const reduced: Fraction.IMotionKeyFraction = Fraction.add(
       Fraction.multiply(twice, time),
       b,
     );
@@ -1494,7 +1510,7 @@ function enteringPlaneRoot(
 
   // Press et al., Numerical Recipes §5.6, chooses q without subtracting
   // near-equal terms. Use the estimate only to seed the exact comparison.
-  const scale: IMotionKeyFraction = Fraction.maximum(
+  const scale: Fraction.IMotionKeyFraction = Fraction.maximum(
     Fraction.absolute(a),
     Fraction.maximum(Fraction.absolute(b), Fraction.absolute(c)),
   );
@@ -1519,7 +1535,7 @@ function enteringPlaneRoot(
 
 /** Enclose a root between adjacent nonnegative binary64 seconds. */
 function bracketPlaneRoot(
-  compare: (t: IMotionKeyFraction) => number,
+  compare: (t: Fraction.IMotionKeyFraction) => number,
   estimate: number,
   start: number,
   end: number,
@@ -1572,10 +1588,34 @@ function contactStep(
   );
 }
 
+/** Bind the swept endpoints when the query needs the flight state. */
+function prepareProjectileContactFrame(
+  projectile: IAutoMovieProjectile,
+  offset: IAutoMovieVector3 | undefined,
+): (seconds: number) => IAutoMovieResolveContactEvents.IWeaponFrame {
+  const at: (seconds: number) => IAutoMovieProjectileState =
+    AutoMovieEngineAir.prepareProjectile(projectile);
+  if (offset === undefined)
+    return (seconds: number): IAutoMovieResolveContactEvents.IWeaponFrame => ({
+      position: at(seconds).position,
+      tail: undefined,
+    });
+  return (seconds: number): IAutoMovieResolveContactEvents.IWeaponFrame => {
+    const { position, rotation }: IAutoMovieProjectileState = at(seconds);
+    return {
+      position,
+      tail: AutoMovieEngineVector3.add(
+        position,
+        AutoMovieEngineQuaternion.rotateVector(rotation!, offset),
+      ),
+    };
+  };
+}
+
 function prepareProjectileContactSpeed(
   projectile: IAutoMovieProjectile,
   options: IAutoMovieProjectileFirstContact.IOptions,
-  prepared?: (t: number) => IAutoMovieProjectileState,
+  prepared?: (t: number) => IAutoMovieVector3,
   searchSpan?: IAutoMovieProjectileFirstContact.ISpan,
 ): (span: IAutoMovieProjectileFirstContact.ISpan) => number {
   const flight: IAutoMovieProjectileFlight | undefined =
@@ -1619,17 +1659,15 @@ function prepareProjectileContactSpeed(
     return (): number => speed;
   }
   // A drag-free flight has convex squared speed, even under nonzero gravity.
-  const at: (t: number) => IAutoMovieProjectileState =
+  const velocity: (t: number) => IAutoMovieVector3 =
     prepared ??
-    AutoMovieEngineAir.prepareProjectile(
-      flight === undefined || projectile.flight === flight
-        ? projectile
-        : { ...projectile, flight },
-    );
+    (flight === undefined
+      ? prepareBallisticProjectileKinematics(projectile).velocity
+      : (t: number): IAutoMovieVector3 => flight.at(t).velocity);
   return (span: IAutoMovieProjectileFirstContact.ISpan): number =>
     Math.max(
-      AutoMovieEngineVector3.length(at(span.start).velocity),
-      AutoMovieEngineVector3.length(at(span.end).velocity),
+      AutoMovieEngineVector3.length(velocity(span.start)),
+      AutoMovieEngineVector3.length(velocity(span.end)),
     ) + turning;
 }
 

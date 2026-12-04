@@ -19,18 +19,13 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { prepareResolveHumanTrunk } from "../compose/internal/resolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "../compose/internal/prepareResolveHumanTrunk";
 import { seated } from "../everyday/internal/seated";
 import { sitPlace } from "../everyday/internal/sitPlace";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeadingAngles";
 import { AutoMovieMotionHumanGrip } from "./AutoMovieMotionHumanGrip";
-import {
-  prepareScullSeatPoint,
-  prepareScullStretcher,
-  SCULL_CATCH_LEAN,
-  SCULL_FINISH_LEAN,
-} from "./internal/prepareScullStation";
+import { prepareScullStation } from "./internal/prepareScullStation";
 
 /** Contacts for the bow and stroke rowers of a double scull. */
 export namespace AutoMovieMotionHumanAquaticCrew {
@@ -165,7 +160,9 @@ export namespace AutoMovieMotionHumanAquaticCrew {
 
     const bow: StationRead = prepareStation(bowId, bind, waterline);
     const aft: StationRead = prepareStation(strokeId, bind, waterline);
-    const articulation: IAutoMovieArticulatedRigReader.IDemand = rig.demand(links);
+    const articulation: IAutoMovieArticulatedRigReader.IDemand = rig.demand(
+      links,
+    );
     const pose: IAutoMovieMotionEntityPlan<Link>["pose"] = hull.pose;
     const entered: IAutoMovieMotionPose<Link> = pose(catchAt);
     const travel: readonly Link[] = Object.keys(entered.travels) as Link[];
@@ -252,8 +249,8 @@ function prepareStation(
   waterline: number,
 ): StationRead {
   const seat: SiteRead = bind(station.seat, "seat", "seat");
-  const seatPoint: ReturnType<typeof prepareScullSeatPoint> =
-    prepareScullSeatPoint(seat.depth);
+  const seatPoint: ReturnType<typeof prepareScullStation.prepareScullSeatPoint> =
+    prepareScullStation.prepareScullSeatPoint(seat.depth);
   const leftFoot: SiteRead = bind(station.leftFoot, "surface");
   const rightFoot: SiteRead = bind(station.rightFoot, "surface");
   const leftGrip: SiteRead = bind(station.leftGrip, "handle", "grip");
@@ -296,8 +293,8 @@ function admitReach(
       "rightUpperArm",
     ]);
   const keys: readonly IAutoMovieResolvedBones[] = [
-    pose(posture(first, SCULL_CATCH_LEAN)),
-    pose(posture(finish, SCULL_FINISH_LEAN)),
+    pose(posture(first, prepareScullStation.SCULL_CATCH_LEAN)),
+    pose(posture(finish, prepareScullStation.SCULL_FINISH_LEAN)),
   ];
   const frames: readonly IAutoMovieMotionHumanAquaticCrew.IStationFrame[] = [
     first,
@@ -325,8 +322,8 @@ function admitReach(
   for (const side of ["left", "right"] as const) {
     const foot: keyof IAutoMovieMotionHumanAquaticCrew.IStationIdentity = `${side}Foot`;
     const grip: keyof IAutoMovieMotionHumanAquaticCrew.IStationIdentity = `${side}Grip`;
-    const footAt: ReturnType<typeof prepareScullStretcher> =
-      prepareScullStretcher(body, side);
+    const footAt: ReturnType<typeof prepareScullStation.prepareScullStretcher> =
+      prepareScullStation.prepareScullStretcher(body, side);
     const wristAt: ReturnType<typeof AutoMovieMotionHumanGrip.prepareCylinder> =
       AutoMovieMotionHumanGrip.prepareCylinder(body, side);
     const hip: number = AutoMovieEngineBoneIndex[`${side}UpperLeg`];

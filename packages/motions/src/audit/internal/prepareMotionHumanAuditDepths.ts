@@ -1,7 +1,7 @@
 import {
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEnginePhysics,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanColliders,
@@ -80,7 +80,9 @@ export function prepareMotionHumanAuditDepths(
     shape.kind === "hull" ? undefined : prepareDistance(shape),
   );
   return ({ pose }: IAutoMovieMotionHumanColliders.IPlaced) => {
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(pose.rotation);
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      pose.rotation,
+    );
     return (
       probes: readonly IAutoMovieVector3[],
       a: IAutoMovieMotionHumanColliders.IPlaced,
@@ -128,7 +130,10 @@ export function prepareMotionHumanAuditDepths(
             continue;
           const apart: number = ordinary
             ? Math.sqrt(squared)
-            : AutoMovieEngineVector3.distance({ x: lx, y: ly, z: lz }, ball.centre);
+            : AutoMovieEngineVector3.distance(
+                { x: lx, y: ly, z: lz },
+                ball.centre,
+              );
           if (room !== undefined) roomy = Math.max(roomy, ball.radius - apart);
           if (apart >= ball.radius) continue;
           const distance: AutoMovieEnginePhysics.ISegmentDistance | undefined =

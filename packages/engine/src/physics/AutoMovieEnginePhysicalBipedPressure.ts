@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
 import { AutoMovieEnginePhysicalIcpController } from "./AutoMovieEnginePhysicalIcpController";
+import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
 import {
   AutoMovieEnginePhysicalPlanarPolygon,
 } from "./AutoMovieEnginePhysicalPlanarPolygon";
@@ -56,13 +56,13 @@ export namespace AutoMovieEnginePhysicalBipedPressure {
       };
     }
     return (input: IInput): IResult => {
-    const support: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = AutoMovieEnginePhysicalPlanarPolygon.hull(
-      input.outlines.flatMap(
-        (outline: readonly IAutoMovieVector3[]): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =>
-          outline.map(map),
-      ),
-    );
-    const result: AutoMovieEnginePhysicalIcpController.IResult =
+      const support: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = AutoMovieEnginePhysicalPlanarPolygon.hull(
+        input.outlines.flatMap(
+          (outline: readonly IAutoMovieVector3[]): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =>
+            outline.map(map),
+        ),
+      );
+      const result: AutoMovieEnginePhysicalIcpController.IResult =
       update({
         state: input.state,
         support,
@@ -84,12 +84,12 @@ export namespace AutoMovieEnginePhysicalBipedPressure {
         center: map(input.center),
         omega: input.omega,
       });
-    return {
-      pressure: { x: result.cop.x, y: prepared.floor, z: result.cop.y },
-      pivot: { x: result.cmp.x, y: prepared.floor, z: result.cmp.y },
-      converged: result.converged,
-      state: result.state,
-    };
+      return {
+        pressure: { x: result.cop.x, y: prepared.floor, z: result.cop.y },
+        pivot: { x: result.cmp.x, y: prepared.floor, z: result.cmp.y },
+        converged: result.converged,
+        state: result.state,
+      };
     };
   }
 

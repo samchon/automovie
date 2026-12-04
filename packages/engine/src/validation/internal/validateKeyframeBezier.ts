@@ -1,5 +1,7 @@
-import { IAutoMovieKeyframe } from "@automovie/interface";
-import type { IAutoMovieViolationCollector } from "@automovie/interface";
+import {
+  IAutoMovieKeyframe,
+  type IAutoMovieViolationCollector,
+} from "@automovie/interface";
 
 /*
  * Require four controls only for cubicBezier and restrict X controls to

@@ -10,27 +10,6 @@ const CONSTRAINT: IAutoMovieCameraDepthPrecisionConstraint = {
   maximumStepMeters: 20,
 };
 
-function evaluate(
-  overrides: Partial<
-    Parameters<
-      typeof AutoMovieEngineCameraClearance.evaluateAutoMovieCameraDepthPrecision
-    >[0]
-  > = {},
-): ReturnType<
-  typeof AutoMovieEngineCameraClearance.evaluateAutoMovieCameraDepthPrecision
-> {
-  return AutoMovieEngineCameraClearance.evaluateAutoMovieCameraDepthPrecision({
-    camera: "camera-main",
-    time: 1.25,
-    near: 1,
-    far: 101,
-    requiredNear: 2,
-    requiredFar: 50,
-    constraint: CONSTRAINT,
-    ...overrides,
-  });
-}
-
 /**
  * Standard fixed-point depth precision reports an addressed far-end cell.
  *
@@ -185,4 +164,25 @@ export function test_engine_film_camera_depth_precision(): void {
     ]),
     { same: true, camera: true, time: true },
   );
+}
+
+function evaluate(
+  overrides: Partial<
+    Parameters<
+      typeof AutoMovieEngineCameraClearance.evaluateAutoMovieCameraDepthPrecision
+    >[0]
+  > = {},
+): ReturnType<
+  typeof AutoMovieEngineCameraClearance.evaluateAutoMovieCameraDepthPrecision
+> {
+  return AutoMovieEngineCameraClearance.evaluateAutoMovieCameraDepthPrecision({
+    camera: "camera-main",
+    time: 1.25,
+    near: 1,
+    far: 101,
+    requiredNear: 2,
+    requiredFar: 50,
+    constraint: CONSTRAINT,
+    ...overrides,
+  });
 }

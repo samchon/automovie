@@ -3,7 +3,10 @@ import {
   AutoMovieEngineSchedule,
   AutoMovieEngineScheduleError,
 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPerformer, IAutoMovieScheduleError } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPerformer,
+  IAutoMovieScheduleError,
+} from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanPerformance,

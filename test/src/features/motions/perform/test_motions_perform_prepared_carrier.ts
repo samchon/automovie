@@ -159,14 +159,20 @@ export async function test_motions_perform_prepared_carrier(): Promise<void> {
     });
   const playback: AutoMovieMotionHumanPerformance = stage(push);
   const bones: (t: number) => IAutoMovieResolvedBones = playback.bones("actor");
-  const driven: (t: number) => IAutoMovieRigidTransform = playback.prop(prop.subject);
+  const driven: (t: number) => IAutoMovieRigidTransform = playback.prop(
+    prop.subject,
+  );
   const handles: ((t: number) => IAutoMovieRigidTransform)[] = sides.map(
     (side: AutoMovieHumanSide): ((t: number) => IAutoMovieRigidTransform) =>
       playback.site(prop.subject, side),
   );
-  const stand: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    props: [prop],
-  });
+  const stand: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      props: [prop],
+    },
+  );
   const offsets: IAutoMovieVector3[] = sides.map(
     (side: AutoMovieHumanSide): IAutoMovieVector3 =>
       AutoMovieMotionHumanGrip.prepareAt(stand, {
@@ -176,25 +182,35 @@ export async function test_motions_perform_prepared_carrier(): Promise<void> {
   );
   function grips(t: number): IAutoMovieVector3[] {
     const shown: IAutoMovieResolvedBones = bones(t);
-    return sides.map((side: AutoMovieHumanSide, i: number): IAutoMovieVector3 => {
-      const hand = shown[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
-      return AutoMovieEngineVector3.add(
-        hand.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, offsets[i]!),
-      );
-    });
+    return sides.map(
+      (side: AutoMovieHumanSide, i: number): IAutoMovieVector3 => {
+        const hand = shown[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+        return AutoMovieEngineVector3.add(
+          hand.worldPosition,
+          AutoMovieEngineQuaternion.rotateVector(
+            hand.worldRotation,
+            offsets[i]!,
+          ),
+        );
+      },
+    );
   }
   const midpoint: IAutoMovieVector3[] = grips(0.9);
   // At one quarter and one half, 10u^3 - 15u^4 + 6u^5 gives these shares.
   for (const [t, share] of [
-    [0.4, 0], [1.5, 1], [0.65, 0.103515625], [0.9, 0.5],
+    [0.4, 0],
+    [1.5, 1],
+    [0.65, 0.103515625],
+    [0.9, 0.5],
   ] as const) {
     const expected: IAutoMovieRigidTransform = frame(share);
     expectFrame(`carrier at ${t} s`, driven(t), expected);
     const point: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
       AutoMovieEngineRigidTransform.preparePoint(expected);
     for (const [i, grip] of grips(t).entries()) {
-      const contact: IAutoMovieVector3 = point(prop.affordances![i]!.frame.translation);
+      const contact: IAutoMovieVector3 = point(
+        prop.affordances![i]!.frame.translation,
+      );
       TestValidator.predicate(
         `${sides[i]} material handle at ${t} s`,
         vclose(handles[i]!(t).position, contact, 1e-9),
@@ -220,20 +236,25 @@ export async function test_motions_perform_prepared_carrier(): Promise<void> {
       template: (): IAutoMovieMotionHumanPrepared => preparedMotion.of([]),
     }),
   );
-  expectFrame("the carrier holds the cut frame", cut.prop(prop.subject)(1.5), frame(0.5));
+  expectFrame(
+    "the carrier holds the cut frame",
+    cut.prop(prop.subject)(1.5),
+    frame(0.5),
+  );
 
   const moving: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
-    () => stage(push, {
-      ...fixture,
-      motion: (t: number): IAutoMovieRigidTransform => ({
-        ...fixture.frame,
-        position: {
-          ...fixture.frame.position,
-          x: fixture.frame.position.x + 0.01 * Math.max(0, t - 1),
-        },
+    () =>
+      stage(push, {
+        ...fixture,
+        motion: (t: number): IAutoMovieRigidTransform => ({
+          ...fixture.frame,
+          position: {
+            ...fixture.frame.position,
+            x: fixture.frame.position.x + 0.01 * Math.max(0, t - 1),
+          },
+        }),
       }),
-    }),
   );
   TestValidator.equals(
     "a root without a rest certificate needs live placement",
@@ -246,21 +267,36 @@ export async function test_motions_perform_prepared_carrier(): Promise<void> {
     prop: prop.subject,
     start: 0,
     end: 1,
-    position: { times: [0, 1], width: 3, degree: 1, coefficients: [0, 1, 0, 0, 0, 0] },
-    rotation: { times: [0, 1], width: 4, degree: 0, coefficients: [0, 0, 0], origins: [0, 0, 0, 1] },
+    position: {
+      times: [0, 1],
+      width: 3,
+      degree: 1,
+      coefficients: [0, 1, 0, 0, 0, 0],
+    },
+    rotation: {
+      times: [0, 1],
+      width: 4,
+      degree: 0,
+      coefficients: [0, 0, 0],
+      origins: [0, 0, 0, 1],
+    },
   };
   function refused(motion: IAutoMovieMotionHumanPrepared): AutoMovieMotionHumanRefusal | null {
     return captureRefusal(AutoMovieMotionHumanRefusal, () =>
-      stage(AutoMovieMotionHumanChain.subject("actor").play({
-        name: "invalid-carrier-path",
-        params: {},
-        template: (): IAutoMovieMotionHumanPrepared => motion,
-      })),
+      stage(
+        AutoMovieMotionHumanChain.subject("actor").play({
+          name: "invalid-carrier-path",
+          params: {},
+          template: (): IAutoMovieMotionHumanPrepared => motion,
+        }),
+      ),
     );
   }
   const cycle: AutoMovieMotionHumanRefusal | null = refused({
     ...preparedMotion.of([{ ...track, input: "carrier-root", source: 0 }]),
-    inputs: [{ name: "carrier-root", target: { type: "root", entity: prop.subject } }],
+    inputs: [
+      { name: "carrier-root", target: { type: "root", entity: prop.subject } },
+    ],
   });
   TestValidator.equals(
     "a self-dependent path refuses at preparation",

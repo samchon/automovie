@@ -7,8 +7,8 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
   IAutoMovieHumanLimbGoal,
   IAutoMovieJointConstraint,
@@ -24,13 +24,13 @@ import type {
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { HUMAN_ARM_PLANNED_STEP } from "../../compose/internal/HUMAN_ARM_PLANNED_STEP";
-import { HumanMountedPaths } from "./HumanMountedPaths";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareWrittenHumanSeeds } from "../../posture/internal/writtenHumanSeeds";
-import { HumanMountPush } from "./HumanMountPush";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareWrittenHumanSeeds } from "../../posture/internal/prepareWrittenHumanSeeds";
+import { HumanMountPush } from "./HumanMountPush";
+import { HumanMountedPaths } from "./HumanMountedPaths";
 
 /*
  * A leg swung over a seat in joint space: the leg's fitted joints where it
@@ -128,20 +128,9 @@ export namespace HumanSwungLeg {
     return {
       ...plan,
       posture: prepareSwing(plan.posture),
-      preparePosture: (channels) => prepareSwing(plan.preparePosture?.(channels) ?? plan.posture),
+      preparePosture: (channels) =>
+        prepareSwing(plan.preparePosture?.(channels) ?? plan.posture),
     };
-  }
-
-  /*
-   * A swinging leg: its keys, the reader of its joints and the limbs without
-   * its goal.
-   */
-  interface ISwinging {
-    keys: IKeys;
-    joints: (ratio: number) => Joints;
-    omit: (
-      goals: IAutoMovieMotionHumanPosture["limbs"],
-    ) => IAutoMovieMotionHumanPosture["limbs"];
   }
 
   /*
@@ -448,6 +437,18 @@ export namespace HumanSwungLeg {
   }
 
   /*
+   * A swinging leg: its keys, the reader of its joints and the limbs without
+   * its goal.
+   */
+  interface ISwinging {
+    keys: IKeys;
+    joints: (ratio: number) => Joints;
+    omit: (
+      goals: IAutoMovieMotionHumanPosture["limbs"],
+    ) => IAutoMovieMotionHumanPosture["limbs"];
+  }
+
+  /*
    * A bone's three keys and each axis's bounds, low and high.
    */
   interface IBoneKeys {
@@ -515,16 +516,64 @@ export namespace HumanSwungLeg {
    */
   const LEGS: Record<AutoMovieHumanSide, readonly ILegBone[]> = {
     left: [
-      { bone: "leftUpperLeg", index: AutoMovieEngineBoneIndex.leftUpperLeg, pinned: true, knee: false, foot: false },
-      { bone: "leftLowerLeg", index: AutoMovieEngineBoneIndex.leftLowerLeg, pinned: true, knee: true, foot: false },
-      { bone: "leftFoot", index: AutoMovieEngineBoneIndex.leftFoot, pinned: false, knee: false, foot: true },
-      { bone: "leftToes", index: AutoMovieEngineBoneIndex.leftToes, pinned: false, knee: false, foot: false },
+      {
+        bone: "leftUpperLeg",
+        index: AutoMovieEngineBoneIndex.leftUpperLeg,
+        pinned: true,
+        knee: false,
+        foot: false,
+      },
+      {
+        bone: "leftLowerLeg",
+        index: AutoMovieEngineBoneIndex.leftLowerLeg,
+        pinned: true,
+        knee: true,
+        foot: false,
+      },
+      {
+        bone: "leftFoot",
+        index: AutoMovieEngineBoneIndex.leftFoot,
+        pinned: false,
+        knee: false,
+        foot: true,
+      },
+      {
+        bone: "leftToes",
+        index: AutoMovieEngineBoneIndex.leftToes,
+        pinned: false,
+        knee: false,
+        foot: false,
+      },
     ],
     right: [
-      { bone: "rightUpperLeg", index: AutoMovieEngineBoneIndex.rightUpperLeg, pinned: true, knee: false, foot: false },
-      { bone: "rightLowerLeg", index: AutoMovieEngineBoneIndex.rightLowerLeg, pinned: true, knee: true, foot: false },
-      { bone: "rightFoot", index: AutoMovieEngineBoneIndex.rightFoot, pinned: false, knee: false, foot: true },
-      { bone: "rightToes", index: AutoMovieEngineBoneIndex.rightToes, pinned: false, knee: false, foot: false },
+      {
+        bone: "rightUpperLeg",
+        index: AutoMovieEngineBoneIndex.rightUpperLeg,
+        pinned: true,
+        knee: false,
+        foot: false,
+      },
+      {
+        bone: "rightLowerLeg",
+        index: AutoMovieEngineBoneIndex.rightLowerLeg,
+        pinned: true,
+        knee: true,
+        foot: false,
+      },
+      {
+        bone: "rightFoot",
+        index: AutoMovieEngineBoneIndex.rightFoot,
+        pinned: false,
+        knee: false,
+        foot: true,
+      },
+      {
+        bone: "rightToes",
+        index: AutoMovieEngineBoneIndex.rightToes,
+        pinned: false,
+        knee: false,
+        foot: false,
+      },
     ],
   };
 

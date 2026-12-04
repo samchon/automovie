@@ -5,15 +5,12 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanFootSwing } from "../../../../../packages/motions/src/compose/internal/motionHumanFootSwing";
-import { prepareHumanFootLowest } from "../../../../../packages/motions/src/posture/internal/humanFootLowest";
+import { prepareHumanFootSwing } from "../../../../../packages/motions/src/compose/internal/prepareHumanFootSwing";
+import { prepareHumanFootLowest } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootLowest";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
-
-const ROUNDING: number = 1e-9;
-const CLEARANCE: number = 0.05;
 
 /**
  * Pins the minimum-jerk placement and sole clearance of a stepping foot.
@@ -53,7 +50,9 @@ export async function test_motions_compose_foot_swing(): Promise<void> {
 
   const tipped: IAutoMovieMotionHumanFoot.IPlacement = {
     ...to,
-    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-30),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+      -30,
+    ),
   };
   const turn: (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement =
     prepareHumanFootSwing(body, "left", from, tipped, CLEARANCE);
@@ -78,3 +77,6 @@ export async function test_motions_compose_foot_swing(): Promise<void> {
       nclose(lowest(landed), low1, ROUNDING),
   );
 }
+const ROUNDING: number = 1e-9;
+
+const CLEARANCE: number = 0.05;

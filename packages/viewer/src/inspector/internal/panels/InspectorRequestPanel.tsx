@@ -1,11 +1,11 @@
 import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
 import {
+  useState,
   type CSSProperties,
   type ChangeEvent,
   type Dispatch,
   type JSX,
   type SetStateAction,
-  useState,
 } from "react";
 
 import { AutoMovieViewerInspector } from "../../AutoMovieViewerInspector";

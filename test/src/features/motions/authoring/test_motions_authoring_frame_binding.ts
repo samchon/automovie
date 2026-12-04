@@ -9,9 +9,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
+  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanFrame as Frame,
   AutoMovieMotionHumanObject as MotionObject,
-  AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
@@ -35,15 +35,34 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 export async function test_motions_authoring_frame_binding(): Promise<void> {
   const body = await humanFixtureBody("m-average");
   const board = AutoMovieArchetypeSnowboard.create();
-  const position = (film: number): IAutoMovieVector3 => ({ x: film, y: 0.0625, z: 0 });
-  const rotation = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(30);
-  const prop: IAutoMovieMotionHumanProp = MotionObject.prop("board", board, {
-    type: "rigid", position: position(0), rotation,
-  }, (t) => ({ type: "rigid", position: position(t), rotation }));
-  const deck: IAutoMovieMotionHumanProp = MotionObject.prop("deck",
+  const position = (film: number): IAutoMovieVector3 => ({
+    x: film,
+    y: 0.0625,
+    z: 0,
+  });
+  const rotation = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+    30,
+  );
+  const prop: IAutoMovieMotionHumanProp = MotionObject.prop(
+    "board",
+    board,
+    {
+      type: "rigid",
+      position: position(0),
+      rotation,
+    },
+    (t) => ({ type: "rigid", position: position(t), rotation }),
+  );
+  const deck: IAutoMovieMotionHumanProp = MotionObject.prop(
+    "deck",
     AutoMovieArchetypeDeck.create({ length: 2, beam: 1.4 }),
-    { at: { x: 0, y: 0, z: 0 }, yaw: 0, fixed: true });
-  const base = motionActionContext(body, {}, { offset: 4, props: [prop, deck] });
+    { at: { x: 0, y: 0, z: 0 }, yaw: 0, fixed: true },
+  );
+  const base = motionActionContext(
+    body,
+    {},
+    { offset: 4, props: [prop, deck] },
+  );
   const feet = base.entry.feet;
   const context: IAutoMovieMotionHumanActionContext = {
     ...base,
@@ -61,8 +80,14 @@ export async function test_motions_authoring_frame_binding(): Promise<void> {
   const right = Frame.prepareAt(context, {
     target: { type: "site", entity: "board", site: "frontBinding" },
   });
-  const low = Frame.prepareBoardEdge(context, { board: "board", edge: "rightEdge" });
-  const high = Frame.prepareBoardEdge(context, { board: "board", edge: "leftEdge" });
+  const low = Frame.prepareBoardEdge(context, {
+    board: "board",
+    edge: "rightEdge",
+  });
+  const high = Frame.prepareBoardEdge(context, {
+    board: "board",
+    edge: "leftEdge",
+  });
   const bindings = Frame.prepareBinding(context, { board: "board" });
   for (const time of [0, 0.5, 1]) {
     const shown = AutoMovieMotionHumanRefusal.unwrap(bindings(time));
@@ -73,13 +98,30 @@ export async function test_motions_authoring_frame_binding(): Promise<void> {
       vclose(AutoMovieEngineQuaternion.rotateVector(shown.left.rotation, UP),
         { x: -0.5, y: Math.sqrt(3) / 2, z: 0 }));
     TestValidator.equals("low edge on snow", low({ time, snow: 0 }), true);
-    TestValidator.equals("higher edge off snow", high({ time, snow: 0.125 }), false);
+    TestValidator.equals(
+      "higher edge off snow",
+      high({ time, snow: 0.125 }),
+      false,
+    );
   }
-  TestValidator.equals("within two centimetres", low({ time: 1, snow: 0.019 }), true);
-  TestValidator.equals("outside two centimetres", low({ time: 1, snow: 0.021 }), false);
-  for (const [boardId, kind] of [["missing", "participant"], ["deck", "affordance"]] as const) {
+  TestValidator.equals(
+    "within two centimetres",
+    low({ time: 1, snow: 0.019 }),
+    true,
+  );
+  TestValidator.equals(
+    "outside two centimetres",
+    low({ time: 1, snow: 0.021 }),
+    false,
+  );
+  for (const [boardId, kind] of [
+    ["missing", "participant"],
+    ["deck", "affordance"],
+  ] as const) {
     const result = Frame.binding(context, { board: boardId, time: 0 });
-    TestValidator.predicate(`${kind} for ${boardId}`,
-      !result.success && result.kind === kind && result.axis === "board");
+    TestValidator.predicate(
+      `${kind} for ${boardId}`,
+      !result.success && result.kind === kind && result.axis === "board",
+    );
   }
 }

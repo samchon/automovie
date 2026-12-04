@@ -2,11 +2,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import { prepareHumanPostureTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanPostureTrajectory";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../internal/nclose";
 import type { IPrepareHumanPostureTrajectoryKnot } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanPostureTrajectoryKnot";
+import { prepareHumanPostureTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanPostureTrajectory";
+import { nclose } from "../../internal/nclose";
 
 /** Rounding of one quintic per coordinate, degrees. */
 const ROUNDING: number = 1e-9;
@@ -33,28 +33,6 @@ const TURNED: readonly number[] = [170, 190, 210, 230];
 /** No turn, and the same turn by its other sign. */
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const OPPOSITE: IAutoMovieQuaternion = { x: -0, y: -0, z: -0, w: -1 };
-
-/** A posture at a heading, a forearm twist and a left-hand goal rotation. */
-function posture(
-  yaw: number,
-  twist: number,
-  rotation: IAutoMovieQuaternion,
-): IAutoMovieMotionHumanPosture {
-  return {
-    root: { x: 0, y: 0.9, z: 0 },
-    yaw,
-    pitch: 0,
-    roll: 0,
-    joints: { leftLowerArm: [0, 0, twist] },
-    limbs: {
-      leftArm: {
-        point: { x: 0.3, y: 1, z: 0.2 },
-        bend: { x: 0.3, y: 1, z: -0.5 },
-        rotation,
-      },
-    },
-  };
-}
 
 /**
  * `prepareHumanPostureTrajectory` unwraps the heading and every joint angle knot to
@@ -129,4 +107,26 @@ export function test_motions_posture_posture_trajectory_unwrap(): void {
       return nclose(Math.abs(q.w), 1, ROUNDING);
     }),
   );
+}
+
+/** A posture at a heading, a forearm twist and a left-hand goal rotation. */
+function posture(
+  yaw: number,
+  twist: number,
+  rotation: IAutoMovieQuaternion,
+): IAutoMovieMotionHumanPosture {
+  return {
+    root: { x: 0, y: 0.9, z: 0 },
+    yaw,
+    pitch: 0,
+    roll: 0,
+    joints: { leftLowerArm: [0, 0, twist] },
+    limbs: {
+      leftArm: {
+        point: { x: 0.3, y: 1, z: 0.2 },
+        bend: { x: 0.3, y: 1, z: -0.5 },
+        rotation,
+      },
+    },
+  };
 }

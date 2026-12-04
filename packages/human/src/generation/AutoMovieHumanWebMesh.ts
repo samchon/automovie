@@ -1,3 +1,7 @@
+import {
+  AutoMovieEngineEnvelope,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConstructionPath,
@@ -11,10 +15,6 @@ import type {
 
 import { AutoMovieHumanLoftMesh } from "../lofting/AutoMovieHumanLoftMesh";
 import type { AutoMovieHumanWebSurface } from "./AutoMovieHumanWebSurface";
-import {
-  AutoMovieEngineEnvelope,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
 /**
  * The last stage of a web's build: the surface's vertices and cells in the
  * body's mesh. The lips and crest of every web are vertices shared by its two

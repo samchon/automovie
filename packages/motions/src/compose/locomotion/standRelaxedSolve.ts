@@ -15,19 +15,23 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { prepareHumanDigitHanging } from "../../posture/internal/prepareHumanDigitHanging";
-import {
-  type IHumanDigitColliderPlacement,
-  type PlaceHumanDigitColliders,
-  prepareHumanDigitColliders,
-} from "../../posture/internal/readHumanDigitNearBody";
-import { prepareTestHumanDigitPenetration } from "../../posture/internal/testHumanDigitPenetration";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareStandStance } from "./standStance";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import type {
+  IHumanDigitColliderPlacement,
+} from "../../posture/internal/IHumanDigitColliderPlacement";
+import type {
+  PlaceHumanDigitColliders,
+} from "../../posture/internal/PlaceHumanDigitColliders";
+import {
+  prepareHumanDigitColliders,
+} from "../../posture/internal/prepareHumanDigitColliders";
+import { prepareHumanDigitHanging } from "../../posture/internal/prepareHumanDigitHanging";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareTestHumanDigitPenetration } from "../../posture/internal/prepareTestHumanDigitPenetration";
 import { STAND_ELBOW } from "./STAND_ELBOW";
+import { prepareStandStance } from "./prepareStandStance";
 
 /*
  * Solve the relaxed hanging arms. The elbow stays at the standing law's
@@ -88,9 +92,8 @@ export function standRelaxedSolve(
 
   // The upper arms' places among the first candidate's joints.
   const shoulders: readonly ("leftUpperArm" | "rightUpperArm" | undefined)[] =
-    first.pose.joints.map(
-      ({ bone }: IAutoMovieJointPose) =>
-        bone === "leftUpperArm" || bone === "rightUpperArm" ? bone : undefined,
+    first.pose.joints.map(({ bone }: IAutoMovieJointPose) =>
+      bone === "leftUpperArm" || bone === "rightUpperArm" ? bone : undefined,
     );
   const shouldersOf: ReturnType<typeof preparePoseBones> = preparePoseBones(
     body,
@@ -116,16 +119,11 @@ export function standRelaxedSolve(
       ),
     };
     if (parts.clearance !== undefined) {
-      const status: boolean | undefined = parts.clearance(
-        shouldersOf(turned),
-      );
+      const status: boolean | undefined = parts.clearance(shouldersOf(turned));
       if (status !== undefined) return status;
     }
     const moved: IAutoMovieResolvedBones = carriedOf(turned);
-    return penetrates(moved, [
-      ...parts.still,
-      ...parts.placeCarried(moved),
-    ]);
+    return penetrates(moved, [...parts.still, ...parts.placeCarried(moved)]);
   }
   let lo: number = 0;
   let hi: number = range.max;

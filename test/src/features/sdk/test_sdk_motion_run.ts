@@ -81,7 +81,9 @@ export function test_sdk_motion_run(): void {
   const segments: readonly IAutoMovieMotionHumanSegment[] = take.segments("a");
   TestValidator.equals(
     "the take plays stand, walk, stand",
-    segments.map((segment: IAutoMovieMotionHumanSegment): string => segment.name),
+    segments.map(
+      (segment: IAutoMovieMotionHumanSegment): string => segment.name,
+    ),
     ["stand", "walk", "stand"],
   );
   const end: IAutoMovieVector3 | undefined = take.pose("a")(take.end).root

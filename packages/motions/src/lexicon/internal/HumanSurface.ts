@@ -17,7 +17,7 @@ import { HumanSupportStep } from "../../carrier/internal/HumanSupportStep";
 import { HumanSurfaceBoard } from "../../carrier/internal/HumanSurfaceBoard";
 import { HumanSwingLeap } from "../../carrier/internal/HumanSwingLeap";
 import { HumanSwingPump } from "../../carrier/internal/HumanSwingPump";
-import { prepareSwungArms } from "../../carrier/internal/swungArms";
+import { prepareSwungArms } from "../../carrier/internal/prepareSwungArms";
 import { normalizeSnowGlide } from "../../carrier/snow/internal/normalizeSnowGlide";
 import { planSnowGlide } from "../../carrier/snow/internal/planSnowGlide";
 import { HumanSurfaceData } from "./HumanSurfaceData";

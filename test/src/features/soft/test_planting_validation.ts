@@ -11,46 +11,6 @@ import { hasViolation, namedFacts } from "../internal/predicates";
 import { plantingCluster, plantingRecipe } from "../internal/softFixtures";
 
 /**
- * Whether the changed recipe reports the requested kind/path; other findings
- * may coexist.
- */
-const refuses: Parameters<typeof assertPlantingValidationLimits>[0] = (
-  overrides: Partial<IAutoMoviePlantingDomain>,
-  kind: AutoMovieViolationKind,
-  path: string,
-): boolean =>
-  hasViolation(
-    AutoMovieEnginePlanting.validatePlantingDomain({
-      domain: plantingRecipe(overrides),
-    }),
-    kind,
-    path,
-  );
-
-/** One property away from a sound cluster. */
-const refusesCluster: Parameters<typeof assertPlantingValidationLimits>[1] = (
-  overrides: Partial<IAutoMoviePlantingCluster>,
-  kind: AutoMovieViolationKind,
-  path: string,
-): boolean =>
-  hasViolation(
-    AutoMovieEnginePlanting.validatePlantingCluster({
-      cluster: plantingCluster(overrides),
-    }),
-    kind,
-    path,
-  );
-
-/** A structure patch that keeps the rest of the branching law intact. */
-function structure(
-  patch: Partial<IAutoMoviePlantingDomain["structure"]>,
-): Partial<IAutoMoviePlantingDomain> {
-  return {
-    structure: { ...plantingRecipe().structure, ...patch },
-  };
-}
-
-/**
  * The selected planting authoring mistakes report the kind and path of the
  * offending field, beside admitted complete recipes and clusters.
  *
@@ -324,4 +284,44 @@ export function test_planting_validation(): void {
   );
 
   assertPlantingValidationLimits(refuses, refusesCluster);
+}
+
+/**
+ * Whether the changed recipe reports the requested kind/path; other findings
+ * may coexist.
+ */
+const refuses: Parameters<typeof assertPlantingValidationLimits>[0] = (
+  overrides: Partial<IAutoMoviePlantingDomain>,
+  kind: AutoMovieViolationKind,
+  path: string,
+): boolean =>
+  hasViolation(
+    AutoMovieEnginePlanting.validatePlantingDomain({
+      domain: plantingRecipe(overrides),
+    }),
+    kind,
+    path,
+  );
+
+/** One property away from a sound cluster. */
+const refusesCluster: Parameters<typeof assertPlantingValidationLimits>[1] = (
+  overrides: Partial<IAutoMoviePlantingCluster>,
+  kind: AutoMovieViolationKind,
+  path: string,
+): boolean =>
+  hasViolation(
+    AutoMovieEnginePlanting.validatePlantingCluster({
+      cluster: plantingCluster(overrides),
+    }),
+    kind,
+    path,
+  );
+
+/** A structure patch that keeps the rest of the branching law intact. */
+function structure(
+  patch: Partial<IAutoMoviePlantingDomain["structure"]>,
+): Partial<IAutoMoviePlantingDomain> {
+  return {
+    structure: { ...plantingRecipe().structure, ...patch },
+  };
 }

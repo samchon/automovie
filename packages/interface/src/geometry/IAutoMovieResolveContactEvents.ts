@@ -24,7 +24,7 @@ export namespace IAutoMovieResolveContactEvents {
     readonly end: number;
   }
 
-  /** Supporting sphere points and direction from A toward B at one sample. */
+  /** Supporting surface points and direction from A toward B at one sample. */
   export interface IContinuousWitness {
     readonly pointA: IAutoMovieVector3;
     readonly pointB: IAutoMovieVector3;
@@ -71,12 +71,12 @@ export namespace IAutoMovieResolveContactEvents {
     /**
      * Find the first contact in a half-open interval of query seconds.
      * An optional positive finite bracket width in seconds enables bounded
-     * subdivision for rigid paths. A rigid hit then requires a touching or
+     * subdivision for nonanalytic paths. A hit then requires a touching or
      * overlapping sample inside the interval and a bracket of at most that
      * width containing the earliest contact. These samples report `touch`
      * and `crossing`, respectively. When coverage, resolution, or the work
      * limit prevents a proof, the result is unresolved. Omission keeps
-     * conservative advancement. Analytic paths use their exact root proof.
+     * conservative advancement. Analytic sphere paths use their root proof.
      */
     first(
       interval: IAutoMovieMotionInterval,

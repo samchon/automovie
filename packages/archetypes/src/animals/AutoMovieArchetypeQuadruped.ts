@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
+import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import type { IAutoMovieArchetypeRecord } from "../core/IAutoMovieArchetypeRecord";
 import { AutoMovieArchetypeCamel } from "./AutoMovieArchetypeCamel";
 import { AutoMovieArchetypeCat } from "./AutoMovieArchetypeCat";

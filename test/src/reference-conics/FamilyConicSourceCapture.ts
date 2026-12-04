@@ -1,3 +1,10 @@
+import type {
+  IAutoMovieHumanConicLoft,
+  IAutoMovieHumanF1,
+} from "@automovie/interface";
+import fs from "node:fs/promises";
+import path from "node:path";
+
 import type { FamilyConicCaptureFraming as Framing } from "./FamilyConicCaptureFraming";
 import { FamilyConicCaptureInput as Input } from "./FamilyConicCaptureInput";
 import {
@@ -14,9 +21,6 @@ import {
 } from "./FamilyConicSourcePreparation";
 import { FamilyConicSourceSelection as Selection } from "./FamilyConicSourceSelection";
 import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
-import type { IAutoMovieHumanConicLoft, IAutoMovieHumanF1 } from "@automovie/interface";
-import fs from "node:fs/promises";
-import path from "node:path";
 
 /** Same-invocation original observations before whole-tree realization; no realization is imported. */
 export namespace FamilyConicSourceCapture {

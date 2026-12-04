@@ -38,9 +38,11 @@ import { test12ValuesClose } from "../internal/test12ValuesClose";
  */
 export function test_architecture_surface_pattern_courses(): void {
   const field: IAutoMovieSurfacePattern = pattern();
-  const laid: IAutoMovieSurfacePatternResult = AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
-    pattern: field,
-  });
+  const laid: IAutoMovieSurfacePatternResult = AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern(
+    {
+      pattern: field,
+    },
+  );
 
   TestValidator.equals(
     "modules are laid in row-major cell order under a zone-scoped identity",
@@ -176,7 +178,9 @@ export function test_architecture_surface_pattern_courses(): void {
   TestValidator.predicate(
     "the same declaration laid twice preserves structure and numeric components",
     test12ValuesClose(
-      AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({ pattern: field }),
+      AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
+        pattern: field,
+      }),
       laid,
     ),
   );

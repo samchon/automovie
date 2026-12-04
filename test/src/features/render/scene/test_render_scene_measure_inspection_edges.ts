@@ -17,20 +17,29 @@ import * as THREE from "three";
  */
 export function test_render_scene_measure_inspection_edges(): void {
   const cube: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
-  const measured = AutoMovieRenderInspectionGeometry.measureEdges({ mesh: cube, path: "box" });
+  const measured = AutoMovieRenderInspectionGeometry.measureEdges({
+    mesh: cube,
+    path: "box",
+  });
   TestValidator.equals("one mark", measured.marks.length, 1);
   const mark = measured.marks[0]!;
-  TestValidator.equals("kind and path", [mark.kind, mark.path], ["edge", "box/edge"]);
+  TestValidator.equals(
+    "kind and path",
+    [mark.kind, mark.path],
+    ["edge", "box/edge"],
+  );
   TestValidator.equals(
     "coordinates",
     mark.shape.type === "segments" ? mark.shape.points.length : -1,
     18 * 2 * 3,
   );
   const empty = AutoMovieRenderInspectionGeometry.measureEdges({
-    mesh: new THREE.Mesh(new THREE.BufferGeometry().setAttribute(
-      "position",
-      new THREE.BufferAttribute(new Float32Array(0), 3),
-    )),
+    mesh: new THREE.Mesh(
+      new THREE.BufferGeometry().setAttribute(
+        "position",
+        new THREE.BufferAttribute(new Float32Array(0), 3),
+      ),
+    ),
     path: "",
   });
   TestValidator.equals("empty", empty.marks.length, 0);

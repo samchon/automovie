@@ -35,7 +35,9 @@ export function test_engine_physics_wind_sway(): void {
   ): ((t: number) => AutoMovieEngineWind.IBend) => {
     const field = AutoMovieEngineWind.prepare({
       mean,
-      gusts: seed === undefined ? undefined : { intensity: 0.12, length: 4, seed },
+      gusts: seed === undefined
+        ? undefined
+        : { intensity: 0.12, length: 4, seed },
     });
     if (!field.success) throw new Error(field.fix);
     const sway = AutoMovieEngineWind.sway(branch, field.value);
@@ -111,7 +113,10 @@ export function test_engine_physics_wind_sway(): void {
     vclose(first.tip, sample(mean, "breeze")(2).tip, 1e-12) &&
     vclose(first.tip, moving(2).tip, 1e-12),
   );
-  const still = { peak: 0, at: (): IAutoMovieVector3 => ({ x: 0, y: 0, z: 0 }) };
+  const still = {
+    peak: 0,
+    at: (): IAutoMovieVector3 => ({ x: 0, y: 0, z: 0 }),
+  };
   const badTip = AutoMovieEngineWind.sway({ ...branch, tip: 0 }, still);
   const badDamping = AutoMovieEngineWind.sway({ ...branch, damping: 1 }, still);
   TestValidator.predicate("domain failures carry the branch axis", () =>

@@ -16,15 +16,16 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { HumanSupportCarry } from "./HumanSupportCarry";
 import { HumanSurfaceBoardContact } from "./HumanSurfaceBoardContact";
 import { HumanSurfaceBoardData } from "./HumanSurfaceBoardData";
 import { PrepareSkateboardPhraseData } from "./PrepareSkateboardPhraseData";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 
 /*
  * Transfer the entered stance between street and deck, then follow the authored
@@ -128,8 +129,8 @@ export function prepareSkateboardPhrase(
   const tail: IAutoMovieVector3 = board.site("tailStance", "surface");
   const strike: IAutoMovieVector3 = board.site("tailStrike", "ledge");
   const wheels: readonly IAutoMovieVector3[] =
-    PrepareSkateboardPhraseData.WHEELS.map(
-      (wheel: string): IAutoMovieVector3 => board.site(wheel, "ledge"),
+    PrepareSkateboardPhraseData.WHEELS.map((wheel: string): IAutoMovieVector3 =>
+      board.site(wheel, "ledge"),
     );
   board.plant(rear, "rearStance");
   board.plant(tail, "tailStance");

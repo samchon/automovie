@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineGeometry } from "@automovie/engine";
+import {
+  AutoMovieEngineGeometry,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieBuildWall,
   IAutoMovieModelPart,

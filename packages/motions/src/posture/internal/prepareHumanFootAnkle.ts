@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
 import type { IHumanFootOffsetBody } from "./IHumanFootOffsetBody";
+import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
 import { prepareHumanFootRotation } from "./prepareHumanFootRotation";
 
 /*
@@ -33,21 +33,30 @@ export function prepareHumanFootAnkle(
     // The foot's rotation at zero pitch (heading, no roll): the images of its
     // three axes are the columns every pitch's rotation is composed with.
     const level: IAutoMovieQuaternion = prepareHumanFootRotation(heading, 0)(0);
-    const xs: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(level, {
-      x: 1,
-      y: 0,
-      z: 0,
-    });
-    const ys: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(level, {
-      x: 0,
-      y: 1,
-      z: 0,
-    });
-    const zs: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(level, {
-      x: 0,
-      y: 0,
-      z: 1,
-    });
+    const xs: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      level,
+      {
+        x: 1,
+        y: 0,
+        z: 0,
+      },
+    );
+    const ys: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      level,
+      {
+        x: 0,
+        y: 1,
+        z: 0,
+      },
+    );
+    const zs: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      level,
+      {
+        x: 0,
+        y: 0,
+        z: 1,
+      },
+    );
     return (pitch: number): IAutoMovieVector3 => {
       // The offset turned by minus the pitch about the foot's lateral axis.
       const turn: number = (-pitch * Math.PI) / 180;

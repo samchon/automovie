@@ -1,4 +1,3 @@
-import type { AutoMovieEngineNavigationMesh } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetWorld,
@@ -17,6 +16,7 @@ import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanEntry } from "../authoring/AutoMovieMotionHumanEntry";
+import { AutoMovieMotionHumanNavigation } from "../authoring/AutoMovieMotionHumanNavigation";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanStep } from "../authoring/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -63,16 +63,10 @@ export namespace AutoMovieMotionHumanLocomotion {
   }
 
   /** A walk on a prepared horizontal navigation mesh. */
-  export interface INavigate extends Omit<ITravel, "mode" | "path"> {
-    /** The prepared query for this walkable floor and the body's clearance. */
-    mesh: Pick<AutoMovieEngineNavigationMesh.IPrepared, "route">;
-
-    /** The standing entry's floor site in world metres, on the mesh. */
-    from: IAutoMovieVector3;
-
-    /** The final floor site in world metres, on the mesh. */
-    to: IAutoMovieVector3;
-  }
+  export interface INavigate
+    extends
+      Omit<ITravel, "mode" | "path">,
+      AutoMovieMotionHumanNavigation.IWalkPath {}
 
   /** A stepped turn about the entry stance. */
   export interface ITurnInPlace extends IWindow {
@@ -102,7 +96,8 @@ export namespace AutoMovieMotionHumanLocomotion {
 
   /** A walk with an authored pelvis lowering during travel. */
   export interface ICrouchWalk
-    extends IWindow,
+    extends
+      IWindow,
       Pick<IAutoMovieMotionHumanBase.IRoute, "target" | "via" | "arrivalFacing"> {
     /** Mean pelvis displacement during the gait, negative, in hip heights. */
     pelvis: number;
@@ -152,6 +147,7 @@ export namespace AutoMovieMotionHumanLocomotion {
    *   `reach` on a blocked route, as the stepping command reports.
    *   A profile can also refuse on its cohort axis or on `profile` when
    *   selected for a run or backpedal.
+   * @mechanics delegated
    */
   export function travel(
     context: IAutoMovieMotionHumanActionContext<ITravel>,
@@ -186,29 +182,20 @@ export namespace AutoMovieMotionHumanLocomotion {
    *   connectivity axis when it cannot route. `parameter` on `path` for
    *   coincident endpoints or `links` when the path needs a separately
    *   authored crossing. Also inherits {@link travel}'s refusals.
+   * @mechanics delegated
    */
   export function navigate(
     context: IAutoMovieMotionHumanActionContext<INavigate>,
   ): IAutoMovieMotionHumanPrepared {
     const { mesh, from, to, ...window }: INavigate = context.params;
-    const routed: ReturnType<AutoMovieEngineNavigationMesh.IPrepared["route"]> =
-      mesh.route(from, to);
-    if (!routed.success)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "reach",
-        axis: routed.axis,
-        value: routed.value,
-        reason: `the navigation mesh refused the floor route (${routed.type})`,
-        fix: routed.fix,
-      });
-    const { length, links, waypoints }: AutoMovieEngineNavigationMesh.IRoute =
-      routed.value;
-    AutoMovieMotionHumanRefusal.Bound.above("path", length, 0, "m");
-    AutoMovieMotionHumanRefusal.Bound.within("links", links.length, 0, 0);
-    const [, first, ...remaining]: IAutoMovieVector3[] = waypoints;
+    const path: ITravel["path"] = AutoMovieMotionHumanNavigation.walkPath({
+      mesh,
+      from,
+      to,
+    });
     return travel({
       ...context,
-      params: { ...window, mode: "walk", path: [first!, ...remaining] },
+      params: { ...window, mode: "walk", path },
     });
   }
 
@@ -224,6 +211,7 @@ export namespace AutoMovieMotionHumanLocomotion {
    * @throws {AutoMovieMotionHumanRefusal} `base` for an incompatible entry,
    *   `parameter` for invalid phase lengths, or `parameter` on `end`
    *   when the turn needs more time than the window allows.
+   * @mechanics delegated
    */
   export function turnInPlace(
     context: IAutoMovieMotionHumanActionContext<ITurnInPlace>,
@@ -256,6 +244,7 @@ export namespace AutoMovieMotionHumanLocomotion {
    * @returns The prepared shuffle with separate plants for the two feet.
    * @throws {AutoMovieMotionHumanRefusal} `base` for an incompatible entry,
    *   `parameter` for an invalid phase length or a zero horizontal travel.
+   * @mechanics delegated
    */
   export function sideShuffle(
     context: IAutoMovieMotionHumanActionContext<ISideShuffle>,
@@ -304,6 +293,7 @@ export namespace AutoMovieMotionHumanLocomotion {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `pelvis` when
    *   nonnegative. The window and route can also refuse as in
    *   {@link travel} and {@link AutoMovieMotionHumanBase.travel}.
+   * @mechanics delegated
    */
   export function crouchWalk(
     context: IAutoMovieMotionHumanActionContext<ICrouchWalk>,
@@ -356,13 +346,19 @@ export namespace AutoMovieMotionHumanLocomotion {
    *   leg window, on `pass.at` when the first leg needs more time, or on
    *   `to` when the second does. The route also inherits the entry and
    *   gait refusals of {@link AutoMovieMotionHumanBase.travel}.
+   * @mechanics delegated
    */
   export function routeWithStop(
     context: IAutoMovieMotionHumanActionContext<IRouteWithStop>,
   ): IAutoMovieMotionHumanPrepared {
     const { stop, firstSeconds, secondSeconds, ...route }: IRouteWithStop =
       context.params;
-    AutoMovieMotionHumanRefusal.Bound.above("firstSeconds", firstSeconds, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.above(
+      "firstSeconds",
+      firstSeconds,
+      0,
+      "s",
+    );
     AutoMovieMotionHumanRefusal.Bound.above(
       "secondSeconds",
       secondSeconds,

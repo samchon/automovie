@@ -1,7 +1,7 @@
 import {
-  type AutoMovieArchetype,
   AutoMovieArchetypeHolster,
   AutoMovieArchetypeRefusal,
+  type AutoMovieArchetype,
 } from "@automovie/archetypes";
 import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type {
@@ -11,9 +11,6 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { archetypeExtent } from "../../internal/archetypeExtent";
-
-/** An inch, metres. */
-const IN: number = 0.0254;
 
 /**
  * A cartridge box is the 1841 Ordnance Manual's infantry box: its size, its two
@@ -133,3 +130,6 @@ export function test_archetype_weapon_cartridge_box(): void {
     if (box.affordance(id).kind !== "hook") findings.push(`no ${id} hook`);
   TestValidator.equals("a cartridge box is the manual's", findings, []);
 }
+
+/** An inch, metres. */
+const IN: number = 0.0254;

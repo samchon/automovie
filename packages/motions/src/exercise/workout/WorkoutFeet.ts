@@ -8,11 +8,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanLegGoal as prepareLegGoal } from "../../compose/internal/humanLegGoal";
 import { prepareHumanLegGoal } from "../../compose/internal/prepareHumanLegGoal";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import {
+  prepareLiveHumanLegGoal as prepareLegGoal,
+} from "../../compose/internal/prepareLiveHumanLegGoal";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * The feet of a workout that stands: a foot the kind never moves is held by the
@@ -73,12 +75,7 @@ export namespace WorkoutFeet {
           ? {
               side,
               kind: "plant",
-              goal: prepareHumanLegGoal(
-                context.body,
-                side,
-                stance,
-                true,
-              ),
+              goal: prepareHumanLegGoal(context.body, side, stance, true),
             }
           : {
               side,

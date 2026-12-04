@@ -15,12 +15,6 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-/** Cached intervals per second, the pin deck's rate. */
-const RATE: number = 120;
-
-/** Film seconds the rack is solved over. */
-const DURATION: number = 0.5;
-
 /**
  * `AutoMovieEnginePhysicalSimulation.compute` solves a minimal pin rack, one
  * ball striking one pin head-on in free space, and
@@ -232,3 +226,9 @@ export async function test_engine_physics_rack_impact(): Promise<void> {
       JSON.stringify(cache.at(seconds).bodies),
     );
 }
+
+/** Cached intervals per second, the pin deck's rate. */
+const RATE: number = 120;
+
+/** Film seconds the rack is solved over. */
+const DURATION: number = 0.5;

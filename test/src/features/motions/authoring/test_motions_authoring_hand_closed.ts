@@ -46,10 +46,12 @@ const POSTURE: IAutoMovieMotionHumanPosture = {
   limbs: {},
 };
 
-const GRIPS: readonly AutoMovieGripKind[] = ["power", "lateral", "hook", "precision"];
-const CLOSE_TIME: number = 0.6;
-const DIGIT: RegExp = /^(left|right)(Thumb|Index|Middle|Ring|Little)/;
-
+const GRIPS: readonly AutoMovieGripKind[] = [
+  "power",
+  "lateral",
+  "hook",
+  "precision",
+];
 /**
  * Keep adjacent digits clear when a prepared grip closes.
  *
@@ -142,6 +144,9 @@ export async function test_motions_authoring_hand_closed(): Promise<void> {
     }
   }
 }
+const CLOSE_TIME: number = 0.6;
+
+const DIGIT: RegExp = /^(left|right)(Thumb|Index|Middle|Ring|Little)/;
 
 /** Prepare the action's closing tracks on a rigid target and read over rest. */
 function prepareGrip(
@@ -151,10 +156,13 @@ function prepareGrip(
   target: IAutoMovieMotionHumanProp,
 ): (t: number) => IAutoMovieMotionHumanPosture {
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(
-    body, {}, { posture: POSTURE, props: [target] },
+    body,
+    {},
+    { posture: POSTURE, props: [target] },
   );
   const phases: IAutoMovieMotionHumanPhases = AutoMovieMotionHumanPhases.of(
-    context, { approach: { type: "at", time: CLOSE_TIME }, hold: 0.5, release: 0.4 },
+    context,
+    { approach: { type: "at", time: CLOSE_TIME }, hold: 0.5, release: 0.4 },
   );
   const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
     context,
@@ -184,7 +192,12 @@ function solid(
   rotation: IAutoMovieQuaternion,
   shape: IAutoMoviePhysicalShape,
 ): IAutoMovieMotionHumanProp {
-  return { subject: "solid", frame: { position, rotation }, points: {}, shapes: [shape] };
+  return {
+    subject: "solid",
+    frame: { position, rotation },
+    points: {},
+    shapes: [shape],
+  };
 }
 
 /** Bind the neutral collider frames and every cross-digit shape pair. */
@@ -196,20 +209,28 @@ function prepareClearance(
     const match: RegExpExecArray | null = DIGIT.exec(segment.bone);
     if (match?.[1] !== side) return [];
     const index: number = AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone];
-    return [{
-      digit: match[2],
-      shapes: segment.shapes,
-      frame: (bones: IAutoMovieResolvedBones): IAutoMovieRigidTransform => {
-        const bone = bones[index]!;
-        return {
-          position: AutoMovieEngineVector3.add(
-            bone.worldPosition,
-            AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, segment.offset),
-          ),
-          rotation: AutoMovieEngineQuaternion.multiply(bone.worldRotation, segment.rotation),
-        };
+    return [
+      {
+        digit: match[2],
+        shapes: segment.shapes,
+        frame: (bones: IAutoMovieResolvedBones): IAutoMovieRigidTransform => {
+          const bone = bones[index]!;
+          return {
+            position: AutoMovieEngineVector3.add(
+              bone.worldPosition,
+              AutoMovieEngineQuaternion.rotateVector(
+                bone.worldRotation,
+                segment.offset,
+              ),
+            ),
+            rotation: AutoMovieEngineQuaternion.multiply(
+              bone.worldRotation,
+              segment.rotation,
+            ),
+          };
+        },
       },
-    }];
+    ];
   });
   const pairs = segments.flatMap((a, i) =>
     segments.slice(i + 1).flatMap((b, j) =>
@@ -219,16 +240,23 @@ function prepareClearance(
             b.shapes.map((shapeB) => ({
               a: i,
               b: i + 1 + j,
-              distance: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shapeA, shapeB),
+              distance: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+                shapeA,
+                shapeB,
+              ),
             })),
           ),
     ),
   );
-  TestValidator.predicate(`${side} has cross-digit collider pairs`, pairs.length > 0);
+  TestValidator.predicate(
+    `${side} has cross-digit collider pairs`,
+    pairs.length > 0,
+  );
   return (bones: IAutoMovieResolvedBones): number => {
     const frames = segments.map((segment) => segment.frame(bones));
     return pairs.reduce(
-      (minimum, pair) => Math.min(minimum, pair.distance(frames[pair.a]!, frames[pair.b]!)),
+      (minimum, pair) =>
+        Math.min(minimum, pair.distance(frames[pair.a]!, frames[pair.b]!)),
       Infinity,
     );
   };

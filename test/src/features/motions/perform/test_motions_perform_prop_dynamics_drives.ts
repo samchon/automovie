@@ -10,16 +10,6 @@ import { HumanPropDynamics } from "../../../../../packages/motions/src/perform/i
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 
 /**
- * How far an integrated angle or distance may stand from its closed form: a
- * constant drive integrates a quadratic, which the integrator's fourth-order
- * steps carry within their rounding.
- */
-const QUADRATIC: number = 1e-9;
-
-/** The standard gravity, m/s². */
-const G: number = 9.80665;
-
-/**
  * `HumanPropDynamics.hingeProp` gives a poseable hinge a track under an
  * authored torque, and `slideProp` a rigid prop a ground slide under a push,
  * each refusing what it cannot drive.
@@ -180,6 +170,16 @@ export function test_motions_perform_prop_dynamics_drives(): void {
       ),
   );
 }
+
+/**
+ * How far an integrated angle or distance may stand from its closed form: a
+ * constant drive integrates a quadratic, which the integrator's fourth-order
+ * steps carry within their rounding.
+ */
+const QUADRATIC: number = 1e-9;
+
+/** The standard gravity, m/s². */
+const G: number = 9.80665;
 
 /** Whether two points agree within the integration bound. */
 function near(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {

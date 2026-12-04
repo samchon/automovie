@@ -6,9 +6,9 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanArmMoveMove } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmMove";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareHumanArmMoveMove } from "../../../../../packages/motions/src/compose/internal/prepareHumanArmMoveMove";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**

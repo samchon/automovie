@@ -34,6 +34,15 @@ export interface IAutoMovieMeshPiece {
   boundaryLoops: number;
 
   /**
+   * Ordered source vertex indices around each rim. Present when requested and
+   * null if this component is nonmanifold or has inconsistent winding. Each
+   * cycle follows its incident face orientation, without repeating its first
+   * vertex. Cycles start at their first boundary edge in source triangle
+   * order. A closed component returns an empty list.
+   */
+  boundaryCycles?: number[][] | null;
+
+  /**
    * Euler characteristic computed from component counts as vertices minus edges
    * plus faces.
    */

@@ -13,30 +13,6 @@ import type {
 
 import { vehicleRoll } from "./vehicleRoll";
 
-interface IFrame {
-  angle: number;
-  mean: number;
-  left: number;
-  right: number;
-  rolling: number;
-}
-
-interface IWindow {
-  from: number;
-  to: number;
-  locked: boolean;
-  at(distance: number): IFrame;
-}
-
-interface ISlides {
-  knots: readonly number[];
-  frame(distance: number): IFrame | undefined;
-  factor(
-    centre: IAutoMovieVector3,
-    rolling: (state: vehicleRoll.ISample) => number,
-  ): (state: vehicleRoll.ISample) => number;
-}
-
 /** Bind each slide to its trajectory knots and both ends of each entry ramp. */
 export function prepareVehicleSlides<Link extends string>(
   vehicle: IAutoMovieVehicleAckermann<Link>,
@@ -186,4 +162,28 @@ export function prepareVehicleSlides<Link extends string>(
       };
     },
   };
+}
+
+interface IFrame {
+  angle: number;
+  mean: number;
+  left: number;
+  right: number;
+  rolling: number;
+}
+
+interface IWindow {
+  from: number;
+  to: number;
+  locked: boolean;
+  at(distance: number): IFrame;
+}
+
+interface ISlides {
+  knots: readonly number[];
+  frame(distance: number): IFrame | undefined;
+  factor(
+    centre: IAutoMovieVector3,
+    rolling: (state: vehicleRoll.ISample) => number,
+  ): (state: vehicleRoll.ISample) => number;
 }

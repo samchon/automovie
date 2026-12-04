@@ -10,15 +10,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { AutoMovieEngineRigidTransform } from "../math/AutoMovieEngineRigidTransform";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineRigidTransform } from "../math/AutoMovieEngineRigidTransform";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import {
-  prepareMotionFrameSurfaceNearest,
-  prepareMotionFrameSurfaceOffset,
-} from "./internal/motionFrameSurfacePatch";
-import { MOTION_TRAJECTORY_INTEGRATION_STEP } from "./internal/trajectory/motionTrajectoryIntegrationStep";
+import { motionFrameSurfacePatch } from "./internal/motionFrameSurfacePatch";
+import { MOTION_TRAJECTORY_INTEGRATION_STEP } from "./internal/trajectory/MOTION_TRAJECTORY_INTEGRATION_STEP";
 
 /**
  * Frames named by what carries them, read at film seconds with their motion:
@@ -144,17 +141,17 @@ export namespace AutoMovieEngineMotionFrame {
     return (values): IAt<IAutoMovieMotionFrameSample, Input> => {
       if (typeof values === "function")
         return (t, input) => {
-          const center = plan.bind(values(t, input), "center");
-          const before = t - step;
-          const after = t + step;
-          return difference(
-            copyTransform(
-              center.neighbor!(values(before, input)).at(before, input),
-            ),
-            copyTransform(center.at(t, input)),
-            center.neighbor!(values(after, input)).at(after, input),
-          );
-        };
+        const center = plan.bind(values(t, input), "center");
+        const before = t - step;
+        const after = t + step;
+        return difference(
+          copyTransform(
+            center.neighbor!(values(before, input)).at(before, input),
+          ),
+          copyTransform(center.at(t, input)),
+          center.neighbor!(values(after, input)).at(after, input),
+        );
+      };
 
       const fixed = plan.bind(values, "sample");
       if (plan.still)
@@ -166,7 +163,7 @@ export namespace AutoMovieEngineMotionFrame {
         });
       return (t, input) => {
         const sample = fixed.rate?.(t, input);
-        return sample != null
+        return sample !== undefined && sample !== null
           ? copySample(sample)
           : difference(
               copyTransform(fixed.at(t - step, input)),
@@ -267,10 +264,17 @@ export namespace AutoMovieEngineMotionFrame {
         offset = AutoMovieEngineRigidTransform.prepareRelative(base)(rest ??= child(time));
       }
       offsets.push(offset);
-      readers.push({ frame: parent.frame, weight: parent.weight, compose: prepareCompose(offset, "of") });
+      readers.push({
+        frame: parent.frame,
+        weight: parent.weight,
+        compose: prepareCompose(offset, "of"),
+      });
     }
-    const budget = { maxEntries: Math.max(16, parents.length * 4),
-      maxSweeps: 32, orthogonalityTolerance: 64 * Number.EPSILON };
+    const budget = {
+      maxEntries: Math.max(16, parents.length * 4),
+      maxSweeps: 32,
+      orthogonalityTolerance: 64 * Number.EPSILON,
+    };
     const difference = prepareDifference(STEP);
     const transform: IAttached["transform"] =
       readers.length === 2 ? readPair : readMany;
@@ -329,8 +333,15 @@ export namespace AutoMovieEngineMotionFrame {
       ).rightColumns[0]!;
       return { x, y, z, w };
     }
-    return { success: true, value: { offsets, transform,
-      sample: (t) => difference(transform(t - STEP), transform(t), transform(t + STEP)) } };
+    return {
+      success: true,
+      value: {
+        offsets,
+        transform,
+        sample: (t) =>
+          difference(transform(t - STEP), transform(t), transform(t + STEP)),
+      },
+    };
   }
 }
 
@@ -562,10 +573,10 @@ function compileFrame<Input>(
             const placement = value.placement;
             let at: IReadFrame<Input>;
             if (placement.type === "offset") {
-              const offset = prepareMotionFrameSurfaceOffset(placement);
+              const offset = motionFrameSurfacePatch.prepareMotionFrameSurfaceOffset(placement);
               at = (t, input) => offset(base.at(t, input));
             } else {
-              const nearest = prepareMotionFrameSurfaceNearest(
+              const nearest = motionFrameSurfacePatch.prepareMotionFrameSurfaceNearest(
                 placement.radius,
               );
               at = (t, input) =>
@@ -727,7 +738,10 @@ function compileFrame<Input>(
         },
       };
     }
-    default: {
+    case "root":
+    case "link":
+    case "segment":
+    case "site": {
       const { entity = actor, ...target } = shape;
       let at: IReadFrame<Input>;
       let read: () => AutoMovieEngineMotionFrame.IReader<Input>;

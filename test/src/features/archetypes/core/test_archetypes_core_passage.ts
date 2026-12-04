@@ -1,7 +1,7 @@
 import {
-  type AutoMovieArchetypeTrajectory,
   AutoMovieArchetypePassage,
   AutoMovieArchetypeRefusal,
+  type AutoMovieArchetypeTrajectory,
 } from "@automovie/archetypes";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
@@ -21,71 +21,6 @@ const EDGE: number = 0.5 * 2 ** -40 + ROUNDING;
 
 /** The origin of a local shape. */
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-
-/**
- * A linear four-second fixture supplying just the trajectory contract, without
- * running the trajectory planner.
- *
- * @param origin The world position at zero, metres.
- * @param speedX The X component of velocity, metres per second.
- * @param yaw A constant heading, degrees.
- * @returns The trajectory consumed by the passage.
- */
-function plan(
-  origin: IAutoMovieVector3,
-  speedX: number,
-  yaw: number,
-): AutoMovieArchetypeTrajectory.IPlan {
-  function position(seconds: number): IAutoMovieVector3 {
-    return {
-      ...origin,
-      x: origin.x + speedX * Math.min(4, Math.max(0, seconds)),
-    };
-  }
-  return {
-    kind: "plan",
-    trajectory: {
-      kind: "timed",
-      samples: [{ time: 0, ...origin }, { time: 4, ...position(4) }],
-    },
-    end: 4,
-    length: 4 * speedX,
-    peak: speedX,
-    instants: [],
-    bends: [],
-    legSpans: [],
-    when: (distance: number): number =>
-      speedX > 0 ? Math.min(4, Math.max(0, distance / speedX)) : 0,
-    at: (seconds: number): AutoMovieArchetypeTrajectory.IState => {
-      const distance: number = position(seconds).x - origin.x;
-      return {
-        distance,
-        progress: distance,
-        speed: speedX,
-        curvature: 0,
-        reverse: false,
-        placement: {
-          translation: position(seconds),
-          rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
-            { x: 0, y: 1, z: 0 },
-          )(yaw),
-          scale: { x: 1, y: 1, z: 1 },
-        },
-      };
-    },
-  };
-}
-
-/** Observe a typed passage refusal and leave unrelated failures visible. */
-function refusal(task: () => unknown): AutoMovieArchetypeRefusal | undefined {
-  try {
-    task();
-  } catch (error: unknown) {
-    if (error instanceof AutoMovieArchetypeRefusal) return error;
-    throw error;
-  }
-  return undefined;
-}
 
 /**
  * A passage translates its participant outlines, measures the greater of their
@@ -249,4 +184,69 @@ export function test_archetypes_core_passage(): void {
     refusal(() => AutoMovieArchetypePassage.obstacle(moving))?.axis ===
       "footprint.radius",
   );
+}
+
+/**
+ * A linear four-second fixture supplying just the trajectory contract, without
+ * running the trajectory planner.
+ *
+ * @param origin The world position at zero, metres.
+ * @param speedX The X component of velocity, metres per second.
+ * @param yaw A constant heading, degrees.
+ * @returns The trajectory consumed by the passage.
+ */
+function plan(
+  origin: IAutoMovieVector3,
+  speedX: number,
+  yaw: number,
+): AutoMovieArchetypeTrajectory.IPlan {
+  function position(seconds: number): IAutoMovieVector3 {
+    return {
+      ...origin,
+      x: origin.x + speedX * Math.min(4, Math.max(0, seconds)),
+    };
+  }
+  return {
+    kind: "plan",
+    trajectory: {
+      kind: "timed",
+      samples: [{ time: 0, ...origin }, { time: 4, ...position(4) }],
+    },
+    end: 4,
+    length: 4 * speedX,
+    peak: speedX,
+    instants: [],
+    bends: [],
+    legSpans: [],
+    when: (distance: number): number =>
+      speedX > 0 ? Math.min(4, Math.max(0, distance / speedX)) : 0,
+    at: (seconds: number): AutoMovieArchetypeTrajectory.IState => {
+      const distance: number = position(seconds).x - origin.x;
+      return {
+        distance,
+        progress: distance,
+        speed: speedX,
+        curvature: 0,
+        reverse: false,
+        placement: {
+          translation: position(seconds),
+          rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
+            { x: 0, y: 1, z: 0 },
+          )(yaw),
+          scale: { x: 1, y: 1, z: 1 },
+        },
+      };
+    },
+  };
+}
+
+/** Observe a typed passage refusal and leave unrelated failures visible. */
+function refusal(task: () => unknown): AutoMovieArchetypeRefusal | undefined {
+  try {
+    task();
+  } catch (error: unknown) {
+    if (error instanceof AutoMovieArchetypeRefusal) return error;
+    throw error;
+  }
+  return undefined;
 }

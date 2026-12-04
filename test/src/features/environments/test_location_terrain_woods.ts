@@ -136,7 +136,9 @@ export function test_location_terrain_woods(): void {
     species: { whiteOak: 1, douglasFir: 1 },
   });
   const rule: IAutoMovieHeightRule = trail.stage.space!.surfaces[0]!.height!;
-  const heightAt = AutoMovieEngineSpace.prepareSurfaceHeightAt({ height: rule });
+  const heightAt = AutoMovieEngineSpace.prepareSurfaceHeightAt({
+    height: rule,
+  });
   const anchor: IAutoMovieInstanceSetDesign["anchor"] = woodsOf(trail).anchor;
   const compiled: ReturnType<
     typeof AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSetInventory

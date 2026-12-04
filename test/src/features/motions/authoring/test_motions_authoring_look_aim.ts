@@ -1,17 +1,25 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanLook,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanFrame, AutoMovieMotionHumanPosture } from "@automovie/motions";
-import { preparedMotion } from "../../internal/prepared/preparedMotion";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanFrame,
+  AutoMovieMotionHumanPosture,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDefaults";
@@ -21,6 +29,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 
 /**
  * An aim turns the chain from its root to the bone that carries an axis so
@@ -110,12 +119,23 @@ export async function test_motions_authoring_look_aim(): Promise<void> {
 
   const part: IAutoMovieMotionHumanPreparedPart = build({});
   const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases, base: preparedMotion.part(), parts: [part],
+    phases,
+    base: preparedMotion.part(),
+    parts: [part],
   });
   const evaluate = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
   const inputs = motion.inputs.map(({ target, delay }) =>
-    AutoMovieMotionHumanFrame.prepareSample(context, { target, ...(delay === undefined ? {} : { delay }) }));
-  const read = (t: number) => evaluate(t, inputs.map((input) => input(t)), undefined, entry);
+    AutoMovieMotionHumanFrame.prepareSample(context, {
+      target,
+      ...(delay === undefined ? {} : { delay }),
+    }),
+  );
+  const read = (t: number) => evaluate(
+    t,
+    inputs.map((input) => input(t)),
+    undefined,
+    entry,
+  );
   const aimed = read(phases.end / 2);
   const turned = head(aimed);
   const pointing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(

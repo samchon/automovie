@@ -18,10 +18,10 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieRenderHumanPolygon,
-  AutoMovieRenderSceneLayout,
-  AutoMovieRenderSceneResource,
-  AutoMovieRenderSceneMotion,
   AutoMovieRenderInstanceSet,
+  AutoMovieRenderSceneLayout,
+  AutoMovieRenderSceneMotion,
+  AutoMovieRenderSceneResource,
   type IAutoMovieRenderBuiltPropArticulation,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderDrawView,
@@ -81,7 +81,7 @@ export function drawEnvironmentExample(
       const object: IAutoMovieRenderModelObject = AutoMovieRenderSceneLayout.buildModel(model);
       modelObjects.set(node.id, object);
       return object;
-    }
+    },
   });
   prepared.scene.background = new THREE.Color("#e2e8ee");
   const cameraIndex: number = shot.source.scene.cameras.findIndex(
@@ -108,12 +108,14 @@ export function drawEnvironmentExample(
   }
   const props: IAutoMovieEnvironment["runtime"]["props"] =
     input.environment.runtime.props;
-  const articulation: IAutoMovieRenderBuiltPropArticulation = AutoMovieRenderSceneLayout.buildPropArticulation({
-    props: props ?? [],
-    scene: shot.source.scene,
-    modelObjects,
-    nodeObjects,
-  });
+  const articulation: IAutoMovieRenderBuiltPropArticulation = AutoMovieRenderSceneLayout.buildPropArticulation(
+    {
+      props: props ?? [],
+      scene: shot.source.scene,
+      modelObjects,
+      nodeObjects,
+    },
+  );
   const motionTable: Map<string, IAutoMovieMotion> = new Map(
     shot.source.motions.map(
       (motion: IAutoMovieMotion): [string, IAutoMovieMotion] => [
@@ -171,7 +173,9 @@ export function drawEnvironmentExample(
   const placeCamera =
     shot.source.shot.cameraMotion === null
       ? undefined
-      : AutoMovieRenderSceneMotion.prepareObjectMotion(shot.source.shot.cameraMotion);
+      : AutoMovieRenderSceneMotion.prepareObjectMotion(
+          shot.source.shot.cameraMotion,
+        );
   function object(id: string): THREE.Object3D | undefined {
     return nodeObjects.get(id) ?? articulation.joints.get(id);
   }

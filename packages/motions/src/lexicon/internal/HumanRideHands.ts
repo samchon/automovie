@@ -1,7 +1,7 @@
 import {
   AutoMovieEngineQuaternion,
-  type AutoMovieEngineRigidCarrierSample,
   AutoMovieEngineVector3,
+  type AutoMovieEngineRigidCarrierSample,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -24,13 +24,13 @@ import { HumanMountReach } from "./HumanMountReach";
 import { HumanMountRider } from "./HumanMountRider";
 import type { IHumanRideHandsHandle } from "./IHumanRideHandsHandle";
 import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
+import type { IPreparedRideReinPalm } from "./IPreparedRideReinPalm";
 import { closeRideHandGrips } from "./closeRideHandGrips";
 import { crossRideReinGrip } from "./crossRideReinGrip";
-import { prepareFixedSeatGripPosture } from "./fixedSeatGripPosture";
-import { prepareFixedSeatGripReach } from "./fixedSeatGripReach";
-import { prepareFixedSeatWorkingPostures } from "./fixedSeatWorkingPostures";
 import { measureRidePalmDepth } from "./measureRidePalmDepth";
-import type { IPreparedRideReinPalm } from "./placeRideReinPalm";
+import { prepareFixedSeatGripPosture } from "./prepareFixedSeatGripPosture";
+import { prepareFixedSeatGripReach } from "./prepareFixedSeatGripReach";
+import { prepareFixedSeatWorkingPostures } from "./prepareFixedSeatWorkingPostures";
 import { readRideHandles } from "./readRideHandles";
 import { sideRideGrips } from "./sideRideGrips";
 
@@ -148,8 +148,8 @@ export function HumanRideHands(
       frame: IAutoMovieRigidTransform,
       sample?: AutoMovieEngineRigidCarrierSample.IRead,
     ): HumanRideHands.IMaterialGrip => {
-    const placed: IAutoMovieTransform | undefined = sample?.point(id);
-    const part: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
+      const placed: IAutoMovieTransform | undefined = sample?.point(id);
+      const part: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
       placed === undefined
         ? partAt?.(film, support.state?.(film) ?? {})
         : {
@@ -161,7 +161,7 @@ export function HumanRideHands(
               z: 0,
             }),
           };
-    const handle: IAutoMovieQuaternion | undefined =
+      const handle: IAutoMovieQuaternion | undefined =
       part?.rotation ??
       (affordance === undefined
         ? undefined
@@ -169,8 +169,8 @@ export function HumanRideHands(
             frame.rotation,
             affordance.frame.rotation,
           ));
-    const material: boolean = materialHandle && part?.rotation !== undefined;
-    return {
+      const material: boolean = materialHandle && part?.rotation !== undefined;
+      return {
       ...(material ? { palmDepth: source.palmDepth } : {}),
       ...(source.reinPalm === undefined ? {} : { reinPalm: source.reinPalm }),
       point:
@@ -388,7 +388,10 @@ export function HumanRideHands(
       begun.right = { ...grip, cross };
     }
   }
-  const gripsAt = prepareGripsAt(across, { left: leftCross, right: rightCross });
+  const gripsAt = prepareGripsAt(across, {
+    left: leftCross,
+    right: rightCross,
+  });
   let working: ReturnType<typeof prepareFixedSeatGripPosture>;
   let alternatives: ReturnType<ReturnType<typeof prepareFixedSeatWorkingPostures>>;
   if (

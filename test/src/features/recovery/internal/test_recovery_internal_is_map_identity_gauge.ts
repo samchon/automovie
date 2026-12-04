@@ -18,7 +18,10 @@ export function test_recovery_internal_is_map_identity_gauge(): void {
   const identity: number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1];
   TestValidator.predicate(
     "the identity gauge",
-    AutoMovieRecoveryCameraMap.isMapIdentityGauge({ rotation: identity, translation: [0, 0, 0] }),
+    AutoMovieRecoveryCameraMap.isMapIdentityGauge({
+      rotation: identity,
+      translation: [0, 0, 0],
+    }),
   );
   TestValidator.predicate(
     "a scaled rotation",

@@ -57,7 +57,10 @@ export function test_engine_space_navigation_mesh_numeric_admission(): void {
     ],
   ];
   for (const [kind, axis, input] of bad) {
-    const result = AutoMovieEngineNavigationMesh.prepare({ ...props, ...input });
+    const result = AutoMovieEngineNavigationMesh.prepare({
+      ...props,
+      ...input,
+    });
     if (result.success) throw new Error(`accepted invalid ${axis}`);
     TestValidator.equals(axis, [result.type, result.axis], [kind, axis]);
   }
@@ -66,7 +69,11 @@ export function test_engine_space_navigation_mesh_numeric_admission(): void {
   if (!prepared.success) throw new Error(prepared.fix);
   const mesh = prepared.value;
   const nonfinite: IAutoMovieVector3 = { ...start, x: Infinity };
-  TestValidator.equals("nonfinite nearest point", mesh.nearest(nonfinite, Infinity), null);
+  TestValidator.equals(
+    "nonfinite nearest point",
+    mesh.nearest(nonfinite, Infinity),
+    null,
+  );
   TestValidator.equals("nonfinite segment", mesh.clear(nonfinite, end), false);
   const route = mesh.route(nonfinite, end);
   if (route.success) throw new Error("accepted a nonfinite departure");

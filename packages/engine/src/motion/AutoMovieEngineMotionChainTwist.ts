@@ -20,11 +20,8 @@ import { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoMovieE
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMotionDistalTwist } from "./AutoMovieEngineMotionDistalTwist";
 import type { AutoMovieEngineMotionKinematics } from "./AutoMovieEngineMotionKinematics";
-import { prepareResolveChainEffectorBaseRotation } from "./internal/resolveChainEffectorBaseRotation";
-import {
-  type IFramesReader,
-  prepareResolvePreparedChainFrames,
-} from "./internal/resolvePreparedChainFrames";
+import { prepareResolvePreparedChainFrames } from "./internal/prepareResolvePreparedChainFrames";
+import { resolveChainEffectorBaseRotation } from "./internal/resolveChainEffectorBaseRotation";
 
 /** A distal pose and its selected solve's completed effector projection. */
 export namespace AutoMovieEngineMotionChainTwist {
@@ -335,7 +332,9 @@ function prepareSolve(
     return AutoMovieEngineMotionDistalTwist.prepareWithProjection(body);
   const solve: (
     request: AutoMovieEngineMotionDistalTwist.IRequest,
-  ) => IAutoMovieJointPose = AutoMovieEngineMotionDistalTwist.prepareSolve(body);
+  ) => IAutoMovieJointPose = AutoMovieEngineMotionDistalTwist.prepareSolve(
+    body,
+  );
   return (request: AutoMovieEngineMotionDistalTwist.IRequest): ISolution => ({
     joint: solve(request),
     projection: undefined,
@@ -359,7 +358,7 @@ function preparePreparedPlaced(
   prepared: IAutoMoviePreparedChainPlant,
   rig: AutoMovieEngineMotionKinematics.IHingedChainFitRig | undefined,
 ): (pose: IAutoMoviePose) => IPlaced {
-  const frames: IFramesReader =
+  const frames: prepareResolvePreparedChainFrames.IFramesReader =
     prepareResolvePreparedChainFrames({
       prepared,
       jointAxes: axes,
@@ -402,11 +401,13 @@ function preparePlaced(
     pose: IAutoMoviePose,
     lower: IAutoMovieChainBone,
     end: IAutoMovieChainBone,
-  ) => IAutoMovieQuaternion = prepareResolveChainEffectorBaseRotation({
-    ...props,
-    topology,
-    jointAxes: axes,
-  });
+  ) => IAutoMovieQuaternion = resolveChainEffectorBaseRotation.prepareResolveChainEffectorBaseRotation(
+    {
+      ...props,
+      topology,
+      jointAxes: axes,
+    },
+  );
   return (pose: IAutoMoviePose): IPlaced => {
     const resolved: readonly IAutoMovieResolvedBone[] = resolve(pose);
     const lower: IAutoMovieResolvedBone = resolved[lowerIndex]!;

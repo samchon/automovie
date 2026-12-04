@@ -15,47 +15,6 @@ import { TestValidator } from "@nestia/e2e";
 import { pattern, rectangle, zone } from "./patternFixtures";
 import { namedFacts, nclose } from "./predicates";
 
-/** One slab per lattice column, flipped on the odd ones: a book match. */
-function slabs(flipOdd: boolean): IAutoMovieSurfacePatternZone {
-  return zone({
-    id: "slab",
-    region: rectangle(0, 0, 1.2, 1),
-    origin: { u: 0, v: 0 },
-    period: { u: 0.6, v: 2 },
-    reach: { u: 0.61, v: 1.01 },
-    material: "stone",
-    generate: ({
-      column,
-      row,
-      origin,
-    }: {
-      column: number;
-      row: number;
-      origin: IAutoMoviePatternPoint;
-      period: { u: number; v: number };
-    }): {
-      id: string;
-      center: { u: number; v: number };
-      size: { u: number; v: number };
-      rotationDeg: number;
-      grainDeg: number;
-      mirror: boolean;
-    }[] =>
-      row !== 0
-        ? []
-        : [
-            {
-              id: `s${column}`,
-              center: { u: origin.u + 0.3, v: 0.5 },
-              size: { u: 0.6, v: 1 },
-              rotationDeg: 0,
-              grainDeg: 0,
-              mirror: flipOdd && column === 1,
-            },
-          ],
-  });
-}
-
 /** Original texture scenarios 6 and 7, using the caller's independent UV oracle. */
 export function assertPatternTextureBookMatch(
   sample: (
@@ -177,4 +136,45 @@ export function assertPatternTextureBookMatch(
     matched.findings.length,
     0,
   );
+}
+
+/** One slab per lattice column, flipped on the odd ones: a book match. */
+function slabs(flipOdd: boolean): IAutoMovieSurfacePatternZone {
+  return zone({
+    id: "slab",
+    region: rectangle(0, 0, 1.2, 1),
+    origin: { u: 0, v: 0 },
+    period: { u: 0.6, v: 2 },
+    reach: { u: 0.61, v: 1.01 },
+    material: "stone",
+    generate: ({
+      column,
+      row,
+      origin,
+    }: {
+      column: number;
+      row: number;
+      origin: IAutoMoviePatternPoint;
+      period: { u: number; v: number };
+    }): {
+      id: string;
+      center: { u: number; v: number };
+      size: { u: number; v: number };
+      rotationDeg: number;
+      grainDeg: number;
+      mirror: boolean;
+    }[] =>
+      row !== 0
+        ? []
+        : [
+            {
+              id: `s${column}`,
+              center: { u: origin.u + 0.3, v: 0.5 },
+              size: { u: 0.6, v: 1 },
+              rotationDeg: 0,
+              grainDeg: 0,
+              mirror: flipOdd && column === 1,
+            },
+          ],
+  });
 }

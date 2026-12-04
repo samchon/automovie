@@ -4,6 +4,7 @@ import type {
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import { preparePhysicalContactBindingAdmission } from "./preparePhysicalContactBindingAdmission";
 
@@ -16,12 +17,16 @@ export function admitPhysicalTargets(
   body: IAutoMoviePhysicalSimulationInput.IBody,
   admission?: ReturnType<typeof preparePhysicalContactBindingAdmission>,
 ): void {
-  const bones: ReadonlySet<string> = new Set(body.profile.segments.map(
-    (segment: IAutoMoviePhysicalSegment): string => segment.bone,
-  ));
-  const joints: ReadonlySet<string> = new Set(body.profile.joints.map(
-    (joint: IAutoMoviePhysicalJoint): string => joint.id,
-  ));
+  const bones: ReadonlySet<string> = new Set(
+    body.profile.segments.map(
+      (segment: IAutoMoviePhysicalSegment): string => segment.bone,
+    ),
+  );
+  const joints: ReadonlySet<string> = new Set(
+    body.profile.joints.map(
+      (joint: IAutoMoviePhysicalJoint): string => joint.id,
+    ),
+  );
   const supports: ReadonlySet<string> = new Set((
     body.supportTracking?.pattern.limbs ?? []
   ).map((limb): string => limb.bone));
@@ -31,7 +36,10 @@ export function admitPhysicalTargets(
   const placement = body.profile.segments.map((segment) => ({
     bone: segment.bone,
     inside: segment.shapes.map((shape) =>
-      AutoMovieEnginePhysics.prepareInPhysicalFloorBounds(shape, input.floorBounds),
+      AutoMovieEnginePhysics.prepareInPhysicalFloorBounds(
+        shape,
+        input.floorBounds,
+      ),
     ),
   }));
   if (body.targets.length === 0) return;

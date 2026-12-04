@@ -98,7 +98,9 @@ export namespace AutoMovieRenderPicture {
       const length: number = view.getUint32(at);
       if (at + 12 + length > bytes.length)
         throw new Error("A PNG chunk is truncated");
-      const type: string = String.fromCharCode(...bytes.subarray(at + 4, at + 8));
+      const type: string = String.fromCharCode(
+        ...bytes.subarray(at + 4, at + 8),
+      );
       const body: Uint8Array = bytes.subarray(at + 8, at + 8 + length);
       if (
         crcPngChunk(bytes.subarray(at + 4, at + 8 + length)) !==

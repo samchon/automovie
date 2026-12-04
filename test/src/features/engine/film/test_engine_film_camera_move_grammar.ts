@@ -5,10 +5,10 @@ import {
 import {
   IAutoMovieCamera,
   IAutoMovieCameraAction,
-  type IAutoMovieFramedSubject,
   IAutoMovieQuaternion,
   IAutoMovieTrack,
   IAutoMovieVector3,
+  type IAutoMovieFramedSubject,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 

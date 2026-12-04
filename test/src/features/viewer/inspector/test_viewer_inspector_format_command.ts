@@ -21,7 +21,9 @@ import { TestValidator } from "@nestia/e2e";
 export function test_viewer_inspector_format_command(): void {
   TestValidator.equals(
     "a plain option",
-    AutoMovieViewerInspector.formatCommand(AutoMovieViewerInspector.readAddress("at=1")),
+    AutoMovieViewerInspector.formatCommand(
+      AutoMovieViewerInspector.readAddress("at=1"),
+    ),
     { options: ["--at=1"], text: "automovie capture --at=1" },
   );
   TestValidator.equals(

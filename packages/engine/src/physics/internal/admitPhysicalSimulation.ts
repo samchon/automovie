@@ -1,10 +1,10 @@
 import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
 
+import { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTracking";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import { admitPhysicalBody } from "./admitPhysicalBody";
 import { admitPhysicalTargets } from "./admitPhysicalTargets";
 import { preparePhysicalContactBindingAdmission } from "./preparePhysicalContactBindingAdmission";
-import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
-import { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTracking";
 
 /*
  * Admit complete populations, floor dimensions and work budgets before identity
@@ -52,7 +52,9 @@ export function admitPhysicalSimulation(
     )
       throw new Error("Invalid physical body id");
 
-    const errors: string[] = AutoMovieEnginePhysics.validatePhysicalProfile(body.profile);
+    const errors: string[] = AutoMovieEnginePhysics.validatePhysicalProfile(
+      body.profile,
+    );
     if (errors.length) throw new Error(body.id + ": " + errors.join(", "));
     segments += body.profile.segments.length;
   }

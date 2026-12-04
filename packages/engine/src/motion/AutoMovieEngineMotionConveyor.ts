@@ -103,22 +103,22 @@ function prepareOrientation(
   }
   const axis: IAutoMovieVector3 = orientation.axis;
   return (step: IAutoMovieVector3, span: number): IAutoMovieQuaternion => {
-      const zx: number = step.x / span;
-      const zy: number = step.y / span;
-      const zz: number = step.z / span;
-      const basis: number[] = [
-        axis.x,
-        axis.y,
-        axis.z,
-        zy * axis.z - zz * axis.y,
-        zz * axis.x - zx * axis.z,
-        zx * axis.y - zy * axis.x,
-        zx,
-        zy,
-        zz,
-      ];
-      const out: number[] = [0, 0, 0, 1];
-      AutoMovieEngineSweepRotation.fromBasis(basis, 0, 3, 6, out, 0);
-      return { x: out[0]!, y: out[1]!, z: out[2]!, w: out[3]! };
+    const zx: number = step.x / span;
+    const zy: number = step.y / span;
+    const zz: number = step.z / span;
+    const basis: number[] = [
+      axis.x,
+      axis.y,
+      axis.z,
+      zy * axis.z - zz * axis.y,
+      zz * axis.x - zx * axis.z,
+      zx * axis.y - zy * axis.x,
+      zx,
+      zy,
+      zz,
+    ];
+    const out: number[] = [0, 0, 0, 1];
+    AutoMovieEngineSweepRotation.fromBasis(basis, 0, 3, 6, out, 0);
+    return { x: out[0]!, y: out[1]!, z: out[2]!, w: out[3]! };
   };
 }

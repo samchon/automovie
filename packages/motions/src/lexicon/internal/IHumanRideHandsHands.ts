@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanRideHands } from "./HumanRideHands";
-import type { prepareFixedSeatWorkingPostures } from "./fixedSeatWorkingPostures";
+import type { prepareFixedSeatWorkingPostures } from "./prepareFixedSeatWorkingPostures";
 
 /*
  * The ride's holding hands.

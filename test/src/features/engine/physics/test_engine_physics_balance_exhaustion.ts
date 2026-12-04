@@ -1,4 +1,7 @@
-import { AutoMovieEnginePhysicalBalance, AutoMovieEnginePhysicalTracking } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalBalance,
+  AutoMovieEnginePhysicalTracking,
+} from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 /**
@@ -75,8 +78,14 @@ export function test_engine_physics_balance_exhaustion(): void {
     "withdrawal",
     [
       AutoMovieEnginePhysicalTracking.withdrawn({ strength: 0 }),
-      AutoMovieEnginePhysicalTracking.withdrawn({ strength: 0, jointStrength: { knee: 1 } }),
-      AutoMovieEnginePhysicalTracking.withdrawn({ strength: 0, jointStrength: { knee: 0 } }),
+      AutoMovieEnginePhysicalTracking.withdrawn({
+        strength: 0,
+        jointStrength: { knee: 1 },
+      }),
+      AutoMovieEnginePhysicalTracking.withdrawn({
+        strength: 0,
+        jointStrength: { knee: 0 },
+      }),
       AutoMovieEnginePhysicalTracking.withdrawn({ strength: 1e-9 }),
     ],
     [true, false, true, false],

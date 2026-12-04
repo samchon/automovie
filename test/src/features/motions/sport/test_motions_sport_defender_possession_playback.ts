@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineGravity,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
@@ -15,8 +16,10 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanReach,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
@@ -27,14 +30,6 @@ import { stockCourtBall } from "../../internal/fixtures/stockCourtBall";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
-const RELEASE: number = 0.3;
-const RECOVERY: number = 0.9;
-const DURATION: number = 1.5;
-
-interface IRelease {
-  regain: boolean;
-}
-
 /**
  * A defender's loose ball and completed rebound have distinct played custody.
  *
@@ -44,7 +39,8 @@ interface IRelease {
  *    release it on the authored cue. The first contact is a floor bounce at
  *    the ballistic root for the ball's material radius.
  * 2. The rebound variant regains the ball after the bounce and the loose
- *    variant leaves it free. The played frame is continuous at reacquisition.
+ *    variant leaves it free. The played frame is continuous at reacquisition
+ *    with a still hand and with an authored reach between release and return.
  * 3. Reordering two independent observers leaves the release, flight,
  *    impact and final custody unchanged.
  *
@@ -81,12 +77,17 @@ export async function test_motions_sport_defender_possession_playback(): Promise
 
   const first = observe("first");
   const second = observe("second");
-  for (const regain of [true, false]) {
+  const variants: readonly IRelease[] = [
+    { regain: true, moving: false },
+    { regain: false, moving: false },
+    { regain: true, moving: true },
+  ];
+  for (const { regain, moving } of variants) {
     const defender = AutoMovieMotionHumanChain.subject("defender").play({
       name: "ballSport",
       anchor: "release",
       template: rebound,
-      params: { regain },
+      params: { regain, moving },
     });
     function playTake(reordered: boolean): AutoMovieMotionHumanPerformance {
       return new AutoMovieMotionHumanPerformance({
@@ -109,7 +110,10 @@ export async function test_motions_sport_defender_possession_playback(): Promise
     const otherProp = reorder.prop("ball");
     const launch = played.events.find((event) => event.kind === "launch");
     const bounce = played.events.find((event) => event.kind === "contact");
-    assert.ok(flight && otherFlight && launch && bounce, "one flight and its impact play");
+    assert.ok(
+      flight && otherFlight && launch && bounce,
+      "one flight and its impact play",
+    );
     TestValidator.predicate(
       "release occurs on the authored cue with airborne custody",
       nclose(take.time({ of: "release", event: "released" }), RELEASE, 1e-10) &&
@@ -147,7 +151,11 @@ export async function test_motions_sport_defender_possession_playback(): Promise
     );
     const custody: string[] = ["hold:defender:false", "launch:defender"];
     if (regain) custody.push("hold:defender:false");
-    TestValidator.equals("the played custody", ballPossessions(played), custody);
+    TestValidator.equals(
+      "the played custody",
+      ballPossessions(played),
+      custody,
+    );
     TestValidator.equals(
       "reordering independent actors keeps the possession outcome",
       ballPossessions(reorderedPlay),
@@ -157,14 +165,18 @@ export async function test_motions_sport_defender_possession_playback(): Promise
       (event) => event.kind === "hold" && event.start > launch.time,
     );
     if (regain) {
-      assert.ok(endHold?.kind === "hold", "the releasing hand regains its ball");
+      assert.ok(
+        endHold?.kind === "hold",
+        "the releasing hand regains its ball",
+      );
       TestValidator.predicate(
         "the player takes custody only after the bounce without a position jump",
         endHold.subject === "defender" &&
           endHold.hands.join() === "right" &&
           nclose(endHold.start, RECOVERY, 1e-9) &&
           endHold.start > bounce.time &&
-          vclose(prop(RECOVERY - 1e-4).position, prop(RECOVERY + 1e-4).position, 0.015),
+          vclose(prop(RECOVERY - 1e-4).position, prop(RECOVERY + 1e-4).position, 0.015) &&
+          vclose(prop(RECOVERY).position, flight.frame(RECOVERY).position, 1e-9),
       );
     }
     TestValidator.predicate(
@@ -174,13 +186,26 @@ export async function test_motions_sport_defender_possession_playback(): Promise
         otherFlight.contact?.struck.kind === "ground" &&
         vclose(otherFlight.contact.point, bounce.point, 1e-8),
     );
-    for (const time of [RECOVERY + 0.05, launch.time + groundTime / 2, bounce.time]) {
+    for (const time of [
+      RECOVERY + 0.05,
+      launch.time + groundTime / 2,
+      bounce.time,
+    ]) {
       TestValidator.predicate(
         "shuffled playback is independent of the observers' order",
         vclose(prop(time).position, otherProp(time).position, 1e-8),
       );
     }
   }
+}
+const RELEASE: number = 0.3;
+const RECOVERY: number = 0.9;
+
+const DURATION: number = 1.5;
+
+interface IRelease {
+  regain: boolean;
+  moving: boolean;
 }
 
 /** Prepare a downward release, with a timed hand return only for the rebound. */
@@ -196,12 +221,50 @@ function rebound(
   });
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
+  const wrist: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
+    context, { target: { type: "link", link: "rightHand" } },
+  )(0);
+  const move: readonly IAutoMovieMotionHumanPreparedPart[] = context.params.moving
+    ? [
+        AutoMovieMotionHumanReach.arm(
+          AutoMovieMotionHumanAuthoring.over(context, [base]),
+          {
+            phases,
+            side: "right",
+            start: "released",
+            recourse: [],
+            stages: [
+              {
+                type: "goal",
+                start: "regained",
+                goal: {
+                  effector: { type: "hand", side: "right", surface: "wrist" },
+                  target: {
+                    type: "world",
+                    transform: {
+                      ...wrist,
+                      position: AutoMovieEngineVector3.add(wrist.position, {
+                        x: 0,
+                        y: 0.10,
+                        z: 0.08,
+                      }),
+                    },
+                  },
+                  align: "frame",
+                },
+              },
+            ],
+          },
+        ),
+      ]
+    : [];
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base,
     parts: [
+      ...move,
       AutoMovieMotionHumanCustody.launch(
-        AutoMovieMotionHumanAuthoring.over(context, [base]),
+        AutoMovieMotionHumanAuthoring.over(context, [base, ...move]),
         {
           phases,
           prop: "ball",

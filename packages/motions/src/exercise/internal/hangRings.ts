@@ -21,12 +21,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
-import { prepareHumanElbowPole } from "../../compose/internal/motionHumanElbowPole";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
+import { prepareHumanElbowPole } from "../../compose/internal/prepareHumanElbowPole";
 import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /*
  * A workout's writer whose fists are hung on two grips, as still rings are hung
@@ -158,9 +158,7 @@ export function hangRings(
             ? { ...keyed.limbs, leftArm: undefined }
             : { ...keyed.limbs, rightArm: undefined },
       };
-      const bones: IAutoMovieResolvedBones = fist.bonesOf(
-        resolve(free).pose,
-      );
+      const bones: IAutoMovieResolvedBones = fist.bonesOf(resolve(free).pose);
       const from: IAutoMovieResolvedBone =
         bones[fist.handAt]!;
       const goal: IAutoMovieHumanLimbGoal = fist.goalOf({

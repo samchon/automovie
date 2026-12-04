@@ -14,7 +14,10 @@ export function pickUpStepReach(
   let near: number = 0;
   let far: number = longest / 2;
   for (const [point, reach] of places) {
-    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, from);
+    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      point,
+      from,
+    );
     const along: number = AutoMovieEngineVector3.dot(delta, toward);
     const halfSquared: number =
       reach * reach + along * along - AutoMovieEngineVector3.dot(delta, delta);

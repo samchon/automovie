@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanStrikingRoll,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { StrikingHeld } from "./StrikingHeld";
 import { StrikingRoll } from "./StrikingRoll";
@@ -181,7 +182,6 @@ export namespace StrikingRollHand {
     return grid;
   }
 }
-
 
 /*
  * The record of `IStrikingRollHandCandidate`'s site.

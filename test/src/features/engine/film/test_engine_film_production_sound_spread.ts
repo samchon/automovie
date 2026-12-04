@@ -118,164 +118,6 @@ const CLOSE_RANKS: IAutoMovieFormationMotion[] = [
 ];
 
 /**
- * Declare the original rest, closed, mixed and near event subjects for this
- * planner test.
- */
-function contract(): IAutoMovieShotContract {
-  return shotContractFixture(
-    "spread-shot",
-    [
-      { id: "rest", subjects: ["crowd"] },
-      { id: "closed", subjects: ["crowd"] },
-      { id: "mixed", subjects: ["lone", "crowd"] },
-      { id: "near", subjects: ["near-crowd"] },
-    ].map(
-      (event: {
-        id: string;
-        subjects: string[];
-      }): IAutoMovieShotEventContract => ({
-        ...event,
-        // One kind throughout, and the one whose procedural voice carries no
-        // seeded noise, so two events compared at the same offset differ by their
-        // level factors and by nothing else.
-        kind: "arrival",
-        window: { from: 0, to: 4 },
-        predicates: [],
-      }),
-    ),
-  );
-}
-
-/**
- * Build the original crowd, lone emitter and spacing-only cue inputs consumed
- * by the planner.
- */
-function compiled(): IAutoMovieCompiledShotSource {
-  return {
-    eventSamples: [
-      { id: "rest", time: 0 },
-      { id: "mixed", time: 0 },
-      { id: "closed", time: CUE_END },
-      { id: "near", time: 3 },
-    ],
-    scene: {
-      id: "scene",
-      name: null,
-      nodes: [
-        {
-          id: "lone",
-          model: "lone-model",
-          transform: transform(LONE_X, 0, FAR_Z),
-          motion: null,
-          pose: null,
-        },
-      ],
-      cameras: [
-        {
-          id: "camera",
-          transform: transform(LISTENER.x, LISTENER.y, LISTENER.z),
-          fovY: 50,
-          near: 0.1,
-          far: 200,
-          depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
-        },
-      ],
-      lights: [],
-    },
-    motions: [],
-    formationMotions: CLOSE_RANKS,
-    formationSlotMotions: [],
-    effectCues: [],
-    shot: {
-      id: "spread-shot",
-      name: null,
-      scene: "scene",
-      duration: 4,
-      camera: "camera",
-      cameraMotion: null,
-      performances: [],
-      objectMotions: [],
-    },
-    models: [],
-    formations: [
-      unit({
-        id: "crowd",
-        count: CROWD_COUNT,
-        interval: CROWD_INTERVAL,
-        z: FAR_Z,
-      }),
-      unit({
-        id: "near-crowd",
-        count: NEAR_COUNT,
-        interval: NEAR_INTERVAL,
-        z: NEAR_Z,
-      }),
-    ],
-    instanceSets: [],
-    effects: [],
-  } satisfies IAutoMovieCompiledShotSource;
-}
-
-/** Declare the original spread shot duration and empty auxiliary tracks. */
-function timeline(): IAutoMovieFilmTimeline {
-  return {
-    version: 1,
-    builder: "test",
-    inputFingerprint: digest,
-    sourceDigest: digest,
-    id: "film",
-    fps: 20,
-    totalFrames: 80,
-    segments: [
-      {
-        shot: "spread-shot",
-        sourceInFrame: 0,
-        sourceOutFrame: 80,
-        startFrame: 0,
-        endFrame: 80,
-        headHandleFrames: 0,
-        tailHandleFrames: 0,
-        transitionIn: { kind: "cut" },
-        transitionOut: { kind: "cut" },
-      },
-    ],
-    omissions: [],
-    tracks: { audio: [], captions: [], effects: [] },
-  };
-}
-
-/**
- * Read the required planned event by its authored id; a missing event fails the
- * owning assertions.
- */
-function eventOf(
-  plan: IAutoMovieProductionSoundPlan,
-  id: string,
-): IAutoMovieProductionSoundEvent {
-  return plan.events.find(
-    (event: IAutoMovieProductionSoundEvent): boolean => event.event === id,
-  )!;
-}
-
-/**
- * The mean squared distance from the centre of a box to a point drawn uniformly
- * inside it, over its half-extents: one third of its squared half-diagonal.
- */
-function boxVariance(half: { x: number; y: number; z: number }): number {
-  return (half.x * half.x + half.y * half.y + half.z * half.z) / 3;
-}
-
-/** Squared distance between two points. */
-function squaredDistance(
-  left: { x: number; y: number; z: number },
-  right: { x: number; y: number; z: number },
-): number {
-  return (
-    (left.x - right.x) ** 2 + (left.y - right.y) ** 2 + (left.z - right.z) ** 2
-  );
-}
-
-/**
  * The adopted extended-source approximation combines uniform-box variance with
  * displacement between subject centres.
  *
@@ -437,5 +279,163 @@ export function test_engine_film_production_sound_spread(): void {
       Math.sqrt(boxVariance({ x: NEAR_REACH, y: 0, z: 0 })),
       1e-9,
     ),
+  );
+}
+
+/**
+ * Declare the original rest, closed, mixed and near event subjects for this
+ * planner test.
+ */
+function contract(): IAutoMovieShotContract {
+  return shotContractFixture(
+    "spread-shot",
+    [
+      { id: "rest", subjects: ["crowd"] },
+      { id: "closed", subjects: ["crowd"] },
+      { id: "mixed", subjects: ["lone", "crowd"] },
+      { id: "near", subjects: ["near-crowd"] },
+    ].map(
+      (event: {
+        id: string;
+        subjects: string[];
+      }): IAutoMovieShotEventContract => ({
+        ...event,
+        // One kind throughout, and the one whose procedural voice carries no
+        // seeded noise, so two events compared at the same offset differ by their
+        // level factors and by nothing else.
+        kind: "arrival",
+        window: { from: 0, to: 4 },
+        predicates: [],
+      }),
+    ),
+  );
+}
+
+/**
+ * Build the original crowd, lone emitter and spacing-only cue inputs consumed
+ * by the planner.
+ */
+function compiled(): IAutoMovieCompiledShotSource {
+  return {
+    eventSamples: [
+      { id: "rest", time: 0 },
+      { id: "mixed", time: 0 },
+      { id: "closed", time: CUE_END },
+      { id: "near", time: 3 },
+    ],
+    scene: {
+      id: "scene",
+      name: null,
+      nodes: [
+        {
+          id: "lone",
+          model: "lone-model",
+          transform: transform(LONE_X, 0, FAR_Z),
+          motion: null,
+          pose: null,
+        },
+      ],
+      cameras: [
+        {
+          id: "camera",
+          transform: transform(LISTENER.x, LISTENER.y, LISTENER.z),
+          fovY: 50,
+          near: 0.1,
+          far: 200,
+          depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
+        },
+      ],
+      lights: [],
+    },
+    motions: [],
+    formationMotions: CLOSE_RANKS,
+    formationSlotMotions: [],
+    effectCues: [],
+    shot: {
+      id: "spread-shot",
+      name: null,
+      scene: "scene",
+      duration: 4,
+      camera: "camera",
+      cameraMotion: null,
+      performances: [],
+      objectMotions: [],
+    },
+    models: [],
+    formations: [
+      unit({
+        id: "crowd",
+        count: CROWD_COUNT,
+        interval: CROWD_INTERVAL,
+        z: FAR_Z,
+      }),
+      unit({
+        id: "near-crowd",
+        count: NEAR_COUNT,
+        interval: NEAR_INTERVAL,
+        z: NEAR_Z,
+      }),
+    ],
+    instanceSets: [],
+    effects: [],
+  } satisfies IAutoMovieCompiledShotSource;
+}
+
+/** Declare the original spread shot duration and empty auxiliary tracks. */
+function timeline(): IAutoMovieFilmTimeline {
+  return {
+    version: 1,
+    builder: "test",
+    inputFingerprint: digest,
+    sourceDigest: digest,
+    id: "film",
+    fps: 20,
+    totalFrames: 80,
+    segments: [
+      {
+        shot: "spread-shot",
+        sourceInFrame: 0,
+        sourceOutFrame: 80,
+        startFrame: 0,
+        endFrame: 80,
+        headHandleFrames: 0,
+        tailHandleFrames: 0,
+        transitionIn: { kind: "cut" },
+        transitionOut: { kind: "cut" },
+      },
+    ],
+    omissions: [],
+    tracks: { audio: [], captions: [], effects: [] },
+  };
+}
+
+/**
+ * Read the required planned event by its authored id; a missing event fails the
+ * owning assertions.
+ */
+function eventOf(
+  plan: IAutoMovieProductionSoundPlan,
+  id: string,
+): IAutoMovieProductionSoundEvent {
+  return plan.events.find(
+    (event: IAutoMovieProductionSoundEvent): boolean => event.event === id,
+  )!;
+}
+
+/**
+ * The mean squared distance from the centre of a box to a point drawn uniformly
+ * inside it, over its half-extents: one third of its squared half-diagonal.
+ */
+function boxVariance(half: { x: number; y: number; z: number }): number {
+  return (half.x * half.x + half.y * half.y + half.z * half.z) / 3;
+}
+
+/** Squared distance between two points. */
+function squaredDistance(
+  left: { x: number; y: number; z: number },
+  right: { x: number; y: number; z: number },
+): number {
+  return (
+    (left.x - right.x) ** 2 + (left.y - right.y) ** 2 + (left.z - right.z) ** 2
   );
 }

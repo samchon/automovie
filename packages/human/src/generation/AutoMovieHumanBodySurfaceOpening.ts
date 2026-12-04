@@ -14,10 +14,10 @@ import { AutoMovieHumanAperturePocket } from "./AutoMovieHumanAperturePocket";
 import { AutoMovieHumanApertureSeam } from "./AutoMovieHumanApertureSeam";
 import { AutoMovieHumanApertureSpan } from "./AutoMovieHumanApertureSpan";
 import { AutoMovieHumanBodyRoots } from "./AutoMovieHumanBodyRoots";
+import { AutoMovieHumanBodyStrip } from "./AutoMovieHumanBodyStrip";
 import { AutoMovieHumanBodySurfaceLoft } from "./AutoMovieHumanBodySurfaceLoft";
 import { AutoMovieHumanBodySurfaceRead } from "./AutoMovieHumanBodySurfaceRead";
 import { AutoMovieHumanEyelidSurface } from "./AutoMovieHumanEyelidSurface";
-import { AutoMovieHumanBodyStrip } from "./AutoMovieHumanBodyStrip";
 
 /**
  * An opening closed from its trim (`AutoMovieHumanApertureSpan`): the rim's

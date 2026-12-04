@@ -22,9 +22,6 @@ import { nclose } from "../../internal/nclose";
 /** One degree, in radians. */
 const DEGREE: number = Math.PI / 180;
 
-/** The mirror relation holds to a thousandth of the size of the effect. */
-const MIRROR: number = 1e-3;
-
 /**
  * `AutoMovieEngineMotionAirborneTakeoff.prepareUnwrapped` reads a flight's attitude as
  * a somersault, a tilt and a twist, each unwrapped over the flight.
@@ -98,15 +95,33 @@ export async function test_engine_motion_solve_airborne_takeoff_unwrapped(): Pro
   );
 }
 
+/** The mirror relation holds to a thousandth of the size of the effect. */
+const MIRROR: number = 1e-3;
+
 /** The chart at a shifted touchdown and in a rotated reference frame. */
 function chart(): void {
   const interval: IAutoMovieMotionInterval = { start: 2, end: 3.01 };
   const duration: number = interval.end - interval.start;
-  const rotateX = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
-  const rotateY = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-  const rotateZ = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
+  const rotateX = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 1,
+    y: 0,
+    z: 0,
+  });
+  const rotateY = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 0,
+    y: 1,
+    z: 0,
+  });
+  const rotateZ = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 0,
+    y: 0,
+    z: 1,
+  });
   const frame: IAutoMovieQuaternion = rotateZ(37);
-  const unwrap = AutoMovieEngineMotionAirborneTakeoff.prepareUnwrapped(frame, interval);
+  const unwrap = AutoMovieEngineMotionAirborneTakeoff.prepareUnwrapped(
+    frame,
+    interval,
+  );
   let time: number = interval.start;
   const angles: IAutoMovieSolveAirborneTakeoff.IAngles = unwrap(
     (t: number): IAutoMovieQuaternion => {
@@ -115,7 +130,10 @@ function chart(): void {
       return AutoMovieEngineQuaternion.multiply(
         frame,
         AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.multiply(rotateX(540 * u), rotateZ(0.2 * u / DEGREE)),
+          AutoMovieEngineQuaternion.multiply(
+            rotateX(540 * u),
+            rotateZ(0.2 * u / DEGREE),
+          ),
           rotateY(-720 * u),
         ),
       );

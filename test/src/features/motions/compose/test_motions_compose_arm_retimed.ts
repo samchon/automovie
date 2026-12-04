@@ -2,20 +2,12 @@ import type {
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanArmTrajectory,
 } from "@automovie/interface";
-import {
-  motionHumanArmRetimed
-} from "../../../../../packages/motions/src/compose/internal/motionHumanArmRetimed";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  motionHumanArmRetimed,
+} from "../../../../../packages/motions/src/compose/internal/motionHumanArmRetimed";
 import { nclose } from "../../internal/nclose";
-
-/** Rounding of an affine map, seconds. */
-const ROUNDING: number = 1e-12;
-
-/** The solution's state at the given knot times. */
-function state(times: number[]): IAutoMovieMotionHumanArmTrajectory.IState {
-  return { times, x: [[[1, 2]]], penalty: 0.5 };
-}
 
 /**
  * `motionHumanArmRetimed` carries an earlier plan's solution onto a
@@ -72,4 +64,12 @@ export function test_motions_compose_arm_retimed(): void {
     }),
     undefined,
   );
+}
+
+/** Rounding of an affine map, seconds. */
+const ROUNDING: number = 1e-12;
+
+/** The solution's state at the given knot times. */
+function state(times: number[]): IAutoMovieMotionHumanArmTrajectory.IState {
+  return { times, x: [[[1, 2]]], penalty: 0.5 };
 }

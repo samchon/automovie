@@ -37,7 +37,10 @@ export function animalTerminalSole(
   if (!(shape.height > 0 && shape.radius > 0))
     throw new Error(`Invalid actual terminal dimensions ${part.id}`);
   const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.multiply(placement.rotation, part.transform.rotation),
+    AutoMovieEngineQuaternion.multiply(
+      placement.rotation,
+      part.transform.rotation,
+    ),
     { x: 0, y: 1, z: 0 },
   );
   const centre: number =

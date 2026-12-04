@@ -42,40 +42,80 @@ import { nclose } from "../../internal/nclose";
 export async function test_motions_handling_harp_plan(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const keys = [
-    { name: "note1", time: 0.25, site: "string69", side: "right", point: { x: -0.24, y: 1.02, z: 0.34 } },
-    { name: "note2", time: 0.625, site: "string72", side: "left", point: { x: 0.24, y: 1.02, z: 0.34 } },
+    {
+      name: "note1",
+      time: 0.25,
+      site: "string69",
+      side: "right",
+      point: { x: -0.24, y: 1.02, z: 0.34 },
+    },
+    {
+      name: "note2",
+      time: 0.625,
+      site: "string72",
+      side: "left",
+      point: { x: 0.24, y: 1.02, z: 0.34 },
+    },
   ] as const;
   const harp: IAutoMovieMotionHumanProp = {
     subject: "harp",
-    frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieEngineQuaternion.identity() },
+    frame: {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: AutoMovieEngineQuaternion.identity(),
+    },
     points: {},
-    affordances: keys.map(({ site, point }) => testAffordance(site, "bar", point)),
+    affordances: keys.map(({ site, point }) =>
+      testAffordance(site, "bar", point),
+    ),
     fixed: true,
   };
   const params: AutoMovieMotionHumanHandling.IHarp = {
     prop: harp.subject,
     notes: [
-      { pitch: 69, time: 0.25, duration: 0.25, side: "right", digit: "indexTip" },
-      { pitch: 72, time: 0.625, duration: 0.25, side: "left", digit: "indexTip" },
+      {
+        pitch: 69,
+        time: 0.25,
+        duration: 0.25,
+        side: "right",
+        digit: "indexTip",
+      },
+      {
+        pitch: 72,
+        time: 0.625,
+        duration: 0.25,
+        side: "left",
+        digit: "indexTip",
+      },
     ],
     duration: 3,
   };
   const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanHandling.IHarp> =
     motionActionContext(body, params, {
       posture: {
-        root: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, roll: 0, limbs: {},
+        root: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        pitch: 0,
+        roll: 0,
+        limbs: {},
         joints: {
-          rightUpperArm: [35, 22, 0], rightLowerArm: [75, 0, 0],
-          leftUpperArm: [35, 22, 0], leftLowerArm: [75, 0, 0],
+          rightUpperArm: [35, 22, 0],
+          rightLowerArm: [75, 0, 0],
+          leftUpperArm: [35, 22, 0],
+          leftLowerArm: [75, 0, 0],
         },
       },
       props: [harp],
       offset: 7,
     });
-  const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanHandling.harp(context);
+  const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanHandling.harp(
+    context,
+  );
   const play: number = motion.events.find(({ name }) => name === "play")!.time;
   TestValidator.equals("first pluck is decisive", motion.decisive, "note1");
-  TestValidator.predicate("the fixed action lasts 3 s", nclose(motion.end, 3, 1e-9));
+  TestValidator.predicate(
+    "the fixed action lasts 3 s",
+    nclose(motion.end, 3, 1e-9),
+  );
   TestValidator.equals("no hand takes instrument custody", motion.holds, []);
   const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
     AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
@@ -90,8 +130,13 @@ export async function test_motions_handling_harp_plan(): Promise<void> {
     AutoMovieMotionHumanHandFrame.prepareOfPose(body, "left", "indexTip");
   for (const { name, time, site, point, side } of [keys[0], keys[1], keys[0]]) {
     const t: number = play + time;
-    TestValidator.predicate(`${name} keeps its score onset`,
-      nclose(motion.events.find((event) => event.name === name)?.time ?? -1, t, 1e-9),
+    TestValidator.predicate(
+      `${name} keeps its score onset`,
+      nclose(
+        motion.events.find((event) => event.name === name)?.time ?? -1,
+        t,
+        1e-9,
+      ),
     );
     TestValidator.predicate(`${name} publishes an instantaneous material contact`,
       motion.contacts.some(({ start, end, part, support }) =>
@@ -100,7 +145,12 @@ export async function test_motions_handling_harp_plan(): Promise<void> {
         nclose(start * motion.end, t, 1e-9) && nclose(end * motion.end, t, 1e-9),
       ),
     );
-    const pose: IAutoMoviePose = display(read(t, inputs.map((input) => input(t))));
+    const pose: IAutoMoviePose = display(
+      read(
+        t,
+        inputs.map((input) => input(t)),
+      ),
+    );
     TestValidator.predicate(`${name} displays at its string`,
       AutoMovieEngineVector3.distance((side === "left" ? left : right)(pose).point, point) <=
       AutoMovieEngineFilmTolerance.SITE,
@@ -108,10 +158,15 @@ export async function test_motions_handling_harp_plan(): Promise<void> {
   }
   const absent: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
-    () => AutoMovieMotionHumanHandling.harp({
-      ...context,
-      params: { ...params, notes: [{ ...params.notes[0]!, pitch: 68 }] },
-    }),
+    () =>
+      AutoMovieMotionHumanHandling.harp({
+        ...context,
+        params: { ...params, notes: [{ ...params.notes[0]!, pitch: 68 }] },
+      }),
   );
-  TestValidator.equals("missing intermediate string", [absent?.kind, absent?.axis], ["affordance", "instrument.prop"]);
+  TestValidator.equals(
+    "missing intermediate string",
+    [absent?.kind, absent?.axis],
+    ["affordance", "instrument.prop"],
+  );
 }

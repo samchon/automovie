@@ -1,7 +1,7 @@
+import { AutoMovieEngineEnvelope } from "@automovie/engine";
 import type { IAutoMovieHumanArmPrior } from "@automovie/interface";
 
 import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
-import { AutoMovieEngineEnvelope } from "@automovie/engine";
 
 /**
  * The palmar half's depth over the dorsal half's along a digit: how the

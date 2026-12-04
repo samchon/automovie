@@ -19,11 +19,6 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-// Staging times pending measured approach, squeeze and sweep timing.
-const APPROACH: number = 0.35;
-const LEVER: number = 0.15;
-const SWEEP: number = 1.2;
-
 export function extinguish(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFirefight.IExtinguish>,
 ): IAutoMovieMotionHumanPrepared {
@@ -117,6 +112,11 @@ export function extinguish(
     },
   });
 }
+// Staging times pending measured approach, squeeze and sweep timing.
+const APPROACH: number = 0.35;
+const LEVER: number = 0.15;
+
+const SWEEP: number = 1.2;
 
 function admit(
   context: IAutoMovieMotionHumanActionContext,

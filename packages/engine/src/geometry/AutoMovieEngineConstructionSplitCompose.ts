@@ -36,7 +36,10 @@ export namespace AutoMovieEngineConstructionSplitCompose {
     const x: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(u);
     const y: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(v);
     const z: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
-      AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.cross(v, u), sign),
+      AutoMovieEngineSolidVector.scale(
+        AutoMovieEngineSolidVector.cross(v, u),
+        sign,
+      ),
     );
     if (x === null || y === null || z === null) return null;
     return {
@@ -59,11 +62,16 @@ export namespace AutoMovieEngineConstructionSplitCompose {
       return frame === null
         ? [a[0]! * length, a[1]! * length, a[2]! * length]
         : AutoMovieEngineSolidVector.add(
-            AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(frame.x, a[0]! * length), AutoMovieEngineSolidVector.scale(frame.y, a[1]! * length)),
+            AutoMovieEngineSolidVector.add(
+              AutoMovieEngineSolidVector.scale(frame.x, a[0]! * length),
+              AutoMovieEngineSolidVector.scale(frame.y, a[1]! * length),
+            ),
             AutoMovieEngineSolidVector.scale(frame.z, a[2]! * length),
           );
     }
-    const normal: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(carry(declared.normal, 1));
+    const normal: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+      carry(declared.normal, 1),
+    );
     if (normal === null) return null;
     return {
       point:
@@ -162,13 +170,15 @@ export namespace AutoMovieEngineConstructionSplitCompose {
     // Each child's section in the end plane.
     const sections: IAutoMovieConstructionComposedEnd.ISection[] = [];
     for (const child of children) {
-      const across: ReturnType<typeof AutoMovieEngineConstructionSkinCut.create> = AutoMovieEngineConstructionSkinCut.create({
-        surface: child.surface,
-        planes: [end],
-        into: child.into,
-        stations: child.stations,
-        samples: count,
-      });
+      const across: ReturnType<typeof AutoMovieEngineConstructionSkinCut.create> = AutoMovieEngineConstructionSkinCut.create(
+        {
+          surface: child.surface,
+          planes: [end],
+          into: child.into,
+          stations: child.stations,
+          samples: count,
+        },
+      );
       if (!across.success)
         return {
           success: false,
@@ -203,7 +213,10 @@ export namespace AutoMovieEngineConstructionSplitCompose {
     const seams: [number, number][] = [];
     for (const [j, seam] of composition.seams.entries()) {
       function side(phi: number): number {
-        return AutoMovieEngineSolidVector.dot(seam.normal, AutoMovieEngineSolidVector.sub(ring(phi), seam.forks[0].point));
+        return AutoMovieEngineSolidVector.dot(
+          seam.normal,
+          AutoMovieEngineSolidVector.sub(ring(phi), seam.forks[0].point),
+        );
       }
       const values: number[] = Array.from(
         { length: m },
@@ -278,7 +291,10 @@ export namespace AutoMovieEngineConstructionSplitCompose {
       shift: AutoMovieVector3Tuple,
     ): IAutoMovieConstructionSkinCut.IPlane[] {
       const planes: IAutoMovieConstructionSkinCut.IPlane[] = [
-        { point: AutoMovieEngineSolidVector.add(end.point, shift), normal: end.normal },
+        {
+          point: AutoMovieEngineSolidVector.add(end.point, shift),
+          normal: end.normal,
+        },
       ];
       if (i > 0)
         planes.push({
@@ -294,13 +310,15 @@ export namespace AutoMovieEngineConstructionSplitCompose {
     }
     const bounds: IAutoMovieConstructionSkinCut.ICut[] = [];
     for (const [i, child] of children.entries()) {
-      const made: ReturnType<typeof AutoMovieEngineConstructionSkinCut.create> = AutoMovieEngineConstructionSkinCut.create({
-        surface: child.surface,
-        planes: wedge(i, [0, 0, 0]),
-        into: child.into,
-        stations: child.stations,
-        samples: count,
-      });
+      const made: ReturnType<typeof AutoMovieEngineConstructionSkinCut.create> = AutoMovieEngineConstructionSkinCut.create(
+        {
+          surface: child.surface,
+          planes: wedge(i, [0, 0, 0]),
+          into: child.into,
+          stations: child.stations,
+          samples: count,
+        },
+      );
       if (!made.success)
         return {
           success: false,
@@ -315,7 +333,9 @@ export namespace AutoMovieEngineConstructionSplitCompose {
     const valleys: [number, number][][] = [];
     for (const [j, seam] of composition.seams.entries()) {
       const A: AutoMovieVector3Tuple = ring(seams[j]![0]);
-      const span: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.sub(ring(seams[j]![1]), A));
+      const span: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+        AutoMovieEngineSolidVector.sub(ring(seams[j]![1]), A),
+      );
       if (span === null)
         return {
           success: false,
@@ -325,17 +345,31 @@ export namespace AutoMovieEngineConstructionSplitCompose {
       // axis.
       const e1: AutoMovieVector3Tuple = span;
       const across: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
-        AutoMovieEngineSolidVector.sub(seam.heading, AutoMovieEngineSolidVector.scale(e1, AutoMovieEngineSolidVector.dot(seam.heading, e1))),
+        AutoMovieEngineSolidVector.sub(
+          seam.heading,
+          AutoMovieEngineSolidVector.scale(
+            e1,
+            AutoMovieEngineSolidVector.dot(seam.heading, e1),
+          ),
+        ),
       );
       if (across === null)
         return {
           success: false,
           reason: `seam ${j}'s bisector runs along its chord on the host's end ring`,
         };
-      const e2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.dot(across, end.normal) < 0 ? AutoMovieEngineSolidVector.scale(across, -1) : across;
+      const e2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.dot(across, end.normal) < 0
+        ? AutoMovieEngineSolidVector.scale(across, -1)
+        : across;
       function place(p: readonly number[]): [number, number] {
-        const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub([p[0]!, p[1]!, p[2]!], A);
-        return [AutoMovieEngineSolidVector.dot(d, e1), AutoMovieEngineSolidVector.dot(d, e2)];
+        const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+          [p[0]!, p[1]!, p[2]!],
+          A,
+        );
+        return [
+          AutoMovieEngineSolidVector.dot(d, e1),
+          AutoMovieEngineSolidVector.dot(d, e2),
+        ];
       }
       const ends: [number, number] = [
         place(seam.forks[0].point)[0],
@@ -418,16 +452,21 @@ export namespace AutoMovieEngineConstructionSplitCompose {
     // child's boundary in the composition moved along its stations.
     const cuts: IAutoMovieConstructionSkinCut.ICut[] = [];
     for (const [i, child] of children.entries()) {
-      const shift: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(sections[i]!.axis, child.rail);
+      const shift: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+        sections[i]!.axis,
+        child.rail,
+      );
       const planes: IAutoMovieConstructionSkinCut.IPlane[] = wedge(i, shift);
-      const made: ReturnType<typeof AutoMovieEngineConstructionSkinCut.create> = AutoMovieEngineConstructionSkinCut.create({
-        surface: child.surface,
-        planes,
-        ...(compose.round === undefined ? {} : { round: compose.round * AutoMovieEngineConstructionViews.SCALE }),
-        into: child.into,
-        stations: child.stations,
-        samples: count,
-      });
+      const made: ReturnType<typeof AutoMovieEngineConstructionSkinCut.create> = AutoMovieEngineConstructionSkinCut.create(
+        {
+          surface: child.surface,
+          planes,
+          ...(compose.round === undefined ? {} : { round: compose.round * AutoMovieEngineConstructionViews.SCALE }),
+          into: child.into,
+          stations: child.stations,
+          samples: count,
+        },
+      );
       if (!made.success)
         return {
           success: false,

@@ -1,4 +1,8 @@
-import { AutoMovieEngineIllinois, AutoMovieEngineViewOutline, AutoMovieEngineViewOutlineRead } from "@automovie/engine";
+import {
+  AutoMovieEngineIllinois,
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+} from "@automovie/engine";
 import type {
   IAutoMovieConstructionOutline,
   IAutoMovieConstructionView,
@@ -7,9 +11,9 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanHeadVault } from "./AutoMovieHumanHeadVault";
 import { AutoMovieHumanHeadMassPart } from "./AutoMovieHumanHeadMassPart";
 import { AutoMovieHumanHeadTree } from "./AutoMovieHumanHeadTree";
+import { AutoMovieHumanHeadVault } from "./AutoMovieHumanHeadVault";
 
 /**
  * The retained posterior shape's reach closes the maximum cranial caliper, not
@@ -88,10 +92,9 @@ export namespace AutoMovieHumanHeadCaliper {
     const glabella: number = named(base.part.front.positive, "glabella");
     fixed(base.view);
     const frontResult: IAutoMovieViewOutline.IResult =
-      AutoMovieEngineViewOutline.create(
-        base.part.front.positive,
-        { top: upper },
-      );
+      AutoMovieEngineViewOutline.create(base.part.front.positive, {
+        top: upper,
+      });
     if (!frontResult.success)
       throw new Error(`Cranial glabella source: ${frontResult.detail}`);
     const front: IAutoMovieViewOutline.IOutline = frontResult.value;
@@ -145,10 +148,12 @@ export namespace AutoMovieHumanHeadCaliper {
       if (!curveResult.success)
         throw new Error(`Cranial posterior family: ${curveResult.detail}`);
       const curve: IAutoMovieViewOutline.IOutline = curveResult.value;
-      const candidatesResult = AutoMovieEngineViewOutline.distanceStations(curve, glabella, targetValue, [
-          lower,
-          upper,
-        ]);
+      const candidatesResult = AutoMovieEngineViewOutline.distanceStations(
+        curve,
+        glabella,
+        targetValue,
+        [lower, upper],
+      );
       if (!candidatesResult.success)
         throw new Error(`Cranial caliper: ${candidatesResult.reason}`);
       const candidates = candidatesResult.value;

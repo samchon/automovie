@@ -5,10 +5,11 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionContactFreedom,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmAngles,
@@ -28,20 +29,23 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
-import { prepareMotionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
+import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
+import { humanContactFreedom } from "../../compose/internal/humanContactFreedom";
+import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanGrip";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanGraspReachAround } from "../../compose/internal/prepareHumanGraspReachAround";
+import { prepareHumanGripBones } from "../../compose/internal/prepareHumanGripBones";
+import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
+import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
+import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
-import { prepareHumanGraspReachAround } from "../../compose/internal/humanGraspReachAround";
-import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
-import { prepareCloseHumanGrip } from "../../compose/internal/closeHumanGrip";
-import { prepareHumanGripBones } from "../../compose/internal/humanGripBones";
-import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
 import { HumanPrehension } from "./HumanPrehension";
 import { HumanPreshape } from "./HumanPreshape";
+import type { IPickUpLift } from "./IPickUpLift";
 import { pickUpAdjust } from "./pickUpAdjust";
 import { pickUpAlong } from "./pickUpAlong";
 import type { pickUpIntercept } from "./pickUpIntercept";
@@ -50,8 +54,7 @@ import { pickUpPosture } from "./pickUpPosture";
 import type { pickUpSearch } from "./pickUpSearch";
 import { pickUpStance } from "./pickUpStance";
 import { preparePickUpDigitTrajectory } from "./preparePickUpDigitTrajectory";
-import { resolvePickUpLift, type IPickUpLift } from "./resolvePickUpLift";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { resolvePickUpLift } from "./resolvePickUpLift";
 
 /*
  * Plan a moving pick-up's reach, grasp and lift at a resolved interception.
@@ -226,45 +229,50 @@ function plan(
   > = pickUpPosture.prepareReachable(context, side)(held);
   reachable(grasp.point);
 
-  // A round handle is wrapped alike at any roll about its bar
-  // (`IAutoMovieAffordance.symmetry`), so the held hand is free to turn about
-  // the bar (`IAutoMovieHumanLimbGoal.freedom`, a cylinder's), with the bar's centre as the
-  // contact it turns about: both are the target's, carried into the frame the
-  // grip's goal holds the hand in (its wrist at the grasp, its rotation as the
-  // arm shows it), and both ride the lift unchanged.
+  // Bind the chosen grip to its own contact freedom. Interception pins the
+  // selected station on the handle through braking and lift, even when a
+  // cylindrical grasp permits turning there.
+  const affordance = context.prop(context.params.prop).prop.affordances?.find(
+    (a: IAutoMovieAffordance): boolean => a.id === context.params.handle,
+  );
   const round: boolean =
-    context
-      .prop(context.params.prop)
-      .prop.affordances?.find(
-        (a: IAutoMovieAffordance): boolean => a.id === context.params.handle,
-      )?.symmetry === "round";
+    affordance?.symmetry === "round" && authored.grip === "power";
+  const freedom: IAutoMovieMotionContactFreedom | undefined =
+    affordance === undefined || (interception === undefined && !round)
+      ? undefined
+      : humanContactFreedom({
+          body,
+          side,
+          affordance,
+          grip: authored.grip,
+          axis: target.axis,
+          hand: chosen.shown.rotation,
+        });
   const fixedLift: boolean = preparedDigits !== undefined && lift > 0;
   const unturn: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.inverse(chosen.shown.rotation);
   const contact: IAutoMovieVector3 | undefined =
-    round || fixedLift
+    freedom !== undefined || fixedLift
       ? AutoMovieEngineQuaternion.rotateVector(
           unturn,
           AutoMovieEngineVector3.subtract(target.point, grasp.point),
         )
       : undefined;
-  const bar: Pick<IAutoMovieHumanLimbGoal, "contact" | "freedom"> = round
-    ? {
-        contact,
-        freedom: {
-          type: "cylinder",
-          axis: AutoMovieEngineVector3.normalize(
-            AutoMovieEngineQuaternion.rotateVector(unturn, target.axis),
-          ),
-        },
-      }
-    : {};
+  const heldGrip: Pick<IAutoMovieHumanLimbGoal, "contact" | "freedom"> =
+    freedom === undefined
+      ? {}
+      : {
+          contact,
+          freedom: freedom.type === "cylinder"
+            ? { type: "cylinder", axis: freedom.axis }
+            : freedom,
+        };
   // A calibrated lift moves the already seated bottle straight up. Hold its
   // grip point and attitude in the grasp frame through loading and lift.
   // MoveIt's AttachedBody places a rigid prop by composing its fixed
   // link-local pose with the displayed link (5399d29, attached_body.cpp).
   const liftingGrip: Pick<IAutoMovieHumanLimbGoal, "contact" | "freedom"> =
-    fixedLift ? { contact, freedom: { type: "fixed" } } : bar;
+    fixedLift ? { contact, freedom: { type: "fixed" } } : heldGrip;
 
   // The use is judged at its own pose, by its own measure: how far the
   // arm, fitted there within its ranges, leaves the working point off
@@ -475,6 +483,9 @@ function plan(
         side,
         prop: context.params.prop,
         start: reach / duration,
+        site: context.params.handle,
+        grip: authored.grip,
+        axialRoll: liftingGrip.freedom?.type === "cylinder",
         fingers: closed,
         ...(context.params.use === undefined
           ? {}
@@ -543,7 +554,7 @@ function plan(
         // instant, which showed as a step of the elbow.
         reference: chosen.reference,
         ...(clamped >= reach
-          ? { planted: true, ...(clamped <= end ? liftingGrip : bar) }
+          ? { planted: true, ...(clamped <= end ? liftingGrip : heldGrip) }
           : {}),
       };
       return {

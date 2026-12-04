@@ -99,11 +99,7 @@ export const LIGHT_BANDS: Readonly<
     ),
     stem: AutoMovieArchetypeBand.metres(0.3, 0.3, LightBandsData.TABLE_LAMP),
     base: AutoMovieArchetypeBand.metres(0.15, 0.15, LightBandsData.TABLE_LAMP),
-    height: AutoMovieArchetypeBand.metres(
-      0.15,
-      0.15,
-      LightBandsData.TABLE_LAMP,
-    ),
+    height: AutoMovieArchetypeBand.metres(0.15, 0.15, LightBandsData.TABLE_LAMP),
     shade: AutoMovieArchetypeBand.metres(0.19, 0.19, LightBandsData.TABLE_LAMP),
     mass: AutoMovieArchetypeBand.of(
       "kg",
@@ -121,11 +117,7 @@ export const LIGHT_BANDS: Readonly<
     ),
     stem: AutoMovieArchetypeBand.metres(1.3, 1.3, LightBandsData.FLOOR_LAMP),
     base: AutoMovieArchetypeBand.metres(0.29, 0.29, LightBandsData.FLOOR_LAMP),
-    height: AutoMovieArchetypeBand.metres(
-      0.31,
-      0.31,
-      LightBandsData.FLOOR_LAMP,
-    ),
+    height: AutoMovieArchetypeBand.metres(0.31, 0.31, LightBandsData.FLOOR_LAMP),
     shade: AutoMovieArchetypeBand.metres(0.42, 0.42, LightBandsData.FLOOR_LAMP),
     mass: AutoMovieArchetypeBand.of(
       "kg",

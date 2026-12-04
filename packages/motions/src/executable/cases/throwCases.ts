@@ -20,7 +20,7 @@ import { AutoMovieMotionHumanThrowing } from "../../sport/AutoMovieMotionHumanTh
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { prepareMotionCaseSocket } from "./internal/motionCaseSocket";
+import { prepareMotionCaseSocket } from "./internal/prepareMotionCaseSocket";
 
 const RADIUS: number = 0.085;
 const ORIGIN: IAutoMovieRigidTransform = {
@@ -32,21 +32,25 @@ const BALL: IAutoMovieMotionHumanProp = {
   frame: ORIGIN,
   points: {},
   held: { subject: "a", side: "right", site: "grip" },
-  affordances: [{
-    id: "grip",
-    kind: "handle",
-    frame: AutoMovieEngineTransform.identity(),
-    extent: null,
-    grip: "power",
-    aperture: 2 * RADIUS,
-  }],
-  shapes: [{
-    id: "ball",
-    kind: "sphere",
-    material: "rubber",
-    transform: ORIGIN,
-    radius: RADIUS,
-  }],
+  affordances: [
+    {
+      id: "grip",
+      kind: "handle",
+      frame: AutoMovieEngineTransform.identity(),
+      extent: null,
+      grip: "power",
+      aperture: 2 * RADIUS,
+    },
+  ],
+  shapes: [
+    {
+      id: "ball",
+      kind: "sphere",
+      material: "rubber",
+      transform: ORIGIN,
+      radius: RADIUS,
+    },
+  ],
   body: { mass: 0.29, centerOfMass: null, restitution: 0.6 },
 };
 
@@ -114,7 +118,12 @@ function build(
     name,
     [
       { subject: "a", body: who.body },
-      { subject: "b", body: who.body, at: { x: 0, y: 0, z: distance }, yaw: 180 },
+      {
+        subject: "b",
+        body: who.body,
+        at: { x: 0, y: 0, z: distance },
+        yaw: 180,
+      },
     ],
     delivery.with(receiver).node,
     [BALL],
@@ -124,7 +133,9 @@ function build(
   const release: number = FamilyCaseKit.event(performance, "release", "a");
   const contact: number = FamilyCaseKit.event(performance, "contact", "b");
   const held: number = FamilyCaseKit.event(performance, "held", "b");
-  const shown: ReturnType<typeof performance.prop> = performance.prop(BALL.subject);
+  const shown: ReturnType<typeof performance.prop> = performance.prop(
+    BALL.subject,
+  );
   const centre = (t: number): IAutoMovieVector3 => shown(t).position;
   const palms: readonly ((t: number) => IAutoMovieVector3)[] =
     (["palmLeft", "palmRight"] as const).map((socket) =>
@@ -145,7 +156,10 @@ function build(
   const earlier: IAutoMovieVector3 = centre(release - 2 * h);
   const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(point, recent), 3),
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.subtract(point, recent),
+        3,
+      ),
       AutoMovieEngineVector3.subtract(earlier, recent),
     ),
     1 / (2 * h),
@@ -156,7 +170,9 @@ function build(
       velocity,
       gravity: AutoMovieEngineGravity.DOWN,
     });
-  const planned: number = AutoMovieEngineVector3.length(flight.published.velocity);
+  const planned: number = AutoMovieEngineVector3.length(
+    flight.published.velocity,
+  );
   const shownSpeed: number = AutoMovieEngineVector3.length(velocity);
   let kept: number = palmGap(held);
   for (let t: number = contact; t < held; t += 1 / 48)
@@ -194,7 +210,10 @@ function build(
       ...everydayVerdicts.standard(performance, "b", who.body),
       everydayVerdicts.within(
         "displayed release reaches the target",
-        AutoMovieEngineVector3.distance(displayed(contact - release).position, target),
+        AutoMovieEngineVector3.distance(
+          displayed(contact - release).position,
+          target,
+        ),
         0.01,
         "mm",
       ),
@@ -209,8 +228,18 @@ function build(
         passed: Math.abs(shownSpeed - planned) <= 0.1 * planned,
         detail: shownSpeed.toFixed(2) + " m/s against " + planned.toFixed(2) + " m/s",
       },
-      everydayVerdicts.within("palms on the ball at contact", palmGap(contact), 0.015, "mm"),
-      everydayVerdicts.within("palms on the ball through held", kept, 0.015, "mm"),
+      everydayVerdicts.within(
+        "palms on the ball at contact",
+        palmGap(contact),
+        0.015,
+        "mm",
+      ),
+      everydayVerdicts.within(
+        "palms on the ball through held",
+        kept,
+        0.015,
+        "mm",
+      ),
     ],
   };
 }

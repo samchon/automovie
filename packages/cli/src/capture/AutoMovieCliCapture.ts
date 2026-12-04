@@ -27,10 +27,11 @@ import { AutoMovieCliCaptureHost } from "./AutoMovieCliCaptureHost";
 import type { AutoMovieCliCaptureTypes } from "./AutoMovieCliCaptureTypes";
 import type { IAutoMovieCliChromium } from "./IAutoMovieCliChromium";
 import { AUTOMOVIE_CAPTURE_OPTIONS } from "./internal/AUTOMOVIE_CAPTURE_OPTIONS";
-import { digestCaptureSource } from "./internal/digestCaptureSource";
-import { readVideoPresentation } from "./internal/readVideoPresentation";
 import type { IWorldRootSeal } from "./internal/IWorldRootSeal";
 import type { IWorldRootSealWritten } from "./internal/IWorldRootSealWritten";
+import { beginCaptureStage } from "./internal/beginCaptureStage";
+import { digestCaptureSource } from "./internal/digestCaptureSource";
+import { readVideoPresentation } from "./internal/readVideoPresentation";
 import { sealWorldRoot } from "./internal/sealWorldRoot";
 
 /*
@@ -51,6 +52,10 @@ export namespace AutoMovieCliCapture {
     props: AutoMovieCliCaptureTypes.Props,
   ): Promise<number> {
     const { root } = props;
+    const observe: AutoMovieCliCaptureHost.Observer | undefined =
+      props.env.AUTOMOVIE_CAPTURE_TIMING === "1"
+        ? createCaptureTimingObserver()
+        : undefined;
     const render: typeof Render = AutoMovieCliProduction.loadModule<
       typeof Render
     >(root, "@automovie/render");
@@ -121,6 +126,7 @@ export namespace AutoMovieCliCapture {
     let backend: string;
     let folder: string;
     let sealed: IWorldRootSealWritten | undefined;
+    let drawn: (() => void) | undefined;
     let reused: number = 0;
     const module: string | null = options.module;
     if (options.file !== null) {
@@ -191,12 +197,14 @@ export namespace AutoMovieCliCapture {
       backend = `ffmpeg ${ffmpeg}`;
     } else if (module !== null) {
       // A drawn subject, through the draw page in headless Chromium.
+      drawn = beginCaptureStage(observe, "capture-command");
       const host: AutoMovieCliCaptureHost = await AutoMovieCliCaptureHost.open({
         root,
         module,
         backend: options.backend,
         timeout: options.timeout,
         env: props.env,
+        ...(observe === undefined ? {} : { observe }),
       });
       const seal: IWorldRootSeal | null =
         options.worldRoot === null
@@ -209,12 +217,17 @@ export namespace AutoMovieCliCapture {
       try {
         // Every drawn capture journals its stills, so one interrupted without
         // --resume can still be resumed; only a provable source journals.
+        const digested: (() => void) | undefined = beginCaptureStage(
+          observe,
+          "source-digest",
+        );
         const source: string | null = await digestCaptureSource({
           root,
           module,
           props: options.props,
           backend: host.backend,
         });
+        digested?.();
         if (options.resume && source === null)
           throw new Error(
             "Capture --resume needs the production in a git checkout, which proves the source each still was drawn from",
@@ -302,6 +315,7 @@ export namespace AutoMovieCliCapture {
       props.recorded(recordPath(folder), recordText);
     }
     const output: string = `${lines.join("\n")}\n`;
+    drawn?.();
     if (props.write === undefined) process.stdout.write(output);
     else props.write(output);
     return failed.length === 0 ? 0 : 1;
@@ -577,6 +591,18 @@ export namespace AutoMovieCliCapture {
       height: Number(size[2]),
     };
   }
+}
+
+/* Report times relative to the capture invocation on the CLI diagnostic stream. */
+function createCaptureTimingObserver(): AutoMovieCliCaptureHost.Observer {
+  const started: number = performance.now();
+  return (activity: AutoMovieCliCaptureHost.Activity): void => {
+    const event = {
+      ...activity,
+      sinceStartMilliseconds: performance.now() - started,
+    };
+    process.stderr.write(`capture timing ${JSON.stringify(event)}\n`);
+  };
 }
 
 /*

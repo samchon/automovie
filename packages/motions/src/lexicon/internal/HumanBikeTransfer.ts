@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -15,16 +16,13 @@ import { seated } from "../../everyday/internal/seated";
 import { sit } from "../../everyday/internal/sit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
+import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanBikeTransferData } from "./HumanBikeTransferData";
 import { HumanMountOff } from "./HumanMountOff";
-import {
-  humanBikeTransferLine,
-  prepareHumanBikeTransferLine,
-} from "./humanBikeTransferLine";
-import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { humanBikeTransferLine } from "./humanBikeTransferLine";
+import { prepareHumanBikeTransferLine } from "./prepareHumanBikeTransferLine";
 
 /*
  * Enter or leave the same stopped bicycle at a race boundary, using the

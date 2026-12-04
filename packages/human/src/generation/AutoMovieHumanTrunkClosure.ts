@@ -10,10 +10,10 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import { AutoMovieHumanTrunkPaths } from "./AutoMovieHumanTrunkPaths";
 import { AutoMovieHumanTrunkFeatures } from "./AutoMovieHumanTrunkFeatures";
 import { AutoMovieHumanTrunkGroinWidth } from "./AutoMovieHumanTrunkGroinWidth";
 import { AutoMovieHumanTrunkKeys } from "./AutoMovieHumanTrunkKeys";
+import { AutoMovieHumanTrunkPaths } from "./AutoMovieHumanTrunkPaths";
 import { AutoMovieHumanTrunkSolve } from "./AutoMovieHumanTrunkSolve";
 import { AutoMovieHumanTrunkTapes } from "./AutoMovieHumanTrunkTapes";
 

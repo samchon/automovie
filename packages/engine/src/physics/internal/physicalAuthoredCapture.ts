@@ -9,44 +9,6 @@ import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhys
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
- * The authored capture point and its rate, the command the plan phase follows
- * where IHMC follows its planner's (`physicalBalancePlan`): xi_a = c_a + c_a' /
- * omega, rate c_a' + c_a'' / omega, from the authored centre of mass
- * (`physicalAuthoredCapture.center`), its velocity and acceleration
- * (`trackPhysicalWorld`); without them, as in a recording made before they were
- * read, the centre at rest.
- * Parameter profile: The body's segments and mass.
- * Returns: The capture point and its rate, world x and z, of the body's
- * readings, the recovery's state and the pendulum's rate, per second.
- */
-export function preparePhysicalAuthoredCapture(
-  profile: physicalAuthoredCapture.IProfile,
-): (
-  sense: physicalAuthoredCapture.ISense,
-  state: Readonly<IAutoMoviePhysicalRecoveryState>,
-  omega: number,
-) => physicalAuthoredCapture.IDesired {
-  const centerOf: ReturnType<typeof physicalAuthoredCapture.prepareCenter> =
-    physicalAuthoredCapture.prepareCenter(profile);
-  const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  return (sense, state, omega) => {
-    const center: IAutoMovieVector3 = centerOf(sense, state);
-    const velocity: IAutoMovieVector3 = sense.command?.velocity ?? zero;
-    const acceleration: IAutoMovieVector3 = sense.command?.acceleration ?? zero;
-    return {
-      position: {
-        x: center.x + velocity.x / omega,
-        z: center.z + velocity.z / omega,
-      },
-      velocity: {
-        x: velocity.x + acceleration.x / omega,
-        z: velocity.z + acceleration.z / omega,
-      },
-    };
-  };
-}
-
-/*
  * The authored command's types and its centre.
  */
 export namespace physicalAuthoredCapture {
@@ -87,11 +49,15 @@ export namespace physicalAuthoredCapture {
     sense: ISense,
     state: Readonly<IAutoMoviePhysicalRecoveryState>,
   ) => IAutoMovieVector3 {
-    const segments = profile.segments.map((segment: IAutoMoviePhysicalSegment) => ({
-      bone: segment.bone,
-      weight: segment.mass / profile.mass,
-      center: AutoMovieEnginePhysics.preparePhysicalSupportPoint(segment.centerOfMass),
-    }));
+    const segments = profile.segments.map(
+      (segment: IAutoMoviePhysicalSegment) => ({
+        bone: segment.bone,
+        weight: segment.mass / profile.mass,
+        center: AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+          segment.centerOfMass,
+        ),
+      }),
+    );
     return (sense, state) => {
       const offset: IAutoMovieVector3 = state.rootOffset ?? { x: 0, y: 0, z: 0 };
       const authored: IAutoMovieVector3 =
@@ -108,6 +74,44 @@ export namespace physicalAuthoredCapture {
           { x: 0, y: 0, z: 0 },
         );
       return AutoMovieEngineVector3.add(authored, offset);
+    };
+  }
+
+  /*
+   * The authored capture point and its rate, the command the plan phase follows
+   * where IHMC follows its planner's (`physicalBalancePlan`): xi_a = c_a + c_a' /
+   * omega, rate c_a' + c_a'' / omega, from the authored centre of mass
+   * (`physicalAuthoredCapture.center`), its velocity and acceleration
+   * (`trackPhysicalWorld`); without them, as in a recording made before they were
+   * read, the centre at rest.
+   * Parameter profile: The body's segments and mass.
+   * Returns: The capture point and its rate, world x and z, of the body's
+   * readings, the recovery's state and the pendulum's rate, per second.
+   */
+  export function preparePhysicalAuthoredCapture(
+    profile: physicalAuthoredCapture.IProfile,
+  ): (
+    sense: physicalAuthoredCapture.ISense,
+    state: Readonly<IAutoMoviePhysicalRecoveryState>,
+    omega: number,
+  ) => physicalAuthoredCapture.IDesired {
+    const centerOf: ReturnType<typeof physicalAuthoredCapture.prepareCenter> =
+      physicalAuthoredCapture.prepareCenter(profile);
+    const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    return (sense, state, omega) => {
+      const center: IAutoMovieVector3 = centerOf(sense, state);
+      const velocity: IAutoMovieVector3 = sense.command?.velocity ?? zero;
+      const acceleration: IAutoMovieVector3 = sense.command?.acceleration ?? zero;
+      return {
+        position: {
+          x: center.x + velocity.x / omega,
+          z: center.z + velocity.z / omega,
+        },
+        velocity: {
+          x: velocity.x + acceleration.x / omega,
+          z: velocity.z + acceleration.z / omega,
+        },
+      };
     };
   }
 }

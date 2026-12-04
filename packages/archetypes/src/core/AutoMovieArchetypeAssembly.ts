@@ -19,7 +19,7 @@ import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import { ArchetypeMassArithmetic } from "./internal/ArchetypeMassArithmetic";
 import type { ArchetypeShapes } from "./internal/ArchetypeShapes";
 import { ownArchetypeRecordKeys } from "./internal/ownArchetypeRecordKeys";
-import type { preparePoseArchetype } from "./internal/poseArchetype";
+import type { preparePoseArchetype } from "./internal/preparePoseArchetype";
 
 /**
  * Several archetypes as one placed and ridden object: a chariot of a platform,

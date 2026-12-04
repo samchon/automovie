@@ -1,8 +1,9 @@
 import type {
   IAutoMovieRigidTransform as Frame,
-  IAutoMovieVector3 as Point,
   IAutoMovieMotionPreparationSuccess,
+  IAutoMovieVector3 as Point,
 } from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion as Q } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineRigidTransform as R } from "../../math/AutoMovieEngineRigidTransform";
 import { AutoMovieEngineVector3 as V } from "../../math/AutoMovieEngineVector3";
@@ -14,39 +15,6 @@ const identity: Frame = {
   position: { x: 0, y: 0, z: 0 },
   rotation: Q.identity(),
 };
-
-function topology(bones: readonly Chains.IBone[]): number[] {
-  return bones.map((bone, i) => {
-    if (bones.findIndex((b) => b.id === bone.id) !== i) return -2;
-    if (bone.parent === null) return -1;
-    const parent = bones.findIndex((b) => b.id === bone.parent);
-    return parent >= 0 && parent < i ? parent : -2;
-  });
-}
-
-function worlds(local: readonly Frame[], parents: number[]): Frame[] {
-  const result: Frame[] = [];
-  for (const [i, frame] of local.entries())
-    result.push(
-      parents[i]! < 0 ? frame : R.prepareCompose(result[parents[i]!]!)(frame),
-    );
-  return result;
-}
-
-function refusal(
-  type: Chains.RefusalKind,
-  axis: string,
-  fix: string,
-): IAutoMovieEngineRefusal<Chains.RefusalKind> {
-  return { success: false, type, axis, value: 0, feasible: null, fix };
-}
-
-interface Sample {
-  time: number;
-  source: readonly Frame[];
-  world: readonly Frame[];
-  target: Frame[];
-}
 
 export function prepareRetargetChains(
   props: Chains.IProps,
@@ -333,4 +301,37 @@ export function prepareRetargetChains(
       },
     },
   };
+}
+
+function topology(bones: readonly Chains.IBone[]): number[] {
+  return bones.map((bone, i) => {
+    if (bones.findIndex((b) => b.id === bone.id) !== i) return -2;
+    if (bone.parent === null) return -1;
+    const parent = bones.findIndex((b) => b.id === bone.parent);
+    return parent >= 0 && parent < i ? parent : -2;
+  });
+}
+
+function worlds(local: readonly Frame[], parents: number[]): Frame[] {
+  const result: Frame[] = [];
+  for (const [i, frame] of local.entries())
+    result.push(
+      parents[i]! < 0 ? frame : R.prepareCompose(result[parents[i]!]!)(frame),
+    );
+  return result;
+}
+
+function refusal(
+  type: Chains.RefusalKind,
+  axis: string,
+  fix: string,
+): IAutoMovieEngineRefusal<Chains.RefusalKind> {
+  return { success: false, type, axis, value: 0, feasible: null, fix };
+}
+
+interface Sample {
+  time: number;
+  source: readonly Frame[];
+  world: readonly Frame[];
+  target: Frame[];
 }

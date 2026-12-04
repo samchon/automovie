@@ -16,6 +16,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
 import { HumanPopulation } from "../../../../../packages/motions/src/executable/population/HumanPopulation";
 import { throwsError } from "../../internal/throwsError";
 

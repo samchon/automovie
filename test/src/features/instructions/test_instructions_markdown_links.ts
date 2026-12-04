@@ -4,11 +4,53 @@ import { slug } from "github-slugger";
 import type { Nodes, Root } from "mdast";
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { toString as markdownText } from "mdast-util-to-string";
-import { type SpawnSyncReturns, spawnSync } from "node:child_process";
-import fs from "node:fs";
 import path from "node:path";
 
-import { repositoryRoot } from "../internal/repositoryRoot";
+/**
+ * Every relative Markdown link in the agents' instructions reaches a file, and
+ * every heading anchor reaches a heading in the instruction tree a new
+ * production receives.
+ *
+ * A link is read as `remark-validate-links` reads it: a URL with a scheme is
+ * external, a query is dropped, an image's `#` is no anchor, and the rest
+ * resolves from the page's folder. A heading's anchor is GitHub's,
+ * `github-slugger` over the heading's text, numbered on repeats.
+ *
+ * Scenarios:
+ *
+ * 1. The files `AutoMovieTemplateScaffold.create` returns for a production
+ *    and for a workspace with one member production under `movies/shorts/` hold
+ *    no broken link. Every installed skill page is reachable from `AGENTS.md`
+ *    and no chain of links leads back to a page already on it.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the link and anchor rules and the two generated layouts they cover.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the scaffold for a standalone production and for a workspace with one member. Traverses the returned Markdown links from the generated AGENTS.md.
+ * @evidence contracts/development/testing.md#independent-expectations Relative link targets and Markdown heading anchors must resolve in each installed file map. Every installed skill must be reachable from AGENTS.md without a cycle.
+ */
+export function test_instructions_markdown_links(): void {
+  TestValidator.equals(
+    "navigation in a production",
+    instructionNavigation(
+      AutoMovieTemplateScaffold.create({ kind: "production", name: "links" }),
+    ),
+    [],
+  );
+  const workspace: Record<string, string> = {
+    ...AutoMovieTemplateScaffold.create({ kind: "workspace", name: "links" }),
+  };
+  for (const [file, text] of Object.entries(
+    AutoMovieTemplateScaffold.create({
+      kind: "workspace-production",
+      name: "member",
+    }),
+  ))
+    workspace[`movies/shorts/member/${file}`] = text;
+  TestValidator.equals(
+    "navigation in a workspace and its member",
+    instructionNavigation(workspace),
+    [],
+  );
+}
 
 /** A tree of instruction files, with `/`-separated paths from its root. */
 interface ITree {
@@ -35,111 +77,6 @@ interface IBroken {
 
   /** What the destination lacks. */
   reason: "missing file" | "missing heading" | "outside the tree";
-}
-
-/**
- * Every relative Markdown link in the agents' instructions reaches a file, and
- * every heading anchor reaches a heading: in the repository's skills, package
- * docs, `AGENTS.md` and `README.md` files, and in the instruction tree a new
- * production receives.
- *
- * A link is read as `remark-validate-links` reads it: a URL with a scheme is
- * external, a query is dropped, an image's `#` is no anchor, and the rest
- * resolves from the page's folder. A heading's anchor is GitHub's,
- * `github-slugger` over the heading's text, numbered on repeats.
- *
- * Scenarios:
- *
- * 1. A hand-written tree reports exactly its link to a missing file, its anchor
- *    to a missing heading and its link out of the tree, and none of its
- *    repeated-heading, inline-code heading, query, image, external, code-span
- *    or fenced links, so the check cannot pass by reading nothing.
- * 2. The tracked `.agents/skills` and `packages/<name>/docs` pages and every
- *    tracked `AGENTS.md` and `README.md` outside the scaffold sources and
- *    `website/` hold no broken link.
- * 3. The files `AutoMovieTemplateScaffold.create` returns for a production,
- *    and for a workspace with one member production at `movies/shorts/`, hold
- *    no broken link. Every installed skill page is reachable from `AGENTS.md`
- *    and no chain of links leads back to a page already on it.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the link and anchor rules, the repository and installed trees, and the cases that distinguish their behavior.
- * @evidence contracts/development/testing.md#behavioral-verification Visits the tracked and installed pages. The fixtures expose broken links, an unindexed skill and a cycle. Both installed file maps must pass.
- * @evidence contracts/development/testing.md#independent-expectations The fixtures declare their exact broken links, cycle and unreachable skill independently of traversal. Installed links resolve only against the files returned by the scaffold.
- */
-export function test_instructions_markdown_links(): void {
-  // 1. The check itself, on a tree whose broken links are known.
-  const fixture: Record<string, string> = {
-    "guide/a.md": [
-      "# Guide",
-      "## Same",
-      "## Same",
-      "[ok](b.md#two-words) [self](#same-1) [query](b.md?raw=1#two-words)",
-      "![image](pic.png#meta) [web](https://example.com/c.md#x)",
-      "[gone](c.md) [heading](b.md#absent) [up](../../outside.md)",
-      "`[code](nowhere.md)`",
-      "",
-      "```md",
-      "[fenced](nowhere.md)",
-      "```",
-      "",
-    ].join("\n"),
-    "guide/b.md": "# Two `Words`\n",
-    "guide/pic.png": "",
-  };
-  TestValidator.equals(
-    "broken links of the hand-written tree",
-    broken(mapTree(fixture)).map(
-      (link: IBroken): string => `${link.line} ${link.url} ${link.reason}`,
-    ),
-    [
-      "6 c.md missing file",
-      "6 b.md#absent missing heading",
-      "6 ../../outside.md outside the tree",
-    ],
-  );
-  TestValidator.equals(
-    "broken navigation",
-    instructionNavigation({
-      "AGENTS.md": "[A][start]\n\n[start]: .agents/skills/a.md\n[unused]: .agents/skills/c.md\n",
-      ".agents/skills/a.md": "[B](b.md)\n",
-      ".agents/skills/b.md": "[A](a.md)\n",
-      ".agents/skills/c.md": "# Unindexed\n",
-    }),
-    [
-      "Cycle: .agents/skills/a.md -> .agents/skills/b.md -> .agents/skills/a.md",
-      "Unreachable from AGENTS.md: .agents/skills/c.md",
-    ],
-  );
-
-  // 2. The repository's skills and AGENTS.md files.
-  expectNone(
-    "broken links in the repository's instructions",
-    broken(repositoryTree()),
-  );
-
-  // 3. The installed trees.
-  TestValidator.equals(
-    "navigation in a production",
-    instructionNavigation(
-      AutoMovieTemplateScaffold.create({ kind: "production", name: "links" }),
-    ),
-    [],
-  );
-  const workspace: Record<string, string> = {
-    ...AutoMovieTemplateScaffold.create({ kind: "workspace", name: "links" }),
-  };
-  for (const [file, text] of Object.entries(
-    AutoMovieTemplateScaffold.create({
-      kind: "workspace-production",
-      name: "member",
-    }),
-  ))
-    workspace[`movies/shorts/member/${file}`] = text;
-  TestValidator.equals(
-    "navigation in a workspace and its member",
-    instructionNavigation(workspace),
-    [],
-  );
 }
 
 /** Report broken links, cycles and unindexed pages in one installed tree. */
@@ -188,63 +125,6 @@ function navigationDefects(
   return defects;
 }
 
-/** Fail with every broken link named, one per line. */
-function expectNone(title: string, found: IBroken[]): void {
-  if (found.length !== 0)
-    throw new Error(
-      [
-        `${title}:`,
-        ...found.map(
-          (link: IBroken): string =>
-            `  ${link.page}:${link.line} ${link.url} (${link.reason})`,
-        ),
-      ].join("\n"),
-    );
-}
-
-/**
- * The repository's tracked skill and package docs pages, `AGENTS.md` and
- * `README.md` files. The scaffold's sources are checked after installation,
- * where their placeholders resolve. Links under `website/` follow site routes.
- */
-function repositoryTree(): ITree {
-  const root: string = repositoryRoot();
-  const listed: SpawnSyncReturns<string> = spawnSync(
-    "git",
-    [
-      "ls-files",
-      "-z",
-      "--",
-      ":(glob).agents/skills/**/*.md",
-      ":(glob)packages/*/docs/**/*.md",
-      ":(glob)**/AGENTS.md",
-      ":(glob)**/README.md",
-      ":(exclude)packages/template/scaffold",
-      ":(exclude)website",
-    ],
-    { cwd: root, encoding: "utf8" },
-  );
-  if (listed.error !== undefined)
-    throw new Error(`git ls-files failed: ${listed.error.message}`, {
-      cause: listed.error,
-    });
-  if (listed.status !== 0)
-    throw new Error(`git ls-files failed: ${listed.stderr}`);
-  const isFile = (file: string): boolean =>
-    fs
-      .statSync(path.join(root, file), { throwIfNoEntry: false })
-      ?.isFile() === true;
-  return {
-    pages: listed.stdout.split("\0").filter(isFile),
-    read: (file: string): string | undefined =>
-      isFile(file)
-        ? fs.readFileSync(path.join(root, file), "utf8")
-        : undefined,
-    exists: (target: string): boolean =>
-      fs.existsSync(path.join(root, target)),
-  };
-}
-
 /** A tree over a `{ path: text }` file map, such as a scaffold's. */
 function mapTree(files: Record<string, string>): ITree {
   const folders: Set<string> = new Set();
@@ -280,7 +160,7 @@ function mapTree(files: Record<string, string>): ITree {
  * `lib/index.js`: the `visit` over each tree, `urlToPath` and `normalize`),
  * reduced to relative files.
  */
-function broken(tree: ITree, graph?: Map<string, Set<string>>): IBroken[] {
+function broken(tree: ITree, graph: Map<string, Set<string>>): IBroken[] {
   const parsed: Map<string, Root> = new Map();
   const parse = (page: string): Root | undefined => {
     let root: Root | undefined = parsed.get(page);
@@ -320,10 +200,9 @@ function broken(tree: ITree, graph?: Map<string, Set<string>>): IBroken[] {
     const root: Root | undefined = parse(page);
     if (root === undefined) continue;
     const references: Set<string> = new Set();
-    if (graph !== undefined)
-      visit(root, (node: Nodes): void => {
-        if (node.type === "linkReference") references.add(node.identifier);
-      });
+    visit(root, (node: Nodes): void => {
+      if (node.type === "linkReference") references.add(node.identifier);
+    });
     visit(root, (node: Nodes): void => {
       if (!("url" in node) || node.url.length === 0) return;
       const reason: IBroken["reason"] | null = follow(

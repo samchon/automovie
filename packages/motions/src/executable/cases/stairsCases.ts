@@ -8,17 +8,19 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import {
+  prepareClimbStairsFlightFlight,
+} from "../../compose/stairs/prepareClimbStairsFlightFlight";
+import {
+  prepareClimbStairsFlightSurface,
+} from "../../compose/stairs/prepareClimbStairsFlightSurface";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { AutoMovieMotionHumanTerrain } from "../../terrain/AutoMovieMotionHumanTerrain";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { stairsCaseBoxes } from "./internal/stairsCaseBoxes";
-import {
-  prepareClimbStairsFlightFlight,
-  prepareClimbStairsFlightSurface,
-} from "../../compose/stairs/climbStairsFlight";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * Capture cases of the stairs family: a four-tread flight of 170 mm risers and

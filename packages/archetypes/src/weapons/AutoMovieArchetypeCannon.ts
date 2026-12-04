@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionProp,
+  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -7,6 +8,8 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import type { ArchetypeTowing } from "../core/internal/ArchetypeTowing";
@@ -16,9 +19,6 @@ import { CannonPieces } from "./internal/CannonPieces";
 import { buildFieldGun } from "./internal/buildFieldGun";
 import { cannonRecoil } from "./internal/cannonRecoil";
 import { cannonTowing } from "./internal/cannonTowing";
-import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
-import type { IAutoMovieTransform } from "@automovie/interface";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 
 /** Constructs the cannon archetype from its recipe. */
 export namespace AutoMovieArchetypeCannon {

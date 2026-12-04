@@ -11,12 +11,14 @@ export function directionLength(value: IAutoMovieVector3): number | null {
   const length: number = AutoMovieEngineVector3.length(value);
   // A norm that overflowed binary64 divides every component to zero or NaN, so
   // it cannot normalize the direction it measures.
-  return length > DIRECTION_MINIMUM && length !== Infinity
+  return length > directionLength.DIRECTION_MINIMUM && length !== Infinity
     ? length
     : null;
 }
 
-/*
- * Directions at or below this norm are indistinguishable from zero.
- */
-export const DIRECTION_MINIMUM: number = 1e-12;
+export namespace directionLength {
+  /*
+   * Directions at or below this norm are indistinguishable from zero.
+   */
+  export const DIRECTION_MINIMUM: number = 1e-12;
+}

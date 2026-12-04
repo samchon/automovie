@@ -168,8 +168,12 @@ export namespace AutoMovieEngineSolidRail {
     if (a === null) return refuse("the part has no jet at the curve point");
     if (b === null)
       return refuse("the host face has no jet at the curve point");
-    const outA: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.cross(a.u, a.v));
-    const outB: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.cross(b.u, b.v));
+    const outA: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+      AutoMovieEngineSolidVector.cross(a.u, a.v),
+    );
+    const outB: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+      AutoMovieEngineSolidVector.cross(b.u, b.v),
+    );
     if (outA === null)
       return refuse("the part's normal vanishes at the curve point");
     if (outB === null)
@@ -193,7 +197,10 @@ export namespace AutoMovieEngineSolidRail {
     let sigma: number;
     if (mode === "station") {
       // A declared loop names the kept direction itself; the normals name it through the kept side.
-      const facing: number = AutoMovieEngineSolidVector.dot(a.u, toward === undefined ? nB : toward.part);
+      const facing: number = AutoMovieEngineSolidVector.dot(
+        a.u,
+        toward === undefined ? nB : toward.part,
+      );
       quantities.facing = facing;
       quantities.stationSpeed = AutoMovieEngineSolidVector.norm(a.u);
       if (Math.abs(facing) <= 0)
@@ -333,7 +340,11 @@ export namespace AutoMovieEngineSolidRail {
     quantities.hostFace = face;
     quantities.hostY = hostChart[0];
     quantities.hostTheta = hostChart[1];
-    const partJet: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(part, s, phi);
+    const partJet: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(
+      part,
+      s,
+      phi,
+    );
     const hostJet: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(
       host.faces[face]!,
       hostChart[0],

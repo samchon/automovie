@@ -9,27 +9,25 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmShapeBoxDistance } from "./HumanArmShapeBox";
+import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
+import type { HumanArmSegment } from "./HumanArmSegment";
 import { HumanArmShapes } from "./HumanArmShapes";
-import {
-  humanArmTrajectoryBoxGap,
-  humanArmTrajectoryProbeBox,
-  humanArmTrajectoryShapeBox,
-  type HumanArmTrajectoryBox,
-} from "./HumanArmTrajectoryBoxes";
-import type { IHumanArmExcess } from "./IHumanArmExcess";
-import { noteHumanArmExcess } from "./noteHumanArmExcess";
-import { noteHumanArmExcessExact } from "./noteHumanArmExcessExact";
-import { readHumanArmExcessBucket } from "./readHumanArmExcessBucket";
-import { prepareHumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
-import type { IHumanArmTrajectoryLinksLink } from "./IHumanArmTrajectoryLinksLink";
+import type { HumanArmTrajectoryBox } from "./HumanArmTrajectoryBox";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
-import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
-import { prepareHumanLinkCertificateCertify } from "./humanLinkCertificateCertify";
-import { prepareHumanContactFreedomHeld } from "./humanContactFreedomHeld";
-import { prepareHumanContactFreedomPoint } from "./humanContactFreedomPoint";
-import type { HumanArmSegment } from "./HumanArmSegment";
+import type { IHumanArmExcess } from "./IHumanArmExcess";
+import type { IHumanArmTrajectoryLinksLink } from "./IHumanArmTrajectoryLinksLink";
+import { humanArmTrajectoryBoxGap } from "./humanArmTrajectoryBoxGap";
+import { humanArmTrajectoryProbeBox } from "./humanArmTrajectoryProbeBox";
+import { humanArmTrajectoryShapeBox } from "./humanArmTrajectoryShapeBox";
+import { noteHumanArmExcess } from "./noteHumanArmExcess";
+import { noteHumanArmExcessExact } from "./noteHumanArmExcessExact";
+import { prepareHumanArmShapeBoxDistance } from "./prepareHumanArmShapeBoxDistance";
+import { prepareHumanArmTrajectoryLinks } from "./prepareHumanArmTrajectoryLinks";
+import { prepareHumanContactFreedomHeld } from "./prepareHumanContactFreedomHeld";
+import { prepareHumanContactFreedomPoint } from "./prepareHumanContactFreedomPoint";
+import { prepareHumanLinkCertificateCertify } from "./prepareHumanLinkCertificateCertify";
+import { readHumanArmExcessBucket } from "./readHumanArmExcessBucket";
 
 /*
  * What the arm trajectory reads at one waypoint (`HumanArmTrajectoryModel`):
@@ -234,34 +232,34 @@ export namespace HumanArmTrajectoryPairs {
         excess?: IHumanArmExcess,
         colliders?: HumanArmShapes.IPlacedColliders,
       ): IPair[] => {
-    const out: IPair[] = [];
-    for (const link of links(placed, colliders)) {
-      const bucket: number =
+        const out: IPair[] = [];
+        for (const link of links(placed, colliders)) {
+          const bucket: number =
         link.owner === "upper" ? upper : link.owner === "lower" ? lower : hand;
-      let probeBox: HumanArmTrajectoryBox | undefined;
-      for (const { index: shape, shape: s, box, bounds, solid, query } of near) {
-        if (frame.related[link.part]?.[s.part] === true) continue;
+          let probeBox: HumanArmTrajectoryBox | undefined;
+          for (const { index: shape, shape: s, box, bounds, solid, query } of near) {
+            if (frame.related[link.part]?.[s.part] === true) continue;
 
         // The part's screen: its probes' sphere against the shape's.
-        const apart: number =
+            const apart: number =
           AutoMovieEngineVector3.distance(link.centre, s.centre) -
           link.radius -
           s.radius;
-        if (apart >= HUMAN_ARM_TRAJECTORY_REACH) {
-          note(excess, bucket, -1000 * apart);
-          continue;
-        }
+            if (apart >= HUMAN_ARM_TRAJECTORY_REACH) {
+              note(excess, bucket, -1000 * apart);
+              continue;
+            }
 
-        const rested: boolean = c.rested(a, k, link.probes[0]!, s.bone);
+            const rested: boolean = c.rested(a, k, link.probes[0]!, s.bone);
 
         // The link pair's certificate: every allowance is no more than zero,
         // so a bound past the cut leaves every probe of the pair beyond it.
-        if (bounds !== undefined && !rested) {
-          const gap: number = humanArmTrajectoryBoxGap(
-            (probeBox ??= humanArmTrajectoryProbeBox(placed, link.probes)),
-            bounds,
-          );
-          const least: number =
+            if (bounds !== undefined && !rested) {
+              const gap: number = humanArmTrajectoryBoxGap(
+                (probeBox ??= humanArmTrajectoryProbeBox(placed, link.probes)),
+                bounds,
+              );
+              const least: number =
             gap > Math.max(0, floor)
               ? gap
               : solid === undefined || link.solids.length === 0
@@ -271,32 +269,32 @@ export namespace HumanArmTrajectoryPairs {
                     solid(),
                     floor,
                   );
-          if (least > floor) {
-            const short: number = -1000 * least;
-            out.push({
-              probe: link.probes[0]!,
-              shape,
-              short,
-              rested: false,
-            });
-            note(excess, bucket, -1000 * Math.max(least, apart));
-            if (stop?.(short)) return out;
-            continue;
-          }
-        }
+              if (least > floor) {
+                const short: number = -1000 * least;
+                out.push({
+                  probe: link.probes[0]!,
+                  shape,
+                  short,
+                  rested: false,
+                });
+                note(excess, bucket, -1000 * Math.max(least, apart));
+                if (stop?.(short)) return out;
+                continue;
+              }
+            }
         // The pair's deepest probe so far, the last of `out` once there is one.
-        let known: IPair | undefined;
-        for (const probe of link.probes) {
-          const [p, r]: readonly [IAutoMovieVector3, number] =
+            let known: IPair | undefined;
+            for (const probe of link.probes) {
+              const [p, r]: readonly [IAutoMovieVector3, number] =
             placed.probes[probe]!;
-          const allowance: number = c.allowed(a, k, probe, shape);
+              const allowance: number = c.allowed(a, k, probe, shape);
 
           // Two closed-form lower bounds on the probe's distance to the
           // shape, the tighter kept: the shape's bounding sphere and the
           // hull's box. A probe they show no deeper than the pair's deepest
           // so far is not read exactly: it could not replace it (branch and
           // bound).
-          const bound: number =
+              const bound: number =
             1000 *
             (allowance -
               (Math.max(
@@ -304,29 +302,29 @@ export namespace HumanArmTrajectoryPairs {
                 box(p),
               ) -
                 r));
-          if (known !== undefined && bound <= known.short) continue;
-          if (bound < -cut && !rested) {
-            note(excess, bucket, bound);
-            if (known === undefined) {
-              known = { probe, shape, short: bound, rested: false };
-              out.push(known);
-              if (stop?.(bound)) return out;
+              if (known !== undefined && bound <= known.short) continue;
+              if (bound < -cut && !rested) {
+                note(excess, bucket, bound);
+                if (known === undefined) {
+                  known = { probe, shape, short: bound, rested: false };
+                  out.push(known);
+                  if (stop?.(bound)) return out;
+                }
+                continue;
+              }
+              const gap: number = query(p, p) - r;
+              const short: number = 1000 * (allowance - gap);
+              noteExact(excess, bucket, short, gap);
+              if (known === undefined || short > known.short) {
+                if (known !== undefined) out.pop();
+                known = { probe, shape, short, rested };
+                out.push(known);
+                if (stop?.(short)) return out;
+              }
             }
-            continue;
-          }
-          const gap: number = query(p, p) - r;
-          const short: number = 1000 * (allowance - gap);
-          noteExact(excess, bucket, short, gap);
-          if (known === undefined || short > known.short) {
-            if (known !== undefined) out.pop();
-            known = { probe, shape, short, rested };
-            out.push(known);
-            if (stop?.(short)) return out;
           }
         }
-      }
-    }
-    return out;
+        return out;
       };
     };
   }
@@ -351,20 +349,20 @@ export namespace HumanArmTrajectoryPairs {
       k: number,
       site: HumanArmTrajectoryModel.ISite,
     ): ((placed: LocatedPlaced) => ILocated) => {
-    const where: number = c.touched[a]![k]!;
-    if (site.on === undefined) {
-      const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
-      const shape: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
+      const where: number = c.touched[a]![k]!;
+      if (site.on === undefined) {
+        const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
+        const shape: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
         where < 0 ? undefined : frame.shapes[where];
-      const height: number | undefined = c.siteHeights[a]![k];
+        const height: number | undefined = c.siteHeights[a]![k];
       // A contact free to slide (`humanContactFreedomPoint`) is read against
       // its site moved with the hand: every reader of the site's place reads
       // it here, the miss's finite differences included.
-      const slides: boolean =
+        const slides: boolean =
         (site.freedom?.type === "sphere" && site.freedom.round !== undefined) ||
         (site.freedom?.type === "cylinder" && site.freedom.slide !== undefined);
-      const normal: IAutoMovieVector3 | undefined = c.normals[a]![k];
-      const point: (
+        const normal: IAutoMovieVector3 | undefined = c.normals[a]![k];
+        const point: (
         pad: IAutoMovieVector3,
         hand: IAutoMovieQuaternion,
       ) => IAutoMovieVector3 = prepareHumanContactFreedomPoint(
@@ -372,60 +370,60 @@ export namespace HumanArmTrajectoryPairs {
         site.rotation,
         site.freedom,
       );
-      const padOf: ReturnType<typeof preparePad> = preparePad(site.contact);
-      const distance: AutoMovieEnginePhysics.ISegmentDistance | undefined =
+        const padOf: ReturnType<typeof preparePad> = preparePad(site.contact);
+        const distance: AutoMovieEnginePhysics.ISegmentDistance | undefined =
         shape === undefined
           ? undefined
-          : AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape.shape)(shape.pose);
-      const normalOf =
+          : AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape.shape)(
+              shape.pose,
+            );
+        const normalOf =
         shape === undefined
           ? undefined
           : AutoMovieEnginePhysics.preparePhysicalShapeNormal(shape.shape)(
               shape.pose,
             );
-      const fixed: ILocated = {
-        point: site.point,
-        ...(normal === undefined ? {} : { normal }),
-        ...(site.rotation === undefined ? {} : { rotation: site.rotation }),
-        ...(shape === undefined ? {} : { shape }),
-        ...(height === undefined ? {} : { height }),
-        gap: (p: IAutoMovieVector3): number =>
-          distance === undefined ? 0 : distance(p, p),
-        normalAt: (p: IAutoMovieVector3): IAutoMovieVector3 =>
-          normalOf === undefined
-            ? normal!
-            : normalOf(p, normal!),
-      };
-      return (placed: LocatedPlaced): ILocated => {
-        if (!slides) return fixed;
-        const own: IAutoMovieMotionHumanArmGeometry.IPlaced = placed(a);
-        return { ...fixed, point: point(padOf(own), own.hand) };
-      };
-    }
-    const on: NonNullable<HumanArmTrajectoryModel.ISite["on"]> = site.on;
-    const collidersAt: (
+        const fixed: ILocated = {
+          point: site.point,
+          ...(normal === undefined ? {} : { normal }),
+          ...(site.rotation === undefined ? {} : { rotation: site.rotation }),
+          ...(shape === undefined ? {} : { shape }),
+          ...(height === undefined ? {} : { height }),
+          gap: (p: IAutoMovieVector3): number =>
+            distance === undefined ? 0 : distance(p, p),
+          normalAt: (p: IAutoMovieVector3): IAutoMovieVector3 =>
+            normalOf === undefined ? normal! : normalOf(p, normal!),
+        };
+        return (placed: LocatedPlaced): ILocated => {
+          if (!slides) return fixed;
+          const own: IAutoMovieMotionHumanArmGeometry.IPlaced = placed(a);
+          return { ...fixed, point: point(padOf(own), own.hand) };
+        };
+      }
+      const on: NonNullable<HumanArmTrajectoryModel.ISite["on"]> = site.on;
+      const collidersAt: (
       placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
     ) => IAutoMovieMotionHumanArmGeometry.IShape[] =
       HumanArmShapes.prepareColliders(c.frames[on.arm]![k]!);
-    return (placed: LocatedPlaced): ILocated => {
-    const theirs: IAutoMovieMotionHumanArmGeometry.IPlaced = placed(on.arm);
-    const [origin, turn]: [IAutoMovieVector3, IAutoMovieQuaternion] =
+      return (placed: LocatedPlaced): ILocated => {
+        const theirs: IAutoMovieMotionHumanArmGeometry.IPlaced = placed(on.arm);
+        const [origin, turn]: [IAutoMovieVector3, IAutoMovieQuaternion] =
       on.owner === "upper"
         ? [theirs.shoulder, theirs.upper]
         : on.owner === "lower"
           ? [theirs.elbow, theirs.lower]
           : [theirs.wrist, theirs.hand];
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      origin,
-      AutoMovieEngineQuaternion.rotateVector(turn, on.point),
-    );
-    const rotation: ILocatedRotation =
+        const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          origin,
+          AutoMovieEngineQuaternion.rotateVector(turn, on.point),
+        );
+        const rotation: ILocatedRotation =
       on.rotation === undefined
         ? {}
         : { rotation: AutoMovieEngineQuaternion.multiply(turn, on.rotation) };
     // A grip on an object both hands hold touches no surface of the other
     // arm: the contact is held to the point on every axis, a closed chain.
-    if (on.normal === undefined)
+        if (on.normal === undefined)
       return {
         point,
         ...rotation,
@@ -433,38 +431,36 @@ export namespace HumanArmTrajectoryPairs {
         normalAt: (): IAutoMovieVector3 => ({ x: 0, y: 0, z: 0 }),
         on: { arm: on.arm, owner: on.owner, origin },
       };
-    const shape: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
-      where < 0
-        ? undefined
-        : collidersAt(theirs)[where];
-    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      turn,
-      on.normal,
-    );
-    const distance: AutoMovieEnginePhysics.ISegmentDistance | undefined =
+        const shape: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
+      where < 0 ? undefined : collidersAt(theirs)[where];
+        const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+          turn,
+          on.normal,
+        );
+        const distance: AutoMovieEnginePhysics.ISegmentDistance | undefined =
       shape === undefined
         ? undefined
-        : AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape.shape)(shape.pose);
-    const normalOf =
+        : AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape.shape)(
+            shape.pose,
+          );
+        const normalOf =
       shape === undefined
         ? undefined
         : AutoMovieEnginePhysics.preparePhysicalShapeNormal(shape.shape)(
             shape.pose,
           );
-    return {
-      point,
-      normal,
-      ...rotation,
-      ...(shape === undefined ? {} : { shape }),
-      gap: (p: IAutoMovieVector3): number =>
-        distance === undefined ? 0 : distance(p, p),
-      normalAt: (p: IAutoMovieVector3): IAutoMovieVector3 =>
-        normalOf === undefined
-          ? normal
-          : normalOf(p, normal),
-      on: { arm: on.arm, owner: on.owner, origin },
-    };
-    };
+        return {
+          point,
+          normal,
+          ...rotation,
+          ...(shape === undefined ? {} : { shape }),
+          gap: (p: IAutoMovieVector3): number =>
+            distance === undefined ? 0 : distance(p, p),
+          normalAt: (p: IAutoMovieVector3): IAutoMovieVector3 =>
+            normalOf === undefined ? normal : normalOf(p, normal),
+          on: { arm: on.arm, owner: on.owner, origin },
+        };
+      };
     };
   }
 

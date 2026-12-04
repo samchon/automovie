@@ -12,8 +12,8 @@ import type {
 
 import { prepareHumanLegTrack } from "../../compose/prepared/prepareHumanLegTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
-import { prepareHumanLimbBeneath } from "./humanLimbBeneath";
 import { prepareHumanFrame } from "./prepareHumanFrame";
+import { prepareHumanLimbBeneath } from "./prepareHumanLimbBeneath";
 
 /*
  * The planted feet kept where they stand while the root or the trunk moves over

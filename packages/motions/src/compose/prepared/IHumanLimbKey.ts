@@ -4,6 +4,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -23,6 +24,9 @@ export interface IHumanLimbKey {
   /* Retain the fitted wrist that holds this material contact. */
   retainFittedWrist?: true;
 
+  /* The grasp owning this key requires the assigned wrist frame. */
+  fixedWrist?: true;
+
   /* A velocity key's rate arriving, metres per second in the goal's frame. */
   velocity?: IAutoMovieVector3;
 
@@ -31,6 +35,12 @@ export interface IHumanLimbKey {
 
   /* The body's pose at the key before the limb is fitted: its entry state. */
   pose: IAutoMoviePose;
+
+  /* A verified swivel and twist, with the placed wrist in key coordinates. */
+  fitted?: Pick<IAutoMovieSwivelSeed, "swivel" | "twist"> & {
+    wrist?: IAutoMovieRigidTransform;
+    wristAngles?: IAutoMovieVector3;
+  };
 
   /* The input's world frame at the key; required with an input. */
   frame?: IAutoMovieRigidTransform;

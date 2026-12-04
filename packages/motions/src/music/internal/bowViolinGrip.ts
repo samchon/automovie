@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -28,7 +31,13 @@ export function bowViolinGrip(
     AutoMovieEngineQuaternion.rotateVector(rotation, hair);
   return (share: number, lift: number): IAutoMovieVector3 =>
     AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.add(contact, AutoMovieEngineVector3.scale(outward, lift)),
-      AutoMovieEngineVector3.add(start, AutoMovieEngineVector3.scale(run, share)),
+      AutoMovieEngineVector3.add(
+        contact,
+        AutoMovieEngineVector3.scale(outward, lift),
+      ),
+      AutoMovieEngineVector3.add(
+        start,
+        AutoMovieEngineVector3.scale(run, share),
+      ),
     );
 }

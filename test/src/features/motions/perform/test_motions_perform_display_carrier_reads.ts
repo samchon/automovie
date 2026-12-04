@@ -1,5 +1,3 @@
-import assert from "node:assert/strict";
-
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEnginePhysicsCache,
@@ -23,6 +21,7 @@ import {
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPhases,
 } from "@automovie/motions";
+import assert from "node:assert/strict";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
@@ -187,7 +186,10 @@ export async function test_motions_perform_display_carrier_reads(): Promise<void
                 ...pose,
                 root: {
                   ...root,
-                  translation: { ...root.translation, x: root.translation.x + 1 },
+                  translation: {
+                    ...root.translation,
+                    x: root.translation.x + 1,
+                  },
                 },
               };
             },

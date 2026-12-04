@@ -1,6 +1,6 @@
 import {
-  AutoMovieArchetypeFrame,
   AutoMovieArchetypeBellFrame,
+  AutoMovieArchetypeFrame,
   AutoMovieArchetypeLoadingTower,
 } from "@automovie/archetypes";
 import type {
@@ -9,6 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
 import { archetypeExtent } from "../../internal/archetypeExtent";
 import { nclose, vclose } from "../../internal/predicates";
 /**

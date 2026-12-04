@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -5,13 +6,12 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { prepareHumanRangeDegrees } from "../../compose/internal/humanRangeDegrees";
-import { prepareHumanRangeLean } from "../../compose/internal/humanRangeLean";
-import { prepareHumanRangeLimit } from "../../compose/internal/humanRangeLimit";
+import { prepareHumanRangeDegrees } from "../../compose/internal/prepareHumanRangeDegrees";
+import { prepareHumanRangeLean } from "../../compose/internal/prepareHumanRangeLean";
+import { prepareHumanRangeLimit } from "../../compose/internal/prepareHumanRangeLimit";
+import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
 import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The existing knockdown fold and its body's floor fit. The law owns the clock

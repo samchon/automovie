@@ -109,7 +109,9 @@ export async function test_motions_sport_swim_modes(): Promise<void> {
     continuous(prior, next, `${before} to ${after}`);
     if (after === "treadWater") {
       const middle: IAutoMovieResolvedBones = next.bones(0.78);
-      const later: IAutoMovieResolvedBones = next.bones(next.motion.end - SAMPLE);
+      const later: IAutoMovieResolvedBones = next.bones(
+        next.motion.end - SAMPLE,
+      );
       const hips: IAutoMovieVector3 = point(middle, "hips");
       TestValidator.predicate(
         `${before} to upright breathing tread`,
@@ -141,7 +143,9 @@ export async function test_motions_sport_swim_modes(): Promise<void> {
   continuous(first, second, "consecutive crawl cycles");
   breath(second);
   for (const time of [2.37, 1.65, 2.73, 1.4]) {
-    const split: IAutoMovieResolvedBones = second.bones(time - first.motion.end);
+    const split: IAutoMovieResolvedBones = second.bones(
+      time - first.motion.end,
+    );
     const combined: IAutoMovieResolvedBones = longer.bones(time);
     TestValidator.predicate(
       `two crawls match one two-cycle swim at ${time} s`,

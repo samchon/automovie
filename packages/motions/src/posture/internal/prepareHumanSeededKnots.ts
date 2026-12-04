@@ -1,10 +1,11 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+
 import type { IHumanKnot } from "./IHumanKnot";
-import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
 import type { IPrepareHumanAdaptiveKnotsPoint } from "./IPrepareHumanAdaptiveKnotsPoint";
-import type { IPrepareHumanAdaptiveKnotsSeededProps } from "./IPrepareHumanAdaptiveKnotsSeededProps";
 import type { IPrepareHumanAdaptiveKnotsSeededKnots } from "./IPrepareHumanAdaptiveKnotsSeededKnots";
+import type { IPrepareHumanAdaptiveKnotsSeededProps } from "./IPrepareHumanAdaptiveKnotsSeededProps";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";
+import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
 
 /*
  * AutoKnots where each evaluation is seeded from the knot before it, and a

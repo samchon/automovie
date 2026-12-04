@@ -8,10 +8,7 @@ import type {
 
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
-import {
-  type IGroundImprintBounds as IBounds,
-  prepareGroundImprintGrid,
-} from "./internal/prepareGroundImprintGrid";
+import { prepareGroundImprintGrid } from "./internal/prepareGroundImprintGrid";
 
 /** Prepare persistent footprints, wheel-track sections and other presses. */
 export namespace AutoMovieEngineGroundImprint {
@@ -146,6 +143,12 @@ export namespace AutoMovieEngineGroundImprint {
       );
 
     const stamps: IStamp[] = [];
+    const acceptedBounds: prepareGroundImprintGrid.IGroundImprintBounds = {
+      left: Infinity,
+      right: -Infinity,
+      near: Infinity,
+      far: -Infinity,
+    };
     const sinks: ((t: number) => number)[] = [];
     const prints: IPrint[] = [];
     const slope: number =
@@ -189,10 +192,13 @@ export namespace AutoMovieEngineGroundImprint {
           "Use full compression for loaded imprints.",
         );
       const outline: readonly IAutoMovieVector3[] = contact.outline(start);
-      const box: IBounds | null = rectangle(outline, spacing);
+      const box: prepareGroundImprintGrid.IGroundImprintBounds | null = rectangle(
+        outline,
+        spacing,
+      );
       const grid: ReturnType<typeof prepareGroundImprintGrid> =
         box === null ? prepareGroundImprintGrid(outline, spacing) : null;
-      const bounds: IBounds | undefined = box ?? grid?.bounds;
+      const bounds: prepareGroundImprintGrid.IGroundImprintBounds | undefined = box ?? grid?.bounds;
       if (bounds === undefined)
         return refuse(
           "contact",
@@ -207,8 +213,15 @@ export namespace AutoMovieEngineGroundImprint {
         sinks.push(zero);
         continue;
       }
-      const parts: readonly IBounds[] | undefined = grid?.parts;
+      const parts: readonly prepareGroundImprintGrid.IGroundImprintBounds[] | undefined = grid?.parts;
+      // Touching the extent of the earlier presses cannot overlap an interior.
       if (
+        !(
+          bounds.right <= acceptedBounds.left ||
+          acceptedBounds.right <= bounds.left ||
+          bounds.far <= acceptedBounds.near ||
+          acceptedBounds.far <= bounds.near
+        ) &&
         stamps.some((stamp: IStamp): boolean => stampOverlaps(stamp, bounds, parts))
       )
         return refuse(
@@ -242,6 +255,10 @@ export namespace AutoMovieEngineGroundImprint {
           parts: grid.parts,
           read: (x: number, z: number): number => penetration * grid.weight(x, z),
         });
+      acceptedBounds.left = Math.min(acceptedBounds.left, bounds.left);
+      acceptedBounds.right = Math.max(acceptedBounds.right, bounds.right);
+      acceptedBounds.near = Math.min(acceptedBounds.near, bounds.near);
+      acceptedBounds.far = Math.max(acceptedBounds.far, bounds.far);
       prints.push({ contact: index, depth: penetration, time: start });
     }
 
@@ -262,14 +279,14 @@ export namespace AutoMovieEngineGroundImprint {
 }
 
 interface IStamp {
-  bounds: IBounds;
+  bounds: prepareGroundImprintGrid.IGroundImprintBounds;
   time: number;
-  parts?: readonly IBounds[];
+  parts?: readonly prepareGroundImprintGrid.IGroundImprintBounds[];
   read: (x: number, z: number) => number;
 }
 
 interface IStampTree {
-  bounds: IBounds;
+  bounds: prepareGroundImprintGrid.IGroundImprintBounds;
   first: number;
   children?: readonly [IStampTree, IStampTree];
 }
@@ -278,7 +295,7 @@ interface IStampTree {
 function rectangle(
   outline: readonly IAutoMovieVector3[],
   spacing: number,
-): IBounds | null {
+): prepareGroundImprintGrid.IGroundImprintBounds | null {
   if (outline.length !== 4) return null;
   const a = outline[0]!;
   const b = outline[1]!;
@@ -316,7 +333,7 @@ function rectangle(
   return { left, right, near, far };
 }
 
-function overlaps(a: IBounds, b: IBounds): boolean {
+function overlaps(a: prepareGroundImprintGrid.IGroundImprintBounds, b: prepareGroundImprintGrid.IGroundImprintBounds): boolean {
   return (
     a.left < b.right && b.left < a.right && a.near < b.far && b.near < a.far
   );
@@ -325,20 +342,23 @@ function overlaps(a: IBounds, b: IBounds): boolean {
 /** Use the decomposed interiors when an outline is concave. */
 function stampOverlaps(
   stamp: IStamp,
-  bounds: IBounds,
-  parts: readonly IBounds[] | undefined,
+  bounds: prepareGroundImprintGrid.IGroundImprintBounds,
+  parts: readonly prepareGroundImprintGrid.IGroundImprintBounds[] | undefined,
 ): boolean {
   if (!overlaps(stamp.bounds, bounds)) return false;
   if (stamp.parts === undefined && parts === undefined) return true;
-  const prior: readonly IBounds[] = stamp.parts ?? [stamp.bounds];
-  const next: readonly IBounds[] = parts ?? [bounds];
-  return prior.some((a: IBounds): boolean =>
-    next.some((b: IBounds): boolean => overlaps(a, b)),
+  const prior: readonly prepareGroundImprintGrid.IGroundImprintBounds[] = stamp.parts ?? [stamp.bounds];
+  const next: readonly prepareGroundImprintGrid.IGroundImprintBounds[] = parts ?? [bounds];
+  return prior.some(
+    (a: prepareGroundImprintGrid.IGroundImprintBounds): boolean =>
+      next.some((b: prepareGroundImprintGrid.IGroundImprintBounds): boolean =>
+        overlaps(a, b),
+      ),
   );
 }
 
 function covers(
-  { left, right, near, far }: IBounds,
+  { left, right, near, far }: prepareGroundImprintGrid.IGroundImprintBounds,
   x: number,
   z: number,
 ): boolean {
@@ -347,7 +367,7 @@ function covers(
 
 /** Factor the uniform rectangular node mask into two linear interpolants. */
 function prepareStamp(
-  { left, right, near, far }: IBounds,
+  { left, right, near, far }: prepareGroundImprintGrid.IGroundImprintBounds,
   inverseSpacing: number,
   depth: number,
 ): (x: number, z: number) => number {
@@ -384,9 +404,11 @@ function prepareIndex(stamps: readonly IStamp[]): IStampTree {
     if (indices.length === 1)
       return { bounds: stamps[initial]!.bounds, first: initial };
 
-    const bounds: IBounds = { ...stamps[initial]!.bounds };
+    const bounds: prepareGroundImprintGrid.IGroundImprintBounds = {
+      ...stamps[initial]!.bounds,
+    };
     for (let i: number = 1; i < indices.length; ++i) {
-      const other: IBounds = stamps[indices[i]!]!.bounds;
+      const other: prepareGroundImprintGrid.IGroundImprintBounds = stamps[indices[i]!]!.bounds;
       bounds.left = Math.min(bounds.left, other.left);
       bounds.right = Math.max(bounds.right, other.right);
       bounds.near = Math.min(bounds.near, other.near);
@@ -423,9 +445,9 @@ function findStamp(
 ): number {
   if (first >= before || !covers(bounds, x, z)) return before;
   if (children === undefined) {
-    const parts: readonly IBounds[] | undefined = stamps[first]!.parts;
+    const parts: readonly prepareGroundImprintGrid.IGroundImprintBounds[] | undefined = stamps[first]!.parts;
     return parts === undefined ||
-      parts.some((part: IBounds): boolean => covers(part, x, z))
+      parts.some((part: prepareGroundImprintGrid.IGroundImprintBounds): boolean => covers(part, x, z))
       ? first
       : before;
   }

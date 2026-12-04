@@ -5,21 +5,6 @@ import type {
 
 import { AutoMovieEngineSpace } from "../AutoMovieEngineSpace";
 
-/** Closed axis-aligned XZ bounds. */
-export interface IGroundImprintBounds {
-  left: number;
-  right: number;
-  near: number;
-  far: number;
-}
-
-interface IGridFootprint {
-  bounds: IGroundImprintBounds;
-  parts: readonly IGroundImprintBounds[];
-  area: number;
-  weight: (x: number, z: number) => number;
-}
-
 /** Prepare the interior column mask of a simple rectilinear lattice outline. */
 export function prepareGroundImprintGrid(
   outline: readonly IAutoMovieVector3[],
@@ -56,12 +41,26 @@ export function prepareGroundImprintGrid(
     AutoMovieEngineSpace.footprintRing(points);
   const pieces: IAutoMovieVector3[][] =
     AutoMovieEngineSpace.footprintConvexPieces({ outer: ring, holes: [] });
-  const grid: IGroundImprintBounds[] = pieces.map(boundsOf);
-  const nodes: IGroundImprintBounds[] = [];
+  const grid: prepareGroundImprintGrid.IGroundImprintBounds[] = pieces.map(
+    boundsOf,
+  );
+  // The slab edges use the admitted lattice X coordinates. Keep the pieces
+  // starting at each edge in decomposition order.
+  const starts: Map<number, prepareGroundImprintGrid.IGroundImprintBounds[]> =
+    new Map();
+  for (const part of grid) {
+    const at: prepareGroundImprintGrid.IGroundImprintBounds[] | undefined =
+      starts.get(part.left);
+    if (at === undefined) starts.set(part.left, [part]);
+    else at.push(part);
+  }
+  const nodes: prepareGroundImprintGrid.IGroundImprintBounds[] = [];
   for (const part of grid) {
     addNodes(part.left + 1, part.right - 1, part.near + 1, part.far - 1);
-    for (const next of grid) {
-      if (part.right !== next.left) continue;
+    const adjacent: readonly prepareGroundImprintGrid.IGroundImprintBounds[] | undefined =
+      starts.get(part.right);
+    if (adjacent === undefined) continue;
+    for (const next of adjacent) {
       // At a slab join, an interior vertex has open coverage on both sides.
       addNodes(
         part.right,
@@ -73,15 +72,17 @@ export function prepareGroundImprintGrid(
   }
   if (nodes.length === 0) return null;
 
-  const parts: IGroundImprintBounds[] = grid.map(
-    (part: IGroundImprintBounds): IGroundImprintBounds => ({
+  const parts: prepareGroundImprintGrid.IGroundImprintBounds[] = grid.map(
+    (part: prepareGroundImprintGrid.IGroundImprintBounds): prepareGroundImprintGrid.IGroundImprintBounds => ({
       left: (part.left + originX) * spacing,
       right: (part.right + originX) * spacing,
       near: (part.near + originZ) * spacing,
       far: (part.far + originZ) * spacing,
     }),
   );
-  const bounds: IGroundImprintBounds = boundsOf(outline);
+  const bounds: prepareGroundImprintGrid.IGroundImprintBounds = boundsOf(
+    outline,
+  );
   const area: number = (Math.abs(ring.doubleArea) / 2) * spacing * spacing;
   return { bounds, parts, area, weight };
 
@@ -104,6 +105,9 @@ export function prepareGroundImprintGrid(
     const row: number = j - originZ;
     const u: number = fraction(x, i);
     const v: number = fraction(z, j);
+    // Two represented grid boundaries select one column of the mask.
+    if ((u === 0 || u === 1) && (v === 0 || v === 1))
+      return occupied(column + u, row + v);
     const near: number =
       (1 - u) * occupied(column, row) + u * occupied(column + 1, row);
     const far: number =
@@ -120,7 +124,24 @@ export function prepareGroundImprintGrid(
   }
 }
 
-function boundsOf(points: readonly IAutoMovieVector3[]): IGroundImprintBounds {
+export namespace prepareGroundImprintGrid {
+  /** Closed axis-aligned XZ bounds. */
+  export interface IGroundImprintBounds {
+    left: number;
+    right: number;
+    near: number;
+    far: number;
+  }
+}
+
+interface IGridFootprint {
+  bounds: prepareGroundImprintGrid.IGroundImprintBounds;
+  parts: readonly prepareGroundImprintGrid.IGroundImprintBounds[];
+  area: number;
+  weight: (x: number, z: number) => number;
+}
+
+function boundsOf(points: readonly IAutoMovieVector3[]): prepareGroundImprintGrid.IGroundImprintBounds {
   let left: number = Infinity;
   let right: number = -Infinity;
   let near: number = Infinity;

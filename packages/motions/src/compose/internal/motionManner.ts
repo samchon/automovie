@@ -104,7 +104,14 @@ function resolveMotionManner(
   const pace: number = manner.pace ?? 1;
   const consistency: number | undefined = manner.consistency;
   const variation: number = manner.variation ?? 0;
-  AutoMovieMotionHumanRefusal.Bound.within("manner.intensity", intensity, 0, 1, "", "minimum");
+  AutoMovieMotionHumanRefusal.Bound.within(
+    "manner.intensity",
+    intensity,
+    0,
+    1,
+    "",
+    "minimum",
+  );
   AutoMovieMotionHumanRefusal.Bound.above("manner.pace", pace, 0);
   if (consistency !== undefined)
     AutoMovieMotionHumanRefusal.Bound.within("manner.consistency", consistency, 0, 1);

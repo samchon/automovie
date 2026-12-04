@@ -51,20 +51,22 @@ export function preparePhysicalTargetSampler(
   });
 }
 
-/* Read an interval's constant velocities where both poses are already known. */
-export function preparePhysicalTargetVelocity(
-  rate: number,
-): (before: IAutoMovieRigidTransform, after: IAutoMovieRigidTransform) => Velocity {
-  return (
-    before: IAutoMovieRigidTransform,
-    after: IAutoMovieRigidTransform,
-  ): Velocity =>
-    readVelocity(
-      AutoMovieEngineVector3.subtract(after.position, before.position),
-      before.rotation,
-      after.rotation,
-      rate,
-    );
+export namespace preparePhysicalTargetSampler {
+  /* Read an interval's constant velocities where both poses are already known. */
+  export function preparePhysicalTargetVelocity(
+    rate: number,
+  ): (before: IAutoMovieRigidTransform, after: IAutoMovieRigidTransform) => Velocity {
+    return (
+      before: IAutoMovieRigidTransform,
+      after: IAutoMovieRigidTransform,
+    ): Velocity =>
+      readVelocity(
+        AutoMovieEngineVector3.subtract(after.position, before.position),
+        before.rotation,
+        after.rotation,
+        rate,
+      );
+  }
 }
 
 type Velocity = Pick<

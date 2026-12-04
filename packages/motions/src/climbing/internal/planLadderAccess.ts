@@ -21,26 +21,29 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { getUpPoses } from "../../compose/floor/getUpPoses";
+import type { ISupportContactPlaced } from "../../compose/locomotion/ISupportContactPlaced";
+import type { ISupportContactStance } from "../../compose/locomotion/ISupportContactStance";
+import type {
+  ISupportTrajectoryStaged,
+} from "../../compose/locomotion/ISupportTrajectoryStaged";
+import { planSupport } from "../../compose/locomotion/planSupport";
+import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
+import {
+  supportContactPlacements,
+} from "../../compose/locomotion/supportContactPlacements";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import { HumanLadder } from "./HumanLadder";
 import type { ILadderAccessGrip } from "./ILadderAccessGrip";
 import { ladderAccessRails } from "./ladderAccessRails";
 import { ladderAccessSurface } from "./ladderAccessSurface";
 import { planLadderAccessBounds } from "./planLadderAccessBounds";
 import { seatLadderAccessGrips } from "./seatLadderAccessGrips";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareStandPosture } from "../../compose/locomotion/stand";
-import { planSupport } from "../../compose/locomotion/support";
-import { supportContactPlacements } from "../../compose/locomotion/supportContact";
-import type {
-  ISupportContactPlaced,
-  ISupportContactStance,
-} from "../../compose/locomotion/supportContact";
-import type { ISupportTrajectoryStaged } from "../../compose/locomotion/supportTrajectory";
-import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
-import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
-import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * Connect a fixed rung ladder's floor and upper surface in either direction.
@@ -434,7 +437,7 @@ export function planLadderAccess(
             ),
             event: "landingEntry",
             duration: planLadderAccessBounds.SETTLE,
-            prefer: GET_UP_POSES_POSES.stood,
+            prefer: getUpPoses.POSES.stood,
           },
           placings: entry[0]!,
         },
@@ -447,7 +450,7 @@ export function planLadderAccess(
             ),
             event: "leftEdge",
             duration: planLadderAccessBounds.BEAT,
-            prefer: GET_UP_POSES_POSES.stood,
+            prefer: getUpPoses.POSES.stood,
           },
           placings: entry[1]!,
         },
@@ -456,7 +459,7 @@ export function planLadderAccess(
         // stance prefers the upright stand over its feet.
         ...[...history].reverse().map(
           ({ stance, placings }: ILadderStanced): ILadderStanced => ({
-            stance: { ...stance, prefer: GET_UP_POSES_POSES.stood },
+            stance: { ...stance, prefer: getUpPoses.POSES.stood },
             placings,
           }),
         ),
@@ -655,7 +658,7 @@ function ladderStances(steps: readonly ILadderStep[]): ILadderStanced[] {
         ),
         event: step.event,
         duration: step.duration ?? planLadderAccessBounds.BEAT,
-        ...(step.stood === true ? { prefer: GET_UP_POSES_POSES.stood } : {}),
+        ...(step.stood === true ? { prefer: getUpPoses.POSES.stood } : {}),
       },
       placings,
     });

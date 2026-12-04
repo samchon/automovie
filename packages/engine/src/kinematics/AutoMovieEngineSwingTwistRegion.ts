@@ -9,9 +9,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
 import { AutoMovieEngineSwingTwistBasis } from "./AutoMovieEngineSwingTwistBasis";
 import { swingTwistReachBound } from "./internal/swingTwistReachBound";
@@ -132,12 +132,12 @@ function reach(
   const bound:
     | ((cosine: number, sine: number) => swingTwistReachBound.IReach)
     | null = swingTwistReachBound.prepare(
-    constraint,
-    frame,
-    basis,
-    across,
-    SCAN,
-  );
+      constraint,
+      frame,
+      basis,
+      across,
+      SCAN,
+    );
 
   // Where the swing cone removes no direction the intervals reach, the
   // reached swings on a ray are the closed form's own intervals, so the one
@@ -380,7 +380,9 @@ function widen(
  * rays would give.
  */
 function raise(table: Float64Array): Float64Array {
-  const raised: Float64Array = new Float64Array(AutoMovieEngineSwingTwistBasis.RAYS);
+  const raised: Float64Array = new Float64Array(
+    AutoMovieEngineSwingTwistBasis.RAYS,
+  );
   const width: number = 360 / AutoMovieEngineSwingTwistBasis.RAYS;
   let top: number = 0;
   for (let ray: number = 0; ray < AutoMovieEngineSwingTwistBasis.RAYS; ++ray) top = Math.max(top, table[ray]!);

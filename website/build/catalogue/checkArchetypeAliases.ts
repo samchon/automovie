@@ -61,12 +61,29 @@ const SAVED_LINK: string =
 
 /** Check the site's saved links, seeded animal samples and restored objects. */
 export function checkArchetypeAliases(): void {
+  const families: readonly ArchetypeRegistry.IFamily[] =
+    ArchetypeRegistry.families();
+  const registeredRoots: ArchetypeRegistry.IFactory[] = families.flatMap(
+    (family: ArchetypeRegistry.IFamily): readonly ArchetypeRegistry.IFactory[] =>
+      family.factories,
+  );
+  assert.deepEqual(
+    ArchetypeRegistry.rootIds(),
+    registeredRoots.map((root: ArchetypeRegistry.IFactory): string => root.id),
+  );
+  for (const root of registeredRoots)
+    assert.deepEqual(ArchetypeRegistry.get(root.id), root);
+  const boat: ArchetypeRegistry.IFactory | undefined =
+    ArchetypeRegistry.get("createBoat");
+  assert.ok(boat);
+  boat.id = "modified";
+  assert.equal(ArchetypeRegistry.get("createBoat")?.id, "createBoat");
   assert.equal(ArchetypeRegistry.get("createCar.toString"), undefined);
   assert.equal(ArchetypeRegistry.get("constructor"), undefined);
   assert.equal(sceneTrajectoryBuilder("createCar"), "AutoMovieMotionVehicle.drive");
   assert.equal(
     ArchetypeRegistry.get("createBoat.rowboat")?.expression,
-    'archetypes.AutoMovieArchetypeBoat.PRODUCERS["rowboat"]',
+    "archetypes.AutoMovieArchetypeRowboat.create",
   );
   assert.throws(
     () => sceneTrajectoryBuilder("constructor"),
@@ -1110,11 +1127,67 @@ export function checkArchetypeAliases(): void {
     assert.deepEqual(newProp.frame, oldProp.frame);
     assert(oldProp.points[contact] !== undefined);
     assert.deepEqual(newProp.points[contact], oldProp.points[contact]);
-    assert.deepEqual(
-      SceneArchetype.model(namedObjects[index]!),
-      SceneArchetype.model(savedObjects[index]!),
+    const savedModel: SceneArchetype.Model = SceneArchetype.model(
+      savedObjects[index]!,
     );
+    const namedModel: SceneArchetype.Model = SceneArchetype.model(
+      namedObjects[index]!,
+    );
+    if (namedObjects[index]!.producer === "createLaptop")
+      checkSavedLaptop(savedModel, namedModel);
+    else assert.deepEqual(namedModel, savedModel);
   }
+}
+
+/*
+ * The saved keyboard recipe keeps fixed contacts. The named laptop adds
+ * the display hinge at the same open geometry and contact frames.
+ */
+function checkSavedLaptop(
+  saved: SceneArchetype.Model,
+  named: SceneArchetype.Model,
+): void {
+  const { affordances: savedSites, parts: savedParts, ...savedBody } = saved;
+  const { affordances: namedSites, parts: namedParts, ...namedBody } = named;
+  assert.deepEqual(namedBody, savedBody);
+  assert.equal(saved.hasArticulations, false);
+  assert.equal(named.hasArticulations, true);
+  assert.deepEqual(
+    savedSites.map(({ id, rides }) => [id, rides]),
+    [
+      ["keys", undefined],
+      ["homeRow", undefined],
+      ["screen", undefined],
+      ["lid", undefined],
+    ],
+  );
+  const hinge = named.affordance("hinge");
+  assert.equal(hinge.kind, "hinge");
+  assert.equal(hinge.travel, 110);
+  assert.deepEqual(hinge.parts, ["lid"]);
+  assert.deepEqual(
+    namedSites.filter(({ id }) => id !== "hinge"),
+    savedSites.map((site) =>
+      site.id === "screen" || site.id === "lid"
+        ? { ...site, rides: "hinge" }
+        : site,
+    ),
+  );
+
+  const savedLid = savedParts.find(({ id }) => id === "lid")?.transform;
+  const namedLid = namedParts.find(({ id }) => id === "lid")?.transform;
+  assert.ok(savedLid && namedLid);
+  // Composing zero hinge travel normalizes the same lid rotation.
+  for (const axis of ["x", "y", "z", "w"] as const)
+    assert(Math.abs(namedLid.rotation[axis] - savedLid.rotation[axis]) <= 1e-12);
+  assert.deepEqual(
+    namedParts,
+    savedParts.map((part) =>
+      part.id === "lid"
+        ? { ...part, transform: { ...savedLid, rotation: namedLid.rotation } }
+        : part,
+    ),
+  );
 }
 
 /*

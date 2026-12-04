@@ -5,7 +5,6 @@ import {
 import {
   AutoMovieHumanoidBone,
   IAutoMovieActionCall,
-  type IAutoMovieActorContext,
   IAutoMovieAngleRange,
   IAutoMovieBone,
   IAutoMovieGait,
@@ -14,6 +13,7 @@ import {
   IAutoMoviePose,
   IAutoMovieSkeleton,
   IAutoMovieVector3,
+  type IAutoMovieActorContext,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -88,37 +88,6 @@ const NODES: Map<string, IAutoMovieVector3> = new Map<
   string,
   IAutoMovieVector3
 >([["hero", { x: 0, y: 0, z: 0 }]]);
-
-/** The pose one `lookAt` at an explicit point synthesises for this rig. */
-function aim(
-  rig: IAutoMovieSkeleton | null,
-  point: IAutoMovieVector3,
-): IAutoMoviePose {
-  const action: IAutoMovieActionCall = {
-    verb: "lookAt",
-    to: { kind: "point", point },
-    actor: "hero",
-    start: 0,
-    duration: 1,
-  };
-  const contexts: Map<string, IAutoMovieActorContext> = new Map<
-    string,
-    IAutoMovieActorContext
-  >([["hero", contextOf(rig)]]);
-  return AutoMovieEnginePerformance.makeActorSynthesizer(contexts, NODES)(
-    action,
-    "hero",
-  )!.keyframes[0]!.pose;
-}
-
-function boneOf(
-  pose: IAutoMoviePose,
-  bone: AutoMovieHumanoidBone,
-): IAutoMovieJointPose | undefined {
-  return pose.joints.find(
-    (entry: IAutoMovieJointPose): boolean => entry.bone === bone,
-  );
-}
 
 /**
  * Allocates the requested eye angle to the head, then its actual parent neck.
@@ -227,4 +196,35 @@ export function test_motion_gaze_chain_limits(): void {
       nclose(h.flexion!, angle) && nclose(h.twist!, 0) && h.abduction === null,
     );
   }
+}
+
+/** The pose one `lookAt` at an explicit point synthesises for this rig. */
+function aim(
+  rig: IAutoMovieSkeleton | null,
+  point: IAutoMovieVector3,
+): IAutoMoviePose {
+  const action: IAutoMovieActionCall = {
+    verb: "lookAt",
+    to: { kind: "point", point },
+    actor: "hero",
+    start: 0,
+    duration: 1,
+  };
+  const contexts: Map<string, IAutoMovieActorContext> = new Map<
+    string,
+    IAutoMovieActorContext
+  >([["hero", contextOf(rig)]]);
+  return AutoMovieEnginePerformance.makeActorSynthesizer(contexts, NODES)(
+    action,
+    "hero",
+  )!.keyframes[0]!.pose;
+}
+
+function boneOf(
+  pose: IAutoMoviePose,
+  bone: AutoMovieHumanoidBone,
+): IAutoMovieJointPose | undefined {
+  return pose.joints.find(
+    (entry: IAutoMovieJointPose): boolean => entry.bone === bone,
+  );
 }

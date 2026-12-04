@@ -18,16 +18,6 @@ const GRAVITY: IAutoMovieVector3 = AutoMovieEngineGravity.DOWN;
 /** Where the shot leaves, metres. */
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 1.6, z: 0 };
 
-/** Where a flight is after `t` seconds under standard gravity. */
-function flown(velocity: IAutoMovieVector3, t: number): IAutoMovieVector3 {
-  return {
-    x: ORIGIN.x + velocity.x * t,
-    y:
-      ORIGIN.y + velocity.y * t - (AutoMovieEngineGravity.STANDARD * t * t) / 2,
-    z: ORIGIN.z + velocity.z * t,
-  };
-}
-
 /**
  * `solveMovingLaunch` leads a moving target by fixed-point iteration on the
  * flight time: each guess aims the static solve at where the target will be,
@@ -61,7 +51,9 @@ export function test_engine_physics_solve_moving_launch(): void {
     (): IAutoMovieVector3 => still,
     16,
   )!;
-  const fixed = AutoMovieEngineAir.prepareSolveBallisticLaunch(ORIGIN, 16)(still)!;
+  const fixed = AutoMovieEngineAir.prepareSolveBallisticLaunch(ORIGIN, 16)(
+    still,
+  )!;
   TestValidator.predicate(
     "a held target",
     vclose(held.velocity, fixed.velocity, PhysicalTolerance.CONVERGED) &&
@@ -178,4 +170,14 @@ export function test_engine_physics_solve_moving_launch(): void {
     ],
     [null, null],
   );
+}
+
+/** Where a flight is after `t` seconds under standard gravity. */
+function flown(velocity: IAutoMovieVector3, t: number): IAutoMovieVector3 {
+  return {
+    x: ORIGIN.x + velocity.x * t,
+    y:
+      ORIGIN.y + velocity.y * t - (AutoMovieEngineGravity.STANDARD * t * t) / 2,
+    z: ORIGIN.z + velocity.z * t,
+  };
 }

@@ -11,7 +11,7 @@ import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import { composePoseFrames } from "./composePoseFrames";
 import { preparePoseDemand } from "./preparePoseDemand";
-import { prepareReadPreparedPoseBones } from "./readPreparedPoseBones";
+import { prepareReadPreparedPoseBones } from "./prepareReadPreparedPoseBones";
 
 /*
  * Fix the demanded bones, then admit each tuple table's values in their order,
@@ -30,9 +30,7 @@ export function preparePoseTuples(
     rig.tables.count,
   );
 
-  // Without names every joint is converted, an unreached one too.
-  const converted: boolean[] = new Array<boolean>(rig.tables.count).fill(false);
-  for (const row of demand.closure ?? demand.rows) converted[row] = true;
+  const needed: readonly boolean[] | undefined = demand.needed;
   return (
     joints: IAutoMovieSkeletonPoseResolution.IJoints,
   ): IAutoMovieSkeletonPoseResolution.ITupleRead => {
@@ -49,7 +47,11 @@ export function preparePoseTuples(
       for (const { bone, flexion, abduction, twist } of staged) {
         const joint: IPreparedSkeletonRig.IJoint =
           rig.joints[AutoMovieEngineBoneIndex[bone]] ?? rig.unnamed;
-        if (requested !== undefined && converted[joint.row] !== true)
+        // Without names every joint is converted, an unreached one too.
+        if (
+          requested !== undefined &&
+          (joint.row < 0 || (needed !== undefined && needed[joint.row] !== true))
+        )
           joint.check(flexion, abduction, twist);
         else joint.write(rows, joint.admit(flexion, abduction, twist));
       }

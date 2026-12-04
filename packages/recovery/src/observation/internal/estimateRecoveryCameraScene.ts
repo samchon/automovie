@@ -8,10 +8,8 @@ import type {
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
-import {
-  type IRecoveryCancellation,
-  pollRecoveryCancellation,
-} from "../../internal/pollRecoveryCancellation";
+import type { IRecoveryCancellation } from "../../internal/IRecoveryCancellation";
+import { pollRecoveryCancellation } from "../../internal/pollRecoveryCancellation";
 import { AutoMovieRecoveryCameraMap } from "../AutoMovieRecoveryCameraMap";
 import { AutoMovieRecoveryObservation } from "../AutoMovieRecoveryObservation";
 

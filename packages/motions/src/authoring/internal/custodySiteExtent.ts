@@ -14,13 +14,17 @@ export function custodySiteExtent(
   site: IAutoMovieTransform,
   side: "below" | "above",
 ): number {
-  const inSite: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.inverse({
-    position: site.translation,
-    rotation: site.rotation,
-  });
+  const inSite: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.inverse(
+    {
+      position: site.translation,
+      rotation: site.rotation,
+    },
+  );
   let extent: number = 0;
   for (const shape of model.shapes ?? []) {
-    const bounds = AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(inSite);
+    const bounds = AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(
+      inSite,
+    );
     extent = Math.max(extent, side === "below" ? -bounds.min.y : bounds.max.y);
   }
   return extent;

@@ -1,13 +1,13 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanVariationDrawNormals } from "../../../../../packages/motions/src/compose/internal/humanVariationDrawNormals";
-import { humanVariationDrawDisc } from "../../../../../packages/motions/src/compose/internal/humanVariationDrawDisc";
-import { prepareHumanVariationDrawCell } from "../../../../../packages/motions/src/compose/internal/humanVariationDrawCell";
+import { HUMAN_VARIATION_SPREADS } from "../../../../../packages/motions/src/compose/internal/HUMAN_VARIATION_SPREADS";
 import { humanVariationDrawBasis } from "../../../../../packages/motions/src/compose/internal/humanVariationDrawBasis";
+import { humanVariationDrawDisc } from "../../../../../packages/motions/src/compose/internal/humanVariationDrawDisc";
 import { humanVariationDrawQuantity } from "../../../../../packages/motions/src/compose/internal/humanVariationDrawQuantity";
 import { humanVariationDrawScalar } from "../../../../../packages/motions/src/compose/internal/humanVariationDrawScalar";
-import { HUMAN_VARIATION_SPREADS } from "../../../../../packages/motions/src/compose/internal/HUMAN_VARIATION_SPREADS";
+import { prepareHumanVariationDrawCell } from "../../../../../packages/motions/src/compose/internal/prepareHumanVariationDrawCell";
+import { prepareHumanVariationDrawNormals } from "../../../../../packages/motions/src/compose/internal/prepareHumanVariationDrawNormals";
 import { motionComplaints } from "../../internal/motionComplaints";
 import { motionVariationSource } from "../../internal/motionVariationSource";
 
@@ -107,7 +107,10 @@ export function test_motions_compose_variation_draw(): void {
       `the cell of ${value} keeps ${cell(value)}, ${bound} expected`,
       Math.abs(cell(value) - bound) <= 1e-12,
     );
-  complaints.check("an axis of one name keeps nothing", prepareHumanVariationDrawCell([2])(2.3) === 0);
+  complaints.check(
+    "an axis of one name keeps nothing",
+    prepareHumanVariationDrawCell([2])(2.3) === 0,
+  );
 
   // 4. Basis.
   function dot(a: IAutoMovieVector3, b: IAutoMovieVector3): number {

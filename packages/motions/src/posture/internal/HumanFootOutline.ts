@@ -4,6 +4,7 @@ import {
   AutoMovieEngineMath,
   AutoMovieEnginePhysics,
   AutoMovieEngineVector3,
+  type AutoMovieEnginePhysicsGjkTypes,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -14,7 +15,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
 
 /*
  * A foot's outline on its sole: the corners of the outline of the foot's
@@ -111,11 +111,10 @@ function shapePoints(
 }
 
 function round(middle: IAutoMovieVector3, radius: number): IAutoMovieVector3[] {
-  return ROUND.map(
-    (axis: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
-        middle,
-        AutoMovieEngineVector3.scale(axis, radius),
-      ),
+  return ROUND.map((axis: IAutoMovieVector3): IAutoMovieVector3 =>
+    AutoMovieEngineVector3.add(
+      middle,
+      AutoMovieEngineVector3.scale(axis, radius),
+    ),
   );
 }

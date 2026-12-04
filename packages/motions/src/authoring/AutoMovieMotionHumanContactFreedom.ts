@@ -5,13 +5,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanContactFreedom } from "../compose/internal/motionHumanContactFreedom";
+import { prepareHumanContactFreedom } from "../compose/internal/prepareHumanContactFreedom";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { humanContactFreedomAxis } from "../posture/internal/humanContactFreedomAxis";
-import { prepareHumanContactFreedomHeld } from "../posture/internal/humanContactFreedomHeld";
-import { prepareHumanContactFreedomMirrored } from "../posture/internal/humanContactFreedomMirrored";
-import { prepareHumanContactFreedomPoint } from "../posture/internal/humanContactFreedomPoint";
 import { humanContactFreedomResidual } from "../posture/internal/humanContactFreedomResidual";
+import { prepareHumanContactFreedomHeld } from "../posture/internal/prepareHumanContactFreedomHeld";
+import { prepareHumanContactFreedomMirrored } from "../posture/internal/prepareHumanContactFreedomMirrored";
+import { prepareHumanContactFreedomPoint } from "../posture/internal/prepareHumanContactFreedomPoint";
 
 /** Resolve and project the turns and slides of a limb's held contact. */
 export namespace AutoMovieMotionHumanContactFreedom {

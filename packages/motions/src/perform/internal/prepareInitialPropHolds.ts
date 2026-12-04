@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
-import { prepareCloseHumanGrip } from "../../compose/internal/closeHumanGrip";
+import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanGrip";
 import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -129,6 +129,9 @@ export function prepareInitialPropHolds(
     const own: prepareInitialPropHolds.IHeld = {
       prop: prop.subject,
       side: held.side,
+      site: held.site,
+      grip,
+      axialRoll: grip === "power" && affordance.symmetry === "round",
       fingers: closed.joints,
       offset: {
         position: AutoMovieEngineQuaternion.rotateVector(
@@ -153,6 +156,9 @@ export namespace prepareInitialPropHolds {
   export interface IHeld {
     prop: string;
     side: AutoMovieHumanSide;
+    site: string;
+    grip: AutoMovieGripKind;
+    axialRoll: boolean;
     fingers: IAutoMovieMotionHumanGrip.ICloseResult["joints"];
     offset: IAutoMovieRigidTransform;
   }

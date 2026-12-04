@@ -39,7 +39,10 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_authoring_step_cross(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "move", length: 0.7, fixed: true, event: false },
@@ -56,12 +59,24 @@ export async function test_motions_authoring_step_cross(): Promise<void> {
     parts: [],
   });
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
-  const display = AutoMovieMotionHumanPosture.prepareDisplay(body, context.entry.pose);
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(
+    body,
+    context.entry.pose,
+  );
   const heel: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.sockets.heelLeft;
   const toe: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.sockets.toeRight;
-  const leftHeel = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(heel);
-  const rightToe = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(toe);
-  const bones = body.poseResolution.prepareBones(["leftFoot", "rightFoot", heel.bone, toe.bone]);
+  const leftHeel = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    heel,
+  );
+  const rightToe = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    toe,
+  );
+  const bones = body.poseResolution.prepareBones([
+    "leftFoot",
+    "rightFoot",
+    heel.bone,
+    toe.bone,
+  ]);
   const at = (t: number): IAutoMovieResolvedBones =>
     bones.map(display(read(t, [], undefined, context.entry.posture)));
   const entry: IAutoMovieResolvedBones = at(0);
@@ -72,9 +87,11 @@ export async function test_motions_authoring_step_cross(): Promise<void> {
   const right: IAutoMovieVector3 = land[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
   const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
 
-  TestValidator.equals("one landing event at the authored second", motion.events, [
-    { name: "land", time: 0.7 },
-  ]);
+  TestValidator.equals(
+    "one landing event at the authored second",
+    motion.events,
+    [{ name: "land", time: 0.7 }],
+  );
   TestValidator.predicate(
     "the crossed ankle clears the supporting ankle's line by the requested metres",
     nclose(right.x - left.x, by, tolerance),
@@ -105,10 +122,14 @@ export async function test_motions_authoring_step_cross(): Promise<void> {
       nclose(start * phases.end, 0.7, 1e-12) && end === 1),
   );
   const zero = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    AutoMovieMotionHumanStep.cross(context, { ...props, by: 0 }));
+    AutoMovieMotionHumanStep.cross(context, { ...props, by: 0 }),
+  );
   const immediate = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    AutoMovieMotionHumanStep.cross(context, { ...props, time: "start" }));
-  TestValidator.equals("zero distance and window refuse", [
-    zero?.kind, zero?.axis, immediate?.kind, immediate?.axis,
-  ], ["parameter", "by", "parameter", "time"]);
+    AutoMovieMotionHumanStep.cross(context, { ...props, time: "start" }),
+  );
+  TestValidator.equals(
+    "zero distance and window refuse",
+    [zero?.kind, zero?.axis, immediate?.kind, immediate?.axis],
+    ["parameter", "by", "parameter", "time"],
+  );
 }

@@ -1,24 +1,13 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../internal/nclose";
-import { prepareHumanQuadraticValue } from "../../../../../packages/motions/src/posture/internal/HumanQuadraticValue";
-import { prepareHumanQuadraticInterior } from "../../../../../packages/motions/src/posture/internal/HumanQuadraticInterior";
 import { humanQuadraticProgramMultipliers } from "../../../../../packages/motions/src/posture/internal/humanQuadraticProgramMultipliers";
 import { humanQuadraticProgramSolve } from "../../../../../packages/motions/src/posture/internal/humanQuadraticProgramSolve";
-
-/**
- * Agreement with a closed-form minimiser: OSQP's relative residual tolerance
- * (`HUMAN_QUADRATIC_PROGRAM_TOLERANCE`, 1e-3) on unit-scale data, tightened by
- * the polish of the active rows.
- */
-const AGREEMENT: number = 1e-3;
-
-/**
- * Agreement of the interior-point method with a closed form: its accepted
- * relative residual (1e-6) on unit-scale data.
- */
-const INTERIOR: number = 1e-6;
+import {
+  prepareHumanQuadraticInterior,
+} from "../../../../../packages/motions/src/posture/internal/prepareHumanQuadraticInterior";
+import { prepareHumanQuadraticValue } from "../../../../../packages/motions/src/posture/internal/prepareHumanQuadraticValue";
+import { nclose } from "../../internal/nclose";
 
 /**
  * `HumanQuadraticProgram` minimises `½ xᵀPx + qᵀx` over hard and soft rows
@@ -206,3 +195,16 @@ export function test_motions_posture_quadratic_program(): void {
     steep !== undefined && nclose(steep.x[0]!, 1, INTERIOR),
   );
 }
+
+/**
+ * Agreement with a closed-form minimiser: OSQP's relative residual tolerance
+ * (`HUMAN_QUADRATIC_PROGRAM_TOLERANCE`, 1e-3) on unit-scale data, tightened by
+ * the polish of the active rows.
+ */
+const AGREEMENT: number = 1e-3;
+
+/**
+ * Agreement of the interior-point method with a closed form: its accepted
+ * relative residual (1e-6) on unit-scale data.
+ */
+const INTERIOR: number = 1e-6;

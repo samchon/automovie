@@ -20,9 +20,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanGripBones } from "../../compose/internal/humanGripBones";
-import { prepareHumanGripChain } from "../../compose/internal/humanGripChain";
 import { prepareHumanGripAperture } from "../../compose/internal/prepareHumanGripAperture";
+import { prepareHumanGripBones } from "../../compose/internal/prepareHumanGripBones";
+import { prepareHumanGripChain } from "../../compose/internal/prepareHumanGripChain";
 import { pickUpDigitProjection } from "./pickUpDigitProjection";
 
 /*
@@ -44,9 +44,7 @@ export function preparePickUpDigitTrajectory(
     AutoMovieHumanoidBone,
   ];
   const index = bonesOf("Index") as typeof thumb;
-  const others = (["Middle", "Ring", "Little"] as const).map((d) =>
-    bonesOf(d),
-  );
+  const others = (["Middle", "Ring", "Little"] as const).map((d) => bonesOf(d));
   // No bone twice: `humanGripBones` names a digit's three bones by that
   // digit's own name, and no digit is the hand.
   const bones = [hand, ...thumb, ...index, ...others.flat()];
@@ -63,7 +61,9 @@ export function preparePickUpDigitTrajectory(
       );
   // The closed-hand check measures every pose against the collider as it
   // stands, so its distance is prepared once.
-  const touching = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(collider.shape)(collider.frame);
+  const touching = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(collider.shape)(
+    collider.frame,
+  );
   const aperture = prepareHumanGripAperture(body, side);
   function shape(x: readonly number[]): IShape {
     return {
@@ -158,7 +158,8 @@ export function preparePickUpDigitTrajectory(
       rest.worldRotation,
       AutoMovieEngineQuaternion.inverse(wrist.rotation),
     );
-    const distance = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(collider.shape)({
+    const distance = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(collider.shape)(
+      {
         position: AutoMovieEngineVector3.add(
           rest.worldPosition,
           AutoMovieEngineQuaternion.rotateVector(
@@ -173,7 +174,8 @@ export function preparePickUpDigitTrajectory(
           rotation,
           collider.frame.rotation,
         ),
-      });
+      },
+    );
     const frames = resolve(reference);
     const other = others.map((digits) => capsules(frames, digits));
     const near = other.flat();
@@ -197,14 +199,17 @@ export function preparePickUpDigitTrajectory(
         switch (r) {
           case 1:
           case 6:
-            wantsThumb = wantsThumbGap = true;
+            wantsThumbGap = true;
+            wantsThumb = true;
             break;
           case 2:
           case 7:
-            wantsIndex = wantsIndexGap = true;
+            wantsIndexGap = true;
+            wantsIndex = true;
             break;
           case 3:
-            wantsThumb = wantsIndex = true;
+            wantsIndex = true;
+            wantsThumb = true;
             break;
           case 4:
             wantsThumb = true;

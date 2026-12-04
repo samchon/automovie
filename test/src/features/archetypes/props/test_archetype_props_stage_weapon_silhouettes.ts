@@ -1,4 +1,8 @@
-import { AutoMovieArchetypeFrame, AutoMovieArchetypeRefusal, AutoMovieArchetypeStageWeaponProp } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeFrame,
+  AutoMovieArchetypeRefusal,
+  AutoMovieArchetypeStageWeaponProp,
+} from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
 import { archetypeExtent } from "../../internal/archetypeExtent";
@@ -18,18 +22,24 @@ import { nclose } from "../../internal/nclose";
  */
 export function test_archetype_props_stage_weapon_silhouettes(): void {
   const height: number = 1.25;
-  const mace: ReturnType<typeof AutoMovieArchetypeStageWeaponProp.create> = AutoMovieArchetypeStageWeaponProp.create({
-    kind: "mace",
-    height,
-  });
-  const pike: ReturnType<typeof AutoMovieArchetypeStageWeaponProp.create> = AutoMovieArchetypeStageWeaponProp.create({
-    kind: "pike",
-    height,
-  });
-  const shuo: ReturnType<typeof AutoMovieArchetypeStageWeaponProp.create> = AutoMovieArchetypeStageWeaponProp.create({
-    kind: "shuo",
-    height,
-  });
+  const mace: ReturnType<typeof AutoMovieArchetypeStageWeaponProp.create> = AutoMovieArchetypeStageWeaponProp.create(
+    {
+      kind: "mace",
+      height,
+    },
+  );
+  const pike: ReturnType<typeof AutoMovieArchetypeStageWeaponProp.create> = AutoMovieArchetypeStageWeaponProp.create(
+    {
+      kind: "pike",
+      height,
+    },
+  );
+  const shuo: ReturnType<typeof AutoMovieArchetypeStageWeaponProp.create> = AutoMovieArchetypeStageWeaponProp.create(
+    {
+      kind: "shuo",
+      height,
+    },
+  );
   const halberd: ReturnType<typeof AutoMovieArchetypeStageWeaponProp.create> =
     AutoMovieArchetypeStageWeaponProp.create({ kind: "halberd", height });
 

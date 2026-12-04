@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+
 import { FamilyConicConvert as T } from "./FamilyConicConvert";
 import type { FamilyConicSection as C } from "./FamilyConicSection";
 
@@ -16,9 +17,13 @@ export namespace FamilyConicConvertLeg {
   export async function main(): Promise<void> {
     const file: string | undefined = process.argv[2];
     if (file === undefined) throw new Error("usage: FamilyConicConvertLeg <sections.json> [from] [to] [label]");
-    const from: number = Number(process.argv[3] ?? -Infinity), to: number = Number(process.argv[4] ?? Infinity);
+    const from: number = Number(
+      process.argv[3] ?? -Infinity,
+    ), to: number = Number(process.argv[4] ?? Infinity);
     const label: string = process.argv[5] ?? "leg";
-    const dumped = JSON.parse(await fs.readFile(file, "utf8")) as { s: number; loop: C.P[] | null }[];
+    const dumped = JSON.parse(
+      await fs.readFile(file, "utf8"),
+    ) as { s: number; loop: C.P[] | null }[];
     const sections: T.ISection[] = dumped
       .filter((row): boolean => row.loop !== null && row.s >= from - 1e-9 && row.s <= to + 1e-9)
       .map((row): T.ISection => {
@@ -26,7 +31,10 @@ export namespace FamilyConicConvertLeg {
         const area: number = loop.reduce((sum: number, p: C.P, k: number): number => sum + p[0] * loop[(k + 1) % loop.length]![1] - loop[(k + 1) % loop.length]![0] * p[1], 0);
         return { s: row.s, points: area > 0 ? loop : [...loop].reverse() };
       });
-    await T.report(label, sections, { ladder: T.LADDER, note: `the leg family's observed cuts ${from}..${to} mm on its path, from ${file}` });
+    await T.report(label, sections, {
+      ladder: T.LADDER,
+      note: `the leg family's observed cuts ${from}..${to} mm on its path, from ${file}`,
+    });
   }
 }
 

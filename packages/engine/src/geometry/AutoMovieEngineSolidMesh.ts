@@ -1,17 +1,18 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieSolidMesh,
-  IAutoMovieSolidCycle,
-  IAutoMovieResult,
   IAutoMovieGridSolidMeshGrid,
+  IAutoMovieOpenSolidMeshResult,
+  IAutoMovieResult,
+  IAutoMovieSolidCycle,
+  IAutoMovieSolidMesh,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshPlan,
-  IAutoMovieOpenSolidMeshResult,
 } from "@automovie/interface";
-import { AutoMovieEngineSolidMeshWrite } from "./AutoMovieEngineSolidMeshWrite";
+
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 import { AutoMovieEngineSolidCycle } from "./AutoMovieEngineSolidCycle";
 import { AutoMovieEngineSolidMeshPlan } from "./AutoMovieEngineSolidMeshPlan";
-import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
+import { AutoMovieEngineSolidMeshWrite } from "./AutoMovieEngineSolidMeshWrite";
 
 /** Indexed source surfaces with authoritative shared boundary identities. */
 export namespace AutoMovieEngineSolidMesh {

@@ -15,12 +15,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { AutoMovieMotionHumanBase } from "../AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPhases } from "../AutoMovieMotionHumanPhases";
-import { admitStepGround } from "./prepareStepFootwork";
-
-/** A ready lateral stance route and its landing witness. */
-export interface IStepShuffleLocomotion extends IAutoMovieMotionHumanStep.IPreparedLocomotion {
-  measure(): IAutoMovieMotionHumanStep.ILocomoteMeasure;
-}
+import { prepareStepFootwork } from "./prepareStepFootwork";
 
 /**
  * Prepare a defensive slide as consecutive non-crossing stance steps. The
@@ -31,14 +26,21 @@ export function prepareStepShuffleLocomotion(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanStep.IMeasureLocomote,
 ): IStepShuffleLocomotion {
-  admitStepGround(context);
+  prepareStepFootwork.admitStepGround(context);
   const yaw: number = context.entry.posture.yaw;
   const facing: IAutoMovieMotionHumanStep.IMeasureLocomote["facing"] = props.facing;
   if (facing !== undefined && facing !== "path" &&
     (facing.type !== "yaw" || AutoMovieEngineMath.wrapDegrees(facing.yaw - yaw) !== 0))
     throw refuse("facing", facing, "keep the entry facing in a lateral shuffle");
   const fixed: readonly (keyof IAutoMovieMotionHumanStep.IMeasureLocomote)[] = [
-    "face", "turn", "ground", "medium", "profile", "load", "armSwing", "elbows",
+    "face",
+    "turn",
+    "ground",
+    "medium",
+    "profile",
+    "load",
+    "armSwing",
+    "elbows",
   ];
   for (const axis of fixed)
     if (props[axis] !== undefined)
@@ -46,29 +48,50 @@ export function prepareStepShuffleLocomotion(
   if (props.entry === "moving" || props.stop === "moving")
     throw refuse(props.entry === "moving" ? "entry" : "stop", "moving", "use a planted rest boundary");
   const { left, right } = context.entry.feet;
-  const origin: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(left.ankle, right.ankle)(0.5);
+  const origin: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(left.ankle, right.ankle)(
+    0.5,
+  );
   const target: IAutoMovieVector3 | undefined = props.path?.[0];
   if (target === undefined || props.path!.length !== 1)
     throw refuse("path", props.path, "give one lateral destination from the entry feet's midpoint");
-  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(AutoMovieEngineVector3.subtract(target, origin));
+  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
+    AutoMovieEngineVector3.subtract(target, origin),
+  );
   const forward: IAutoMovieVector3 = AutoMovieEngineVector3.fromHeading(yaw);
   const distance: number = AutoMovieEngineVector3.length(delta);
   if (distance === 0 || Math.abs(AutoMovieEngineVector3.dot(forward, delta)) > 1e-6)
     throw refuse("path", target, "place the destination directly to either side of the stance");
-  const apart: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(right.ankle, left.ankle);
+  const apart: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    right.ankle,
+    left.ankle,
+  );
   const along: number = AutoMovieEngineVector3.dot(apart, delta) / distance;
   const first: AutoMovieHumanSide = along > 0 ? "right" : "left";
   if (props.lead !== undefined && props.lead !== first)
     throw refuse("lead", props.lead, "lead with the foot nearer the lateral destination");
   const width: number = Math.abs(along);
   AutoMovieMotionHumanRefusal.Bound.above("stance", width, 0, "m");
-  const stance = AutoMovieMotionHumanDefaults.number(context, { key: "step.stanceShare" });
-  const timing = AutoMovieMotionHumanDefaults.number(context, { key: "step.period" });
-  const clearance = AutoMovieMotionHumanDefaults.number(context, { key: "step.clearance" });
-  const stride: number = AutoMovieMotionHumanRefusal.Bound.within("stride", props.stride ?? 1, 0.6, 1.3);
+  const stance = AutoMovieMotionHumanDefaults.number(context, {
+    key: "step.stanceShare",
+  });
+  const timing = AutoMovieMotionHumanDefaults.number(context, {
+    key: "step.period",
+  });
+  const clearance = AutoMovieMotionHumanDefaults.number(context, {
+    key: "step.clearance",
+  });
+  const stride: number = AutoMovieMotionHumanRefusal.Bound.within(
+    "stride",
+    props.stride ?? 1,
+    0.6,
+    1.3,
+  );
   const longest: number = Math.min(width, width * stance.value * stride);
   const count: number = Math.ceil(distance / longest);
-  const travel: IAutoMovieVector3 = AutoMovieEngineVector3.scale(delta, 1 / count);
+  const travel: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    delta,
+    1 / count,
+  );
   const requested: IAutoMovieMotionHumanStep.IMeasureLocomote["speed"] = props.speed;
   const speed: number = typeof requested === "number"
     ? AutoMovieMotionHumanRefusal.Bound.above("speed", requested, 0, "m/s")
@@ -82,10 +105,19 @@ export function prepareStepShuffleLocomotion(
       { name: "pairLanded", length: end, fixed: true },
     ],
   });
-  const local: IAutoMovieMotionHumanPreparedPart = prepareHumanShuffle(context, {
-    phases: localPhases, start: "leadSwing", end: "followSwing", first, travel, count,
-    follow: { type: "step", start: "followSwing", end: "pairLanded" },
-  }, clearance.value);
+  const local: IAutoMovieMotionHumanPreparedPart = prepareHumanShuffle(
+    context,
+    {
+      phases: localPhases,
+      start: "leadSwing",
+      end: "followSwing",
+      first,
+      travel,
+      count,
+      follow: { type: "step", start: "followSwing", end: "pairLanded" },
+    },
+    clearance.value,
+  );
   return {
     end,
     place<Instant extends string>(window: IAutoMovieMotionHumanStep.ILocomoteWindow<Instant>): IAutoMovieMotionHumanPreparedPart {
@@ -126,7 +158,18 @@ export function prepareStepShuffleLocomotion(
   };
 }
 
+/** A ready lateral stance route and its landing witness. */
+interface IStepShuffleLocomotion extends IAutoMovieMotionHumanStep.IPreparedLocomotion {
+  measure(): IAutoMovieMotionHumanStep.ILocomoteMeasure;
+}
+
 /** Name the option that prevents a lateral shuffle. */
 function refuse(axis: string, value: unknown, fix: string): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({ kind: "parameter", axis, value, reason: `the lateral shuffle cannot use ${axis} as given`, fix });
+  return new AutoMovieMotionHumanRefusal({
+    kind: "parameter",
+    axis,
+    value,
+    reason: `the lateral shuffle cannot use ${axis} as given`,
+    fix,
+  });
 }

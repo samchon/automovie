@@ -1,3 +1,8 @@
+import {
+  AutoMovieEngineEnvelope,
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmPrior,
@@ -12,9 +17,6 @@ import { AutoMovieHumanHandDigitLaw } from "./AutoMovieHumanHandDigitLaw";
 import { AutoMovieHumanHandStar } from "./AutoMovieHumanHandStar";
 import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
 import { AutoMovieHumanHandWeb } from "./AutoMovieHumanHandWeb";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import { AutoMovieEngineEnvelope } from "@automovie/engine";
 /**
  * The hand as one form in its own axes, shared by every person and mapped to
  * each by `AutoMovieHumanHandMap`: the heel and palm skin, the thenar joined
@@ -274,8 +276,8 @@ export namespace AutoMovieHumanHandForm {
         seat[1] + r * Math.sin(phi),
       ];
     }
-    const thenarLength: number = lengthOf(
-      (f: number): Vec3 => ringAt(fromAngle + f * turn),
+    const thenarLength: number = lengthOf((f: number): Vec3 =>
+      ringAt(fromAngle + f * turn),
     );
     const palmLength: number = lengthOf(palmAt);
     const inner: number =
@@ -385,10 +387,7 @@ export namespace AutoMovieHumanHandForm {
         0.1,
       );
       const here: Vec3 = palmReader.skin(a, bowl - t);
-      const there: Vec3 = palmReader.skin(
-        prior.branch,
-        bowl - t,
-      );
+      const there: Vec3 = palmReader.skin(prior.branch, bowl - t);
       const run: number = a - prior.branch;
       const ring: Vec3 = armRing(t);
       return [
@@ -460,13 +459,11 @@ export namespace AutoMovieHumanHandForm {
     const section: IAutoMovieHumanArmPrior.ISection = prior.palmSection;
     const order: number = section.order;
     function ringOf(d: number): Vec3[] {
-      return Array.from(
-        { length: order },
-        (_: unknown, m: number): Vec3 =>
-          palmReader.point(
-            d / toward,
-            (-AutoMovieHumanHandVector.TWO_PI * m) / order,
-          ),
+      return Array.from({ length: order }, (_: unknown, m: number): Vec3 =>
+        palmReader.point(
+          d / toward,
+          (-AutoMovieHumanHandVector.TWO_PI * m) / order,
+        ),
       );
     }
     const palmClear: IAutoMovieHumanHandClear[] = [

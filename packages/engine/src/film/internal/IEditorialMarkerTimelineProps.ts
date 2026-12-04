@@ -1,4 +1,5 @@
 import type { IAutoMoviePreparePlaybackTimeline } from "@automovie/interface";
+
 import type { IMarkedShot } from "./IMarkedShot";
 
 /** The `props` argument of `sequenceEditorialMarkerTimeline`. */

@@ -1,7 +1,8 @@
-import {
-  escapeWebVttText
-} from "../../../../../packages/render/src/caption/internal/escapeWebVttText";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  escapeWebVttText,
+} from "../../../../../packages/render/src/caption/internal/escapeWebVttText";
 
 /**
  * `escapeWebVttText` escapes `&`, `<` and `>` and nothing else.
@@ -17,7 +18,15 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The literal entity sequence fixes the three escapes and exposes an implementation that silently interprets an existing entity.
  */
 export function test_render_caption_escape_web_vtt_text(): void {
-  TestValidator.equals("markup", escapeWebVttText("a<b>&c"), "a&lt;b&gt;&amp;c");
+  TestValidator.equals(
+    "markup",
+    escapeWebVttText("a<b>&c"),
+    "a&lt;b&gt;&amp;c",
+  );
   TestValidator.equals("entity", escapeWebVttText("&lt;"), "&amp;lt;");
-  TestValidator.equals("plain", escapeWebVttText("Hi 'x' \"y\""), "Hi 'x' \"y\"");
+  TestValidator.equals(
+    "plain",
+    escapeWebVttText("Hi 'x' \"y\""),
+    "Hi 'x' \"y\"",
+  );
 }

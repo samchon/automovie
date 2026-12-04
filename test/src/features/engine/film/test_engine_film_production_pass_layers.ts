@@ -9,17 +9,6 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/predicates";
 import { sameFilmProductionRenderLayers } from "../../internal/sameFilmProductionRenderLayers";
 
-function frame(
-  layers: IAutoMovieProductionRenderFrame["layers"],
-): IAutoMovieProductionRenderFrame {
-  return {
-    globalFrame: 4,
-    timelineFrame: 4,
-    timeSeconds: 4 / 24,
-    layers,
-  };
-}
-
 /**
  * Selects render layers for beauty and all five structural passes, checking
  * copy isolation, heavier-layer selection, incoming tie precedence and fade
@@ -42,7 +31,10 @@ export function test_engine_film_production_pass_layers(): void {
     { shot: "b", sourceFrame: 3, weight: 0.25 },
   ]);
   const beauty: IAutoMovieProductionRenderLayer[] =
-    AutoMovieEngineProduction.productionRenderLayersForPass(outgoingHeavy, "beauty");
+    AutoMovieEngineProduction.productionRenderLayersForPass(
+      outgoingHeavy,
+      "beauty",
+    );
   beauty[0]!.weight = 0;
   TestValidator.predicate(
     "beauty keeps the sampled blend and returns a copy",
@@ -116,4 +108,15 @@ export function test_engine_film_production_pass_layers(): void {
         [{ shot: "f", sourceFrame: 9, weight: 0.25 }],
       ),
   );
+}
+
+function frame(
+  layers: IAutoMovieProductionRenderFrame["layers"],
+): IAutoMovieProductionRenderFrame {
+  return {
+    globalFrame: 4,
+    timelineFrame: 4,
+    timeSeconds: 4 / 24,
+    layers,
+  };
 }

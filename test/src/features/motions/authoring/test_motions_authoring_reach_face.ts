@@ -64,10 +64,18 @@ export async function test_motions_authoring_reach_face(): Promise<void> {
  */
 async function checkHandContacts(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const phases: Phases = facePhases(context);
   const cases: readonly IHandCase[] = [
-    { contact: "touch", region: "nose", side: "right", surface: "indexTipRight" },
+    {
+      contact: "touch",
+      region: "nose",
+      side: "right",
+      surface: "indexTipRight",
+    },
     { contact: "cover", region: "cheekLeft", side: "left", surface: "palmLeft" },
     { contact: "wipe", region: "mouth", side: "right", surface: "palmRight" },
   ];
@@ -82,7 +90,9 @@ async function checkHandContacts(): Promise<void> {
       },
     );
     const shown: Display = prepareShown(context, phases, part);
-    const bearing = part.contacts.find((window) => window.part === `${act.side}Hand`);
+    const bearing = part.contacts.find(
+      (window) => window.part === `${act.side}Hand`,
+    );
     const finish: number = act.contact === "cover" ? phases.end : LEAVE;
     TestValidator.predicate(
       `${act.contact} records the authored window and arrival`,
@@ -102,7 +112,10 @@ async function checkHandContacts(): Promise<void> {
       `${act.contact} starts away from the target`,
       gap(body, entered, surface, act.region) > 0.05,
     );
-    for (const [sample, seconds] of [[arrived, ARRIVE], [final, lastActive]] as const) {
+    for (const [sample, seconds] of [
+      [arrived, ARRIVE],
+      [final, lastActive],
+    ] as const) {
       const error: number = act.contact === "touch"
         ? gap(body, sample, surface, act.region)
         : Math.max(
@@ -124,12 +137,26 @@ async function checkHandContacts(): Promise<void> {
         ),
       );
     if (act.contact === "wipe") {
-      const first: IAutoMovieResolvedBones = shown(ARRIVE + (LEAVE - ARRIVE) / 4);
-      const second: IAutoMovieResolvedBones = shown(LEAVE - (LEAVE - ARRIVE) / 4);
+      const first: IAutoMovieResolvedBones = shown(
+        ARRIVE + (LEAVE - ARRIVE) / 4,
+      );
+      const second: IAutoMovieResolvedBones = shown(
+        LEAVE - (LEAVE - ARRIVE) / 4,
+      );
       // The performer faces +Z. The one-cycle wipe is on opposite sides of the
       // mouth at its two quarter points. Its outward normal gap stays at skin.
-      const a: IAutoMovieVector3 = relativeSite(body, first, surface, act.region);
-      const b: IAutoMovieVector3 = relativeSite(body, second, surface, act.region);
+      const a: IAutoMovieVector3 = relativeSite(
+        body,
+        first,
+        surface,
+        act.region,
+      );
+      const b: IAutoMovieVector3 = relativeSite(
+        body,
+        second,
+        surface,
+        act.region,
+      );
       const lift: number = Math.max(
         palmGap(body, first, surface, act.region),
         palmGap(body, second, surface, act.region),
@@ -166,7 +193,11 @@ async function checkHeldContacts(): Promise<void> {
   const radius: number = 0.035;
   const rimHeight: number = 0.055;
   const graspAngle: number = (20 * Math.PI) / 180;
-  const cupAxis: IAutoMovieVector3 = { x: -Math.sin(graspAngle), y: 0, z: Math.cos(graspAngle) };
+  const cupAxis: IAutoMovieVector3 = {
+    x: -Math.sin(graspAngle),
+    y: 0,
+    z: Math.cos(graspAngle),
+  };
   const cupRotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     AutoMovieEngineQuaternion.prepareAxisAngle(UP)(-20),
     AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
@@ -184,9 +215,16 @@ async function checkHeldContacts(): Promise<void> {
     ),
     rotation: cupRotation,
   };
-  const phone: IAutoMovieRigidTransform = { position: ORIGIN, rotation: IDENTITY };
+  const phone: IAutoMovieRigidTransform = {
+    position: ORIGIN,
+    rotation: IDENTITY,
+  };
   const palm: IAutoMovieVector3 = body.surfaces.sockets.palmRight.point;
-  const screen: IAutoMovieVector3 = { x: palm.x, y: palm.y - 0.025, z: palm.z + 0.006 };
+  const screen: IAutoMovieVector3 = {
+    x: palm.x,
+    y: palm.y - 0.025,
+    z: palm.z + 0.006,
+  };
   const fixtures: readonly IHeldCase[] = [
     {
       contact: "drink",
@@ -201,7 +239,9 @@ async function checkHeldContacts(): Promise<void> {
       region: "earRight",
       site: "screen",
       point: screen,
-      normal: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(180),
+      normal: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+        180,
+      ),
       carried: phone,
     },
   ];
@@ -291,7 +331,10 @@ async function checkHeldContacts(): Promise<void> {
  */
 async function checkRefusals(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const phases: Phases = facePhases(context);
   const refuse = (
     overrides: Partial<IAutoMovieMotionHumanReach.IFace<Instant>>,
@@ -314,10 +357,14 @@ async function checkRefusals(): Promise<void> {
     "region",
   );
   TestValidator.equals(
-    "the sternum is below the face", refuse({ region: "sternum" })?.axis, "region",
+    "the sternum is below the face",
+    refuse({ region: "sternum" })?.axis,
+    "region",
   );
   TestValidator.equals(
-    "release before arrival", refuse({ end: "start" })?.axis, "end",
+    "release before arrival",
+    refuse({ end: "start" })?.axis,
+    "end",
   );
   TestValidator.equals(
     "a wipe needs positive time",
@@ -326,21 +373,29 @@ async function checkRefusals(): Promise<void> {
   );
   const call = { contact: "phone", region: "earRight", prop: "prop" } as const;
   TestValidator.equals(
-    "an empty hand cannot present a phone", refuse(call)?.kind, "affordance",
+    "an empty hand cannot present a phone",
+    refuse(call)?.kind,
+    "affordance",
   );
 
-  const held: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    props: [heldProp("lip", ORIGIN, IDENTITY)],
-    holds: { right: "prop" },
-    carried: { right: { position: ORIGIN, rotation: IDENTITY } },
-  });
+  const held: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      props: [heldProp("lip", ORIGIN, IDENTITY)],
+      holds: { right: "prop" },
+      carried: { right: { position: ORIGIN, rotation: IDENTITY } },
+    },
+  );
   TestValidator.equals(
     "a drinking grip needs a mouth use",
     refuse({ contact: "drink", region: "mouth", prop: "prop" }, held)?.axis,
     "prop",
   );
   TestValidator.equals(
-    "the phone's site must exist", refuse(call, held)?.axis, "point",
+    "the phone's site must exist",
+    refuse(call, held)?.axis,
+    "point",
   );
 }
 
@@ -389,7 +444,12 @@ function prepareShown(
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
   const pose = AutoMovieMotionHumanPosture.prepareDisplay(body);
   return (t: number): IAutoMovieResolvedBones => {
-    const posture: IAutoMovieMotionHumanPosture = read(t, [], undefined, entry.posture);
+    const posture: IAutoMovieMotionHumanPosture = read(
+      t,
+      [],
+      undefined,
+      entry.posture,
+    );
     return body.poseResolution.resolveMap(pose(posture));
   };
 }
@@ -420,7 +480,10 @@ function relativeSite(
   hand: AutoMovieHumanoidRegion,
   face: AutoMovieHumanoidRegion,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.subtract(site(body, bones, hand), site(body, bones, face));
+  return AutoMovieEngineVector3.subtract(
+    site(body, bones, hand),
+    site(body, bones, face),
+  );
 }
 
 function gap(
@@ -463,7 +526,8 @@ function palmGap(
   for (const segment of body.colliders.segments) {
     if (segment.bone !== name) continue;
     const pose: IAutoMovieRigidTransform = place({
-      position: segment.offset, rotation: segment.rotation,
+      position: segment.offset,
+      rotation: segment.rotation,
     });
     for (const shape of segment.shapes)
       distance = Math.min(

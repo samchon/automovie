@@ -1,4 +1,12 @@
-import { AutoMovieArchetypeQuadrupedBody as Body, AutoMovieArchetypeQuadrupedGait as Gait, AutoMovieArchetypeQuadrupedLocomotion, AutoMovieArchetypeCamel, AutoMovieArchetypeDeer, AutoMovieArchetypeOx, AutoMovieArchetypeQuadruped } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeCamel,
+  AutoMovieArchetypeDeer,
+  AutoMovieArchetypeOx,
+  AutoMovieArchetypeQuadruped,
+  AutoMovieArchetypeQuadrupedLocomotion,
+  AutoMovieArchetypeQuadrupedBody as Body,
+  AutoMovieArchetypeQuadrupedGait as Gait,
+} from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -42,9 +50,18 @@ export function test_archetypes_animals_reference_attachment_clock(): void {
     leadLength: 0.6,
     leadRadius: 0.004,
   };
-  const ox: Animal = AutoMovieArchetypeOx.create({ mass: 300, tempo: 0, lead }, 73);
-  const camel: Animal = AutoMovieArchetypeCamel.create({ mass: 450, tempo: 0, lead }, 73);
-  const deer: Animal = AutoMovieArchetypeDeer.create({ mass: 70, tempo: 0, lead }, 73);
+  const ox: Animal = AutoMovieArchetypeOx.create(
+    { mass: 300, tempo: 0, lead },
+    73,
+  );
+  const camel: Animal = AutoMovieArchetypeCamel.create(
+    { mass: 450, tempo: 0, lead },
+    73,
+  );
+  const deer: Animal = AutoMovieArchetypeDeer.create(
+    { mass: 70, tempo: 0, lead },
+    73,
+  );
   const deerTable: Gait.ITable =
     AutoMovieArchetypeQuadrupedLocomotion.deer({
       trot: [{ speed: 2, stride: 0.6, foreStance: 0.3, hindStance: 0.3 }],
@@ -112,8 +129,12 @@ export function test_archetypes_animals_reference_attachment_clock(): void {
     },
   ];
   for (const item of cases) {
-    const species: AutoMovieArchetypeQuadruped.ISpecies = AutoMovieArchetypeQuadruped.species(item.animal);
-    const source: Gait.ClockSource = item.table === undefined ? species : { ...species, table: item.table };
+    const species: AutoMovieArchetypeQuadruped.ISpecies = AutoMovieArchetypeQuadruped.species(
+      item.animal,
+    );
+    const source: Gait.ClockSource = item.table === undefined
+      ? species
+      : { ...species, table: item.table };
     const clock: Gait.ITiming = Gait.timing(source, item.gait, item.speed);
     TestValidator.predicate(
       `${item.name} its period and fore/hind support`,
@@ -127,10 +148,19 @@ export function test_archetypes_animals_reference_attachment_clock(): void {
     // LH/RH/RF/LF from the previous LF, then mirrors about the next LF origin.
     const [left, right]: readonly [readonly number[], readonly number[]] =
       item.gait === "pace"
-        ? [[0, 0.5, 0, 0.5], [0, 0.5, 0, 0.5]]
+        ? [
+            [0, 0.5, 0, 0.5],
+            [0, 0.5, 0, 0.5],
+          ]
         : item.gait === "trot"
-          ? [[0, 0.5, 0.5, 0], [0, 0.5, 0.5, 0]]
-          : [[0, 0.75, 0.25, 0.5], [0, 0.25, 0.75, 0.5]];
+          ? [
+              [0, 0.5, 0.5, 0],
+              [0, 0.5, 0.5, 0],
+            ]
+          : [
+              [0, 0.75, 0.25, 0.5],
+              [0, 0.25, 0.75, 0.5],
+            ];
     for (const [lead, expected] of [["left", left], ["right", right]] as const)
       Body.LIMBS.forEach((limb, index): void => {
         TestValidator.predicate(

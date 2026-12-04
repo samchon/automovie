@@ -31,169 +31,6 @@ import {
 const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
 
 /**
- * A recirculating hot water loop, wholly inside the plant room.
- *
- * Three fittings and three runs close on themselves: the heater emits, a riser
- * tee passes the medium on through a ring fitting, a tap draws from it, and the
- * return leg comes back into the heater. It stays in one logical space so that
- * nothing here answers for a wall crossing — the point under test is the cycle,
- * not the sleeve, and a fixture that needed both would not tell which one
- * failed.
- */
-function circulation(
-  overrides: Partial<IAutoMovieServiceNetwork> = {},
-): IAutoMovieServiceNetwork {
-  return {
-    version: 1,
-    id: "plant-circulation",
-    units: "meter",
-    environment: "bathhouse",
-    systems: [
-      system({
-        id: "loop",
-        discipline: "plumbing",
-        medium: "hot-water",
-        unit: "cubic-meter-per-second",
-        flow: "undirected",
-        root: "heater",
-        capacity: 0.01,
-      }),
-    ],
-    nodes: [
-      node({
-        id: "heater",
-        kind: "equipment",
-        space: "plant",
-        position: { x: 7.5, y: 1, z: 1 },
-        ports: [
-          port({
-            id: "heater-flow",
-            system: "loop",
-            medium: "hot-water",
-            direction: "out",
-            section: 0.002,
-            position: { x: 7.5, y: 1, z: 1 },
-          }),
-          port({
-            id: "heater-return",
-            system: "loop",
-            medium: "hot-water",
-            direction: "in",
-            demand: 0.0005,
-            section: 0.002,
-            position: { x: 7.5, y: 1, z: 1 },
-          }),
-        ],
-      }),
-      node({
-        id: "riser-tee",
-        kind: "junction",
-        space: "plant",
-        position: { x: 7.5, y: 2.5, z: 1 },
-        ports: [
-          port({
-            id: "riser-in",
-            system: "loop",
-            medium: "hot-water",
-            direction: "in",
-            section: 0.002,
-            position: { x: 7.5, y: 2.5, z: 1 },
-          }),
-          port({
-            id: "riser-ring",
-            system: "loop",
-            medium: "hot-water",
-            direction: "bidirectional",
-            section: 0.002,
-            position: { x: 7.5, y: 2.5, z: 1 },
-          }),
-        ],
-      }),
-      node({
-        id: "loop-tap",
-        kind: "fixture",
-        space: "plant",
-        position: { x: 9, y: 2.5, z: 1 },
-        state: { name: "throttled", opening: 0.5 },
-        ports: [
-          port({
-            id: "tap-draw",
-            system: "loop",
-            medium: "hot-water",
-            direction: "in",
-            demand: 0.0002,
-            section: 0.002,
-            position: { x: 9, y: 2.5, z: 1 },
-          }),
-          port({
-            id: "tap-return",
-            system: "loop",
-            medium: "hot-water",
-            direction: "out",
-            section: 0.002,
-            position: { x: 9, y: 2.5, z: 1 },
-          }),
-        ],
-      }),
-    ],
-    segments: [
-      segment({
-        id: "flow-riser",
-        system: "loop",
-        from: "heater-flow",
-        to: "riser-in",
-        route: [
-          { x: 7.5, y: 1, z: 1 },
-          { x: 7.5, y: 2.5, z: 1 },
-        ],
-        radius: 0.02,
-        section: 0.002,
-      }),
-      segment({
-        id: "flow-branch",
-        system: "loop",
-        from: "riser-ring",
-        to: "tap-draw",
-        route: [
-          { x: 7.5, y: 2.5, z: 1 },
-          { x: 9, y: 2.5, z: 1 },
-        ],
-        radius: 0.02,
-        section: 0.002,
-      }),
-      segment({
-        id: "return-leg",
-        system: "loop",
-        from: "tap-return",
-        to: "heater-return",
-        route: [
-          { x: 9, y: 2.5, z: 1 },
-          { x: 9, y: 1, z: 1 },
-          { x: 7.5, y: 1, z: 1 },
-        ],
-        radius: 0.02,
-        section: 0.002,
-      }),
-    ],
-    penetrations: [],
-    zones: [],
-    ...overrides,
-  };
-}
-
-/** The same loop declared to be traversed in one named direction. */
-function flowing(flow: AutoMovieServiceFlow): IAutoMovieServiceNetwork {
-  return circulation({
-    systems: circulation().systems.map(
-      (entry: IAutoMovieServiceSystem): IAutoMovieServiceSystem => ({
-        ...entry,
-        flow,
-      }),
-    ),
-  });
-}
-
-/**
  * A circulation network closes on itself, and every rule that walks the graph
  * has to survive that.
  *
@@ -524,4 +361,167 @@ export function test_service_circulation_loop(): void {
     ]),
     { bathhouseIsATree: true, ringIsNot: true },
   );
+}
+
+/**
+ * A recirculating hot water loop, wholly inside the plant room.
+ *
+ * Three fittings and three runs close on themselves: the heater emits, a riser
+ * tee passes the medium on through a ring fitting, a tap draws from it, and the
+ * return leg comes back into the heater. It stays in one logical space so that
+ * nothing here answers for a wall crossing — the point under test is the cycle,
+ * not the sleeve, and a fixture that needed both would not tell which one
+ * failed.
+ */
+function circulation(
+  overrides: Partial<IAutoMovieServiceNetwork> = {},
+): IAutoMovieServiceNetwork {
+  return {
+    version: 1,
+    id: "plant-circulation",
+    units: "meter",
+    environment: "bathhouse",
+    systems: [
+      system({
+        id: "loop",
+        discipline: "plumbing",
+        medium: "hot-water",
+        unit: "cubic-meter-per-second",
+        flow: "undirected",
+        root: "heater",
+        capacity: 0.01,
+      }),
+    ],
+    nodes: [
+      node({
+        id: "heater",
+        kind: "equipment",
+        space: "plant",
+        position: { x: 7.5, y: 1, z: 1 },
+        ports: [
+          port({
+            id: "heater-flow",
+            system: "loop",
+            medium: "hot-water",
+            direction: "out",
+            section: 0.002,
+            position: { x: 7.5, y: 1, z: 1 },
+          }),
+          port({
+            id: "heater-return",
+            system: "loop",
+            medium: "hot-water",
+            direction: "in",
+            demand: 0.0005,
+            section: 0.002,
+            position: { x: 7.5, y: 1, z: 1 },
+          }),
+        ],
+      }),
+      node({
+        id: "riser-tee",
+        kind: "junction",
+        space: "plant",
+        position: { x: 7.5, y: 2.5, z: 1 },
+        ports: [
+          port({
+            id: "riser-in",
+            system: "loop",
+            medium: "hot-water",
+            direction: "in",
+            section: 0.002,
+            position: { x: 7.5, y: 2.5, z: 1 },
+          }),
+          port({
+            id: "riser-ring",
+            system: "loop",
+            medium: "hot-water",
+            direction: "bidirectional",
+            section: 0.002,
+            position: { x: 7.5, y: 2.5, z: 1 },
+          }),
+        ],
+      }),
+      node({
+        id: "loop-tap",
+        kind: "fixture",
+        space: "plant",
+        position: { x: 9, y: 2.5, z: 1 },
+        state: { name: "throttled", opening: 0.5 },
+        ports: [
+          port({
+            id: "tap-draw",
+            system: "loop",
+            medium: "hot-water",
+            direction: "in",
+            demand: 0.0002,
+            section: 0.002,
+            position: { x: 9, y: 2.5, z: 1 },
+          }),
+          port({
+            id: "tap-return",
+            system: "loop",
+            medium: "hot-water",
+            direction: "out",
+            section: 0.002,
+            position: { x: 9, y: 2.5, z: 1 },
+          }),
+        ],
+      }),
+    ],
+    segments: [
+      segment({
+        id: "flow-riser",
+        system: "loop",
+        from: "heater-flow",
+        to: "riser-in",
+        route: [
+          { x: 7.5, y: 1, z: 1 },
+          { x: 7.5, y: 2.5, z: 1 },
+        ],
+        radius: 0.02,
+        section: 0.002,
+      }),
+      segment({
+        id: "flow-branch",
+        system: "loop",
+        from: "riser-ring",
+        to: "tap-draw",
+        route: [
+          { x: 7.5, y: 2.5, z: 1 },
+          { x: 9, y: 2.5, z: 1 },
+        ],
+        radius: 0.02,
+        section: 0.002,
+      }),
+      segment({
+        id: "return-leg",
+        system: "loop",
+        from: "tap-return",
+        to: "heater-return",
+        route: [
+          { x: 9, y: 2.5, z: 1 },
+          { x: 9, y: 1, z: 1 },
+          { x: 7.5, y: 1, z: 1 },
+        ],
+        radius: 0.02,
+        section: 0.002,
+      }),
+    ],
+    penetrations: [],
+    zones: [],
+    ...overrides,
+  };
+}
+
+/** The same loop declared to be traversed in one named direction. */
+function flowing(flow: AutoMovieServiceFlow): IAutoMovieServiceNetwork {
+  return circulation({
+    systems: circulation().systems.map(
+      (entry: IAutoMovieServiceSystem): IAutoMovieServiceSystem => ({
+        ...entry,
+        flow,
+      }),
+    ),
+  });
 }

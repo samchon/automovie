@@ -23,31 +23,33 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanArmPhraseOscillate } from "../../compose/internal/humanArmPhraseOscillate";
 import { humanArmPhraseStroke } from "../../compose/internal/humanArmPhraseStroke";
 import { humanArmPhraseVisit } from "../../compose/internal/humanArmPhraseVisit";
-import { prepareHumanArmReachAttitude } from "../../compose/internal/humanArmReachAttitude";
-import { prepareHumanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
-import { prepareHumanArmTargetPoint } from "../../compose/internal/humanArmTargetPoint";
-import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanTouchEffectorAxis } from "../../compose/internal/humanTouchEffectorAxis";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionManner } from "../../compose/internal/motionManner";
+import { prepareHumanArmReachAttitude } from "../../compose/internal/prepareHumanArmReachAttitude";
+import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
+import { prepareHumanArmTargetPoint } from "../../compose/internal/prepareHumanArmTargetPoint";
+import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
+import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
+import { prepareHumanTouchEffectorAxis } from "../../compose/internal/prepareHumanTouchEffectorAxis";
 import { handToFaceMirrored } from "../../daily/internal/handToFaceMirrored";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import {
+  prepareAlignHumanHandSurface,
+} from "../../posture/internal/prepareAlignHumanHandSurface";
+import { prepareHumanHandDirection } from "../../posture/internal/prepareHumanHandDirection";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IArmPhraseArm } from "./IArmPhraseArm";
-import { prepareArmPhraseFacing } from "./armPhraseFacing";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
-import { prepareHumanHeldPoint } from "../../compose/internal/humanHeldPoint";
-import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { prepareHumanHandDirection } from "../../posture/internal/prepareHumanHandDirection";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { prepareArmPhraseFacing } from "./prepareArmPhraseFacing";
 
 /*
  * One arm phrase on a target: the hand visits a place, strokes along a path or

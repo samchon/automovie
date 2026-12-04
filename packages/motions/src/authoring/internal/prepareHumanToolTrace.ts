@@ -34,11 +34,13 @@ import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanBend } from "../AutoMovieMotionHumanBend";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
-import { prepareLiveHumanFrame } from "./prepareHumanFrame";
+import { prepareLiveHumanFrame } from "./prepareLiveHumanFrame";
 
 /** Bind a held material point, its distance clock and the arm's keys. */
 export function prepareHumanToolTrace(
@@ -105,7 +107,9 @@ export function prepareHumanToolTrace(
   const beneath: (t: number) => IAutoMovieMotionHumanPosture =
     prepareHumanBeneath(context);
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> | undefined =
-    context.beneath?.length ? prepareAssembleHumanPosture(context.body) : undefined;
+    context.beneath?.length
+      ? prepareAssembleHumanPosture(context.body)
+      : undefined;
   const readFrame: ReturnType<typeof prepareLiveHumanFrame> =
     prepareLiveHumanFrame(context, frame);
   const bindElbow: ReturnType<typeof prepareToolTraceElbow> =
@@ -209,15 +213,15 @@ function prepareToolTraceTimes(
     return humanTraceRatioTimes(clock.ratios, points.length, start, clock.end, "a held stroke");
   let end: number;
   let times: number[];
-    const distances: number[] = [0];
-    for (let i: number = 1; i < points.length; ++i)
+  const distances: number[] = [0];
+  for (let i: number = 1; i < points.length; ++i)
       distances.push(
         distances[i - 1]! +
           AutoMovieEngineVector3.distance(points[i - 1]!, points[i]!),
       );
-    const length: number = distances[distances.length - 1]!;
-    if (clock.type === "pace") {
-      if (!(clock.speed > 0))
+  const length: number = distances[distances.length - 1]!;
+  if (clock.type === "pace") {
+    if (!(clock.speed > 0))
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: "speed",
@@ -225,8 +229,8 @@ function prepareToolTraceTimes(
           reason: "the stroke needs a positive speed",
           fix: "give the course speed in metres per second",
         });
-      end = start + length / clock.speed;
-      if (end > clock.limit)
+    end = start + length / clock.speed;
+    if (end > clock.limit)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: "end",
@@ -234,15 +238,15 @@ function prepareToolTraceTimes(
           reason: "the stroke ends after the action at the requested speed",
           fix: "allow enough action time for the course length divided by its speed",
         });
-      times = distances.map(
+    times = distances.map(
         (distance: number): number => start + distance / clock.speed,
       );
-    } else {
-      end = clock.end;
-      times = distances.map(
+  } else {
+    end = clock.end;
+    times = distances.map(
         (distance: number): number => start + (end - start) * (distance / length),
       );
-    }
+  }
   return humanTraceRatioTimes.admit(times, end);
 }
 
@@ -258,9 +262,12 @@ function prepareToolTracePosition(
     const b: IAutoMovieVector3 = to.goal.point;
     const seconds: number = to.time - from.time;
     coefficients.push(
-      a.x, (b.x - a.x) / seconds,
-      a.y, (b.y - a.y) / seconds,
-      a.z, (b.z - a.z) / seconds,
+      a.x,
+      (b.x - a.x) / seconds,
+      a.y,
+      (b.y - a.y) / seconds,
+      a.z,
+      (b.z - a.z) / seconds,
     );
   }
   return {
@@ -340,13 +347,23 @@ function prepareToolTraceElbow(
       ),
     });
   }
-  const solve = (
-    elbow.type === "level"
-      ? AutoMovieMotionHumanBend.prepareLevel
-      : elbow.type === "forearmLevel"
-        ? AutoMovieMotionHumanBend.prepareForearmLevel
-        : AutoMovieMotionHumanBend.prepareSolve
-  )({ body: context.body, side });
+  const arm = { body: context.body, side };
+  let solve: ReturnType<typeof AutoMovieMotionHumanBend.prepareSolve>;
+  if (elbow.type === "strain" && !context.beneath?.length) {
+    // Without an underlay, each key uses the same entry posture even when
+    // its wrist is placed in a different frame. Share the placed sweep.
+    const prepare = AutoMovieMotionHumanBend.prepareSolveAt(arm);
+    let placed: ReturnType<typeof prepare> | undefined;
+    solve = (moment) => (placed ??= prepare(moment))(moment);
+  } else {
+    solve = (
+      elbow.type === "level"
+        ? AutoMovieMotionHumanBend.prepareLevel
+        : elbow.type === "forearmLevel"
+          ? AutoMovieMotionHumanBend.prepareForearmLevel
+          : AutoMovieMotionHumanBend.prepareSolve
+    )(arm);
+  }
   return (posture, _time, frame, goal) => {
     const world: IAutoMovieRigidTransform =
       AutoMovieEngineRigidTransform.prepareCompose(frame)({

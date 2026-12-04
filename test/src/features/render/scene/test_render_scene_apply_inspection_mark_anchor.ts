@@ -1,4 +1,7 @@
-import { type IAutoMovieRenderInspectionHandle, AutoMovieRenderInspection } from "@automovie/render";
+import {
+  AutoMovieRenderInspection,
+  type IAutoMovieRenderInspectionHandle,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
@@ -30,19 +33,21 @@ export function test_render_scene_apply_inspection_mark_anchor(): void {
   // 1. Drawn in the anchor's frame.
   const panel: THREE.Mesh = InspectionScene.quad("panel", 3);
   const stage: THREE.Scene = InspectionScene.scene(panel);
-  const handle: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-    scene: stage,
-    request: InspectionScene.ask({ marks: ["probe"] }),
-    marks: [
-      InspectionScene.mark(
-        "panel/probe",
-        "probe",
-        0x00aa00,
-        { type: "segments", points: [0, 0, 0, 0, 1, 0] },
-        { anchor: "panel" },
-      ),
-    ],
-  });
+  const handle: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply(
+    {
+      scene: stage,
+      request: InspectionScene.ask({ marks: ["probe"] }),
+      marks: [
+        InspectionScene.mark(
+          "panel/probe",
+          "probe",
+          0x00aa00,
+          { type: "segments", points: [0, 0, 0, 0, 1, 0] },
+          { anchor: "panel" },
+        ),
+      ],
+    },
+  );
   InspectionScene.close(
     "the segment is in the anchor's frame",
     InspectionScene.segments(InspectionScene.strokes(stage)[0]!)[0]!,
@@ -72,16 +77,18 @@ export function test_render_scene_apply_inspection_mark_anchor(): void {
   );
   root.position.set(0, 5, 0);
   root.updateMatrixWorld(true);
-  const world: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-    scene: root,
-    request: InspectionScene.ask({ marks: ["probe"] }),
-    marks: [
-      InspectionScene.mark("probe", "probe", 0x00aa00, {
-        type: "segments",
-        points: [1, 0, 0, 1, 1, 0],
-      }),
-    ],
-  });
+  const world: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply(
+    {
+      scene: root,
+      request: InspectionScene.ask({ marks: ["probe"] }),
+      marks: [
+        InspectionScene.mark("probe", "probe", 0x00aa00, {
+          type: "segments",
+          points: [1, 0, 0, 1, 1, 0],
+        }),
+      ],
+    },
+  );
   InspectionScene.close(
     "an unanchored mark stays in world space",
     InspectionScene.segments(InspectionScene.strokes(root)[0]!)[0]!,
@@ -93,16 +100,18 @@ export function test_render_scene_apply_inspection_mark_anchor(): void {
   const swap: THREE.Scene = InspectionScene.scene(
     InspectionScene.quad("panel"),
   );
-  const replaced: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-    scene: swap,
-    request: InspectionScene.ask({ marks: ["probe"] }),
-    marks: [
-      InspectionScene.mark("panel/first", "probe", 0x00aa00, {
-        type: "points",
-        points: [0, 0, 0],
-      }),
-    ],
-  });
+  const replaced: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply(
+    {
+      scene: swap,
+      request: InspectionScene.ask({ marks: ["probe"] }),
+      marks: [
+        InspectionScene.mark("panel/first", "probe", 0x00aa00, {
+          type: "points",
+          points: [0, 0, 0],
+        }),
+      ],
+    },
+  );
   const selected: string[] = replaced.selected;
   const legend: typeof replaced.legend = replaced.legend;
   replaced.update([

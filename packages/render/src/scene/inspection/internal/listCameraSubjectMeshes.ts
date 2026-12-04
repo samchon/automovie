@@ -47,8 +47,7 @@ export function listCameraSubjectMeshes(
 
     // The owned skin's CPU pose matches only its own admitted shader route.
     if (AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(object)) {
-      if (readDisplayedBox.supportsStockMaterial(object))
-        meshes.push(object);
+      if (readDisplayedBox.supportsStockMaterial(object)) meshes.push(object);
       else supported = false;
       return;
     }

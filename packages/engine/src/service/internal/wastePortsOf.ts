@@ -5,11 +5,6 @@ import type {
 } from "@automovie/interface";
 
 /*
- * The medium a floor drain is allowed to discharge into.
- */
-export const WASTE_MEDIUM: string = "waste-water";
-
-/*
  * The outgoing waste-water ports a node carries, in declaration order.
  */
 export function wastePortsOf(
@@ -24,7 +19,14 @@ export function wastePortsOf(
       port.direction === "out" &&
       system !== undefined &&
       system.discipline === "drainage" &&
-      system.medium === WASTE_MEDIUM
+      system.medium === wastePortsOf.WASTE_MEDIUM
     );
   });
+}
+
+export namespace wastePortsOf {
+  /*
+   * The medium a floor drain is allowed to discharge into.
+   */
+  export const WASTE_MEDIUM: string = "waste-water";
 }

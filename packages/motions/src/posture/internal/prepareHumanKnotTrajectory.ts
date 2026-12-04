@@ -1,21 +1,21 @@
-import type { IHumanKnotTimingTimed } from "./IHumanKnotTimingTimed";
-import { parametrizeHumanKnots } from "./parametrizeHumanKnots";
-import { prepareReadHumanKnotTimingPosition } from "./readHumanKnotTimingPosition";
-import { prepareReadHumanKnotTimingState } from "./readHumanKnotTimingState";
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
 import type { IHumanKnot } from "./IHumanKnot";
 import type { IHumanKnotPiece } from "./IHumanKnotPiece";
-import { splitHumanKnots } from "./splitHumanKnots";
-import type { IPrepareHumanKnotTrajectoryTiming } from "./IPrepareHumanKnotTrajectoryTiming";
-import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";
+import type { IHumanKnotTimingTimed } from "./IHumanKnotTimingTimed";
+import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
 import type { IHumanQuinticSegmentSegment } from "./IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "./IHumanQuinticSegmentState";
-import { humanQuinticSegmentPrepare } from "./humanQuinticSegmentPrepare";
-import { prepareHumanQuinticSegmentPosition } from "./humanQuinticSegmentPosition";
-import { prepareHumanQuinticSegmentState } from "./humanQuinticSegmentState";
-import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
+import type { IPrepareHumanKnotTrajectoryTiming } from "./IPrepareHumanKnotTrajectoryTiming";
+import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";
 import { humanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
+import { humanQuinticSegmentPrepare } from "./humanQuinticSegmentPrepare";
+import { parametrizeHumanKnots } from "./parametrizeHumanKnots";
+import { prepareHumanQuinticSegmentPosition } from "./prepareHumanQuinticSegmentPosition";
+import { prepareHumanQuinticSegmentState } from "./prepareHumanQuinticSegmentState";
+import { prepareReadHumanKnotTimingPosition } from "./prepareReadHumanKnotTimingPosition";
+import { prepareReadHumanKnotTimingState } from "./prepareReadHumanKnotTimingState";
+import { splitHumanKnots } from "./splitHumanKnots";
 
 /*
  * Prepare a movement curve through knots and return its pure reader.
@@ -55,9 +55,11 @@ export function prepareHumanKnotTrajectory(
   function find(t: number): ISpan {
     return spans[Math.max(0, after(t) - 1)]!;
   }
+  const quintics = spans.length === 1 ? spans[0]!.quintics : undefined;
   return {
     start,
     end,
+    ...(quintics === undefined ? {} : { quintics }),
     position: (t: number): number[] =>
       spans.length === 0 || t <= start
         ? first.position()
@@ -179,6 +181,7 @@ function prepareFixed(
   );
   return {
     start: times[0]!,
+    quintics: segments,
     position: (t: number): number[] => {
       const j: number = find(t);
       return placed[j]!(t - times[j]!);
@@ -224,6 +227,9 @@ interface ITimeline {
  * knots at given seconds, or a piece timed by TOPP-RA.
  */
 interface ISpan {
+  /* The exact segments of a fixed timing piece. */
+  quintics?: readonly IHumanQuinticSegmentSegment[];
+
   /*
    * Its first second.
    */

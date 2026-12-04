@@ -59,7 +59,9 @@ export function test_engine_kinematics_two_bone_chain_articulation(): void {
   function close(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
     return AutoMovieEngineVector3.distance(a, b) <= 1e-12;
   }
-  const prepared = AutoMovieEngineKinematicsChains.prepareTwoBoneChainArticulation(chain)!;
+  const prepared = AutoMovieEngineKinematicsChains.prepareTwoBoneChainArticulation(
+    chain,
+  )!;
   function solve(
     target: IAutoMovieVector3,
     bendNormal?: IAutoMovieVector3,
@@ -104,8 +106,14 @@ export function test_engine_kinematics_two_bone_chain_articulation(): void {
     "degenerate",
     [
       prepared.target({ x: 0, y: 0, z: 0 }),
-      AutoMovieEngineKinematicsChains.prepareTwoBoneChainArticulation({ ...chain, lower: bone(0) }),
-      AutoMovieEngineKinematicsChains.prepareTwoBoneChainArticulation({ ...chain, end: { x: 0, y: -1, z: 0 } }),
+      AutoMovieEngineKinematicsChains.prepareTwoBoneChainArticulation({
+        ...chain,
+        lower: bone(0),
+      }),
+      AutoMovieEngineKinematicsChains.prepareTwoBoneChainArticulation({
+        ...chain,
+        end: { x: 0, y: -1, z: 0 },
+      }),
     ],
     [null, null, null],
   );

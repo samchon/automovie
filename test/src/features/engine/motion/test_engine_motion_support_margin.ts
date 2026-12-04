@@ -83,7 +83,10 @@ export function test_engine_motion_support_margin(): void {
     refused((): never => {
       throw new Error("a refused body requested a frame");
     }),
-    { success: false, reason: "the body of link neck declares no centre of mass" },
+    {
+      success: false,
+      reason: "the body of link neck declares no centre of mass",
+    },
   );
   TestValidator.equals("zero mass has no centre", centre([]), {
     success: false,

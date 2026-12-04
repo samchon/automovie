@@ -13,8 +13,8 @@ import type {
   IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
   IAutoMovieSkeleton,
-  IAutoMovieTransform,
   IAutoMovieSwivelNear,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -95,15 +95,15 @@ export function test_engine_motion_chain_twist_placed(): void {
   };
   const source: AutoMovieEngineMotionChainTwist.ISource &
     Pick<IAutoMovieFitChainToTargetProps, "jointAxes"> = {
-    skeleton,
-    jointAxes,
-    chain: {
-      upper: "rightUpperArm",
-      lower: "rightLowerArm",
-      effector: "rightHand",
-    },
-    topology: AutoMovieEngineKinematics.indexSkeletonTopology(skeleton),
-  };
+      skeleton,
+      jointAxes,
+      chain: {
+        upper: "rightUpperArm",
+        lower: "rightLowerArm",
+        effector: "rightHand",
+      },
+      topology: AutoMovieEngineKinematics.indexSkeletonTopology(skeleton),
+    };
   const first: IAutoMoviePose = {
     skeleton: skeleton.id,
     root: transform(15, 0),
@@ -122,7 +122,10 @@ export function test_engine_motion_chain_twist_placed(): void {
     ),
   };
   const target: IAutoMovieQuaternion = wristRotation(80, 20);
-  const read = AutoMovieEngineMotionChainTwist.prepareWithProjection(source, jointAxes);
+  const read = AutoMovieEngineMotionChainTwist.prepareWithProjection(
+    source,
+    jointAxes,
+  );
   const split = AutoMovieEngineMotionChainTwist.prepareSplit(source, jointAxes);
   const fixedReads: number = wristConstraintReads;
   for (const [pose, twist, residual] of [

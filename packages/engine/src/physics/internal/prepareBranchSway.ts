@@ -9,9 +9,6 @@ import { refuseKernel } from "../../motion/internal/refuseKernel";
 import { AutoMovieEngineAir } from "../AutoMovieEngineAir";
 import type { AutoMovieEngineWind } from "../AutoMovieEngineWind";
 
-/** A private spectral reader on fields made by the wind owner. */
-export const windSpectrum: unique symbol = Symbol("windSpectrum");
-
 /** A cosine term with phase decreasing at the stated rate, radians per second. */
 interface IHarmonic {
   amplitude: number;
@@ -25,15 +22,10 @@ interface ISpectrum {
   harmonics: readonly IHarmonic[];
 }
 
-/** A public velocity field with optional prepared spectral data. */
-export interface IPreparedWindField extends AutoMovieEngineWind.IField {
-  [windSpectrum]?: (point: IAutoMovieVector3) => ISpectrum;
-}
-
 /** Bind the beam geometry and the wind response before sampling. */
 export function prepareBranchSway(
   branch: AutoMovieEngineWind.IBranch,
-  field: IPreparedWindField,
+  field: prepareBranchSway.IPreparedWindField,
 ):
   | IAutoMovieMotionPreparationSuccess<(t: number) => AutoMovieEngineWind.IBend>
   | IAutoMovieEngineRefusal<"branch"> {
@@ -68,10 +60,12 @@ export function prepareBranchSway(
     direction,
     length / 2,
   );
-  const fallback: IAutoMovieVector3 = Vector.normalize(Vector.cross(
-    direction,
-    Math.abs(direction.x) < 0.9 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 },
-  ));
+  const fallback: IAutoMovieVector3 = Vector.normalize(
+    Vector.cross(
+      direction,
+      Math.abs(direction.x) < 0.9 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 },
+    ),
+  );
   const taper: number = tip / radius;
   const rigidity: number = stiffness * Math.PI * radius ** 4 / 4;
   const tipShape: number = taperedTipCompliance(taper);
@@ -112,7 +106,9 @@ export function prepareBranchSway(
   };
   const transverse = (wind: IAutoMovieVector3): IAutoMovieVector3 =>
     Vector.addScaled(wind, direction, -Vector.dot(wind, direction));
-  const spectrum: ISpectrum | undefined = field[windSpectrum]?.(midpoint);
+  const spectrum: ISpectrum | undefined = field[prepareBranchSway.windSpectrum]?.(
+    midpoint,
+  );
   if (spectrum === undefined) {
     return {
       success: true,
@@ -123,7 +119,9 @@ export function prepareBranchSway(
         return bend(
           lateral,
           speed * speed,
-          speed === 0 ? fallback : Vector.normalize(Vector.cross(direction, lateral)),
+          speed === 0
+            ? fallback
+            : Vector.normalize(Vector.cross(direction, lateral)),
         );
       },
     };
@@ -138,13 +136,19 @@ export function prepareBranchSway(
     const steady: AutoMovieEngineWind.IBend = bend(lateral, mean, axis);
     return {
       success: true,
-      value: () => ({ ...steady, tip: { ...steady.tip }, axis: { ...steady.axis } }),
+      value: () => ({
+        ...steady,
+        tip: { ...steady.tip },
+        axis: { ...steady.axis },
+      }),
     };
   }
   // One lumped mode, using the tapered beam's tip stiffness under a point load
   // and the frustum mass in Habel et al., equation 16.
   const mass: number = density * Math.PI * length * (radius * radius + radius * tip + tip * tip) / 3;
-  const omega: number = Math.sqrt((3 * rigidity * taper) / (mass * length ** 3));
+  const omega: number = Math.sqrt(
+    (3 * rigidity * taper) / (mass * length ** 3),
+  );
   const modes: IHarmonic[] = spectrum.harmonics.map(({ amplitude, rate, phase }) => {
     const relative: number = rate / omega;
     const inPhase: number = 1 - relative * relative;
@@ -165,6 +169,16 @@ export function prepareBranchSway(
       return bend(lateral, pressure, axis);
     },
   };
+}
+
+export namespace prepareBranchSway {
+  /** A private spectral reader on fields made by the wind owner. */
+  export const windSpectrum: unique symbol = Symbol("windSpectrum");
+
+  /** A public velocity field with optional prepared spectral data. */
+  export interface IPreparedWindField extends AutoMovieEngineWind.IField {
+    [prepareBranchSway.windSpectrum]?: (point: IAutoMovieVector3) => ISpectrum;
+  }
 }
 
 /** Integrate the free-tip displacement factor for a uniformly loaded cone. */

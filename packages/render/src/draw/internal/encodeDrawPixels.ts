@@ -39,28 +39,52 @@ export function encodeDrawPixels(
   const outHeight: number = height / factor;
   const area: number = factor * factor;
   const out: Uint8Array = new Uint8Array(outWidth * outHeight * 4);
-  for (let row: number = 0; row < outHeight; row++)
-    for (let column: number = 0; column < outWidth; column++) {
-      const sums: number[] = [0, 0, 0, 0];
-      for (let dy: number = 0; dy < factor; dy++) {
-        const source: number = height - 1 - (row * factor + dy);
-        for (let dx: number = 0; dx < factor; dx++)
-          for (let channel: number = 0; channel < 4; channel++)
-            sums[channel]! +=
-              bytes[(source * width + column * factor + dx) * 4 + channel]!;
-      }
-
-      // Associated colour over its alpha is straight colour; both means share
-      // the block area, which cancels.
-      const alpha: number = sums[3]!;
-      const at: number = (row * outWidth + column) * 4;
+  if (factor === 1) {
+    const stride: number = width * 4;
+    for (let row: number = 0; row < height; row++) {
+      const start: number = (height - 1 - row) * stride;
+      out.set(bytes.subarray(start, start + stride), row * stride);
+    }
+    // One opaque pixel already has straight colour. Only the others need
+    // their colour replaced, including any nonzero bytes under zero alpha.
+    for (let at: number = 0; at < out.length; at += 4) {
+      const alpha: number = out[at + 3]!;
+      if (alpha === 255) continue;
       for (let channel: number = 0; channel < 3; channel++)
         out[at + channel] =
           alpha === 0
             ? 0
-            : Math.min(255, Math.round((sums[channel]! * 255) / alpha));
-      out[at + 3] = Math.round(alpha / area);
+            : Math.min(255, Math.round((out[at + channel]! * 255) / alpha));
     }
+  } else
+    for (let row: number = 0; row < outHeight; row++)
+      for (let column: number = 0; column < outWidth; column++) {
+        let red: number = 0;
+        let green: number = 0;
+        let blue: number = 0;
+        let alpha: number = 0;
+        for (let dy: number = 0; dy < factor; dy++) {
+          const source: number = height - 1 - (row * factor + dy);
+          const start: number = source * width + column * factor;
+          for (let dx: number = 0; dx < factor; dx++) {
+            const at: number = (start + dx) * 4;
+            red += bytes[at]!;
+            green += bytes[at + 1]!;
+            blue += bytes[at + 2]!;
+            alpha += bytes[at + 3]!;
+          }
+        }
+
+        // Associated colour over its alpha is straight colour. The block
+        // area cancels from the ratio of the means.
+        const at: number = (row * outWidth + column) * 4;
+        if (alpha !== 0) {
+          out[at] = Math.min(255, Math.round((red * 255) / alpha));
+          out[at + 1] = Math.min(255, Math.round((green * 255) / alpha));
+          out[at + 2] = Math.min(255, Math.round((blue * 255) / alpha));
+        }
+        out[at + 3] = Math.round(alpha / area);
+      }
 
   // Base64 in chunks under the argument limit.
   let text: string = "";

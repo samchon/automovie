@@ -6,11 +6,11 @@ import type {
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
-import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 import { AutoMovieHumanF1FaceCentres } from "./AutoMovieHumanF1FaceCentres";
 import { AutoMovieHumanF1Joints } from "./AutoMovieHumanF1Joints";
 import { AutoMovieHumanF1Landmarks } from "./AutoMovieHumanF1Landmarks";
 import { AutoMovieHumanF1Placing } from "./AutoMovieHumanF1Placing";
+import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 
 /**
  * f1's segment-frame tree in its reference pose: every segment's parent, its frame built from f1's own joint centres and landmarks
@@ -159,7 +159,10 @@ export namespace AutoMovieHumanF1Frames {
       "head",
       "thorax",
       "Origin the bitragion midpoint (Farkas 1994), tragion read at the tragus's crest. Axes parallel to the thorax's: the Frankfort plane needs orbitale, which the skin does not show, so the Frankfort plane is not measured.",
-      AutoMovieHumanSegmentFrame.parallel([L.tragion[0], L.tragion[1], 0], thorax),
+      AutoMovieHumanSegmentFrame.parallel(
+        [L.tragion[0], L.tragion[1], 0],
+        thorax,
+      ),
     );
     add(
       "ear",
@@ -167,7 +170,10 @@ export namespace AutoMovieHumanF1Frames {
       "Origin tragion. Y the auricle's long axis, from the plate path's first centre below the lobule to its last above the helix (`AutoMovieHumanF1Joints.plate`); Z the auricle's plane normal (AURICLE) made square to Y, out; X = Y x Z, forward.",
       AutoMovieHumanSegmentFrame.fromYZ(
         L.tragion,
-        AutoMovieHumanSegmentFrame.sub(J.plate[J.plate.length - 1]!, J.plate[0]!),
+        AutoMovieHumanSegmentFrame.sub(
+          J.plate[J.plate.length - 1]!,
+          J.plate[0]!,
+        ),
         AURICLE,
       ),
     );
@@ -178,14 +184,22 @@ export namespace AutoMovieHumanF1Frames {
       AutoMovieHumanSegmentFrame.fromYZ(
         L.subnasale,
         AutoMovieHumanSegmentFrame.sub(L.nasion, L.subnasale),
-        AutoMovieHumanSegmentFrame.cross(AutoMovieHumanSegmentFrame.sub(L.pronasale, L.subnasale), AutoMovieHumanSegmentFrame.sub(L.nasion, L.subnasale)),
+        AutoMovieHumanSegmentFrame.cross(
+          AutoMovieHumanSegmentFrame.sub(L.pronasale, L.subnasale),
+          AutoMovieHumanSegmentFrame.sub(L.nasion, L.subnasale),
+        ),
       ),
     );
     add(
       "eye",
       "head",
       "Origin the globe's centre. Z the canthal line, from endocanthion to exocanthion; X the head's X made square to Z, forward; Y = Z x X (`AutoMovieHumanF1FaceCentres.eye`).",
-      AutoMovieHumanF1FaceCentres.eye(L.globe, L.endocanthion, L.exocanthion, head.axes[0]),
+      AutoMovieHumanF1FaceCentres.eye(
+        L.globe,
+        L.endocanthion,
+        L.exocanthion,
+        head.axes[0],
+      ),
     );
     add(
       "mouth",
@@ -201,7 +215,10 @@ export namespace AutoMovieHumanF1Frames {
       "thorax",
       "Origin the dome's top, BREAST_DEPTH along the skin's normal from the path's root (`AutoMovieHumanF1Joints.breastRoot`). X that normal, out; Y the thorax's Y made square to X; Z = X x Y.",
       AutoMovieHumanSegmentFrame.fromXY(
-        AutoMovieHumanSegmentFrame.add(J.breastRoot, AutoMovieHumanSegmentFrame.scale(normal, BREAST_DEPTH)),
+        AutoMovieHumanSegmentFrame.add(
+          J.breastRoot,
+          AutoMovieHumanSegmentFrame.scale(normal, BREAST_DEPTH),
+        ),
         normal,
         thorax.axes[1],
       ),
@@ -212,7 +229,11 @@ export namespace AutoMovieHumanF1Frames {
       "humerus",
       "thorax",
       "Wu et al. 2005 2.3.4 option 1: origin GH (`upperarm`); Y from the epicondyles' midpoint to GH; X the normal of the GH-EL-EM plane, forward; Z = X x Y.",
-      AutoMovieHumanSegmentFrame.humerus(J.upperarm, L.epicondyleLateral, L.epicondyleMedial),
+      AutoMovieHumanSegmentFrame.humerus(
+        J.upperarm,
+        L.epicondyleLateral,
+        L.epicondyleMedial,
+      ),
     );
     add(
       "forearm",
@@ -271,7 +292,10 @@ export namespace AutoMovieHumanF1Frames {
       J.thumbPad,
     ];
     let thumbParent: string = "hand";
-    let thumbX: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.scale(hand.axes[2], -1);
+    let thumbX: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.scale(
+      hand.axes[2],
+      -1,
+    );
     for (const [k, bone] of (
       ["metacarpal", "proximal", "distal"] as const
     ).entries()) {
@@ -299,7 +323,11 @@ export namespace AutoMovieHumanF1Frames {
       "femur",
       "pelvis",
       "Wu et al. 2002 4.4: origin the hip centre (`thigh`); Y from the femoral epicondyles' midpoint to it; Z the medial-to-lateral epicondyle direction made square to Y; X = Y x Z.",
-      AutoMovieHumanSegmentFrame.femur(J.thigh, L.femoralEpicondyleLateral, L.femoralEpicondyleMedial),
+      AutoMovieHumanSegmentFrame.femur(
+        J.thigh,
+        L.femoralEpicondyleLateral,
+        L.femoralEpicondyleMedial,
+      ),
     );
     add(
       "tibia",
@@ -308,14 +336,21 @@ export namespace AutoMovieHumanF1Frames {
       AutoMovieHumanSegmentFrame.fromYZ(
         J.calf,
         AutoMovieHumanSegmentFrame.sub(J.calf, J.foot),
-        AutoMovieHumanSegmentFrame.sub(L.femoralEpicondyleLateral, L.femoralEpicondyleMedial),
+        AutoMovieHumanSegmentFrame.sub(
+          L.femoralEpicondyleLateral,
+          L.femoralEpicondyleMedial,
+        ),
       ),
     );
     const foot: IAutoMovieHumanSegmentFrame = add(
       "foot",
       "tibia",
       "Wu et al. 2002 3.4 sets the calcaneus frame equal to the tibia's at neutral; from the foot's own landmarks: origin the ankle centre (`foot`); Y the floor's normal (the sole stands flat on the floor in the reference); X from pternion to the second toe's MTP joint (`indextoe1`) made square to Y; Z = X x Y.",
-      AutoMovieHumanSegmentFrame.fromYX(J.foot, [0, 1, 0], AutoMovieHumanSegmentFrame.sub(J.indextoe1, L.pternion)),
+      AutoMovieHumanSegmentFrame.fromYX(
+        J.foot,
+        [0, 1, 0],
+        AutoMovieHumanSegmentFrame.sub(J.indextoe1, L.pternion),
+      ),
     );
     const toes: [string, AutoMovieVector3Tuple[]][] = [
       ["bigtoe", [J.bigtoe1, J.bigtoe2, J.bigtoePad]],

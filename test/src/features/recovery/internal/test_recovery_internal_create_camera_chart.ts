@@ -5,12 +5,6 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 
 /**
- * Every reciprocal, product and sum in this skewed chart is a small dyadic
- * fraction.
- */
-const EXACT_DYADIC_TOLERANCE: number = 0;
-
-/**
  * A resident chart builds the skewed calibration and its analytic inverse.
  *
  * Scenarios:
@@ -79,3 +73,9 @@ export function test_recovery_internal_create_camera_chart(): void {
     }),
   );
 }
+
+/**
+ * Every reciprocal, product and sum in this skewed chart is a small dyadic
+ * fraction.
+ */
+const EXACT_DYADIC_TOLERANCE: number = 0;

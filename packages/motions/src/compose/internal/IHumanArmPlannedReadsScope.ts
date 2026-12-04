@@ -1,10 +1,11 @@
 import type {
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieHumanLimbGoal,
 } from "@automovie/interface";
+
 import type { IHumanArmPlannedReadEntry } from "./IHumanArmPlannedReadEntry";
 import type { IHumanArmPlannedReadsArm } from "./IHumanArmPlannedReadsArm";
 

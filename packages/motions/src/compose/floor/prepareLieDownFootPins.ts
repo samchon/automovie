@@ -15,10 +15,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { lieDownBearingLowest } from "./lieDownBearing";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { lieDownBearing } from "./lieDownBearing";
 
 /*
  * Keep both soles fixed while a standing body lowers before it lies down. Each
@@ -99,7 +99,7 @@ function preparePin(
   standing: readonly IAutoMovieMotionHumanFoot.ISocket[],
   landing: readonly IAutoMovieMotionHumanFoot.ISocket[],
 ): Pin {
-  const k: number = lieDownBearingLowest(landing);
+  const k: number = lieDownBearing.lieDownBearingLowest(landing);
   // The foot's point of contact at the standing key, world metres.
   const point: IAutoMovieVector3 = standing[k]!.point;
   if (landing[k]!.socket !== "toe")

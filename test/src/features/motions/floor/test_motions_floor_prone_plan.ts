@@ -91,7 +91,10 @@ export async function test_motions_floor_prone_plan(): Promise<void> {
   );
   const cut: IAutoMovieMotionHumanInterruptRow | undefined =
     motion.interrupts.getUp?.[0];
-  TestValidator.equals("rise window", cut?.window, { start: "settled", end: 1 });
+  TestValidator.equals("rise window", cut?.window, {
+    start: "settled",
+    end: 1,
+  });
   TestValidator.equals("rise from its entry", cut?.entry, 0);
   TestValidator.equals("whole-body transition", cut?.kind, "inertialize");
   TestValidator.predicate("deliberate blend", nclose(cut?.blend ?? 0, 0.3));
@@ -113,24 +116,31 @@ export async function test_motions_floor_prone_plan(): Promise<void> {
     "the base posture track spans the action",
     base.start === 0 && base.end === motion.end,
   );
-  // The evaluator owns the half-open window. The base reader supplies the
-  // terminal posture, as it does when preparing a successor's entry.
+  // The action's exact terminal sample still owns the prone posture.
   const terminal: IAutoMovieMotionHumanPosture = base.read(base.end);
-  TestValidator.predicate("the terminal pose is face down", terminal.pitch > 80);
+  TestValidator.predicate(
+    "the terminal pose is face down",
+    terminal.pitch > 80,
+  );
   const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
     AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
   const entry: IAutoMovieMotionHumanPosture = read(base.start, []);
-  const released: IAutoMovieMotionHumanPosture = read(
+  const readInterior: typeof read = AutoMovieMotionHumanEvaluator.prepareRead(
+    body,
+    { ...motion, end: motion.end + 0.25 },
+  );
+  const released: IAutoMovieMotionHumanPosture = readInterior(
     base.end,
     [],
     undefined,
     entry,
   );
   TestValidator.predicate(
-    "the base releases the root at the window end",
+    "the base releases the root at an interior window end",
     nclose(released.pitch, entry.pitch) && vclose(released.root, entry.root),
   );
   const samples: readonly (readonly [string, number])[] = [
+    ["at the exact action end", base.end],
     ["just before the end", base.end - Number.EPSILON * base.end],
     ["at arrival", settled!.time],
     ["midway through the hold", settled!.time + hold / 2],
@@ -148,7 +158,10 @@ export async function test_motions_floor_prone_plan(): Promise<void> {
   }
 
   const noHold: IAutoMovieMotionHumanPrepared = plan(0);
-  TestValidator.predicate("zero hold ends at the same cue", nclose(noHold.end, settled!.time));
+  TestValidator.predicate(
+    "zero hold ends at the same cue",
+    nclose(noHold.end, settled!.time),
+  );
   assert.throws(
     () => plan(-0.01),
     (error: unknown): boolean =>

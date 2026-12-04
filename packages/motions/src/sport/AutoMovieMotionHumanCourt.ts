@@ -1,21 +1,14 @@
-import {
-  AutoMovieEngineGeometry,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanEffectorGoal,
-  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanIntercept,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionPropLaunch,
   IAutoMoviePhysicalShapeSphere,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -28,14 +21,12 @@ import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanEntry } from "../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHand } from "../authoring/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanHandFrame } from "../authoring/AutoMovieMotionHumanHandFrame";
 import { AutoMovieMotionHumanIntercept } from "../authoring/AutoMovieMotionHumanIntercept";
 import { AutoMovieMotionHumanLook } from "../authoring/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { prepareCourtPairedCatch } from "./internal/prepareCourtPairedCatch";
 
 /** Court action templates and basketball possession and rim targets. */
 export namespace AutoMovieMotionHumanCourt {
@@ -76,6 +67,7 @@ export namespace AutoMovieMotionHumanCourt {
    *   duration, or a delivery pose the arms cannot reach.
    * @see https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaching-level-manuals-level-1-eng.pdf#page=188
    * @see https://github.com/samchon/automovie/blob/4a1f3b0dff4de81455e0301ab6e64f818a33db6d/packages/motions/src/sport/internal/ballCourt.ts
+   * @mechanics delegated
    */
   export function chestPass(
     context: IAutoMovieMotionHumanActionContext<IChestPass>,
@@ -92,37 +84,21 @@ export namespace AutoMovieMotionHumanCourt {
     AutoMovieMotionHumanEntry.base(context, ["standing"]);
     AutoMovieMotionHumanEntry.planted(context);
     AutoMovieMotionHumanEntry.held(context, { prop, axis: "prop" });
-    const sphere: IAutoMoviePhysicalShapeSphere = chestPassSphere(context, prop);
+    const sphere: IAutoMoviePhysicalShapeSphere = chestPassSphere(
+      context,
+      prop,
+    );
     const carrying: readonly AutoMovieHumanSide[] =
       AutoMovieMotionHumanEntry.holding(context, prop);
     const lead: AutoMovieHumanSide = carrying[0]!;
-    const hand: IAutoMovieMotionHumanHand.IFrame =
-      AutoMovieMotionHumanHandFrame.prepareOfPose(
-        context.body,
-        lead,
-        "palm",
-      )(context.entry.pose);
-    const axes: ReturnType<typeof AutoMovieEngineGeometry.normalizeSurfaceFrame> =
-      AutoMovieEngineGeometry.normalizeSurfaceFrame({
-        origin: hand.point,
-        forward: hand.forward,
-        normal: hand.normal,
-      });
-    const palm: IAutoMovieQuaternion = AutoMovieEngineMath.quaternionFromBasis(
-      axes.y,
-      axes.normal,
-      axes.x,
-    );
-    const grip: IAutoMovieQuaternion = AutoMovieMotionHumanFrame.prepareAt(
-      context,
-      { target: { type: "site", entity: prop, site: "grip" } },
-    )(0).rotation;
     const heldGrip: IChestPassGrip = {
       prop,
       side: lead,
-      rotation: AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(palm),
-        grip,
+      rotation: AutoMovieMotionHumanCustody.preparePalmGrip(
+        context,
+        prop,
+        "grip",
+        lead,
       ),
     };
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
@@ -144,14 +120,12 @@ export namespace AutoMovieMotionHumanCourt {
         start: "start",
         end: "end",
         rise: phases.time("ready"),
-        fall: phases.end - phases.time("relax"),
-        depth: 0.025 * context.body.measure.stature,
+        fall: AutoMovieMotionHumanPhases.span(phases, "relax", "end"),
+        depth: AutoMovieMotionHumanFrame.distance(context, "stature", 0.025),
         pitch: 6,
       });
     const crouched: IAutoMovieMotionHumanActionContext =
       AutoMovieMotionHumanAuthoring.over(context, [base, crouch]);
-    const arm: number =
-      context.body.measure.upperArm + context.body.measure.forearm;
     const arms: IAutoMovieMotionHumanPreparedPart[] = CHEST_PASS_SIDES.map(
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart => {
         const held: boolean = carrying.includes(side);
@@ -166,19 +140,19 @@ export namespace AutoMovieMotionHumanCourt {
           stages: [
             {
               type: "goal",
-              goal: chestPassGoal(side, arm, sphere.radius, "ready", grip),
+              goal: chestPassGoal(context, side, sphere.radius, "ready", grip),
               start: "ready",
               touch: true,
             },
             {
               type: "goal",
-              goal: chestPassGoal(side, arm, sphere.radius, "stroke", grip),
+              goal: chestPassGoal(context, side, sphere.radius, "stroke", grip),
               start: "stroke",
               touch: true,
             },
             {
               type: "goal",
-              goal: chestPassGoal(side, arm, sphere.radius, "strokeEnd"),
+              goal: chestPassGoal(context, side, sphere.radius, "strokeEnd"),
               start: "strokeEnd",
               end: "relax",
             },
@@ -231,15 +205,7 @@ export namespace AutoMovieMotionHumanCourt {
           recruit: "head",
           track: "frozen",
         }),
-        {
-          ...launch,
-          launches: launch.launches.map(
-            (released: IAutoMovieMotionPropLaunch): IAutoMovieMotionPropLaunch => ({
-              ...released,
-              aim: { point: { ...at }, duration: flightDuration },
-            }),
-          ),
-        },
+        launch,
       ],
       decisive: "stroke",
       interrupts: CONTEST_CUTS,
@@ -268,8 +234,10 @@ export namespace AutoMovieMotionHumanCourt {
   }
 
   /** A two-palm reception of a launched sphere. */
-  export interface IStageCatchPaired
-    extends Omit<IStageCatchOneHand, "hand" | "hands"> {
+  export interface IStageCatchPaired extends Omit<
+    IStageCatchOneHand,
+    "hand" | "hands"
+  > {
     /** The left and right palms that receive the ball together. */
     hands: readonly ["left", "right"];
 
@@ -300,96 +268,40 @@ export namespace AutoMovieMotionHumanCourt {
    *   or a flight that the selected hand cannot take at that time. A ball
    *   beyond arm reach is a `reach` refusal on `partner`.
    * @see https://github.com/samchon/automovie/blob/4a1f3b0dff4de81455e0301ab6e64f818a33db6d/packages/motions/src/throwing/internal/stageCatch.ts
+   * @mechanics delegated
    */
   export function stageCatch(
     context: IAutoMovieMotionHumanActionContext<IStageCatch>,
   ): IAutoMovieMotionHumanPrepared {
-    if (context.params.hands !== undefined)
-      return prepareCourtPairedCatch(context, context.params);
-    const { partner, ball, hand, intercept } = context.params;
-    const carried: boolean = context.carrier !== undefined;
-    if (!carried) {
-      AutoMovieMotionHumanEntry.base(context, ["standing"]);
-      AutoMovieMotionHumanEntry.planted(context);
-    }
-    AutoMovieMotionHumanEntry.free(context, { side: hand, axis: "hand" });
-    AutoMovieMotionHumanRefusal.Bound.above("intercept", intercept, 0, "s");
-    const source: IAutoMovieMotionHumanPlacedAction = context.action(partner);
-    const launches: readonly IAutoMovieMotionPropLaunch[] =
-      source.motion.launches.filter(({ prop }) => prop === ball);
-    const [launch] = launches;
-    if (launches.length !== 1 || launch === undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "participant",
-        axis: "partner",
-        value: partner,
-        reason: `the anchored action must publish one launch of ${ball}`,
-        fix: "name the action that releases the ball",
-      });
-    const released: number = source.offset + launch.time;
-    if (released < source.entryTime || released > source.end)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "reach",
-        axis: "partner",
-        value: partner,
-        reason: "the source playing's release lies outside its placed span",
-        fix: "keep the release within the source playing's cut",
-      });
-    const anticipation: number = 0.1;
-    const minimum: number = context.offset - released + anticipation;
-    AutoMovieMotionHumanRefusal.Bound.least(
-      "intercept",
-      intercept,
-      minimum,
-      "s",
-    );
-    const prepare: number = intercept - minimum;
-    const contact: number = prepare + anticipation;
-    const phases = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        {
-          name: "approach",
-          length: { type: "at", time: prepare },
-          event: false,
-        },
-        { name: "prepare", length: { type: "at", time: contact } },
-        { name: "contact", length: 1.15, fixed: true },
-      ],
-    });
-    const base: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanBase.entered(context, { phases });
-    const supported: IAutoMovieMotionHumanActionContext = carried
-      ? context
-      : AutoMovieMotionHumanAuthoring.over(context, [base]);
-    const closure: number = phases.time("contact");
-    const meeting: IAutoMovieMotionHumanIntercept.IIntercept =
-      AutoMovieMotionHumanIntercept.solve(supported, {
-        prop: ball,
-        sides: [hand],
-        anchor: partner,
-        reachAxis: "partner",
-        start: Math.max(0, released - context.offset),
-        end: closure,
-        time: closure,
-      });
-    const take: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanIntercept.take(supported, {
+    if (context.params.hands !== undefined) {
+      const { phases, base, part }: IAutoMovieMotionHumanIntercept.IPreparedPaired =
+        AutoMovieMotionHumanIntercept.preparePaired(context, context.params);
+      return AutoMovieMotionHumanAuthoring.prepare(context, {
         phases,
-        prop: ball,
-        sides: [hand],
-        meeting,
-        start: "approach",
-        time: "contact",
+        base,
+        parts: [part],
+        decisive: "contact",
+        family: "catchObject",
+        interrupts: PAIRED_CATCH_INTERRUPTS,
+        accepts: CATCH_ACCEPTS,
+        ...(context.carrier === undefined ? {} : { overlay: true }),
+      });
+    }
+    const { phases, base, part }: IAutoMovieMotionHumanIntercept.IPreparedSingle =
+      AutoMovieMotionHumanIntercept.prepareSingle(context, {
+        ...context.params,
+        anticipation: 0.1,
+        recovery: 1.15,
       });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base,
-      parts: [take],
+      parts: [part],
       decisive: "contact",
       family: "catchObject",
       interrupts: CATCH_INTERRUPTS,
       accepts: CATCH_ACCEPTS,
-      ...(carried ? { overlay: true } : {}),
+      ...(context.carrier === undefined ? {} : { overlay: true }),
     });
   }
 
@@ -472,6 +384,7 @@ export namespace AutoMovieMotionHumanCourt {
    * @throws {AutoMovieMotionHumanRefusal} For inadmissible manner or when an
    *   arm cannot fit the palm targets with the entry footing.
    * @see https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaching-manual-level-2-eng.pdf#page=89
+   * @mechanics delegated
    */
   export function highHandContest(
     context: IAutoMovieMotionHumanActionContext<
@@ -499,14 +412,12 @@ export namespace AutoMovieMotionHumanCourt {
         start: "start",
         end: "end",
         rise: phases.time("ready"),
-        fall: phases.end - phases.time("relax"),
-        depth: 0.05 * context.body.measure.stature,
+        fall: AutoMovieMotionHumanPhases.span(phases, "relax", "end"),
+        depth: AutoMovieMotionHumanFrame.distance(context, "stature", 0.05),
         pitch: 7,
       });
     const crouched: IAutoMovieMotionHumanActionContext =
       AutoMovieMotionHumanAuthoring.over(context, [base, crouch]);
-    const arm: number =
-      context.body.measure.upperArm + context.body.measure.forearm;
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base,
@@ -522,12 +433,12 @@ export namespace AutoMovieMotionHumanCourt {
               stages: [
                 {
                   type: "goal",
-                  goal: contestPalm(side, arm, 0.34, 0.175),
+                  goal: contestPalm(context, side, 0.34, 0.175),
                   start: "ready",
                 },
                 {
                   type: "goal",
-                  goal: contestPalm(side, arm, 0.73, 0.21),
+                  goal: contestPalm(context, side, 0.73, 0.21),
                   start: "stroke",
                   end: "relax",
                 },
@@ -574,10 +485,28 @@ const CATCH_ACCEPTS: IAutoMovieMotionHumanPrepared["accepts"] =
 
 /** Continue with the ball once the incoming motion has been absorbed. */
 const CATCH_INTERRUPTS: IAutoMovieMotionHumanPrepared["interrupts"] =
-  AutoMovieMotionHumanCut.table({
+  catchInterrupts();
+
+/** Keep the paired reception's 0.2 s pass and throw cuts. */
+const PAIRED_CATCH_INTERRUPTS: IAutoMovieMotionHumanPrepared["interrupts"] =
+  catchInterrupts(0.2);
+
+function catchInterrupts(
+  blend?: number,
+): IAutoMovieMotionHumanPrepared["interrupts"] {
+  const transition: { blend?: number } = blend === undefined ? {} : { blend };
+  return AutoMovieMotionHumanCut.table({
     rows: [
-      { target: "ballSport", window: { start: "secured", end: 1 } },
-      { target: "throwObject", window: { start: "secured", end: 1 } },
+      {
+        target: "ballSport",
+        window: { start: "secured", end: 1 },
+        ...transition,
+      },
+      {
+        target: "throwObject",
+        window: { start: "secured", end: 1 },
+        ...transition,
+      },
       {
         target: "stand",
         window: { start: "secured", end: 1 },
@@ -590,6 +519,7 @@ const CATCH_INTERRUPTS: IAutoMovieMotionHumanPrepared["interrupts"] =
       },
     ],
   });
+}
 
 /** The two arms of a chest pass, including the free support arm. */
 const CHEST_PASS_SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
@@ -626,19 +556,9 @@ function chestPassSphere(
     })
   )
     throw unsuitablePassBall(subject);
-  const { prop } = context.prop(subject);
-  const sphere = prop.shapes?.[0];
-  const centre = prop.affordances?.find(({ id }) => id === "grip")?.frame
-    .translation;
-  if (
-    sphere?.kind !== "sphere" ||
-    centre === undefined ||
-    prop.body?.drag !== undefined ||
-    centre.x !== sphere.transform.position.x ||
-    centre.y !== sphere.transform.position.y ||
-    centre.z !== sphere.transform.position.z
-  )
-    throw unsuitablePassBall(subject);
+  const sphere: IAutoMoviePhysicalShapeSphere | undefined =
+    AutoMovieMotionHumanCustody.rigidSphere(context.prop(subject).prop, "grip");
+  if (sphere === undefined) throw unsuitablePassBall(subject);
   return sphere;
 }
 
@@ -655,15 +575,16 @@ function unsuitablePassBall(subject: string): AutoMovieMotionHumanRefusal {
 
 /** Place the ball's centre or a palm on the selected shoulder-relative key. */
 function chestPassGoal(
+  context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
-  arm: number,
   radius: number,
   key: keyof typeof CHEST_PASS_KEYS,
   grip?: IChestPassGrip,
 ): IAutoMovieMotionHumanEffectorGoal {
   const { height, forward, spread } = CHEST_PASS_KEYS[key];
-  const sign: number = side === "left" ? 1 : -1;
-  const palm: IAutoMovieQuaternion = chestPassPalm(grip?.side ?? side, key);
+  const palm: IAutoMovieQuaternion = CHEST_PASS_PALMS[grip?.side ?? side][key === "strokeEnd"
+    ? "follow"
+    : "push"];
   return {
     effector:
       grip === undefined
@@ -673,15 +594,10 @@ function chestPassGoal(
       type: "offset",
       of: CHEST_PASS_FRAME,
       transform: {
-        position: {
-          x: grip === undefined ? sign * (radius + spread * arm) : 0,
-          y: height * arm,
-          z: forward * arm,
-        },
-        rotation:
-          grip === undefined
-            ? palm
-            : AutoMovieEngineQuaternion.multiply(palm, grip.rotation),
+        position: AutoMovieMotionHumanFrame.armOffset(
+          context, side, { x: grip === undefined ? spread : 0, y: height, z: forward }, grip === undefined ? radius : 0,
+        ),
+        rotation: grip === undefined ? palm : grip.rotation(palm),
       },
     },
     track: "live",
@@ -692,20 +608,20 @@ function chestPassGoal(
 interface IChestPassGrip {
   prop: string;
   side: AutoMovieHumanSide;
-  rotation: IAutoMovieQuaternion;
+  rotation: (palm: IAutoMovieQuaternion) => IAutoMovieQuaternion;
 }
 
 /** Keep the palm side-on through release and turn it in the follow-through. */
-function chestPassPalm(
-  side: AutoMovieHumanSide,
-  key: keyof typeof CHEST_PASS_KEYS,
-): IAutoMovieQuaternion {
-  const sign: number = side === "left" ? 1 : -1;
-  // The palm targets sit on the ball's lateral tangent plane through stroke.
-  return key !== "strokeEnd"
-    ? { x: 0, y: 0, z: sign * Math.SQRT1_2, w: Math.SQRT1_2 }
-    : { x: 0.5, y: 0, z: sign * 0.5, w: Math.SQRT1_2 };
-}
+const CHEST_PASS_PALMS: Readonly<Record<AutoMovieHumanSide, Readonly<Record<"push" | "follow", IAutoMovieQuaternion>>>> = {
+  left: {
+    push: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
+    follow: { x: 0.5, y: 0, z: 0.5, w: Math.SQRT1_2 },
+  },
+  right: {
+    push: { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 },
+    follow: { x: 0.5, y: 0, z: -0.5, w: Math.SQRT1_2 },
+  },
+};
 
 /** The planned phases of a planted high-hand contest. */
 type ContestInstant =
@@ -739,8 +655,8 @@ const CONTEST_CUTS: IAutoMovieMotionHumanPrepared["interrupts"] =
 
 /** Set a palm just outside, above and ahead of its own shoulder. */
 function contestPalm(
+  context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
-  arm: number,
   height: number,
   forward: number,
 ): IAutoMovieMotionHumanEffectorGoal {
@@ -750,11 +666,11 @@ function contestPalm(
       type: "offset",
       of: { type: "place", name: "shoulder", side },
       transform: {
-        position: {
-          x: (side === "left" ? 0.1 : -0.1) * arm,
-          y: height * arm,
-          z: forward * arm,
-        },
+        position: AutoMovieMotionHumanFrame.armOffset(context, side, {
+          x: 0.1,
+          y: height,
+          z: forward,
+        }),
         rotation: CONTEST_PALM,
       },
     },

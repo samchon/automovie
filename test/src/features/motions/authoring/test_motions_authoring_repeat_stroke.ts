@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -14,12 +17,12 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../../../../../packages/motions/src/compose/internal/HUMAN_VARIATION_DRAW_TRUNCATE";
+import type { IHumanStrokeClock } from "../../../../../packages/motions/src/compose/internal/IHumanStrokeClock";
 import { humanStrokeArm } from "../../../../../packages/motions/src/compose/internal/humanStrokeArm";
 import { humanStrokeClock } from "../../../../../packages/motions/src/compose/internal/humanStrokeClock";
-import { prepareHumanStrokeAt } from "../../../../../packages/motions/src/compose/internal/humanStrokeAt";
-import { humanStrokeSide } from "../../../../../packages/motions/src/compose/internal/humanStrokeSide";
 import { humanStrokeDecisive } from "../../../../../packages/motions/src/compose/internal/humanStrokeDecisive";
-import type { IHumanStrokeClock } from "../../../../../packages/motions/src/compose/internal/IHumanStrokeClock";
+import { humanStrokeSide } from "../../../../../packages/motions/src/compose/internal/humanStrokeSide";
+import { prepareHumanStrokeAt } from "../../../../../packages/motions/src/compose/internal/prepareHumanStrokeAt";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -207,7 +210,12 @@ export async function test_motions_authoring_repeat_stroke(): Promise<void> {
       stroked.hold.end === UNTIL,
   );
   const slid = humanStrokeArm(elite, {
-    stroke: { type: "slide", goal: world(A), along: { x: 2, y: 0, z: 0 }, travel: 0.14 },
+    stroke: {
+      type: "slide",
+      goal: world(A),
+      along: { x: 2, y: 0, z: 0 },
+      travel: 0.14,
+    },
     effector: { type: "hand", side: "right" },
     count: COUNT,
     start: AT,

@@ -5,8 +5,8 @@ import {
   IAutoMovieMaterialOverlay,
   IAutoMovieModel,
   IAutoMovieModelPart,
-  type IAutoMovieTextureImageFacts,
   IAutoMovieValidation,
+  type IAutoMovieTextureImageFacts,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -80,15 +80,6 @@ const part: IAutoMovieModelPart = {
   attachedBone: null,
   transform: null,
 };
-
-function model(material: IAutoMovieMaterial): IAutoMovieModel {
-  return {
-    ...createModel(),
-    id: "arm",
-    parts: [part],
-    materials: [material],
-  };
-}
 
 /**
  * Exercise overlay image closure, UV-coordinate scale meaning and overlay
@@ -186,4 +177,13 @@ export function test_engine_validation_material_overlay_textures(): void {
       .success,
     true,
   );
+}
+
+function model(material: IAutoMovieMaterial): IAutoMovieModel {
+  return {
+    ...createModel(),
+    id: "arm",
+    parts: [part],
+    materials: [material],
+  };
 }

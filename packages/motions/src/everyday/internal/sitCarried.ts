@@ -19,8 +19,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareCarryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { mapHumanActionPlan } from "../../compose/prepared/mapHumanActionPlan";
+import { prepareCarryHumanPosture } from "../../posture/internal/prepareCarryHumanPosture";
 
 /*
  * Carry a low sit in the frame of its moving seat. A high mount has already

@@ -1,5 +1,5 @@
-import { chooseHumanTouchStance } from "./chooseHumanTouchStance";
 import type { IHumanTargetFeasible } from "./IHumanTargetFeasible";
+import { chooseHumanTouchStance } from "./chooseHumanTouchStance";
 
 /*
  * The first feasible of a law's candidate sites or grips (Miller and Allen

@@ -50,64 +50,62 @@ export function HumanPisteTarget(
     });
 }
 
+const TRUNK_REGIONS = new Set<AutoMovieHumanoidRegion>([
+  "sternum",
+  "chestLeft",
+  "chestRight",
+  "solarPlexus",
+  "abdomen",
+  "liver",
+  "spleen",
+  "ribsLeft",
+  "ribsRight",
+  "upperBack",
+  "lowerBack",
+  "kidneyLeft",
+  "kidneyRight",
+  "groin",
+]);
+
 /*
  * The foil's valid target: the trunk, without the head, the arms or the legs.
  */
 function trunk(region: AutoMovieHumanoidRegion): boolean {
-  switch (region) {
-    case "sternum":
-    case "chestLeft":
-    case "chestRight":
-    case "solarPlexus":
-    case "abdomen":
-    case "liver":
-    case "spleen":
-    case "ribsLeft":
-    case "ribsRight":
-    case "upperBack":
-    case "lowerBack":
-    case "kidneyLeft":
-    case "kidneyRight":
-    case "groin":
-      return true;
-    default:
-      return false;
-  }
+  return TRUNK_REGIONS.has(region);
 }
+
+const BELOW_WAIST_REGIONS = new Set<AutoMovieHumanoidRegion>([
+  "groin",
+  "seat",
+  "pocketFrontLeft",
+  "pocketFrontRight",
+  "hipLeft",
+  "hipRight",
+  "thighFrontLeft",
+  "thighFrontRight",
+  "thighOuterLeft",
+  "thighOuterRight",
+  "thighInnerLeft",
+  "thighInnerRight",
+  "kneeLeft",
+  "kneeRight",
+  "shinLeft",
+  "shinRight",
+  "calfLeft",
+  "calfRight",
+  "footTopLeft",
+  "footTopRight",
+  "soleLeft",
+  "soleRight",
+  "heelLeft",
+  "heelRight",
+]);
 
 /*
  * The regions below the sabre's valid target, the hips' bend and down.
  */
 function belowWaist(region: AutoMovieHumanoidRegion): boolean {
-  switch (region) {
-    case "groin":
-    case "seat":
-    case "pocketFrontLeft":
-    case "pocketFrontRight":
-    case "hipLeft":
-    case "hipRight":
-    case "thighFrontLeft":
-    case "thighFrontRight":
-    case "thighOuterLeft":
-    case "thighOuterRight":
-    case "thighInnerLeft":
-    case "thighInnerRight":
-    case "kneeLeft":
-    case "kneeRight":
-    case "shinLeft":
-    case "shinRight":
-    case "calfLeft":
-    case "calfRight":
-    case "footTopLeft":
-    case "footTopRight":
-    case "soleLeft":
-    case "soleRight":
-    case "heelLeft":
-    case "heelRight":
-      return true;
-    default:
-      return false;
-  }
+  return BELOW_WAIST_REGIONS.has(region);
 }
 
 /*

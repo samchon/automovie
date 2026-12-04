@@ -18,7 +18,7 @@ import {
 } from "automovie";
 import path from "node:path";
 
-import { listMotionCaptureCases } from "./cases/prepareMotionCaptureCases";
+import { listMotionCaptureCases } from "./cases/listMotionCaptureCases";
 import type { IMotionCaptureCase } from "./internal/IMotionCaptureCase";
 import type { IMotionCaptureProps } from "./internal/IMotionCaptureProps";
 import { buildMotionCaptureCases } from "./internal/buildMotionCaptureCases";

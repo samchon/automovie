@@ -16,10 +16,6 @@ import { airbornePlaced } from "../../internal/airbornePlaced";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
 
-type Rate = AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate;
-
-type Rates = (Rate | undefined)[];
-
 /**
  * Instantaneous centroidal momentum from explicit SI bone-origin derivatives.
  *
@@ -327,6 +323,10 @@ export function test_engine_kinematics_resolve_momentum_rates(): void {
     })({ ...posed, parts: [{ ...posed.parts[0]!, mass: -2 }] }, bones, rates),
   );
 }
+
+type Rate = AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate;
+
+type Rates = (Rate | undefined)[];
 
 /** Read one instant of a distinct mass model. */
 function read(

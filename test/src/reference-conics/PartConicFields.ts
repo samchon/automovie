@@ -1,8 +1,8 @@
 import {
   AutoMovieEngineViewAxis,
+  AutoMovieEngineViewOutlineRead,
   AutoMovieEngineViewLoft as L,
   AutoMovieEngineViewOutline as O,
-  AutoMovieEngineViewOutlineRead,
   AutoMovieEngineViewChain as Q,
   AutoMovieEngineNaturalSpline as S,
 } from "@automovie/engine";
@@ -187,8 +187,8 @@ export namespace PartConicFields {
   ): IAutoMovieViewLoft.IResult {
     function outline(field: number): IAutoMovieViewPart.IOutline {
       return ({
-      knots: coefficients.fields[field]!,
-    });
+        knots: coefficients.fields[field]!,
+      });
     }
     const shoulders: IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline> =
       [outline(8), outline(9), outline(10), outline(11)];

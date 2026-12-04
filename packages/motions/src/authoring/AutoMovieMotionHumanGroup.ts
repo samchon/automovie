@@ -16,10 +16,10 @@ import type {
 
 import { HumanCrowd } from "../ensemble/internal/HumanCrowd";
 import { HumanEnsemble } from "../ensemble/internal/HumanEnsemble";
+import { HumanEnsembleMembers } from "../ensemble/internal/HumanEnsembleMembers";
 import { HumanFormation } from "../ensemble/internal/HumanFormation";
 import { HumanManoeuvre } from "../ensemble/internal/HumanManoeuvre";
 import { humanQueueMarks } from "../ensemble/internal/humanQueueMarks";
-import { HumanEnsembleMembers } from "../ensemble/internal/HumanEnsembleMembers";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanCue } from "../perform/AutoMovieMotionHumanCue";
 
@@ -153,7 +153,9 @@ export namespace AutoMovieMotionHumanGroup {
    * Steer members to their goals around one another and fixed obstacles.
    *
    * Use it for milling and walking groups. For members in ranks use `station`
-   * or `manoeuvre`. Use each returned frame as a travel station.
+   * or `manoeuvre`. Use each returned frame as a travel station. An authored
+   * panic profile adds planar compression and slip damping while steering
+   * individual shoulder discs. Persistent proxy overlap refuses travel.
    * Clustered members follow the first member's goals and keep their authored
    * spacing in world axes. Each frame starts at its own member's mark.
    *
@@ -162,11 +164,11 @@ export namespace AutoMovieMotionHumanGroup {
    * Modeled on RVO2 `662cbf7`, `src/RVOSimulator.h`. Source: Helbing, Farkas and
    * Vicsek 2000 (escape panic).
    *
-   * @param props The group, goals, gait, window, mood and obstacles.
+   * @param props The group, goals, gait, window, mood, obstacles and optional
+   *   pressure law for panic.
    * @returns The frames and arrivals, or why it cannot be steered: `parameter` on
    *   `goals` without a list for each member, `end` not after `start`, invalid
    *   group membership, or the shared crowd planner's contact refusal.
-   * @todo Panic requires a human travel station that admits contact forces.
    */
   export function crowd(
     props: IAutoMovieMotionHumanGroup.ICrowd,
@@ -194,15 +196,36 @@ export namespace AutoMovieMotionHumanGroup {
         reason: "every member needs a nonempty goal list",
         fix: "give each member one or more goals, in member order",
       };
-    if (props.mood === "panic")
+    const { mood, panic }: IAutoMovieMotionHumanGroup.ICrowd = props;
+    if (mood === "panic" && panic === undefined)
       return {
         success: false,
         kind: "parameter",
         axis: "mood",
-        value: props.mood,
+        value: mood,
         feasible: { kind: "alternatives", values: ["calm"] },
-        reason: "human travel stations cannot carry pushing contacts",
-        fix: "use calm steering for displayed human travel",
+        reason: "panic needs an authored shoulder-disc response",
+        fix: "give the pressure law in panic or use calm steering",
+      };
+    if (panic !== undefined && mood !== "panic")
+      return {
+        success: false,
+        kind: "parameter",
+        axis: "mood",
+        value: mood,
+        feasible: { kind: "alternatives", values: ["panic"] },
+        reason: "a pressure law needs panic steering",
+        fix: "set mood to panic or omit the pressure law",
+      };
+    if (panic !== undefined && (props.groups?.length ?? 0) > 0)
+      return {
+        success: false,
+        kind: "parameter",
+        axis: "groups",
+        value: props.groups,
+        feasible: null,
+        reason: "a pressure law needs one steering disc per member",
+        fix: "omit groups when steering with a pressure law",
       };
     const request: IAutoMovieMotionHumanCrowd.IRequest = {
       goals: (member: IAutoMovieMotionHumanEnsemble.IMember): readonly IAutoMovieVector3[] =>
@@ -213,8 +236,29 @@ export namespace AutoMovieMotionHumanGroup {
       ...(props.latency === undefined ? {} : { latency: props.latency }),
       ...(props.obstacles === undefined ? {} : { obstacles: props.obstacles }),
       ...(props.groups === undefined ? {} : { groups: props.groups }),
+      ...(panic === undefined ? {} : { panic }),
     };
     try {
+      if (panic !== undefined) {
+        AutoMovieMotionHumanRefusal.Bound.least(
+          "panic.body",
+          panic.body,
+          0,
+          "s^-2",
+        );
+        AutoMovieMotionHumanRefusal.Bound.least(
+          "panic.friction",
+          panic.friction,
+          0,
+          "(m s)^-1",
+        );
+        AutoMovieMotionHumanRefusal.Bound.above(
+          "panic.speed",
+          panic.speed,
+          0,
+          "m/s",
+        );
+      }
       return { success: true, ...HumanCrowd.steer(props.ensemble, request) };
     } catch (error) {
       if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;

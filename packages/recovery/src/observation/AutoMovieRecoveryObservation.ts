@@ -132,12 +132,10 @@ import { AutoMovieRecoveryScalarIndex } from "../geometry/AutoMovieRecoveryScala
 import { AutoMovieRecoveryShape } from "../geometry/AutoMovieRecoveryShape";
 import { measureRecoveryChartFace } from "../geometry/internal/measureRecoveryChartFace";
 import { prepareRecoveryChartIncidence } from "../geometry/internal/prepareRecoveryChartIncidence";
+import type { IRecoveryCancellation } from "../internal/IRecoveryCancellation";
 import { RecoveryFeatureChartCutsFans } from "../internal/RecoveryFeatureChartCutsFans";
 import { prepareCutExact } from "../internal/mesh-observations/prepareCutExact";
-import {
-  type IRecoveryCancellation,
-  pollRecoveryCancellation,
-} from "../internal/pollRecoveryCancellation";
+import { pollRecoveryCancellation } from "../internal/pollRecoveryCancellation";
 import { AutoMovieRecoveryTrackLineage } from "./AutoMovieRecoveryTrackLineage";
 import { RecoveryChartBatch } from "./internal/RecoveryChartBatch";
 import { RecoveryChartFitRows } from "./internal/RecoveryChartFitRows";
@@ -231,9 +229,24 @@ export namespace AutoMovieRecoveryObservation {
         yy[at] = dy[at]! * dy[at]!;
         xy[at] = dx[at]! * dy[at]!;
       }
-      const a: Float64Array = AutoMovieRecoveryObservation.filterImageGaussian(xx, width, height, 1.5);
-      const b: Float64Array = AutoMovieRecoveryObservation.filterImageGaussian(yy, width, height, 1.5);
-      const c: Float64Array = AutoMovieRecoveryObservation.filterImageGaussian(xy, width, height, 1.5);
+      const a: Float64Array = AutoMovieRecoveryObservation.filterImageGaussian(
+        xx,
+        width,
+        height,
+        1.5,
+      );
+      const b: Float64Array = AutoMovieRecoveryObservation.filterImageGaussian(
+        yy,
+        width,
+        height,
+        1.5,
+      );
+      const c: Float64Array = AutoMovieRecoveryObservation.filterImageGaussian(
+        xy,
+        width,
+        height,
+        1.5,
+      );
       const response: Float64Array = new Float64Array(gray.length);
       for (let at: number = 0; at < gray.length; at++) {
         const trace: number = a[at]! + b[at]!;
@@ -549,7 +562,9 @@ export namespace AutoMovieRecoveryObservation {
     const features: IAutoMovieRecoveryImageFeaturesExtraction.IResult[] = [];
     for (const view of views) {
       checkpoint("image-features", features.length, views.length);
-      features.push(AutoMovieRecoveryObservation.extractImageFeatures(view, policy, budget));
+      features.push(
+        AutoMovieRecoveryObservation.extractImageFeatures(view, policy, budget),
+      );
     }
     checkpoint("image-features", views.length, views.length);
     let descriptorComparisons: number = 0;
@@ -721,7 +736,9 @@ export namespace AutoMovieRecoveryObservation {
     const inventory: IObserveRecoveryAtlasInventoryItem[] = [];
     if (input.cornerDegrees <= 0 || input.cornerDegrees >= 180)
       throw new Error("A source crease/corner threshold in degrees is required");
-    const sourceNormals: number[][] = AutoMovieRecoveryObservation.computeAtlasObservationNormals(input);
+    const sourceNormals: number[][] = AutoMovieRecoveryObservation.computeAtlasObservationNormals(
+      input,
+    );
     let visitedIntervals: number = 0,
       visitedComponents: number = 0,
       unsupportedComponents: number = 0;
@@ -903,8 +920,8 @@ export namespace AutoMovieRecoveryObservation {
         if (!reason)
           try {
             const start: number = runs.findIndex(
-                (run: Run): boolean => run.side === "before",
-              ),
+              (run: Run): boolean => run.side === "before",
+            ),
               ordered: Run[] =
                 annular || generalDisk
                   ? []
@@ -924,7 +941,10 @@ export namespace AutoMovieRecoveryObservation {
               ),
             ];
             const slots: Map<string, number> = new Map(
-              vertexIds.map((id: string, i: number): [string, number] => [id, i]),
+              vertexIds.map((id: string, i: number): [string, number] => [
+                id,
+                i,
+              ]),
             );
             const positions: Readonly<AutoMovieVector3Tuple>[] = vertexIds.map(
               (id: string): Readonly<AutoMovieVector3Tuple> => {
@@ -1172,7 +1192,10 @@ export namespace AutoMovieRecoveryObservation {
         };
       const fit: IAutoMoviePolylineFit = AutoMovieRecoveryBezierFit.fit(input);
       const value: AutoMovieRecoveryCurveData<IAutoMoviePolylineFit, Format> =
-        AutoMovieRecoveryCurveConversion.convertBundle(fit, options.curveFormat);
+        AutoMovieRecoveryCurveConversion.convertBundle(
+          fit,
+          options.curveFormat,
+        );
       if (pollRecoveryCancellation(cancellation))
         return {
           operator,
@@ -1319,7 +1342,10 @@ export namespace AutoMovieRecoveryObservation {
       const orientation: (
         plane: IAutoMoviePlaneFrame,
         polyline: IAutoMovieMeshPlaneContour,
-      ) => number = AutoMovieRecoveryGeometry.sourceOrientation(prepared.mesh, input.sourceOrientationSign);
+      ) => number = AutoMovieRecoveryGeometry.sourceOrientation(
+        prepared.mesh,
+        input.sourceOrientationSign,
+      );
       const sections: IAutoMovieRecoverySections["sections"] = [];
       const reports: IAutoMovieRecoverySections["reports"] = [];
       const seedObservations: IAutoMovieRecoverySourceTerminalsObservation.IInput["seeds"][number][] =
@@ -1693,7 +1719,12 @@ export namespace AutoMovieRecoveryObservation {
           index.cut(saved.coordinateMm),
         );
         const bound: IAutoMovieRecoverySavedSectionCutsBinding.IResult =
-          AutoMovieRecoveryShape.bindSavedSectionCuts({ saved, contours, prepared, checkpoint });
+          AutoMovieRecoveryShape.bindSavedSectionCuts({
+            saved,
+            contours,
+            prepared,
+            checkpoint,
+          });
         if (!bound.success)
           return {
             operator,
@@ -1884,7 +1915,12 @@ export namespace AutoMovieRecoveryObservation {
               : observed.report.open[0];
           if (fitted) {
             const patchCurveIndex: number = fits.length;
-            fits.push(AutoMovieRecoveryCurveConversion.convertBundle(fitted, options.curveFormat));
+            fits.push(
+              AutoMovieRecoveryCurveConversion.convertBundle(
+                fitted,
+                options.curveFormat,
+              ),
+            );
             target.outcome = {
               success: true,
               patchCurveIndex,
@@ -2078,8 +2114,8 @@ export namespace AutoMovieRecoveryObservation {
         "At least three uniquely ordered persistent anchors are required for this ordinary transport",
       );
     const ids: string[] = anchors.map(
-        (anchor: IAutoMovieRecoveryObservationAnchor): string => anchor.id,
-      ),
+      (anchor: IAutoMovieRecoveryObservationAnchor): string => anchor.id,
+    ),
       selected: Set<string> = new Set(ids),
       start: number = anchors[0]!.currentIndex;
     function ordered(direction: 1 | -1): string[] {
@@ -2107,8 +2143,8 @@ export namespace AutoMovieRecoveryObservation {
       indices.map((index: number, i: number): [number, number] => [index, i]),
     );
     const points: Readonly<AutoMovieVector3Tuple>[] = indices.map(
-        (i: number): Readonly<AutoMovieVector3Tuple> => current.pointsMm[i]!,
-      ),
+      (i: number): Readonly<AutoMovieVector3Tuple> => current.pointsMm[i]!,
+    ),
       cumulative: number[] = [0];
     for (let i: number = 0; i < n; i++) {
       const distance: number = norm(sub(points[(i + 1) % n]!, points[i]!)),
@@ -2133,7 +2169,9 @@ export namespace AutoMovieRecoveryObservation {
         b: number = j + 1 < anchors.length ? anchorIndices[j + 1]! : n;
       const u: number = anchors[j]!.phase,
         v: number =
-          j + 1 < anchors.length ? anchors[j + 1]!.phase : anchors[0]!.phase + 1;
+          j + 1 < anchors.length
+            ? anchors[j + 1]!.phase
+            : anchors[0]!.phase + 1;
       const denominator: number = cumulative[b]! - cumulative[a]!;
       for (let i: number = a; i < b; i++)
         unwrapped[i] =
@@ -2342,9 +2380,9 @@ export namespace AutoMovieRecoveryObservation {
         ),
     );
     const canon: Int32Array = Int32Array.from(
-        input.verticesMm,
-        (_: Readonly<AutoMovieVector3Tuple>, i: number): number => i,
-      ),
+      input.verticesMm,
+      (_: Readonly<AutoMovieVector3Tuple>, i: number): number => i,
+    ),
       aliases: Map<string, number> = new Map();
     if (input.exactCoordinateAliases)
       input.verticesMm.forEach(
@@ -2356,13 +2394,15 @@ export namespace AutoMovieRecoveryObservation {
       );
     const region: (
       query: IAutoMovieRecoveryEventRegion.IQuery,
-    ) => IAutoMovieRecoveryEventRegion.IResult = AutoMovieRecoveryObservation.createEventRegion({
-      verticesMm: input.verticesMm,
-      triangles: input.triangles,
-      canon,
-      heights,
-      incidence: input.exactCoordinateAliases ? "canonical" : "raw",
-    });
+    ) => IAutoMovieRecoveryEventRegion.IResult = AutoMovieRecoveryObservation.createEventRegion(
+      {
+        verticesMm: input.verticesMm,
+        triangles: input.triangles,
+        canon,
+        heights,
+        incidence: input.exactCoordinateAliases ? "canonical" : "raw",
+      },
+    );
     const index: IAutoMovieRecoveryScalarIndex.ICreateResult = AutoMovieRecoveryScalarIndex.create(
       input.triangles,
       heights,
@@ -2686,8 +2726,8 @@ export namespace AutoMovieRecoveryObservation {
         },
       );
       const before: (typeof cycles)[number] | undefined = cycles.find(
-          (cycle: (typeof cycles)[number]): boolean => cycle.side === "before",
-        ),
+        (cycle: (typeof cycles)[number]): boolean => cycle.side === "before",
+      ),
         after: (typeof cycles)[number] | undefined = cycles.find(
           (cycle: (typeof cycles)[number]): boolean => cycle.side === "after",
         );
@@ -2734,13 +2774,15 @@ export namespace AutoMovieRecoveryObservation {
         duplicatedFanVertices = cut.duplicatedFanVertices;
         sourceAreaDifferenceMm2 = cut.sourceAreaDifferenceMm2;
       }
-      const disk: IAutoMovieRecoveryDiskChart.IResult = AutoMovieRecoveryObservation.prepareDiskChart({
-        verticesMm: positions,
-        triangles,
-        vertexKeys: keys,
-        boundaryCycle,
-        cornerDegrees: input.cornerDegrees,
-      });
+      const disk: IAutoMovieRecoveryDiskChart.IResult = AutoMovieRecoveryObservation.prepareDiskChart(
+        {
+          verticesMm: positions,
+          triangles,
+          vertexKeys: keys,
+          boundaryCycle,
+          cornerDegrees: input.cornerDegrees,
+        },
+      );
       sides = disk.sides;
       insertions = disk.insertedBoundaryVertices;
       const refined: IAutoMovieRecoveryChartBoundaryChordsRefinement.IResult =
@@ -3224,7 +3266,10 @@ export namespace AutoMovieRecoveryObservation {
       input,
       context,
     );
-    return AutoMovieRecoveryObservation.bindChartBoundaryNetwork(input, context);
+    return AutoMovieRecoveryObservation.bindChartBoundaryNetwork(
+      input,
+      context,
+    );
   }
 
   /**
@@ -3249,9 +3294,9 @@ export namespace AutoMovieRecoveryObservation {
       return a < b ? `${a}:${b}` : `${b}:${a}`;
     }
     const incident: number[][] = Array.from(
-        { length: input.verticesMm.length },
-        (): number[] => [],
-      ),
+      { length: input.verticesMm.length },
+      (): number[] => [],
+    ),
       adjacency: Map<number, number>[] = Array.from(
         { length: input.verticesMm.length },
         (): Map<number, number> => new Map(),
@@ -3392,7 +3437,9 @@ export namespace AutoMovieRecoveryObservation {
     }
     seam.reverse();
     const seamEdges: Set<string> = new Set(
-      seam.slice(1).map((id: number, i: number): string => edgeKey(seam[i]!, id)),
+      seam.slice(1).map((id: number, i: number): string =>
+        edgeKey(seam[i]!, id),
+      ),
     );
     const labels: Map<number, Map<number, 0 | 1>> = new Map();
     for (let i: number = 0; i < seam.length; i++) {
@@ -3451,7 +3498,10 @@ export namespace AutoMovieRecoveryObservation {
       return [...cycle.slice(at), ...cycle.slice(0, at)];
     }
     const bottom: number[] = rotate(input.before, start),
-      top: number[] = [target, ...rotate(input.after, target).slice(1).reverse()];
+      top: number[] = [
+        target,
+        ...rotate(input.after, target).slice(1).reverse(),
+      ];
     const firstFace: number = edges.get(edgeKey(bottom[0]!, bottom[1]!))![0]!
         .face,
       left: 0 | 1 = labels.get(start)!.get(firstFace)!;
@@ -3485,10 +3535,11 @@ export namespace AutoMovieRecoveryObservation {
       [...seam],
     ];
     const generatedEdges: Set<string> = new Set(
-      triangles.flatMap((triangle: readonly [number, number, number]): string[] =>
-        triangle.map((id: number, k: number): string =>
-          edgeKey(id, triangle[(k + 1) % 3]!),
-        ),
+      triangles.flatMap(
+        (triangle: readonly [number, number, number]): string[] =>
+          triangle.map((id: number, k: number): string =>
+            edgeKey(id, triangle[(k + 1) % 3]!),
+          ),
       ),
     );
     for (const side of sides)
@@ -3589,7 +3640,10 @@ export namespace AutoMovieRecoveryObservation {
       input.boundaryCycle.some((id: number): boolean => id < 0 || id >= count)
     )
       fail("one unrepeated complete boundary cycle is required");
-    const adjacent: number[][] = Array.from(input.triangles, (): number[] => []);
+    const adjacent: number[][] = Array.from(
+      input.triangles,
+      (): number[] => [],
+    );
     function normal(
       vertices: readonly Readonly<AutoMovieVector3Tuple>[],
       triangle: readonly [number, number, number],
@@ -3705,10 +3759,10 @@ export namespace AutoMovieRecoveryObservation {
     }: IAutoMovieRecoveryDiskBoundaryPreparation.IResult =
       AutoMovieRecoveryShape.prepareDiskBoundary(input, fail);
     const verticesMm: Readonly<AutoMovieVector3Tuple>[] = input.verticesMm.map(
-        (p: Readonly<AutoMovieVector3Tuple>): Readonly<AutoMovieVector3Tuple> => [
-          ...p,
-        ],
-      ),
+      (p: Readonly<AutoMovieVector3Tuple>): Readonly<AutoMovieVector3Tuple> => [
+        ...p,
+      ],
+    ),
       vertexKeys: string[] = [...input.vertexKeys];
     const insertedBoundaryVertices: IAutoMovieRecoveryDiskChart.IResult["insertedBoundaryVertices"] =
         [],
@@ -4110,10 +4164,10 @@ export namespace AutoMovieRecoveryObservation {
         ),
     );
     const verticesMm: Readonly<AutoMovieVector3Tuple>[] = input.verticesMm.map(
-        (p: Readonly<AutoMovieVector3Tuple>): Readonly<AutoMovieVector3Tuple> => [
-          ...p,
-        ],
-      ),
+      (p: Readonly<AutoMovieVector3Tuple>): Readonly<AutoMovieVector3Tuple> => [
+        ...p,
+      ],
+    ),
       vertexKeys: string[] = [...input.vertexKeys],
       fanKeys: string[] = [];
     const remap: Map<number, number>[] = Array.from(
@@ -4474,9 +4528,11 @@ export namespace AutoMovieRecoveryObservation {
       c: Readonly<AutoMovieVector3Tuple>,
     ): number {
       const x: number[] = b.map(
+        (value: number, k: number): number => value - a[k]!,
+      ),
+        y: number[] = c.map(
           (value: number, k: number): number => value - a[k]!,
-        ),
-        y: number[] = c.map((value: number, k: number): number => value - a[k]!);
+        );
       return (
         Math.hypot(
           x[1]! * y[2]! - x[2]! * y[1]!,
@@ -4496,8 +4552,8 @@ export namespace AutoMovieRecoveryObservation {
         const a: Vertex = polygon[i]!,
           b: Vertex = polygon[(i + 1) % polygon.length]!;
         const insideA: boolean = greater
-            ? a.uv[axis]! >= bound
-            : a.uv[axis]! <= bound,
+          ? a.uv[axis]! >= bound
+          : a.uv[axis]! <= bound,
           insideB: boolean = greater
             ? b.uv[axis]! >= bound
             : b.uv[axis]! <= bound;
@@ -4555,8 +4611,8 @@ export namespace AutoMovieRecoveryObservation {
       let retainedArea: number = 0,
         retainedChildren: number = 0;
       const minimum: number[] = [0, 1].map((k: number): number =>
-          Math.min(...source.map((p: Vertex): number => p.uv[k]!)),
-        ),
+        Math.min(...source.map((p: Vertex): number => p.uv[k]!)),
+      ),
         maximum: number[] = [0, 1].map((k: number): number =>
           Math.max(...source.map((p: Vertex): number => p.uv[k]!)),
         );
@@ -4808,8 +4864,8 @@ export namespace AutoMovieRecoveryObservation {
         boundaryUses.set(binding.id, (boundaryUses.get(binding.id) ?? 0) + 1);
         for (let interval: number = 0; interval + 1 < knots.length; interval++) {
           const a: number = canonicalParameter(
-              knots[binding.reversed ? interval + 1 : interval]!,
-            ),
+            knots[binding.reversed ? interval + 1 : interval]!,
+          ),
             b: number = canonicalParameter(
               knots[binding.reversed ? interval : interval + 1]!,
             ),
@@ -4902,8 +4958,8 @@ export namespace AutoMovieRecoveryObservation {
         });
     }
     const sharedBoundarySpans: number = [...spans.values()].filter(
-        (span: { uses: number }): boolean => span.uses > 1,
-      ).length,
+      (span: { uses: number }): boolean => span.uses > 1,
+    ).length,
       unmatchedBoundarySpans: number = [...spans.values()].filter(
         (span: { uses: number; boundary: string }): boolean =>
           span.uses === 1 && boundaryUses.get(span.boundary)! > 1,
@@ -5008,8 +5064,8 @@ export namespace AutoMovieRecoveryObservation {
           accepted: IRecoveryChartBoundaryAcceptedItem[] = [];
         for (let i: number = 1; i + 1 < points.length; i++) {
           const a: number[] = points[i]!.map(
-              (x: number, k: number): number => x - points[i - 1]![k]!,
-            ),
+            (x: number, k: number): number => x - points[i - 1]![k]!,
+          ),
             b: number[] = points[i + 1]!.map(
               (x: number, k: number): number => x - points[i]![k]!,
             );
@@ -5051,9 +5107,9 @@ export namespace AutoMovieRecoveryObservation {
             },
           );
         const total: number = fit.curve.phaseIntervals.reduce(
-            (sum: number, width: number): number => sum + width,
-            0,
-          ),
+          (sum: number, width: number): number => sum + width,
+          0,
+        ),
           knots: number[] = [0];
         for (const width of fit.curve.phaseIntervals)
           knots.push(knots.at(-1)! + width / total);
@@ -5283,7 +5339,9 @@ export namespace AutoMovieRecoveryObservation {
                 cut.fraction >= Math.max(qa, qb)
               )
                 continue;
-              const rows: Set<number> | undefined = incidence.get(indexed(a, b));
+              const rows: Set<number> | undefined = incidence.get(
+                indexed(a, b),
+              );
               if (!rows || rows.size !== 1)
                 throw new Error(
                   "A quarter-cut bank lacks one unique boundary triangle",
@@ -5322,9 +5380,9 @@ export namespace AutoMovieRecoveryObservation {
               chart.verticesMm.push([...cut.point]);
               chart.physicalKeys.push(cut.key);
               const children: [number, number, number][] = [
-                  [first, id, opposite],
-                  [id, last, opposite],
-                ],
+                [first, id, opposite],
+                [id, last, opposite],
+              ],
                 oldNormal: Readonly<AutoMovieVector3Tuple> = normal(
                   chart.verticesMm[old[0]]!,
                   chart.verticesMm[old[1]]!,
@@ -5578,7 +5636,9 @@ export namespace AutoMovieRecoveryObservation {
         for (let at: number = 0; at + 1 < side.length; ) {
           const first: string = chart.physicalKeys[side[at]!]!,
             second: string = chart.physicalKeys[side[at + 1]!]!,
-            arc: (typeof arcs)[number] = arcs[edgeArc.get(pair(first, second))!]!;
+            arc: (typeof arcs)[number] = arcs[edgeArc.get(
+              pair(first, second),
+            )!]!;
           const reverse: boolean = arc.word[0] !== first,
             word: string[] = reverse ? [...arc.word].reverse() : arc.word;
           if (
@@ -5869,7 +5929,9 @@ export namespace AutoMovieRecoveryObservation {
         const key: string = chart.physicalKeys[i]!,
           point: Readonly<AutoMovieVector3Tuple> = chart.verticesMm[i]!;
         if (!key) throw new Error("Private physical observations must be named");
-        const old: Readonly<AutoMovieVector3Tuple> | undefined = points.get(key);
+        const old: Readonly<AutoMovieVector3Tuple> | undefined = points.get(
+          key,
+        );
         if (
           old &&
           !insertionKeys.has(key) &&
@@ -5935,9 +5997,11 @@ export namespace AutoMovieRecoveryObservation {
       );
     for (const [base, { endpoints }] of cuts) {
       const a: Readonly<AutoMovieVector3Tuple> | undefined = points.get(
-          endpoints[0],
-        ),
-        b: Readonly<AutoMovieVector3Tuple> | undefined = points.get(endpoints[1]);
+        endpoints[0],
+      ),
+        b: Readonly<AutoMovieVector3Tuple> | undefined = points.get(
+          endpoints[1],
+        );
       if (
         !a ||
         !b ||
@@ -5949,7 +6013,11 @@ export namespace AutoMovieRecoveryObservation {
         );
       let previous: Readonly<AutoMovieVector3Tuple> = a;
       for (const cut of orderedCuts.get(base)!) {
-        const point: Readonly<AutoMovieVector3Tuple> = blend(a, b, cut.fraction);
+        const point: Readonly<AutoMovieVector3Tuple> = blend(
+          a,
+          b,
+          cut.fraction,
+        );
         if (
           point.every((v: number, k: number): boolean => v === previous[k]) ||
           point.every((v: number, k: number): boolean => v === b[k])
@@ -6236,8 +6304,10 @@ export namespace AutoMovieRecoveryObservation {
     }
     const current: Float64Array =
       input.initialValues === undefined
-        ? Float64Array.from({ length: width }, (_: unknown, i: number): number =>
-            Math.max(input.lower[i % 3]!, Math.min(input.upper[i % 3]!, 0)),
+        ? Float64Array.from(
+            { length: width },
+            (_: unknown, i: number): number =>
+              Math.max(input.lower[i % 3]!, Math.min(input.upper[i % 3]!, 0)),
           )
         : Float64Array.from(input.initialValues);
     const scaledStart: Float64Array = Float64Array.from(
@@ -6389,7 +6459,9 @@ export namespace AutoMovieRecoveryObservation {
       if (states[id] === 2) continue;
       if (input.maxDepth === 0)
         throw new Error("An affine relation exceeds maxDepth");
-      const stack: IRecoveryChartControlRelationsStackItem[] = [{ id, next: 0 }];
+      const stack: IRecoveryChartControlRelationsStackItem[] = [
+        { id, next: 0 },
+      ];
       states[id] = 1;
       while (stack.length) {
         const frame: IRecoveryChartControlRelationsFrame = stack.at(-1)!;
@@ -7145,11 +7217,11 @@ export namespace AutoMovieRecoveryObservation {
       AutoMovieEngineText.compareCodeUnits,
     );
     const initialFans: Map<number, string>[] = fanLabels(
-        source,
-        input.occurrenceKeys,
-        input.triangles,
-        features,
-      ),
+      source,
+      input.occurrenceKeys,
+      input.triangles,
+      features,
+    ),
       collisions: Set<string> = new Set();
     for (const [key, feature] of features) {
       const rows: IAutoMovieRecoveryDirectedEdgeIncidence[] =
@@ -7187,11 +7259,11 @@ export namespace AutoMovieRecoveryObservation {
         AutoMovieEngineText.compareCodeUnits,
       );
     const labels: Map<number, string>[] = fanLabels(
-        subdivided,
-        occurrences,
-        triangles,
-        expanded,
-      ),
+      subdivided,
+      occurrences,
+      triangles,
+      expanded,
+    ),
       remap: Map<number, number>[] = Array.from(
         vertices,
         (): Map<number, number> => new Map(),
@@ -7202,8 +7274,8 @@ export namespace AutoMovieRecoveryObservation {
       generatedKeys: Set<string> = new Set(occurrences);
     for (let vertex: number = 0; vertex < vertices.length; vertex++) {
       const words: string[] = [...new Set(labels[vertex]!.values())].sort(
-          AutoMovieEngineText.compareCodeUnits,
-        ),
+        AutoMovieEngineText.compareCodeUnits,
+      ),
         ids: Map<string, number> = new Map();
       words.forEach((word: string, fan: number): void => {
         const key: string =
@@ -7331,9 +7403,9 @@ export namespace AutoMovieRecoveryObservation {
           ]),
         );
       const faces: number[] = [...component].sort(
-          (a: number, b: number): number =>
-            AutoMovieEngineText.compareCodeUnits(words[a]!, words[b]!),
-        ),
+        (a: number, b: number): number =>
+          AutoMovieEngineText.compareCodeUnits(words[a]!, words[b]!),
+      ),
         chart: number = charts.length;
       for (const [id, ordinal] of local) {
         if (chartOf.has(id))
@@ -7491,17 +7563,19 @@ export namespace AutoMovieRecoveryObservation {
           "Prolonged field is incompatible with the new coefficient relations at the declared tolerance",
         );
     }
-    const solved: IAutoMovieRecoveryChartBoxSolve.IResult = AutoMovieRecoveryObservation.solveChartBox({
-      hessian: hessian.map((row: Map<number, number>): [number, number][] => [
-        ...row,
-      ]),
-      rhs: [...rhs],
-      lower: lo,
-      upper: hi,
-      maxIterations: input.maxIterations,
-      gradientTolerance: input.gradientTolerance,
-      initialValues,
-    });
+    const solved: IAutoMovieRecoveryChartBoxSolve.IResult = AutoMovieRecoveryObservation.solveChartBox(
+      {
+        hessian: hessian.map((row: Map<number, number>): [number, number][] => [
+          ...row,
+        ]),
+        rhs: [...rhs],
+        lower: lo,
+        upper: hi,
+        maxIterations: input.maxIterations,
+        gradientTolerance: input.gradientTolerance,
+        initialValues,
+      },
+    );
     const x: Float64Array = solved.values,
       iterations: number = solved.iterations,
       projectedGradient: number = solved.projectedGradient;
@@ -7833,7 +7907,13 @@ export namespace AutoMovieRecoveryObservation {
         ];
         if (edge.line === 0 || edge.line === 1) {
           const side: number =
-            edge.axis === 0 ? (edge.line === 0 ? 0 : 2) : edge.line === 0 ? 3 : 1;
+            edge.axis === 0
+              ? edge.line === 0
+                ? 0
+                : 2
+              : edge.line === 0
+                ? 3
+                : 1;
           normalFan = `${chart.name}.boundary-bank.${side}`;
           const whole: (typeof chart.boundaries)[number] & {
             pieces?: {
@@ -7856,7 +7936,9 @@ export namespace AutoMovieRecoveryObservation {
             piece?.boundary ?? whole;
           normalFan = `${chart.name}.arc.${boundary.id}.walk.${(side < 2 ? 1 : -1) * (boundary.reversed ? -1 : 1)}`;
           function parameter(value: number): number {
-            const knot: number = (piece?.knots ?? boundary.knots).indexOf(value);
+            const knot: number = (piece?.knots ?? boundary.knots).indexOf(
+              value,
+            );
             const local: number = piece
               ? value === piece.start
                 ? 0
@@ -7936,7 +8018,9 @@ export namespace AutoMovieRecoveryObservation {
         [0, 4, 8, 12],
       ];
       for (const binding of chart.leafLayout.bindings) {
-        const master: IRecoveryChartLeafAssemblyMaster = local.get(binding.edge)!;
+        const master: IRecoveryChartLeafAssemblyMaster = local.get(
+          binding.edge,
+        )!;
         const start: number =
           binding.start === 0
             ? master.start
@@ -7982,7 +8066,9 @@ export namespace AutoMovieRecoveryObservation {
             Math.max(start, end),
           );
         if (start > end) net.reverse();
-        const patch: (typeof chart.patches)[number] = byPatch.get(binding.patch)!;
+        const patch: (typeof chart.patches)[number] = byPatch.get(
+          binding.patch,
+        )!;
         for (let k: number = 0; k < 4; k++) {
           const point: Readonly<AutoMovieVector3Tuple> =
             chart.controlsMm[patch.controlIds[sideSlots[binding.side]![k]!]!]!;
@@ -8456,15 +8542,19 @@ export namespace AutoMovieRecoveryObservation {
         | undefined;
     for (let round: number = 0; ; round++)
       try {
-        const layout: IAutoMovieRecoveryChartCollar.IResult = AutoMovieRecoveryObservation.prepareChartCollar({
-          knots: input.knots,
-          maxLeaves: input.maxPatches,
-          splits,
-        });
-        const registry: IAutoMovieRecoveryChartLeafControls.IResult = AutoMovieRecoveryObservation.createChartLeafControls({
-          leaves: layout.leaves,
-          maxControls: 16 * input.maxPatches,
-        });
+        const layout: IAutoMovieRecoveryChartCollar.IResult = AutoMovieRecoveryObservation.prepareChartCollar(
+          {
+            knots: input.knots,
+            maxLeaves: input.maxPatches,
+            splits,
+          },
+        );
+        const registry: IAutoMovieRecoveryChartLeafControls.IResult = AutoMovieRecoveryObservation.createChartLeafControls(
+          {
+            leaves: layout.leaves,
+            maxControls: 16 * input.maxPatches,
+          },
+        );
         const patches: IRecoveryChartLeafFitPatch[] = registry.patches.map(
           (
             patch: IAutoMovieRecoveryChartLeafControls.IResult["patches"][number],
@@ -8564,7 +8654,7 @@ export namespace AutoMovieRecoveryObservation {
           );
         }
         function locate(uv: readonly number[]): number {
-          const found: number = layout.leaves.findIndex(
+        const found: number = layout.leaves.findIndex(
             (
               leaf: IAutoMovieRecoveryChartCollar.IResult["leaves"][number],
             ): boolean =>
@@ -8573,12 +8663,12 @@ export namespace AutoMovieRecoveryObservation {
               uv[1]! >= leaf.bounds[2] &&
               uv[1]! <= leaf.bounds[3],
           );
-          if (found < 0)
+        if (found < 0)
             throw new Error(
               "A private correspondence lies outside the covering collar",
             );
-          return found;
-        }
+        return found;
+      }
         const observations: IAutoMovieRecoveryChartFit.IInput["observations"][number][] =
           [];
         function add(
@@ -8586,16 +8676,16 @@ export namespace AutoMovieRecoveryObservation {
           pointMm: Readonly<AutoMovieVector3Tuple>,
           weight: number,
         ): void {
-          const patch: number = locate(uv),
+        const patch: number = locate(uv),
             r: readonly number[] = layout.leaves[patch]!.bounds;
-          observations.push({
-            patch,
-            u: (uv[0]! - r[0]!) / (r[1]! - r[0]!),
-            v: (uv[1]! - r[2]!) / (r[3]! - r[2]!),
-            pointMm,
-            weight,
-          });
-        }
+        observations.push({
+          patch,
+          u: (uv[0]! - r[0]!) / (r[1]! - r[0]!),
+          v: (uv[1]! - r[2]!) / (r[3]! - r[2]!),
+          pointMm,
+          weight,
+        });
+      }
         const weights: Float64Array = new Float64Array(input.verticesMm.length);
         let sourceAreaMm2: number = 0;
         for (const t of input.triangles) {
@@ -8603,8 +8693,8 @@ export namespace AutoMovieRecoveryObservation {
             b: Readonly<AutoMovieVector3Tuple> = input.verticesMm[t[1]]!,
             c: Readonly<AutoMovieVector3Tuple> = input.verticesMm[t[2]]!;
           const x: number[] = b.map(
-              (value: number, k: number): number => value - a[k]!,
-            ),
+            (value: number, k: number): number => value - a[k]!,
+          ),
             y: number[] = c.map(
               (value: number, k: number): number => value - a[k]!,
             );
@@ -8653,12 +8743,12 @@ export namespace AutoMovieRecoveryObservation {
           seed: number,
           k: 0 | 1 | 2,
         ): number {
-          return all.reduce(
-            (x: number, p: Readonly<AutoMovieVector3Tuple>): number =>
-              pick(x, p[k]),
-            seed,
-          );
-        }
+        return all.reduce(
+          (x: number, p: Readonly<AutoMovieVector3Tuple>): number =>
+            pick(x, p[k]),
+          seed,
+        );
+      }
         const lower: Readonly<AutoMovieVector3Tuple> = [
           extreme(Math.min, Infinity, 0),
           extreme(Math.min, Infinity, 1),
@@ -8966,7 +9056,9 @@ export namespace AutoMovieRecoveryObservation {
         "The physical tangent frame is unresolved at binary64 angular precision",
       );
     const q2: number[] = remainder.map((x: number): number => x / r22);
-    const sourceAreaMm2: number = r11 >= r22 ? (r11 / 2) * r22 : r11 * (r22 / 2);
+    const sourceAreaMm2: number = r11 >= r22
+      ? (r11 / 2) * r22
+      : r11 * (r22 / 2);
     const tangentScaleRatio: number = Math.min(r11, r22) / Math.max(r11, r22);
     const reconstructionErrorMm: number = Math.max(
       Math.hypot(...a.map((x: number, k: number): number => x - q1[k]! * r11)),
@@ -9223,7 +9315,13 @@ export namespace AutoMovieRecoveryObservation {
         for (const side of [0, 1, 2, 3] as const) {
           const axis: 0 | 1 = side % 2 === 0 ? 0 : 1,
             value: number =
-              leaf.bounds[side === 0 ? 2 : side === 1 ? 1 : side === 2 ? 3 : 0]!;
+              leaf.bounds[side === 0
+                ? 2
+                : side === 1
+                  ? 1
+                  : side === 2
+                    ? 3
+                    : 0]!;
           if (value === 0 || value === 1) continue;
           const key: string = `${axis}:${value}`;
           if (!lines.has(key))
@@ -9329,10 +9427,24 @@ export namespace AutoMovieRecoveryObservation {
       query: IAutoMovieRecoveryEventRegion.IQuery,
     ): IAutoMovieRecoveryEventRegion.IResult => {
       const work: IAutoMovieRecoveryEventRegionCells.IResult =
-        AutoMovieRecoveryObservation.createEventRegionCells(source, prepared, query);
+        AutoMovieRecoveryObservation.createEventRegionCells(
+          source,
+          prepared,
+          query,
+        );
       const topology: IAutoMovieRecoveryEventRegionTopology.IResult =
-        AutoMovieRecoveryObservation.createEventRegionTopology(source, prepared, work);
-      return AutoMovieRecoveryObservation.createEventRegionPorts(source, prepared, work, topology, query);
+        AutoMovieRecoveryObservation.createEventRegionTopology(
+          source,
+          prepared,
+          work,
+        );
+      return AutoMovieRecoveryObservation.createEventRegionPorts(
+        source,
+        prepared,
+        work,
+        topology,
+        query,
+      );
     };
   }
 
@@ -9678,7 +9790,12 @@ export namespace AutoMovieRecoveryObservation {
     for (const [id, ports] of claims)
       if (ports.length > 1) {
         const occurrence: Occurrence = occurrenceById.get(id)!;
-        issue("overlapping-port-boundary-claims", [occurrence.cell], [id], ports);
+        issue(
+          "overlapping-port-boundary-claims",
+          [occurrence.cell],
+          [id],
+          ports,
+        );
       }
     result.issues.forEach((entry: Issue, i: number): void => {
       const components: Set<number> = new Set(
@@ -9820,7 +9937,9 @@ export namespace AutoMovieRecoveryObservation {
       cellNodes,
       issue,
     }: IAutoMovieRecoveryEventRegionCells.IResult = work;
-    const parent: number[] = result.cells.map((_: Cell, i: number): number => i);
+    const parent: number[] = result.cells.map(
+      (_: Cell, i: number): number => i,
+    );
     const rank: Uint8Array = new Uint8Array(parent.length);
     function root(id: number): number {
       let r: number = id;
@@ -10045,8 +10164,8 @@ export namespace AutoMovieRecoveryObservation {
               queue.push(next);
             }
         const degrees: number[] = [...graph.values()].map(
-            (list: string[]): number => list.length,
-          ),
+          (list: string[]): number => list.length,
+        ),
           ends: number = degrees.filter((d: number): boolean => d === 1).length;
         if (
           seen.size !== graph.size ||
@@ -10435,10 +10554,10 @@ export namespace AutoMovieRecoveryObservation {
     lex: (a: string, b: string) => number,
   ): IAutoMovieRecoveryFeatureChartCutsSubdivide.IResult {
     const vertices: Readonly<AutoMovieVector3Tuple>[] = input.verticesMm.map(
-        (p: Readonly<AutoMovieVector3Tuple>): Readonly<AutoMovieVector3Tuple> => [
-          ...p,
-        ],
-      ),
+      (p: Readonly<AutoMovieVector3Tuple>): Readonly<AutoMovieVector3Tuple> => [
+        ...p,
+      ],
+    ),
       physical: string[] = [...input.physicalKeys],
       occurrences: string[] = [...input.occurrenceKeys],
       occurrenceSet: Set<string> = new Set(occurrences);
@@ -10585,7 +10704,12 @@ export namespace AutoMovieRecoveryObservation {
       occurrences.push(occurrence);
       occurrenceSet.add(occurrence);
       physicalPositions.set(key, point);
-      insertions.push({ edgeKeys, fractionFromFirst: 0.5, key, pointMm: point });
+      insertions.push({
+        edgeKeys,
+        fractionFromFirst: 0.5,
+        key,
+        pointMm: point,
+      });
     }
     const triangles: [number, number, number][] = [],
       owners: number[] = [],
@@ -10633,8 +10757,8 @@ export namespace AutoMovieRecoveryObservation {
       }
     }
     const subdivided: IAutoMovieRecoveryObservedMeshTopology = midpoints.size
-        ? analyze(vertices, triangles)
-        : source,
+      ? analyze(vertices, triangles)
+      : source,
       measuredAreas: number[] = new Array(input.triangles.length).fill(0);
     triangles.forEach(
       (_: readonly [number, number, number], face: number): void => {
@@ -10764,8 +10888,8 @@ export namespace AutoMovieRecoveryObservation {
               queue.push(to);
             }
         const degrees: number[] = [...link.values()].map(
-            (set: Set<number>): number => set.size,
-          ),
+          (set: Set<number>): number => set.size,
+        ),
           ends: number = degrees.filter(
             (degree: number): boolean => degree === 1,
           ).length;
@@ -10845,7 +10969,9 @@ export namespace AutoMovieRecoveryObservation {
       throw new Error(
         "Feature preparation needs an explicit remaining chart budget",
       );
-    const cut: IAutoMovieRecoveryFeatureChartCuts.IResult = AutoMovieRecoveryObservation.createFeatureChartCuts(input),
+    const cut: IAutoMovieRecoveryFeatureChartCuts.IResult = AutoMovieRecoveryObservation.createFeatureChartCuts(
+      input,
+    ),
       charts: IAutoMovieRecoveryFeatureChartPreparation.IResult["charts"] = [],
       unsupported: IAutoMovieRecoveryFeatureChartPreparation.IResult["unsupported"] =
         [];
@@ -10873,12 +10999,14 @@ export namespace AutoMovieRecoveryObservation {
               ],
             ),
           );
-          const disk: IAutoMovieRecoveryMultiBoundaryChart.IResult = AutoMovieRecoveryObservation.analyzeMultiBoundaryChart({
-            verticesMm,
-            triangles,
-            vertexKeys: chart.occurrenceKeys,
-            cycles: chart.cycles,
-          });
+          const disk: IAutoMovieRecoveryMultiBoundaryChart.IResult = AutoMovieRecoveryObservation.analyzeMultiBoundaryChart(
+            {
+              verticesMm,
+              triangles,
+              vertexKeys: chart.occurrenceKeys,
+              cycles: chart.cycles,
+            },
+          );
           verticesMm = disk.verticesMm;
           triangles = disk.triangles;
           physicalKeys = disk.vertexKeys.map(
@@ -10888,13 +11016,15 @@ export namespace AutoMovieRecoveryObservation {
           if (physicalKeys.some((key: string): boolean => !key))
             throw new Error("An auxiliary cut lost original physical identity");
         }
-        const disk: IAutoMovieRecoveryDiskChart.IResult = AutoMovieRecoveryObservation.prepareDiskChart({
-          verticesMm,
-          triangles,
-          vertexKeys: physicalKeys,
-          boundaryCycle: cycle,
-          cornerDegrees: input.cornerDegrees,
-        });
+        const disk: IAutoMovieRecoveryDiskChart.IResult = AutoMovieRecoveryObservation.prepareDiskChart(
+          {
+            verticesMm,
+            triangles,
+            vertexKeys: physicalKeys,
+            boundaryCycle: cycle,
+            cornerDegrees: input.cornerDegrees,
+          },
+        );
         charts.push({
           name,
           verticesMm: disk.verticesMm,

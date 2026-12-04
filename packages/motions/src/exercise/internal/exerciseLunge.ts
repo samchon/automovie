@@ -12,14 +12,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { prepareHumanRangeLimit } from "../../compose/internal/humanRangeLimit";
+import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
+import { prepareHumanRangeLimit } from "../../compose/internal/prepareHumanRangeLimit";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../../compose/internal/prepareLiveHumanLegGoal";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanLegArc } from "../../compose/internal/humanLegArc";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * The forward lunge of `exercise`: the hips come down until the lead thigh is

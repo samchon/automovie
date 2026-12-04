@@ -75,6 +75,56 @@ namespace FamilyConicHipSupport {
     "vv",
   ];
 
+  /**
+   * Run one complete five-case source/column inspection round without final
+   * skin.
+   */
+  export async function main(): Promise<void> {
+    const output: string | undefined = process.argv
+      .find((argument: string): boolean => argument.startsWith("--out="))
+      ?.slice(6);
+    if (output === undefined || !nodePath.isAbsolute(output))
+      throw new Error("--out needs an absolute directory");
+    const root: string = nodePath.resolve(
+      process.cwd(),
+      process.cwd().endsWith("test") ? ".." : ".",
+    );
+    if (
+      !nodePath
+        .resolve(output)
+        .startsWith(nodePath.join(root, "packages/human/.shots") + nodePath.sep)
+    )
+      throw new Error("Output must be under packages/human/.shots");
+    const receipt: { payload: string } = JSON.parse(
+      await fs.readFile(
+        nodePath.join(root, "packages/human/.shots/ownership-20261116/before.json"),
+        "utf8",
+      ),
+    ) as { payload: string };
+    const original: Baseline["original"] = JSON.parse(
+      receipt.payload,
+    ) as Baseline["original"];
+    let baseline: Baseline = {
+      sources: new Map(),
+      assembly: H.assemble(),
+      original: { root: original.root, fills: original.fills },
+    };
+    await fs.mkdir(output, { recursive: true });
+    for (const breadth of CASES) {
+      const result: ReturnType<typeof inspect> = inspect(breadth, baseline);
+      const file: string = nodePath.join(output, "case-" + breadth + ".json");
+      await fs.writeFile(file, JSON.stringify(result.report), { flag: "wx" });
+      if (breadth === CASES[0])
+        baseline = {
+          sources: result.sources,
+          assembly: result.assembly,
+          original: baseline.original,
+        };
+      process.stdout.write(
+        JSON.stringify({ breadth, file, sources: result.sources.size }) + "\n",
+      );
+    }
+  }
   /** Exact data fingerprint; callable axis ownership is read separately. */
   function hash(value: unknown): string {
     return createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -484,56 +534,6 @@ namespace FamilyConicHipSupport {
         ],
       },
     };
-  }
-  /**
-   * Run one complete five-case source/column inspection round without final
-   * skin.
-   */
-  export async function main(): Promise<void> {
-    const output: string | undefined = process.argv
-      .find((argument: string): boolean => argument.startsWith("--out="))
-      ?.slice(6);
-    if (output === undefined || !nodePath.isAbsolute(output))
-      throw new Error("--out needs an absolute directory");
-    const root: string = nodePath.resolve(
-      process.cwd(),
-      process.cwd().endsWith("test") ? ".." : ".",
-    );
-    if (
-      !nodePath
-        .resolve(output)
-        .startsWith(nodePath.join(root, "packages/human/.shots") + nodePath.sep)
-    )
-      throw new Error("Output must be under packages/human/.shots");
-    const receipt: { payload: string } = JSON.parse(
-      await fs.readFile(
-        nodePath.join(root, "packages/human/.shots/ownership-20261116/before.json"),
-        "utf8",
-      ),
-    ) as { payload: string };
-    const original: Baseline["original"] = JSON.parse(
-      receipt.payload,
-    ) as Baseline["original"];
-    let baseline: Baseline = {
-      sources: new Map(),
-      assembly: H.assemble(),
-      original: { root: original.root, fills: original.fills },
-    };
-    await fs.mkdir(output, { recursive: true });
-    for (const breadth of CASES) {
-      const result: ReturnType<typeof inspect> = inspect(breadth, baseline);
-      const file: string = nodePath.join(output, "case-" + breadth + ".json");
-      await fs.writeFile(file, JSON.stringify(result.report), { flag: "wx" });
-      if (breadth === CASES[0])
-        baseline = {
-          sources: result.sources,
-          assembly: result.assembly,
-          original: baseline.original,
-        };
-      process.stdout.write(
-        JSON.stringify({ breadth, file, sources: result.sources.size }) + "\n",
-      );
-    }
   }
 }
 

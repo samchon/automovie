@@ -4,14 +4,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { namedFacts } from "../internal/predicates";
 
-function disjoint(
-  a: readonly AutoMovieHumanoidBone[],
-  b: readonly AutoMovieHumanoidBone[],
-): boolean {
-  const set: Set<AutoMovieHumanoidBone> = new Set(a);
-  return b.every((x: AutoMovieHumanoidBone): boolean => !set.has(x));
-}
-
 /**
  * Observe literal region sizes, selected semantic membership, disjointness and
  * fullBody concatenation. The runtime unit does not enumerate the complete
@@ -99,4 +91,12 @@ export function test_perform_body_region_bones(): void {
     [...lower, ...upper, ...head],
   );
   TestValidator.equals("fullBody has no duplicates", new Set(full).size, 55);
+}
+
+function disjoint(
+  a: readonly AutoMovieHumanoidBone[],
+  b: readonly AutoMovieHumanoidBone[],
+): boolean {
+  const set: Set<AutoMovieHumanoidBone> = new Set(a);
+  return b.every((x: AutoMovieHumanoidBone): boolean => !set.has(x));
 }

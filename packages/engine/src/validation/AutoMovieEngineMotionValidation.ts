@@ -1,42 +1,41 @@
 import {
   IAutoMovieClip,
+  IAutoMovieCompiledFormation,
+  IAutoMovieCompiledFormationHero,
   IAutoMovieDiagnostic,
+  IAutoMovieFormationSlotMotion,
+  IAutoMovieKeyframe,
+  IAutoMovieMotion,
+  IAutoMovieShotParticipant,
   IAutoMovieSkeleton,
   IAutoMovieValidation,
-  IAutoMovieShotParticipant,
-  IAutoMovieCompiledFormation,
-  IAutoMovieFormationSlotMotion,
-  IAutoMovieCompiledFormationHero,
-  IAutoMovieMotion,
-  IAutoMovieKeyframe,
+  type IAutoMovieClipChannelGate,
+  type IAutoMovieClipShapeFault,
+  type IAutoMovieClipTrackShapeFaults,
+  type IAutoMovieConstraintViolation,
+  type IAutoMovieContinuityTolerances,
+  type IAutoMovieShotContract,
+  type IAutoMovieTrack,
+  type IAutoMovieValidateContinuity,
+  type IAutoMovieValidateFormationSlotMotions,
+  type IAutoMovieValidateMotion,
+  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
-import type {
-  IAutoMovieClipChannelGate,
-  IAutoMovieClipShapeFault,
-  IAutoMovieClipTrackShapeFaults,
-  IAutoMovieConstraintViolation,
-  IAutoMovieShotContract,
-  IAutoMovieValidateContinuity,
-  IAutoMovieValidateFormationSlotMotions,
-  IAutoMovieValidateMotion,
-  IAutoMovieViolationCollector,
-  IAutoMovieTrack,
-  IAutoMovieContinuityTolerances,
-} from "@automovie/interface";
-import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
-import { pushViolation } from "./internal/pushViolation";
+
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { engineDiagnostic } from "./internal/engineDiagnostic";
-import { readContinuityTolerances } from "./internal/readContinuityTolerances";
-import { compareContinuityBoundary } from "./internal/compareContinuityBoundary";
-import { validateExpression } from "./internal/validateExpression";
-import { prepareValidatePose } from "./internal/validatePose";
-import { channelValueWidth } from "./internal/channelValueWidth";
+import { AutoMovieEngineValidation } from "./AutoMovieEngineValidation";
+import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
 import { FORMATION_SLOT_EXCEPTION_LIMIT } from "./internal/FORMATION_SLOT_EXCEPTION_LIMIT";
+import { channelValueWidth } from "./internal/channelValueWidth";
 import { checkAngularSpeed } from "./internal/checkAngularSpeed";
+import { compareContinuityBoundary } from "./internal/compareContinuityBoundary";
+import { engineDiagnostic } from "./internal/engineDiagnostic";
+import { pushViolation } from "./internal/pushViolation";
+import { readContinuityTolerances } from "./internal/readContinuityTolerances";
+import { validateExpression } from "./internal/validateExpression";
 import { validateHonorableChannel } from "./internal/validateHonorableChannel";
 import { validateKeyframeBezier } from "./internal/validateKeyframeBezier";
-import { AutoMovieEngineValidation } from "./AutoMovieEngineValidation";
+import { validatePose } from "./internal/validatePose";
 
 /** Validate motions, clips, continuity and formation slot motions. */
 export namespace AutoMovieEngineMotionValidation {
@@ -77,7 +76,7 @@ export namespace AutoMovieEngineMotionValidation {
         motion.keyframes.length,
       );
 
-    let validateKeyframePose: ReturnType<typeof prepareValidatePose> | undefined;
+    let validateKeyframePose: ReturnType<typeof validatePose.prepareValidatePose> | undefined;
     let previousTime: number = -Infinity;
     motion.keyframes.forEach((kf: IAutoMovieKeyframe, i: number): void => {
       const kp: string = `${path}.keyframes[${i}]`;
@@ -97,7 +96,7 @@ export namespace AutoMovieEngineMotionValidation {
         );
       validateKeyframeBezier(kf, kp, collector);
 
-      validateKeyframePose ??= prepareValidatePose(skeleton);
+      validateKeyframePose ??= validatePose.prepareValidatePose(skeleton);
       validateKeyframePose({ pose: kf.pose, path: `${kp}.pose`, collector });
       if (kf.expression !== null)
         validateExpression({

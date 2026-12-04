@@ -1,12 +1,13 @@
 import type { IAutoMovieInteractionEvent } from "../cinematics/IAutoMovieInteractionEvent";
-import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
+import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
 import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
+import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
 import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHumanScheduledInstant";
 import type { IAutoMovieCheckLegality } from "./IAutoMovieCheckLegality";
 import type { IAutoMovieComposition } from "./IAutoMovieComposition";
@@ -66,6 +67,14 @@ export namespace IAutoMovieMotionHumanPerformance {
      * until a later ordinary grip, mount or launch takes it.
      */
     sharedCarry?: readonly IAutoMovieMotionHumanSharedCarry.IPreparedEpisode[];
+
+    /**
+     * Contacts among groups of at least three performers. The performance
+     * verifies the displayed contact sites and body clearance continuously
+     * and publishes contact boundaries on the film clock. A performer may
+     * belong to one group.
+     */
+    groupContacts?: readonly IGroupContacts[];
 
     /** What everyone does. */
     composition: IAutoMovieComposition;
@@ -128,6 +137,54 @@ export namespace IAutoMovieMotionHumanPerformance {
      * `props`. None when absent.
      */
     entities?: readonly IEntity[];
+  }
+
+  /**
+   * Contacts among actors playing one placed span each. Members may hold
+   * still or follow unplanted world translations, direct world-axis turns,
+   * and direct joint curves. World pitch stays within 45 degrees of neutral.
+   * A turn may change axes once at a neutral orientation with zero angular
+   * rate on both sides. Multicell pitch and axis-changing turns match
+   * orientations and angular rates at their joins and stop at held ends.
+   * Each pair holds its sites within the film tolerance and facing one another
+   * during its own window.
+   * All bodies keep clearance from the first opening to the last closing.
+   */
+  export interface IGroupContacts {
+    /** Distinct subject ids. Each subject must participate in a contact. */
+    members: readonly string[];
+
+    /** Contacts opening and closing within the group's admitted span. */
+    contacts: readonly IGroupContact[];
+
+    /**
+     * Optional subject whose starting place stays fixed. With an anchor,
+     * translate the other actors horizontally before staging to coincide their
+     * entered surface sites. All members must connect to the anchor and all
+     * cycles must agree. Otherwise keep each actor's authored placement.
+     */
+    anchor?: string;
+  }
+
+  /** An observed touch between two regions, without a weight transfer. */
+  export interface IGroupContact extends IAutoMovieMotionInterval {
+    /** The first surface. The contact is published on both endpoints. */
+    a: IGroupContactEndpoint;
+
+    /** The other performer's surface. */
+    b: IGroupContactEndpoint;
+  }
+
+  /** One region on a performer that participates in a group contact. */
+  export interface IGroupContactEndpoint {
+    /** Subject id of the person carrying the surface. */
+    subject: string;
+
+    /** The part described by the region. */
+    part: IAutoMovieMotionHumanPreparedContact["part"];
+
+    /** The body's named surface point. */
+    region: AutoMovieHumanoidRegion;
   }
 
   /**

@@ -9,28 +9,6 @@ import { atLeast, flatBasin } from "../internal/fluidFixtures";
 import { nclose } from "../internal/predicates";
 
 /**
- * Construct the same original basin with only the east wall/open condition and
- * explanatory id switched; both twins keep identical initial water and solver
- * settings.
- */
-function spillway(open: boolean): IAutoMovieFluidDomain {
-  return flatBasin({
-    columns: 8,
-    rows: 2,
-    depth: 0.5,
-    overrides: {
-      id: open ? "spillway" : "tank",
-      boundaries: {
-        xMin: "wall",
-        xMax: open ? "open" : "wall",
-        zMin: "wall",
-        zMax: "wall",
-      },
-    },
-  });
-}
-
-/**
  * An `open` edge spills the basin and books every cubic metre that left; the
  * identical basin closed by a `wall` loses nothing at all.
  *
@@ -128,4 +106,26 @@ export function test_fluid_open_outflow(): void {
     "walled twin retains its uniform depth",
     walled.depth.every((value: number): boolean => nclose(value, 0.5, 0)),
   );
+}
+
+/**
+ * Construct the same original basin with only the east wall/open condition and
+ * explanatory id switched; both twins keep identical initial water and solver
+ * settings.
+ */
+function spillway(open: boolean): IAutoMovieFluidDomain {
+  return flatBasin({
+    columns: 8,
+    rows: 2,
+    depth: 0.5,
+    overrides: {
+      id: open ? "spillway" : "tank",
+      boundaries: {
+        xMin: "wall",
+        xMax: open ? "open" : "wall",
+        zMin: "wall",
+        zMax: "wall",
+      },
+    },
+  });
 }

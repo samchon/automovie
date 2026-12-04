@@ -45,12 +45,11 @@ export function emitBuildingRoom(
   anchors[name] = world;
   const rings: IAutoMovieVector3[][] = room.support.rings.map(
     (ring: IAutoMovieProfilePoint[]): IAutoMovieVector3[] =>
-      ring.map(
-        (point: IAutoMovieProfilePoint): IAutoMovieVector3 =>
-          AutoMovieEngineBeat.placeTransformedPoint(
-            root,
-            AutoMovieEngineVector3.create(point.x, level.elevation, point.y),
-          ),
+      ring.map((point: IAutoMovieProfilePoint): IAutoMovieVector3 =>
+        AutoMovieEngineBeat.placeTransformedPoint(
+          root,
+          AutoMovieEngineVector3.create(point.x, level.elevation, point.y),
+        ),
       ),
   );
   environment.spaces.push({
@@ -100,7 +99,10 @@ export function emitBuildingRoom(
       kind,
       parent,
       space: name,
-      transform: AutoMovieEngineTransform.of(AutoMovieEngineVector3.create(0, y, 0), rotation),
+      transform: AutoMovieEngineTransform.of(
+        AutoMovieEngineVector3.create(0, y, 0),
+        rotation,
+      ),
       model: model.id,
     });
   }
@@ -123,7 +125,10 @@ function prismCells(
 ): IAutoMovieConvexSpaceCell[] {
   const points: IAutoMovieVector3[] = region.points.map(
     (point: IAutoMovieProfilePoint): IAutoMovieVector3 =>
-      AutoMovieEngineBeat.placeTransformedPoint(root, AutoMovieEngineVector3.create(point.x, bottom, point.y)),
+      AutoMovieEngineBeat.placeTransformedPoint(
+        root,
+        AutoMovieEngineVector3.create(point.x, bottom, point.y),
+      ),
   );
   const y: number = root.translation.y + bottom;
   const cells: IAutoMovieConvexSpaceCell[] = [];
@@ -136,7 +141,10 @@ function prismCells(
       const a: IAutoMovieVector3 = points[region.triangles[index + edge]!]!;
       const b: IAutoMovieVector3 =
         points[region.triangles[index + ((edge + 1) % 3)]!]!;
-      const direction: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a);
+      const direction: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        b,
+        a,
+      );
       const length: number = Math.hypot(direction.x, direction.z);
       const normal: IAutoMovieVector3 = AutoMovieEngineVector3.create(
         direction.z / length,

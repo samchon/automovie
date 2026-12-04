@@ -21,17 +21,20 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { WorkoutSupport } from "../../exercise/workout/WorkoutSupport";
+import { getUpPoses } from "../../compose/floor/getUpPoses";
+import { planSupport } from "../../compose/locomotion/planSupport";
+import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
+import {
+  prepareSupportKeyBlended,
+} from "../../compose/locomotion/prepareSupportKeyBlended";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
+import { WorkoutSupport } from "../../exercise/workout/WorkoutSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { planSupport } from "../../compose/locomotion/support";
-import { prepareStandPosture } from "../../compose/locomotion/stand";
-import { prepareSupportKeyBlended } from "../../compose/locomotion/supportKey";
-import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * A squat vault over a box: the hands set on the near edge of the box's top,
@@ -211,7 +214,7 @@ export namespace squatVault {
           },
           {
             contacts: [palm("left"), palm("right")],
-            prefer: GET_UP_POSES_POSES.squat,
+            prefer: getUpPoses.POSES.squat,
             event: "tucked",
           },
         ],

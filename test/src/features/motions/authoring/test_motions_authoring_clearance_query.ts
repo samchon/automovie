@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -98,7 +101,10 @@ export async function test_motions_authoring_clearance_query(): Promise<void> {
     })(posture, 0)[0]!.distance;
   }
 
-  const there: number = one(base, "rightHand", { type: "own", bones: ["head"] });
+  const there: number = one(base, "rightHand", {
+    type: "own",
+    bones: ["head"],
+  });
   const back: number = one(base, "head", { type: "own", bones: ["rightHand"] });
   TestValidator.predicate(
     "two own parts read one positive distance either way round",

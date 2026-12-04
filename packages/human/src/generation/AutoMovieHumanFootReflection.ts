@@ -4,8 +4,8 @@ import type {
   IAutoMovieHumanLimbFrame,
 } from "@automovie/interface";
 
-import { AutoMovieHumanLimbFrame } from "./AutoMovieHumanLimbFrame";
 import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
+import { AutoMovieHumanLimbFrame } from "./AutoMovieHumanLimbFrame";
 
 /**
  * The declared reflection from the left foot's construction to the right's:

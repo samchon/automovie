@@ -37,7 +37,8 @@ export namespace AutoMovieHumanTrunkProfileFront {
     );
 
     return {
-      at: (y: number): number => AutoMovieEngineNaturalSpline.evaluate(spline, y),
+      at: (y: number): number =>
+        AutoMovieEngineNaturalSpline.evaluate(spline, y),
       marks,
     };
   }

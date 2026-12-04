@@ -8,8 +8,8 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieHumanoidSurfaces,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
@@ -72,8 +72,16 @@ async function test_motions_terrain_traverse(): Promise<void> {
       {},
       { at: datum, subject: "walker", props: [TERRAIN] },
     );
-    const first: IAutoMovieMotionFrameTargetWorld = target(context, right, row.right);
-    const last: IAutoMovieMotionFrameTargetWorld = target(context, left, row.left);
+    const first: IAutoMovieMotionFrameTargetWorld = target(
+      context,
+      right,
+      row.right,
+    );
+    const last: IAutoMovieMotionFrameTargetWorld = target(
+      context,
+      left,
+      row.left,
+    );
     const at: IAutoMovieVector3 = { ...datum, z: -(row.approach ?? 0) };
     const params: AutoMovieMotionHumanTerrain.ITraverse = {
       on: TERRAIN.subject,
@@ -111,7 +119,9 @@ async function test_motions_terrain_traverse(): Promise<void> {
     const { motion, offset }: IAutoMovieMotionHumanSegment =
       take.segments("walker")[0]!;
     expectPlan(row, motion);
-    const read: (time: number) => IAutoMovieResolvedBones = take.bones("walker");
+    const read: (time: number) => IAutoMovieResolvedBones = take.bones(
+      "walker",
+    );
     const held: IAutoMovieResolvedBones = read(offset + 1);
     expectFoot(row.label, "right", held, right, first);
     expectFoot(row.label, "left", read(offset + 1.625), left, last);
@@ -137,11 +147,19 @@ async function test_motions_terrain_traverse(): Promise<void> {
             steps: [
               {
                 ...params.steps[0],
-                target: target(context, right, { advance: 0.1, rise: 0.1 * RAMP, pitch: -10 }),
+                target: target(context, right, {
+                  advance: 0.1,
+                  rise: 0.1 * RAMP,
+                  pitch: -10,
+                }),
               },
               {
                 ...params.steps[1]!,
-                target: target(context, left, { advance: 0.15, rise: 0.15 * RAMP, pitch: -10 }),
+                target: target(context, left, {
+                  advance: 0.15,
+                  rise: 0.15 * RAMP,
+                  pitch: -10,
+                }),
               },
             ],
           },
@@ -178,11 +196,18 @@ function expectPlan(row: IRow, motion: IAutoMovieMotionHumanPrepared): void {
   );
   TestValidator.equals(
     `${row.label} terminal stance cut`,
-    motion.interrupts.traverseTerrain?.map(({ window, keep }) => ({ window, keep })),
+    motion.interrupts.traverseTerrain?.map(({ window, keep }) => ({
+      window,
+      keep,
+    })),
     [{ window: { start: "arrived", end: 1 }, keep: ["stanceFoot"] }],
   );
   const contacts: readonly IAutoMovieMotionHumanPreparedContact[] = motion.contacts;
-  TestValidator.equals(`${row.label} contact count`, contacts.length, row.slide ? 4 : 3);
+  TestValidator.equals(
+    `${row.label} contact count`,
+    contacts.length,
+    row.slide ? 4 : 3,
+  );
   expectContact(row, contacts, "leftFoot", "plant", 0, 0.5);
   expectContact(row, contacts, "rightFoot", "plant", 0.5, 1.75);
   expectContact(row, contacts, "leftFoot", "plant", 1.25, 1.75);
@@ -220,7 +245,9 @@ function expectFoot(
   const foot: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
   const owner: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[socket.bone]]!;
   const point: IAutoMovieVector3 =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(owner);
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
+      owner,
+    );
   TestValidator.predicate(
     `${label} ${side} held contact frame`,
     vclose(point, goal.transform.position, AutoMovieEngineFilmTolerance.SITE) &&
@@ -237,22 +264,41 @@ function expectRefusals(
     ...first,
     transform: {
       ...first.transform,
-      position: { ...first.transform.position, y: first.transform.position.y + 0.04 },
+      position: {
+        ...first.transform.position,
+        y: first.transform.position.y + 0.04,
+      },
     },
   };
   const slip: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
-    () => AutoMovieMotionHumanTerrain.traverse({
-      ...context,
-      params: { ...params, steps: [{ ...params.steps[0], target: raised }, params.steps[1]!] },
-    }),
+    () =>
+      AutoMovieMotionHumanTerrain.traverse({
+        ...context,
+        params: {
+          ...params,
+          steps: [{ ...params.steps[0], target: raised }, params.steps[1]!],
+        },
+      }),
   );
   const hold: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
-    () => AutoMovieMotionHumanTerrain.traverse({ ...context, params: { ...params, settle: 0 } }),
+    () =>
+      AutoMovieMotionHumanTerrain.traverse({
+        ...context,
+        params: { ...params, settle: 0 },
+      }),
   );
-  TestValidator.equals("a bearing slide cannot step up", [slip?.kind, slip?.axis], ["parameter", "steps[0].target"]);
-  TestValidator.equals("the final stance needs a hold", [hold?.kind, hold?.axis], ["parameter", "settle"]);
+  TestValidator.equals(
+    "a bearing slide cannot step up",
+    [slip?.kind, slip?.axis],
+    ["parameter", "steps[0].target"],
+  );
+  TestValidator.equals(
+    "the final stance needs a hold",
+    [hold?.kind, hold?.axis],
+    ["parameter", "settle"],
+  );
 }
 
 function target(
@@ -261,16 +307,26 @@ function target(
   patch: IPatch,
 ): IAutoMovieMotionFrameTargetWorld {
   const owner: IAutoMovieResolvedBone =
-    context.body.poseResolution.resolveMap(context.entry.pose)[AutoMovieEngineBoneIndex[socket.bone]]!;
+    context.body.poseResolution.resolveMap(
+      context.entry.pose,
+    )[AutoMovieEngineBoneIndex[socket.bone]]!;
   const point: IAutoMovieVector3 =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(owner);
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
+      owner,
+    );
   return {
     type: "world",
     transform: {
-      position: AutoMovieEngineVector3.add(point, { x: 0, y: patch.rise, z: patch.advance }),
+      position: AutoMovieEngineVector3.add(point, {
+        x: 0,
+        y: patch.rise,
+        z: patch.advance,
+      }),
       rotation: patch.pitch === undefined
         ? owner.worldRotation
-        : AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(patch.pitch),
+        : AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+            patch.pitch,
+          ),
     },
   };
 }
@@ -357,25 +413,40 @@ async function test_motions_terrain_historical_support_rows_plan(): Promise<void
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const duration: number = 0.75;
   const params: IAutoMovieMotionHumanSupport.IParams = {
-    stances: [{
-      duration,
-      event: "settled",
-      contacts: [
-        { part: "leftFoot", kind: "bear" },
-        { part: "rightFoot", kind: "bear" },
-      ],
-    }],
+    stances: [
+      {
+        duration,
+        event: "settled",
+        contacts: [
+          { part: "leftFoot", kind: "bear" },
+          { part: "rightFoot", kind: "bear" },
+        ],
+      },
+    ],
   };
   const entry = motionActionContext(body, params);
-  const held: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanTerrain.support(entry);
+  const held: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanTerrain.support(
+    entry,
+  );
   TestValidator.equals("support family", held.family, "support");
-  TestValidator.predicate("authored duration", nclose(held.end, duration, SECONDS));
+  TestValidator.predicate(
+    "authored duration",
+    nclose(held.end, duration, SECONDS),
+  );
   TestValidator.predicate(
     "arrival is the terminal cue",
-    nclose(held.events.find(({ name }) => name === "settled")?.time ?? -1, duration, SECONDS),
+    nclose(
+      held.events.find(({ name }) => name === "settled")?.time ?? -1,
+      duration,
+      SECONDS,
+    ),
   );
   TestValidator.equals("head and hands remain free", held.yields, [
-    "head", "leftArm", "leftHand", "rightArm", "rightHand",
+    "head",
+    "leftArm",
+    "leftHand",
+    "rightArm",
+    "rightHand",
   ]);
   TestValidator.equals("stand cut", held.interrupts.stand?.[0]?.window, {
     start: 0,
@@ -392,9 +463,11 @@ async function test_motions_terrain_historical_support_rows_plan(): Promise<void
   const absent = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanTerrain.support({ ...entry, params: { stances: [] } }),
   );
-  TestValidator.equals("empty sequence refuses", [absent?.kind, absent?.axis], [
-    "parameter", "stances",
-  ]);
+  TestValidator.equals(
+    "empty sequence refuses",
+    [absent?.kind, absent?.axis],
+    ["parameter", "stances"],
+  );
 
   const coffee = AutoMovieArchetypeTable.create({ kind: "coffee" });
   const table: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
@@ -403,23 +476,34 @@ async function test_motions_terrain_historical_support_rows_plan(): Promise<void
     { at: { x: 0, y: 0, z: 0.65 }, yaw: 180, fixed: true },
   );
   const on: NonNullable<IAutoMovieMotionHumanSupport.IRow["on"]> = {
-    kind: "prop", subject: table.subject, point: "front",
+    kind: "prop",
+    subject: table.subject,
+    point: "front",
   };
   const standing: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IRow> =
-    motionActionContext(body, { on }, {
-      at: { x: 0, y: 0, z: 0.04 }, props: [table],
-    });
+    motionActionContext(
+      body,
+      { on },
+      {
+        at: { x: 0, y: 0, z: 0.04 },
+        props: [table],
+      },
+    );
   const edge: IAutoMovieVector3 = standing.prepareAim(on)(0).point;
   const ascent: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IRow> =
-    motionActionContext(body, { on }, {
-      posture: scrambleOpening(standing, edge),
-      props: [table],
-      supports: [
-        ...standing.entry.supports,
-        { part: "leftHand", kind: "plant", support: on },
-        { part: "rightHand", kind: "plant", support: on },
-      ],
-    });
+    motionActionContext(
+      body,
+      { on },
+      {
+        posture: scrambleOpening(standing, edge),
+        props: [table],
+        supports: [
+          ...standing.entry.supports,
+          { part: "leftHand", kind: "plant", support: on },
+          { part: "rightHand", kind: "plant", support: on },
+        ],
+      },
+    );
   const scramble: IAutoMovieMotionHumanPrepared =
     AutoMovieMotionHumanTerrain.scramble(ascent);
   TestValidator.predicate(
@@ -428,7 +512,9 @@ async function test_motions_terrain_historical_support_rows_plan(): Promise<void
       nclose(scramble.events.find(({ name }) => name === "stance3")?.time ?? -1, 4, SECONDS) &&
       nclose(scramble.end, 4, SECONDS),
   );
-  TestValidator.equals("working arms stay with the ascent", scramble.yields, ["head"]);
+  TestValidator.equals("working arms stay with the ascent", scramble.yields, [
+    "head",
+  ]);
   for (const foot of ["leftFoot", "rightFoot"] as const)
     TestValidator.predicate(
       `${foot} finishes on the table`,
@@ -447,9 +533,15 @@ async function test_motions_terrain_historical_support_rows_plan(): Promise<void
     subject: behind.subject,
     point: "front",
   };
-  const descentParams: IAutoMovieMotionHumanSupport.IRow = { on: descentSurface };
-  const tableView = motionActionContext(body, descentParams, { props: [behind] });
-  const front: IAutoMovieVector3 = tableView.prepareAim(descentSurface)(0).point;
+  const descentParams: IAutoMovieMotionHumanSupport.IRow = {
+    on: descentSurface,
+  };
+  const tableView = motionActionContext(body, descentParams, {
+    props: [behind],
+  });
+  const front: IAutoMovieVector3 = tableView.prepareAim(descentSurface)(
+    0,
+  ).point;
   // The historic opening places the seat and palms half a forearm and hand behind the edge.
   const seatPoint: IAutoMovieVector3 = {
     ...front,
@@ -463,7 +555,10 @@ async function test_motions_terrain_historical_support_rows_plan(): Promise<void
   const seated: IAutoMovieMotionHumanPosture = {
     root: AutoMovieEngineVector3.subtract(
       seatPoint,
-      AutoMovieEngineVector3.add(body.rest[AutoMovieEngineBoneIndex.hips]!, seatFrame.point),
+      AutoMovieEngineVector3.add(
+        body.rest[AutoMovieEngineBoneIndex.hips]!,
+        seatFrame.point,
+      ),
     ),
     yaw: 0,
     pitch: 0,
@@ -487,39 +582,50 @@ async function test_motions_terrain_historical_support_rows_plan(): Promise<void
       { part: "rightHand", kind: "plant", support: descentSurface },
     ],
   });
-  const descent: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanTerrain.slideOff({
-    ...seatedContext,
-    entry: {
-      ...seatedContext.entry,
-      feet: {
-        left: { ...seatedContext.entry.feet.left, planted: false },
-        right: { ...seatedContext.entry.feet.right, planted: false },
+  const descent: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanTerrain.slideOff(
+    {
+      ...seatedContext,
+      entry: {
+        ...seatedContext.entry,
+        feet: {
+          left: { ...seatedContext.entry.feet.left, planted: false },
+          right: { ...seatedContext.entry.feet.right, planted: false },
+        },
       },
     },
-  });
+  );
 
   function plantedPalm(side: AutoMovieHumanSide): IAutoMovieHumanLimbGoal {
     const point: IAutoMovieVector3 = palmPoints[side];
     const contact: IAutoMovieVector3 =
       body.surfaces.sockets[side === "left" ? "palmLeft" : "palmRight"].point;
-    const rotation: IAutoMovieQuaternion = AutoMovieMotionHumanHand.pressFacing({
-      side,
-      point,
-      normal: { x: 0, y: 1, z: 0 },
-      from: { ...point, z: point.z - 1 },
-    });
+    const rotation: IAutoMovieQuaternion = AutoMovieMotionHumanHand.pressFacing(
+      {
+        side,
+        point,
+        normal: { x: 0, y: 1, z: 0 },
+        from: { ...point, z: point.z - 1 },
+      },
+    );
     return {
       point: AutoMovieEngineVector3.subtract(
         point,
         AutoMovieEngineQuaternion.rotateVector(rotation, contact),
       ),
-      bend: { ...point, y: point.y + body.measure.forearm, z: point.z - body.measure.hand },
+      bend: {
+        ...point,
+        y: point.y + body.measure.forearm,
+        z: point.z - body.measure.hand,
+      },
       rotation,
       contact,
       planted: true,
     };
   }
-  TestValidator.predicate("slide-off lasts three seconds", nclose(descent.end, 3, SECONDS));
+  TestValidator.predicate(
+    "slide-off lasts three seconds",
+    nclose(descent.end, 3, SECONDS),
+  );
   TestValidator.equals("seat, feet down, then standing", descent.events
     .filter(({ name }) => /^stance\d$/.test(name))
     .map(({ name }) => name), ["stance0", "stance1", "stance2"]);
@@ -535,9 +641,19 @@ async function test_motions_terrain_historical_support_rows_plan(): Promise<void
   const track = descent.tracks.find(({ type }) => type === "posture");
   if (track?.type !== "posture") throw new Error("slide-off needs a posture track");
   const display = motionActionContext.prepareDisplay(body);
-  const readSeat = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(seatFrame);
-  const readLeft = AutoMovieMotionHumanHandFrame.prepareOf(body, "left", "palm");
-  const readRight = AutoMovieMotionHumanHandFrame.prepareOf(body, "right", "palm");
+  const readSeat = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    seatFrame,
+  );
+  const readLeft = AutoMovieMotionHumanHandFrame.prepareOf(
+    body,
+    "left",
+    "palm",
+  );
+  const readRight = AutoMovieMotionHumanHandFrame.prepareOf(
+    body,
+    "right",
+    "palm",
+  );
   for (const second of [0, 0.5, 1, 1.5, 2]) {
     const { bones } = display(track.read(second));
     for (const [part, shown, fixed] of [
@@ -550,7 +666,11 @@ async function test_motions_terrain_historical_support_rows_plan(): Promise<void
         AutoMovieEngineVector3.distance(shown, fixed) <= AutoMovieEngineFilmTolerance.SLIP,
       );
   }
-  TestValidator.equals("the descent ends standing", descent.ends?.kind, "standing");
+  TestValidator.equals(
+    "the descent ends standing",
+    descent.ends?.kind,
+    "standing",
+  );
   for (const foot of ["leftFoot", "rightFoot"] as const)
     TestValidator.predicate(
       `${foot} finishes on the floor`,
@@ -560,11 +680,18 @@ async function test_motions_terrain_historical_support_rows_plan(): Promise<void
     );
 
   const noSurface = { ...ascent, params: {} };
-  for (const prepare of [AutoMovieMotionHumanTerrain.scramble, AutoMovieMotionHumanTerrain.slideOff]) {
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () => prepare(noSurface));
-    TestValidator.equals("missing surface refuses", [refusal?.kind, refusal?.axis], [
-      "parameter", "on",
-    ]);
+  for (const prepare of [
+    AutoMovieMotionHumanTerrain.scramble,
+    AutoMovieMotionHumanTerrain.slideOff,
+  ]) {
+    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      prepare(noSurface),
+    );
+    TestValidator.equals(
+      "missing surface refuses",
+      [refusal?.kind, refusal?.axis],
+      ["parameter", "on"],
+    );
   }
 }
 
@@ -581,7 +708,9 @@ function scrambleOpening(
     AutoMovieMotionHumanPose.heading({ ...standing, pitch }),
     hips,
   );
-  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(entry.pose);
+  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+    entry.pose,
+  );
   return {
     ...standing,
     pitch,
@@ -611,15 +740,18 @@ function scrambleOpening(
       y: edge.y,
       z: edge.z + 0.5 * (body.measure.forearm + body.measure.hand),
     };
-    const rotation: IAutoMovieQuaternion = AutoMovieMotionHumanHand.pressFacing({
-      side,
-      point,
-      normal: { x: 0, y: 1, z: 0 },
-      from: { ...point, z: edge.z },
-    });
+    const rotation: IAutoMovieQuaternion = AutoMovieMotionHumanHand.pressFacing(
+      {
+        side,
+        point,
+        normal: { x: 0, y: 1, z: 0 },
+        from: { ...point, z: edge.z },
+      },
+    );
     return {
       point: AutoMovieEngineVector3.subtract(
-        point, AutoMovieEngineQuaternion.rotateVector(rotation, contact),
+        point,
+        AutoMovieEngineQuaternion.rotateVector(rotation, contact),
       ),
       bend: { x: point.x + sign * 0.18, y: point.y + 0.26, z: point.z - 0.3 },
       rotation,

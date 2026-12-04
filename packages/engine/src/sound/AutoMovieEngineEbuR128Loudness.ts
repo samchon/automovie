@@ -7,7 +7,7 @@ import type { IAutoMovieLoudnessIntent } from "@automovie/interface";
  * LUFS.
  */
 export const AutoMovieEngineEbuR128Loudness: Readonly<IAutoMovieLoudnessIntent> = {
-    integratedLufs: -23,
-    toleranceLu: 0.5,
-    maximumTruePeakDbtp: -1,
+  integratedLufs: -23,
+  toleranceLu: 0.5,
+  maximumTruePeakDbtp: -1,
 };

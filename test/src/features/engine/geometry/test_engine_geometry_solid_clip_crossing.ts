@@ -11,64 +11,6 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-/** Read a flat chart directly in millimetres, with either face orientation. */
-function sheet(name: string, orientation: 1 | -1): IAutoMovieSolidSurface {
-  return {
-    name,
-    orientation,
-    domain: [6, 12],
-    jet: (u: number, v: number): IAutoMovieSolidSurface.IJet => ({
-      p: [u, v, 0],
-      u: [1, 0, 0],
-      v: [0, 1, 0],
-      uu: [0, 0, 0],
-      uv: [0, 0, 0],
-      vv: [0, 0, 0],
-    }),
-  };
-}
-
-/** Make opposite faces whose optional shared rectangle has a seam at u=8. */
-function body(shared: boolean): IAutoMovieSolidBody.IBody {
-  const result: IAutoMovieSolidBody.IBody = AutoMovieEngineSolidBody.create(
-    "flat seam",
-    [sheet("front", 1), sheet("back", -1)].map(
-      (surface: IAutoMovieSolidSurface): IAutoMovieSolidBody.IFaceInput => ({
-        surface,
-        stations: [6, 12],
-        phases: [-1, 1],
-      }),
-    ),
-  );
-  if (shared) {
-    result.mesh.positions.push(8, -1, 0, 8, 1, 0, 10, 1, 0, 10, -1, 0);
-    result.faces.forEach((face: IAutoMovieSolidBody.IFace, index: number) => {
-      const chart: [number, number][] = [
-        [8, -1],
-        [8, 1],
-        [10, 1],
-        [10, -1],
-      ];
-      face.cycles.push({
-        kind: "island",
-        vertices: [0, 1, 2, 3],
-        chart,
-        neighbours: chart.map(
-          (
-            from: [number, number],
-            k: number,
-          ): IAutoMovieSolidCycle.INeighbour => ({
-            face: 1 - index,
-            from,
-            to: chart[(k + 1) % chart.length]!,
-          }),
-        ),
-      });
-    });
-  }
-  return result;
-}
-
 /**
  * `rail` settles an interval where neither face reads the rail. `trim` places a
  * crossing onto both charts before keeping the cut.
@@ -162,6 +104,64 @@ export function test_engine_geometry_solid_clip_crossing(): void {
     );
   }
   verifySnap();
+}
+
+/** Read a flat chart directly in millimetres, with either face orientation. */
+function sheet(name: string, orientation: 1 | -1): IAutoMovieSolidSurface {
+  return {
+    name,
+    orientation,
+    domain: [6, 12],
+    jet: (u: number, v: number): IAutoMovieSolidSurface.IJet => ({
+      p: [u, v, 0],
+      u: [1, 0, 0],
+      v: [0, 1, 0],
+      uu: [0, 0, 0],
+      uv: [0, 0, 0],
+      vv: [0, 0, 0],
+    }),
+  };
+}
+
+/** Make opposite faces whose optional shared rectangle has a seam at u=8. */
+function body(shared: boolean): IAutoMovieSolidBody.IBody {
+  const result: IAutoMovieSolidBody.IBody = AutoMovieEngineSolidBody.create(
+    "flat seam",
+    [sheet("front", 1), sheet("back", -1)].map(
+      (surface: IAutoMovieSolidSurface): IAutoMovieSolidBody.IFaceInput => ({
+        surface,
+        stations: [6, 12],
+        phases: [-1, 1],
+      }),
+    ),
+  );
+  if (shared) {
+    result.mesh.positions.push(8, -1, 0, 8, 1, 0, 10, 1, 0, 10, -1, 0);
+    result.faces.forEach((face: IAutoMovieSolidBody.IFace, index: number) => {
+      const chart: [number, number][] = [
+        [8, -1],
+        [8, 1],
+        [10, 1],
+        [10, -1],
+      ];
+      face.cycles.push({
+        kind: "island",
+        vertices: [0, 1, 2, 3],
+        chart,
+        neighbours: chart.map(
+          (
+            from: [number, number],
+            k: number,
+          ): IAutoMovieSolidCycle.INeighbour => ({
+            face: 1 - index,
+            from,
+            to: chart[(k + 1) % chart.length]!,
+          }),
+        ),
+      });
+    });
+  }
+  return result;
 }
 
 /** Check snapping at the exact interior foot in both charts. */

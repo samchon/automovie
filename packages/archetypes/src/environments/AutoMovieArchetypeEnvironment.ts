@@ -1,10 +1,29 @@
 import {
-  type IAutoMovieEnvironment,
-  type IAutoMovieEnvironmentModel,
-  type IAutoMovieEnvironmentModule,
-  type IAutoMovieEnvironmentRecipe,
-  type IAutoMovieMotionHumanSupportTransfer,
-  type IAutoMovieTerrainRecipe,
+  AutoMovieEngineMath,
+  AutoMovieEngineProductionValidation,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRandom,
+  AutoMovieEngineSpace,
+} from "@automovie/engine";
+import type {
+  IAutoMovieEnvironment,
+  IAutoMovieEnvironmentContribution,
+  IAutoMovieEnvironmentModel,
+  IAutoMovieEnvironmentModule,
+  IAutoMovieEnvironmentRecipe,
+  IAutoMovieFootprint,
+  IAutoMovieHeightRule,
+  IAutoMovieMotionHumanSupportTransfer,
+  IAutoMovieSpace,
+  IAutoMovieSurface,
+  IAutoMovieTerrainRecipe,
+  IAutoMovieTerrainRecipeReliefNoise,
+  IAutoMovieTransform,
+  IAutoMovieValidation,
+  IAutoMovieValidationFailure,
+  IAutoMovieVector3,
+  IAutoMovieWorldRoute,
+  IAutoMovieWorldSurface,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDoor } from "../architecture/AutoMovieArchetypeDoor";
@@ -16,28 +35,11 @@ import { createPassage } from "./buildings/createPassage";
 import { createEnvironment } from "./internal/createEnvironment";
 import { environmentModel } from "./internal/environmentModel";
 import { createLift } from "./lifts/createLift";
-import type { IAutoMovieEnvironmentContribution } from "@automovie/interface";
-import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { IAutoMovieTransform } from "@automovie/interface";
-import { prepareTerrainGrades } from "./terrain/prepareTerrainGrades";
-import type { IAutoMovieHeightRule } from "@automovie/interface";
-import type { IAutoMovieSurface } from "@automovie/interface";
-import { AutoMovieEngineMath } from "@automovie/engine";
-import type { IAutoMovieSpace } from "@automovie/interface";
-import type { IAutoMovieValidation } from "@automovie/interface";
-import { AutoMovieEngineProductionValidation } from "@automovie/engine";
-import type { IAutoMovieValidationFailure } from "@automovie/interface";
-import type { IAutoMovieFootprint } from "@automovie/interface";
-import { AutoMovieEngineSpace } from "@automovie/engine";
-import type { IAutoMovieWorldRoute } from "@automovie/interface";
 import { admitTerrainRoute } from "./terrain/admitTerrainRoute";
+import { bakeTerrainHeight } from "./terrain/bakeTerrainHeight";
+import { prepareTerrainGrades } from "./terrain/prepareTerrainGrades";
 import { terrainTrees } from "./terrain/terrainTrees";
 import { terrainWoods } from "./terrain/terrainWoods";
-import type { IAutoMovieWorldSurface } from "@automovie/interface";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import { bakeTerrainHeight } from "./terrain/bakeTerrainHeight";
-import { AutoMovieEngineRandom } from "@automovie/engine";
-import type { IAutoMovieTerrainRecipeReliefNoise } from "@automovie/interface";
 
 /** Public operations for Auto Movie Environment. */
 export namespace AutoMovieArchetypeEnvironment {
@@ -935,8 +937,7 @@ function terrainBase(
   return {
     rule,
     pitch: Infinity,
-    sample: ({ x, z }: ITerrainBaseSamplePropsShape): number =>
-      height(x, z),
+    sample: ({ x, z }: ITerrainBaseSamplePropsShape): number => height(x, z),
   };
 }
 

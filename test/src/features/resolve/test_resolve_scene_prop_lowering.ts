@@ -1,39 +1,17 @@
 import { AutoMovieEngineResolve } from "@automovie/engine";
 import {
+  IAutoMovieScene,
   type IAutoMovieModel,
   type IAutoMovieNode,
   type IAutoMovieProfile,
   type IAutoMovieProfileBinding,
   type IAutoMoviePropPlacement,
   type IAutoMoviePropSpec,
-  IAutoMovieScene,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { createDoorPropSpec } from "../internal/createDoorPropSpec";
 import { vclose } from "../internal/vclose";
-
-function placedScene(): IAutoMovieScene {
-  return {
-    id: "scene-p",
-    name: null,
-    nodes: [
-      {
-        id: "frontDoor",
-        model: "door",
-        transform: {
-          translation: { x: 5, y: 0, z: 2 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-          scale: { x: 1, y: 1, z: 1 },
-        },
-        motion: null,
-        pose: null,
-      },
-    ],
-    cameras: [],
-    lights: [],
-  };
-}
 
 /**
  * Lower articulated prop nodes beneath their placement with prefixed ids and
@@ -137,4 +115,26 @@ export function test_resolve_scene_prop_lowering(): void {
     rigid.length,
     1,
   );
+}
+
+function placedScene(): IAutoMovieScene {
+  return {
+    id: "scene-p",
+    name: null,
+    nodes: [
+      {
+        id: "frontDoor",
+        model: "door",
+        transform: {
+          translation: { x: 5, y: 0, z: 2 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+        motion: null,
+        pose: null,
+      },
+    ],
+    cameras: [],
+    lights: [],
+  };
 }

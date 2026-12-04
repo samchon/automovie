@@ -20,5 +20,8 @@ export function airborneStillHistory(
   const bones: IAutoMovieResolvedBones = airbornePlaced(["hips"])([
     { x: 0, y: 0, z: 0 },
   ]);
-  return AutoMovieEngineMotionAirborneRotation.prepareHistory(body, () => bones);
+  return AutoMovieEngineMotionAirborneRotation.prepareHistory(
+    body,
+    () => bones,
+  );
 }

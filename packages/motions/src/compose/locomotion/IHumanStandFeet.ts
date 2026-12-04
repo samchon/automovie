@@ -8,8 +8,10 @@ import type { IHumanStandFoot } from "./IHumanStandFoot";
 /*
  * A quiet stance's feet from its entry, as data.
  */
-export interface IHumanStandFeet
-  extends Record<AutoMovieHumanSide, IHumanStandFoot> {
+export interface IHumanStandFeet extends Record<
+  AutoMovieHumanSide,
+  IHumanStandFoot
+> {
   /*
    * The stance's heading, degrees.
    */

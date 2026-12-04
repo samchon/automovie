@@ -4,7 +4,7 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { prepareReadHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
+import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
 import type { ITrajectoryHumanLegsProps } from "./ITrajectoryHumanLegsProps";
 import type { TrajectoryHumanLegsSeeded } from "./TrajectoryHumanLegsSeeded";
 import type { TrajectoryLimbSwivelsReader } from "./TrajectoryLimbSwivelsReader";

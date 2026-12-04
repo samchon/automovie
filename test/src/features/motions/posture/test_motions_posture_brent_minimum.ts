@@ -1,8 +1,8 @@
-import { prepareMinimizeHumanBrent } from "../../../../../packages/motions/src/posture/internal/minimizeHumanBrent";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../internal/nclose";
 import type { IMinimizeHumanBrentMinimum } from "../../../../../packages/motions/src/posture/internal/IMinimizeHumanBrentMinimum";
+import { prepareMinimizeHumanBrent } from "../../../../../packages/motions/src/posture/internal/prepareMinimizeHumanBrent";
+import { nclose } from "../../internal/nclose";
 
 /**
  * `prepareMinimizeHumanBrent` prepares Brent's `localmin` (Brent 1973, ch. 5).

@@ -248,8 +248,8 @@ export namespace AutoMovieEngineCanonicalBoundary64 {
         for (const id of event.remove) active.delete(id);
         for (const use of event.add) active.set(use.id, use.walk);
         const members: string[] = [...active.keys()].sort(
-            AutoMovieEngineText.compareCodeUnits,
-          ),
+          AutoMovieEngineText.compareCodeUnits,
+        ),
           walks: (1 | -1)[] = members.map(
             (id: string): 1 | -1 => active.get(id)!,
           );

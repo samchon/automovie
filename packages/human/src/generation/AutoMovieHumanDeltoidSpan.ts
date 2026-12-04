@@ -92,5 +92,8 @@ export namespace AutoMovieHumanDeltoidSpan {
     };
   }
 
-  interface IPieceLast { row: IAutoMovieHumanArmPiece.IRow; knot: [number, number] }
+  interface IPieceLast {
+    row: IAutoMovieHumanArmPiece.IRow;
+    knot: [number, number];
+  }
 }

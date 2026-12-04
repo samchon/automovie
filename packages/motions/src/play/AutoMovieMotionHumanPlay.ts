@@ -57,6 +57,7 @@ export namespace AutoMovieMotionHumanPlay {
    *   occupied hand, nonpositive timing, or a refused digit pose.
    * @see https://wrpsa.com/rules
    * @see https://github.com/samchon/automovie/issues/3350
+   * @mechanics delegated
    */
   export function rockPaperScissors(
     context: IAutoMovieMotionHumanActionContext<IRockPaperScissors>,
@@ -177,8 +178,8 @@ const SIGNS: Readonly<
   ],
   scissors: [
     { type: "pose", digit: "thumb", flexion: THUMB },
-    { type: "pose", digit: "index", flexion: OPEN, spread: -10 },
-    { type: "pose", digit: "middle", flexion: OPEN, spread: 10 },
+    { type: "pose", digit: "index", flexion: OPEN, spread: 10 },
+    { type: "pose", digit: "middle", flexion: OPEN, spread: -10 },
     { type: "pose", digit: "ring", flexion: FOLDED },
     { type: "pose", digit: "little", flexion: FOLDED },
   ],

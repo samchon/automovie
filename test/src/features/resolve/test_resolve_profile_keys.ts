@@ -2,18 +2,6 @@ import { AutoMovieEngineResolve } from "@automovie/engine";
 import { IAutoMovieDriver, IAutoMovieProfile } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-function profileWith(
-  drivers: IAutoMovieDriver[],
-  limits: IAutoMovieProfile["limits"] = [],
-): IAutoMovieProfile {
-  return {
-    id: "p",
-    name: "p",
-    drivers,
-    limits,
-  };
-}
-
 /**
  * Profile semantic keys enumerate node references from limits and drivers in
  * first-reference order, removing duplicates for binding admission.
@@ -142,4 +130,16 @@ export function test_resolve_profile_keys(): void {
     ]),
   );
   TestValidator.equals("null poles add nothing", nulls, ["e", "g"]);
+}
+
+function profileWith(
+  drivers: IAutoMovieDriver[],
+  limits: IAutoMovieProfile["limits"] = [],
+): IAutoMovieProfile {
+  return {
+    id: "p",
+    name: "p",
+    drivers,
+    limits,
+  };
 }

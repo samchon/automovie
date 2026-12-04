@@ -28,28 +28,42 @@ export async function test_motions_handling_take_from_carrier_plan(): Promise<vo
   const carton: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "carton",
     AutoMovieArchetypeBox.create({
-      width: 0.43, height: 0.33, depth: 0.36, sideHandles: true,
+      width: 0.43,
+      height: 0.33,
+      depth: 0.36,
+      sideHandles: true,
     }),
     { at: { x: 0, y: 0.8, z: 0.37 }, yaw: 0 },
   );
   const params: IAutoMovieMotionHumanPickUp.IParams = {
-    prop: carton.subject, handle: "right", hand: "left", lift: 0,
+    prop: carton.subject,
+    handle: "right",
+    hand: "left",
+    lift: 0,
   };
   const context = motionActionContext(body, params, {
-    props: [carton], at: { x: -0.57, y: 0, z: 0 },
+    props: [carton],
+    at: { x: -0.57, y: 0, z: 0 },
   });
   const motion: IAutoMovieMotionHumanPrepared =
     AutoMovieMotionHumanHandling.takeFromCarrier(context);
-  TestValidator.equals("take records closure and retains the carton",
+  TestValidator.equals(
+    "take records closure and retains the carton",
     [motion.decisive, ...motion.holds.map(({ side, prop }) => [side, prop])],
     ["gripClosed", ["left", "carton"]],
   );
-  TestValidator.equals("the standing cut takes the closed grip",
+  TestValidator.equals(
+    "the standing cut takes the closed grip",
     motion.interrupts.stand?.map(({ window, keep }) => [window.start, keep]),
-    [[0, undefined], ["gripClosed", ["grip"]]],
+    [
+      [0, undefined],
+      ["gripClosed", ["grip"]],
+    ],
   );
-  TestValidator.equals("walking still waits for lift",
-    motion.interrupts.walk?.[0]?.window.start, "lifted",
+  TestValidator.equals(
+    "walking still waits for lift",
+    motion.interrupts.walk?.[0]?.window.start,
+    "lifted",
   );
   TestValidator.equals("negative lift stays refused",
     captureRefusal(AutoMovieMotionHumanRefusal, () =>

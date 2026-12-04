@@ -3,15 +3,6 @@ import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyfram
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 
-/** A stored integral and its local cubic reader. */
-interface IPhaseSpan {
-  end: number;
-  at: (t: number) => number[];
-}
-
-/** Limit of the quadrature and interpolation refinement depth. */
-const MAX_DEPTH: number = 12;
-
 /**
  * Bake unwrapped rotor travel from continuous angular speeds, in radians.
  *
@@ -106,3 +97,12 @@ export function prepareRotorcraftArcPhase(
     return true;
   }
 }
+
+/** A stored integral and its local cubic reader. */
+interface IPhaseSpan {
+  end: number;
+  at: (t: number) => number[];
+}
+
+/** Limit of the quadrature and interpolation refinement depth. */
+const MAX_DEPTH: number = 12;

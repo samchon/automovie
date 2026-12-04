@@ -13,11 +13,11 @@ import type {
 import { AutoMovieMotionHumanFrame } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanRope } from "../../../../../packages/motions/src/lexicon/internal/HumanRope";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
-import { HumanRope } from "../../../../../packages/motions/src/lexicon/internal/HumanRope";
 
 /**
  * A pendulum release onto a lowered platform keeps its physical event clock.

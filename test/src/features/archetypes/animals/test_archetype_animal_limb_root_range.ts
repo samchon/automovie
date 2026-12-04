@@ -6,15 +6,6 @@ import { QuadrupedRootRange } from "../../../../../packages/archetypes/src/anima
 import { nclose } from "../../internal/nclose";
 
 /**
- * Four literal constraints; the test never asks production code to make an
- * oracle.
- */
-type Constraints = Record<
-  AutoMovieArchetypeQuadrupedBody.Limb,
-  QuadrupedRootRange.IConstraint
->;
-
-/**
  * One whole-body vertical interval must satisfy all four actual limb
  * constraints.
  *
@@ -263,3 +254,12 @@ export function test_archetype_animal_limb_root_range(): void {
     }
   }
 }
+
+/**
+ * Four literal constraints; the test never asks production code to make an
+ * oracle.
+ */
+type Constraints = Record<
+  AutoMovieArchetypeQuadrupedBody.Limb,
+  QuadrupedRootRange.IConstraint
+>;

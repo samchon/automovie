@@ -7,12 +7,14 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanGazeLayer } from "../../../../../packages/motions/src/compose/internal/HumanGazeLayer";
-import { prepareHumanGazeAim } from "../../../../../packages/motions/src/compose/internal/humanGazeAim";
-import { prepareHumanGazeDirection } from "../../../../../packages/motions/src/compose/internal/humanGazeDirection";
-import { prepareHumanGazeSaccade } from "../../../../../packages/motions/src/compose/internal/humanGazeSaccade";
-import { prepareHumanGazeTurn } from "../../../../../packages/motions/src/compose/internal/humanGazeTurn";
-import { prepareSplitHumanGaze } from "../../../../../packages/motions/src/compose/internal/splitHumanGaze";
+import { prepareHumanGazeAim } from "../../../../../packages/motions/src/compose/internal/prepareHumanGazeAim";
+import { prepareHumanGazeDirection } from "../../../../../packages/motions/src/compose/internal/prepareHumanGazeDirection";
+import {
+  prepareHumanGazeLayer,
+} from "../../../../../packages/motions/src/compose/internal/prepareHumanGazeLayer";
+import { prepareHumanGazeSaccade } from "../../../../../packages/motions/src/compose/internal/prepareHumanGazeSaccade";
+import { prepareHumanGazeTurn } from "../../../../../packages/motions/src/compose/internal/prepareHumanGazeTurn";
+import { prepareSplitHumanGaze } from "../../../../../packages/motions/src/compose/internal/prepareSplitHumanGaze";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -99,10 +101,7 @@ export async function test_motions_everyday_gaze_timeline(): Promise<void> {
   );
   TestValidator.predicate(
     "the third speaker has zero weight on the cue",
-    same(
-      track(posture, 0.28),
-      firstTwo(posture, 0.28),
-    ),
+    same(track(posture, 0.28), firstTwo(posture, 0.28)),
   );
 
   function jerk(x: number): number {
@@ -121,7 +120,9 @@ export async function test_motions_everyday_gaze_timeline(): Promise<void> {
     const { head } = split(yaw, pitch);
     return {
       point,
-      eyes: jerk((t - request.start) / saccade(Math.min(Math.hypot(yaw, pitch), 30))),
+      eyes: jerk(
+        (t - request.start) / saccade(Math.min(Math.hypot(yaw, pitch), 30)),
+      ),
       head: jerk((t - request.start) / turn(Math.hypot(head.yaw, head.pitch))),
     };
   });

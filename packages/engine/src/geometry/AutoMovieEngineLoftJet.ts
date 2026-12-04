@@ -10,16 +10,16 @@ import type {
   IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 import { AutoMovieEngineLoftCapRead } from "./AutoMovieEngineLoftCapRead";
 import { AutoMovieEngineLoftChain } from "./AutoMovieEngineLoftChain";
 import { AutoMovieEngineLoftCoefficientSource } from "./AutoMovieEngineLoftCoefficientSource";
 import { AutoMovieEngineLoftFrameSource } from "./AutoMovieEngineLoftFrameSource";
 import { AutoMovieEngineLoftReliefCompose } from "./AutoMovieEngineLoftReliefCompose";
 import { AutoMovieEngineLoftSection } from "./AutoMovieEngineLoftSection";
+import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 import { AutoMovieEngineSplineCurve } from "./AutoMovieEngineSplineCurve";
 import { AutoMovieEngineStationHermite } from "./AutoMovieEngineStationHermite";
-import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
-import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 
 /**
  * A chain's surface point with its exact first and second derivatives in
@@ -93,7 +93,10 @@ export namespace AutoMovieEngineLoftJet {
       station.native === null
         ? section(station.controls!, n, t)
         : station.native(t);
-    const jet: IAutoMovieLoftSurfaceJet = AutoMovieEngineConstruction.loftWorldJet(local, f);
+    const jet: IAutoMovieLoftSurfaceJet = AutoMovieEngineConstruction.loftWorldJet(
+      local,
+      f,
+    );
 
     // The lift a shape law writes moves points along w = v x u by the station
     // Hermite of its values, quintic where it carries curvatures, as in AutoMovieEngineLoftChain.ring.
@@ -420,8 +423,8 @@ function lift(
   t: number,
 ): void {
   // The lift values interpolate over phase as the x block of a section.
-  const h: J[] = prepared.c.map(
-    (x: number[]): J => AutoMovieEngineSplineCurve.jet(x, n, t),
+  const h: J[] = prepared.c.map((x: number[]): J =>
+    AutoMovieEngineSplineCurve.jet(x, n, t),
   );
   const [w0, w1, w2] = prepared.directions as [
     AutoMovieVector3Tuple,

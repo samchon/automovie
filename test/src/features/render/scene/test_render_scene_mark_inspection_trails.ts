@@ -4,10 +4,8 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieRenderInspection } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
-import { nclose } from "../../internal/nclose";
 
-/** Trail points are binary fractions copied by coordinate. */
-const POINT_TOLERANCE: number = 0;
+import { nclose } from "../../internal/nclose";
 
 /**
  * Trail marks keep sampled coordinates in order and show the earlier tick on a
@@ -39,7 +37,10 @@ export function test_render_scene_mark_inspection_trails(): void {
       stationary: true,
     },
   ];
-  const marks: IAutoMovieMark[] = AutoMovieRenderInspection.markTrails(trails, 0.5);
+  const marks: IAutoMovieMark[] = AutoMovieRenderInspection.markTrails(
+    trails,
+    0.5,
+  );
   TestValidator.equals(
     "ordered shapes and paths",
     marks.map((mark: IAutoMovieMark) => [
@@ -62,6 +63,9 @@ export function test_render_scene_mark_inspection_trails(): void {
   assertCoordinates(marks[3]!, [7, 8, 9]);
   assertCoordinates(marks[4]!, [7, 8, 9]);
 }
+
+/** Trail points are binary fractions copied by coordinate. */
+const POINT_TOLERANCE: number = 0;
 
 /** Compare the discrete vertex count and numeric coordinates of a trail mark. */
 function assertCoordinates(

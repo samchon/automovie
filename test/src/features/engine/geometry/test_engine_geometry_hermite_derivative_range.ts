@@ -13,36 +13,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/predicates";
 
-/** One source span with independent closed-form derivative observations. */
-interface ICase {
-  /** The case's name. */
-  name: string;
-
-  /** The span's abscissae. */
-  from: number;
-  to: number;
-
-  /** The endpoint values. */
-  values: readonly [number, number];
-
-  /**
-   * The authored endpoint first and second derivatives, in the whole source's
-   * normalized parameter.
-   */
-  first: readonly [number, number];
-  second: readonly [number, number];
-
-  /** The physical source derivative extrema, from the stated polynomial. */
-  minimum: number;
-  maximum: number;
-
-  /** Closed-form derivative probes `[abscissa, derivative]`. */
-  probes: readonly (readonly [number, number])[];
-
-  /** The expected sign of the whole range. */
-  sign: "zero" | "positive" | "negative" | "mixed";
-}
-
 /**
  * `viewHermiteDerivativeRange` bounds the derivative of a prepared Hermite
  * curve from its actual coefficients and tells positive, negative and mixed
@@ -242,4 +212,34 @@ export function test_engine_geometry_hermite_derivative_range(): void {
     if (entry.name === "positive cubic derivative")
       TestValidator.predicate("cubic margin", lower > 0.5 && upper < 5);
   }
+}
+
+/** One source span with independent closed-form derivative observations. */
+interface ICase {
+  /** The case's name. */
+  name: string;
+
+  /** The span's abscissae. */
+  from: number;
+  to: number;
+
+  /** The endpoint values. */
+  values: readonly [number, number];
+
+  /**
+   * The authored endpoint first and second derivatives, in the whole source's
+   * normalized parameter.
+   */
+  first: readonly [number, number];
+  second: readonly [number, number];
+
+  /** The physical source derivative extrema, from the stated polynomial. */
+  minimum: number;
+  maximum: number;
+
+  /** Closed-form derivative probes `[abscissa, derivative]`. */
+  probes: readonly (readonly [number, number])[];
+
+  /** The expected sign of the whole range. */
+  sign: "zero" | "positive" | "negative" | "mixed";
 }

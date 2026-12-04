@@ -4,8 +4,6 @@ import { createInstanceVariationPlacement as crowd } from "../internal/createIns
 import { namedFacts, qclose, vclose } from "../internal/predicates";
 import { sampleInstanceVariationSlots as slots } from "../internal/sampleInstanceVariationSlots";
 
-const COUNT: number = 2_000;
-
 /**
  * Instance rotations compose the authored heading before fixed offsets, while seeded per-axis draws differ and uniform scale remains the same value on all axes.
  *
@@ -125,3 +123,5 @@ export function test_engine_instance_transform_axes(): void {
     { ranges: true, independentAxes: true, uniformRepeats: true },
   );
 }
+
+const COUNT: number = 2_000;

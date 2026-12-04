@@ -13,7 +13,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
+  IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -47,6 +49,8 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
  * 2. A repeated time displays the same wrist after a backward read.
  * 3. Zero speed, an overlong stroke, a missing site, an unheld prop and
  *    guidance by the traced prop's own frame refuse.
+ * 4. Three strain-guided wrist keys on the entry posture share one placed
+ *    trunk. They still fit separately and follow the same material path.
  */
 export async function test_motions_authoring_trace_tool(): Promise<void> {
   await pace();
@@ -58,17 +62,16 @@ async function pace(): Promise<void> {
     await traceFixture();
   const path = {
     type: "polyline",
-    points: [
-      ORIGIN,
-      { x: 0.015, y: 0, z: 0 },
-      { x: 0.015, y: 0, z: 0.03 },
-    ],
+    points: [ORIGIN, { x: 0.015, y: 0, z: 0 }, { x: 0.015, y: 0, z: 0.03 }],
   } as const;
   const request = {
     phases,
     start: "stroke",
     effector: { type: "held", prop: "tool", site: "tip" },
-    frame: { type: "world", transform: { position: origin, rotation: IDENTITY } },
+    frame: {
+      type: "world",
+      transform: { position: origin, rotation: IDENTITY },
+    },
     path,
     speed: 0.06,
   } as const;
@@ -87,8 +90,16 @@ async function pace(): Promise<void> {
     [0.749, 0.015, 0.02994],
   ];
   for (const [elapsed, x, z] of course) {
-    const actual: IAutoMovieVector3 = toolPoint(display(start + elapsed), wristToTool, TIP);
-    const expected: IAutoMovieVector3 = AutoMovieEngineVector3.add(origin, { x, y: 0, z });
+    const actual: IAutoMovieVector3 = toolPoint(
+      display(start + elapsed),
+      wristToTool,
+      TIP,
+    );
+    const expected: IAutoMovieVector3 = AutoMovieEngineVector3.add(origin, {
+      x,
+      y: 0,
+      z,
+    });
     TestValidator.predicate(
       `the material tip follows the distance clock at ${elapsed} s`,
       AutoMovieEngineVector3.distance(actual, expected) <= AutoMovieEngineFilmTolerance.REFINEMENT,
@@ -103,12 +114,88 @@ async function pace(): Promise<void> {
       qclose(midway.rotation, replay.rotation),
   );
 
+  let trunkPlacements: number = 0;
+  let wristFits: number = 0;
+  const { body }: IAutoMovieMotionHumanActionContext = context;
+  const counted: IAutoMovieMotionHumanActionContext = {
+    ...context,
+    body: {
+      ...body,
+      poseResolution: {
+        ...body.poseResolution,
+        resolveMap(pose: IAutoMoviePose): IAutoMovieResolvedBones {
+          ++trunkPlacements;
+          return body.poseResolution.resolveMap(pose);
+        },
+      },
+    },
+    work(event): void {
+      if (
+        event.kind === "fit" &&
+        event.command === "AutoMovieMotionHumanTrace.tool" &&
+        event.operation === "fitHumanLimb"
+      )
+        ++wristFits;
+    },
+  };
+  const strain: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanTrace.tool(counted, {
+      ...request,
+      elbow: { type: "strain" },
+    });
+  TestValidator.equals(
+    "the strain keys share the placed trunk",
+    trunkPlacements,
+    1,
+  );
+  TestValidator.equals(
+    "each wrist key is still fitted",
+    wristFits,
+    path.points.length,
+  );
+  const strainDisplay: ReturnType<typeof prepareTraceDisplay> =
+    prepareTraceDisplay(counted, phases, strain);
+  for (const [elapsed, x, z] of [...course].reverse()) {
+    const actual: IAutoMovieVector3 = toolPoint(
+      strainDisplay(start + elapsed),
+      wristToTool,
+      TIP,
+    );
+    const expected: IAutoMovieVector3 = AutoMovieEngineVector3.add(origin, {
+      x,
+      y: 0,
+      z,
+    });
+    TestValidator.predicate(
+      `the strain-guided material tip follows the path at ${elapsed} s`,
+      AutoMovieEngineVector3.distance(actual, expected) <= AutoMovieEngineFilmTolerance.REFINEMENT,
+    );
+  }
+  TestValidator.equals(
+    "backward reads use the prepared strain keys",
+    trunkPlacements,
+    1,
+  );
+  TestValidator.equals(
+    "backward reads add no wrist key fit",
+    wristFits,
+    path.points.length,
+  );
+
   const refuse = (speed: number): AutoMovieMotionHumanRefusal | null =>
     captureRefusal(AutoMovieMotionHumanRefusal, () =>
       AutoMovieMotionHumanTrace.tool(context, { ...request, speed }),
     );
-  TestValidator.equals("a nonpositive speed is refused", refuse(0)?.axis, "speed");
-  TestValidator.equals("a stroke longer than the action is refused", refuse(0.01)?.axis, "end");
+  TestValidator.equals(
+    "a nonpositive speed is refused",
+    refuse(0)?.axis,
+    "speed",
+  );
+  TestValidator.equals(
+    "a stroke longer than the action is refused",
+    refuse(0.01)?.axis,
+    "end",
+  );
   TestValidator.equals(
     "a site the tool lacks is refused",
     captureRefusal(AutoMovieMotionHumanRefusal, () =>
@@ -170,7 +257,9 @@ async function bowContact(): Promise<void> {
   const bowContext: IAutoMovieMotionHumanActionContext = {
     ...context,
     prop: (name: string): ReturnType<typeof context.prop> =>
-      name === string.subject ? { prop: string, frame: string.motion! } : context.prop(name),
+      name === string.subject
+        ? { prop: string, frame: string.motion! }
+        : context.prop(name),
   };
   const request = {
     phases,
@@ -185,7 +274,10 @@ async function bowContact(): Promise<void> {
     ratios: [0, 0.5, 1],
     elbow: {
       type: "pole",
-      target: { type: "world", transform: { position: elbow, rotation: IDENTITY } },
+      target: {
+        type: "world",
+        transform: { position: elbow, rotation: IDENTITY },
+      },
     },
   } as const;
   const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanTrace.along(
@@ -194,7 +286,12 @@ async function bowContact(): Promise<void> {
   );
   const display: (time: number) => IAutoMovieRigidTransform =
     prepareTraceDisplay(bowContext, phases, part);
-  for (const [ratio, x] of [[0, 0], [0.25, 0.004], [0.5, 0.008], [0.75, 0.017]] as const) {
+  for (const [ratio, x] of [
+    [0, 0],
+    [0.25, 0.004],
+    [0.5, 0.008],
+    [0.75, 0.017],
+  ] as const) {
     const time: number = start + (end - start) * ratio;
     const wrist: IAutoMovieRigidTransform = display(time);
     const sounding: IAutoMovieVector3 = {
@@ -227,7 +324,12 @@ async function bowContact(): Promise<void> {
   );
 }
 
-const IDENTITY: IAutoMovieRigidTransform["rotation"] = { x: 0, y: 0, z: 0, w: 1 };
+const IDENTITY: IAutoMovieRigidTransform["rotation"] = {
+  x: 0,
+  y: 0,
+  z: 0,
+  w: 1,
+};
 const TIP: IAutoMovieVector3 = { x: 0.03, y: -0.015, z: 0.01 };
 const HAIR_FROG: IAutoMovieVector3 = { ...TIP, x: TIP.x - 0.06 };
 const HAIR_TIP: IAutoMovieVector3 = { ...TIP, x: TIP.x + 0.06 };
@@ -243,7 +345,10 @@ interface ITraceFixture {
 /** Start with a bent arm and a grip whose offset is known to the oracle. */
 async function traceFixture(): Promise<ITraceFixture> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const rest: IAutoMovieMotionHumanPosture = motionActionContext(body, {}).entry.posture;
+  const rest: IAutoMovieMotionHumanPosture = motionActionContext(
+    body,
+    {},
+  ).entry.posture;
   const posture: IAutoMovieMotionHumanPosture = {
     ...rest,
     joints: {
@@ -265,13 +370,17 @@ async function traceFixture(): Promise<ITraceFixture> {
     frame: { position: ORIGIN, rotation: IDENTITY },
     points: { tip: { point: TIP, normal: UP } },
   };
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    posture,
-    offset: 4,
-    holds: { right: tool.subject },
-    carried: { right: wristToTool },
-    props: [tool],
-  });
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      posture,
+      offset: 4,
+      holds: { right: tool.subject },
+      carried: { right: wristToTool },
+      props: [tool],
+    },
+  );
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "ready", length: 0.25, fixed: true },

@@ -16,28 +16,30 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { prepareHumanLegArc } from "../../compose/internal/humanLegArc";
-import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
-import { prepareHumanPlacedJoint } from "../../compose/internal/humanPlacedJoint";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
+import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
+import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
+import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { humanFootPitch } from "../../posture/internal/humanFootPitch";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { prepareStrikingFootPoint } from "../../striking/internal/StrikingFootPoint";
 import { StrikingLegGoals } from "../../striking/internal/StrikingLegGoals";
 import { StrikingStance } from "../../striking/internal/StrikingStance";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
+import {
+  prepareStrikingFootPoint,
+} from "../../striking/internal/prepareStrikingFootPoint";
 import { MartialArtStanceForms } from "./MartialArtStanceForms";
 import { martialArtGuardSite } from "./martialArtGuardSite";
 import { martialArtStanceClock } from "./martialArtStanceClock";
-import { prepareMartialArtStanceTurn } from "./martialArtStanceTurn";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
-import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
-import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
-import { humanFootPitch } from "../../posture/internal/humanFootPitch";
+import { prepareMartialArtStanceTurn } from "./prepareMartialArtStanceTurn";
 
 /*
  * A lead step into two linked planted weight shifts and a return to entry. The

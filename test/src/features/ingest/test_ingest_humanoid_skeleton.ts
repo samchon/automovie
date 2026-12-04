@@ -10,14 +10,6 @@ import { TestValidator } from "@nestia/e2e";
 import { namedFacts, nclose, vclose } from "../internal/predicates";
 import { test12ValuesClose } from "../internal/test12ValuesClose";
 
-function find(bones: IAutoMovieBone[], bone: string): IAutoMovieBone {
-  const b: IAutoMovieBone | undefined = bones.find(
-    (x: IAutoMovieBone): boolean => x.bone === bone,
-  );
-  if (b === undefined) throw new Error(`bone ${bone} missing`);
-  return b;
-}
-
 /**
  * Retarget an imported skin's joints onto the humanoid slots by name,
  * rebuilding the hierarchy over the mapped bones only.
@@ -294,4 +286,12 @@ export function test_ingest_humanoid_skeleton(): void {
       ["hips"],
     ),
   );
+}
+
+function find(bones: IAutoMovieBone[], bone: string): IAutoMovieBone {
+  const b: IAutoMovieBone | undefined = bones.find(
+    (x: IAutoMovieBone): boolean => x.bone === bone,
+  );
+  if (b === undefined) throw new Error(`bone ${bone} missing`);
+  return b;
 }

@@ -9,9 +9,9 @@ import type {
   IAutoMovieMotionHumanSegment,
   IAutoMoviePhysicalShape,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanPosture } from "@automovie/motions";
 import assert from "node:assert/strict";
 
-import { prepareHumanColliderPlacement } from "../../../packages/motions/src/posture/internal/HumanColliderPlacement";
 import { PlaygroundPerformance } from "../../src/playground/package/PlaygroundPerformance";
 import { SceneStatus } from "../../src/scenes/package/SceneStatus";
 import { SceneTake } from "../../src/scenes/SceneTake";
@@ -103,7 +103,8 @@ function checkGripAt(
     "the viewfinder reaches the nose bridge",
   );
   const fingers = /^(left|right)(Hand|Thumb|Index|Middle|Ring|Little)/;
-  const hands = prepareHumanColliderPlacement(body)(bones).filter((part) =>
+  const place = AutoMovieMotionHumanPosture.prepareColliderPlacement(body);
+  const hands = place(bones).filter((part) =>
     fingers.test(part.bone),
   );
   const rod = camera.shapes!.find((shape) => shape.id === "grip");

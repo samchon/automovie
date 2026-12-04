@@ -1,4 +1,8 @@
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanJacobian } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanJacobian,
+} from "@automovie/interface";
+
 import { HUMAN_FIT_ANGLES } from "./HUMAN_FIT_ANGLES";
 
 /*

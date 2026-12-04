@@ -30,16 +30,18 @@ export function buildSoftBodyObject(
   let material: THREE.Material | undefined;
   const owned: boolean = props.material === undefined;
   let closed: boolean = false;
-  const dispose: () => void = AutoMovieRenderSceneRenderMode.restoreOnce((): void => {
-    closed = true;
-    restoreRenderModeState([
-      ...(failedRetirement === undefined ? [] : [failedRetirement]),
-      retire,
-      (): void => {
-        if (owned && material !== undefined) material.dispose();
-      },
-    ]);
-  });
+  const dispose: () => void = AutoMovieRenderSceneRenderMode.restoreOnce(
+    (): void => {
+      closed = true;
+      restoreRenderModeState([
+        ...(failedRetirement === undefined ? [] : [failedRetirement]),
+        retire,
+        (): void => {
+          if (owned && material !== undefined) material.dispose();
+        },
+      ]);
+    },
+  );
   try {
     fill(geometry, props.surface);
     material =

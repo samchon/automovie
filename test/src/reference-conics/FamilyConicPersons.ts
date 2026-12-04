@@ -30,67 +30,93 @@ namespace FamilyConicPersons {
 
   /** The groups, the regions each moves and its edit. */
   const GROUPS: readonly { name: string; regions: Region[]; edit: (x: Fields, factor: number) => void }[] = [
-    { name: "handLength", regions: ["hand"], edit: (x, f): void => void (x.lengths.handLength *= f) },
-    { name: "handBreadth", regions: ["hand"], edit: (x, f): void => void (x.lengths.handBreadth *= f) },
-    { name: "phalanges", regions: ["hand"], edit: (x, f): void => scale(x.lengths.phalanges, f) },
+    {
+      name: "handLength",
+      regions: ["hand"],
+      edit: (x, f): void => void (x.lengths.handLength *= f),
+    },
+    {
+      name: "handBreadth",
+      regions: ["hand"],
+      edit: (x, f): void => void (x.lengths.handBreadth *= f),
+    },
+    {
+      name: "phalanges",
+      regions: ["hand"],
+      edit: (x, f): void => scale(x.lengths.phalanges, f),
+    },
     {
       name: "handTissue",
       regions: ["hand"],
-      edit: (x, f): void => [x.extremities.hand, x.extremities.finger, x.arm.wrist].forEach((r): void => scale(r, f)),
+      edit: (x, f): void =>
+        [x.extremities.hand, x.extremities.finger, x.arm.wrist].forEach(
+          (r): void => scale(r, f),
+        ),
     },
-    { name: "footLength", regions: ["leg"], edit: (x, f): void => void (x.lengths.footLength *= f) },
-    { name: "footBreadth", regions: ["leg"], edit: (x, f): void => void (x.lengths.footBreadth *= f) },
+    {
+      name: "footLength",
+      regions: ["leg"],
+      edit: (x, f): void => void (x.lengths.footLength *= f),
+    },
+    {
+      name: "footBreadth",
+      regions: ["leg"],
+      edit: (x, f): void => void (x.lengths.footBreadth *= f),
+    },
     {
       name: "footTissue",
       regions: ["leg"],
-      edit: (x, f): void => [x.extremities.foot, x.extremities.toe].forEach((r): void => scale(r, f)),
+      edit: (x, f): void =>
+        [x.extremities.foot, x.extremities.toe].forEach((r): void =>
+          scale(r, f),
+        ),
     },
-    { name: "upperArm", regions: ["arm"], edit: (x, f): void => void (x.lengths.upperArm *= f) },
-    { name: "armTissue", regions: ["arm"], edit: (x, f): void => [x.roots.arm, x.arm.upperArm].forEach((r): void => scale(r, f)) },
+    {
+      name: "upperArm",
+      regions: ["arm"],
+      edit: (x, f): void => void (x.lengths.upperArm *= f),
+    },
+    {
+      name: "armTissue",
+      regions: ["arm"],
+      edit: (x, f): void =>
+        [x.roots.arm, x.arm.upperArm].forEach((r): void => scale(r, f)),
+    },
     {
       name: "bust",
       regions: ["arm"],
-      edit: (x, f): void => [x.wall.bustWall, x.wall.underbustWall, x.roots.breast].forEach((r): void => scale(r, f)),
+      edit: (x, f): void =>
+        [x.wall.bustWall, x.wall.underbustWall, x.roots.breast].forEach(
+          (r): void => scale(r, f),
+        ),
     },
-    { name: "headSkin", regions: ["ear"], edit: (x, f): void => scale(x.wall.headSkin, f) },
-    { name: "headHeight", regions: ["ear"], edit: (x, f): void => void (x.lengths.headHeight *= f) },
-    { name: "thoraxToHead", regions: ["ear"], edit: (x, f): void => void (x.lengths.thoraxToHead *= f) },
+    {
+      name: "headSkin",
+      regions: ["ear"],
+      edit: (x, f): void => scale(x.wall.headSkin, f),
+    },
+    {
+      name: "headHeight",
+      regions: ["ear"],
+      edit: (x, f): void => void (x.lengths.headHeight *= f),
+    },
+    {
+      name: "thoraxToHead",
+      regions: ["ear"],
+      edit: (x, f): void => void (x.lengths.thoraxToHead *= f),
+    },
   ];
 
-  /** The first node of a tree a test accepts, its hosts and parts included. */
-  function find(node: unknown, test: (n: IAutoMovieConstructionNode) => boolean): IAutoMovieConstructionNode | null {
-    if (node === null || typeof node !== "object") return null;
-    if (typeof (node as { type?: unknown }).type === "string" && test(node as IAutoMovieConstructionNode))
-      return node as IAutoMovieConstructionNode;
-    for (const value of Object.values(node))
-      for (const item of Array.isArray(value) ? value : [value]) {
-        const found: IAutoMovieConstructionNode | null = find(item, test);
-        if (found !== null) return found;
-      }
-    return null;
-  }
-
-  /** One region's merges, or the ear's port, as a tree of their own. */
-  function regionRoot(declared: IAutoMovieHumanF1.IConstruction, region: Region): IAutoMovieConstructionNode {
-    const leaf = (name: string): IAutoMovieConstructionNode => ({ type: "source", name, source: name });
-    if (region === "ear") {
-      const port = find(declared.root, (n) => n.type === "port" && n.partFace === "auricle");
-      if (port === null || port.type !== "port") throw new Error("the construction has no port of the ear");
-      return { ...port, host: leaf("trunk") };
-    }
-    const last = find(
-      declared.root,
-      (n) => n.type === "join" && (region === "arm" ? n.name === "root.arm" : n.seed.hostFace === region),
-    );
-    if (last === null || last.type !== "join") throw new Error("the construction has no merge of the " + region);
-    return region === "arm" ? { ...last, host: leaf("trunk"), part: leaf("arm") } : last;
-  }
-
   export function main(): void {
-    const [share, shares]: number[] = (process.argv[2] ?? "0/1").split("/").map(Number);
+    const [share, shares]: number[] = (process.argv[2] ?? "0/1").split("/").map(
+      Number,
+    );
     const pattern: RegExp = new RegExp(process.argv[3] ?? ".");
     const original: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.assemble();
-    const prepared = AutoMovieHumanF1NativeLaw.prepare(original, AutoMovieHumanF1.constructionFrom(original).sources);
+    const prepared = AutoMovieHumanF1NativeLaw.prepare(
+      original,
+      AutoMovieHumanF1.constructionFrom(original).sources,
+    );
     const cases = [
       { name: "base", regions: ["hand", "leg", "arm", "ear"] satisfies Region[] as Region[], edit: (): void => undefined },
       ...FACTORS.flatMap((factor) =>
@@ -114,6 +140,44 @@ namespace FamilyConicPersons {
           process.stdout.write(`${name} ${region} REFUSED ${error instanceof Error ? error.message : String(error)}\n`);
         }
     });
+  }
+
+  /** The first node of a tree a test accepts, its hosts and parts included. */
+  function find(node: unknown, test: (n: IAutoMovieConstructionNode) => boolean): IAutoMovieConstructionNode | null {
+    if (node === null || typeof node !== "object") return null;
+    if (typeof (node as { type?: unknown }).type === "string" && test(node as IAutoMovieConstructionNode))
+      return node as IAutoMovieConstructionNode;
+    for (const value of Object.values(node))
+      for (const item of Array.isArray(value) ? value : [value]) {
+        const found: IAutoMovieConstructionNode | null = find(item, test);
+        if (found !== null) return found;
+      }
+    return null;
+  }
+
+  /** One region's merges, or the ear's port, as a tree of their own. */
+  function regionRoot(declared: IAutoMovieHumanF1.IConstruction, region: Region): IAutoMovieConstructionNode {
+    const leaf = (name: string): IAutoMovieConstructionNode => ({
+      type: "source",
+      name,
+      source: name,
+    });
+    if (region === "ear") {
+      const port = find(
+        declared.root,
+        (n) => n.type === "port" && n.partFace === "auricle",
+      );
+      if (port === null || port.type !== "port") throw new Error("the construction has no port of the ear");
+      return { ...port, host: leaf("trunk") };
+    }
+    const last = find(
+      declared.root,
+      (n) => n.type === "join" && (region === "arm" ? n.name === "root.arm" : n.seed.hostFace === region),
+    );
+    if (last === null || last.type !== "join") throw new Error("the construction has no merge of the " + region);
+    return region === "arm"
+      ? { ...last, host: leaf("trunk"), part: leaf("arm") }
+      : last;
   }
 }
 

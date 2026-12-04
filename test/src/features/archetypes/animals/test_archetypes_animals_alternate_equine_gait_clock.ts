@@ -1,4 +1,10 @@
-import { AutoMovieArchetypeEquineGait, AutoMovieArchetypeQuadrupedBody, AutoMovieArchetypeQuadrupedGait as Gait, AutoMovieArchetypeQuadrupedLocomotion, AutoMovieArchetypeQuadruped } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeEquineGait,
+  AutoMovieArchetypeQuadruped,
+  AutoMovieArchetypeQuadrupedBody,
+  AutoMovieArchetypeQuadrupedLocomotion,
+  AutoMovieArchetypeQuadrupedGait as Gait,
+} from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -65,7 +71,11 @@ export function test_archetypes_animals_alternate_equine_gait_clock(): void {
     },
   ] as const) {
     for (const clock of [species, admitted]) {
-      const timing: Gait.ITiming = Gait.timing(clock, example.gait, example.speed);
+      const timing: Gait.ITiming = Gait.timing(
+        clock,
+        example.gait,
+        example.speed,
+      );
       TestValidator.predicate(
         `${example.gait} keeps the measured stride and separate stance durations`,
         timing.hindDuty !== undefined &&
@@ -76,12 +86,19 @@ export function test_archetypes_animals_alternate_equine_gait_clock(): void {
       const windows: readonly (readonly [number, number])[] =
         AutoMovieArchetypeQuadrupedBody.LIMBS.map(
           (limb: AutoMovieArchetypeQuadrupedBody.Limb, index: number): readonly [number, number] => {
-            const phase: number = Gait.phase(clock, { gait: example.gait, lead: "left" }, limb);
+            const phase: number = Gait.phase(
+              clock,
+              { gait: example.gait, lead: "left" },
+              limb,
+            );
             TestValidator.predicate(
               `${example.gait} ${limb} has its measured landing phase`,
               nclose(phase, example.phase[index]!, CLOCK_TOLERANCE),
             );
-            return [phase, limb.endsWith("Fore") ? timing.duty : timing.hindDuty!];
+            return [
+              phase,
+              limb.endsWith("Fore") ? timing.duty : timing.hindDuty!,
+            ];
           },
         );
       TestValidator.equals(
@@ -116,6 +133,8 @@ function hasAerialInterval(windows: readonly (readonly [number, number])[]): boo
     const left: number = edges[index - 1] ?? right;
     if (right === left) return false;
     const middle: number = (left + right) / 2;
-    return windows.every(([start, duty]): boolean => (middle - start + 1) % 1 >= duty);
+    return windows.every(
+      ([start, duty]): boolean => (middle - start + 1) % 1 >= duty,
+    );
   });
 }

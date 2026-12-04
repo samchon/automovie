@@ -62,8 +62,10 @@ export interface IAutoMoviePhysicalJointAxis {
 export namespace IAutoMoviePhysicalJointAxis {
   /** The `sourceDomain` of `IAutoMoviePhysicalJointAxis`. */
   export interface ISourceDomain {
-    /** Lower source radians. */ minimum: number;
+    /** Lower source radians. */
+    minimum: number;
 
-    /** Upper source radians. */ maximum: number;
+    /** Upper source radians. */
+    maximum: number;
   }
 }

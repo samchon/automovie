@@ -18,7 +18,12 @@ export function humanSabreCharge(
   params: Pick<IAutoMovieMotionHumanSabre, "duration" | "transition">,
 ): void {
   AutoMovieMotionHumanRefusal.Bound.above("duration", params.duration, 0, "s");
-  AutoMovieMotionHumanRefusal.Bound.above("transition", params.transition, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.above(
+    "transition",
+    params.transition,
+    0,
+    "s",
+  );
   if (params.transition > HumanSabreForm.STRIDE)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",

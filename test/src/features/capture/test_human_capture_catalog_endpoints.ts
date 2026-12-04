@@ -1,4 +1,7 @@
-import { AutoMovieEngineSolidChain, AutoMovieEngineSplineCurve as AutoMovieSplineCurve } from "@automovie/engine";
+import {
+  AutoMovieEngineSolidChain,
+  AutoMovieEngineSplineCurve as AutoMovieSplineCurve,
+} from "@automovie/engine";
 import type {
   IAutoMovieLoftChain,
   IAutoMovieSolidSurface,

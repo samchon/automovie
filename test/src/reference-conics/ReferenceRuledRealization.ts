@@ -5,42 +5,17 @@ import type {
   IAutoMovieLocalHermiteStream64,
   IAutoMovieMesh,
   IAutoMovieModel,
-  IAutoMovieRecoveryLocalRunReport,
   IAutoMovieRecoveryCurveBundle,
+  IAutoMovieRecoveryLocalRunReport,
   IAutoMovieRecoveryOpenContinuation,
   IAutoMovieRecoveryTensorConstruction,
   IAutoMovieRecoveryTensorFamiliesInput,
 } from "@automovie/interface";
-import { AutoMovieRecoveryCurveConversion, AutoMovieRecoveryOpenRun, AutoMovieRecoveryReconstruction } from "@automovie/recovery";
-
-/** Browser consumer policy; mathematical limits remain the official Node limits. */
-interface Options {
-  /** Explicit ruled operator; legacy closed reconstruction alone is not ruled. */
-  operator: "ruled";
-  /** Retain actual engine construction, default true; never recreate it from a mesh. */
-  construction?: boolean;
-  /** Optional caller scheduling boundary, awaited before base and after chunks/runs. */
-  yieldControl?: () => Promise<void>;
-  /** Progress only; callback failures abort rather than becoming geometry failures. */
-  onProgress?: (progress: {
-    runs: number;
-    chunks: number;
-    vertices: number;
-    triangles: number;
-  }) => void;
-}
-/** Source-free graph addresses retain the official run direction and ordering. */
-type Node = { section: number; arc: number };
-/** Closed diagnostic messages kept verbatim in the summary; the rest are counted. */
-const DIAGNOSTIC_EXAMPLES: number = 32;
-/** Same explicit graph edge accepted by AutoMovieRecoveryOpenRun.prepareLocalContinuation. */
-type Edge =
-  ReturnType<typeof AutoMovieRecoveryOpenRun.prepareLocalContinuation>["outgoing"] extends Map<
-    string,
-    infer E
-  >
-    ? E
-    : never;
+import {
+  AutoMovieRecoveryCurveConversion,
+  AutoMovieRecoveryOpenRun,
+  AutoMovieRecoveryReconstruction,
+} from "@automovie/recovery";
 
 /**
  * Realize the official saved-coefficient recoveryLocal ruled path in memory.
@@ -468,6 +443,35 @@ export async function ReferenceRuledRealization(
     });
   }
 }
+/** Browser consumer policy; mathematical limits remain the official Node limits. */
+interface Options {
+  /** Explicit ruled operator; legacy closed reconstruction alone is not ruled. */
+  operator: "ruled";
+  /** Retain actual engine construction, default true; never recreate it from a mesh. */
+  construction?: boolean;
+  /** Optional caller scheduling boundary, awaited before base and after chunks/runs. */
+  yieldControl?: () => Promise<void>;
+  /** Progress only; callback failures abort rather than becoming geometry failures. */
+  onProgress?: (progress: {
+    runs: number;
+    chunks: number;
+    vertices: number;
+    triangles: number;
+  }) => void;
+}
+/** Source-free graph addresses retain the official run direction and ordering. */
+type Node = { section: number; arc: number };
+/** Closed diagnostic messages kept verbatim in the summary; the rest are counted. */
+const DIAGNOSTIC_EXAMPLES: number = 32;
+
+/** Same explicit graph edge accepted by AutoMovieRecoveryOpenRun.prepareLocalContinuation. */
+type Edge =
+  ReturnType<typeof AutoMovieRecoveryOpenRun.prepareLocalContinuation>["outgoing"] extends Map<
+    string,
+    infer E
+  >
+    ? E
+    : never;
 
 /** Count every generated diagnostic record by its explicit reason/code/type.
  * Unnamed record kinds are counted without guessing a geometric explanation. */

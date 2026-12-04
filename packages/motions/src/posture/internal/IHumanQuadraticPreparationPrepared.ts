@@ -1,5 +1,5 @@
-import type { IHumanQuadraticPreparationScaling } from "./IHumanQuadraticPreparationScaling";
 import type { IHumanQuadraticPreparationCore } from "./IHumanQuadraticPreparationCore";
+import type { IHumanQuadraticPreparationScaling } from "./IHumanQuadraticPreparationScaling";
 
 /*
  * Copied dependencies and current immutable preparation for one owner.

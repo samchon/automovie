@@ -15,18 +15,16 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
+import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { HumanPerformanceAim } from "./HumanPerformanceAim";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import {
-  poseInitialHoldingArm,
-  prepareInitialHoldingArm,
-} from "./prepareInitialHoldingArm";
+import { poseInitialHoldingArm } from "./poseInitialHoldingArm";
+import { prepareInitialHoldingArm } from "./prepareInitialHoldingArm";
 import { prepareInitialPropHolds } from "./prepareInitialPropHolds";
-import { prepareStandPosture } from "../../compose/locomotion/stand";
-import { prepareOmitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
 
 /*
  * A performer's person as a performance starts resolving it
@@ -139,6 +137,9 @@ export function createHumanPerformancePerson(
       ): IAutoMovieMotionHumanSegment.IHeld => ({
         side: h.side,
         prop: h.prop,
+        site: h.site,
+        grip: h.grip,
+        axialRoll: h.axialRoll,
         fingers: h.fingers,
         offset: h.offset,
         start: -Infinity,

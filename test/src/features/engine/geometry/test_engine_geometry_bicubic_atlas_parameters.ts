@@ -42,7 +42,10 @@ export function test_engine_geometry_bicubic_atlas_parameters(): void {
   recipe.patches.push({ id: "second", controlIds: second });
 
   // 1.
-  const output: ReturnType<typeof AutoMovieEngineGeometry.realizeBicubicAtlas64> = AutoMovieEngineGeometry.realizeBicubicAtlas64(recipe, { retainTriangleParameters: true });
+  const output: ReturnType<typeof AutoMovieEngineGeometry.realizeBicubicAtlas64> = AutoMovieEngineGeometry.realizeBicubicAtlas64(
+    recipe,
+    { retainTriangleParameters: true },
+  );
   const uv: number[] = output.triangleParameters!;
   const ix: number[] = output.mesh.indices!;
   TestValidator.equals("complete", output.complete, true);
@@ -54,7 +57,10 @@ export function test_engine_geometry_bicubic_atlas_parameters(): void {
         const at: number = 3 * t + corner;
         const index: number = ix[at]!;
         const [u, v] = [uv[2 * at]!, uv[2 * at + 1]!];
-        const [x, y] = [output.mesh.positions[3 * index]!, output.mesh.positions[3 * index + 1]!];
+        const [x, y] = [
+          output.mesh.positions[3 * index]!,
+          output.mesh.positions[3 * index + 1]!,
+        ];
         TestValidator.predicate(
           `chart ${at}`,
           u >= 0 &&
@@ -76,7 +82,9 @@ export function test_engine_geometry_bicubic_atlas_parameters(): void {
   );
 
   // 2.
-  const plain: ReturnType<typeof AutoMovieEngineGeometry.realizeBicubicAtlas64> = AutoMovieEngineGeometry.realizeBicubicAtlas64(recipe);
+  const plain: ReturnType<typeof AutoMovieEngineGeometry.realizeBicubicAtlas64> = AutoMovieEngineGeometry.realizeBicubicAtlas64(
+    recipe,
+  );
   TestValidator.equals("no parameters", plain.triangleParameters, undefined);
   TestValidator.equals(
     "same mesh",
@@ -86,16 +94,30 @@ export function test_engine_geometry_bicubic_atlas_parameters(): void {
 
   // 3.
   recipe.maxVertices = 5;
-  const partial: ReturnType<typeof AutoMovieEngineGeometry.realizeBicubicAtlas64> = AutoMovieEngineGeometry.realizeBicubicAtlas64(recipe, { retainTriangleParameters: true });
+  const partial: ReturnType<typeof AutoMovieEngineGeometry.realizeBicubicAtlas64> = AutoMovieEngineGeometry.realizeBicubicAtlas64(
+    recipe,
+    { retainTriangleParameters: true },
+  );
   TestValidator.equals("partial", partial.complete, false);
-  TestValidator.equals("partial pairs", partial.triangleParameters!.length, partial.mesh.indices!.length * 2);
+  TestValidator.equals(
+    "partial pairs",
+    partial.triangleParameters!.length,
+    partial.mesh.indices!.length * 2,
+  );
   const empty: Atlas = { ...createBicubicPlaneRecipe(), patches: [] };
-  TestValidator.equals("empty", AutoMovieEngineGeometry.realizeBicubicAtlas64(empty, { retainTriangleParameters: true }).triangleParameters!.length, 0);
+  TestValidator.equals(
+    "empty",
+    AutoMovieEngineGeometry.realizeBicubicAtlas64(empty, { retainTriangleParameters: true }).triangleParameters!.length,
+    0,
+  );
   const plane: Atlas = createBicubicPlaneRecipe();
   const collapsed: ReturnType<typeof AutoMovieEngineGeometry.realizeBicubicAtlas64> = AutoMovieEngineGeometry.realizeBicubicAtlas64(
     { ...plane, controls: plane.controls.map(() => ({ x: 0, y: 0, z: 0 })) },
     { retainTriangleParameters: true },
   );
-  TestValidator.predicate("omitted", collapsed.counts.omittedZeroAreaTriangles > 0);
+  TestValidator.predicate(
+    "omitted",
+    collapsed.counts.omittedZeroAreaTriangles > 0,
+  );
   TestValidator.equals("no pairs", collapsed.triangleParameters!.length, 0);
 }

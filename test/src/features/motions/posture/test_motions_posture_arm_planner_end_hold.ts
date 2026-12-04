@@ -1,28 +1,22 @@
-import {
-  prepareHumanArmTrajectoryContext,
-  windowHumanArmTrajectoryContext,
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanArmClearance,
-} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareEncodeHumanArm } from "../../../../../packages/motions/src/posture/internal/encodeHumanArm";
-import { prepareHumanArmSetup } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSetup";
 import { HumanArmSeed } from "../../../../../packages/motions/src/posture/internal/HumanArmSeed";
-import { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
-import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import { armPlannerFixture } from "../../internal/armPlanner/armPlannerFixture";
+import type { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
+import {
+  prepareHumanArmTrajectoryContext,
+} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";
+import {
+  windowHumanArmTrajectoryContext,
+} from "../../../../../packages/motions/src/posture/internal/windowHumanArmTrajectoryContext";
+import { syntheticArmPath } from "../../internal/armPlanner/syntheticArmPath";
+import { nclose } from "../../internal/nclose";
 
 /**
- * A trajectory that ends as its hold begins, where the law fixes the arm there, is
- * fixed at that arm: its last waypoint is a boundary condition, never solved.
+ * When the law fixes the arm at the end of a hold, the last waypoint is a
+ * boundary condition that the hold seed skips.
  *
- * The stored problem is the right arm of a standing m-average picking a mug up
- * and carrying it, its hold lasting to the span's end (the carry place), so its
- * last waypoint is solved on its site alone. The end given is the arm the
- * stored trajectory's own fit lays there.
+ * The arm begins a hold at 1 s. An end arm with 100 degrees of elbow flexion
+ * fixes the last waypoint even though the hold continues to that instant.
  *
  * Scenarios:
  *
@@ -33,72 +27,59 @@ import { armPlannerFixture } from "../../internal/armPlanner/armPlannerFixture";
  *    one ending earlier on the hold is left to be solved.
  * 4. The hold poses the seed solves include no pose at the fixed last waypoint.
  */
-export async function test_motions_posture_arm_planner_end_hold(): Promise<void> {
-  const loaded: armPlannerFixture.ILoaded =
-    await armPlannerFixture.load("mugPickUp");
-  const trajectory: armPlannerFixture.IStoredTrajectory =
-    loaded.stored.trajectory!;
-  const grid: readonly number[] = loaded.stored.grid;
-  const last: number = grid.length - 1;
-  const end: IAutoMovieMotionHumanArmClearance.IArm =
-    trajectory.held[0]![last]!;
-  const ended: HumanArmTrajectory.IProblem = {
-    ...loaded.whole,
-    arms: loaded.whole.arms.map(
-      (arm: HumanArmTrajectory.IArm): HumanArmTrajectory.IArm => ({
-        ...arm,
-        end,
-      }),
-    ),
+export function test_motions_posture_arm_planner_end_hold(): void {
+  const times = [0, 0.5, 1, 1.5, 2];
+  const last = times.length - 1;
+  const fixture = syntheticArmPath(times);
+  const { rest } = fixture.problem.arms[0]!;
+  const end = { ...rest, lower: [100, 0, -25] as const };
+  const site = fixture.site(end);
+  const arm: HumanArmTrajectory.IArm = {
+    side: "right",
+    rest,
+    sites: [undefined, undefined, site, site, site],
   };
-  const of: ReturnType<typeof prepareHumanArmTrajectoryContext> =
-    prepareHumanArmTrajectoryContext(
-      loaded.whole.body,
-      loaded.whole.arms.map(
-        (arm: HumanArmTrajectory.IArm): AutoMovieHumanSide => arm.side,
-      ),
-    );
-
-  // 1. The hold to the end leaves its last waypoint to the solve.
-  const free: HumanArmTrajectoryModel.IContext = of(loaded.whole);
+  const problem = { ...fixture.problem, arms: [arm] };
+  const ended = { ...problem, arms: [{ ...arm, end }] };
+  const of = prepareHumanArmTrajectoryContext(problem.body, ["right"]);
+  const free = of(problem);
   TestValidator.predicate(
     "a hold to the end is solved at its last waypoint",
     free.open,
   );
 
-  // 2. The law's end fixes it there.
-  const fixed: HumanArmTrajectoryModel.IContext = of(ended);
-  TestValidator.equals(
+  const fixed = of(ended);
+  const expected = fixture.coordinates(end);
+  TestValidator.predicate(
     "the end arm fixes the last waypoint",
-    [fixed.open, fixed.back[0]],
-    [
-      false,
-      prepareEncodeHumanArm(
-        prepareHumanArmSetup(ended.body, ended.arms[0]!.side),
-      )(end),
-    ],
+    !fixed.open &&
+      fixed.back[0]!.length === expected.length &&
+      fixed.back[0]!.every((value, index) =>
+        nclose(value, expected[index]!, 1e-12),
+      ),
   );
 
-  // 3. A window ending there stays fixed; one ending earlier is solved.
-  const tail: number[] = [last - 3, last - 2, last - 1, last];
-  const ending: HumanArmTrajectoryModel.IContext | undefined =
-    windowHumanArmTrajectoryContext(fixed, tail, false);
-  const inner: HumanArmTrajectoryModel.IContext | undefined =
-    windowHumanArmTrajectoryContext(
-      fixed,
-      tail.map((k: number): number => k - 1),
-      false,
-    );
+  const ending = windowHumanArmTrajectoryContext(fixed, [1, 2, 3, 4], false);
+  const inner = windowHumanArmTrajectoryContext(fixed, [0, 1, 2, 3], false);
   TestValidator.equals(
     "a window ending on the fixed waypoint stays fixed there",
     [ending?.open, inner?.open],
     [false, true],
   );
 
-  // 4. No hold pose is solved at the fixed waypoint.
-  const holds: HumanArmSeed.IHolds = HumanArmSeed.prepareHolds(ended, fixed)();
+  const seeded = [expected];
+  const holds = HumanArmSeed.prepareHolds(
+    ended,
+    fixed,
+    [1, 1.5, 2],
+    [seeded, seeded, seeded],
+  )();
+  TestValidator.predicate(
+    "the preceding hold keeps its supplied seed",
+    holds[last - 1] === seeded,
+  );
   TestValidator.predicate(
     "the seed solves no hold pose at the fixed last waypoint",
-    holds[grid[last]!] === undefined,
+    holds[last] === undefined,
   );
 }

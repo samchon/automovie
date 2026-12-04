@@ -1,50 +1,48 @@
 import {
   IAutoMovieBuildingUnit,
+  IAutoMovieBuiltElement,
+  IAutoMovieBuiltSpace,
+  IAutoMovieCompiledFormation,
+  IAutoMovieCompiledFormationHero,
+  IAutoMovieCompiledInstancePrototype,
   IAutoMovieCompiledInstanceSet,
+  IAutoMovieFormationSubjectReviewDescription,
+  IAutoMovieInstanceSlot,
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieSubjectArtifact,
   IAutoMovieSubjectBox,
+  IAutoMovieSubjectChange,
   IAutoMovieSubjectDescription,
+  IAutoMovieSubjectDiffFanout,
   IAutoMovieSubjectReviewUnit,
   IAutoMovieSubjectReviewViewpoint,
-  IAutoMovieVector3,
-  IAutoMovieInstanceSlot,
-  IAutoMovieCompiledInstancePrototype,
   IAutoMovieTransform,
-  IAutoMovieSubjectChange,
-  IAutoMovieBuiltElement,
-  IAutoMovieBuiltSpace,
-  IAutoMovieSubjectDiffFanout,
-  IAutoMovieFormationSubjectReviewDescription,
-  IAutoMovieCompiledFormation,
-  IAutoMovieCompiledFormationHero,
-} from "@automovie/interface";
-import type {
-  IAutoMovieBuiltEnvironment,
-  IAutoMovieCurrentSubjectReviewObservation,
-  IAutoMovieDescribeSubject,
-  IAutoMovieSubjectContribution,
-  IAutoMovieSubjectDiff,
-  IAutoMovieSubjectMemberSummary,
-  IAutoMovieSubjectReviewCoverage,
-  IAutoMovieSubjectReviewCurrentContext,
-  IAutoMovieSubjectReviewTarget,
+  IAutoMovieVector3,
+  type IAutoMovieBuiltEnvironment,
+  type IAutoMovieCurrentSubjectReviewObservation,
+  type IAutoMovieDescribeSubject,
+  type IAutoMovieSubjectContribution,
+  type IAutoMovieSubjectDiff,
+  type IAutoMovieSubjectMemberSummary,
+  type IAutoMovieSubjectReviewCoverage,
+  type IAutoMovieSubjectReviewCurrentContext,
+  type IAutoMovieSubjectReviewTarget,
 } from "@automovie/interface";
 
-import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
+import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
+import { AutoMovieEngineSubjectDiffDefaultTolerance } from "../constants/AutoMovieEngineSubjectDiffDefaultTolerance";
 import { AutoMovieEngineSubjectMemberSampleLimit } from "../constants/AutoMovieEngineSubjectMemberSampleLimit";
 import { AutoMovieEngineFraming } from "../film/AutoMovieEngineFraming";
-import { AutoMovieEnginePopulationRuntime } from "../populationRuntime/AutoMovieEnginePopulationRuntime";
-import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { subjectMaterials } from "./internal/subjectMaterials";
-import { subjectPlacedBounds } from "./internal/subjectPlacedBounds";
-import { AutoMovieEngineSubjectDescriber } from "./AutoMovieEngineSubjectDescriber";
-import { AutoMovieEngineSubjectDiffDefaultTolerance } from "../constants/AutoMovieEngineSubjectDiffDefaultTolerance";
+import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
+import { AutoMovieEnginePopulationRuntime } from "../populationRuntime/AutoMovieEnginePopulationRuntime";
+import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineSha256DigestPattern } from "../validation/AutoMovieEngineSha256DigestPattern";
-import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
+import { AutoMovieEngineSubjectDescriber } from "./AutoMovieEngineSubjectDescriber";
+import { subjectMaterials } from "./internal/subjectMaterials";
+import { subjectPlacedBounds } from "./internal/subjectPlacedBounds";
 
 /** Address, describe, compare and compose subjects in compiled shots. */
 export namespace AutoMovieEngineSubjects {
@@ -80,7 +78,9 @@ export namespace AutoMovieEngineSubjects {
     ids: readonly string[],
     offset: number,
   ): IAutoMovieSubjectMemberSummary {
-    const sorted: string[] = [...ids].sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds);
+    const sorted: string[] = [...ids].sort(
+      AutoMovieEngineRenderTarget.compareAutoMovieRenderIds,
+    );
     const start: number = Math.min(offset, sorted.length);
     const items: string[] = sorted.slice(
       start,
@@ -180,8 +180,15 @@ export namespace AutoMovieEngineSubjects {
       materials: [],
       members: memberSummary(
         [
-          AutoMovieEngineSubjects.address("element", `${environment.id}/${building.element}`),
-          AutoMovieEngineSubjects.address("space", environment.id, building.space),
+          AutoMovieEngineSubjects.address(
+            "element",
+            `${environment.id}/${building.element}`,
+          ),
+          AutoMovieEngineSubjects.address(
+            "space",
+            environment.id,
+            building.space,
+          ),
         ],
         memberOffset,
       ),
@@ -197,7 +204,10 @@ export namespace AutoMovieEngineSubjects {
     memberOffset: number,
   ): IAutoMovieSubjectDescription {
     const model: string | null = set.lod[0]?.runtimeModel ?? null;
-    const address: string = AutoMovieEngineSubjects.address("instance-set", set.id);
+    const address: string = AutoMovieEngineSubjects.address(
+      "instance-set",
+      set.id,
+    );
     const runtime: IAutoMovieModel | undefined =
       model === null ? undefined : models.get(model);
     const offset: number = Math.min(memberOffset, set.count);
@@ -217,7 +227,9 @@ export namespace AutoMovieEngineSubjects {
       kind: "instance-set",
       semanticKind: set.layout.kind,
       name: set.id,
-      prototype: model === null ? null : AutoMovieEngineSubjects.address("prototype", model),
+      prototype: model === null
+        ? null
+        : AutoMovieEngineSubjects.address("prototype", model),
       placement: address,
       owner: space,
       model,
@@ -250,7 +262,9 @@ export namespace AutoMovieEngineSubjects {
     revision: string,
     points: (model: IAutoMovieModel) => readonly IAutoMovieVector3[],
   ): IAutoMovieSubjectDescription {
-    const member: IAutoMovieInstanceSlot = AutoMovieEnginePopulationRuntime.prepareInstanceSlot(set)(slot);
+    const member: IAutoMovieInstanceSlot = AutoMovieEnginePopulationRuntime.prepareInstanceSlot(set)(
+      slot,
+    );
     const prototype: string = member.prototype ?? "default";
     const choice: IAutoMovieCompiledInstancePrototype | undefined =
       set.prototypes?.find(
@@ -307,7 +321,11 @@ export namespace AutoMovieEngineSubjects {
     revision: string,
     memberOffset: number,
   ): IAutoMovieSubjectDescription {
-    const address: string = AutoMovieEngineSubjects.address("space", environment.id, space.id);
+    const address: string = AutoMovieEngineSubjects.address(
+      "space",
+      environment.id,
+      space.id,
+    );
     const members: string[] = [];
     for (const child of environment.spaces)
       if (child.parent === space.id)
@@ -535,10 +553,10 @@ export namespace AutoMovieEngineSubjects {
     const description:
       | IAutoMovieSubjectDescription
       | IAutoMovieFormationSubjectReviewDescription = target.subject.startsWith(
-      "formation:",
-    )
-      ? formationDescription(artifact, target.subject)
-      : describe(artifact, target.subject);
+        "formation:",
+      )
+        ? formationDescription(artifact, target.subject)
+        : describe(artifact, target.subject);
     return {
       version: 1,
       target,
@@ -786,11 +804,19 @@ export namespace AutoMovieEngineSubjects {
   function prepareSelectedPrototype(
     set: IAutoMovieCompiledInstanceSet,
   ): (slot: number) => ISelectedPrototypeResult {
-    const select = AutoMovieEnginePopulationRuntime.prepareSelectInstancePrototype(set);
-    const transforms = set.layout.kind === "explicit" ? set.layout.transforms : undefined;
+    const select = AutoMovieEnginePopulationRuntime.prepareSelectInstancePrototype(
+      set,
+    );
+    const transforms = set.layout.kind === "explicit"
+      ? set.layout.transforms
+      : undefined;
     const ids = transforms === undefined
       ? undefined
-      : new Set(AutoMovieEnginePopulationRuntime.instancePrototypeChoices(set).map((choice) => choice.id));
+      : new Set(
+          AutoMovieEnginePopulationRuntime.instancePrototypeChoices(set).map(
+            (choice) => choice.id,
+          ),
+        );
     const selectedRows = new Map<ReturnType<typeof select>, ISelectedPrototypeResult>();
     return (slot) => {
       const explicit = transforms?.[slot]?.prototype;
@@ -830,7 +856,12 @@ export namespace AutoMovieEngineSubjects {
       return false;
     if (isQuaternion(left) && isQuaternion(right)) {
       const leftLength: number = Math.hypot(left.x, left.y, left.z, left.w);
-      const rightLength: number = Math.hypot(right.x, right.y, right.z, right.w);
+      const rightLength: number = Math.hypot(
+        right.x,
+        right.y,
+        right.z,
+        right.w,
+      );
       if (leftLength === 0 || rightLength === 0)
         return (
           Math.abs(left.x - right.x) <= tolerance &&

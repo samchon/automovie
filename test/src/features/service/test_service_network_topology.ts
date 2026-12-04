@@ -1,4 +1,7 @@
-import { AutoMovieEngineService, AutoMovieEngineArchitecture } from "@automovie/engine";
+import {
+  AutoMovieEngineArchitecture,
+  AutoMovieEngineService,
+} from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 import {
@@ -94,7 +97,10 @@ export function test_service_network_topology(): void {
       network.systems.map(
         (system: (typeof network.systems)[number]): [string, string[]] => [
           system.id,
-          AutoMovieEngineService.serviceSystemReach({ network, system: system.id }),
+          AutoMovieEngineService.serviceSystemReach({
+            network,
+            system: system.id,
+          }),
         ],
       ),
     ),
@@ -359,7 +365,10 @@ export function test_service_network_topology(): void {
   );
 
   const stack: ReturnType<typeof AutoMovieEngineService.serviceNetworkSchematic> =
-    AutoMovieEngineService.serviceNetworkSchematic({ network, system: "waste" });
+    AutoMovieEngineService.serviceNetworkSchematic({
+      network,
+      system: "waste",
+    });
   TestValidator.equals(
     "a stack's schematic reports what discharges into it",
     namedFacts([

@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanRise,
   IAutoMovieMotionHumanTouchStance,
 } from "@automovie/interface";
+
 import type { HumanTouchStanceMovesShoulder } from "./HumanTouchStanceMovesShoulder";
 
 /*

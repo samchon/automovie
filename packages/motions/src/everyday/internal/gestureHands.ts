@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmAngles,
@@ -17,15 +17,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmObservationReachingGoal } from "../../compose/internal/humanArmObservationReachingGoal";
-import { humanArmPlannedPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { prepareHumanArmPlayedWritten } from "../../compose/internal/humanArmPlayedWritten";
-import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
-import { prepareHumanArmTargetSidedTarget } from "../../compose/internal/prepareHumanArmTargetSidedTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanHandEmblem } from "../../posture/internal/HumanHandShape";
-import { prepareAimHumanHand } from "../../posture/internal/HumanHandShape";
+import { humanArmPlannedPlanned } from "../../compose/internal/humanArmPlannedPlanned";
+import { prepareHumanArmObservationReachingGoal } from "../../compose/internal/prepareHumanArmObservationReachingGoal";
+import { prepareHumanArmPlayedWritten } from "../../compose/internal/prepareHumanArmPlayedWritten";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
+import { prepareHumanArmTargetSidedTarget } from "../../compose/internal/prepareHumanArmTargetSidedTarget";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { humanHandEmblem } from "../../posture/internal/humanHandEmblem";
+import { prepareAimHumanHand } from "../../posture/internal/prepareAimHumanHand";
 
 /*
  * A gesture's hands: each moving hand's request on the stroke's goal and its

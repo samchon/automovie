@@ -1,9 +1,9 @@
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -41,7 +41,10 @@ import { motionActionContext } from "../../internal/motionActionContext";
  */
 export async function test_motions_authoring_reach_posture_beneath(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const phases: IAutoMovieMotionHumanPhases = AutoMovieMotionHumanPhases.of(
     context,
     { approach: 0.8, hold: 0.6, release: 0.8 },
@@ -67,19 +70,23 @@ export async function test_motions_authoring_reach_posture_beneath(): Promise<vo
     return AutoMovieMotionHumanReach.arm(owner, {
       phases,
       side: "right",
-      stages: [{
-        type: "goal",
-        goal: { effector: { type: "hand", side: "right" }, target: thigh },
-        start: "contact",
-        end: "release",
-      }],
+      stages: [
+        {
+          type: "goal",
+          goal: { effector: { type: "hand", side: "right" }, target: thigh },
+          start: "contact",
+          end: "release",
+        },
+      ],
       start: "start",
       back: "end",
       recourse: [],
       shape: "flat",
     });
   }
-  const denied = captureRefusal(AutoMovieMotionHumanRefusal, () => reach(upright));
+  const denied = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    reach(upright),
+  );
   TestValidator.predicate(
     "standing, the thigh rest is refused",
     denied?.kind === "reach" && denied.axis === "stages[0].goal.target",
@@ -87,7 +94,9 @@ export async function test_motions_authoring_reach_posture_beneath(): Promise<vo
   const admitted = reach(lowered);
   TestValidator.predicate(
     "the crouch brings the thigh within reach of the right hand",
-    admitted.tracks.some((track) => track.type === "limb" && track.limb === "rightArm"),
+    admitted.tracks.some(
+      (track) => track.type === "limb" && track.limb === "rightArm",
+    ),
   );
   const bearing = AutoMovieMotionHumanBearing.bear(lowered, {
     phases,

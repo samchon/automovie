@@ -15,9 +15,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { SprintStartBlocksData } from "./SprintStartBlocksData";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
+import { SprintStartBlocksData } from "./SprintStartBlocksData";
 
 /*
  * Fit the set's two foot placements to a starting block's plates.

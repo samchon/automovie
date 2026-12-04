@@ -8,16 +8,6 @@ import { AutoMovieRecoveryTrackLineage } from "@automovie/recovery";
 
 import { createRecoveryMapNumericalFixture } from "./createRecoveryMapNumericalFixture";
 
-interface IRecoverySceneFixture {
-  input: IAutoMovieRecoveryCameraSceneInput;
-  points: [number, number, number][];
-  poses: IAutoMovieRecoveryMapPose[];
-  identities: number[][];
-  features: IAutoMovieRecoveryImageFeaturesExtraction.IResult[];
-  pairs: (readonly IAutoMovieRecoveryTrackPair[])[number][];
-  comparisons: number;
-}
-
 /**
  * Prescribed five-camera nonplanar visibility chain and artificial separated
  * identities; this numerical seam neither extracts RGB features nor models
@@ -178,4 +168,14 @@ export function createRecoverySceneNumericalFixture(): IRecoverySceneFixture {
       });
     }
   return { input, points, poses, identities, features, pairs, comparisons };
+}
+
+interface IRecoverySceneFixture {
+  input: IAutoMovieRecoveryCameraSceneInput;
+  points: [number, number, number][];
+  poses: IAutoMovieRecoveryMapPose[];
+  identities: number[][];
+  features: IAutoMovieRecoveryImageFeaturesExtraction.IResult[];
+  pairs: (readonly IAutoMovieRecoveryTrackPair[])[number][];
+  comparisons: number;
 }

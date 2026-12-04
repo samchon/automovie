@@ -2,18 +2,18 @@ import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
 
 import { HUMAN_ARM_COORDINATE_RATES } from "./HUMAN_ARM_COORDINATE_RATES";
-import { HumanArmConnect } from "./HumanArmConnect";
 import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HumanArmConnect } from "./HumanArmConnect";
 import { HumanArmMotionBound } from "./HumanArmMotionBound";
-import { prepareHumanArmSeedHold } from "./HumanArmSeedHold";
-import { prepareHumanArmSeedInstant } from "./HumanArmSeedInstant";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { IHumanArmSeedSpace } from "./IHumanArmSeedSpace";
-import { prepareReadHumanArmSeedPathAt } from "./readHumanArmSeedPathAt";
+import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
+import { prepareHumanArmSeedHold } from "./prepareHumanArmSeedHold";
+import { prepareHumanArmSeedInstant } from "./prepareHumanArmSeedInstant";
+import { prepareReadHumanArmSeedPathAt } from "./prepareReadHumanArmSeedPathAt";
 import { readHumanArmSeedSpace } from "./readHumanArmSeedSpace";
 import { splitHumanArmCoordinates } from "./splitHumanArmCoordinates";
-import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
 
 /*
  * Hold poses solved by inverse kinematics, plus the initial path connecting
@@ -131,61 +131,6 @@ export namespace HumanArmSeed {
   }
 
   /*
-   * How a waypoint holds.
-   */
-  type IHold = IHoldNone | IHoldFixed | IHoldStill | IHoldSolved;
-
-  /*
-   * A waypoint that is no hold.
-   */
-  interface IHoldNone {
-    /*
-     * The kind.
-     */
-    kind: "none";
-  }
-
-  /*
-   * A hold whose pose is already solved.
-   */
-  interface IHoldFixed {
-    /*
-     * The kind.
-     */
-    kind: "fixed";
-
-    /*
-     * Its pose.
-     */
-    pose: number[][];
-  }
-
-  /*
-   * A hold that reads what the one before it read.
-   */
-  interface IHoldStill {
-    /*
-     * The kind.
-     */
-    kind: "still";
-  }
-
-  /*
-   * A hold solved for.
-   */
-  interface IHoldSolved {
-    /*
-     * The kind.
-     */
-    kind: "solved";
-
-    /*
-     * Its solve.
-     */
-    solve: ReturnType<typeof prepareHumanArmSeedHold>;
-  }
-
-  /*
    * Build one seed through the fixed poses. Run the sampling planner once
    * for each reach, return or gap that contains free knots.
    * Parameter context: The context on the seed's knots.
@@ -286,6 +231,61 @@ export namespace HumanArmSeed {
         ),
       );
   }
+
+  /*
+   * How a waypoint holds.
+   */
+  type IHold = IHoldNone | IHoldFixed | IHoldStill | IHoldSolved;
+
+  /*
+   * A waypoint that is no hold.
+   */
+  interface IHoldNone {
+    /*
+     * The kind.
+     */
+    kind: "none";
+  }
+
+  /*
+   * A hold whose pose is already solved.
+   */
+  interface IHoldFixed {
+    /*
+     * The kind.
+     */
+    kind: "fixed";
+
+    /*
+     * Its pose.
+     */
+    pose: number[][];
+  }
+
+  /*
+   * A hold that reads what the one before it read.
+   */
+  interface IHoldStill {
+    /*
+     * The kind.
+     */
+    kind: "still";
+  }
+
+  /*
+   * A hold solved for.
+   */
+  interface IHoldSolved {
+    /*
+     * The kind.
+     */
+    kind: "solved";
+
+    /*
+     * Its solve.
+     */
+    solve: ReturnType<typeof prepareHumanArmSeedHold>;
+  }
 }
 
 /*
@@ -313,7 +313,10 @@ function preparePath(
   );
   const waypoints: readonly HumanArmMotionBound.IWaypoint[] =
     HumanArmMotionBound.prepareWaypoints(scene);
-  const { read, compared } = HumanArmMotionBound.prepareStates(scene, waypoints);
+  const { read, compared } = HumanArmMotionBound.prepareStates(
+    scene,
+    waypoints,
+  );
   const covers: ReturnType<typeof HumanArmMotionBound.prepareCovers> =
     HumanArmMotionBound.prepareCovers(scene);
   return (

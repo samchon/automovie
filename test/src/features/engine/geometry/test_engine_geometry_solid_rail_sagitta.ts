@@ -9,8 +9,6 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-type Vec3 = [number, number, number];
-
 /**
  * `AutoMovieEngineSolidRailSolve.atlas` settles a host rail whose root lies
  * between a face's kept edge chords and the exact curve a neighbouring face
@@ -154,3 +152,5 @@ export function test_engine_geometry_solid_rail_sagitta(): void {
     );
   }
 }
+
+type Vec3 = [number, number, number];

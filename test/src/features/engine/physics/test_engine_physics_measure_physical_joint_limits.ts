@@ -1,4 +1,10 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysicalFloorChainTarget, AutoMovieEnginePhysics, AutoMovieEnginePhysicalSimulation } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalFloorChainTarget,
+  AutoMovieEnginePhysicalSimulation,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieFootfallPattern,
   IAutoMoviePhysicalSegment,
@@ -252,11 +258,17 @@ export function test_engine_physics_measure_physical_joint_limits(): void {
       const child: IAutoMovieRigidTransform = targets[joint.child]!;
       const a: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         parent.position,
-        AutoMovieEngineQuaternion.rotateVector(parent.rotation, joint.parentFrame.position),
+        AutoMovieEngineQuaternion.rotateVector(
+          parent.rotation,
+          joint.parentFrame.position,
+        ),
       );
       const b: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         child.position,
-        AutoMovieEngineQuaternion.rotateVector(child.rotation, joint.childFrame.position),
+        AutoMovieEngineQuaternion.rotateVector(
+          child.rotation,
+          joint.childFrame.position,
+        ),
       );
       if (
         AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, b)) > PhysicalTolerance.ACCUMULATED

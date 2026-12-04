@@ -10,9 +10,6 @@ import { buildingWalkable } from "../../../../../packages/archetypes/src/environ
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
-/** Metre tolerance for the several-unit planar coordinates and their offsets. */
-const EPSILON: number = 1e-12;
-
 /**
  * Keeps each owner's signed corner offsets and exceptional cases.
  *
@@ -130,6 +127,9 @@ export function test_archetypes_internal_miter_owners(): void {
       unchanged.every((vertex, i) => vclose(vertex, hull[i]!, EPSILON)),
   );
 }
+
+/** Metre tolerance for the several-unit planar coordinates and their offsets. */
+const EPSILON: number = 1e-12;
 
 function sameRing(
   actual: readonly IAutoMovieProfilePoint[] | undefined,

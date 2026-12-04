@@ -173,11 +173,7 @@ export function test_engine_film_camera_node_subject_width(): void {
       [
         "measuredStandsAtTheHorizontalFit",
         (): boolean =>
-          nclose(
-            solvedDistance(measuredMove, measuredAim),
-            horizontalFit,
-            1e-6,
-          ),
+          nclose(solvedDistance(measuredMove, measuredAim), horizontalFit, 1e-6),
       ],
       [
         "poleStandsAtTheVerticalFit",
@@ -282,7 +278,9 @@ export function test_engine_film_camera_node_subject_width(): void {
 
   // 8. an ingested mesh is measured on the same terms as a generated primitive.
   const meshExtent: ReturnType<typeof AutoMovieEngineFraming.computeModelRestExtent> =
-    AutoMovieEngineFraming.computeModelRestExtent(meshFacade("mesh-facade-model", WIDTH / 2));
+    AutoMovieEngineFraming.computeModelRestExtent(
+      meshFacade("mesh-facade-model", WIDTH / 2),
+    );
   TestValidator.equals(
     "a mesh wall draws the same box its primitive twin does",
     meshExtent === null ? null : micrometres(meshExtent),

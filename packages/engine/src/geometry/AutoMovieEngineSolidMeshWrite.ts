@@ -59,7 +59,9 @@ export namespace AutoMovieEngineSolidMeshWrite {
       let size: number = 0;
       triangles.forEach(
         (triangle: readonly [number, number, number], index: number): void => {
-          const n: number = AutoMovieEngineSolidVector.norm(normal(mesh, triangle));
+          const n: number = AutoMovieEngineSolidVector.norm(
+            normal(mesh, triangle),
+          );
           if (n > size) {
             size = n;
             best = index;
@@ -120,7 +122,10 @@ export namespace AutoMovieEngineSolidMeshWrite {
     v: number,
   ): AutoMovieVector3Tuple {
     const jet: IAutoMovieSolidSurface.IJet = surface.jet(u, v);
-    const value: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(jet.u, jet.v);
+    const value: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+      jet.u,
+      jet.v,
+    );
     return [
       value[0] * surface.orientation,
       value[1] * surface.orientation,

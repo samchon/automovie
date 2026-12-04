@@ -1,12 +1,12 @@
-import type { IAutoMovieMotionHumanPhasesCueTrack } from "./IAutoMovieMotionHumanPhasesCueTrack";
-import type { IAutoMovieMotionHumanPhasesTempo } from "./IAutoMovieMotionHumanPhasesTempo";
-import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
-import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
-import type { IAutoMovieMotionPhases } from "./IAutoMovieMotionPhases";
 import type { IAutoMovieMotionHumanPhasesAimed } from "./IAutoMovieMotionHumanPhasesAimed";
-import type { IAutoMovieMotionHumanPhasesTransport } from "./IAutoMovieMotionHumanPhasesTransport";
+import type { IAutoMovieMotionHumanPhasesCueTrack } from "./IAutoMovieMotionHumanPhasesCueTrack";
 import type { IAutoMovieMotionHumanPhasesRanged } from "./IAutoMovieMotionHumanPhasesRanged";
 import type { IAutoMovieMotionHumanPhasesScaled } from "./IAutoMovieMotionHumanPhasesScaled";
+import type { IAutoMovieMotionHumanPhasesTempo } from "./IAutoMovieMotionHumanPhasesTempo";
+import type { IAutoMovieMotionHumanPhasesTransport } from "./IAutoMovieMotionHumanPhasesTransport";
+import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
+import type { IAutoMovieMotionPhases } from "./IAutoMovieMotionPhases";
 
 /**
  * The phases of a person's action laid out on one action clock, at the
@@ -27,7 +27,8 @@ import type { IAutoMovieMotionHumanPhasesScaled } from "./IAutoMovieMotionHumanP
  * (`AutoMovieMotionHumanVariation.accuracy` and `transport`). The manner then
  * scales every moving phase, a timed one included, by its tempo and a `still`
  * phase (a hold) by its hold factor; a cycle span, a pinned phase and a
- * `fixed` one keep their seconds.
+ * `fixed` one keep their seconds. An `action-tempo` length reads the
+ * occurrence's tempo but keeps the resulting seconds under manner.
  *
  * @template Instant The instants the phases name.
  */
@@ -61,7 +62,17 @@ export namespace IAutoMovieMotionHumanPhases {
     | IAutoMovieMotionHumanPhasesAimed
     | IAutoMovieMotionHumanPhasesTransport
     | IAutoMovieMotionHumanPhasesRanged
-    | IAutoMovieMotionHumanPhasesScaled;
+    | IAutoMovieMotionHumanPhasesScaled
+    | IActionTempo;
+
+  /** A nominal span scaled by the occurrence's tempo alone. */
+  export interface IActionTempo {
+    /** Keep the resulting duration through any manner variation. */
+    type: "action-tempo";
+
+    /** Seconds at the default tempo, nonnegative. */
+    seconds: number;
+  }
 
   /**
    * The phases of one reach to a contact and back.
@@ -98,8 +109,10 @@ export namespace IAutoMovieMotionHumanPhases {
    * @template Name The phases' names.
    * @template Alias The names the phases add for their instants.
    */
-  export interface ISequence<Name extends string = string, Alias extends string = never>
-    extends IAutoMovieMotionPhases.ISequence<Name, IPhase<Name>> {
+  export interface ISequence<
+    Name extends string = string,
+    Alias extends string = never,
+  > extends IAutoMovieMotionPhases.ISequence<Name, IPhase<Name>> {
     /** The performer's manner, which varies the moving phases; none when absent. */
     manner?: IAutoMovieMotionManner;
 
@@ -136,8 +149,9 @@ export namespace IAutoMovieMotionHumanPhases {
    *
    * @template Name The phase's name.
    */
-  export interface IPhase<Name extends string = string>
-    extends IAutoMovieMotionPhases.IPhase<Name, Length> {
+  export interface IPhase<
+    Name extends string = string,
+  > extends IAutoMovieMotionPhases.IPhase<Name, Length> {
     /**
      * Whether the phase is still (a wait or a hold), which keeps its length
      * under the manner's variation; moving when absent.
@@ -171,5 +185,110 @@ export namespace IAutoMovieMotionHumanPhases {
 
     /** How many beats are read, at least 1. */
     count: number;
+  }
+
+  /** A repeating beat window bounded by its silent lead-in and its beat cue. */
+  export interface IBeatWindow {
+    /** The lead-in opens. */
+    leave: string;
+
+    /** The beat cue. */
+    time: string;
+  }
+
+  /** A prepared sequence of beat windows on the action clock. */
+  export interface IBeatSequence {
+    /** The action clock and beat cues. */
+    phases: IAutoMovieMotionHumanPhases<string>;
+
+    /** The consecutive beat windows. */
+    windows: readonly IBeatWindow[];
+  }
+
+  /** A beat sequence with a lead-in for every beat and a final hold. */
+  export interface IBeatSequenceSpec {
+    /** The cue source. Without a cue source, use the tempo's own beats. */
+    source?: IAutoMovieMotionHumanPhasesCueTrack;
+
+    /** The tempo in beats per minute and the fallback for a lone beat's tail. */
+    bpm: number;
+
+    /** How many beats to place, at least one. */
+    count: number;
+
+    /** The last share of the preceding interval that each lead-in occupies. */
+    lead: number;
+
+    /** An additional cue at the last beat, when provided. */
+    finish?: string;
+  }
+
+  /** One leg of a repeating set of authored keys. */
+  export interface IRepeatedStep<Value> {
+    /** Cue stems for departure and arrival, suffixed with the repetition. */
+    leave: string;
+    arrive: string;
+
+    /** The seconds until arrival. */
+    seconds: number;
+
+    /** The value reached at arrival and kept across any hold. */
+    key: Value;
+
+    /** The arrival hold in seconds, zero when absent. */
+    hold?: number;
+  }
+
+  /** The authored bookends and repeatable legs of a keyed sequence. */
+  export interface IRepeatedSpec<Value> {
+    /** First phase, with an optional key reached when its movement finishes. */
+    enter: IPhase<string>;
+    first?: Value;
+
+    /** The ordered legs, including any zero-travel hold. */
+    steps: readonly [IRepeatedStep<Value>, ...IRepeatedStep<Value>[]];
+
+    /** Whole repetitions of the legs, at least one. */
+    count: number;
+
+    /** An override in seconds for holds on legs with zero travel time. */
+    hold?: number;
+
+    /** Optional return movement after the entire sequence. */
+    release?: IPhase<string>;
+
+    /** Final instant, which can supply the value reached after the return. */
+    end: string;
+    last?: Value;
+
+    /** Optional performance manner. */
+    manner?: IAutoMovieMotionManner;
+  }
+
+  /** A repeated phase sequence and its strictly advancing keys. */
+  export interface IRepeated<Value> {
+    /** The clock for all departure, arrival and bookend cues. */
+    phases: IAutoMovieMotionHumanPhases<string>;
+
+    /** Keys that advance from their preceding authored instant. */
+    keys: readonly IRepeatedKey<Value>[];
+  }
+
+  /** An authored value at a named key of the repeated sequence. */
+  export interface IRepeatedKey<Value> {
+    /** The cue at which the sequence reaches the value. */
+    time: string;
+
+    /** The value at the cue. */
+    value: Value;
+  }
+
+  /** A limited opening span and the rest of its nominal duration. */
+  export interface IFittedDuration {
+    /** The opening in seconds, limited by the total. */
+    opening: number;
+
+    /** Seconds after the requested opening, bounded by the minimum. */
+    remaining: number;
   }
 }

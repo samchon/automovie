@@ -16,8 +16,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 
 /*
  * The relations every striking law reads from its entry state and its target:

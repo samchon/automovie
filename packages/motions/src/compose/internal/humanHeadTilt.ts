@@ -1,7 +1,10 @@
-import type { IAutoMovieMotionClock, IAutoMovieMotionHumanPrimitive } from "@automovie/interface";
+import type {
+  IAutoMovieMotionClock,
+  IAutoMovieMotionHumanPrimitive,
+} from "@automovie/interface";
 
 import { humanJointsPulse } from "./humanJointsPulse";
-import { prepareHumanHeadShare } from "./humanHeadShare";
+import { prepareHumanHeadShare } from "./prepareHumanHeadShare";
 
 /*
  * A tilt: the head leans to one side and comes back.
@@ -17,10 +20,5 @@ export function humanHeadTilt(
   fall: readonly [string, string],
   degrees: number,
 ): IAutoMovieMotionHumanPrimitive {
-  return humanJointsPulse(
-    clock,
-    rise,
-    fall,
-    prepareHumanHeadShare(1)(degrees),
-  );
+  return humanJointsPulse(clock, rise, fall, prepareHumanHeadShare(1)(degrees));
 }

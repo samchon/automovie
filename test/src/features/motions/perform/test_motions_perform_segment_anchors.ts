@@ -17,13 +17,15 @@ import type {
 import { AutoMovieMotionHumanBody } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { composeHumanSegment } from "../../../../../packages/motions/src/perform/internal/composeHumanSegment";
 import { HumanSegmentClock } from "../../../../../packages/motions/src/perform/internal/HumanSegmentClock";
+import { composeHumanSegment } from "../../../../../packages/motions/src/perform/internal/composeHumanSegment";
+import {
+  preparePosedHumanFrame,
+} from "../../../../../packages/motions/src/perform/internal/preparePosedHumanFrame";
 import { settleHumanSegments } from "../../../../../packages/motions/src/perform/internal/settleHumanSegments";
-import { preparePosedHumanFrame } from "../../../../../packages/motions/src/perform/internal/readHumanFrame";
-import { prepareHumanLimbReference } from "../../../../../packages/motions/src/posture/internal/humanLimbReference";
 import { prepareHumanLimbAt } from "../../../../../packages/motions/src/posture/internal/prepareHumanLimbAt";
-import { prepareReadHumanLimbSeed } from "../../../../../packages/motions/src/posture/internal/readHumanLimbSeed";
+import { prepareHumanLimbReference } from "../../../../../packages/motions/src/posture/internal/prepareHumanLimbReference";
+import { prepareReadHumanLimbSeed } from "../../../../../packages/motions/src/posture/internal/prepareReadHumanLimbSeed";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";
@@ -34,9 +36,6 @@ const START: number = 1;
 const DURATION: number = 0.005;
 const END: number = START + DURATION;
 const MIDDLE: number = START + DURATION / 2;
-/** Swivel interpolation rounding, degrees. */
-const ROUNDING: number = 1e-9;
-
 /**
  * Placed segment preparation anchors the swivel of an arm carrying a hold.
  * The 5 ms action has only its start and end anchors.
@@ -295,3 +294,6 @@ export async function test_motions_perform_segment_anchors(): Promise<void> {
     only.branch === from.branch && nclose(only.swivel, from.swivel, ROUNDING),
   );
 }
+
+/** Swivel interpolation rounding, degrees. */
+const ROUNDING: number = 1e-9;

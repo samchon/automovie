@@ -63,7 +63,11 @@ export function test_engine_soft_body_aerodynamics(): void {
       state.positions.every((coordinate: number, i: number): boolean => {
         const particle: number = Math.floor(i / 3);
         const axis: number = i % 3;
-        const delta: number = axis === 0 ? x[particle]! : axis === 2 ? z[particle]! : 0;
+        const delta: number = axis === 0
+          ? x[particle]!
+          : axis === 2
+            ? z[particle]!
+            : 0;
         return nclose(coordinate, domain.rest[i]! + delta, 1e-12);
       }),
     );

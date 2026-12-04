@@ -15,5 +15,7 @@ export function measureDogNeckLength(
 ): number {
   const rig: AutoMovieArchetypeQuadrupedBody.IRig =
     AutoMovieArchetypeQuadrupedBody.rig(buildDogBody(cohort), dimensions);
-  return AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(rig.poll, rig.neck));
+  return AutoMovieEngineVector3.length(
+    AutoMovieEngineVector3.subtract(rig.poll, rig.neck),
+  );
 }

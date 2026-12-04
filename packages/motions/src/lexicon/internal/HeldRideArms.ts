@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -13,12 +14,11 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
 import { humanHeldHold } from "../../compose/internal/humanHeldHold";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * Keep each hand that holds a prop and takes none of the ride's grips.

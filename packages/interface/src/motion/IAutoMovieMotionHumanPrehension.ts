@@ -16,7 +16,6 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  *   interface.
  */
 
-
 /**
  * Reach to grasp as two coupled components, the model of prehension since
  * Jeannerod (1981, 1984): the transport carries the hand to the object and the

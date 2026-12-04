@@ -19,13 +19,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { prepareHumanArmReachAttitude } from "../../compose/internal/humanArmReachAttitude";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanArmReachAttitude } from "../../compose/internal/prepareHumanArmReachAttitude";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { KnockdownFloor } from "../../reaction/internal/KnockdownFloor";
 import { HumanMountedFrame } from "./HumanMountedFrame";
 import { HumanUnseatData } from "./HumanUnseatData";
@@ -67,7 +67,12 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
       reason: `a rider leaves a saddle they sit in, and the performer is ${entered.kind}`,
       fix: "sit on the carrier first",
     });
-  AutoMovieMotionHumanRefusal.Bound.least("release", params.release ?? 0, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.least(
+    "release",
+    params.release ?? 0,
+    0,
+    "s",
+  );
   AutoMovieMotionHumanRefusal.Bound.least("lie", params.lie ?? 1, 0, "s");
   if (params.push !== undefined)
     AutoMovieMotionHumanRefusal.Bound.above("push", params.push, 0, "m/s");
@@ -426,14 +431,19 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
     before: IAutoMovieMotionHumanActionPlan.Read,
     after: IAutoMovieMotionHumanActionPlan.Read,
   ): IAutoMovieMotionHumanActionPlan.Read =>
-    (t, projection, evaluation) => (t < leave ? before : after)(t, projection, evaluation);
+    (t, projection, evaluation) => (t < leave ? before : after)(
+      t,
+      projection,
+      evaluation,
+    );
   return {
     ...traced,
     posture: prepareRelease(goals.posture, traced.posture),
-    preparePosture: (channels) => prepareRelease(
-      goals.preparePosture?.(channels) ?? goals.posture,
-      traced.preparePosture?.(channels) ?? traced.posture,
-    ),
+    preparePosture: (channels) =>
+      prepareRelease(
+        goals.preparePosture?.(channels) ?? goals.posture,
+        traced.preparePosture?.(channels) ?? traced.posture,
+      ),
   };
 }
 

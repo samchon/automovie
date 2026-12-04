@@ -6,6 +6,7 @@ import type {
   IAutoMovieRegisteredConicArc,
 } from "@automovie/interface";
 import { AutoMovieRecoveryConicApproximation } from "@automovie/recovery";
+
 import type { FamilyConicSection as C } from "./FamilyConicSection";
 
 /**
@@ -224,10 +225,6 @@ export namespace FamilyConicFair {
    * mm).
    */
   const SEAM: number = Math.PI / 4;
-
-  function wrap(x: number): number {
-    return ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-  }
 
   /**
    * The faired section as the converter's source: radius by phase about the
@@ -495,37 +492,12 @@ export namespace FamilyConicFair {
           : a + (u - Math.floor(u)) * (b - a);
     };
   }
-  /** The closure guard of a faired section (`IConversion.closureGuardMm`). */
-  function guard(
-    points: readonly C.P[],
-    options: IOptions,
-    faired: (phi: number) => number,
-  ): number {
-    const closures: readonly (readonly [number, number])[] =
-      options.closures ?? [];
-    if (closures.length === 0) return 0;
-    const fairMm: number = options.fairMm ?? FAIR_MM;
-    const alone: (phi: number) => number = skinAlone(points, closures, fairMm);
-    let most: number = 0;
-    for (const [a, b] of closures)
-      for (const [edge, step] of [
-        [a, -1],
-        [b, 1],
-      ] as const) {
-        // One cutoff of arclength on the skin's side of the edge, as phase at the edge's radius.
-        const span: number = fairMm / Math.max(1e-6, radius(points, edge));
-        for (let i: number = 0; i <= 32; ++i) {
-          const phi: number = edge + (step * span * i) / 32;
-          most = Math.max(most, Math.abs(faired(phi) - alone(phi)));
-        }
-      }
-    return most;
-  }
 
   /**
    * Fair a section about its path point (the chart's origin), convert it, and
    * read its arcs as grooves.
-   */ export function convert(
+   */
+  export function convert(
     points: readonly C.P[],
     options: IOptions,
   ): IConversion {
@@ -601,7 +573,6 @@ export namespace FamilyConicFair {
         options.guard === false ? 0 : guard(points, options, source.radius),
     };
   }
-
   /**
    * The maximal runs of inward skin arcs, round the closed chain (a line inside
    * a run belongs to it).
@@ -659,5 +630,36 @@ export namespace FamilyConicFair {
       (p0[0] + 2 * w * p1[0] + p2[0]) / (2 + 2 * w),
       (p0[1] + 2 * w * p1[1] + p2[1]) / (2 + 2 * w),
     ];
+  }
+
+  function wrap(x: number): number {
+    return ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  }
+
+  /** The closure guard of a faired section (`IConversion.closureGuardMm`). */
+  function guard(
+    points: readonly C.P[],
+    options: IOptions,
+    faired: (phi: number) => number,
+  ): number {
+    const closures: readonly (readonly [number, number])[] =
+      options.closures ?? [];
+    if (closures.length === 0) return 0;
+    const fairMm: number = options.fairMm ?? FAIR_MM;
+    const alone: (phi: number) => number = skinAlone(points, closures, fairMm);
+    let most: number = 0;
+    for (const [a, b] of closures)
+      for (const [edge, step] of [
+        [a, -1],
+        [b, 1],
+      ] as const) {
+        // One cutoff of arclength on the skin's side of the edge, as phase at the edge's radius.
+        const span: number = fairMm / Math.max(1e-6, radius(points, edge));
+        for (let i: number = 0; i <= 32; ++i) {
+          const phi: number = edge + (step * span * i) / 32;
+          most = Math.max(most, Math.abs(faired(phi) - alone(phi)));
+        }
+      }
+    return most;
   }
 }

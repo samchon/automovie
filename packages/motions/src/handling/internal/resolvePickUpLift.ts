@@ -7,6 +7,8 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { refuseHumanOccupiedHand } from "../../law/internal/refuseHumanOccupiedHand";
+import type { IPickUpLift } from "./IPickUpLift";
 
 /** Admit the lift for the hand taking the grip, before choosing a grasp. */
 export function resolvePickUpLift(
@@ -15,6 +17,14 @@ export function resolvePickUpLift(
 ): IPickUpLift {
   const { lift, prop }: IAutoMovieMotionHumanPickUp.IParams = context.params;
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+  const held = context.entry.holds[side];
+  if (held !== undefined && held !== prop)
+    refuseHumanOccupiedHand(
+      "pickUp",
+      side,
+      held,
+      context.entry.holds[other] !== undefined,
+    );
   if (context.entry.holds[other] === prop) {
     if (lift !== undefined && lift !== 0)
       throw new AutoMovieMotionHumanRefusal({
@@ -35,13 +45,12 @@ export function resolvePickUpLift(
   const height: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "lift.height" });
   return {
-    height: AutoMovieMotionHumanRefusal.Bound.least("lift", height.value, 0, "m"),
+    height: AutoMovieMotionHumanRefusal.Bound.least(
+      "lift",
+      height.value,
+      0,
+      "m",
+    ),
     defaults: [height.use],
   };
-}
-
-/** The admitted height in metres and the default used to choose it. */
-export interface IPickUpLift {
-  height: number;
-  defaults: readonly IAutoMovieMotionHumanDefault.IUse[];
 }

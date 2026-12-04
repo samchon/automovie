@@ -70,7 +70,12 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
    * @returns The state.
    */
   export function initial(): IState {
-    return { recovering: false, fall: false, safe: AutoMovieEnginePhysicalGlitchFilter.set(), large: false };
+    return {
+      recovering: false,
+      fall: false,
+      safe: AutoMovieEnginePhysicalGlitchFilter.set(),
+      large: false,
+    };
   }
 
   /**
@@ -138,7 +143,11 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
             ? 1
             : 0;
       return {
-        state: { ...input.state, large, safe: AutoMovieEnginePhysicalGlitchFilter.set(false) },
+        state: {
+          ...input.state,
+          large,
+          safe: AutoMovieEnginePhysicalGlitchFilter.set(false),
+        },
         ...(swing !== undefined ? { swing } : {}),
       };
     };
@@ -323,7 +332,11 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
           })({ position: input.position, outline: input.outline });
         if (!adjusted.adjusted) return kept({ ...input.state });
         return {
-          state: { ...input.state, safe: AutoMovieEnginePhysicalGlitchFilter.set(false), recovering: true },
+          state: {
+            ...input.state,
+            safe: AutoMovieEnginePhysicalGlitchFilter.set(false),
+            recovering: true,
+          },
           position: adjusted.position,
           adjusted: true,
           region,
@@ -366,11 +379,6 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
      * a tie.
      */
     feet: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
-  }
-
-  interface IDoubleSupportClosest {
-    index: number;
-    distance: number;
   }
 
   /** The `input` argument of `singleSupport`. */
@@ -425,5 +433,10 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
      * sole's frame.
      */
     region: AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
+  }
+
+  interface IDoubleSupportClosest {
+    index: number;
+    distance: number;
   }
 }

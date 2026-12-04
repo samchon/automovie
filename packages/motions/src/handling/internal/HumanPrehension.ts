@@ -14,13 +14,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { HUMAN_TIMING_AMPLITUDE } from "../../compose/internal/HUMAN_TIMING_AMPLITUDE";
 import { HUMAN_TIMING_INTERCEPT } from "../../compose/internal/HUMAN_TIMING_INTERCEPT";
 import { HUMAN_TIMING_SHORTEST } from "../../compose/internal/HUMAN_TIMING_SHORTEST";
 import { HUMAN_TIMING_WIDTH } from "../../compose/internal/HUMAN_TIMING_WIDTH";
-import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
+import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
+import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
+import { HumanSkill } from "../../skill/internal/HumanSkill";
 
 /*
  * Reach to grasp as two coupled components, the model of prehension since
@@ -281,7 +281,9 @@ export namespace HumanPrehension {
     > => {
       const s: number = Math.min(1, Math.max(0, ratio));
       const opens: boolean = s <= peak;
-      const w: number = opens ? share(s / peak) : share((s - peak) / (1 - peak));
+      const w: number = opens
+        ? share(s / peak)
+        : share((s - peak) / (1 - peak));
       const blend: ReturnType<typeof prepareHumanShapeBlend> = opens
         ? opening
         : closing;

@@ -120,9 +120,15 @@ export namespace AutoMovieHumanMoundLaw {
     function bounded(name: keyof IRadii): number {
       const bound: number | undefined = bounds[name];
       if (bound !== undefined && bound <= 0) throw new Error("mound law: the " + name + " bound must be positive");
-      return bound === undefined ? prior.radii[name] * ratio : Math.min(bound, prior.radii[name] * ratio);
+      return bound === undefined
+        ? prior.radii[name] * ratio
+        : Math.min(bound, prior.radii[name] * ratio);
     }
-    const radii: IRadii = { medial: bounded("medial"), lateral: bounded("lateral"), inferior: bounded("inferior") };
+    const radii: IRadii = {
+      medial: bounded("medial"),
+      lateral: bounded("lateral"),
+      inferior: bounded("inferior"),
+    };
     return { radii, projection: projection(target, radii) };
   }
 

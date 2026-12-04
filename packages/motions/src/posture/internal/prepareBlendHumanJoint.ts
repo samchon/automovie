@@ -2,9 +2,10 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
+
 import type { IHumanJointBlendFrame } from "./IHumanJointBlendFrame";
+import { prepareBlendHumanJointPair } from "./prepareBlendHumanJointPair";
 import { prepareHumanJointBlendFrame } from "./prepareHumanJointBlendFrame";
-import { prepareBlendHumanJointPair } from "./blendHumanJointPair";
 
 /*
  * Prepare a joint's blend frame, then the pair of angles it is blended between.

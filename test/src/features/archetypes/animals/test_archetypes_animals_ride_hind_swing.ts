@@ -1,8 +1,8 @@
 import {
-  AutoMovieArchetypeTrajectory,
   AutoMovieArchetypeHorse,
   AutoMovieArchetypeQuadruped,
   AutoMovieArchetypeQuadrupedGait,
+  AutoMovieArchetypeTrajectory,
 } from "@automovie/archetypes";
 import {
   AutoMovieEngineFilmTolerance,

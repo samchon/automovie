@@ -4,9 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
+import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
@@ -363,8 +363,15 @@ export function rideQuadruped<Affordance extends string, D extends string>(
         const gait: AutoMovieArchetypeQuadrupedGait.Gait = strides.strideOf(index).gait;
         const known: ITrunkGait | undefined = trunkGaits.get(gait);
         if (known !== undefined) return known;
-        const row: AutoMovieArchetypeQuadrupedGait.IGait = AutoMovieArchetypeQuadrupedGait.of(species, gait);
-        const left: ITrunkGait["left"] = AutoMovieArchetypeQuadrupedMotion.prepareNod(species, { gait, lead: "left" }, 0);
+        const row: AutoMovieArchetypeQuadrupedGait.IGait = AutoMovieArchetypeQuadrupedGait.of(
+          species,
+          gait,
+        );
+        const left: ITrunkGait["left"] = AutoMovieArchetypeQuadrupedMotion.prepareNod(
+          species,
+          { gait, lead: "left" },
+          0,
+        );
         const admitted: ITrunkGait = {
           minimum: AutoMovieArchetypeQuadrupedGait.range(species, gait, withers).minimum,
           bob: row.bob * withers / 2,
@@ -372,7 +379,11 @@ export function rideQuadruped<Affordance extends string, D extends string>(
           support: row.nod.timing === "support",
           left,
           right: row.nod.timing === "lead"
-            ? AutoMovieArchetypeQuadrupedMotion.prepareNod(species, { gait, lead: "right" }, 0)
+            ? AutoMovieArchetypeQuadrupedMotion.prepareNod(
+                species,
+                { gait, lead: "right" },
+                0,
+              )
             : left,
         };
         trunkGaits.set(gait, admitted);
@@ -472,7 +483,9 @@ export function rideQuadruped<Affordance extends string, D extends string>(
         (trajectory.lean?.(seconds) ?? 0) + sit(seconds),
       );
       const inward: number =
-        trajectory.leanIn === true ? AutoMovieArchetypeTrajectory.lean(state) : 0;
+        trajectory.leanIn === true
+          ? AutoMovieArchetypeTrajectory.lean(state)
+          : 0;
       return inward === 0
         ? pitched
         : AutoMovieArchetypeTrajectory.banked(
@@ -489,14 +502,36 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     }
 
     const crossings: ReturnType<typeof QuadrupedPoleSwing.prepareCrossings> =
-      trial ? undefined : QuadrupedPoleSwing.prepareCrossings(ground, animal.parts, shown);
+      trial
+        ? undefined
+        : QuadrupedPoleSwing.prepareCrossings(ground, animal.parts, shown);
     function prepareGoal(limb: AutoMovieArchetypeQuadrupedBody.Limb): QuadrupedSwingGoal.Read {
       const rest: readonly IAutoMovieVector3[] = rig.limbs[limb];
       return QuadrupedSwingGoal.prepare(
-        { species, withers, strides, stance, departure, worldAnchors, ground,
-          trial, flight, takeoff, landing, shown, liveLean: trajectory.lean !== undefined, tuckWeight },
-        { limb, rest, clear: terrain.clear[limb], crossings: crossings?.(limb, rest),
-          goal: terrain.goal[limb], tuck: tucks[limb] },
+        {
+          species,
+          withers,
+          strides,
+          stance,
+          departure,
+          worldAnchors,
+          ground,
+          trial,
+          flight,
+          takeoff,
+          landing,
+          shown,
+          liveLean: trajectory.lean !== undefined,
+          tuckWeight,
+        },
+        {
+          limb,
+          rest,
+          clear: terrain.clear[limb],
+          crossings: crossings?.(limb, rest),
+          goal: terrain.goal[limb],
+          tuck: tucks[limb],
+        },
       );
     }
     const leftFore: QuadrupedSwingGoal.Read = prepareGoal("leftFore");
@@ -555,14 +590,19 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     ): ICarriage {
       const phase: number = strides.phaseAt(seconds);
       const index: number = Math.floor(phase);
-      const stride: QuadrupedStridePlan.IPreparedStride = strides.strideOf(index);
+      const stride: QuadrupedStridePlan.IPreparedStride = strides.strideOf(
+        index,
+      );
       const gait: ITrunkGait = trunks[index]!;
       const timing: AutoMovieArchetypeQuadrupedGait.ITiming | undefined =
         gait.support || limp !== undefined ? stride.timing(seconds) : undefined;
       const lame: AutoMovieArchetypeQuadrupedLameness.IOffset | undefined =
         limp?.(strides, phase, timing!);
       const placement: IAutoMovieTransform = place(state, seconds, lame?.tilt);
-      const current: AutoMovieArchetypeTrajectory.IState = { ...state, placement };
+      const current: AutoMovieArchetypeTrajectory.IState = {
+        ...state,
+        placement,
+      };
       const going: number = Math.min(1, state.speed / gait.minimum);
 
       // The trunk sinks as many times a stride as the gait has beats.

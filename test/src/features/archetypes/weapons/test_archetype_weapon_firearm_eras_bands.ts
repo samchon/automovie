@@ -1,7 +1,7 @@
 import {
-  type AutoMovieArchetype,
   AutoMovieArchetypeHandgun,
   AutoMovieArchetypeLongGun,
+  type AutoMovieArchetype,
   type IAutoMovieArchetypeBand,
 } from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";

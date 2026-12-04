@@ -1,6 +1,6 @@
 import {
-  type AutoMovieArchetype,
   AutoMovieArchetypeRunnerSled,
+  type AutoMovieArchetype,
 } from "@automovie/archetypes";
 import type {
   IAutoMovieAffordance,
@@ -10,12 +10,6 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixture } from "../../internal/fixtures/humanFixture";
-
-/** An inch, metres. */
-const IN: number = 0.0254;
-
-/** A pound, kilograms. */
-const LB: number = 0.45359237;
 
 /**
  * A runner sled carries a stock seated adult as the `sledRide` law reads it.
@@ -121,6 +115,12 @@ export async function test_archetype_runner_sled(): Promise<void> {
     [],
   );
 }
+
+/** An inch, metres. */
+const IN: number = 0.0254;
+
+/** A pound, kilograms. */
+const LB: number = 0.45359237;
 
 /** Whether two lengths or masses agree to a micrometre or a milligram. */
 function near(actual: number, expected: number): boolean {

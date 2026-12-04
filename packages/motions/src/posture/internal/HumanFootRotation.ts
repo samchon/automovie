@@ -1,8 +1,9 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
+
 import { HUMAN_FOOT_ROTATION_HEADING } from "./HUMAN_FOOT_ROTATION_HEADING";
-import { HUMAN_FOOT_ROTATION_ROLL } from "./HUMAN_FOOT_ROTATION_ROLL";
 import { HUMAN_FOOT_ROTATION_PITCH } from "./HUMAN_FOOT_ROTATION_PITCH";
+import { HUMAN_FOOT_ROTATION_ROLL } from "./HUMAN_FOOT_ROTATION_ROLL";
 
 /*
  * Construct a foot's heading, roll and toes-up pitch on its canonical axes.
@@ -20,7 +21,10 @@ export function HumanFootRotation(
 ): IAutoMovieQuaternion {
   return AutoMovieEngineQuaternion.normalize(
     AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.multiply(HUMAN_FOOT_ROTATION_HEADING(heading), HUMAN_FOOT_ROTATION_ROLL(roll)),
+      AutoMovieEngineQuaternion.multiply(
+        HUMAN_FOOT_ROTATION_HEADING(heading),
+        HUMAN_FOOT_ROTATION_ROLL(roll),
+      ),
       HUMAN_FOOT_ROTATION_PITCH(-pitch),
     ),
   );

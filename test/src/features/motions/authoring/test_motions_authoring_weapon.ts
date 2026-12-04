@@ -18,16 +18,6 @@ import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
-/** The launch phase and the delivery to the planned contact, seconds. */
-const LAUNCH: number = 0.3;
-const DELIVERY: number = 0.4;
-
-/**
- * The settling tail a weapon stays live past its contact, seconds: the
- * defaults entry `weapon.tail`.
- */
-const TAIL: number = 0.1;
-
 /**
  * A weapon offer prepares a limb's striking capsules and active window, and a
  * feint retimes the delivery.
@@ -133,18 +123,22 @@ export async function test_motions_authoring_weapon(): Promise<void> {
   );
 
   // 5. The ride.
-  TestValidator.equals("the part's ride", offered.modifiers, ["weapon.rightArm"]);
+  TestValidator.equals("the part's ride", offered.modifiers, [
+    "weapon.rightArm",
+  ]);
   for (const weapon of weapons)
     TestValidator.equals("the capsule's ride", weapon.rides, ["weapon.rightArm"]);
 
   // 6. A window out of order.
-  const late: AutoMovieMotionHumanRefusal | null = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    AutoMovieMotionHumanWeapon.offer(context, {
-      phases,
-      weapon: { type: "limb", limb: "rightArm" },
-      start: "impact",
-      end: "launch",
-    }),
+  const late: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () =>
+      AutoMovieMotionHumanWeapon.offer(context, {
+        phases,
+        weapon: { type: "limb", limb: "rightArm" },
+        start: "impact",
+        end: "launch",
+      }),
   );
   TestValidator.predicate(
     "a window closing before it opens is refused on end",
@@ -176,8 +170,9 @@ export async function test_motions_authoring_weapon(): Promise<void> {
       nclose(feint.end, 0.4, 1e-12),
   );
   for (const share of [0, 1]) {
-    const found: AutoMovieMotionHumanRefusal | null = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-      AutoMovieMotionHumanWeapon.feint(context, { delivery: 0.5, share }),
+    const found: AutoMovieMotionHumanRefusal | null = captureRefusal(
+      AutoMovieMotionHumanRefusal,
+      () => AutoMovieMotionHumanWeapon.feint(context, { delivery: 0.5, share }),
     );
     TestValidator.predicate(
       `a feint showing a share of ${share} is refused on share`,
@@ -197,7 +192,11 @@ export async function test_motions_authoring_weapon(): Promise<void> {
 
   const repeated: readonly IAutoMovieMotionHumanPreparedWeapon[] =
     offer("rightArm").weapons;
-  TestValidator.equals("same number of capsules", repeated.length, weapons.length);
+  TestValidator.equals(
+    "same number of capsules",
+    repeated.length,
+    weapons.length,
+  );
   for (const [i, weapon] of repeated.entries()) {
     const first: IAutoMovieMotionHumanPreparedWeapon = weapons[i]!;
     TestValidator.predicate(
@@ -208,3 +207,13 @@ export async function test_motions_authoring_weapon(): Promise<void> {
     );
   }
 }
+/** The launch phase and the delivery to the planned contact, seconds. */
+const LAUNCH: number = 0.3;
+
+const DELIVERY: number = 0.4;
+
+/**
+ * The settling tail a weapon stays live past its contact, seconds: the
+ * defaults entry `weapon.tail`.
+ */
+const TAIL: number = 0.1;

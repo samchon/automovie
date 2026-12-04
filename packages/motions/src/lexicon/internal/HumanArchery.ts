@@ -37,8 +37,8 @@ import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanOb
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { release } from "../../throwing/internal/release";
 import { HUMAN_ARCHERY_PRESENT_BOW } from "../presets/HUMAN_ARCHERY_PRESENT_BOW";
-import { prepareHumanArcheryCue } from "./HumanArcheryCue";
 import { HumanWeaponPresent } from "./HumanWeaponPresent";
+import { prepareHumanArcheryCue } from "./prepareHumanArcheryCue";
 
 /*
  * Archery under its own names. Shared grasp and placement laws take the same
@@ -183,7 +183,14 @@ export namespace HumanArchery {
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       overlay: true,
       interrupts: {
-        any: [{ window: { start: "open", end: 1 }, kind: "inertialize", entry: 0, blend: 0.15 }],
+        any: [
+          {
+            window: { start: "open", end: 1 },
+            kind: "inertialize",
+            entry: 0,
+            blend: 0.15,
+          },
+        ],
       },
       ...(plan.contact === undefined ? {} : { decisive: plan.contact }),
       phases,
@@ -486,7 +493,10 @@ function prepareOnBowArm(
         ),
       ),
       normal: AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.multiply(shown.rotation, contact.frame.rotation),
+        AutoMovieEngineQuaternion.multiply(
+          shown.rotation,
+          contact.frame.rotation,
+        ),
         { x: 0, y: 1, z: 0 },
       ),
     };

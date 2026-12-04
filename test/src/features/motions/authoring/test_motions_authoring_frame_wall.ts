@@ -12,9 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
+  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanFrame as Frame,
   AutoMovieMotionHumanObject as MotionObject,
-  AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
@@ -37,28 +37,66 @@ const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
  */
 export async function test_motions_authoring_frame_wall(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const wall: IAutoMovieMotionHumanProp = MotionObject.prop("wall",
-    AutoMovieArchetypeWall.create({ kind: "low", height: 0.8, length: 2, thickness: 0.3 }),
+  const wall: IAutoMovieMotionHumanProp = MotionObject.prop(
+    "wall",
+    AutoMovieArchetypeWall.create({
+      kind: "low",
+      height: 0.8,
+      length: 2,
+      thickness: 0.3,
+    }),
     { at: { x: 0, y: 0.4, z: 2 }, yaw: 180, fixed: true },
   );
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    at: { x: 0, y: 0.4, z: 0 }, props: [wall],
-  });
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      at: { x: 0, y: 0.4, z: 0 },
+      props: [wall],
+    },
+  );
   const toe: IAutoMovieVector3 = Frame.prepareAt(context, {
     target: { type: "link", link: "leftToes" },
   })(0).position;
-  const request: IAutoMovieMotionHumanFrame.IWallProps = { wall: "wall", side: "left", height: 0.5, along: 0.2, time: 0 };
-  const result = AutoMovieMotionHumanRefusal.unwrap(Frame.wall(context, request)).frame;
-  TestValidator.predicate("toe's coordinate on the front face",
-    nclose(result.position.x, toe.x - 0.2) && nclose(result.position.z, 1.85));
-  TestValidator.predicate("height above the planted floor",
-    nclose(result.position.y, 0.9, AutoMovieEngineFilmTolerance.REFINEMENT));
+  const request: IAutoMovieMotionHumanFrame.IWallProps = {
+    wall: "wall",
+    side: "left",
+    height: 0.5,
+    along: 0.2,
+    time: 0,
+  };
+  const result = AutoMovieMotionHumanRefusal.unwrap(
+    Frame.wall(context, request),
+  ).frame;
+  TestValidator.predicate(
+    "toe's coordinate on the front face",
+    nclose(result.position.x, toe.x - 0.2) && nclose(result.position.z, 1.85),
+  );
+  TestValidator.predicate(
+    "height above the planted floor",
+    nclose(result.position.y, 0.9, AutoMovieEngineFilmTolerance.REFINEMENT),
+  );
   TestValidator.predicate("bearing frame faces out and up",
     vclose(axis(result, UP), { x: 0, y: 0, z: -1 }) &&
     vclose(axis(result, FORWARD), UP));
-  failure("above the wall", Frame.wall(context, { ...request, height: 0.81 }), "reach", "height");
-  failure("beside the wall", Frame.wall(context, { ...request, along: 2 }), "reach", "height");
-  failure("absent wall", Frame.wall(context, { ...request, wall: "absent" }), "participant", "wall");
+  failure(
+    "above the wall",
+    Frame.wall(context, { ...request, height: 0.81 }),
+    "reach",
+    "height",
+  );
+  failure(
+    "beside the wall",
+    Frame.wall(context, { ...request, along: 2 }),
+    "reach",
+    "height",
+  );
+  failure(
+    "absent wall",
+    Frame.wall(context, { ...request, wall: "absent" }),
+    "participant",
+    "wall",
+  );
 }
 
 /** Read a frame axis in the world for a direction assertion. */
@@ -73,5 +111,8 @@ function failure(
   kind: "participant" | "affordance" | "reach",
   name: string,
 ): void {
-  TestValidator.predicate(label, !result.success && result.kind === kind && result.axis === name);
+  TestValidator.predicate(
+    label,
+    !result.success && result.kind === kind && result.axis === name,
+  );
 }

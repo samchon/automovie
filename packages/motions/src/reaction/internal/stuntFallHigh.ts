@@ -17,19 +17,22 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
+import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
-import { stuntFallPose } from "./stuntFallPose";
-import { prepareStandPosture } from "../../compose/locomotion/stand";
-import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
-import { prepareHumanMaterialContact } from "../../posture/internal/humanMaterialContactPrepare";
-import { prepareHumanMaterialContactStill } from "../../posture/internal/humanMaterialContactStill";
-import { prepareHumanMaterialContactPosture } from "../../posture/internal/humanMaterialContactPreparePosture";
-import { prepareHumanMaterialContactArrival } from "../../posture/internal/humanMaterialContactArrival";
+import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import {
+  prepareHumanMaterialContact,
+} from "../../posture/internal/prepareHumanMaterialContact";
+import { prepareHumanMaterialContactArrival } from "../../posture/internal/prepareHumanMaterialContactArrival";
+import { prepareHumanMaterialContactPosture } from "../../posture/internal/prepareHumanMaterialContactPosture";
+import { prepareHumanMaterialContactStill } from "../../posture/internal/prepareHumanMaterialContactStill";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { stuntFallPose } from "./stuntFallPose";
 
 /*
  * Fall from a ledge: the hips leave with the take-off's velocity and follow the
@@ -115,9 +118,9 @@ export function stuntFallHigh(
   const lying: IAutoMovieMotionHumanPosture = {
     root: { x: 0, y: 0, z: 0 },
     yaw,
-    pitch: LIE_DOWN_POSES_POSES.supine.pitch,
-    roll: LIE_DOWN_POSES_POSES.supine.roll,
-    joints: LIE_DOWN_POSES_POSES.supine.joints,
+    pitch: lieDownPoses.POSES.supine.pitch,
+    roll: lieDownPoses.POSES.supine.roll,
+    joints: lieDownPoses.POSES.supine.joints,
     limbs: {},
   };
   const offsetOf: ReturnType<typeof stuntFallPose.prepareOffset> =
@@ -135,8 +138,8 @@ export function stuntFallHigh(
   const flightBlend:
     | ReturnType<typeof stuntFallPose.prepareBlendAt>
     | undefined = descend
-    ? undefined
-    : stuntFallPose.prepareBlendAt(upright, lying, uprightOffset, flatOffset);
+      ? undefined
+      : stuntFallPose.prepareBlendAt(upright, lying, uprightOffset, flatOffset);
   function flying(t: number): IAutoMovieMotionHumanPosture {
     const hips: IAutoMovieVector3 = hipsAt(t);
     return flightBlend === undefined
@@ -146,8 +149,8 @@ export function stuntFallHigh(
   const exterior:
     | ReturnType<typeof prepareHumanMaterialContactPosture>
     | undefined = pad === undefined
-    ? undefined
-    : prepareHumanMaterialContactPosture(body, pad);
+      ? undefined
+      : prepareHumanMaterialContactPosture(body, pad);
   // A pad proven at rest through the settle is read once.
   const landing: IHumanMaterialContactSite | undefined =
     pad === undefined

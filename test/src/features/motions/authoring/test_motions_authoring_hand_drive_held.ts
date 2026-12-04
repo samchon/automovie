@@ -66,7 +66,11 @@ export async function test_motions_authoring_hand_drive_held(): Promise<void> {
     position: wrist.worldPosition,
     rotation: wrist.worldRotation,
   });
-  const pad = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "indexPad");
+  const pad = AutoMovieMotionHumanHandFrame.prepareOfPose(
+    body,
+    "right",
+    "indexPad",
+  );
   const initial: IAutoMovieVector3 = pad(pose).point;
   // Put the lever's hinge on the index finger's proximal flexion axis.
   const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -76,7 +80,8 @@ export async function test_motions_authoring_hand_drive_held(): Promise<void> {
   const hinge = AutoMovieEngineMath.rotationBetween(
     { x: 0, y: 1, z: 0 },
     AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(wrist.worldRotation), axis,
+      AutoMovieEngineQuaternion.inverse(wrist.worldRotation),
+      axis,
     ),
   );
   const prop: IAutoMovieMotionHumanProp = {
@@ -149,7 +154,8 @@ export async function test_motions_authoring_hand_drive_held(): Promise<void> {
   ), [
     "rightIndexProximal", "rightIndexIntermediate", "rightIndexDistal",
   ]);
-  const read = AutoMovieMotionHumanEvaluator.prepareRead(body,
+  const read = AutoMovieMotionHumanEvaluator.prepareRead(
+    body,
     AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: preparedMotion.part(),
@@ -161,7 +167,8 @@ export async function test_motions_authoring_hand_drive_held(): Promise<void> {
   const turn = AutoMovieEngineQuaternion.prepareAxisAngle(axis);
   const expected: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     proximal.worldPosition,
-    AutoMovieEngineQuaternion.rotateVector(turn(40),
+    AutoMovieEngineQuaternion.rotateVector(
+      turn(40),
       AutoMovieEngineVector3.subtract(initial, proximal.worldPosition),
     ),
   );

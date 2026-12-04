@@ -30,6 +30,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { humanWeaponDefenceDecide } from "../compose/internal/humanWeaponDefenceDecide";
+import { humanWeaponGirthArmRadii } from "../compose/internal/humanWeaponGirthArmRadii";
+import { humanWeaponGirthLegRadii } from "../compose/internal/humanWeaponGirthLegRadii";
+import { humanWeaponSegments } from "../compose/internal/humanWeaponSegments";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { planHumanAction } from "../compose/prepared/planHumanAction";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
@@ -50,10 +54,6 @@ import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 import { prepareHumanWeaponStrikeTracking } from "./internal/prepareHumanWeaponStrikeTracking";
-import { humanWeaponSegments } from "../compose/internal/humanWeaponSegments";
-import { humanWeaponDefenceDecide } from "../compose/internal/humanWeaponDefenceDecide";
-import { humanWeaponGirthArmRadii } from "../compose/internal/humanWeaponGirthArmRadii";
-import { humanWeaponGirthLegRadii } from "../compose/internal/humanWeaponGirthLegRadii";
 
 /**
  * Weapons in contact between performers: a strike driven onto a target, a
@@ -119,49 +119,6 @@ export namespace AutoMovieMotionHumanWeapon {
       params: IAutoMovieMotionHumanLexiconBladeParams[Kind];
     };
   }[StageKind];
-
-  type StageKind =
-    | "stageBladeFootwork"
-    | "enGarde"
-    | "cut"
-    | "lunge"
-    | "parry"
-    | "bind"
-    | "riposte"
-    | "taken";
-
-  function prepareBlade<P extends object>(
-    context: IAutoMovieMotionHumanActionContext,
-    law: IAutoMovieMotionHumanActionLaw<P>,
-    params: P,
-  ): IAutoMovieMotionHumanAuthoring.IPrepare {
-    const plan: IAutoMovieMotionHumanActionPlan = law.plan({
-      ...context,
-      params,
-    });
-    const motion: ReturnType<typeof planHumanAction> = planHumanAction(plan, context);
-    const phases = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [{ name: "staging", length: motion.end, fixed: true, event: false }],
-    });
-    return {
-      phases,
-      base: prepareHumanPlan(motion),
-      parts: [],
-      family: law.family ?? law.name,
-      interrupts: law.interrupts,
-      ...(law.accepts === undefined ? {} : { accepts: law.accepts }),
-      ...(law.overlay === undefined ? {} : { overlay: law.overlay }),
-      ...(law.physical === undefined ? {} : { physical: law.physical }),
-      ...(law.balance === undefined ? {} : { balance: law.balance }),
-      ...(plan.physicalWindow === undefined
-        ? {}
-        : { physicalWindow: plan.physicalWindow }),
-      ...(plan.contact === undefined ? {} : { decisive: plan.contact }),
-      ...(plan.yields === undefined && law.yields === undefined
-        ? {}
-        : { yields: plan.yields ?? law.yields! }),
-    };
-  }
 
   /**
    * Offer a striking limb to the joint contact resolution over a window, and
@@ -504,7 +461,13 @@ export namespace AutoMovieMotionHumanWeapon {
       });
 
     const tracking: ReturnType<typeof prepareHumanWeaponStrikeTracking> =
-      prepareHumanWeaponStrikeTracking(context, props.target, props.tracking, start, time);
+      prepareHumanWeaponStrikeTracking(
+        context,
+        props.target,
+        props.tracking,
+        start,
+        time,
+      );
     if (outcome.type === "feint" && tracking?.corrections.length)
       throw trackingRefusal("feint");
     const target: IAutoMovieMotionFrameTarget = tracking?.target ?? props.target;
@@ -741,6 +704,54 @@ export namespace AutoMovieMotionHumanWeapon {
     return joinHumanParts([shown, own, offered]);
   }
 
+  type StageKind =
+    | "stageBladeFootwork"
+    | "enGarde"
+    | "cut"
+    | "lunge"
+    | "parry"
+    | "bind"
+    | "riposte"
+    | "taken";
+
+  function prepareBlade<P extends object>(
+    context: IAutoMovieMotionHumanActionContext,
+    law: IAutoMovieMotionHumanActionLaw<P>,
+    params: P,
+  ): IAutoMovieMotionHumanAuthoring.IPrepare {
+    const plan: IAutoMovieMotionHumanActionPlan = law.plan({
+      ...context,
+      params,
+    });
+    const motion: ReturnType<typeof planHumanAction> = planHumanAction(
+      plan,
+      context,
+    );
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "staging", length: motion.end, fixed: true, event: false },
+      ],
+    });
+    const yields: IAutoMovieMotionHumanActionPlan["yields"] =
+      plan.yields ?? law.yields;
+    return {
+      phases,
+      base: prepareHumanPlan(motion),
+      parts: [],
+      family: law.family ?? law.name,
+      interrupts: law.interrupts,
+      ...(law.accepts === undefined ? {} : { accepts: law.accepts }),
+      ...(law.overlay === undefined ? {} : { overlay: law.overlay }),
+      ...(law.physical === undefined ? {} : { physical: law.physical }),
+      ...(law.balance === undefined ? {} : { balance: law.balance }),
+      ...(plan.physicalWindow === undefined
+        ? {}
+        : { physicalWindow: plan.physicalWindow }),
+      ...(plan.contact === undefined ? {} : { decisive: plan.contact }),
+      ...(yields === undefined ? {} : { yields }),
+    };
+  }
+
 }
 
 /*
@@ -787,7 +798,13 @@ function headed<Instant extends string>(
       fix: "state the gap in metres, such as 0.15 across a face",
     });
   const tracking: ReturnType<typeof prepareHumanWeaponStrikeTracking> =
-    prepareHumanWeaponStrikeTracking(context, props.target, props.tracking, start, time);
+    prepareHumanWeaponStrikeTracking(
+      context,
+      props.target,
+      props.tracking,
+      start,
+      time,
+    );
   if (tracking?.corrections.length) throw trackingRefusal("head strike");
   const target: IAutoMovieMotionFrameTarget = tracking?.target ?? props.target;
   const through: IAutoMovieVector3 = props.through ?? STRAIGHT;
@@ -935,4 +952,3 @@ const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
  * The instants a feint's phases name.
  */
 type FeintInstant = "start" | "delivery" | "shown" | "end";
-

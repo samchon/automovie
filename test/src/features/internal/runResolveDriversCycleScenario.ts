@@ -21,7 +21,8 @@ export function runResolveDriversCycleScenario(): void {
   TestValidator.predicate(
     "cyclic drivers throw their dependency diagnostic",
     throwsError(
-      (): IAutoMovieDriver[] => AutoMovieEngineResolve.resolveDrivers(cyclic, seed([]), nodes),
+      (): IAutoMovieDriver[] =>
+        AutoMovieEngineResolve.resolveDrivers(cyclic, seed([]), nodes),
       "driver dependency cycle",
     ),
   );

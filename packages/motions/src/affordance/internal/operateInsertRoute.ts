@@ -78,7 +78,10 @@ export function operateInsertRoute(
   const across: number = AutoMovieEngineVector3.length(
     AutoMovieEngineVector3.subtract(
       tool.tip,
-      AutoMovieEngineVector3.scale(tool.axis, AutoMovieEngineVector3.dot(tool.tip, tool.axis)),
+      AutoMovieEngineVector3.scale(
+        tool.axis,
+        AutoMovieEngineVector3.dot(tool.tip, tool.axis),
+      ),
     ),
   );
   if (across > half || depth <= tool.length - half) return { context: routed };

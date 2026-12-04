@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineIllinois,
+  AutoMovieEngineSolidVector,
   AutoMovieEngineViewSection,
 } from "@automovie/engine";
 import type {
@@ -10,9 +11,9 @@ import type {
   IAutoMovieViewPart,
   IAutoMovieViewSection,
 } from "@automovie/interface";
+
 import { AutoMovieHumanHandParentRead } from "./AutoMovieHumanHandParentRead";
 import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
 
 /**
  * Parent-owned hand attachments, before either side is lofted.

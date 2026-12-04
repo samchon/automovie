@@ -18,8 +18,6 @@ import { assertTakeClean } from "../../internal/assertTakeClean";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
-const SECONDS_ERROR: number = 1e-9;
-
 /**
  * Check a declined handshake on the shared clock and in the displayed take.
  *
@@ -100,8 +98,14 @@ export async function test_motions_handling_handshake_declined(): Promise<void> 
       nclose(relax, refusal.offset + refusal.motion.events[1]!.time, SECONDS_ERROR),
   );
 
-  const offeredHand: (t: number) => IAutoMovieVector3 = rightHand(take, "offerer");
-  const refusingHand: (t: number) => IAutoMovieVector3 = rightHand(take, "refuser");
+  const offeredHand: (t: number) => IAutoMovieVector3 = rightHand(
+    take,
+    "offerer",
+  );
+  const refusingHand: (t: number) => IAutoMovieVector3 = rightHand(
+    take,
+    "refuser",
+  );
   TestValidator.predicate(
     "only the offering hand leaves its entry pose and returns to it",
     AutoMovieEngineVector3.distance(offeredHand(offer.entryTime), offeredHand(ready)) > 0.1 &&
@@ -111,12 +115,16 @@ export async function test_motions_handling_handshake_declined(): Promise<void> 
   assertTakeClean("declined handshake", take);
 }
 
+const SECONDS_ERROR: number = 1e-9;
+
 /** Read the displayed right wrist at a film second. */
 function rightHand(
   take: AutoMovieMotionHumanPerformance,
   subject: string,
 ): (t: number) => IAutoMovieVector3 {
-  const bones: ReturnType<AutoMovieMotionHumanPerformance["bones"]> = take.bones(subject);
+  const bones: ReturnType<AutoMovieMotionHumanPerformance["bones"]> = take.bones(
+    subject,
+  );
   return (t: number): IAutoMovieVector3 =>
     bones(t)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
 }

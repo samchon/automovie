@@ -13,10 +13,10 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 import { AutoMovieEngineViewAxis } from "./AutoMovieEngineViewAxis";
 import { AutoMovieEngineViewOutline } from "./AutoMovieEngineViewOutline";
 import { AutoMovieEngineViewParallelAxis } from "./AutoMovieEngineViewParallelAxis";
-import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 
 /**
  * A construction tree's view part as the view-to-section operator's input

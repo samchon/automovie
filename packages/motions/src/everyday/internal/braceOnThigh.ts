@@ -22,9 +22,11 @@ import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { prepareHumanArmTargetSurfaceGoal } from "../../compose/internal/prepareHumanArmTargetSurfaceGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHandReach } from "./handReach";
+import {
+  prepareAlignHumanHandSurface,
+} from "../../posture/internal/prepareAlignHumanHandSurface";
 import { palmSagitta } from "./palmSagitta";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { prepareHandReach } from "./prepareHandReach";
 
 /*
  * A palm carried from the angles the arm held onto its own thigh just above the
@@ -69,12 +71,7 @@ export function braceOnThigh(
   );
   const goal: ReturnType<
     typeof prepareHumanArmTargetSurfaceGoal
-  > = prepareHumanArmTargetSurfaceGoal(
-    body,
-    side,
-    "palm",
-    "flat",
-  );
+  > = prepareHumanArmTargetSurfaceGoal(body, side, "palm", "flat");
   const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
     AutoMovieMotionHumanBend.prepareHang(body, side);
   return humanArmCarryCarried({

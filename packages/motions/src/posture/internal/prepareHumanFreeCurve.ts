@@ -18,17 +18,17 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { prepareHumanFreeCurveFit } from "./HumanFreeCurveFit";
-import { prepareHumanFreeCurveIntervals } from "./HumanFreeCurveIntervals";
-import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
-import type { IHumanFreeCurveFitFits } from "./IHumanFreeCurveFitFits";
 import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";
 import type { IHumanFreeCurveFitCorrection } from "./IHumanFreeCurveFitCorrection";
+import type { IHumanFreeCurveFitFits } from "./IHumanFreeCurveFitFits";
 import type { IHumanFreeCurveIntervalsKnot } from "./IHumanFreeCurveIntervalsKnot";
+import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 import type { IPrepareHumanFreeCurveReader } from "./IPrepareHumanFreeCurveReader";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";
-import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 import { humanPostureRawEligible } from "./humanPostureRawEligible";
+import { prepareHumanFreeCurveFit } from "./prepareHumanFreeCurveFit";
+import { prepareHumanFreeCurveIntervals } from "./prepareHumanFreeCurveIntervals";
+import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
 
 /*
  * Prepare a free-leg curve: the legs' continuation knots solved once, in order,
@@ -118,13 +118,8 @@ export function prepareHumanFreeCurve(
       ratio > end
     )
       return cold(ratio);
-    const corrected: IHumanFreeCurveFitCorrection = correct(
-      ratio,
-      seed(ratio),
-    );
-    return corrected.kind === "accepted"
-      ? corrected.prepared
-      : cold(ratio);
+    const corrected: IHumanFreeCurveFitCorrection = correct(ratio, seed(ratio));
+    return corrected.kind === "accepted" ? corrected.prepared : cold(ratio);
   };
 }
 

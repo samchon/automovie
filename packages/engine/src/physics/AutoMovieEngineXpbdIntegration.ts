@@ -67,7 +67,10 @@ export namespace AutoMovieEngineXpbdIntegration {
         ),
       );
       body.center = AutoMovieEngineVector3.add(body.center, AutoMovieEngineVector3.scale(body.velocity, h));
-      const w: IAutoMovieVector3 = AutoMovieEngineVector3.scale(body.angularVelocity, half);
+      const w: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        body.angularVelocity,
+        half,
+      );
       const q: IAutoMovieQuaternion = body.orientation;
       const dq: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         { x: w.x, y: w.y, z: w.z, w: 0 },

@@ -120,16 +120,20 @@ export async function test_motions_authoring_base_keyed_support(): Promise<void>
     const posture = read(time, [], undefined, context.entry.posture);
     const pose = display(posture);
     const arm = forearm(pose);
-    TestValidator.predicate("forearm meets the vertical wall", vclose(
-      arm.point, wallPoint, 0.005,
-    ));
+    TestValidator.predicate(
+      "forearm meets the vertical wall",
+      vclose(arm.point, wallPoint, 0.005),
+    );
     TestValidator.predicate("both sole points remain planted",
       vclose(left(pose).point, leftEntry, 0.005) &&
       vclose(right(pose).point, rightEntry, 0.005),
     );
     const polygon = hull([...supports({ posture }).points, wallPoint]);
-    TestValidator.predicate("centre of mass lies over the supports",
-      AutoMovieEngineMath.preparePointInHull(polygon)(centre({ posture }).centre),
+    TestValidator.predicate(
+      "centre of mass lies over the supports",
+      AutoMovieEngineMath.preparePointInHull(polygon)(
+        centre({ posture }).centre,
+      ),
     );
   }
 
@@ -160,31 +164,37 @@ export async function test_motions_authoring_base_keyed_support(): Promise<void>
 
   TestValidator.equals(
     "missing support interval",
-    refusal(() => AutoMovieMotionHumanBase.support(context, {
-      phases,
-      contacts: [{ ...feet[0]!, end: "hold" }],
-    })),
+    refusal(() =>
+      AutoMovieMotionHumanBase.support(context, {
+        phases,
+        contacts: [{ ...feet[0]!, end: "hold" }],
+      }),
+    ),
     ["parameter", "contacts"],
   );
   const preference = { yaw: 0, pitch: 0, roll: 0, lift: 0, joints: {} };
   TestValidator.equals(
     "duplicate instant",
-    refusal(() => AutoMovieMotionHumanBase.support(context, {
-      phases,
-      contacts: feet,
-      keys: [
-        { time: "hold", posture: preference },
-        { time: "hold", posture: preference },
-      ],
-    })),
+    refusal(() =>
+      AutoMovieMotionHumanBase.support(context, {
+        phases,
+        contacts: feet,
+        keys: [
+          { time: "hold", posture: preference },
+          { time: "hold", posture: preference },
+        ],
+      }),
+    ),
     ["parameter", "keys[1].time"],
   );
   TestValidator.equals(
     "reversed contact window",
-    refusal(() => AutoMovieMotionHumanBase.support(context, {
-      phases,
-      contacts: [{ ...feet[0]!, start: "hold", end: "start" }],
-    })),
+    refusal(() =>
+      AutoMovieMotionHumanBase.support(context, {
+        phases,
+        contacts: [{ ...feet[0]!, start: "hold", end: "start" }],
+      }),
+    ),
     ["parameter", "contacts[0].end"],
   );
 }
@@ -194,7 +204,9 @@ function surface(
   frame: IAutoMovieHumanoidSurfaces.IFrame,
 ): (pose: IAutoMoviePose) => IAutoMovieHumanoidSurfaces.IPlaceResult {
   const read = body.poseResolution.prepareBones([frame.bone]);
-  const place = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(frame);
+  const place = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+    frame,
+  );
   const index = AutoMovieEngineBoneIndex[frame.bone];
   return (pose: IAutoMoviePose) => place(read.map(pose)[index]!);
 }
@@ -205,7 +217,10 @@ function plane(
 ): IAutoMovieMotionFrameTargetWorld {
   return {
     type: "world",
-    transform: { position, rotation: AutoMovieEngineMath.rotationBetween(UP, normal) },
+    transform: {
+      position,
+      rotation: AutoMovieEngineMath.rotationBetween(UP, normal),
+    },
   };
 }
 

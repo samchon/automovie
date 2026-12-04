@@ -1,7 +1,7 @@
 import {
+  IAutoMovieGeometryResult,
   type IAutoMovieGeometryMeasurementInput,
   type IAutoMovieGeometryQuery,
-  IAutoMovieGeometryResult,
 } from "@automovie/interface";
 
 import { measureGeometryCamera } from "../internal/measureGeometryCamera";

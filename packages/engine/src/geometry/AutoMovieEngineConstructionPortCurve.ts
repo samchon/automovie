@@ -7,11 +7,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 import { AutoMovieEngineConstructionPortField } from "./AutoMovieEngineConstructionPortField";
+import { AutoMovieEngineConstructionSplitBand } from "./AutoMovieEngineConstructionSplitBand";
 import { AutoMovieEngineSolidCycle } from "./AutoMovieEngineSolidCycle";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
-import { AutoMovieEngineConstructionSplitBand } from "./AutoMovieEngineConstructionSplitBand";
-import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 
 /** The existing radial port chart and angle/length clock correspondence. */
 export namespace AutoMovieEngineConstructionPortCurve {
@@ -35,7 +35,11 @@ export namespace AutoMovieEngineConstructionPortCurve {
       { length: count },
       (_: unknown, k: number): [number, number] => {
         const share: number = loop.shape?.[k] ?? 1;
-        return AutoMovieEngineConstruction.constructionPortAddress(loop, clock(k), share);
+        return AutoMovieEngineConstruction.constructionPortAddress(
+          loop,
+          clock(k),
+          share,
+        );
       },
     );
     const inward: [number, number][] = Array.from(
@@ -71,7 +75,9 @@ export namespace AutoMovieEngineConstructionPortCurve {
   ): IAutoMovieResult<IAutoMovieConstructionPortCurve.ICurve> {
     const columns: ICurveColumns = chart(loop, count);
     const share: IAutoMovieConstructionPortField.IField =
-      loop.shape === undefined ? AutoMovieEngineConstructionPortField.constant(1) : AutoMovieEngineConstructionPortField.periodic(loop.shape);
+      loop.shape === undefined
+        ? AutoMovieEngineConstructionPortField.constant(1)
+        : AutoMovieEngineConstructionPortField.periodic(loop.shape);
     if (share.bounds[0] <= 0)
       return {
         success: false,
@@ -203,7 +209,9 @@ export namespace AutoMovieEngineConstructionPortCurve {
       };
     if (lap.normal === null)
       return { success: false, reason: "the loop encloses no area" };
-    const sense: 1 | -1 = AutoMovieEngineSolidVector.dot(rim.normal, lap.normal) > 0 ? 1 : -1;
+    const sense: 1 | -1 = AutoMovieEngineSolidVector.dot(rim.normal, lap.normal) > 0
+      ? 1
+      : -1;
     // Cumulative arclength round the ring at its samples, and round the loop at its columns.
     const along: number[] = [0];
     for (let j: number = 1; j <= samples; ++j)
@@ -243,7 +251,10 @@ export namespace AutoMovieEngineConstructionPortCurve {
       const j: number = below(x);
       const span: number = along[j + 1]! - along[j]!;
       const f: number = span > 0 ? (x - along[j]!) / span : 0;
-      return AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(ring[j]!, 1 - f), AutoMovieEngineSolidVector.scale(ring[j + 1]!, f));
+      return AutoMovieEngineSolidVector.add(
+        AutoMovieEngineSolidVector.scale(ring[j]!, 1 - f),
+        AutoMovieEngineSolidVector.scale(ring[j + 1]!, f),
+      );
     }
     // Where round the ring the loop's first column lands: of every sample, the one at which the loop's points and the ring's points taken
     // at the same shares of their lengths stand closest about their own centroids (the least sum of squared distances), the start a loft
@@ -326,15 +337,26 @@ export namespace AutoMovieEngineConstructionPortCurve {
         AutoMovieEngineSolidVector.cross(AutoMovieEngineSolidVector.sub(q, centre), AutoMovieEngineSolidVector.sub(ring[(j + 1) % samples]!, centre)),
       );
     });
-    const normal: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(area);
+    const normal: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+      area,
+    );
     if (normal === null)
       return {
         success: false,
         reason: "the child's rail ring encloses no area",
       };
-    const d0: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(ring[0]!, centre);
+    const d0: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+      ring[0]!,
+      centre,
+    );
     const axis: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
-      AutoMovieEngineSolidVector.sub(d0, AutoMovieEngineSolidVector.scale(normal, AutoMovieEngineSolidVector.dot(d0, normal))),
+      AutoMovieEngineSolidVector.sub(
+        d0,
+        AutoMovieEngineSolidVector.scale(
+          normal,
+          AutoMovieEngineSolidVector.dot(d0, normal),
+        ),
+      ),
     );
     if (axis === null)
       return {
@@ -343,10 +365,19 @@ export namespace AutoMovieEngineConstructionPortCurve {
       };
     // Bound after the refusal, so the hoisted readers below see a present axis.
     const e1: AutoMovieVector3Tuple = axis;
-    const e2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(normal, e1);
+    const e2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+      normal,
+      e1,
+    );
     function angle(p: AutoMovieVector3Tuple): number {
-      const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(p, centre);
-      return Math.atan2(AutoMovieEngineSolidVector.dot(d, e2), AutoMovieEngineSolidVector.dot(d, e1));
+      const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+        p,
+        centre,
+      );
+      return Math.atan2(
+        AutoMovieEngineSolidVector.dot(d, e2),
+        AutoMovieEngineSolidVector.dot(d, e1),
+      );
     }
     function wrap(x: number): number {
       return x - turn * Math.round(x / turn);

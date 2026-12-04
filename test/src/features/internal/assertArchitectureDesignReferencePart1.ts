@@ -100,10 +100,12 @@ export function assertArchitectureDesignReferencePart1(
     }).success,
     true,
   );
-  const decorated: IAutoMovieValidation = AutoMovieEngineArchitecture.validateGeneratedAcquisition({
-    acquisition: { ...generated(), seed: 4211 },
-    digest: STUDY_DIGEST,
-  });
+  const decorated: IAutoMovieValidation = AutoMovieEngineArchitecture.validateGeneratedAcquisition(
+    {
+      acquisition: { ...generated(), seed: 4211 },
+      digest: STUDY_DIGEST,
+    },
+  );
   TestValidator.equals(
     "a seed on an irreproducible generation warns instead of failing",
     namedFacts([
@@ -145,10 +147,12 @@ export function assertArchitectureDesignReferencePart1(
         "$input.seed",
       ),
     );
-    const irreproducible: IAutoMovieValidation = AutoMovieEngineArchitecture.validateGeneratedAcquisition({
-      acquisition: { ...generated(), seed },
-      digest: STUDY_DIGEST,
-    });
+    const irreproducible: IAutoMovieValidation = AutoMovieEngineArchitecture.validateGeneratedAcquisition(
+      {
+        acquisition: { ...generated(), seed },
+        digest: STUDY_DIGEST,
+      },
+    );
     TestValidator.equals(
       `${name} on an irreproducible generation fails outright rather than warning`,
       namedFacts([

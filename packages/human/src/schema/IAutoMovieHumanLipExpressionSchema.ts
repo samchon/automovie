@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 import type { tags } from "typia";
 
-
 /**
  * Named lip and cheek action intensities for a typia validator or schema.
  * Side-specific actions supply separate left and right values. Other actions

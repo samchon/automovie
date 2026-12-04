@@ -15,7 +15,10 @@ import { TestValidator } from "@nestia/e2e";
 export function test_recovery_internal_dist(): void {
   TestValidator.equals(
     "distances",
-    [AutoMovieRecoveryGeometry.dist([1, 1, 1], [4, 5, 1]), AutoMovieRecoveryGeometry.dist([4, 5, 1], [1, 1, 1])],
+    [
+      AutoMovieRecoveryGeometry.dist([1, 1, 1], [4, 5, 1]),
+      AutoMovieRecoveryGeometry.dist([4, 5, 1], [1, 1, 1]),
+    ],
     [5, 5],
   );
 }

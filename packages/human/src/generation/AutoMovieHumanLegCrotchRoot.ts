@@ -1,7 +1,7 @@
 import {
+  AutoMovieEngineEnvelope,
   AutoMovieEngineLoftChain,
   AutoMovieEngineSolidVector,
-  AutoMovieEngineEnvelope,
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
@@ -15,10 +15,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanEventJoinRing } from "./AutoMovieHumanEventJoinRing";
-import { AutoMovieHumanLimbRootStrip } from "./AutoMovieHumanLimbRootStrip";
 import { AutoMovieHumanLegCrotchFillet } from "./AutoMovieHumanLegCrotchFillet";
 import { AutoMovieHumanLegSampling } from "./AutoMovieHumanLegSampling";
 import { AutoMovieHumanLegVector } from "./AutoMovieHumanLegVector";
+import { AutoMovieHumanLimbRootStrip } from "./AutoMovieHumanLimbRootStrip";
 
 /**
  * The crotch ring a leg takes: the trunk owns the bottom ring, and the leg

@@ -124,7 +124,9 @@ export namespace EquineStanceMoves {
           );
         loads.push(loaded);
         states.push({
-          trunk: EquineStanceSupport.prepareBlend(loaded, trunk)((j + 1) / order.length),
+          trunk: EquineStanceSupport.prepareBlend(loaded, trunk)(
+            (j + 1) / order.length,
+          ),
           anchors: {
             ...before.anchors,
             [limb]: apply(goal, start.anchors[limb]),
@@ -171,9 +173,7 @@ export namespace EquineStanceMoves {
         {
           label: `${limb}Off`,
           entry: true,
-          time: timeOf(
-            (s + LOAD) * piece,
-          ),
+          time: timeOf((s + LOAD) * piece),
         },
         {
           label: `${limb}On`,
@@ -261,9 +261,7 @@ export namespace EquineStanceMoves {
         events.push({
           label: event.label,
           entry: true,
-          time: timeOf(
-            (k + (event.entry ? rise : 1 - rise)) / cue.count,
-          ),
+          time: timeOf((k + (event.entry ? rise : 1 - rise)) / cue.count),
         });
       }
 

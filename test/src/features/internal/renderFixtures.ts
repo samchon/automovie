@@ -1,11 +1,11 @@
+export { BOX_GEOMETRY_BYTES } from "./BOX_GEOMETRY_BYTES";
+export { BOX_INDICES } from "./BOX_INDICES";
 export { BOX_TRIANGLES } from "./BOX_TRIANGLES";
 export { BOX_VERTICES } from "./BOX_VERTICES";
-export { BOX_INDICES } from "./BOX_INDICES";
-export { BOX_GEOMETRY_BYTES } from "./BOX_GEOMETRY_BYTES";
-export { material } from "./material";
-export { boxModel } from "./boxModel";
 export { boxCell } from "./boxCell";
+export { boxModel } from "./boxModel";
 export { buildingFixture } from "./buildingFixture";
-export { sceneFixture } from "./sceneFixture";
-export { modelsFixture } from "./modelsFixture";
 export { instanceSetFixture } from "./instanceSetFixture";
+export { material } from "./material";
+export { modelsFixture } from "./modelsFixture";
+export { sceneFixture } from "./sceneFixture";

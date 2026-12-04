@@ -17,6 +17,7 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanReach } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanVariation";
@@ -24,20 +25,8 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { observeThrownValue } from "../../internal/observeThrownValue";
-import { vclose } from "../../internal/vclose";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
-
-/** Standard gravity, metres per second squared. */
-const G: number = 9.80665;
-
-/** The ball's radius, metres. */
-const RADIUS: number = 0.12;
-
-/** The ball's speed toward the catcher, metres per second. */
-const SPEED: number = 10;
-
-/** Seconds from the release to the catcher's frontal plane. */
-const ARRIVAL: number = 0.8;
+import { vclose } from "../../internal/vclose";
 
 /**
  * The intercept solve meets a ballistic ball where its path enters a hand's
@@ -125,7 +114,9 @@ export async function test_motions_authoring_intercept_solve(): Promise<void> {
         family: "stand",
         params: {},
         motion: {
-          ...preparedMotion.part(), end: 1, interrupts: {},
+          ...preparedMotion.part(),
+          end: 1,
+          interrupts: {},
           launches: [...launches],
         },
         offset: 0,
@@ -164,12 +155,16 @@ export async function test_motions_authoring_intercept_solve(): Promise<void> {
   };
   function measure(side: AutoMovieHumanSide) {
     return AutoMovieMotionHumanReach.prepareMeasurePoint(context, {
-      limb: side === "left" ? "leftArm" : "rightArm", side,
-      effector: { type: "hand", side, surface: "palm" }, margin,
+      limb: side === "left" ? "leftArm" : "rightArm",
+      side,
+      effector: { type: "hand", side, surface: "palm" },
+      margin,
     });
   }
   const measures = { left: measure("left"), right: measure("right") };
-  const measured = (side: AutoMovieHumanSide, time: number) => measures[side](path(1, time));
+  const measured = (side: AutoMovieHumanSide, time: number) => measures[side](
+    path(1, time),
+  );
   function meetable(side: AutoMovieHumanSide, seconds: number): boolean {
     const reading: IAutoMovieMotionHumanReach.IMeasured = measured(
       side,
@@ -262,25 +257,36 @@ export async function test_motions_authoring_intercept_solve(): Promise<void> {
 
   const displaced = staged(1, { x: 3, y: 0, z: 0 });
   const time: number = met.time + 0.02;
-  const standing = AutoMovieMotionHumanIntercept.solve(context, { ...window, time });
+  const standing = AutoMovieMotionHumanIntercept.solve(context, {
+    ...window,
+    time,
+  });
   const root = displaced.entry.posture.root;
   const heading = displaced.entry.pose.root!.rotation;
   const carried = AutoMovieMotionHumanIntercept.solve(displaced, {
     ...window,
     time,
     beneath: preparedMotion.part({
-      tracks: [{
-        type: "root", start: 0, end: window.end,
-        position: {
-          times: [0, time], width: 3, degree: 1,
-          coefficients: [root.x, -3 / time, root.y, 0, root.z, 0],
+      tracks: [
+        {
+          type: "root",
+          start: 0,
+          end: window.end,
+          position: {
+            times: [0, time],
+            width: 3,
+            degree: 1,
+            coefficients: [root.x, -3 / time, root.y, 0, root.z, 0],
+          },
+          rotation: {
+            times: [0, time],
+            width: 4,
+            degree: 0,
+            coefficients: [0, 0, 0],
+            origins: [heading.x, heading.y, heading.z, heading.w],
+          },
         },
-        rotation: {
-          times: [0, time], width: 4, degree: 0,
-          coefficients: [0, 0, 0],
-          origins: [heading.x, heading.y, heading.z, heading.w],
-        },
-      }],
+      ],
     }),
   });
   TestValidator.predicate(
@@ -304,3 +310,15 @@ export async function test_motions_authoring_intercept_solve(): Promise<void> {
       partner.axis === "anchor",
   );
 }
+
+/** Standard gravity, metres per second squared. */
+const G: number = 9.80665;
+
+/** The ball's radius, metres. */
+const RADIUS: number = 0.12;
+
+/** The ball's speed toward the catcher, metres per second. */
+const SPEED: number = 10;
+
+/** Seconds from the release to the catcher's frontal plane. */
+const ARRIVAL: number = 0.8;

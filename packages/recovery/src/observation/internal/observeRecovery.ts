@@ -11,10 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieRecoveryCurveConversion } from "../../curves/AutoMovieRecoveryCurveConversion";
-import {
-  type IRecoveryCancellation,
-  pollRecoveryCancellation,
-} from "../../internal/pollRecoveryCancellation";
+import type { IRecoveryCancellation } from "../../internal/IRecoveryCancellation";
+import { pollRecoveryCancellation } from "../../internal/pollRecoveryCancellation";
 import { AutoMovieRecoveryMeshSections } from "../AutoMovieRecoveryMeshSections";
 
 /*

@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -42,7 +45,9 @@ import { vclose } from "../../internal/vclose";
 export async function test_motions_authoring_step_follow(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const leader: IAutoMovieMotionHumanActionContext = motionActionContext(
-    body, {}, { subject: "leader", offset: 8 },
+    body,
+    {},
+    { subject: "leader", offset: 8 },
   );
   const leaderPhases = AutoMovieMotionHumanPhases.sequence(leader, {
     phases: [
@@ -51,7 +56,8 @@ export async function test_motions_authoring_step_follow(): Promise<void> {
     ],
   });
   const walk: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
-    leader, {
+    leader,
+    {
       phases: leaderPhases,
       base: AutoMovieMotionHumanStep.locomote(leader, {
         phases: leaderPhases,
@@ -64,7 +70,8 @@ export async function test_motions_authoring_step_follow(): Promise<void> {
     },
   );
   const still: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
-    leader, {
+    leader,
+    {
       phases: leaderPhases,
       base: AutoMovieMotionHumanBase.entered(leader, { phases: leaderPhases }),
       parts: [],
@@ -85,20 +92,26 @@ export async function test_motions_authoring_step_follow(): Promise<void> {
     end: walk.end,
     events: [],
     contacts: [],
-    posture: (): never => { throw new Error("follow must use the anchored tracks"); },
-  };
-  const follower: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    subject: "follower",
-    offset: 8.25,
-    at: spacing,
-    partners: [{ subject: leader.subject, body, plan: partnerPlan }],
-    actions: {
-      walk: placed,
-      still: { ...placed, motion: still },
-      wrong: { ...placed, subject: "another actor" },
-      cut: { ...placed, end: placed.end - 0.25 },
+    posture: (): never => {
+      throw new Error("follow must use the anchored tracks");
     },
-  });
+  };
+  const follower: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      subject: "follower",
+      offset: 8.25,
+      at: spacing,
+      partners: [{ subject: leader.subject, body, plan: partnerPlan }],
+      actions: {
+        walk: placed,
+        still: { ...placed, motion: still },
+        wrong: { ...placed, subject: "another actor" },
+        cut: { ...placed, end: placed.end - 0.25 },
+      },
+    },
+  );
   const phases = AutoMovieMotionHumanPhases.sequence(follower, {
     phases: [
       { name: "waiting", length: 0.25, fixed: true },
@@ -106,14 +119,21 @@ export async function test_motions_authoring_step_follow(): Promise<void> {
       { name: "settled", length: 0.5, fixed: true },
     ],
   });
-  const props = { phases, partner: leader.subject, start: "following", end: "settled" } as const;
+  const props = {
+    phases,
+    partner: leader.subject,
+    start: "following",
+    end: "settled",
+  } as const;
   const follow: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanStep.follow(
-    follower, { ...props, anchor: "walk" },
+    follower,
+    { ...props, anchor: "walk" },
   );
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(follower, { phases });
   const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
-    follower, { phases, base, parts: [follow] },
+    follower,
+    { phases, base, parts: [follow] },
   );
   const leaderAt = AutoMovieMotionHumanEvaluator.prepareRead(body, walk);
   const followerAt = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
@@ -130,36 +150,49 @@ export async function test_motions_authoring_step_follow(): Promise<void> {
   for (const time of [3.4, 1.17, 0.5, 2.13, 1.17]) {
     const across = leaderAt(time, []);
     const behind = followerAt(time - 0.25, []);
-    TestValidator.predicate("the root offset is the entry spacing",
+    TestValidator.predicate(
+      "the root offset is the entry spacing",
       vclose(behind.root, AutoMovieEngineVector3.add(across.root, spacing)),
     );
     const acrossBones = display(across).bones;
     const behindBones = display(behind).bones;
     for (const foot of ["leftFoot", "rightFoot"] as const) {
       const index: number = AutoMovieEngineBoneIndex[foot];
-      TestValidator.predicate(`the ${foot} follows the translated ankle path`,
-        vclose(behindBones[index]!.worldPosition,
-          AutoMovieEngineVector3.add(acrossBones[index]!.worldPosition, spacing)),
+      TestValidator.predicate(
+        `the ${foot} follows the translated ankle path`,
+        vclose(
+          behindBones[index]!.worldPosition,
+          AutoMovieEngineVector3.add(acrossBones[index]!.worldPosition, spacing),
+        ),
       );
     }
   }
-  TestValidator.predicate("the settled root holds past the following window",
+  TestValidator.predicate(
+    "the settled root holds past the following window",
     vclose(followerAt(3.5, []).root, followerAt(3.24, []).root),
   );
-  TestValidator.predicate("both final plants hold through the follower's phase end",
+  TestValidator.predicate(
+    "both final plants hold through the follower's phase end",
     ["leftFoot", "rightFoot"].every((part): boolean =>
-      follow.contacts.some((contact): boolean => contact.part === part && contact.end === 1),
+      follow.contacts.some(
+        (contact): boolean => contact.part === part && contact.end === 1,
+      ),
     ),
   );
   const stationary: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanStep.follow(follower, { ...props, anchor: "still" });
-  TestValidator.equals("a stationary grounded leader needs no new track", stationary.tracks.length, 0);
+  TestValidator.equals(
+    "a stationary grounded leader needs no new track",
+    stationary.tracks.length,
+    0,
+  );
   for (const anchor of [undefined, "wrong", "cut"]) {
     let refusal: unknown;
     try {
-      AutoMovieMotionHumanStep.follow(
-        follower, { ...props, ...(anchor === undefined ? {} : { anchor }) },
-      );
+      AutoMovieMotionHumanStep.follow(follower, {
+        ...props,
+        ...(anchor === undefined ? {} : { anchor }),
+      });
     } catch (error: unknown) {
       refusal = error;
     }

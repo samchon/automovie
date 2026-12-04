@@ -1,16 +1,16 @@
 import type {
-  IAutoMovieCheckExposureContinuity,
-  IAutoMovieMeterIlluminance,
-  IAutoMovieVector3,
-  IAutoMovieLight,
   IAutoMovieAreaLight,
+  IAutoMovieCheckExposureContinuity,
+  IAutoMovieLight,
+  IAutoMovieMeterIlluminance,
   IAutoMovieQuaternion,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineAnalysis } from "../analysis/AutoMovieEngineAnalysis";
 import { AutoMovieEngineEnvironment } from "../analysis/AutoMovieEngineEnvironment";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 
 /** Public operations for Auto Movie Engine Exposure. */
 export namespace AutoMovieEngineExposure {

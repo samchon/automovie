@@ -4,10 +4,10 @@ import {
 } from "@automovie/engine";
 import {
   IAutoMovieBuiltEnvironment,
-  type IAutoMovieFootprint,
   IAutoMovieSpace,
   IAutoMovieSurface,
   IAutoMovieVector3,
+  type IAutoMovieFootprint,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -81,59 +81,6 @@ const relief: IAutoMovieSurface = {
     samples: [0, 1, 0, 1, 2, 1, 0, 1, 0],
   },
 };
-
-/** A one-room building whose only support patch is the holed plate. */
-function gallery(): IAutoMovieBuiltEnvironment {
-  return {
-    version: 1,
-    id: "gallery",
-    units: "meter",
-    buildings: [{ id: "block", element: "root", space: "hall" }],
-    models: [{ ...createModel(null), id: "stone" }],
-    modelReferences: [],
-    elements: [
-      {
-        id: "root",
-        kind: "building",
-        parent: null,
-        transform: {
-          translation: { x: 0, y: 0, z: 0 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-          scale: { x: 1, y: 1, z: 1 },
-        },
-        model: "stone",
-        space: "hall",
-      },
-    ],
-    spaces: [{ id: "hall", kind: "room", parent: null, cells: [] }],
-    boundaries: [],
-    openings: [],
-    connectors: [],
-    surfaces: [{ space: "hall", surface: plate }],
-    walkable: [plate.id],
-  };
-}
-
-function spaceOf(surface: IAutoMovieSurface): IAutoMovieSpace {
-  return {
-    id: "set",
-    surfaces: [surface],
-    walkable: [surface.id],
-  };
-}
-
-/** Plan area of one convex piece, by the shoelace formula. */
-function pieceArea(piece: readonly IAutoMovieVector3[]): number {
-  return (
-    Math.abs(
-      AutoMovieEngineSpace.footprintRing(
-        piece.map((p: IAutoMovieVector3): { x: number; y: number; z: number } =>
-          v(p.x, p.z),
-        ),
-      ).doubleArea,
-    ) / 2
-  );
-}
 
 /**
  * A support patch is the region its own rings describe, notch and void
@@ -234,7 +181,9 @@ export function test_space_footprint_voids(): void {
   const containsPlate = AutoMovieEngineSpace.prepareSurfaceContains(plate);
   const containsSolid = AutoMovieEngineSpace.prepareSurfaceContains(solid);
   const containsEll = AutoMovieEngineSpace.prepareSurfaceContains(ell);
-  const placeHole = AutoMovieEngineSpace.prepareFootprintRingPlacement(holed.holes[0]!);
+  const placeHole = AutoMovieEngineSpace.prepareFootprintRingPlacement(
+    holed.holes[0]!,
+  );
   const containsHoled = AutoMovieEngineSpace.prepareFootprintContains(holed);
   TestValidator.equals(
     "a void in a plate is off the surface while its arms are on it",
@@ -659,4 +608,57 @@ export function test_space_footprint_voids(): void {
     spaceOf,
     pieceArea,
   });
+}
+
+/** A one-room building whose only support patch is the holed plate. */
+function gallery(): IAutoMovieBuiltEnvironment {
+  return {
+    version: 1,
+    id: "gallery",
+    units: "meter",
+    buildings: [{ id: "block", element: "root", space: "hall" }],
+    models: [{ ...createModel(null), id: "stone" }],
+    modelReferences: [],
+    elements: [
+      {
+        id: "root",
+        kind: "building",
+        parent: null,
+        transform: {
+          translation: { x: 0, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+        model: "stone",
+        space: "hall",
+      },
+    ],
+    spaces: [{ id: "hall", kind: "room", parent: null, cells: [] }],
+    boundaries: [],
+    openings: [],
+    connectors: [],
+    surfaces: [{ space: "hall", surface: plate }],
+    walkable: [plate.id],
+  };
+}
+
+function spaceOf(surface: IAutoMovieSurface): IAutoMovieSpace {
+  return {
+    id: "set",
+    surfaces: [surface],
+    walkable: [surface.id],
+  };
+}
+
+/** Plan area of one convex piece, by the shoelace formula. */
+function pieceArea(piece: readonly IAutoMovieVector3[]): number {
+  return (
+    Math.abs(
+      AutoMovieEngineSpace.footprintRing(
+        piece.map((p: IAutoMovieVector3): { x: number; y: number; z: number } =>
+          v(p.x, p.z),
+        ),
+      ).doubleArea,
+    ) / 2
+  );
 }

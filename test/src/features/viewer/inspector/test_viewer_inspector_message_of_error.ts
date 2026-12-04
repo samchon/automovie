@@ -1,7 +1,8 @@
-import {
-  messageOfInspectorError
-} from "../../../../../packages/viewer/src/inspector/internal/messageOfInspectorError";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  messageOfInspectorError,
+} from "../../../../../packages/viewer/src/inspector/internal/messageOfInspectorError";
 
 /**
  * `messageOfInspectorError` words a thrown value.

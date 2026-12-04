@@ -1,8 +1,11 @@
-import type { IAutoMovieMotionHumanVariation, IAutoMovieProficiency } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanVariation,
+  IAutoMovieProficiency,
+} from "@automovie/interface";
 
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "./HUMAN_VARIATION_DRAW_TRUNCATE";
-import { prepareHumanVariationDrawNormals } from "./humanVariationDrawNormals";
 import { humanVariationDrawQuantity } from "./humanVariationDrawQuantity";
+import { prepareHumanVariationDrawNormals } from "./prepareHumanVariationDrawNormals";
 
 /*
  * A one-component offset: a truncated normal draw times the spread, the

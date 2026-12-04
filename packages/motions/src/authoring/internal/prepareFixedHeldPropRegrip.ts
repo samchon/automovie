@@ -22,17 +22,20 @@ import { humanHeldHold } from "../../compose/internal/humanHeldHold";
 import { humanRegripShifted } from "../../compose/internal/humanRegripShifted";
 import { humanRegripSite } from "../../compose/internal/humanRegripSite";
 import { humanRegripStill } from "../../compose/internal/humanRegripStill";
-import { prepareMotionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
+import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
+import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareCustodyAxialTurn } from "./prepareCustodyAxialTurn";
+import { prepareCustodyRollOffset } from "./prepareCustodyRollOffset";
 
 /**
- * Shift a rigid prop to a fixed site while the displayed wrist holds still.
+ * Move a rigid prop on its current grip without publishing a second hold.
  *
- * The shift uses the existing grasp placement and the same grip producer as
- * a continued carry. Its contact supplies the change to the grip's stored
- * offset. No placement, launch or new closure event is published.
+ * A twist moves the wrist about a fixed axis. A shift or roll moves the
+ * prop against the still wrist by sampling the prepared in-hand offset.
  */
 export function prepareFixedHeldPropRegrip(
   context: IAutoMovieMotionHumanActionContext,
@@ -53,34 +56,6 @@ export function prepareFixedHeldPropRegrip(
   const prop: IAutoMovieMotionHumanProp = context.prop(subject).prop;
   const id: string = move.type === "twist" ? move.axis : move.site.site;
   const site: IAutoMovieAffordance = humanRegripSite(prop, id);
-  if (move.type === "twist")
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "reach",
-      axis: "move.axis",
-      value: id,
-      reason:
-        "an exact twist needs a bounded arm path about the declared axis from the displayed grip, including the wrist's available rotation throughout the arc",
-      fix: "supply a prepared arm trajectory that preserves the axis and requested rotation",
-    });
-  if (move.type === "roll") {
-    if (site.radius === undefined || site.radius <= 0)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "move.site",
-        value: id,
-        reason: "the rolled site needs a positive radius",
-        fix: "declare the round site's radius in metres",
-      });
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "affordance",
-      axis: "move.site",
-      value: id,
-      reason:
-        "an exact roll needs the displayed starting pad contact and a tangent pad-contact path across the hand",
-      fix: "supply pad contacts and their path on the rolling surface",
-    });
-  }
-
   const other: "left" | "right" = side === "left" ? "right" : "left";
   if (
     context.entry.holds[other] === subject ||
@@ -97,31 +72,25 @@ export function prepareFixedHeldPropRegrip(
       kind: "affordance",
       axis: "prop",
       value: subject,
-      reason: "a fixed-site shift needs one holding hand and rigid prop geometry",
+      reason: "the regrip needs one holding hand and rigid prop geometry",
       fix: "use a portable rigid prop with a grip site fixed in its own frame",
     });
 
-  const socket: IAutoMovieVector3 = HumanHand.prepareOffset(
-    context.body,
-    side,
-    "grip",
-  )().point;
-  const settled: IAutoMovieRigidTransform = humanRegripShifted(
-    context,
-    side,
-    prop,
-    IDENTITY,
-    id,
-    socket,
-  );
-  const inverse: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.inverse(initial);
-  const final: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareCompose(settled)(inverse);
-  const position: (u: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(initial.position, settled.position);
-  const rotation: (u: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareSlerp(IDENTITY.rotation, final.rotation);
+  if (move.type === "twist")
+    return joinHumanParts([
+      prepareCustodyAxialTurn(context, held, id, move.angle, {
+        start, end, through: motionEnd, motionEnd,
+      }),
+      prepareHumanPart({
+        contacts: [humanCustodyGrip(side, subject, 0, 1)],
+        holds: [humanHeldHold(context, held)],
+      }),
+    ]);
+  const displacement: (u: number) => IAutoMovieRigidTransform =
+    move.type === "roll"
+      ? prepareCustodyRollOffset(context, held, site, start)
+      : prepareShift(context, { side, initial, prop, id });
+  const final: IAutoMovieRigidTransform = displacement(1);
   const from: number = start / motionEnd;
   const to: number = end / motionEnd;
   const progress: (ratio: number) => number =
@@ -139,6 +108,12 @@ export function prepareFixedHeldPropRegrip(
     ...context.entry.posture,
     limbs: { [limb]: fixed },
   };
+  // A roll that remains on the same round affordance retains its known site.
+  // A moving registration to another site has no single site for this hold.
+  const retained =
+    move.type === "roll" && site.symmetry === "round" && held.site === id
+      ? held
+      : { ...held, site: undefined, grip: undefined, axialRoll: undefined };
   return prepareHumanPlan(
     {
       end: motionEnd,
@@ -150,23 +125,58 @@ export function prepareFixedHeldPropRegrip(
           inHand(ratio: number): IAutoMovieRigidTransform {
             if (ratio <= from) return IDENTITY;
             if (ratio >= to) return final;
-            const u: number = progress(ratio);
-            const turn: IAutoMovieQuaternion = rotation(u);
-            // Drake's rigid composition gives D * start = sampled offset.
-            return {
-              position: AutoMovieEngineVector3.subtract(
-                position(u),
-                AutoMovieEngineQuaternion.rotateVector(turn, initial.position),
-              ),
-              rotation: turn,
-            };
+            return displacement(progress(ratio));
           },
         },
       ],
-      holds: [humanHeldHold(context, held)],
+      holds: [humanHeldHold(context, retained)],
     },
     { name: `regrip:${side}:${subject}`, start, end, channels: [limb] },
   );
+}
+
+interface IShift {
+  side: IAutoMovieMotionHumanHeld.IHeld["side"];
+  initial: IAutoMovieRigidTransform;
+  prop: IAutoMovieMotionHumanProp;
+  id: string;
+}
+
+/** Bind the translation and turn between two fixed grip registrations. */
+function prepareShift(
+  context: IAutoMovieMotionHumanActionContext,
+  { side, initial, prop, id }: IShift,
+): (u: number) => IAutoMovieRigidTransform {
+  const socket: IAutoMovieVector3 = HumanHand.prepareOffset(
+    context.body, side, "grip",
+  )().point;
+  const settled: IAutoMovieRigidTransform = humanRegripShifted(
+    context,
+    side,
+    prop,
+    IDENTITY,
+    id,
+    socket,
+  );
+  const inverse: IAutoMovieRigidTransform =
+    AutoMovieEngineRigidTransform.inverse(initial);
+  const final: IAutoMovieRigidTransform =
+    AutoMovieEngineRigidTransform.prepareCompose(settled)(inverse);
+  const position: (u: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(initial.position, settled.position);
+  const rotation: (u: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareSlerp(IDENTITY.rotation, final.rotation);
+  return (u: number): IAutoMovieRigidTransform => {
+    const turn: IAutoMovieQuaternion = rotation(u);
+    // Drake's rigid composition gives D * start = sampled offset.
+    return {
+      position: AutoMovieEngineVector3.subtract(
+        position(u),
+        AutoMovieEngineQuaternion.rotateVector(turn, initial.position),
+      ),
+      rotation: turn,
+    };
+  };
 }
 
 /** Action seconds at the move's boundaries and the end of its action. */

@@ -1,4 +1,8 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineMath, AutoMovieEngineRigidTransform } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMath,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -16,12 +20,21 @@ export function prepareGuitarChordGap(
 ): (pose: IAutoMoviePose) => number {
   const index: readonly ICapsule[] = capsules(`${side}Index`);
   const middle: readonly ICapsule[] = capsules(`${side}Middle`);
-  assert(index.length > 0 && middle.length > 0, "both stopped digits have physical capsule geometry");
-  const bones = body.poseResolution.prepareBones([...index, ...middle].map(({ bone }) => bone));
+  assert(
+    index.length > 0 && middle.length > 0,
+    "both stopped digits have physical capsule geometry",
+  );
+  const bones = body.poseResolution.prepareBones(
+    [...index, ...middle].map(({ bone }) => bone),
+  );
   return (pose: IAutoMoviePose): number => {
     const placed: IAutoMovieResolvedBones = bones.map(pose);
-    const a: ICapsule[] = index.map((part: ICapsule): ICapsule => placeCapsule(placed, part));
-    const b: ICapsule[] = middle.map((part: ICapsule): ICapsule => placeCapsule(placed, part));
+    const a: ICapsule[] = index.map((part: ICapsule): ICapsule =>
+      placeCapsule(placed, part),
+    );
+    const b: ICapsule[] = middle.map((part: ICapsule): ICapsule =>
+      placeCapsule(placed, part),
+    );
     return Math.min(...a.flatMap((first: ICapsule): number[] => b.map((second: ICapsule): number =>
       AutoMovieEngineMath.segmentSegmentDistance(first.start, first.end, second.start, second.end) - first.radius - second.radius,
     )));
@@ -31,14 +44,23 @@ export function prepareGuitarChordGap(
   function capsules(prefix: string): ICapsule[] {
     return body.colliders.segments.flatMap((segment): ICapsule[] => {
       if (!segment.bone.startsWith(prefix)) return [];
-      const local = AutoMovieEngineRigidTransform.prepareCompose({ position: segment.offset, rotation: segment.rotation });
+      const local = AutoMovieEngineRigidTransform.prepareCompose({
+        position: segment.offset,
+        rotation: segment.rotation,
+      });
       return segment.shapes.flatMap((shape): ICapsule[] => {
         if (shape.kind !== "capsule") return [];
-        const point = AutoMovieEngineRigidTransform.preparePoint(local(shape.transform));
-        return [{
-          bone: segment.bone as AutoMovieHumanoidBone, radius: shape.radius,
-          start: point({ ...ZERO, y: -shape.halfLength }), end: point({ ...ZERO, y: shape.halfLength }),
-        }];
+        const point = AutoMovieEngineRigidTransform.preparePoint(
+          local(shape.transform),
+        );
+        return [
+          {
+            bone: segment.bone as AutoMovieHumanoidBone,
+            radius: shape.radius,
+            start: point({ ...ZERO, y: -shape.halfLength }),
+            end: point({ ...ZERO, y: shape.halfLength }),
+          },
+        ];
       });
     });
   }
@@ -47,7 +69,10 @@ export function prepareGuitarChordGap(
 /** Place a capsule spine using the displayed phalanx. */
 function placeCapsule(placed: IAutoMovieResolvedBones, capsule: ICapsule): ICapsule {
   const bone = placed[AutoMovieEngineBoneIndex[capsule.bone]]!;
-  const point = AutoMovieEngineRigidTransform.preparePoint({ position: bone.worldPosition, rotation: bone.worldRotation });
+  const point = AutoMovieEngineRigidTransform.preparePoint({
+    position: bone.worldPosition,
+    rotation: bone.worldRotation,
+  });
   return { ...capsule, start: point(capsule.start), end: point(capsule.end) };
 }
 

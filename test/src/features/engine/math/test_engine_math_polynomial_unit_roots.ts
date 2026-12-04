@@ -80,10 +80,10 @@ export function test_engine_math_polynomial_unit_roots(): void {
   const shift: number = 2 ** -23;
   TestValidator.predicate(
     "a nearby negative minimum has two distinct roots",
-    near(
-      AutoMovieEngineMath.polynomialUnitRoots([1 - shift ** 2, -10, 25]),
-      [(1 - shift) / 5, (1 + shift) / 5],
-    ),
+    near(AutoMovieEngineMath.polynomialUnitRoots([1 - shift ** 2, -10, 25]), [
+      (1 - shift) / 5,
+      (1 + shift) / 5,
+    ]),
   );
   TestValidator.equals(
     "a nearby positive minimum has no root",

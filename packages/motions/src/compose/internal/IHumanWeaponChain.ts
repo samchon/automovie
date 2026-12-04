@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionWeaponPath, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionWeaponPath,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { HumanWeaponRecord } from "./HumanWeaponRecord";
 import type { IHumanWeaponTableRead } from "./IHumanWeaponTableRead";

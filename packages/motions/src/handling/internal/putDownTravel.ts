@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
+import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
 import { HumanPrehension } from "./HumanPrehension";
 
 /*
@@ -126,9 +126,7 @@ export function putDownTravel(
           ? first.wrist(t)
           : insertion.wrist(t - first.duration),
       turn: (t: number): IAutoMovieRigidTransform["rotation"] =>
-        t < first.duration
-          ? first.turn(t)
-          : insertion.turn(t - first.duration),
+        t < first.duration ? first.turn(t) : insertion.turn(t - first.duration),
     };
   }
   return {

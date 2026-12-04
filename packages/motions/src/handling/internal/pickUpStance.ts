@@ -12,7 +12,8 @@ import { humanReachStance } from "./humanReachStance";
 import { pickUpAdjustStepped } from "./pickUpAdjustStepped";
 import { pickUpLift } from "./pickUpLift";
 import { pickUpPosture } from "./pickUpPosture";
-import { pickUpSearch, preparePickUpSearch } from "./pickUpSearch";
+import { pickUpSearch } from "./pickUpSearch";
+import { preparePickUpSearch } from "./preparePickUpSearch";
 
 /*
  * The body a pick up acts from.
@@ -56,7 +57,9 @@ export function pickUpStance(
   // lowering's own reach (`pickUpPosture`), turned toward the grasp the
   // stance finds, or, standing, stepped one step toward it.
   const standing: boolean = context.entry.base.kind === "standing";
-  const entry: pickUpPosture.IStance = humanReachStance.entered(context.entry.posture);
+  const entry: pickUpPosture.IStance = humanReachStance.entered(
+    context.entry.posture,
+  );
   const entered: pickUpSearch.ISearched = seek(entry);
   const chosen = humanReachStance.choose<pickUpSearch.ISearched>(
     context,

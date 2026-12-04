@@ -12,6 +12,7 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 
 /**

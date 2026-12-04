@@ -56,7 +56,9 @@ export function test_engine_motion_orbit_ascend(): void {
   TestValidator.equals(
     "ordered ascent cue names",
     ["ignition", "pitch", "burnout1", "separation1", "burnout2", "separation2"],
-    plan.instants.map((event: IAutoMovieMotionTrajectory.IPlanInstant): string => event.label),
+    plan.instants.map(
+      (event: IAutoMovieMotionTrajectory.IPlanInstant): string => event.label,
+    ),
   );
   const burnout: number = plan.burnouts[0]!;
   const separation: number = plan.separations[0]!;
@@ -110,7 +112,8 @@ export function test_engine_motion_orbit_ascend(): void {
   const ramp: IAutoMovieMotionFrameSample = turned.at(input.start + 0.65);
   const tilt: number = (0.25 * Math.PI) / 180;
   const nose: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    ramp.transform.rotation, { x: 0, y: 1, z: 0 },
+    ramp.transform.rotation,
+    { x: 0, y: 1, z: 0 },
   );
   const drive: number = turned.thrust(input.start + 0.65) / turned.mass(input.start + 0.65);
   TestValidator.predicate(
@@ -121,7 +124,11 @@ export function test_engine_motion_orbit_ascend(): void {
   );
   const time: number = input.start + 6;
   const prograde: IAutoMovieMotionFrameSample = turned.at(time);
-  const speed: number = Math.hypot(prograde.velocity.x, prograde.velocity.y, prograde.velocity.z);
+  const speed: number = Math.hypot(
+    prograde.velocity.x,
+    prograde.velocity.y,
+    prograde.velocity.z,
+  );
   const direction: IAutoMovieVector3 = {
     x: prograde.velocity.x / speed,
     y: prograde.velocity.y / speed,
@@ -140,9 +147,21 @@ export function test_engine_motion_orbit_ascend(): void {
   refuse({ ...input, pitchTime: 3 }, "time", "pitchTime");
   refuse({ ...input, coast: 4 }, "ground", "pitch");
   refuse({ ...input, stages: [] }, "time", "stages");
-  refuse({ ...input, stages: [{ ...input.stages[0]!, dry: 0 }] }, "mass", "stages[0].dry");
-  refuse({ ...input, stages: [{ ...input.stages[0]!, impulse: 0 }] }, "thrust", "stages[0].impulse");
-  refuse({ ...input, stages: [{ ...input.stages[0]!, thrust: g }] }, "thrust", "stages[0].thrust");
+  refuse(
+    { ...input, stages: [{ ...input.stages[0]!, dry: 0 }] },
+    "mass",
+    "stages[0].dry",
+  );
+  refuse(
+    { ...input, stages: [{ ...input.stages[0]!, impulse: 0 }] },
+    "thrust",
+    "stages[0].impulse",
+  );
+  refuse(
+    { ...input, stages: [{ ...input.stages[0]!, thrust: g }] },
+    "thrust",
+    "stages[0].thrust",
+  );
   refuse({ ...input, start: 1e20 }, "precision", "pitchTime");
 }
 

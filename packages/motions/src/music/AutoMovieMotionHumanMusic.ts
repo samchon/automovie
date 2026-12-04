@@ -1,39 +1,29 @@
-import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
-  IAutoMovieAffordance,
-  IAutoMovieMotionFrameTargetOffset,
-  IAutoMovieMotionFrameTargetRoot,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBowViolinParams,
   IAutoMovieMotionHumanConduct,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPhasesBeats,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanVariation,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../authoring/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanEntry } from "../authoring/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanTrace } from "../authoring/AutoMovieMotionHumanTrace";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanObject } from "../perform/AutoMovieMotionHumanObject";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanCustody,
+  AutoMovieMotionHumanCut,
+  AutoMovieMotionHumanEntry,
+  AutoMovieMotionHumanInstrumentStroke,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanReach,
+  AutoMovieMotionHumanTrace,
+} from "../authoring";
+import { AutoMovieMotionHumanRefusal } from "../law";
+import { AutoMovieMotionHumanObject } from "../perform";
 
 /** Conducting and bowed-string action templates. */
 export namespace AutoMovieMotionHumanMusic {
@@ -56,129 +46,17 @@ export namespace AutoMovieMotionHumanMusic {
    * @returns A prepared figure with the first ictus decisive.
    * @throws {AutoMovieMotionHumanRefusal} For an unavailable grip or tip,
    *   a nonpositive opening, an invalid clock, or an unreachable trace key.
+   * @mechanics delegated
    */
   export function conduct(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanConduct.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const { baton, meter, lock }: IAutoMovieMotionHumanConduct.IParams =
-      context.params;
-    const hand: AutoMovieHumanSide | undefined = context.params.hand;
-    const side: AutoMovieHumanSide = AutoMovieMotionHumanEntry.held(context, {
-      prop: baton,
-      axis: "baton",
-      ...(hand === undefined ? {} : { side: hand }),
-    });
-    AutoMovieMotionHumanRefusal.Bound.within(
-      "baton holders",
-      AutoMovieMotionHumanEntry.holding(context, baton).length,
-      1,
-      1,
-      "hands",
-    );
-    AutoMovieMotionHumanRefusal.unwrap(
-      AutoMovieMotionHumanObject.check(context, { prop: baton, sites: ["tip"] }),
-      "baton",
-    );
-    const figure: readonly IConductIctus[] = FIGURES[meter];
-    const bars: number = AutoMovieMotionHumanRefusal.Bound.integer(
-      "bars",
-      context.params.bars ?? 2,
-    );
-    const bpm: number = context.params.bpm ?? 120;
-    const { beats, spans }: IAutoMovieMotionHumanPhasesBeats =
-      AutoMovieMotionHumanPhases.beats(context, {
-        source:
-          lock === undefined
-            ? { type: "tempo", bpm, offset: 60 / bpm }
-            : {
-                type: "cues",
-                entity: lock.of,
-                mode: lock.mode ?? "regularized",
-                ...(lock.event === undefined ? {} : { event: lock.event }),
-              },
-        count: bars * figure.length,
-        meter: figure.length,
+    const { baton, meter }: IAutoMovieMotionHumanConduct.IParams = context.params;
+    const { phases, side, path, ratios }: AutoMovieMotionHumanInstrumentStroke.IBeatFigurePlan =
+      AutoMovieMotionHumanInstrumentStroke.beatFigure(context, {
+        ...context.params,
+        ictuses: FIGURES[meter],
       });
-    const first: number = AutoMovieMotionHumanRefusal.Bound.above(
-      "first beat",
-      beats[0]!,
-      0,
-      "s",
-    );
-    const period: number = spans.at(-1)!;
-    const phases: IAutoMovieMotionHumanPhases<string> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "prepare", length: first, event: false, fixed: true },
-          ...beats.map(
-            (_: number, i: number): IAutoMovieMotionHumanPhases.IPhase => ({
-              name: `beat.${i + 1}`,
-              length: spans[i] ?? period,
-              fixed: true,
-            }),
-          ),
-        ],
-        names: {
-          "beat.1": "strokeStart",
-          [`beat.${beats.length}`]: "strokeEnd",
-        },
-      });
-    const frame: IAutoMovieMotionFrameTargetRoot = { type: "root" };
-    const tip: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareRelative(
-      context,
-      {
-        target: { type: "site", entity: baton, site: "tip" },
-        in: frame,
-      },
-    )(0).position;
-    const { shoulderHalfWidth, shoulderHeight, forearm, upperArm } =
-      context.body.measure;
-    const inward: number = side === "right" ? 1 : -1;
-    const center: IAutoMovieVector3 = {
-      x: -inward * shoulderHalfWidth / 2,
-      y: shoulderHeight - 0.1,
-      z: forearm + 0.6 * upperArm,
-    };
-    const ictuses: readonly IAutoMovieVector3[] = beats.map(
-      (_: number, i: number): IAutoMovieVector3 => {
-        const key: IConductIctus = figure[i % figure.length]!;
-        return AutoMovieEngineVector3.add(center, {
-          x: inward * key.inward * FIGURE_HALF,
-          y: key.up * FIGURE_HALF,
-          z: 0,
-        });
-      },
-    );
-    const keys: readonly IConductKey[] = [
-      { time: 0, point: tip },
-      {
-        time: first / 4,
-        point: AutoMovieEngineVector3.add(center, {
-          x: 0,
-          y: FIGURE_HALF,
-          z: 0,
-        }),
-      },
-      ...ictuses.flatMap(
-        (point: IAutoMovieVector3, i: number): IConductKey[] => {
-          const time: number = beats[i]!;
-          const next: IAutoMovieVector3 | undefined = ictuses[i + 1];
-          return next === undefined
-            ? [{ time, point }]
-            : [
-                { time, point },
-                {
-                  time: AutoMovieEngineMath.midpoint(time, beats[i + 1]!),
-                  point: AutoMovieEngineVector3.add(
-                    AutoMovieEngineVector3.prepareLerp(point, next)(0.5),
-                    REBOUND,
-                  ),
-                },
-              ];
-        },
-      ),
-      { time: phases.end, point: tip },
-    ];
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
@@ -188,9 +66,9 @@ export namespace AutoMovieMotionHumanMusic {
           start: "start",
           end: "end",
           effector: { type: "held", prop: baton, site: "tip" },
-          path: { type: "polyline", points: keys.map(({ point }) => point) },
-          frame,
-          ratios: keys.map(({ time }) => time / phases.end),
+          frame: { type: "root" },
+          path,
+          ratios,
         }),
         AutoMovieMotionHumanCustody.carry(context, {
           phases,
@@ -237,6 +115,7 @@ export namespace AutoMovieMotionHumanMusic {
    *   fixture, string or hair site, degenerate lengths, a nonpositive
    *   stroke or arm goals the performer cannot reach.
    * @see https://doi.org/10.3813/AAA.918314
+   * @mechanics delegated
    */
   export function bowViolin(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBowViolinParams>,
@@ -272,73 +151,20 @@ export namespace AutoMovieMotionHumanMusic {
       }),
       "violin",
     );
-    AutoMovieMotionHumanRefusal.unwrap(
-      AutoMovieMotionHumanObject.check(context, {
-        prop: bow,
-        sites: ["hairFrog", "hairTip"],
-      }),
-      "bow",
-    );
-    const bar: IAutoMovieAffordance = AutoMovieMotionHumanObject.site(context, {
-      prop: violin,
-      site: string,
-      kinds: ["bar"],
-      axis: "string",
-    });
-    const length: number = AutoMovieMotionHumanRefusal.Bound.above(
-      "string.length",
-      bar.length ?? 0,
-      0,
-      "m",
-    );
-    const frame: IAutoMovieMotionFrameTargetSite = {
+    const frame: IAutoMovieMotionFrameTargetSite & { entity: string } = {
       type: "site",
       entity: violin,
       site: string,
     };
-    const frog: IAutoMovieMotionFrameTargetSite = {
-      type: "site",
-      entity: bow,
-      site: "hairFrog",
-    };
-    const hair: number = AutoMovieMotionHumanRefusal.Bound.above(
-      "bow.hairLength",
-      AutoMovieMotionHumanFrame.prepareDistance(context, {
-        from: frog,
-        to: { type: "site", entity: bow, site: "hairTip" },
-      })(0),
-      0,
-      "m",
-    );
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
-      { x: 1, y: 0, z: 0 },
-    )(string === "string1" ? -12 : 12);
-    const hairAxis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      turn,
-      { x: 0, y: 0, z: 1 },
-    );
-    const sounding: IAutoMovieVector3 = { x: -0.4 * length, y: 0, z: 0 };
-    const [from, to]: readonly [number, number] =
-      direction === "up" ? [0.42, 0.18] : [0.18, 0.42];
-    const opening: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      sounding,
-      hairAxis,
-      -from * hair,
-    );
-    const finish: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      sounding,
-      hairAxis,
-      -to * hair,
-    );
-    const ready: IAutoMovieMotionFrameTargetOffset<IAutoMovieMotionFrameTargetSite> =
-      {
-        type: "offset",
-        of: frame,
-        transform: {
-          position: AutoMovieEngineVector3.add(opening, BOW_CLEARANCE),
-          rotation: turn,
-        },
-      };
+    const { ready, contact, approach: travel, path }: AutoMovieMotionHumanInstrumentStroke.IBowHairPlan =
+      AutoMovieMotionHumanInstrumentStroke.bowHair(context, {
+        bow,
+        string: frame,
+        tilt: BOW_TILT[string],
+        sounding: -0.4,
+        travel: BOW_TRAVEL[direction ?? "down"],
+        clearance: 0.035,
+      });
     const phases: IAutoMovieMotionHumanPhases<BowInstant> =
       AutoMovieMotionHumanPhases.sequence(context, {
         phases: [
@@ -346,10 +172,7 @@ export namespace AutoMovieMotionHumanMusic {
             name: "approach",
             length: {
               type: "aimed",
-              reach: AutoMovieMotionHumanFrame.prepareDistance(context, {
-                from: frog,
-                to: ready,
-              })(0),
+              reach: travel,
               target: 0.03,
             },
             event: false,
@@ -394,11 +217,7 @@ export namespace AutoMovieMotionHumanMusic {
             touch: true,
             goal: {
               effector,
-              target: {
-                type: "offset",
-                of: frame,
-                transform: { position: opening, rotation: turn },
-              },
+              target: contact,
               align: "contact",
               freedom: { type: "fixed" },
             },
@@ -419,14 +238,7 @@ export namespace AutoMovieMotionHumanMusic {
             end: "end",
             effector,
             frame,
-            path: {
-              type: "polyline",
-              points: [
-                opening,
-                finish,
-                AutoMovieEngineVector3.add(finish, BOW_CLEARANCE),
-              ],
-            },
+            path,
             ratios: [0, phases.linear("contact", "end")(phases.time("lift")), 1],
             elbow,
           },
@@ -446,21 +258,12 @@ export namespace AutoMovieMotionHumanMusic {
   }
 }
 
-/** A bar's tip key, in shares of the figure's half width and half height. */
-interface IConductIctus {
-  inward: number;
-  up: number;
-}
-
-/** A tip key in the performer's root frame at an action second. */
-interface IConductKey {
-  time: number;
-  point: IAutoMovieVector3;
-}
-
 /** Rudolf's beat order with provisional distances from the figure's centre. */
 const FIGURES: Readonly<
-  Record<IAutoMovieMotionHumanConduct.Meter, readonly IConductIctus[]>
+  Record<
+    IAutoMovieMotionHumanConduct.Meter,
+    AutoMovieMotionHumanInstrumentStroke.IBeatFigure["ictuses"]
+  >
 > = {
   "2/4": [
     { inward: 0, up: -1 },
@@ -479,17 +282,27 @@ const FIGURES: Readonly<
   ],
 };
 
-/** A forearm-sized figure half width and height, metres. */
-const FIGURE_HALF: number = 0.18;
-
-/** The rebound above the chord between ictuses, metres. */
-const REBOUND: IAutoMovieVector3 = { x: 0, y: 0.6 * FIGURE_HALF, z: 0 };
-
 /** Named instants of the bow's approach, sound and lift. */
 type BowInstant = "start" | "approach" | "ready" | "contact" | "lift" | "end";
 
-/** Provisional clearance along the string's outward axis, metres. */
-const BOW_CLEARANCE: IAutoMovieVector3 = { x: 0, y: 0.035, z: 0 };
+/** Provisional local tilt in degrees for each outer string. */
+const BOW_TILT: Readonly<
+  Record<IAutoMovieMotionHumanBowViolinParams["string"], number>
+> = {
+  string1: -12,
+  string4: 12,
+};
+
+/** Provisional frog-to-tip shares swept in each stroke direction. */
+const BOW_TRAVEL: Readonly<
+  Record<
+    NonNullable<IAutoMovieMotionHumanBowViolinParams["direction"]>,
+    AutoMovieMotionHumanInstrumentStroke.IBowHair["travel"]
+  >
+> = {
+  down: [0.18, 0.42],
+  up: [0.42, 0.18],
+};
 
 /** Provisional proficiency range for lifting the bow clear. */
 const BOW_LIFT: IAutoMovieMotionHumanVariation.IRange = {

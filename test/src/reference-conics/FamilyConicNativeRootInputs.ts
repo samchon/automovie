@@ -1,8 +1,3 @@
-import { FamilyConicCaseIdentity as Identity } from "./FamilyConicCaseIdentity";
-import { FamilyConicNativePremises } from "./FamilyConicNativePremises";
-import {
-  FamilyConicNativeRootObservations as Observation,
-} from "./FamilyConicNativeRootObservations";
 import {
   AutoMovieEngineConstructionAdmission,
   AutoMovieEngineSolidChain,
@@ -24,6 +19,11 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import { AutoMovieHumanHipSupportPlacement } from "../../../packages/human/src/generation/internal/AutoMovieHumanHipSupportPlacement";
+import { FamilyConicCaseIdentity as Identity } from "./FamilyConicCaseIdentity";
+import { FamilyConicNativePremises } from "./FamilyConicNativePremises";
+import {
+  FamilyConicNativeRootObservations as Observation,
+} from "./FamilyConicNativeRootObservations";
 
 /**
  * Missing root/operator inputs from the completed frozen engineering round.
@@ -32,12 +32,6 @@ import { AutoMovieHumanHipSupportPlacement } from "../../../packages/human/src/g
  * this a separately hashed diagnostic generation, never the old input receipt.
  */
 namespace FamilyConicNativeRootInputs {
-  /** The actual relieved source supplied to the existing operator walker. */
-  interface Source {
-    chain: IAutoMovieLoftChain;
-    surface: IAutoMovieSolidSurface;
-  }
-
   /**
    * Collect all missing column/seed evidence without another constraint solve.
    *
@@ -232,9 +226,9 @@ namespace FamilyConicNativeRootInputs {
         seams: unknown[] = observed.actualSeams;
       try {
         const oldPath: string = path.join(
-            path.dirname(roundPath),
-            plan.id + ".json",
-          ),
+          path.dirname(roundPath),
+          plan.id + ".json",
+        ),
           oldBytes: Buffer = await fs.readFile(oldPath);
         const old: {
           id: string;
@@ -293,8 +287,8 @@ namespace FamilyConicNativeRootInputs {
             if (raw.chain === null)
               throw new Error(JSON.stringify(raw.diagnostics));
             const chain: IAutoMovieLoftChain = AutoMovieEngineSolidChain.framed(
-                raw.chain,
-              ),
+              raw.chain,
+            ),
               surface: IAutoMovieSolidSurface | null =
                 AutoMovieEngineSolidChain.surface(chain);
             if (surface === null)
@@ -399,6 +393,12 @@ namespace FamilyConicNativeRootInputs {
       }),
       { flag: "wx" },
     );
+  }
+
+  /** The actual relieved source supplied to the existing operator walker. */
+  interface Source {
+    chain: IAutoMovieLoftChain;
+    surface: IAutoMovieSolidSurface;
   }
 }
 void FamilyConicNativeRootInputs.main().catch((error: unknown): void => {

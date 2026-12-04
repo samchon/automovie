@@ -1,10 +1,10 @@
 import {
   AutoMovieArchetypeDog,
   AutoMovieArchetypeQuadruped,
-  AutoMovieArchetypeQuadrupedBody as Body,
-  AutoMovieArchetypeQuadrupedGait as Gait,
   AutoMovieArchetypeQuadrupedLocomotion,
   AutoMovieArchetypeQuadrupedMotion,
+  AutoMovieArchetypeQuadrupedBody as Body,
+  AutoMovieArchetypeQuadrupedGait as Gait,
 } from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
@@ -37,19 +37,40 @@ export function test_archetypes_animals_canine_attachment_clock(): void {
         mass: 22,
         cohort,
         tempo: 0,
-        collar: { width: 0.02, thickness: 0.003, leadLength: 0.6, leadRadius: 0.004 },
+        collar: {
+          width: 0.02,
+          thickness: 0.003,
+          leadLength: 0.6,
+          leadRadius: 0.004,
+        },
       },
       43,
     );
-    const species: AutoMovieArchetypeQuadruped.ISpecies = AutoMovieArchetypeQuadruped.species(dog);
+    const species: AutoMovieArchetypeQuadruped.ISpecies = AutoMovieArchetypeQuadruped.species(
+      dog,
+    );
     // Light (2010) walk and Choi (2021), Table 1, faster timings. The gallop
     // phases here describe the declared transverse construction, not dog ROM.
     for (const [gait, speed, period, fore, hind, left, right] of [
-      ["walk", 0.75, 1.11, 0.62, 0.56, [0, 0.5, 0.85, 0.35], [0, 0.5, 0.85, 0.35]],
+      [
+        "walk",
+        0.75,
+        1.11,
+        0.62,
+        0.56,
+        [0, 0.5, 0.85, 0.35],
+        [0, 0.5, 0.85, 0.35],
+      ],
       ["trot", 2.69, 0.57, 0.23, 0.21, [0, 0.5, 0.5, 0], [0, 0.5, 0.5, 0]],
       ["gallop", 4.34, 0.45, 0.14, 0.16, [0, 0.8, 0.6, 0.3], [0, 0.2, 0.5, 0.8]],
     ] as const) {
-      const clock: Gait.ITiming = Gait.timing(species, gait, speed, 0, dog.dimensions.withersHeight!);
+      const clock: Gait.ITiming = Gait.timing(
+        species,
+        gait,
+        speed,
+        0,
+        dog.dimensions.withersHeight!,
+      );
       TestValidator.predicate(
         `${cohort}/${gait} source stride and support`,
         clock.hindDuty !== undefined &&
@@ -67,7 +88,9 @@ export function test_archetypes_animals_canine_attachment_clock(): void {
     }
     let nod: number = 2;
     if (cohort === "pet") {
-      const table: Gait.ITable = AutoMovieArchetypeQuadrupedLocomotion.admit(species.table);
+      const table: Gait.ITable = AutoMovieArchetypeQuadrupedLocomotion.admit(
+        species.table,
+      );
       table.gaits.walk!.nod = { range: 20, timing: "support" };
       const liftOff: number = 0.62;
       const stride: number = 1.11;
@@ -84,7 +107,18 @@ export function test_archetypes_animals_canine_attachment_clock(): void {
         nclose(nod, -10, CLOCK_ROUNDOFF),
       );
     }
-    observeQuadrupedAttachment(dog, species, `dog/${cohort}`, findings, dog.dimensions.withersHeight!, nod);
+    observeQuadrupedAttachment(
+      dog,
+      species,
+      `dog/${cohort}`,
+      findings,
+      dog.dimensions.withersHeight!,
+      nod,
+    );
   }
-  TestValidator.equals("canine clocks, attachment and solid support", findings, []);
+  TestValidator.equals(
+    "canine clocks, attachment and solid support",
+    findings,
+    [],
+  );
 }

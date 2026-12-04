@@ -1,8 +1,7 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
-import type {
-  IHumanQuadraticInitial,
-  IHumanQuadraticSolveResult,
-} from "./HumanQuadraticSolve";
+
+import type { IHumanQuadraticInitial } from "./IHumanQuadraticInitial";
+import type { IHumanQuadraticSolveResult } from "./IHumanQuadraticSolveResult";
 
 /*
  * A fixed P/q/A snapshot with a synchronous changing-bounds solve. Rebuild it

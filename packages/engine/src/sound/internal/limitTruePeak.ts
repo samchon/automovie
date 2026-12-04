@@ -20,10 +20,10 @@ import { truePeakBetween } from "./truePeakBetween";
  * under the ceiling, re-measures its output, and limits again where a peak
  * remains over; it throws when four passes leave one.
  * Parameter props: The master, its rate, the ceiling and the limiter lengths.
- * Returns: The smallest gain any pass applied to a frame, in dB; 0 when no
- * frame needed limiting.
+ * Returns: The smallest gain any pass applied to a frame in dB, and the
+ * accepted master peak over frames starting at sample zero.
  */
-export function limitTruePeak(props: ILimitTruePeakProps): number {
+export function limitTruePeak(props: ILimitTruePeakProps): ILimitTruePeakResult {
   const { pcm }: typeof props = props;
   if (
     props.lookAheadSeconds < 0 ||
@@ -48,7 +48,8 @@ export function limitTruePeak(props: ILimitTruePeakProps): number {
   const work: Float32Array = new Float32Array(frames + lookAhead);
   let deepest: number = 1;
   for (let pass: number = 0; ; ++pass) {
-    if (framePeaks(pcm, required) <= ceiling) break;
+    const peak: number = framePeaks(pcm, required);
+    if (peak <= ceiling) return { gainDb: 20 * Math.log10(deepest), peak };
     if (pass === 4)
       throw new Error(
         `The true-peak limiter left a peak over its ${props.ceilingDbtp} dBTP ceiling after four passes.`,
@@ -60,13 +61,29 @@ export function limitTruePeak(props: ILimitTruePeakProps): number {
       applyGain(pcm, required, work, lookAhead, release),
     );
   }
-  return 20 * Math.log10(deepest);
 }
 
 /*
  * Taps per interpolator phase.
  */
 const TAPS: number = AUTOMOVIE_TRUE_PEAK_PHASES[0]!.length;
+
+export namespace limitTruePeak {
+  /** Include the meter's interpolants for the twelve leading padded frames. */
+  export function completeMeasurement(pcm: Float32Array, peak: number): number {
+    const edge: Float64Array = new Float64Array(TAPS);
+    let largest: number = peak;
+    for (let frame: number = -TAPS / 2; frame < 0; ++frame) {
+      const first: number = frame - (TAPS / 2 - 1);
+      largest = Math.max(
+        largest,
+        paddedWindowPeak(pcm, first, 0, edge),
+        paddedWindowPeak(pcm, first, 1, edge),
+      );
+    }
+    return largest;
+  }
+}
 
 /*
  * Write each frame's peak over both channels, the sample and the interpolants
@@ -80,26 +97,42 @@ function framePeaks(pcm: Float32Array, peaks: Float32Array): number {
   const edge: Float64Array = new Float64Array(TAPS);
   let largest: number = 0;
   for (let frame: number = 0; frame < frames; ++frame) {
-    let peak: number = Math.max(
+    const samplePeak: number = Math.max(
       Math.abs(pcm[frame * 2]!),
       Math.abs(pcm[frame * 2 + 1]!),
     );
     const first: number = frame - (TAPS / 2 - 1);
-    for (let channel: number = 0; channel < 2; ++channel) {
-      if (first >= 0 && first + TAPS <= frames)
-        peak = Math.max(peak, truePeakBetween(pcm, first * 2 + channel, 2));
-      else {
-        for (let tap: number = 0; tap < TAPS; ++tap) {
-          const at: number = first + tap;
-          edge[tap] = at >= 0 && at < frames ? pcm[at * 2 + channel]! : 0;
-        }
-        peak = Math.max(peak, truePeakBetween(edge, 0, 1));
-      }
-    }
+    const peak: number =
+      first >= 0 && first + TAPS <= frames
+        ? Math.max(
+            samplePeak,
+            truePeakBetween(pcm, first * 2, 2),
+            truePeakBetween(pcm, first * 2 + 1, 2),
+          )
+        : Math.max(
+            samplePeak,
+            paddedWindowPeak(pcm, first, 0, edge),
+            paddedWindowPeak(pcm, first, 1, edge),
+          );
     peaks[frame] = peak;
     largest = Math.max(largest, peak);
   }
   return largest;
+}
+
+/* Read an interpolator window, padding the ends of the stereo master. */
+function paddedWindowPeak(
+  pcm: Float32Array,
+  first: number,
+  channel: number,
+  edge: Float64Array,
+): number {
+  const frames: number = pcm.length / 2;
+  for (let tap: number = 0; tap < TAPS; ++tap) {
+    const at: number = first + tap;
+    edge[tap] = at >= 0 && at < frames ? pcm[at * 2 + channel]! : 0;
+  }
+  return truePeakBetween(edge, 0, 1);
 }
 
 /*
@@ -195,4 +228,9 @@ interface ILimitTruePeakProps {
    * Release time constant, in seconds.
    */
   releaseSeconds: number;
+}
+
+interface ILimitTruePeakResult {
+  gainDb: number;
+  peak: number;
 }

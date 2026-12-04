@@ -10,14 +10,14 @@ import {
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanSegmentClock } from "./HumanSegmentClock";
-import { prepareSweepHumanWeapon } from "./sweepHumanWeapon";
+import { prepareHumanCollidersDistance } from "../../posture/internal/prepareHumanCollidersDistance";
+import { prepareHumanCollidersDistanceToSegment } from "../../posture/internal/prepareHumanCollidersDistanceToSegment";
 import { HumanPerformanceHits } from "./HumanPerformanceHits";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { prepareHumanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
-import { prepareHumanCollidersDistanceToSegment } from "../../posture/internal/humanCollidersDistanceToSegment";
-import { findHumanPerson } from "./findHumanPerson";
+import { HumanSegmentClock } from "./HumanSegmentClock";
 import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
+import { findHumanPerson } from "./findHumanPerson";
+import { prepareSweepHumanWeapon } from "./prepareSweepHumanWeapon";
 
 /*
  * A struck subject's hits as a track of named instants, so an action is synced

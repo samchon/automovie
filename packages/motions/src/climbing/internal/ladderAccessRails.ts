@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanPropReader,
@@ -83,7 +86,10 @@ export namespace ladderAccessRails {
       const rails: IRail[] = bars.map((bar: IAutoMovieAffordance): IRail => {
         const center: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           model.position,
-          AutoMovieEngineQuaternion.rotateVector(model.rotation, bar.frame.translation),
+          AutoMovieEngineQuaternion.rotateVector(
+            model.rotation,
+            bar.frame.translation,
+          ),
         );
         const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.multiply(model.rotation, bar.frame.rotation),

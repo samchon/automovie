@@ -330,7 +330,9 @@ export namespace skydivePath {
     }
     for (const toggle of toggles) {
       if (toggle.time >= end) break;
-      arcs.push(follow(arcs.at(-1)!, toggle.time, toggle.side === "left" ? TURN : -TURN));
+      arcs.push(
+        follow(arcs.at(-1)!, toggle.time, toggle.side === "left" ? TURN : -TURN),
+      );
       const release: number = toggle.time + toggle.hold;
       if (release >= end) break;
       arcs.push(follow(arcs.at(-1)!, release, 0));

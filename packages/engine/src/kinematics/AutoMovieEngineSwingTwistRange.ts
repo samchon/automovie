@@ -99,37 +99,43 @@ export namespace AutoMovieEngineSwingTwistRange {
 
   /**
    * Prepare one frame for repeated numerical readings while its axes and
-   * rest-frame records stay unchanged. Given the constraint, the frame carries
-   * its swing region, built once here.
+   * rest-frame records stay unchanged. The default humanoid frame prepares its
+   * region on first use. A custom frame prepares its region here.
    *
+   * @param bone The bone whose default frame may be shared.
    * @param joint The unchanged frame borrowed by this operation.
-   * @param constraint The constraint the frame is read under, when known.
-   * @returns The frame, carrying its region when a constraint is given.
+   * @param constraint The constraint the frame is read under.
+   * @returns The frame, carrying its region and swing basis.
    */
   export function prepare(
     bone: AutoMovieHumanoidBone,
     joint: IAutoMovieJointRotationFrame,
     constraint: IAutoMovieJointConstraint,
   ): IAutoMoviePreparedJointRotationFrame {
-    // The humanoid table's own prepared frame serves its default axes and
-    // constraint; any other gets its region built here, once.
-    const shared: IAutoMoviePreparedJointRotationFrame | undefined = AutoMovieEngineHumanoidSwingTwist[AutoMovieEngineBoneIndex[bone]];
-    return shared !== undefined &&
-      shared.axes === joint.axes &&
-      shared.frame === joint.frame &&
-      shared.region.constraint === constraint
-      ? shared
-      : {
-          ...joint,
-          region: AutoMovieEngineSwingTwistRegion.prepare(constraint, joint),
-          swing: AutoMovieEngineSwingTwistBasis.of(joint.axes),
-        };
+    const { axes, frame, swing } = joint;
+    const canonical =
+      AutoMovieEngineHumanoidSwingTwist[AutoMovieEngineBoneIndex[bone]];
+    const shared = canonical?.axes === axes ? canonical : undefined;
+    if (
+      shared?.constraint === constraint &&
+      shared.frame === frame &&
+      (swing === undefined || swing === shared.swing)
+    )
+      return shared;
+    const prepared = {
+      axes,
+      frame,
+      swing: swing ?? shared?.swing ?? AutoMovieEngineSwingTwistBasis.of(axes),
+    };
+    return {
+      ...prepared,
+      region: AutoMovieEngineSwingTwistRegion.prepare(constraint, prepared),
+    };
   }
 
   /**
    * The humanoid tables' frame of a bone, prepared for a constraint: the
    * table's own where the constraint is the bone's default, else built once.
-   * For an entry that has no prepared frame of its own.
    *
    * @param bone The bone.
    * @param constraint The constraint it is read under.
@@ -139,9 +145,9 @@ export namespace AutoMovieEngineSwingTwistRange {
     bone: AutoMovieHumanoidBone,
     constraint: IAutoMovieJointConstraint,
   ): IAutoMoviePreparedJointRotationFrame | undefined {
-    const shared: IAutoMoviePreparedJointRotationFrame | undefined = AutoMovieEngineHumanoidSwingTwist[AutoMovieEngineBoneIndex[bone]];
-    if (shared !== undefined && shared.region.constraint === constraint)
-      return shared;
+    const shared =
+      AutoMovieEngineHumanoidSwingTwist[AutoMovieEngineBoneIndex[bone]];
+    if (shared?.constraint === constraint) return shared;
     const frame: IAutoMovieJointRotationFrame | undefined = of(bone);
     return frame === undefined ? undefined : prepare(bone, frame, constraint);
   }
@@ -320,7 +326,9 @@ export namespace AutoMovieEngineSwingTwistRange {
     ) => IAutoMovieSwingTwistRange.IReading = prepareRead(joint);
     const radius: (azimuth: number) => number = prepareRadius(joint);
     const alias: (angle: number) => number =
-      AutoMovieEngineMath.prepareNearestAngleAlias(constraint.swingTwist!.twist);
+      AutoMovieEngineMath.prepareNearestAngleAlias(
+        constraint.swingTwist!.twist,
+      );
     return (q: IAutoMovieQuaternion): IAutoMovieSwingTwistChartPosition => {
       const reading: IAutoMovieSwingTwistRange.IReading = read(q);
       const k: number = reading.swing / radius(reading.azimuth);
@@ -420,7 +428,6 @@ export namespace AutoMovieEngineSwingTwistRange {
     };
   }
 }
-
 
 /*
  * The twist `swingTwist` gives where the projection vanishes: the identity.

@@ -1,4 +1,3 @@
-import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineKeyframeSearch,
@@ -29,17 +28,18 @@ import type {
 
 import { prepareMotionHumanAuditDepths } from "../../audit/internal/prepareMotionHumanAuditDepths";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanTouchEffectorGoal } from "../../compose/internal/humanTouchEffectorGoal";
 import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
-import { prepareHumanTouchFormTangent } from "../../compose/internal/humanTouchFormTangent";
-import { prepareLayHumanTouchPath } from "../../compose/internal/layHumanTouchPath";
 import { motionManner } from "../../compose/internal/motionManner";
+import { prepareHumanTouchEffectorGoal } from "../../compose/internal/prepareHumanTouchEffectorGoal";
+import { prepareHumanTouchFormTangent } from "../../compose/internal/prepareHumanTouchFormTangent";
+import { prepareLayHumanTouchPath } from "../../compose/internal/prepareLayHumanTouchPath";
 import { HumanPerception } from "../../law/internal/HumanPerception";
+import { listResolvedBones } from "../../posture/internal/listResolvedBones";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { prepareTouchPartnerRest } from "./touchHoldRests";
+import { prepareTouchPartnerRest } from "./prepareTouchPartnerRest";
 import { touchLimb } from "./touchLimb";
 import { touchRegion } from "./touchRegion";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * How a touch reads the person it touches: as perceived on the way to them, and
@@ -249,9 +249,7 @@ export namespace touchHold {
       // A hand laid on another person's limb lies along it (`limb`): a flat
       // hand across a curved segment sinks its fingers into it.
       const limb: IAutoMovieVector3 | undefined =
-        reach || target.kind !== "person"
-          ? undefined
-          : axisOf(target);
+        reach || target.kind !== "person" ? undefined : axisOf(target);
       const laid: ILaid =
         limb === undefined
           ? { lay: reach ? "reach" : "arm", tangent }
@@ -418,7 +416,12 @@ function prepareRubbed(
     // stroke's goal lays it there.
     function sink(tangent: IAutoMovieMotionHumanTouchForm.Tangent): number {
       const way: IAutoMovieVector3 = tangentOf[tangent](normal, posture.yaw);
-      const along: IAutoMovieVector3 = alongOf(posture, place.point, normal, way);
+      const along: IAutoMovieVector3 = alongOf(
+        posture,
+        place.point,
+        normal,
+        way,
+      );
       let deepest: number = 0;
       for (const ratio of SWEEP) {
         const goal: IAutoMovieHumanLimbGoal = goalAt(

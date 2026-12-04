@@ -1,7 +1,8 @@
-import {
-  firstInspectorSecond
-} from "../../../../../packages/viewer/src/inspector/internal/firstInspectorSecond";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  firstInspectorSecond,
+} from "../../../../../packages/viewer/src/inspector/internal/firstInspectorSecond";
 
 /**
  * `firstInspectorSecond` names the first second a request samples.

@@ -57,9 +57,13 @@ export async function test_motions_authoring_custody_push(): Promise<void> {
 async function measurePush(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const prop: IAutoMovieMotionHumanProp = drivenCarrierFixture(body);
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    props: [prop],
-  });
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      props: [prop],
+    },
+  );
   const gravity: number = AutoMovieEngineGravity.STANDARD;
   const force: number = gravity * (20 + 30) * 0.2;
   const props: IAutoMovieMotionHumanCustody.IMeasurePush = {
@@ -103,12 +107,30 @@ async function measurePush(): Promise<void> {
     "the loaded carrier's weight times the resistance coefficient",
     nclose(weighted.newtons, force),
   );
-  TestValidator.predicate("same force, same lean and speed", nclose(weighted.lean, stated.lean) && nclose(weighted.speed, stated.speed));
-  TestValidator.predicate("more resistance asks more lean", stated.lean > lighter.lean && lighter.lean > 0);
-  TestValidator.predicate("more resistance reduces pace", stated.speed < lighter.speed);
-  TestValidator.predicate("7 kg-force at 3 km/h supplies the staging power", nclose(stated.speed, (7 * gravity * 3) / (3.6 * force)));
-  TestValidator.predicate("lean changes sign on a pull", nclose(pulled.lean, -stated.lean));
-  TestValidator.predicate("zero force gives zero lean", nclose(unloaded.lean, 0));
+  TestValidator.predicate(
+    "same force, same lean and speed",
+    nclose(weighted.lean, stated.lean) && nclose(weighted.speed, stated.speed),
+  );
+  TestValidator.predicate(
+    "more resistance asks more lean",
+    stated.lean > lighter.lean && lighter.lean > 0,
+  );
+  TestValidator.predicate(
+    "more resistance reduces pace",
+    stated.speed < lighter.speed,
+  );
+  TestValidator.predicate(
+    "7 kg-force at 3 km/h supplies the staging power",
+    nclose(stated.speed, (7 * gravity * 3) / (3.6 * force)),
+  );
+  TestValidator.predicate(
+    "lean changes sign on a pull",
+    nclose(pulled.lean, -stated.lean),
+  );
+  TestValidator.predicate(
+    "zero force gives zero lean",
+    nclose(unloaded.lean, 0),
+  );
 
   const maximum: number = 0.6 * body.massModel.mass * gravity;
   const limit = AutoMovieMotionHumanCustody.measurePush(context, {
@@ -121,10 +143,14 @@ async function measurePush(): Promise<void> {
   });
   TestValidator.predicate("traction limit is inclusive", limit.success);
   assertFailure(slip, "parameter", "resistance");
-  assertFailure(AutoMovieMotionHumanCustody.measurePush(context, {
-    ...props,
-    handles: [{ side: "right", site: "missing" }],
-  }), "affordance", "handles[0].site");
+  assertFailure(
+    AutoMovieMotionHumanCustody.measurePush(context, {
+      ...props,
+      handles: [{ side: "right", site: "missing" }],
+    }),
+    "affordance",
+    "handles[0].site",
+  );
 }
 
 /**
@@ -140,9 +166,13 @@ async function measurePush(): Promise<void> {
 async function push(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const prop: IAutoMovieMotionHumanProp = drivenCarrierFixture(body);
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    props: [prop],
-  });
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      props: [prop],
+    },
+  );
   const phases: IAutoMovieMotionHumanPhases = AutoMovieMotionHumanPhases.of(
     context,
     { approach: 0.4, hold: 1, release: 0.2 },
@@ -155,14 +185,21 @@ async function push(): Promise<void> {
     AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   function frame(share: number): IAutoMovieRigidTransform {
     return {
-      position: { x: share * 0.025, y: prop.frame.position.y, z: 0.36 + share * 0.035 },
+      position: {
+        x: share * 0.025,
+        y: prop.frame.position.y,
+        z: 0.36 + share * 0.035,
+      },
       rotation: yaw(10 * share),
     };
   }
   const props: IAutoMovieMotionHumanCustody.IPush = {
     phases,
     carrier: prop.subject,
-    handles: [{ side: "left", site: "left" }, { side: "right", site: "right" }],
+    handles: [
+      { side: "left", site: "left" },
+      { side: "right", site: "right" },
+    ],
     direction: "push",
     resistance: { type: "force", newtons: 0 },
     start: "contact",
@@ -214,7 +251,11 @@ async function push(): Promise<void> {
     });
   }
   const first: IAutoMovieVector3[] = displayed(middle, frame(0.5));
-  for (const [t, share] of [[from, 0], [stop, 1], [middle, 0.5]] as const) {
+  for (const [t, share] of [
+    [from, 0],
+    [stop, 1],
+    [middle, 0.5],
+  ] as const) {
     const at: IAutoMovieRigidTransform = frame(share);
     const actual: IAutoMovieVector3[] = displayed(t, at);
     const expected = AutoMovieEngineRigidTransform.preparePoint(at);
@@ -234,7 +275,10 @@ async function push(): Promise<void> {
     AutoMovieMotionHumanRefusal,
     () => AutoMovieMotionHumanCustody.push(over, { ...props, end: "start" }),
   );
-  TestValidator.predicate("reversed travel refuses on end", refused?.axis === "end");
+  TestValidator.predicate(
+    "reversed travel refuses on end",
+    refused?.axis === "end",
+  );
 }
 
 /** Check the two machine-readable fields of a failed measure. */

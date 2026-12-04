@@ -1,4 +1,9 @@
-import { AutoMovieEngineViolationCollector, AutoMovieEngineBuiltEnvironmentWorkflow, AutoMovieEngineBuiltEnvironment, AutoMovieEnginePlanarGeometry } from "@automovie/engine";
+import {
+  AutoMovieEngineBuiltEnvironment,
+  AutoMovieEngineBuiltEnvironmentWorkflow,
+  AutoMovieEnginePlanarGeometry,
+  AutoMovieEngineViolationCollector,
+} from "@automovie/engine";
 import {
   IAutoMovieOpeningProfile,
   IAutoMoviePlanarPoint,
@@ -132,7 +137,9 @@ export function test_architecture_polygon_containment(): void {
     ],
     bulges: [0.5, 0, 0, 0, 0, 0],
   };
-  const hull: IAutoMoviePlanarPoint[] = AutoMovieEnginePlanarGeometry.outlineHull(profile);
+  const hull: IAutoMoviePlanarPoint[] = AutoMovieEnginePlanarGeometry.outlineHull(
+    profile,
+  );
   const admitted: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
   AutoMovieEngineBuiltEnvironment.outlineIsClosed(
     profile.outline,
@@ -141,7 +148,12 @@ export function test_architecture_polygon_containment(): void {
     "opening outline",
     admitted,
   );
-  AutoMovieEngineBuiltEnvironmentWorkflow.appendRegionDefects(hull, "$input.outline", "opening outline", admitted);
+  AutoMovieEngineBuiltEnvironmentWorkflow.appendRegionDefects(
+    hull,
+    "$input.outline",
+    "opening outline",
+    admitted,
+  );
   TestValidator.equals(
     "finite distinct profile and its simple hull pass region admission",
     admitted.items.length,
@@ -167,7 +179,10 @@ export function test_architecture_polygon_containment(): void {
   };
   TestValidator.equals(
     "inward arc remains enclosed after winding and bulge reversal",
-    AutoMovieEnginePlanarGeometry.pointInPolygon(arcPoint, AutoMovieEnginePlanarGeometry.outlineHull(reversed)),
+    AutoMovieEnginePlanarGeometry.pointInPolygon(
+      arcPoint,
+      AutoMovieEnginePlanarGeometry.outlineHull(reversed),
+    ),
     true,
   );
   const outward: IAutoMovieOpeningProfile = {
@@ -176,7 +191,10 @@ export function test_architecture_polygon_containment(): void {
   };
   TestValidator.equals(
     "outward arc still uses an expanded conservative bound",
-    AutoMovieEnginePlanarGeometry.pointInPolygon({ x: arcPoint.x, y: -arcPoint.y }, AutoMovieEnginePlanarGeometry.outlineHull(outward)),
+    AutoMovieEnginePlanarGeometry.pointInPolygon(
+      { x: arcPoint.x, y: -arcPoint.y },
+      AutoMovieEnginePlanarGeometry.outlineHull(outward),
+    ),
     true,
   );
   const circle: IAutoMovieOpeningProfile = {
@@ -186,7 +204,9 @@ export function test_architecture_polygon_containment(): void {
     ],
     bulges: [1, 1],
   };
-  const circleHull: IAutoMoviePlanarPoint[] = AutoMovieEnginePlanarGeometry.outlineHull(circle);
+  const circleHull: IAutoMoviePlanarPoint[] = AutoMovieEnginePlanarGeometry.outlineHull(
+    circle,
+  );
   TestValidator.equals(
     "two half-turn arcs retain both radius-one extrema",
     AutoMovieEnginePlanarGeometry.pointInPolygon({ x: 0, y: 1 }, circleHull) &&

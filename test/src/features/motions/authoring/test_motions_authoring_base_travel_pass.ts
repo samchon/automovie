@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -11,20 +14,17 @@ import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanEvaluator,
-  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { humanFrameTurn } from "../../../../../packages/motions/src/posture/internal/humanFrameTurn";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
-import { humanFrameTurn } from "../../../../../packages/motions/src/posture/internal/humanFrameTurn";
-
-/** The still hold on the passed frame before walking on, seconds. */
-const HOLD: number = 0.3;
 
 /**
  * A travel that passes a frame at an instant (`ITravel.pass`) stands on that
@@ -92,7 +92,11 @@ export async function test_motions_authoring_base_travel_pass(): Promise<void> {
       end: "rest",
       pass: { target: pass, time: "on" },
     });
-    const motion = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] });
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base,
+      parts: [],
+    });
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     return {
       posture: (time) => read(time, [], undefined, context.entry.posture),
@@ -140,6 +144,9 @@ export async function test_motions_authoring_base_travel_pass(): Promise<void> {
     refusal?.kind === "parameter" && refusal.axis === "pass.at",
   );
 }
+
+/** The still hold on the passed frame before walking on, seconds. */
+const HOLD: number = 0.3;
 
 /** A world frame on the floor at a point, turned about +Y by degrees. */
 function frame(

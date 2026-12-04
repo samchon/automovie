@@ -1,11 +1,11 @@
 import type { IAutoMovieLoftContract } from "../construction/IAutoMovieLoftContract";
 import type { AutoMovieHumanSide } from "./AutoMovieHumanSide";
 import type { IAutoMovieHumanArmConstruction } from "./IAutoMovieHumanArmConstruction";
+import type { IAutoMovieHumanArmSources } from "./IAutoMovieHumanArmSources";
 import type { IAutoMovieHumanBodyMeasures } from "./IAutoMovieHumanBodyMeasures";
 import type { IAutoMovieHumanFootConstruction } from "./IAutoMovieHumanFootConstruction";
-import type { IAutoMovieHumanLimbRest } from "./IAutoMovieHumanLimbRest";
-import type { IAutoMovieHumanArmSources } from "./IAutoMovieHumanArmSources";
 import type { IAutoMovieHumanLegSources } from "./IAutoMovieHumanLegSources";
+import type { IAutoMovieHumanLimbRest } from "./IAutoMovieHumanLimbRest";
 
 /**
  * Side-specific arm and leg source requests over shared resolved measures and

@@ -87,7 +87,9 @@ export function test_engine_kinematics_prescribed_twist_placed(): void {
       },
       effectorRotation: AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.prepareAxisAngle(axes.twist)(0.02),
-        AutoMovieEngineQuaternion.prepareAxisAngle(axes.abduction)((0.277 * 180) / Math.PI),
+        AutoMovieEngineQuaternion.prepareAxisAngle(axes.abduction)(
+          (0.277 * 180) / Math.PI,
+        ),
       ),
     });
   const solve = AutoMovieEngineMotionKinematics.prepareSolveSeededChainFit(fit);
@@ -100,9 +102,7 @@ export function test_engine_kinematics_prescribed_twist_placed(): void {
       twist,
     };
     const result: IAutoMovieSeededChainFit =
-      solve({ x: 0, y: 0, z: 2 },
-        near,
-      );
+      solve({ x: 0, y: 0, z: 2 }, near);
     return result.pose.joints.find(
       (joint: IAutoMovieJointPose): boolean => joint.bone === "rightLowerArm",
     )?.twist;

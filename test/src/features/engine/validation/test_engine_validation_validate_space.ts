@@ -27,7 +27,11 @@ export function test_engine_validation_validate_space(): void {
     validationSpaceFixtures();
 
   // 1.
-  TestValidator.equals("valid", AutoMovieEngineProductionValidation.validateSpace({ space: valid }).success, true);
+  TestValidator.equals(
+    "valid",
+    AutoMovieEngineProductionValidation.validateSpace({ space: valid }).success,
+    true,
+  );
   TestValidator.equals(
     "concave",
     AutoMovieEngineProductionValidation.validateSpace({
@@ -51,7 +55,9 @@ export function test_engine_validation_validate_space(): void {
   TestValidator.predicate(
     "duplicate id",
     hasViolation(
-      AutoMovieEngineProductionValidation.validateSpace({ space: withSurface({ id: "floor" }) }),
+      AutoMovieEngineProductionValidation.validateSpace({
+        space: withSurface({ id: "floor" }),
+      }),
       "type",
       "surfaces[1].id",
     ),

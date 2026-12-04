@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanArmSources } from "./AutoMovieHumanArmSources";
-import { AutoMovieHumanLegSources } from "./AutoMovieHumanLegSources";
 import { AutoMovieHumanFootToeSources } from "./AutoMovieHumanFootToeSources";
+import { AutoMovieHumanLegSources } from "./AutoMovieHumanLegSources";
 
 /** Invocation-owned independent limb factories, shared by selected originals and later tree assembly. */
 export namespace AutoMovieHumanLimbSources {

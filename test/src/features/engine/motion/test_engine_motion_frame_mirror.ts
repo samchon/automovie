@@ -15,10 +15,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { vclose } from "../../internal/vclose";
 
-/** The circle the cart's root runs, metres, and its rate, radians a second. */
-const R: number = 3;
-const OMEGA: number = 0.8;
-
 /**
  * `AutoMovieEngineMotionFrame` reads a target's reflection in a mirror: its
  * origin reflected in the plane through the mirror's origin square to its +Y,
@@ -209,6 +205,10 @@ export function test_engine_motion_frame_mirror(): void {
     ),
   );
 }
+/** The circle the cart's root runs, metres, and its rate, radians a second. */
+const R: number = 3;
+
+const OMEGA: number = 0.8;
 
 /*
  * The cart's root circles the origin in the XZ plane from +X toward +Z,

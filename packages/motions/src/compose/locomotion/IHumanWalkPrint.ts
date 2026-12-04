@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * A foot flat on the ground.
@@ -18,4 +22,10 @@ export interface IHumanWalkPrint {
    * Its heading, degrees about +Y.
    */
   yaw: number;
+
+  /** The displayed entry or fitted sole attitude for a terrain walk. */
+  rotation?: IAutoMovieQuaternion;
+
+  /** The fitted terrain position beneath the print, world metres. */
+  contact?: IAutoMovieVector3;
 }

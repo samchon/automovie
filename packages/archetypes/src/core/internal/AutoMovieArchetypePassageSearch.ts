@@ -8,9 +8,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrajectory } from "../AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypePassage } from "../AutoMovieArchetypePassage";
 import { AutoMovieArchetypeRefusal } from "../AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeTrajectory } from "../AutoMovieArchetypeTrajectory";
 import { offsetPlanarMiter } from "./offsetPlanarMiter";
 
 /*

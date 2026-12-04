@@ -116,11 +116,7 @@ export namespace AutoMovieHumanTrunkFeatureFrame {
     frame: IAutoMovieHumanTrunkFeatureFrame.IFrame,
   ): IAutoMovieHumanTrunkFeatureFrame.IFrame {
     function flip(v: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-      return [
-      v[0],
-      v[1],
-      -v[2],
-    ];
+      return [v[0], v[1], -v[2]];
     }
 
     return {

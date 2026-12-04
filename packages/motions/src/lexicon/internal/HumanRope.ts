@@ -1,9 +1,9 @@
 import { planRope } from "../../rope/internal/planRope";
 
 /*
- * Crossings on an anchored rope: a hand-over-hand climb with a foot lock, a
- * rappel or fast-rope descent, a hanging or monkey-crawl traverse and a swing
- * to a named landing (`planRope`).
+ * Crossings on an anchored rope: a hand-over-hand climb with a foot lock, an
+ * alternating descent or a final rappel transfer, a hanging or monkey-crawl
+ * traverse, and a swing to a named landing (`planRope`).
  */
 export namespace HumanRope {
   /*

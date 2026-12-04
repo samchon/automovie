@@ -11,11 +11,6 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * Angular tolerance for the radial and edge-bisecting normals, in degrees.
- */
-const NORMAL: number = 1e-3;
-
-/**
  * A collider's outward normal at a point of its surface.
  *
  * Scenarios:
@@ -85,7 +80,9 @@ export function test_engine_physics_physical_shape_normal(): void {
     y: -2,
     z: 0.5,
   });
-  const sphereNormal = AutoMovieEnginePhysics.preparePhysicalShapeNormal(sphere)(turned);
+  const sphereNormal = AutoMovieEnginePhysics.preparePhysicalShapeNormal(sphere)(
+    turned,
+  );
   near(
     "sphere",
     sphereNormal(
@@ -106,7 +103,9 @@ export function test_engine_physics_physical_shape_normal(): void {
     halfLength: 0.2,
     transform: still,
   };
-  const capsuleNormalAt = AutoMovieEnginePhysics.preparePhysicalShapeNormal(capsule);
+  const capsuleNormalAt = AutoMovieEnginePhysics.preparePhysicalShapeNormal(
+    capsule,
+  );
   const capsuleSide = capsuleNormalAt(turned);
   const capsuleCap = capsuleNormalAt(still);
   // The capsule's axis is the pose's +Y; its side faces the pose's +X.
@@ -171,8 +170,12 @@ export function test_engine_physics_physical_shape_normal(): void {
     ),
     transform: still,
   };
-  const boxNormal = AutoMovieEnginePhysics.preparePhysicalShapeNormal(box)(still);
-  const hullNormal = AutoMovieEnginePhysics.preparePhysicalShapeNormal(hull)(still);
+  const boxNormal = AutoMovieEnginePhysics.preparePhysicalShapeNormal(box)(
+    still,
+  );
+  const hullNormal = AutoMovieEnginePhysics.preparePhysicalShapeNormal(hull)(
+    still,
+  );
   const face: IAutoMovieVector3 = { x: 0.1, y: 0.02, z: -0.03 };
   const right: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
   near("box face", boxNormal(face, up), right, 0.5);
@@ -215,3 +218,8 @@ export function test_engine_physics_physical_shape_normal(): void {
   }
   TestValidator.equals("collider normals", findings, []);
 }
+
+/**
+ * Angular tolerance for the radial and edge-bisecting normals, in degrees.
+ */
+const NORMAL: number = 1e-3;

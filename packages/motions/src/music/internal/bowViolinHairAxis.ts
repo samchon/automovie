@@ -18,10 +18,16 @@ export function bowViolinHairAxis(
   outward: IAutoMovieVector3,
   string: BowViolinString,
 ): IAutoMovieVector3 {
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(longitudinal, outward);
+  const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    longitudinal,
+    outward,
+  );
   return AutoMovieEngineVector3.add(
     AutoMovieEngineVector3.scale(across, Math.cos(TILT)),
-    AutoMovieEngineVector3.scale(outward, Math.sin(TILT) * (string === "string1" ? 1 : -1)),
+    AutoMovieEngineVector3.scale(
+      outward,
+      Math.sin(TILT) * (string === "string1" ? 1 : -1),
+    ),
   );
 }
 

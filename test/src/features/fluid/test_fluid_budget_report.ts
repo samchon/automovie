@@ -13,27 +13,6 @@ import {
 import { namedFacts, nclose } from "../internal/predicates";
 
 /**
- * Construct the original valid emitter with the requested identity and cap; the
- * owning budget entry sums the two authored caps independently.
- */
-function emitter(id: string, maxParticles: number): IAutoMovieFluidSpray {
-  return {
-    id,
-    column: 0,
-    row: 0,
-    rate: 8,
-    lifetime: 1,
-    speed: 2,
-    direction: { x: 0, y: 1, z: 0 },
-    spread: 0,
-    size: 0.05,
-    seed: 1,
-    maxParticles,
-    lodDistance: 10,
-  };
-}
-
-/**
  * A fluid domain states its own bounded cost before a single step is
  * integrated, and a state's digest is a compact hash of selected state fields.
  *
@@ -189,4 +168,25 @@ export function test_fluid_budget_report(): void {
     dry.success,
     true,
   );
+}
+
+/**
+ * Construct the original valid emitter with the requested identity and cap; the
+ * owning budget entry sums the two authored caps independently.
+ */
+function emitter(id: string, maxParticles: number): IAutoMovieFluidSpray {
+  return {
+    id,
+    column: 0,
+    row: 0,
+    rate: 8,
+    lifetime: 1,
+    speed: 2,
+    direction: { x: 0, y: 1, z: 0 },
+    spread: 0,
+    size: 0.05,
+    seed: 1,
+    maxParticles,
+    lodDistance: 10,
+  };
 }

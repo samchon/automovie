@@ -6,7 +6,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { prepareRefitHumanPosture } from "./refitHumanPosture";
+import { prepareRefitHumanPosture } from "./prepareRefitHumanPosture";
 
 /*
  * Refit every planted goal on an already clamped displayed pose, the planted

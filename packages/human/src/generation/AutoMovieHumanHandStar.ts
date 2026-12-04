@@ -1,4 +1,7 @@
-import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
+import {
+  AutoMovieEngineEnvelope,
+  AutoMovieEngineNaturalSpline,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmPrior,
@@ -9,7 +12,6 @@ import type {
 
 import { AutoMovieHumanMonotoneCubic } from "../lofting/AutoMovieHumanMonotoneCubic";
 import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
-import { AutoMovieEngineEnvelope } from "@automovie/engine";
 
 /**
  * The hand's skin as radii about inner points along the hand: the star fields

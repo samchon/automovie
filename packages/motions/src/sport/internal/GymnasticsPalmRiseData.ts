@@ -28,5 +28,10 @@ export namespace GymnasticsPalmRiseData {
    * The fingers' proximal joints, whose extension keeps the fingers flat as the
    * palm rises.
    */
-  export const FINGERS: readonly string[] = ["Index", "Middle", "Ring", "Little"];
+  export const FINGERS: readonly string[] = [
+    "Index",
+    "Middle",
+    "Ring",
+    "Little",
+  ];
 }

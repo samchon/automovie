@@ -11,8 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanHeldPoint } from "../../compose/internal/humanHeldPoint";
 
 /*
  * The working points and axes read from a held prop's rigid frame. A two-point

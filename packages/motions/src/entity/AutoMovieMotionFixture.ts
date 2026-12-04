@@ -135,7 +135,12 @@ export namespace AutoMovieMotionFixture {
         fix: "Name a free prismatic tip link with travel along +Y.",
       };
     const startRefusal = fixtureAdmission.range(
-      "start", start, null, null, "s", Number.isFinite(start),
+      "start",
+      start,
+      null,
+      null,
+      "s",
+      Number.isFinite(start),
     );
     if (startRefusal !== null) return startRefusal;
     const result = AutoMovieEngineMotionHop.prepare({

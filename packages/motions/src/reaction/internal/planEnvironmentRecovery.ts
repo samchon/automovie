@@ -31,12 +31,12 @@ import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { HumanLoad } from "../../perform/internal/HumanLoad";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { environmentRailCatch } from "./environmentRailCatch";
 import { environmentRecoveryCue } from "./environmentRecoveryCue";
 import { perturb } from "./perturb";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * Cut a walk at a staged trip or slip and resolve the lost support. The cue is
@@ -178,7 +178,11 @@ export function planEnvironmentRecovery(
 
   function prepareReleased(read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read {
     return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
-      const pose: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
+      const pose: IAutoMovieMotionHumanPosture = read(
+        t,
+        projection,
+        evaluation,
+      );
       const goal: IAutoMovieHumanLimbGoal | undefined =
         side === "left" ? pose.limbs.leftLeg : pose.limbs.rightLeg;
       if (goal === undefined || t < 0 || t >= release) return pose;

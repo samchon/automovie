@@ -57,7 +57,12 @@ export namespace AutoMovieHumanSkinCutLoop {
    */
   export function shares(input: IInput): IAutoMovieResult<number[]> {
     function value(clock: number, share: number): number {
-      return input.side(input.point(input.centre.u + share * input.semi.u * Math.cos(clock), input.centre.v + share * input.sense * input.semi.v * Math.sin(clock)));
+      return input.side(
+        input.point(
+          input.centre.u + share * input.semi.u * Math.cos(clock),
+          input.centre.v + share * input.sense * input.semi.v * Math.sin(clock),
+        ),
+      );
     }
     if (value(0, 0) >= 0)
       return {

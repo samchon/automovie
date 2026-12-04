@@ -14,14 +14,14 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HUMAN_RANGE_LEVELS } from "./HUMAN_RANGE_LEVELS";
 import { HUMAN_RANGE_MOTIONS } from "./HUMAN_RANGE_MOTIONS";
-import { prepareHumanRangeDegrees } from "./humanRangeDegrees";
-import { prepareHumanRangeLimit } from "./humanRangeLimit";
 import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
 import { HUMAN_TARGET_GRID_DISTANCES } from "./HUMAN_TARGET_GRID_DISTANCES";
 import { HUMAN_TARGET_GRID_HEIGHTS } from "./HUMAN_TARGET_GRID_HEIGHTS";
 import { HUMAN_TARGET_GRID_LATERALS } from "./HUMAN_TARGET_GRID_LATERALS";
-import { prepareHumanTargetGridHeight } from "./humanTargetGridHeight";
-import { preparePlaceHumanTargetGrid } from "./placeHumanTargetGrid";
+import { prepareHumanRangeDegrees } from "./prepareHumanRangeDegrees";
+import { prepareHumanRangeLimit } from "./prepareHumanRangeLimit";
+import { prepareHumanTargetGridHeight } from "./prepareHumanTargetGridHeight";
+import { preparePlaceHumanTargetGrid } from "./preparePlaceHumanTargetGrid";
 
 /*
  * What an authoring spec is on a body: a place in shares and in metres, an
@@ -36,66 +36,6 @@ import { preparePlaceHumanTargetGrid } from "./placeHumanTargetGrid";
  * frame: the origin on the floor under the root, `x` to the performer's left,
  * `y` up, `z` forward.
  */
-
-/*
- * A place on a body, in shares and in metres.
- * Parameter body: The body.
- * Parameter side: The acting hand.
- * Parameter place: The place, on any rung.
- * Returns: Both readings.
- * When the place is refused by
- * `placeHumanTargetGrid`.
- */
-function placeHumanResolve(
-  body: Pick<IAutoMovieMotionHumanBody, "measure">,
-  side: AutoMovieHumanSide,
-  place: IAutoMovieMotionHumanTargetGrid.Place,
-): IAutoMovieMotionHumanResolve.IPlace {
-  const m = body.measure;
-  const shares: IAutoMovieMotionHumanTarget.IDefault =
-    preparePlaceHumanTargetGrid(body, side)(place);
-  return {
-    shares,
-    metres: {
-      x: (shares.lateral ?? 0) * m.shoulderHalfWidth,
-      y: shares.height * m.stature,
-      z: shares.range * (m.upperArm + m.forearm),
-    },
-  };
-}
-
-/*
- * An elbow preset on a body, in shares and in metres.
- * Parameter body: The body.
- * Parameter preset: A named preset or the shares themselves.
- * Parameter out: Extra outward share of the upper arm; 0 by default.
- * Returns: Both readings.
- */
-function humanResolveBend(
-  body: Pick<IAutoMovieMotionHumanBody, "measure">,
-  preset: IAutoMovieMotionHumanResolve.BendPresetInput,
-  out: number = 0,
-): IAutoMovieMotionHumanResolve.IBend {
-  const choice: IAutoMovieMotionHumanResolveBendPreset =
-    readBendPreset(preset);
-  const base: IAutoMovieMotionHumanBend.IShares =
-    choice.type === "preset"
-      ? AutoMovieMotionHumanBend.ARM[choice.name]
-      : choice.shares;
-  const shares: IAutoMovieMotionHumanBend.IShares = {
-    ...base,
-    out: base.out + out,
-  };
-  const length: number = body.measure.upperArm;
-  return {
-    shares,
-    metres: {
-      x: shares.out * length,
-      y: shares.up * length,
-      z: shares.forward * length,
-    },
-  };
-}
 
 /*
  * Every name on a set of bodies, as text: one row per whole place, height,
@@ -194,6 +134,66 @@ export function humanResolveTable(
       });
     }),
   ].join("\n");
+}
+
+/*
+ * A place on a body, in shares and in metres.
+ * Parameter body: The body.
+ * Parameter side: The acting hand.
+ * Parameter place: The place, on any rung.
+ * Returns: Both readings.
+ * When the place is refused by
+ * `placeHumanTargetGrid`.
+ */
+function placeHumanResolve(
+  body: Pick<IAutoMovieMotionHumanBody, "measure">,
+  side: AutoMovieHumanSide,
+  place: IAutoMovieMotionHumanTargetGrid.Place,
+): IAutoMovieMotionHumanResolve.IPlace {
+  const m = body.measure;
+  const shares: IAutoMovieMotionHumanTarget.IDefault =
+    preparePlaceHumanTargetGrid(body, side)(place);
+  return {
+    shares,
+    metres: {
+      x: (shares.lateral ?? 0) * m.shoulderHalfWidth,
+      y: shares.height * m.stature,
+      z: shares.range * (m.upperArm + m.forearm),
+    },
+  };
+}
+
+/*
+ * An elbow preset on a body, in shares and in metres.
+ * Parameter body: The body.
+ * Parameter preset: A named preset or the shares themselves.
+ * Parameter out: Extra outward share of the upper arm; 0 by default.
+ * Returns: Both readings.
+ */
+function humanResolveBend(
+  body: Pick<IAutoMovieMotionHumanBody, "measure">,
+  preset: IAutoMovieMotionHumanResolve.BendPresetInput,
+  out: number = 0,
+): IAutoMovieMotionHumanResolve.IBend {
+  const choice: IAutoMovieMotionHumanResolveBendPreset =
+    readBendPreset(preset);
+  const base: IAutoMovieMotionHumanBend.IShares =
+    choice.type === "preset"
+      ? AutoMovieMotionHumanBend.ARM[choice.name]
+      : choice.shares;
+  const shares: IAutoMovieMotionHumanBend.IShares = {
+    ...base,
+    out: base.out + out,
+  };
+  const length: number = body.measure.upperArm;
+  return {
+    shares,
+    metres: {
+      x: shares.out * length,
+      y: shares.up * length,
+      z: shares.forward * length,
+    },
+  };
 }
 
 /*

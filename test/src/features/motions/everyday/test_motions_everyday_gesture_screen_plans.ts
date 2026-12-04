@@ -53,7 +53,10 @@ export async function test_motions_everyday_gesture_screen_plans(): Promise<void
  */
 async function checkPointing(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const entry: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const entry: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const shoulder: IAutoMovieVector3 = body.poseResolution
     .prepareBones(["rightUpperArm"])
     .map(entry.entry.pose)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
@@ -103,7 +106,10 @@ async function checkPointing(): Promise<void> {
   TestValidator.equals(
     "the phrase keeps both foot plants and touches no target",
     plan.contacts.map(({ part, kind }) => [part, kind]),
-    [["leftFoot", "plant"], ["rightFoot", "plant"]],
+    [
+      ["leftFoot", "plant"],
+      ["rightFoot", "plant"],
+    ],
   );
   const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
@@ -208,10 +214,12 @@ async function checkTyping(): Promise<void> {
     motionActionContext(body, params, { props: [keyboard] });
   const straight: IAutoMovieMotionHumanPrepared =
     AutoMovieMotionHumanEveryday.typeText(context);
-  const paused: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanEveryday.typeText({
-    ...context,
-    params: { ...params, pauseAfter: { key: 1, duration: 0.25 } },
-  });
+  const paused: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanEveryday.typeText(
+    {
+      ...context,
+      params: { ...params, pauseAfter: { key: 1, duration: 0.25 } },
+    },
+  );
   for (const plan of [straight, paused]) {
     TestValidator.equals(
       "one event per key in text order",
@@ -227,11 +235,16 @@ async function checkTyping(): Promise<void> {
     TestValidator.equals(
       "both feet stay planted while typing",
       plan.contacts.map(({ part, kind }) => [part, kind]),
-      [["leftFoot", "plant"], ["rightFoot", "plant"]],
+      [
+        ["leftFoot", "plant"],
+        ["rightFoot", "plant"],
+      ],
     );
     TestValidator.predicate(
       "both plants last through typing",
-      plan.contacts.every(({ start, end }): boolean => nclose(start, 0) && nclose(end, 1)),
+      plan.contacts.every(
+        ({ start, end }): boolean => nclose(start, 0) && nclose(end, 1),
+      ),
     );
   }
   TestValidator.predicate(

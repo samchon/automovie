@@ -23,7 +23,10 @@ export function test_human_conic_relief_twin_bearing(): void {
     turn: [0, 0, 1],
     rows: 7,
     columns: 7,
-    heights: Array.from({ length: 49 }, (_: unknown, k: number): number => (k === 24 ? 2 : k === 23 ? 1 : 0)),
+    heights: Array.from(
+      { length: 49 },
+      (_: unknown, k: number): number => (k === 24 ? 2 : k === 23 ? 1 : 0),
+    ),
   };
   const own = {
     name: "made.twin",
@@ -33,15 +36,24 @@ export function test_human_conic_relief_twin_bearing(): void {
   };
 
   // 1.
-  const twin: IAutoMovieLoftRelief = AutoMovieHumanConicRelief.twin(original, own);
+  const twin: IAutoMovieLoftRelief = AutoMovieHumanConicRelief.twin(
+    original,
+    own,
+  );
   TestValidator.equals(
     "the twin's heights are the original's with each row reversed",
     [...twin.heights],
-    Array.from({ length: 49 }, (_: unknown, k: number): number => original.heights[Math.floor(k / 7) * 7 + (6 - (k % 7))]!),
+    Array.from(
+      { length: 49 },
+      (_: unknown, k: number): number => original.heights[Math.floor(k / 7) * 7 + (6 - (k % 7))]!,
+    ),
   );
 
   // 2.
   TestValidator.error("a net with a direction field has no twin", () =>
-    AutoMovieHumanConicRelief.twin({ ...original, bearing: { turn: new Array<number>(49).fill(0) } }, own),
+    AutoMovieHumanConicRelief.twin(
+      { ...original, bearing: { turn: new Array<number>(49).fill(0) } },
+      own,
+    ),
   );
 }

@@ -15,10 +15,9 @@ import type {
 
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { refuseHumanMissing } from "./refuseHumanMissing";
 import type { IHumanHoldCarrier } from "./IHumanHoldCarrier";
-
 import { findHumanProp } from "./findHumanProp";
+import { refuseHumanMissing } from "./refuseHumanMissing";
 
 /*
  * The carrier of one span: a worn span rides its bone, a mounted one the other
@@ -51,8 +50,10 @@ export function prepareHumanHoldCarrier(
   const shown: ReturnType<typeof HumanPerformanceRead.prepareBones> =
     HumanPerformanceRead.prepareBones(self, subject, requested);
   return (t, _own, _path, carrierBones): IAutoMovieRigidTransform => {
+    const carried: IAutoMovieResolvedBone | undefined =
+      carrierBones?.(t, subject, index)?.[index];
     const worn: IAutoMovieResolvedBone =
-      carrierBones?.(t, subject, index)?.[index] ?? shown(t)[index]!;
+      carried === undefined ? shown(t)[index]! : carried;
     return { position: worn.worldPosition, rotation: worn.worldRotation };
   };
 }
@@ -72,10 +73,10 @@ function prepareSocket(
     findHumanProp(self, mount.prop);
   if (state === undefined)
     return (): never => {
-      throw refuseHumanMissing("prop", mount.prop, [
-        ...self.props.map(({ prop }): string => prop.subject),
-      ]);
-    };
+    throw refuseHumanMissing("prop", mount.prop, [
+      ...self.props.map(({ prop }): string => prop.subject),
+    ]);
+  };
   const onto: IAutoMovieMotionHumanProp = state.prop;
   const declared: readonly IAutoMovieAffordance[] = onto.affordances ?? [];
   const point: string = mount.point;
@@ -141,7 +142,5 @@ function socket(
   affordances: readonly IAutoMovieAffordance[],
   point: string,
 ): IAutoMovieAffordance | undefined {
-  return affordances.find(
-    (a: IAutoMovieAffordance): boolean => a.id === point,
-  );
+  return affordances.find((a: IAutoMovieAffordance): boolean => a.id === point);
 }

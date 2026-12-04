@@ -49,9 +49,10 @@ export function test_engine_node_clock(): void {
   TestValidator.equals("continuous cut admitted", cut.success, true);
   if (!cut.success) throw new Error("Continuous cut was refused.");
 
-  const timeline: IAutoMoviePlaybackTimeline = AutoMovieEngineEditorial.sequenceTimeline(cut.sequence, [
-    shot,
-  ]);
+  const timeline: IAutoMoviePlaybackTimeline = AutoMovieEngineEditorial.sequenceTimeline(
+    cut.sequence,
+    [shot],
+  );
   TestValidator.predicate("two-second runtime", nclose(timeline.runtime, 2));
   for (const seconds of [1.75, 0.75, 0]) {
     const sample: IAutoMoviePlaybackSample = AutoMovieEnginePlayback.resolveFromTimeline(

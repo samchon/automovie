@@ -5,23 +5,23 @@ import {
 import type {
   IAutoMovieEntity,
   IAutoMovieJoint,
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicleDrive,
   IAutoMovieMotionVehicleDriveFailure,
   IAutoMovieVehicle,
 } from "@automovie/interface";
 
-import { prepareMonotoneInverse } from "./monotoneInverse";
-import { vehicleRoll } from "./vehicleRoll";
-import { vehicleWheels } from "./vehicleWheels";
 import type { IVehiclePark } from "./IVehiclePark";
 import type { IVehicleWindow } from "./IVehicleWindow";
 import { findVehicleCrossings } from "./findVehicleCrossings";
 import { findVehicleStretchesAbove } from "./findVehicleStretchesAbove";
 import { mergeVehicleWindows } from "./mergeVehicleWindows";
-import { prepareVehicleParkOffset } from "./readVehicleParkOffset";
+import { prepareMonotoneInverse } from "./prepareMonotoneInverse";
+import { prepareVehicleParkOffset } from "./prepareVehicleParkOffset";
+import { vehicleRoll } from "./vehicleRoll";
+import { vehicleWheels } from "./vehicleWheels";
 import { wrapVehicleAngle } from "./wrapVehicleAngle";
 
 /*
@@ -54,7 +54,7 @@ export namespace vehicleChain {
     link: Link;
 
     /* The crank's value at a time, degrees. */
-    crank(t: number): number;
+    crank(t: number, sample?: vehicleRoll.IRollSample): number;
 
     /* The crank's cycle, named `crank`. */
     cycle: IAutoMovieMotionCycle;
@@ -95,8 +95,8 @@ export namespace vehicleChain {
     const start: number = trajectory.knots[0]!;
     const end: number = trajectory.knots.at(-1)!;
     const edges: number[] = vehicleRoll.grid(trajectory.knots);
-    const roll: (t: number) => number = rolled.prepareRoll(chain.driven);
-    const speed: (t: number) => number = rolled.prepareRate(chain.driven);
+    const drivenRoll: vehicleRoll.IPrepared = rolled.roll(chain.driven);
+    const speed: (t: number) => number = drivenRoll.rate;
 
     // The stretches the crank stands still: authored coasts, then corners
     // leaned at or past the strike angle, each parking the outside pedal down.
@@ -128,8 +128,8 @@ export namespace vehicleChain {
     let pedalledAtResume: number = 0;
     const still: IStill[] = mergeVehicleWindows(windows).map(
       (window: IVehicleWindow): IStill => {
-        const startRoll: number = roll(window.start);
-        const endRoll: number = roll(window.end);
+        const startRoll: number = drivenRoll.at(window.start);
+        const endRoll: number = drivenRoll.at(window.end);
         const held: number = pedalledAtResume + (startRoll - wheelAtResume);
         wheelAtResume = endRoll;
         pedalledAtResume = held;
@@ -148,13 +148,14 @@ export namespace vehicleChain {
       const count: number = entered(t);
       return count > 0 && t < still[count - 1]!.end;
     }
-    function pedalled(t: number): number {
-      const count: number = entered(t);
-      if (count === 0) return roll(t);
-      const window: IStill = still[count - 1]!;
-      return t < window.end
-        ? window.held
-        : window.held + (roll(t) - window.endRoll);
+    function pedalled(t: number, sample?: vehicleRoll.IRollSample): number {
+      const window: IStill | undefined = still[entered(t) - 1];
+      if (window !== undefined && t < window.end) return window.held;
+      const distance: number =
+        sample === undefined ? drivenRoll.at(t) : drivenRoll.atSample(sample);
+      return window === undefined
+        ? distance
+        : window.held + (distance - window.endRoll);
     }
 
     // Gear segments: the gear changes where the wheel's speed crosses the
@@ -171,8 +172,15 @@ export namespace vehicleChain {
         thresholds.length,
         (index: number): number => thresholds[index]!,
       );
+    const edgeSpeeds: number[] = thresholds.length === 0
+      ? []
+      : edges.map(speed);
     const shifts: number[] = thresholds.flatMap((level: number): number[] =>
-      findVehicleCrossings((t: number): number => speed(t) - level, edges),
+      findVehicleCrossings(
+        (t: number): number => speed(t) - level,
+        edges,
+        (index: number): number => edgeSpeeds[index]! - level,
+      ),
     );
     shifts.sort((a: number, b: number): number => a - b);
     const segments: ISegment[] = [];
@@ -192,11 +200,12 @@ export namespace vehicleChain {
         segments.length,
         (index: number): number => segments[index]!.start,
       );
-    function turns(t: number): number {
+    function turns(t: number, sample?: vehicleRoll.IRollSample): number {
       const clamped: number = Math.min(end, Math.max(start, t));
       const segment: ISegment = segments[segmentsBy(clamped) - 1]!;
       return (
-        segment.base + (pedalled(clamped) - segment.at) / segment.development
+        segment.base +
+        (pedalled(clamped, sample) - segment.at) / segment.development
       );
     }
 
@@ -235,8 +244,8 @@ export namespace vehicleChain {
       previous = endAngle;
     }
     const parked: (angle: number) => number = prepareVehicleParkOffset(parks);
-    function crank(t: number): number {
-      const angle: number = 360 * turns(t);
+    function crank(t: number, sample?: vehicleRoll.IRollSample): number {
+      const angle: number = 360 * turns(t, sample);
       return angle + parked(angle);
     }
 
@@ -253,8 +262,7 @@ export namespace vehicleChain {
         time: crankWhen(180 * k),
       });
     shifts.forEach((time: number, i: number): void => {
-      if (!stopped(time))
-        instants.push({ name: `shift${i + 1}`, time: time });
+      if (!stopped(time)) instants.push({ name: `shift${i + 1}`, time: time });
     });
     for (const window of windows)
       instants.push(
@@ -271,7 +279,8 @@ export namespace vehicleChain {
       vehicleWheels.prepareTravel(joint);
     return {
       link: chain.crank,
-      crank: (t: number): number => travel(crank(t)),
+      crank: (t: number, sample?: vehicleRoll.IRollSample): number =>
+        travel(crank(t, sample)),
       cycle: AutoMovieEngineMotionCycle.prepareFromTurns({
         name: "crank",
         turns: (t: number): number => crank(t) / 360,

@@ -4,9 +4,6 @@ import { TestValidator } from "@nestia/e2e";
 import { archetypeExtent } from "../../internal/archetypeExtent";
 import { archetypeModelSweep } from "../../internal/archetypeModelSweep";
 
-/** A millimetre, the tolerance of #3368 for a placed contact. */
-const MM: number = 1e-3;
-
 /**
  * A tripod turnstile and a swing speed gate stand at Boon Edam's sizes, their
  * lane one of the maker's passages.
@@ -141,3 +138,6 @@ export function test_archetype_gates(): void {
     [],
   );
 }
+
+/** A millimetre, the tolerance of #3368 for a placed contact. */
+const MM: number = 1e-3;

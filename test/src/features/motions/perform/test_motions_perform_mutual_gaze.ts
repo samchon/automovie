@@ -18,9 +18,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
-/** How far each gaze may miss the other's face, degrees. */
-const MISS: number = 3;
-
 /**
  * Two performers who look at each other's face at once each see the other
  * through the other's modifier stages before their own look (A3 §2.16d): the
@@ -106,7 +103,10 @@ export async function test_motions_perform_mutual_gaze(): Promise<void> {
     const carrier: IAutoMovieResolvedBone = partner[AutoMovieEngineBoneIndex[region.bone]]!;
     const face: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       carrier.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(carrier.worldRotation, region.point),
+      AutoMovieEngineQuaternion.rotateVector(
+        carrier.worldRotation,
+        region.point,
+      ),
     );
     let most: number = 0;
     for (const eye of ["leftEye", "rightEye"] as const) {
@@ -134,3 +134,6 @@ export async function test_motions_perform_mutual_gaze(): Promise<void> {
     miss(aBones!, bBones!) < MISS && miss(bBones!, aBones!) < MISS,
   );
 }
+
+/** How far each gaze may miss the other's face, degrees. */
+const MISS: number = 3;

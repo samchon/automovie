@@ -1,20 +1,20 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanClearance,
   IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanClearance,
   AutoMovieMotionHumanEvaluator,
-  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanVariation,
 } from "@automovie/motions";
@@ -26,12 +26,6 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { vclose } from "../../internal/vclose";
-
-/**
- * The shortfall `keep` leaves, metres: it restores until the worst pair lies
- * within the 0.1 mm shift its gradient is read over.
- */
-const SHORTFALL: number = 1e-4;
 
 /**
  * A prepared head clearance keeps its margin by turning free joints.
@@ -107,7 +101,8 @@ export async function test_motions_authoring_clearance_keep(): Promise<void> {
     { type: "obstacles" },
   ];
   const query = AutoMovieMotionHumanClearance.prepareQuery(context, {
-    parts: ["head"], subjects,
+    parts: ["head"],
+    subjects,
   });
   const gap = (posture: IAutoMovieMotionHumanPosture, time: number) =>
     query(posture, time)[0]!.distance;
@@ -124,7 +119,11 @@ export async function test_motions_authoring_clearance_keep(): Promise<void> {
       ...props,
     });
   function act(part: IAutoMovieMotionHumanPreparedPart, owner = context) {
-    const motion = AutoMovieMotionHumanAuthoring.prepare(owner, { phases, base, parts: [part] });
+    const motion = AutoMovieMotionHumanAuthoring.prepare(owner, {
+      phases,
+      base,
+      parts: [part],
+    });
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     return (time: number) => read(time, [], undefined, standing);
   }
@@ -182,7 +181,9 @@ export async function test_motions_authoring_clearance_keep(): Promise<void> {
   const arm: AutoMovieMotionHumanRefusal | null = refused(() =>
     keep({ parts: ["leftLowerArm"] }),
   );
-  const hips: AutoMovieMotionHumanRefusal | null = refused(() => keep({ parts: ["hips"] }));
+  const hips: AutoMovieMotionHumanRefusal | null = refused(() =>
+    keep({ parts: ["hips"] }),
+  );
   const unreachable = refused(() => keep({ margin: 2 }));
   TestValidator.predicate(
     "an arm and the hips are refused on parts",
@@ -208,7 +209,10 @@ export async function test_motions_authoring_clearance_keep(): Promise<void> {
   };
   const at = (level: "novice" | "elite"): IAutoMovieMotionHumanPreparedPart =>
     AutoMovieMotionHumanClearance.keep(
-      { ...context, skill: HumanSkill.resolve({ type: "level", level }, "unit") },
+      {
+        ...context,
+        skill: HumanSkill.resolve({ type: "level", level }, "unit"),
+      },
       { phases, parts: ["head"], subjects, start: "b", end: "c", margin: range },
     );
   const novice: number | undefined = at("novice").variations?.[0]?.value;
@@ -252,11 +256,20 @@ export async function test_motions_authoring_clearance_keep(): Promise<void> {
   }
   function variedPosture(trial: ReturnType<typeof sampled>): IAutoMovieMotionHumanPosture {
     const part = AutoMovieMotionHumanClearance.keep(trial.context, {
-      phases, parts: ["head"], subjects, start: "b", end: "c", margin: trial.range,
+      phases,
+      parts: ["head"],
+      subjects,
+      start: "b",
+      end: "c",
+      margin: trial.range,
     });
     return act(part, trial.context)(1);
   }
-  const below = sampled(margin, 0.35, (value: number): boolean => value < margin - 0.01);
+  const below = sampled(
+    margin,
+    0.35,
+    (value: number): boolean => value < margin - 0.01,
+  );
   TestValidator.predicate(
     "downward scatter leaves the authored minimum in force",
     gap(variedPosture(below), 1) >= margin - SHORTFALL,
@@ -277,7 +290,9 @@ export async function test_motions_authoring_clearance_keep(): Promise<void> {
 
   // 5. Determinism and sample order.
   const again = act(keep({ margin }));
-  const forward: string[] = inside.map((s: number): string => JSON.stringify(plan(s)));
+  const forward: string[] = inside.map((s: number): string =>
+    JSON.stringify(plan(s)),
+  );
   const backward: string[] = [...inside]
     .reverse()
     .map((s: number): string => JSON.stringify(again(s)))
@@ -287,3 +302,9 @@ export async function test_motions_authoring_clearance_keep(): Promise<void> {
     forward.every((text: string, i: number): boolean => text === backward[i]),
   );
 }
+
+/**
+ * The shortfall `keep` leaves, metres: it restores until the worst pair lies
+ * within the 0.1 mm shift its gradient is read over.
+ */
+const SHORTFALL: number = 1e-4;

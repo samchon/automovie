@@ -13,7 +13,8 @@ import type {
   IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanGripChain } from "./humanGripChain";
+
+import { prepareHumanGripChain } from "./prepareHumanGripChain";
 
 /*
  * Prepare the thumb and index geometry for one synchronous aperture search.

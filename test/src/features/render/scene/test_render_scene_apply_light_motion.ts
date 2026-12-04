@@ -31,14 +31,26 @@ export function test_render_scene_apply_light_motion(): void {
     range: 12,
   };
   const target: THREE.PointLight = new THREE.PointLight();
-  AutoMovieRenderSceneMotion.applyLightMotion([light], [], 0, (id: string): THREE.Light | undefined =>
-    id === "lamp" ? target : undefined,
+  AutoMovieRenderSceneMotion.applyLightMotion(
+    [light],
+    [],
+    0,
+    (id: string): THREE.Light | undefined => id === "lamp" ? target : undefined,
   );
   TestValidator.equals("position", target.position.toArray(), [1, 2, 3]);
   TestValidator.equals("color", target.color.toArray(), [0.25, 0.5, 0.75]);
-  TestValidator.equals("intensity and range", [target.intensity, target.distance], [7, 12]);
+  TestValidator.equals(
+    "intensity and range",
+    [target.intensity, target.distance],
+    [7, 12],
+  );
 
   const other: THREE.PointLight = new THREE.PointLight();
-  AutoMovieRenderSceneMotion.applyLightMotion([light], [], 0, (): THREE.Light | undefined => undefined);
+  AutoMovieRenderSceneMotion.applyLightMotion(
+    [light],
+    [],
+    0,
+    (): THREE.Light | undefined => undefined,
+  );
   TestValidator.equals("untouched", other.intensity, 1);
 }

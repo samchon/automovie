@@ -2,11 +2,11 @@ import { AutoMovieEngineCurve } from "@automovie/engine";
 import type { IAutoMovieContourLoft64 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { assertContourLoftMalformedCurves } from "./assertContourLoftMalformedCurves";
+import { contourLoftBoundaryOracle as B } from "./contourLoftBoundaryOracle";
 import { contourStripOracle as O } from "./contourStripOracle";
 import { nclose } from "./nclose";
 import { throwsError } from "./throwsError";
-import { assertContourLoftMalformedCurves } from "./assertContourLoftMalformedCurves";
-import { contourLoftBoundaryOracle as B } from "./contourLoftBoundaryOracle";
 
 const { rectangle, intervalTriangles, aligned }: typeof B = B;
 

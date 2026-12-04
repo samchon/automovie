@@ -1,7 +1,8 @@
+import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
+
 import { AutoMovieHumanConicSection } from "../AutoMovieHumanConicSection";
 import { AutoMovieHumanF1Joints } from "../AutoMovieHumanF1Joints";
 import { AutoMovieHumanF1Placement } from "../AutoMovieHumanF1Placement";
-import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
 /*
  * f1's toe.index tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
@@ -57,5 +58,5 @@ export const AutoMovieHumanF1ToeIndex: IAutoMovieHumanConicLoft.IFamily = {
   // Each extreme closes on its own outline's taper and bend (`own`, lofting.md: a closing law meets the wall's slope and bend where the two
   // meet): with one taper for the whole section the cap left the wall on top falling 0.13 mm a millimetre toward the tip where the wall
   // rises 0.08, and underneath 0.21 against the wall's 0.53 (secants over the last span), turns of 12 and 18 degrees.
-  tips: [null, {from: 53, tip: 56.63, own: true}],
+  tips: [null, { from: 53, tip: 56.63, own: true }],
 };

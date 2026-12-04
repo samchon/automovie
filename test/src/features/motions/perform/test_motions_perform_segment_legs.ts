@@ -10,8 +10,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanPerformanceRead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
-import { prepareClosePreparedPosture } from "../../../../../packages/motions/src/perform/internal/closePreparedPosture";
-import { prepareLayPreparedPosture } from "../../../../../packages/motions/src/perform/internal/layPreparedPosture";
+import { prepareClosePreparedPosture } from "../../../../../packages/motions/src/perform/internal/prepareClosePreparedPosture";
+import { prepareLayPreparedPosture } from "../../../../../packages/motions/src/perform/internal/prepareLayPreparedPosture";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";
 

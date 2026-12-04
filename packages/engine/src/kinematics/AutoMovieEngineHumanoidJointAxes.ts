@@ -2,8 +2,8 @@ import {
   AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
 } from "@automovie/interface";
-import { HumanoidJointAxesData } from "./internal/HumanoidJointAxesData";
 
+import { HumanoidJointAxesData } from "./internal/HumanoidJointAxesData";
 
 /**
  * Per-bone clinical axes for the **canonical humanoid rest pose** (VRM T-pose:

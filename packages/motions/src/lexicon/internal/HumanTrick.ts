@@ -20,10 +20,11 @@ import type {
 
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareMixHumanPosture } from "../../posture/internal/mixHumanPosture";
+import { prepareMixHumanPosture } from "../../posture/internal/prepareMixHumanPosture";
 import { HumanMountedFrame } from "./HumanMountedFrame";
 import { HumanUnseatPose } from "./HumanUnseatPose";
-import { humanTrickSchedule, prepareHumanTrickSchedule } from "./humanTrickSchedule";
+import { humanTrickSchedule } from "./humanTrickSchedule";
+import { prepareHumanTrickSchedule } from "./prepareHumanTrickSchedule";
 
 /*
  * Trick-riding figures (`IAutoMovieMotionHumanTrick`): each figure is a key
@@ -89,7 +90,9 @@ interface IKey {
  */
 function planHumanTrick(context: Context): IAutoMovieMotionHumanActionPlan {
   const { on, frame, figures }: IAutoMovieMotionHumanTrick = context.params;
-  const schedule: humanTrickSchedule.ISchedule = prepareHumanTrickSchedule(figures);
+  const schedule: humanTrickSchedule.ISchedule = prepareHumanTrickSchedule(
+    figures,
+  );
   const support: IAutoMovieMotionHumanPropReader = context.prop(on);
   const carrier: HumanMountedFrame.Reader = HumanMountedFrame(
     support,
@@ -187,14 +190,13 @@ function planHumanTrick(context: Context): IAutoMovieMotionHumanActionPlan {
   // Each key's bound limbs with the reader of their contact's place, and the reach of each arm.
   const reachLeft = HumanUnseatPose.prepareReach("left");
   const reachRight = HumanUnseatPose.prepareReach("right");
-  const bound: IBound[][] = keys.map(
-    (k: IKey, i: number): IBound[] =>
-      k.binds.map(
-        (bind: IBind): IBound => ({
-          limb: bind.limb,
-          point: preparePoint(bind.contact, figures[i]!),
-        }),
-      ),
+  const bound: IBound[][] = keys.map((k: IKey, i: number): IBound[] =>
+    k.binds.map(
+      (bind: IBind): IBound => ({
+        limb: bind.limb,
+        point: preparePoint(bind.contact, figures[i]!),
+      }),
+    ),
   );
   // Each figure's blend from the key before it, prepared once.
   const mixes: ((weight: number) => IAutoMovieMotionHumanPosture)[] = keys.map(

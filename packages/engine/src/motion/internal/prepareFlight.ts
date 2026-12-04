@@ -14,15 +14,6 @@ import { refuseKernel } from "./refuseKernel";
 const deg = Q.DEG2RAD;
 const gravity = AutoMovieEngineGravity.STANDARD;
 
-/** Integral mean of a sinusoid between two angles, including a straight leg. */
-function mean(angle: number, change: number, cosine: boolean): number {
-  const half = change / 2;
-  return (
-    (cosine ? Math.cos(angle + half) : Math.sin(angle + half)) *
-    (half === 0 ? 1 : Math.sin(half) / half)
-  );
-}
-
 export function prepareFlight(
   props: Flight.IProps,
 ):
@@ -389,4 +380,13 @@ export function prepareFlight(
       at: (t) => state(t).frame,
     },
   };
+}
+
+/** Integral mean of a sinusoid between two angles, including a straight leg. */
+function mean(angle: number, change: number, cosine: boolean): number {
+  const half = change / 2;
+  return (
+    (cosine ? Math.cos(angle + half) : Math.sin(angle + half)) *
+    (half === 0 ? 1 : Math.sin(half) / half)
+  );
 }

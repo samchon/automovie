@@ -59,7 +59,10 @@ export namespace AutoMovieEngineViewSectionField {
     return {
       success: true,
       source,
-      geometry: AutoMovieEngineViewConic.primal(AutoMovieEngineConicFieldJet.AD, source),
+      geometry: AutoMovieEngineViewConic.primal(
+        AutoMovieEngineConicFieldJet.AD,
+        source,
+      ),
     };
   }
 

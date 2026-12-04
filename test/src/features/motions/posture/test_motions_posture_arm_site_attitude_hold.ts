@@ -11,23 +11,16 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
-import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { HUMAN_ARM_TRAJECTORY_ROTATION } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_TRAJECTORY_ROTATION";
+import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
+import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryEvaluate";
+import {
+  preparePinnedHumanArmContact,
+} from "../../../../../packages/motions/src/posture/internal/preparePinnedHumanArmContact";
+import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/preparePlaceHumanArm";
 import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryReading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
-import { preparePinnedHumanArmContact } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContactCircle";
-import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryEvaluate";
-
-/** One evaluation of the arm and its swivel circle's hold at the site. */
-interface IReading {
-  /** The arm's evaluation over the three waypoints. */
-  evaluation: HumanArmTrajectoryModel.IEvaluation;
-
-  /** Whether the swivel circle holds the site's frame at its waypoint. */
-  pinned: boolean;
-}
 
 /**
  * A site's rotation is held exactly only where its goal declares a freedom
@@ -166,4 +159,13 @@ export async function test_motions_posture_arm_site_attitude_hold(): Promise<voi
     "the objective weighs the same turn on a fixed site",
     nclose(fixed.evaluation.objective - met.evaluation.objective, rise, 1e-3),
   );
+}
+
+/** One evaluation of the arm and its swivel circle's hold at the site. */
+interface IReading {
+  /** The arm's evaluation over the three waypoints. */
+  evaluation: HumanArmTrajectoryModel.IEvaluation;
+
+  /** Whether the swivel circle holds the site's frame at its waypoint. */
+  pinned: boolean;
 }

@@ -12,49 +12,6 @@ const staticAnchor: IAutoMovieSoftBodyDomain["anchors"][number] = {
   position: { x: 0, y: 1, z: 0 },
 };
 
-function bound(id: string): Boundary {
-  return {
-    id,
-    anchors: [
-      {
-        id: "shoulder",
-        particle: 0,
-        position: null,
-        binding: {
-          kind: "actor-bone",
-          actor: "actor",
-          bone: "leftShoulder",
-          offset: { x: 0, y: 0, z: 0 },
-        },
-      },
-    ],
-    colliders: [],
-  };
-}
-
-function capsule(id: string): Boundary {
-  return {
-    id,
-    anchors: [staticAnchor],
-    colliders: [
-      {
-        kind: "body-capsule",
-        id: "torso",
-        actor: "actor",
-        capsule: { from: "hips", to: "head", radius: 0.25 },
-      },
-    ],
-  };
-}
-
-function still(id: string): Boundary {
-  return {
-    id,
-    anchors: [staticAnchor],
-    colliders: [],
-  };
-}
-
 /**
  * Portable selection admission preserves authored live-soft slots without
  * inventing an installed browser or Node-builder solve host.
@@ -186,4 +143,47 @@ export function test_soft_body_live_wearable_selection(): void {
       selectedStatic: true,
     },
   );
+}
+
+function bound(id: string): Boundary {
+  return {
+    id,
+    anchors: [
+      {
+        id: "shoulder",
+        particle: 0,
+        position: null,
+        binding: {
+          kind: "actor-bone",
+          actor: "actor",
+          bone: "leftShoulder",
+          offset: { x: 0, y: 0, z: 0 },
+        },
+      },
+    ],
+    colliders: [],
+  };
+}
+
+function capsule(id: string): Boundary {
+  return {
+    id,
+    anchors: [staticAnchor],
+    colliders: [
+      {
+        kind: "body-capsule",
+        id: "torso",
+        actor: "actor",
+        capsule: { from: "hips", to: "head", radius: 0.25 },
+      },
+    ],
+  };
+}
+
+function still(id: string): Boundary {
+  return {
+    id,
+    anchors: [staticAnchor],
+    colliders: [],
+  };
 }

@@ -135,9 +135,7 @@ export namespace AutoMovieHumanHeadVault {
     if (plan.neck.curves !== undefined) {
       const neck: NonNullable<typeof plan.neck.curves> = plan.neck.curves;
       const sourceResult: IAutoMovieViewOutline.IResult =
-        AutoMovieEngineViewOutline.create(
-          neck.centre,
-        );
+        AutoMovieEngineViewOutline.create(neck.centre);
       if (!sourceResult.success)
         throw new Error(`Neck posterior origin: ${sourceResult.detail}`);
       const source: IAutoMovieViewOutline.IOutline = sourceResult.value;

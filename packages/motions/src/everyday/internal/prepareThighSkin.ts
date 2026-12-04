@@ -1,4 +1,3 @@
-import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -13,9 +12,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanColliderPlacementPlace } from "../../posture/internal/humanColliderPlacementPlace";
 import { HumanColliderBound } from "../../posture/internal/HumanColliderBound";
-import { prepareHumanCollidersCast } from "../../posture/internal/humanCollidersCast";
+import { listResolvedBones } from "../../posture/internal/listResolvedBones";
+import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
+import { prepareHumanCollidersCast } from "../../posture/internal/prepareHumanCollidersCast";
 
 /*
  * Prepare the seated palm's fixed ray against its own thigh in bone metres. The

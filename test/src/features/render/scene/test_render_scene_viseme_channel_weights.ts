@@ -1,10 +1,8 @@
-import {
-  visemeChannelWeights
-} from "../../../../../packages/render/src/scene/internal/visemeChannelWeights";
 import { TestValidator } from "@nestia/e2e";
 
-/** Tolerance of the summed channel weights. */
-const WEIGHT_TOLERANCE: number = 1e-12;
+import {
+  visemeChannelWeights,
+} from "../../../../../packages/render/src/scene/internal/visemeChannelWeights";
 
 /**
  * `visemeChannelWeights` sums viseme weights onto mouth presets and
@@ -54,3 +52,6 @@ export function test_render_scene_viseme_channel_weights(): void {
     1,
   );
 }
+
+/** Tolerance of the summed channel weights. */
+const WEIGHT_TOLERANCE: number = 1e-12;

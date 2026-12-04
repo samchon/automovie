@@ -13,6 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -36,10 +37,15 @@ const IDENTITY: IAutoMovieRigidTransform = {
  *    touching faces and then a picometre of separation or overlap.
  * 3. A capsule centred in a thin box has antipodal support. Test both a tilted
  *    capsule in a horizontal slab and a slab-capsule pair turned together.
+ * 4. Two diagonally separated boxes read several candidate wires, sharing the
+ *    target pose across them while retaining the analytic gap and witnesses.
+ * 5. Internally bound wire and support frames share their placement for two
+ *    nested boxes with local poses. Direct contact honors custom support
+ *    placement on both sides.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios describe the turned geometry, touch boundary, and centred capsules.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public shape-pair contact and checks signed distance and world witnesses.
- * @evidence contracts/development/testing.md#independent-expectations The box overlaps follow from their local axis intervals and a centred capsule's depth is the slab half thickness plus its axial reach and rounding radius.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the public shape-pair contact and checks signed distance, world witnesses and pose reads with supplied bounds.
+ * @evidence contracts/development/testing.md#independent-expectations The box overlaps and diagonal gap follow from their axis intervals and a centred capsule's depth is the slab half thickness plus its axial reach and rounding radius. The bound pair reuses exactly two world placements from its wire scan, one per EPA source.
  */
 export function test_engine_physics_shape_pair_contact_epa(): void {
   const turnAboutDiagonal: (degrees: number) => IAutoMovieQuaternion =
@@ -83,7 +89,10 @@ export function test_engine_physics_shape_pair_contact_epa(): void {
 
   const first: IAutoMoviePhysicalShape = hull({ x: 1.07, y: 0.5, z: 0.27 });
   const second: IAutoMoviePhysicalShape = hull({ x: 0.5, y: 0.61, z: 0.68 });
-  const hullContactAt = AutoMovieEnginePhysics.prepareShapePairContact(first, second);
+  const hullContactAt = AutoMovieEnginePhysics.prepareShapePairContact(
+    first,
+    second,
+  );
   for (const distance of [0, -EXACT, EXACT]) {
     const other: IAutoMovieRigidTransform = {
       ...turn,
@@ -124,12 +133,12 @@ export function test_engine_physics_shape_pair_contact_epa(): void {
   ] as const) {
     const radius: number = 0.006;
     const capsuleContact = AutoMovieEnginePhysics.prepareShapeContact({
-        id: "capsule",
-        kind: "capsule",
-        material: "solid",
-        transform: IDENTITY,
-        halfLength,
-        radius,
+      id: "capsule",
+      kind: "capsule",
+      material: "solid",
+      transform: IDENTITY,
+      halfLength,
+      radius,
     });
     const contact: IAutoMoviePhysicalShapePairContact =
       AutoMovieEnginePhysics.readShapePairContact(
@@ -163,6 +172,123 @@ export function test_engine_physics_shape_pair_contact_epa(): void {
         projects(contact),
     );
   }
+
+  const unitBox = AutoMovieEnginePhysics.prepareShapeContact(
+    box({ x: 1, y: 1, z: 1 }),
+  );
+  const offsetBox: IAutoMovieRigidTransform = {
+    ...IDENTITY,
+    position: { x: 0, y: 3, z: 3 },
+  };
+  const placedBounds = [
+    unitBox.bounds(IDENTITY),
+    unitBox.bounds(offsetBox),
+  ] as const;
+  let positionReads: number = 0;
+  const observedBox: IAutoMovieRigidTransform = {
+    get position(): IAutoMovieVector3 {
+      ++positionReads;
+      return offsetBox.position;
+    },
+    rotation: offsetBox.rotation,
+  };
+  const separated: IAutoMoviePhysicalShapePairContact =
+    AutoMovieEnginePhysics.readShapePairContact(
+      unitBox,
+      unitBox,
+      IDENTITY,
+      observedBox,
+      placedBounds,
+    );
+  TestValidator.predicate(
+    "the two one-metre axis gaps give a diagonal witness",
+    nclose(separated.distance, Math.SQRT2, EXACT) &&
+      nclose(separated.pointA.y, 1, EXACT) &&
+      nclose(separated.pointA.z, 1, EXACT) &&
+      nclose(separated.pointB.y, 2, EXACT) &&
+      nclose(separated.pointB.z, 2, EXACT) &&
+      projects(separated),
+  );
+  TestValidator.predicate(
+    "the offset pose is placed at most once as a source and once as a target",
+    positionReads <= 2,
+  );
+
+  const localFrame: IAutoMovieRigidTransform = {
+    position: { x: -0.1, y: 0.2, z: 0.15 },
+    rotation: turnAboutDiagonal(-20),
+  };
+  const outer: IAutoMoviePhysicalShapeBox = {
+    ...box({ x: 0.8, y: 0.6, z: 0.4 }),
+    transform: localFrame,
+  };
+  const inner: IAutoMoviePhysicalShapeBox = {
+    ...box({ x: 0.35, y: 0.3, z: 0.2 }),
+    transform: localFrame,
+  };
+  const inside: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieEngineQuaternion.multiply(turn.rotation, localFrame.rotation),
+    { x: 0.1, y: 0.15, z: 0.05 },
+  );
+  let worldReads: number = 0;
+  const observed = (position: IAutoMovieVector3): IAutoMovieRigidTransform => ({
+    get position(): IAutoMovieVector3 {
+      ++worldReads;
+      return position;
+    },
+    rotation: turn.rotation,
+  });
+  const outerPose: IAutoMovieRigidTransform = observed(ORIGIN);
+  const innerPose: IAutoMovieRigidTransform = observed(inside);
+  const boundContact: IAutoMoviePhysicalShapePairContact =
+    AutoMovieEnginePhysics.prepareShapePairContact(outer, inner)(
+      outerPose,
+      innerPose,
+    );
+  const boundReads: number = worldReads;
+
+  const outerContact = AutoMovieEnginePhysics.prepareShapeContact(outer);
+  const innerContact = AutoMovieEnginePhysics.prepareShapeContact(inner);
+  let suppliedPlacements: number = 0;
+  worldReads = 0;
+  const directContact: IAutoMoviePhysicalShapePairContact =
+    AutoMovieEnginePhysics.readShapePairContact(
+      {
+        ...outerContact,
+        place: (pose: IAutoMovieRigidTransform) => {
+          ++suppliedPlacements;
+          return outerContact.place(pose);
+        },
+      },
+      {
+        ...innerContact,
+        place: (pose: IAutoMovieRigidTransform) => {
+          ++suppliedPlacements;
+          return innerContact.place(pose);
+        },
+      },
+      outerPose,
+      innerPose,
+    );
+  TestValidator.equals(
+    "the supplied EPA placements both run",
+    suppliedPlacements,
+    2,
+  );
+  TestValidator.equals(
+    "the bound pair reuses both wire frames in EPA",
+    boundReads,
+    worldReads - 2,
+  );
+  TestValidator.predicate(
+    "both paths use the same depth, normal and surface points",
+    nclose(boundContact.distance, -0.55, EXACT) &&
+      nclose(directContact.distance, -0.55, EXACT) &&
+      vclose(boundContact.normal, directContact.normal, EXACT) &&
+      vclose(boundContact.pointA, directContact.pointA, EXACT) &&
+      vclose(boundContact.pointB, directContact.pointB, EXACT) &&
+      projects(boundContact),
+  );
 }
 
 function local(

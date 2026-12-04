@@ -132,8 +132,7 @@ export namespace AutoMovieHumanCanonicalBody {
         return 0.8 * girth(measures.ballOfFootCircumference);
       if (part.startsWith("Hallux")) return girth(0.04 * measures.stature);
       const digit: number | undefined = DIGIT_SHARES[part];
-      if (digit !== undefined)
-        return digit * girth(measures.handCircumference);
+      if (digit !== undefined) return digit * girth(measures.handCircumference);
       return girth(0.03 * measures.stature);
     }
     const rig: Omit<IAutoMovieHumanCanonicalBody.IBody, "anthropometry"> =

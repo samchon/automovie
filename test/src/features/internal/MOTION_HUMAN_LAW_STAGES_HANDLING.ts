@@ -35,7 +35,7 @@ import {
   AutoMovieMotionHumanWardrobe,
 } from "@automovie/motions";
 
-import { motionHumanLawSweep } from "./motionHumanLawSweep";
+import { catchObject } from "../../../../packages/motions/src/compose/intercept/catchObject";
 import { planHumanAction } from "../../../../packages/motions/src/compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
 import { handOver } from "../../../../packages/motions/src/handling/internal/handOver";
@@ -45,8 +45,8 @@ import { receive } from "../../../../packages/motions/src/handling/internal/rece
 import { prepareHumanFootOffset } from "../../../../packages/motions/src/posture/internal/prepareHumanFootOffset";
 import { useTool } from "../../../../packages/motions/src/tasks/internal/useTool";
 import { wipe } from "../../../../packages/motions/src/tasks/internal/wipe";
-import { catchObject } from "../../../../packages/motions/src/throwing/internal/catchObject";
 import { release } from "../../../../packages/motions/src/throwing/internal/release";
+import { motionHumanLawSweep } from "./motionHumanLawSweep";
 
 const S: typeof motionHumanLawSweep = motionHumanLawSweep;
 const turnX = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
@@ -64,10 +64,7 @@ function grip(id: string, y: number, toward: number): IAutoMovieAffordance {
         AutoMovieEngineQuaternion.multiply(
           turnY(toward > 0 ? 180 : 0),
           AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(
-              turnZ(90),
-              turnX(-90),
-            ),
+            AutoMovieEngineQuaternion.multiply(turnZ(90), turnX(-90)),
           ),
         ),
       ),
@@ -273,12 +270,11 @@ function wall(
   y: number,
   z: number,
 ): IAutoMovieMotionTargetPoint {
-  return S.point(
-    -x * S.sign(hand),
-    y,
-    z,
-    { x: 0, y: 0, z: -1 },
-  ) as IAutoMovieMotionTargetPoint;
+  return S.point(-x * S.sign(hand), y, z, {
+    x: 0,
+    y: 0,
+    z: -1,
+  }) as IAutoMovieMotionTargetPoint;
 }
 
 /**

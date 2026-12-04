@@ -14,19 +14,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose, throwsError, vclose } from "../../internal/predicates";
 
-/** How far a baked key may stand from the closed form, metres. */
-const KEY: number = 1e-6;
-
-/**
- * How level the nose may be at the apex, unit components: the apex falls
- * between keys a thirtieth of a second apart, where the interpolated nose tilts
- * by under a thousandth.
- */
-const LEVEL: number = 1e-3;
-
-/** How far a baked flight may end from its solved target, metres. */
-const LANDING: number = 2e-3;
-
 /**
  * `projectileTrajectory` bakes a flight into a node clip of translation and
  * rotation keys, one per frame over the duration, endpoints included: the keys
@@ -132,3 +119,16 @@ export function test_engine_physics_projectile_trajectory(): void {
     [true, true],
   );
 }
+
+/** How far a baked key may stand from the closed form, metres. */
+const KEY: number = 1e-6;
+
+/**
+ * How level the nose may be at the apex, unit components: the apex falls
+ * between keys a thirtieth of a second apart, where the interpolated nose tilts
+ * by under a thousandth.
+ */
+const LEVEL: number = 1e-3;
+
+/** How far a baked flight may end from its solved target, metres. */
+const LANDING: number = 2e-3;

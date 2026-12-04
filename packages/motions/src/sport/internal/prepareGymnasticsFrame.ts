@@ -9,11 +9,12 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import type { IPreparedGymnasticsFrame } from "./IPreparedGymnasticsFrame";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import type { IPreparedGymnasticsFrame } from "./IPreparedGymnasticsFrame";
 
 /*
  * Bind one unchanged body's mass/collider demand for changing joint-only flight
@@ -93,10 +94,7 @@ function preparePlacement(
 ): (...query: Query) => IPlacement {
   const readBones: IHumanPoseBones = preparePoseBones(
     body,
-    prepareGymnasticsFrame.requested(
-      floor ? body.colliders.bones : [],
-      model,
-    ),
+    prepareGymnasticsFrame.requested(floor ? body.colliders.bones : [], model),
   );
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
@@ -126,9 +124,7 @@ function preparePlacement(
       ...raw,
       root: { ...raw.root, y: 0 },
     };
-    const bones: IAutoMovieResolvedBones = readBones(
-      resolve(source).pose,
-    );
+    const bones: IAutoMovieResolvedBones = readBones(resolve(source).pose);
     const com: IAutoMovieVector3 = centreOf(bones);
     return {
       posture: {

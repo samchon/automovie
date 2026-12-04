@@ -15,11 +15,12 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionPlaceVerdicts } from "./MotionPlaceVerdicts";
 import { everydayGestureSwings } from "./internal/everydayGestureSwings";
-import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 
 /*
  * The checks that a gesture performs its own goal, measured on the displayed

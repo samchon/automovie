@@ -22,12 +22,6 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 import { nclose } from "../../internal/nclose";
 
 /**
- * How far a projected joint angle may stand from its closed form, radians: the
- * projection's micrometre residual on a lever of order 0.1 m.
- */
-const PROJECTED_ANGLE: number = 1e-5;
-
-/**
  * Directional reference support follows arbitrary collider offsets and
  * rotation.
  *
@@ -185,29 +179,27 @@ export async function test_engine_physics_physical_point_projection(): Promise<v
         );
       const vertices: V[] =
         shape.kind === "capsule"
-          ? [-1, 1].map(
-              (end: number): V =>
-                AutoMovieEngineVector3.add(
-                  center,
-                  AutoMovieEngineQuaternion.rotateVector(rotation, {
-                    x: 0,
-                    y: end * shape.halfLength,
-                    z: 0,
-                  }),
-                ),
+          ? [-1, 1].map((end: number): V =>
+              AutoMovieEngineVector3.add(
+                center,
+                AutoMovieEngineQuaternion.rotateVector(rotation, {
+                  x: 0,
+                  y: end * shape.halfLength,
+                  z: 0,
+                }),
+              ),
             )
           : [-1, 1].flatMap((x: number): V[] =>
               [-1, 1].flatMap((y: number): V[] =>
-                [-1, 1].map(
-                  (z: number): V =>
-                    AutoMovieEngineVector3.add(
-                      center,
-                      AutoMovieEngineQuaternion.rotateVector(rotation, {
-                        x: x * (shape.kind === "box" ? shape.halfExtents.x : 0),
-                        y: y * (shape.kind === "box" ? shape.halfExtents.y : 0),
-                        z: z * (shape.kind === "box" ? shape.halfExtents.z : 0),
-                      }),
-                    ),
+                [-1, 1].map((z: number): V =>
+                  AutoMovieEngineVector3.add(
+                    center,
+                    AutoMovieEngineQuaternion.rotateVector(rotation, {
+                      x: x * (shape.kind === "box" ? shape.halfExtents.x : 0),
+                      y: y * (shape.kind === "box" ? shape.halfExtents.y : 0),
+                      z: z * (shape.kind === "box" ? shape.halfExtents.z : 0),
+                    }),
+                  ),
                 ),
               ),
             );
@@ -300,3 +292,9 @@ export async function test_engine_physics_physical_point_projection(): Promise<v
       /point relationship/,
     );
 }
+
+/**
+ * How far a projected joint angle may stand from its closed form, radians: the
+ * projection's micrometre residual on a lever of order 0.1 m.
+ */
+const PROJECTED_ANGLE: number = 1e-5;

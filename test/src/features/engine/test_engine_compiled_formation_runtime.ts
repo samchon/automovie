@@ -76,37 +76,6 @@ const TIERS: IAutoMovieModelLod[] = [
   { tier: "far", maxDistance: null, model: "member-far" },
 ];
 
-/** The supplied model groups: the base and its hero group, but no far group. */
-function groups(): Map<string, IAutoMovieModel> {
-  return new Map([
-    ["member", model("member")],
-    ["member-hero", model("member-hero")],
-  ]);
-}
-
-/** The Node builder's digest of one value's canonical JSON. */
-function nodeDigest(value: unknown): string {
-  return `sha256:${createHash("sha256").update(AutoMovieEngineCanonicalJson.canonicalize(value), "utf8").digest("hex")}`;
-}
-
-/** A flat rectangle from one ground-plan point to another, `width` across. */
-function strip(
-  id: string,
-  from: { x: number; z: number },
-  to: { x: number; z: number },
-  width: number,
-): IAutoMovieWorldSurface {
-  return AutoMovieEngineWorld.ramp({
-    id,
-    from,
-    to,
-    width,
-    baseHeight: 0,
-    rise: 0,
-    walkable: true,
-  });
-}
-
 /**
  * A formation compiles to compact placement laws, summaries and repeatable
  * digests.
@@ -494,4 +463,35 @@ export function test_engine_compiled_formation_runtime(): void {
     ]),
     { noTerrain: true, halfMetre: true, heroOutside: true },
   );
+}
+
+/** The supplied model groups: the base and its hero group, but no far group. */
+function groups(): Map<string, IAutoMovieModel> {
+  return new Map([
+    ["member", model("member")],
+    ["member-hero", model("member-hero")],
+  ]);
+}
+
+/** The Node builder's digest of one value's canonical JSON. */
+function nodeDigest(value: unknown): string {
+  return `sha256:${createHash("sha256").update(AutoMovieEngineCanonicalJson.canonicalize(value), "utf8").digest("hex")}`;
+}
+
+/** A flat rectangle from one ground-plan point to another, `width` across. */
+function strip(
+  id: string,
+  from: { x: number; z: number },
+  to: { x: number; z: number },
+  width: number,
+): IAutoMovieWorldSurface {
+  return AutoMovieEngineWorld.ramp({
+    id,
+    from,
+    to,
+    width,
+    baseHeight: 0,
+    rise: 0,
+    walkable: true,
+  });
 }

@@ -14,7 +14,7 @@ import type {
 
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
-import { prepareHumanSupportPatch } from "../../posture/internal/HumanSupportPatch";
+import { prepareHumanSupportPatch } from "../../posture/internal/prepareHumanSupportPatch";
 import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 
 /*

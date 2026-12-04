@@ -1,8 +1,9 @@
-import { FamilyConicCaseIdentity as Identity } from "./FamilyConicCaseIdentity";
-import { FamilyConicCaseSelection as Selection } from "./FamilyConicCaseSelection";
 import type { IAutoMovieHumanF1Engineering } from "@automovie/interface";
 import fs from "node:fs/promises";
 import path from "node:path";
+
+import { FamilyConicCaseIdentity as Identity } from "./FamilyConicCaseIdentity";
+import { FamilyConicCaseSelection as Selection } from "./FamilyConicCaseSelection";
 
 /** Read the immutable production case handoff without a converter or geometry solve. */
 export namespace FamilyConicCaptureInput {
@@ -141,37 +142,6 @@ export namespace FamilyConicCaptureInput {
    * @evidence contracts/development/common.md#meaningful-documentation The comment names shared canonical identity.
    */
   export const dataHash: typeof Identity.dataHash = Identity.dataHash;
-  /** Read one unambiguous explicit CLI value; no incomplete native flag falls back. */
-  function option(args: readonly string[], key: string): string | undefined {
-    const found: string[] = args.filter(
-      (arg: string): boolean => arg === key || arg.startsWith(key + "="),
-    );
-    if (found.length === 0) return undefined;
-    if (
-      found.length !== 1 ||
-      found[0] === key ||
-      found[0]!.slice(key.length + 1).length === 0
-    )
-      throw new Error(key + " requires one explicit value");
-    return found[0]!.slice(key.length + 1);
-  }
-
-  /** Resolve the actual file without leaving its declared root, including junctions. */
-  async function inside(root: string, filename: string): Promise<string> {
-    const [base, file]: [string, string] = await Promise.all([
-      fs.realpath(root),
-      fs.realpath(filename),
-    ]);
-    const relative: string = path.relative(base, file);
-    if (
-      relative === ".." ||
-      relative.startsWith(".." + path.sep) ||
-      path.isAbsolute(relative)
-    )
-      throw new Error("Capture input leaves its declared root: " + filename);
-    return file;
-  }
-
   /**
    * Admit a production artifact and explicit case before any geometry is generated.
    *
@@ -259,5 +229,36 @@ export namespace FamilyConicCaptureInput {
       preflight: { file: preflightFile, sha256: hash(preflightBytes) },
       bare,
     };
+  }
+
+  /** Read one unambiguous explicit CLI value; no incomplete native flag falls back. */
+  function option(args: readonly string[], key: string): string | undefined {
+    const found: string[] = args.filter(
+      (arg: string): boolean => arg === key || arg.startsWith(key + "="),
+    );
+    if (found.length === 0) return undefined;
+    if (
+      found.length !== 1 ||
+      found[0] === key ||
+      found[0]!.slice(key.length + 1).length === 0
+    )
+      throw new Error(key + " requires one explicit value");
+    return found[0]!.slice(key.length + 1);
+  }
+
+  /** Resolve the actual file without leaving its declared root, including junctions. */
+  async function inside(root: string, filename: string): Promise<string> {
+    const [base, file]: [string, string] = await Promise.all([
+      fs.realpath(root),
+      fs.realpath(filename),
+    ]);
+    const relative: string = path.relative(base, file);
+    if (
+      relative === ".." ||
+      relative.startsWith(".." + path.sep) ||
+      path.isAbsolute(relative)
+    )
+      throw new Error("Capture input leaves its declared root: " + filename);
+    return file;
   }
 }

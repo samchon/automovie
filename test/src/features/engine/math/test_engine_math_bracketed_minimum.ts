@@ -19,12 +19,22 @@ import { nclose, throwsError } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations A square is minimized where its base is zero, giving 0.3 and value zero. Absolute value has its kink minimum at 0.7. The location and value bounds are fixed before evaluation.
  */
 export function test_engine_math_bracketed_minimum(): void {
-  const a = AutoMovieEngineMath.bracketedMinimum((x: number): number => (x - 0.3) ** 2, 0, 1, 1e-9);
+  const a = AutoMovieEngineMath.bracketedMinimum(
+    (x: number): number => (x - 0.3) ** 2,
+    0,
+    1,
+    1e-9,
+  );
   TestValidator.predicate(
     "parabola",
     nclose(a.at, 0.3, 1e-4) && nclose(a.value, 0, 1e-8),
   );
-  const b = AutoMovieEngineMath.bracketedMinimum((x: number): number => (x - 0.3) ** 2, 1, 0, 1e-9);
+  const b = AutoMovieEngineMath.bracketedMinimum(
+    (x: number): number => (x - 0.3) ** 2,
+    1,
+    0,
+    1e-9,
+  );
   TestValidator.predicate("reversed ends", nclose(b.at, 0.3, 1e-4));
   const kink = AutoMovieEngineMath.bracketedMinimum(
     (x: number): number => Math.abs(x - 0.7),
@@ -35,6 +45,8 @@ export function test_engine_math_bracketed_minimum(): void {
   TestValidator.predicate("kink", nclose(kink.at, 0.7, 1e-4));
   TestValidator.predicate(
     "tolerance",
-    throwsError(() => AutoMovieEngineMath.bracketedMinimum((x: number): number => x, 0, 1, 0)),
+    throwsError(() =>
+      AutoMovieEngineMath.bracketedMinimum((x: number): number => x, 0, 1, 0),
+    ),
   );
 }

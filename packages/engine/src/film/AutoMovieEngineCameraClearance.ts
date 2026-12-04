@@ -33,7 +33,7 @@ import { admitObstacles } from "./internal/admitObstacles";
 import { cameraClearanceSampleTimes } from "./internal/cameraClearanceSampleTimes";
 import { inflateBox } from "./internal/inflateBox";
 import { measureObstacles } from "./internal/measureObstacles";
-import { prepareMovingBounds } from "./internal/movingBounds";
+import { prepareMovingBounds } from "./internal/prepareMovingBounds";
 import { refuseEvaluation } from "./internal/refuseEvaluation";
 import { rotationArcMargin } from "./internal/rotationArcMargin";
 import { segmentIntersectsBox } from "./internal/segmentIntersectsBox";
@@ -397,6 +397,7 @@ export namespace AutoMovieEngineCameraClearance {
           ];
 
     const findings: IAutoMovieCameraClearanceFinding[] = [];
+    const previousCenters: IAutoMovieVector3[] = [];
     for (
       let index: number = input.samples.length === 1 ? 0 : 1;
       index < input.samples.length;
@@ -413,15 +414,17 @@ export namespace AutoMovieEngineCameraClearance {
         Math.abs(second.camera.scale.y),
         Math.abs(second.camera.scale.z),
       );
-      for (const [part, sphere] of parts) {
-        const start: IAutoMovieVector3 = sphereCenter(
-          first.camera,
-          sphere.center,
-        );
-        const end: IAutoMovieVector3 = sphereCenter(
-          second.camera,
-          sphere.center,
-        );
+      for (let partIndex: number = 0; partIndex < parts.length; partIndex++) {
+        const [part, sphere] = parts[partIndex]!;
+        // Each interval starts at the previous interval's resolved endpoint.
+        const start: IAutoMovieVector3 =
+          previousCenters[partIndex] ??
+          sphereCenter(first.camera, sphere.center);
+        const end: IAutoMovieVector3 =
+          previous === index
+            ? start
+            : sphereCenter(second.camera, sphere.center);
+        previousCenters[partIndex] = end;
         const radius: number =
           sphere.radius * scale +
           rotationArcMargin(first.camera, second.camera, sphere.center);

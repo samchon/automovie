@@ -15,21 +15,6 @@ import type {
 
 import type { AutoMovieMotionBird } from "../AutoMovieMotionBird";
 
-/** A joint named by the binding and the wing channel it reads. */
-interface IWingDrive<Link extends string> {
-  axis: string;
-  link: Link;
-  channel: "elevation" | "fold";
-  scale: number;
-  minimum: number;
-  maximum: number;
-  shoulder?: Link;
-}
-
-type WingTravels<Link extends string> = (
-  state: AutoMovieEngineMotionWing.IState,
-) => IAutoMovieMotionPose<Link>["travels"];
-
 /**
  * Prepares independent revolute hinges for the bird's wing channels.
  *
@@ -166,6 +151,21 @@ export function prepareBirdWingJoints<Link extends string>(
     },
   };
 }
+
+/** A joint named by the binding and the wing channel it reads. */
+interface IWingDrive<Link extends string> {
+  axis: string;
+  link: Link;
+  channel: "elevation" | "fold";
+  scale: number;
+  minimum: number;
+  maximum: number;
+  shoulder?: Link;
+}
+
+type WingTravels<Link extends string> = (
+  state: AutoMovieEngineMotionWing.IState,
+) => IAutoMovieMotionPose<Link>["travels"];
 
 /** Report the input that prevents the rig from showing the wing law. */
 function refuse(

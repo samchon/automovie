@@ -59,10 +59,18 @@ export namespace FamilyConicClosure {
     // The rate of ln r in the phase along a direction at a point: its radial part over its circumferential part.
     function rate(at: P, along: P, label: string): number | string {
       const r: number = Math.hypot(at[0], at[1]);
-      const [radial, round]: [number, number] = [(along[0] * at[0] + along[1] * at[1]) / r, (along[1] * at[0] - along[0] * at[1]) / r];
-      return round > 1e-9 ? radial / round : `the kept skin's ${label} does not advance round the path (circumferential part ${round})`;
+      const [radial, round]: [number, number] = [
+        (along[0] * at[0] + along[1] * at[1]) / r,
+        (along[1] * at[0] - along[0] * at[1]) / r,
+      ];
+      return round > 1e-9
+        ? radial / round
+        : `the kept skin's ${label} does not advance round the path (circumferential part ${round})`;
     }
-    const [one, two]: (number | string)[] = [rate(exit, leaving, "exit"), rate(entry, arriving, "entry")];
+    const [one, two]: (number | string)[] = [
+      rate(exit, leaving, "exit"),
+      rate(entry, arriving, "entry"),
+    ];
     if (typeof one === "string") return one;
     if (typeof two === "string") return two;
     const [w0, w1]: [number, number] = [tube(start), tube(start + gap)];
@@ -70,8 +78,14 @@ export namespace FamilyConicClosure {
     function slope(phase: number): number {
       return (Math.log(tube(phase + CONTINUED_STEP / 2)) - Math.log(tube(phase - CONTINUED_STEP / 2))) / CONTINUED_STEP;
     }
-    const [h0, h1]: [number, number] = [Math.log(Math.hypot(exit[0], exit[1]) / w0), Math.log(Math.hypot(entry[0], entry[1]) / w1)];
-    const [m0, m1]: [number, number] = [(one - slope(start)) * gap, (two - slope(start + gap)) * gap];
+    const [h0, h1]: [number, number] = [
+      Math.log(Math.hypot(exit[0], exit[1]) / w0),
+      Math.log(Math.hypot(entry[0], entry[1]) / w1),
+    ];
+    const [m0, m1]: [number, number] = [
+      (one - slope(start)) * gap,
+      (two - slope(start + gap)) * gap,
+    ];
     const count: number = Math.max(2, Math.ceil(gap / CONTINUED_STEP));
     const out: P[] = [];
     for (let k: number = 1; k < count; ++k) {

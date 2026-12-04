@@ -19,20 +19,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { prepareHumanHeadShare } from "../../compose/internal/humanHeadShare";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
+import { prepareHumanHeadShare } from "../../compose/internal/prepareHumanHeadShare";
+import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanMaterialContactPair } from "../../posture/internal/prepareHumanMaterialContactPair";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { BackToBackData } from "./BackToBackData";
-import { prepareBackToBackLoad } from "./backToBackLoad";
 import { backToBackTogether } from "./backToBackTogether";
-import { prepareKissBody } from "./kissBody";
+import { prepareBackToBackLoad } from "./prepareBackToBackLoad";
+import { prepareKissBody } from "./prepareKissBody";
 import { touchClock } from "./touchClock";
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { prepareHumanMaterialContactPair } from "../../posture/internal/humanMaterialContactPreparePair";
 
 /*
  * Lean back against a seated partner's back. Each of the two reads its own and
@@ -115,7 +115,9 @@ function planBackToBack(
     },
   };
   const lean = prepareKissBody(body, stance, true);
-  const partner: IAutoMovieMotionHumanPerformerReader = context.performer(p.partner);
+  const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
+    p.partner,
+  );
   const ownBone: AutoMovieHumanoidBone = body.surfaces.regions.upperBack.bone;
   const otherBone: AutoMovieHumanoidBone = partner.body.surfaces.regions.upperBack.bone;
   const partnerBones = partner.prepareBones([otherBone]);

@@ -10,8 +10,8 @@ import { readNormalizedQuaternionScalars } from "../../math/internal/readNormali
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";
 import type { IJointProjectionEvaluation } from "./IJointProjectionEvaluation";
 import type { IJointProjectionScorer } from "./IJointProjectionScorer";
-import { prepareAdmitJointProjectionCandidate } from "./admitJointProjectionCandidate";
-import { type IClinicalAxis, prepareClinicalAxis } from "./readClinicalAxisAngle";
+import { prepareAdmitJointProjectionCandidate } from "./prepareAdmitJointProjectionCandidate";
+import { prepareClinicalAxis } from "./prepareClinicalAxis";
 import { sameJointPose } from "./sameJointPose";
 
 /*
@@ -28,8 +28,8 @@ export function prepareJointProjectionScores(
   compose: AutoMovieEngineKinematicsJointRotation.IComposer,
   frame: IAutoMovieRestFrame | undefined,
 ): IJointProjectionScorer {
-  const axes: readonly IClinicalAxis[] = mobile.map(
-    (axis: AutoMovieClinicalAxis): IClinicalAxis =>
+  const axes: readonly prepareClinicalAxis.IClinicalAxis[] = mobile.map(
+    (axis: AutoMovieClinicalAxis): prepareClinicalAxis.IClinicalAxis =>
       prepareClinicalAxis(frame, axis),
   );
   const admit: (
@@ -53,7 +53,7 @@ export function prepareJointProjectionScores(
     requested: boolean,
   ): IJointProjectionEvaluation => {
     const origins: readonly number[] = axes.map(
-      ({ read, zero }: IClinicalAxis): number => read(reference) ?? zero,
+      ({ read, zero }: prepareClinicalAxis.IClinicalAxis): number => read(reference) ?? zero,
     );
     const candidates: ICandidate[] = [score(local, reference, 0)];
     let maximum: ICandidate = candidates[0]!;
@@ -70,7 +70,7 @@ export function prepareJointProjectionScores(
       )
         continue;
       const distance: number = axes.reduce(
-        (sum: number, { read, zero }: IClinicalAxis, i: number): number =>
+        (sum: number, { read, zero }: prepareClinicalAxis.IClinicalAxis, i: number): number =>
           sum + ((read(admitted) ?? zero) - origins[i]!) ** 2,
         0,
       );

@@ -114,10 +114,12 @@ export namespace AutoMovieEngineSolidSharedCurve {
         );
 
       // The host's map of the loop: the curve's point and its two clock derivatives.
-      const tangent: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine([
-        [c.first[0], b.u],
-        [c.first[1], b.v],
-      ]);
+      const tangent: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine(
+        [
+          [c.first[0], b.u],
+          [c.first[1], b.v],
+        ],
+      );
       const second: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine([
         [c.first[0] * c.first[0], b.uu],
         [2 * c.first[0] * c.first[1], b.uv],
@@ -132,18 +134,28 @@ export namespace AutoMovieEngineSolidSharedCurve {
       const reach: number = ROUNDING * (1 + AutoMovieEngineSolidVector.norm(b.p));
       let settled: boolean = false;
       for (let step: number = 0; step < STEPS && !settled; ++step) {
-        const a: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(part, s, phi);
+        const a: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(
+          part,
+          s,
+          phi,
+        );
         if (a === null)
           return refuseFoot(
             `the part has no jet at [${s}, ${phi}] on the way to the loop point's foot`,
           );
-        const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(a.p, b.p);
+        const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+          a.p,
+          b.p,
+        );
         const move: [number, number] | null = AutoMovieEngineSolidVector.solve2(
           AutoMovieEngineSolidVector.dot(a.u, a.u) + AutoMovieEngineSolidVector.dot(a.uu, r),
           AutoMovieEngineSolidVector.dot(a.u, a.v) + AutoMovieEngineSolidVector.dot(a.uv, r),
           AutoMovieEngineSolidVector.dot(a.u, a.v) + AutoMovieEngineSolidVector.dot(a.uv, r),
           AutoMovieEngineSolidVector.dot(a.v, a.v) + AutoMovieEngineSolidVector.dot(a.vv, r),
-          [-AutoMovieEngineSolidVector.dot(a.u, r), -AutoMovieEngineSolidVector.dot(a.v, r)],
+          [
+            -AutoMovieEngineSolidVector.dot(a.u, r),
+            -AutoMovieEngineSolidVector.dot(a.v, r),
+          ],
         );
         if (move === null)
           return refuseFoot(
@@ -163,7 +175,11 @@ export namespace AutoMovieEngineSolidSharedCurve {
         return refuseFoot(
           `the part's foot of the loop point did not settle in ${STEPS} steps`,
         );
-      const a: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(part, s, phi);
+      const a: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(
+        part,
+        s,
+        phi,
+      );
       if (a === null)
         return refuseFoot(
           `the part has no jet at the loop point's foot [${s}, ${phi}]`,
@@ -173,10 +189,16 @@ export namespace AutoMovieEngineSolidSharedCurve {
       const E: number = AutoMovieEngineSolidVector.dot(a.u, a.u);
       const F: number = AutoMovieEngineSolidVector.dot(a.u, a.v);
       const G: number = AutoMovieEngineSolidVector.dot(a.v, a.v);
-      const rate: [number, number] | null = AutoMovieEngineSolidVector.solve2(E, F, F, G, [
-        AutoMovieEngineSolidVector.dot(a.u, tangent),
-        AutoMovieEngineSolidVector.dot(a.v, tangent),
-      ]);
+      const rate: [number, number] | null = AutoMovieEngineSolidVector.solve2(
+        E,
+        F,
+        F,
+        G,
+        [
+          AutoMovieEngineSolidVector.dot(a.u, tangent),
+          AutoMovieEngineSolidVector.dot(a.v, tangent),
+        ],
+      );
       if (rate === null)
         return refuseFoot(
           `the part's chart is singular at the loop point's foot [${s}, ${phi}]`,
@@ -189,12 +211,22 @@ export namespace AutoMovieEngineSolidSharedCurve {
           [rate[1] * rate[1], a.vv],
         ]),
       );
-      const rate2: [number, number] | null = AutoMovieEngineSolidVector.solve2(E, F, F, G, [
-        AutoMovieEngineSolidVector.dot(a.u, rest),
-        AutoMovieEngineSolidVector.dot(a.v, rest),
-      ]);
-      const nA: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.cross(a.u, a.v));
-      const nB: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.cross(b.u, b.v));
+      const rate2: [number, number] | null = AutoMovieEngineSolidVector.solve2(
+        E,
+        F,
+        F,
+        G,
+        [
+          AutoMovieEngineSolidVector.dot(a.u, rest),
+          AutoMovieEngineSolidVector.dot(a.v, rest),
+        ],
+      );
+      const nA: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+        AutoMovieEngineSolidVector.cross(a.u, a.v),
+      );
+      const nB: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+        AutoMovieEngineSolidVector.cross(b.u, b.v),
+      );
       if (rate2 === null || nA === null || nB === null)
         return refuseFoot(
           `a normal vanishes at the loop point [${c.point[0]}, ${c.point[1]}]`,
@@ -214,9 +246,13 @@ export namespace AutoMovieEngineSolidSharedCurve {
             second,
             rate: [rate[0], rate[1], c.first[0], c.first[1]],
             rate2: [rate2[0], rate2[1], c.second[0], c.second[1]],
-            angle: Math.acos(Math.min(1, Math.abs(AutoMovieEngineSolidVector.dot(nA, nB)))),
+            angle: Math.acos(
+              Math.min(1, Math.abs(AutoMovieEngineSolidVector.dot(nA, nB))),
+            ),
           },
-          gap: AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(a.p, b.p)),
+          gap: AutoMovieEngineSolidVector.norm(
+            AutoMovieEngineSolidVector.sub(a.p, b.p),
+          ),
         },
       };
     }
@@ -254,7 +290,9 @@ export namespace AutoMovieEngineSolidSharedCurve {
             ((part.domain[1] - part.domain[0]) * i) / (GRID[0] - 1);
           const phi: number = (period * j) / GRID[1];
           const p: AutoMovieVector3Tuple = part.point?.(s, phi) ?? part.jet(s, phi).p;
-          const distance: number = AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(p, origin.p));
+          const distance: number = AutoMovieEngineSolidVector.norm(
+            AutoMovieEngineSolidVector.sub(p, origin.p),
+          );
           if (distance < least) [least, guess] = [distance, [s, phi]];
         }
     }
@@ -352,21 +390,38 @@ export namespace AutoMovieEngineSolidSharedCurve {
     ): IAutoMovieSolidRail.IToward | null => {
       const b: IAutoMovieSolidSurface.IJet = face.jet(p.y, p.theta);
       const a: IAutoMovieSolidSurface.IJet = part.jet(p.s, p.phi);
-      const along: number = AutoMovieEngineSolidVector.dot(p.tangent, p.tangent);
+      const along: number = AutoMovieEngineSolidVector.dot(
+        p.tangent,
+        p.tangent,
+      );
       if (along <= 0) return null;
 
       // The host's direction square to the curve on the loop's outside: the chart's outward normal mapped, less its part along the curve.
-      const outward: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine([
-        [sense * p.rate[3], b.u],
-        [-sense * p.rate[2], b.v],
-      ]);
-      const hostSide: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
-        AutoMovieEngineSolidVector.sub(outward, AutoMovieEngineSolidVector.scale(p.tangent, AutoMovieEngineSolidVector.dot(outward, p.tangent) / along)),
+      const outward: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine(
+        [
+          [sense * p.rate[3], b.u],
+          [-sense * p.rate[2], b.v],
+        ],
       );
-      const nB: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.cross(b.u, b.v));
-      const nA: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.cross(a.u, a.v));
+      const hostSide: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+        AutoMovieEngineSolidVector.sub(
+          outward,
+          AutoMovieEngineSolidVector.scale(
+            p.tangent,
+            AutoMovieEngineSolidVector.dot(outward, p.tangent) / along,
+          ),
+        ),
+      );
+      const nB: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+        AutoMovieEngineSolidVector.cross(b.u, b.v),
+      );
+      const nA: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+        AutoMovieEngineSolidVector.cross(a.u, a.v),
+      );
       if (hostSide === null || nB === null || nA === null) return null;
-      const square: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.cross(nA, p.tangent));
+      const square: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+        AutoMovieEngineSolidVector.cross(nA, p.tangent),
+      );
       if (square === null) return null;
 
       // A fold arc: the side the normals name, as a traced join reads it. A smooth arc: the side on which the part runs on across the loop.
@@ -377,7 +432,10 @@ export namespace AutoMovieEngineSolidSharedCurve {
             face.orientation *
             (input.keep === "outside" ? 1 : -1);
       if (Math.abs(product) <= 0) return null;
-      return { part: AutoMovieEngineSolidVector.scale(square, product > 0 ? 1 : -1), host: hostSide };
+      return {
+        part: AutoMovieEngineSolidVector.scale(square, product > 0 ? 1 : -1),
+        host: hostSide,
+      };
     };
 
     // One kept side all round: neighbouring points' part directions turn with the loop, never against each other.
@@ -428,7 +486,6 @@ export namespace AutoMovieEngineSolidSharedCurve {
     };
   }
 }
-
 
 function refuseFoot(reason: string): IAutoMovieResultFailure {
   return { success: false, reason };

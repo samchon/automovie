@@ -66,10 +66,14 @@ export async function test_motions_handling_finger_piece_placement_plan(): Promi
     AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "grip")(opened)
       .point;
   const card: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
-    "card", AutoMovieArchetypePlayingCard.create(), { at: grip, yaw: 0 },
+    "card",
+    AutoMovieArchetypePlayingCard.create(),
+    { at: grip, yaw: 0 },
   );
   const note: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
-    "note", AutoMovieArchetypeBanknote.create(), { at: grip, yaw: 0 },
+    "note",
+    AutoMovieArchetypeBanknote.create(),
+    { at: grip, yaw: 0 },
   );
   const coin: IAutoMovieMotionHumanProp = {
     subject: "coin",
@@ -115,10 +119,16 @@ export async function test_motions_handling_finger_piece_placement_plan(): Promi
         holds: { right: piece.subject },
       });
     const plan: IAutoMovieMotionHumanPrepared = template(context);
-    TestValidator.equals(piece.subject + " cues", plan.events.map(({ name }) => name), [
-      landed, released,
-    ]);
-    TestValidator.equals(piece.subject + " decisive cue", plan.decisive, released);
+    TestValidator.equals(
+      piece.subject + " cues",
+      plan.events.map(({ name }) => name),
+      [landed, released],
+    );
+    TestValidator.equals(
+      piece.subject + " decisive cue",
+      plan.decisive,
+      released,
+    );
     TestValidator.predicate(
       piece.subject + " keeps authored event seconds and cuts",
       nclose(plan.events[0]!.time, 0.5, 1e-12) &&
@@ -148,15 +158,21 @@ export async function test_motions_handling_finger_piece_placement_plan(): Promi
         AutoMovieEngineRigidTransform.prepareCompose(hand(pose))(local);
       TestValidator.predicate(
         piece.subject + " bears at its mark at " + time + " s",
-        vclose(site.position, target.transform.position, AutoMovieEngineFilmTolerance.SITE),
+        vclose(
+          site.position,
+          target.transform.position,
+          AutoMovieEngineFilmTolerance.SITE,
+        ),
       );
     }
     const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
       AutoMovieMotionHumanRefusal,
       () => template({ ...context, params: { ...params, side: "left" } }),
     );
-    TestValidator.equals(piece.subject + " refuses a free hand", [
-      refusal?.kind, refusal?.axis,
-    ], ["affordance", "prop"]);
+    TestValidator.equals(
+      piece.subject + " refuses a free hand",
+      [refusal?.kind, refusal?.axis],
+      ["affordance", "prop"],
+    );
   }
 }

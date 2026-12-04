@@ -99,8 +99,8 @@ export async function test_engine_physics_audit_physical_outcomes_limits(): Prom
   for (const change of changes) {
     const invalid: IAutoMovieMotionAudit.IInput = fixture();
     change(invalid);
-    await assert.rejects(
-      (): ReturnType<typeof Audit.run> => Audit.run(invalid),
+    await assert.rejects((): ReturnType<typeof Audit.run> =>
+      Audit.run(invalid),
     );
   }
   const promise: IAutoMovieAuditPhysicalOutcomes.IInput = {

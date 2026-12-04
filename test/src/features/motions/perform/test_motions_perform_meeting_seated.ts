@@ -41,7 +41,12 @@ export async function test_motions_perform_meeting_seated(): Promise<void> {
   const self = await actingPerformanceState(
     [],
     [
-      { start: 0, end: 2, duration: 2, motion: { contacts: [seat(0.25, 0.75)] } },
+      {
+        start: 0,
+        end: 2,
+        duration: 2,
+        motion: { contacts: [seat(0.25, 0.75)] },
+      },
       { start: 2, end: 4, duration: 2 },
       {
         start: 4,

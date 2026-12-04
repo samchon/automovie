@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -10,14 +11,16 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
+import {
+  AutoMovieMotionHumanAuditTangle,
+} from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { HumanArmClearance } from "./HumanArmClearance";
-import { preparePoseBones } from "./preparePoseBones";
-import { prepareHumanColliderPlacement } from "./HumanColliderPlacement";
-import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
 import type { IPrepareHumanArmRoomRead } from "./IPrepareHumanArmRoomRead";
-import { prepareHumanArmOvershoot } from "./HumanArmOvershoot";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { prepareHumanArmOvershoot } from "./prepareHumanArmOvershoot";
+import { prepareHumanColliderPlacement } from "./prepareHumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
+import { preparePoseBones } from "./preparePoseBones";
+import { readHumanArmObstacleBones } from "./readHumanArmObstacleBones";
 
 /*
  * One arm's room (`HumanArmClearance.room`) read for many joint angles of that
@@ -83,6 +86,9 @@ export function prepareHumanArmRoom(
     side === "left" ? "right" : "left",
   ];
   const obstacles = HumanArmClearance.prepareObstacles(body, other);
+  const fixedObstacles: boolean = readHumanArmObstacleBones(other).every(
+    (bone: AutoMovieHumanoidBone): boolean => !moved.includes(bone),
+  );
   return (
     pose: IAutoMoviePose,
     others: readonly IAutoMovieMotionHumanColliders.IPlaced[] = [],
@@ -111,6 +117,9 @@ export function prepareHumanArmRoom(
     const fixed: ReturnType<
       IAutoMovieMotionHumanBody["poseResolution"]["preparePose"]
     > = body.poseResolution.preparePose(pose, moved);
+    // Only poses in the edited subtree change during the search.
+    const forearmRoom: ReturnType<typeof overshoot> | undefined =
+      fixedObstacles ? overshoot(obstacles(base, placed)) : undefined;
 
     const exceeded: ((degrees: number) => boolean) | undefined =
       threshold === undefined
@@ -121,7 +130,7 @@ export function prepareHumanArmRoom(
       current: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     ): number {
       const forearm: number =
-        overshoot(obstacles(bones, current))(
+        (forearmRoom ?? overshoot(obstacles(bones, current)))(
           bones[elbow]!.worldPosition,
           bones[wrist]!.worldPosition,
         ) - baseline.forearm;
@@ -183,7 +192,7 @@ function record(
  * Whether writing an arm back (`HumanArmClearance.posed`) leaves every record
  * of its three joints with the values it holds.
  */
-export function prepareMatchesHumanArmRoom(
+function prepareMatchesHumanArmRoom(
   side: AutoMovieHumanSide,
 ): (
   pose: IAutoMoviePose,

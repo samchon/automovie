@@ -7,24 +7,6 @@ import type {
 import { AutoMovieEngineLoftAdmissionError } from "../../AutoMovieEngineLoftAdmissionError";
 import { AutoMovieEngineSolidVector as V } from "../../AutoMovieEngineSolidVector";
 
-type Vec = AutoMovieVector3Tuple;
-type Pair = [number, number];
-type Jet = IAutoMovieSolidSurface.IJet;
-type Field = [number, number, number, number, number, number];
-
-interface IReading {
-  station: Field;
-  distance: Field;
-}
-
-interface IFork {
-  origin: Vec;
-  normal: Vec;
-  plane: (value: Vec) => Pair;
-  read: (value: Jet, exactPhase?: number) => IReading;
-  seamDistance: (station: number) => [number, number, number];
-}
-
 /**
  * Carry the actual host skin across the fork in its chart, then change its
  * normal height by the seam's distance from that continuation. Express the
@@ -48,9 +30,8 @@ export function prepareSplitForkSkin(
   // Limit the continuation to the junction. The rest of the band uses its
   // authored strip. Use the length of this seam to scale the window.
   const radius: number = seam.length / 32;
-  const forks: IFork[] = phases.map(
-    (phase: number, i: number): IFork =>
-      fork(host, station, inward, phase, seam, i === 0, radius),
+  const forks: IFork[] = phases.map((phase: number, i: number): IFork =>
+    fork(host, station, inward, phase, seam, i === 0, radius),
   );
   return {
     carry(
@@ -109,6 +90,24 @@ export function prepareSplitForkSkin(
       };
     },
   };
+}
+type Vec = AutoMovieVector3Tuple;
+type Pair = [number, number];
+type Jet = IAutoMovieSolidSurface.IJet;
+
+type Field = [number, number, number, number, number, number];
+
+interface IReading {
+  station: Field;
+  distance: Field;
+}
+
+interface IFork {
+  origin: Vec;
+  normal: Vec;
+  plane: (value: Vec) => Pair;
+  read: (value: Jet, exactPhase?: number) => IReading;
+  seamDistance: (station: number) => [number, number, number];
 }
 
 const TURN: number = 2 * Math.PI;

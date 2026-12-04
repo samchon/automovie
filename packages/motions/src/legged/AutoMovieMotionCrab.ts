@@ -16,7 +16,8 @@ export namespace AutoMovieMotionCrab {
 
   /** The four walking pairs, step offsets and film clock. */
   export interface IMetachronal
-    extends Omit<AutoMovieEngineMotionCycle.IMetachronal, "pairs">,
+    extends
+      Omit<AutoMovieEngineMotionCycle.IMetachronal, "pairs">,
       Omit<IAutoMovieMotionCycle.ITime, "name" | "footfalls"> {
     /** Four walking pairs from front to back, with distinct effector ids. */
     pairs: readonly [IWalkingPair, IWalkingPair, IWalkingPair, IWalkingPair];

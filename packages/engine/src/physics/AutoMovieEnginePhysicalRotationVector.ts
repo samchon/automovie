@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { readRotationVectorExponential } from "../math/internal/readRotationVectorExponential";
 
 /**
  * SO(3) exponential coordinates and their left-Jacobian inverse retain the
@@ -29,14 +30,10 @@ export namespace AutoMovieEnginePhysicalRotationVector {
    * decomposition.
    */
   export function exp(vector: IAutoMovieVector3): IAutoMovieQuaternion {
-    const angle: number = AutoMovieEngineVector3.length(vector);
-    const scale: number = angle > 1e-12 ? Math.sin(angle / 2) / angle : 0.5;
-    return {
-      x: vector.x * scale,
-      y: vector.y * scale,
-      z: vector.z * scale,
-      w: Math.cos(angle / 2),
-    };
+    return readRotationVectorExponential(
+      vector,
+      AutoMovieEngineVector3.length(vector),
+    );
   }
   /**
    * Convert a spatial angular velocity into the derivative of a shortest
@@ -51,10 +48,19 @@ export namespace AutoMovieEnginePhysicalRotationVector {
       angle > 1e-5
         ? (1 - angle / (2 * Math.tan(angle / 2))) / (angle * angle)
         : 1 / 12 + (angle * angle) / 720;
-    const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(vector, velocity);
+    const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      vector,
+      velocity,
+    );
     return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.subtract(velocity, AutoMovieEngineVector3.scale(cross, 0.5)),
-      AutoMovieEngineVector3.scale(AutoMovieEngineVector3.cross(vector, cross), factor),
+      AutoMovieEngineVector3.subtract(
+        velocity,
+        AutoMovieEngineVector3.scale(cross, 0.5),
+      ),
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.cross(vector, cross),
+        factor,
+      ),
     );
   }
   /**
@@ -74,12 +80,18 @@ export namespace AutoMovieEnginePhysicalRotationVector {
       angle > 1e-5
         ? (angle - Math.sin(angle)) / angle ** 3
         : 1 / 6 - (angle * angle) / 120;
-    const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(vector, derivative);
+    const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      vector,
+      derivative,
+    );
     return AutoMovieEngineVector3.add(
       derivative,
       AutoMovieEngineVector3.add(
         AutoMovieEngineVector3.scale(cross, first),
-        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.cross(vector, cross), second),
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.cross(vector, cross),
+          second,
+        ),
       ),
     );
   }

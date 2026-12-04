@@ -1,62 +1,61 @@
 import {
-  IAutoMovieClip,
-  IAutoMovieSkeleton,
-  IAutoMovieValidation,
-  IAutoMovieSpace,
-  IAutoMovieBeatEndState,
-  IAutoMovieScriptNode,
   IAutoMovieBeat,
+  IAutoMovieBeatEndState,
+  IAutoMovieClip,
+  IAutoMovieScriptNode,
+  IAutoMovieSkeleton,
+  IAutoMovieSpace,
   IAutoMovieSurface,
+  IAutoMovieValidation,
+  type IAutoMovieCamera,
+  type IAutoMovieCameraClearanceReport,
+  type IAutoMovieCameraInspection,
+  type IAutoMovieConstraintViolation,
+  type IAutoMovieContinuityTolerances,
+  type IAutoMovieFontSource,
+  type IAutoMovieHeightRule,
+  type IAutoMovieResolveBeatProps,
+  type IAutoMovieResolveShadowProfile,
+  type IAutoMovieScene,
+  type IAutoMovieSceneEnvironment,
+  type IAutoMovieShot,
+  type IAutoMovieShotCoverage,
+  type IAutoMovieShotPerformance,
+  type IAutoMovieValidateFilmContinuity,
+  type IAutoMovieValidateSceneEnvironment,
+  type IAutoMovieValidateScriptTree,
+  type IAutoMovieValidateSpace,
+  type IAutoMovieViolationAppendSink,
+  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
-import type {
-  IAutoMovieCameraInspection,
-  IAutoMovieConstraintViolation,
-  IAutoMovieHeightRule,
-  IAutoMovieScene,
-  IAutoMovieShot,
-  IAutoMovieValidateFilmContinuity,
-  IAutoMovieValidateSceneEnvironment,
-  IAutoMovieValidateScriptTree,
-  IAutoMovieValidateSpace,
-  IAutoMovieViolationAppendSink,
-  IAutoMovieViolationCollector,
-  IAutoMovieContinuityTolerances,
-  IAutoMovieResolveBeatProps,
-  IAutoMovieSceneEnvironment,
-  IAutoMovieResolveShadowProfile,
-  IAutoMovieCamera,
-  IAutoMovieShotPerformance,
-  IAutoMovieFontSource,
-  IAutoMovieShotCoverage,
-  IAutoMovieCameraClearanceReport,
-} from "@automovie/interface";
-import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
-import { pushViolation } from "./internal/pushViolation";
+
 import { AutoMovieEngineBeat } from "../film/AutoMovieEngineBeat";
-import { readContinuityTolerances } from "./internal/readContinuityTolerances";
-import { compareContinuityBoundary } from "./internal/compareContinuityBoundary";
 import { AutoMovieEngineRenderShadow } from "../render/AutoMovieEngineRenderShadow";
-import { validateUniqueIds } from "./internal/validateUniqueIds";
-import { appendLightMotionsArtifact } from "./internal/appendLightMotionsArtifact";
-import { appendPolygonBodyCuesArtifact } from "./internal/appendPolygonBodyCuesArtifact";
-import { appendPracticalSurfacesArtifact } from "./internal/appendPracticalSurfacesArtifact";
-import { appendFlamesArtifact } from "./internal/appendFlamesArtifact";
 import { AutoMovieEngineTypography } from "../typography/AutoMovieEngineTypography";
-import { appendSurfaceGraphicsArtifact } from "./internal/appendSurfaceGraphicsArtifact";
-import { appendShotMetadataArtifact } from "./internal/appendShotMetadataArtifact";
-import { toValidation } from "./internal/toValidation";
+import { AutoMovieEngineMotionValidation } from "./AutoMovieEngineMotionValidation";
+import { AutoMovieEngineValidation } from "./AutoMovieEngineValidation";
+import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
 import { ALLOWED_PARENTS } from "./internal/ALLOWED_PARENTS";
 import type { IAuthoredScriptNode } from "./internal/IAuthoredScriptNode";
 import type { IBeatBoundary } from "./internal/IBeatBoundary";
+import { appendFlamesArtifact } from "./internal/appendFlamesArtifact";
+import { appendLightMotionsArtifact } from "./internal/appendLightMotionsArtifact";
+import { appendPolygonBodyCuesArtifact } from "./internal/appendPolygonBodyCuesArtifact";
+import { appendPracticalSurfacesArtifact } from "./internal/appendPracticalSurfacesArtifact";
+import { appendShotMetadataArtifact } from "./internal/appendShotMetadataArtifact";
+import { appendSurfaceGraphicsArtifact } from "./internal/appendSurfaceGraphicsArtifact";
+import { compareContinuityBoundary } from "./internal/compareContinuityBoundary";
 import { dimension } from "./internal/dimension";
 import { intervalRange } from "./internal/intervalRange";
 import { positiveSpacing } from "./internal/positiveSpacing";
+import { pushViolation } from "./internal/pushViolation";
+import { readContinuityTolerances } from "./internal/readContinuityTolerances";
 import { representableAxis } from "./internal/representableAxis";
 import { stagedLightKinds } from "./internal/stagedLightKinds";
+import { toValidation } from "./internal/toValidation";
 import { validateRefinementCycles } from "./internal/validateRefinementCycles";
 import { validateSurface } from "./internal/validateSurface";
-import { AutoMovieEngineMotionValidation } from "./AutoMovieEngineMotionValidation";
-import { AutoMovieEngineValidation } from "./AutoMovieEngineValidation";
+import { validateUniqueIds } from "./internal/validateUniqueIds";
 
 /** Validate scripts, shots, spaces, environments and camera inspection. */
 export namespace AutoMovieEngineProductionValidation {
@@ -412,7 +411,11 @@ export namespace AutoMovieEngineProductionValidation {
       violations,
     );
     shot.objectMotions.forEach((clip: IAutoMovieClip, i: number): void =>
-      AutoMovieEngineMotionValidation.validateClipArtifact(clip, `$input.objectMotions[${i}]`, violations),
+      AutoMovieEngineMotionValidation.validateClipArtifact(
+        clip,
+        `$input.objectMotions[${i}]`,
+        violations,
+      ),
     );
     appendLightMotionsArtifact(
       shot.lightMotions,

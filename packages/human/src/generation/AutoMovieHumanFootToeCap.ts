@@ -3,8 +3,8 @@ import type {
   IAutoMovieHumanFootToeBreadth,
 } from "@automovie/interface";
 
-import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
 import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
+import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
 
 /**
  * Where a toe's tip starts to close: the length along the line at which the

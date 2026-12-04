@@ -16,19 +16,25 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import {
+  AutoMovieMotionHumanRefusal,
+} from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_TOES } from "../../posture/internal/HUMAN_BONES_TOES";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import {
+  humanPostureHeading,
+} from "../../posture/internal/humanPostureHeading";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import {
+  prepareResolveHumanPosture,
+} from "../../posture/internal/prepareResolveHumanPosture";
+import { planSupport } from "../locomotion/planSupport";
 import { standQuietKey } from "../locomotion/standQuietKey";
-import { floorEntryDisplayed } from "./floorEntry";
-import { getUpPosesHalfKneeling } from "./getUpPoses";
-import { planSupport } from "../locomotion/support";
-import { GET_UP_POSES_POSES } from "./getUpPoses";
-import { LIE_DOWN_POSES_POSES } from "./lieDownPoses";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 import { planHumanAction } from "../prepared/planHumanAction";
+import { floorEntry } from "./floorEntry";
+import { getUpPoses } from "./getUpPoses";
+import { lieDownPoses } from "./lieDownPoses";
+import { requireFloorRiseEntry } from "./requireFloorRiseEntry";
 
 /*
  * The base plan of a rise from the floor (`AutoMovieMotionHumanBase.getUp`):
@@ -57,27 +63,7 @@ export function motionHumanGetUp<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IGetUp<Instant>,
 ): IHumanPlan {
-  const kind: IAutoMovieMotionHumanBase.Kind = context.entry.base.kind;
-  if (
-    kind === "standing" ||
-    kind === "seated" ||
-    kind === "hanging" ||
-    kind === "leaning"
-  )
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "base",
-      axis: "base",
-      value: kind,
-      feasible: {
-        kind: "alternatives",
-        values: ["lying", "kneeling", "crouched"],
-      },
-      reason: `getUp rises from the floor, and the body is ${kind} where it starts`,
-      fix:
-        kind === "seated"
-          ? "rise from a seat with rise"
-          : "lie down, kneel or crawl before it, or leave it out",
-    });
+  const kind: IAutoMovieMotionHumanBase.Kind = requireFloorRiseEntry(context);
   const route: readonly IAutoMovieMotionHumanBase.IRiseStage<Instant>[] =
     props.route;
   if (route.at(-1)?.stage !== "stood")
@@ -89,7 +75,7 @@ export function motionHumanGetUp<Instant extends string>(
       reason: "a rise from the floor ends standing",
       fix: "end the route with the stood stance",
     });
-  const entered: IAutoMovieMotionHumanPosture = floorEntryDisplayed(context);
+  const entered: IAutoMovieMotionHumanPosture = floorEntry.displayed(context);
   // On the back the chest faces up.
   const supine: boolean =
     kind === "lying" &&
@@ -170,8 +156,8 @@ export function motionHumanGetUp<Instant extends string>(
           stage === "stood"
             ? stood
             : stage === "halfKneel"
-              ? getUpPosesHalfKneeling(lead)
-              : GET_UP_POSES_POSES[stage],
+              ? getUpPoses.halfKneeling(lead)
+              : getUpPoses.POSES[stage],
         turn: rolls ? 180 : 0,
         event: s.time,
       };
@@ -230,9 +216,9 @@ const BEARS: Readonly<
  * press.
  */
 const PUSH: IAutoMovieMotionHumanLieDown.IPose = {
-  ...LIE_DOWN_POSES_POSES.prone,
+  ...lieDownPoses.POSES.prone,
   joints: {
-    ...LIE_DOWN_POSES_POSES.prone.joints,
+    ...lieDownPoses.POSES.prone.joints,
     leftLowerArm: [90, 0, 0],
     rightLowerArm: [90, 0, 0],
   },
@@ -273,7 +259,7 @@ function prepareSymmetricFeet(
     const sitting = toes(
       resolve({
         ...entry,
-        ...GET_UP_POSES_POSES.sit,
+        ...getUpPoses.POSES.sit,
         limbs: {},
       }).pose,
     );

@@ -12,10 +12,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
-import { preparePickUpAdjustShoulder } from "./pickUpAdjustShoulder";
-import type { pickUpPosture } from "./pickUpPosture";
 import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HUMAN_TRUNK_POSE_CHEST";
+import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
+import type { pickUpPosture } from "./pickUpPosture";
+import { preparePickUpAdjustShoulder } from "./preparePickUpAdjustShoulder";
 
 /*
  * How a standing reach adapts its body before its arm refuses a grip it still

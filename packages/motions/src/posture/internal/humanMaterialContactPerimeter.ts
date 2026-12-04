@@ -1,5 +1,8 @@
-import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineMath } from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * The finite perimeter in the site's own frame, when the site defines one.
@@ -21,8 +24,7 @@ export function humanMaterialContactPerimeter(
         z: point.z * scale.z,
       }),
     );
-  if (named.width === undefined || named.depth === undefined)
-    return undefined;
+  if (named.width === undefined || named.depth === undefined) return undefined;
   const half: number = (named.width * scale.x) / 2;
   const depth: number = named.depth * scale.z;
   const start: number = named.kind === "seat" ? -depth : -depth / 2;

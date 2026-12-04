@@ -22,24 +22,24 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HUMAN_TRUNK_POSE_CHEST";
+import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
+import { humanHeldHold } from "../../compose/internal/humanHeldHold";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
+import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
+import { prepareMotionClockThrough } from "../../compose/internal/prepareMotionClockThrough";
+import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingAdvance } from "./StrikingAdvance";
-import { StrikingBladeTraced } from "./StrikingBladeTraced";
 import { StrikingBladeOnPath } from "./StrikingBladeOnPath";
+import { StrikingBladeTraced } from "./StrikingBladeTraced";
 import { StrikingHeld } from "./StrikingHeld";
 import { StrikingHeldGoal } from "./StrikingHeldGoal";
 import { StrikingSupport } from "./StrikingSupport";
-import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
-import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HUMAN_TRUNK_POSE_CHEST";
-import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
-import { prepareMotionClockThrough } from "../../compose/internal/motionClockThrough";
-import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
-import { humanHeldHold } from "../../compose/internal/humanHeldHold";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * The stroke of a held tool, shared by every blade and firearm action: the tool

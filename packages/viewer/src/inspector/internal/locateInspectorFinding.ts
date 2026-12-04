@@ -1,5 +1,5 @@
-import type { IAutoMovieViewerInspectorAction } from "../IAutoMovieViewerInspectorAction";
 import type { AutoMovieViewerInspector } from "../AutoMovieViewerInspector";
+import type { IAutoMovieViewerInspectorAction } from "../IAutoMovieViewerInspectorAction";
 
 /*
  * Turn a finding into the location edit that names its closest drawn owners.

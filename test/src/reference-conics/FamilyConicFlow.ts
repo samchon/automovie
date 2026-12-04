@@ -1,19 +1,12 @@
-import { FamilyConicFit as F } from "./FamilyConicFit";
-import { FamilyConicNearest as D } from "./FamilyConicNearest";
-import type { FamilyConicSection as C } from "./FamilyConicSection";
-import { FamilyConicSource as R } from "./FamilyConicSource";
-import { NodeCanvasCamera } from "./render/NodeCanvasCamera";
-import { NodeCanvasRaster } from "./render/NodeCanvasRaster";
-import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
 import {
   AutoMovieEngineLoftPoint,
-  AutoMovieEngineViewChain as Q,
   AutoMovieEngineViewLoft,
+  AutoMovieEngineViewChain as Q,
 } from "@automovie/engine";
 import {
+  AutoMovieHumanF1,
   AutoMovieHumanConicLoft as H,
   AutoMovieHumanConicSection as S,
-  AutoMovieHumanF1,
 } from "@automovie/human";
 import type {
   IAutoMovieHumanConicLoft,
@@ -25,6 +18,14 @@ import type {
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
+
+import { FamilyConicFit as F } from "./FamilyConicFit";
+import { FamilyConicNearest as D } from "./FamilyConicNearest";
+import type { FamilyConicSection as C } from "./FamilyConicSection";
+import { FamilyConicSource as R } from "./FamilyConicSource";
+import { NodeCanvasCamera } from "./render/NodeCanvasCamera";
+import { NodeCanvasRaster } from "./render/NodeCanvasRaster";
+import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
 
 /**
  * Where a stored piece's fields leave the flow of their own knots, and whether laying them again from their neighbours brings the skin the
@@ -189,34 +190,6 @@ export namespace FamilyConicFlow {
     >;
   }
 
-  /** The realized skin of a piece sampled on its chart grid, and the samples (grid quads) its owner holds. */
-  interface ISkin {
-    /** The grid's stations, mm. */
-    stations: number[];
-
-    /** Phases round each station, uniform from 0. */
-    phases: number;
-
-    /** Each grid point, three numbers per point, station-major, mm. */
-    points: Float64Array;
-
-    /** The kept quads by their first corner's index, and each one's area, mm², and cell key. */
-    kept: { index: number[]; area: number[]; cell: string[] };
-  }
-
-  function f2(x: number): string {
-    return Number.isFinite(x) ? x.toFixed(2) : String(x);
-  }
-  function median(xs: readonly number[]): number {
-    const s: number[] = [...xs].sort((a: number, b: number): number => a - b);
-    return s.length === 0
-      ? 0
-      : s.length % 2 === 1
-        ? s[(s.length - 1) / 2]!
-        : (s[s.length / 2 - 1]! + s[s.length / 2]!) / 2;
-  }
-  type Chain = NonNullable<IAutoMovieViewLoft.IResult["chain"]>;
-
   /** Each field's leave-one-out value at each interior knot, the natural cubic through its other knots there; NaN at the ends. */
   export function leaveOneOut(family: IAutoMovieHumanConicLoft.IFamily): number[][] {
     return family.values.map((field: number[]): number[] =>
@@ -261,7 +234,6 @@ export namespace FamilyConicFlow {
     }
     return { ...family, values };
   }
-
   /**
    * Every stored piece as the figure carries it, with the figure's own source of it.
    *
@@ -341,7 +313,6 @@ export namespace FamilyConicFlow {
       }
     return { parts: out, absent };
   }
-
   /**
    * The chart ranges an owner holds in a round's `owners.json`, with the round's area, signed mean and farthest there.
    *
@@ -382,310 +353,6 @@ export namespace FamilyConicFlow {
         });
       }
     return { side: round.cellMm, cells };
-  }
-
-  /** Whether a phase lies in a range that may be unwrapped past a turn. */
-  function within(phase: number, range: readonly [number, number]): boolean {
-    const k: number = Math.ceil((range[0] - phase) / (2 * Math.PI) - 1e-12);
-    return phase + 2 * Math.PI * k <= range[1] + 1e-12;
-  }
-
-  /** The chain's points on a grid: every station, `phases` uniform phases round it. */
-  function grid(
-    chain: Chain,
-    stations: readonly number[],
-    phases: number,
-  ): Float64Array {
-    const points: Float64Array = new Float64Array(stations.length * phases * 3);
-    stations.forEach((s: number, i: number): void => {
-      for (let j: number = 0; j < phases; ++j) {
-        const p: number[] = AutoMovieEngineLoftPoint.point(
-          chain,
-          s,
-          (2 * Math.PI * j) / phases,
-        );
-        points.set([p[0]!, p[1]!, p[2]!], (i * phases + j) * 3);
-      }
-    });
-    return points;
-  }
-
-  /**
-   * The piece's realized skin sampled on its chart grid over its owned stations, and the grid quads its owner holds: a quad is kept when
-   * its centre's cell is an owned cell and its centre's station and phase lie inside the owner's ranges there.
-   *
-   * @param chain The piece lofted as the figure lofts it.
-   * @param domain The stations the chain spans, mm.
-   * @param own The owner's cells.
-   */
-  function skin(
-    chain: Chain,
-    domain: readonly [number, number],
-    own: IOwned,
-  ): ISkin | null {
-    const ranges = [...own.cells.values()];
-    if (ranges.length === 0) return null;
-    const lo: number = Math.max(
-      domain[0],
-      Math.min(...ranges.map((r): number => r.stations[0])),
-    );
-    const hi: number = Math.min(
-      domain[1],
-      Math.max(...ranges.map((r): number => r.stations[1])),
-    );
-    const stations: number[] = [];
-    for (
-      let s: number = Math.ceil(lo / STEP_MM) * STEP_MM;
-      s <= hi + 1e-9;
-      s += STEP_MM
-    )
-      stations.push(s);
-    if (stations.length < 2) return null;
-    // Phases round: the widest ring's length over the step, read on 256 phases at every tenth station.
-    let widest: number = 0;
-    for (let i: number = 0; i < stations.length; i += 10) {
-      const ring: Float64Array = grid(chain, [stations[i]!], 256);
-      let length: number = 0;
-      for (let j: number = 0; j < 256; ++j) {
-        const k: number = ((j + 1) % 256) * 3;
-        length += Math.hypot(
-          ring[k]! - ring[j * 3]!,
-          ring[k + 1]! - ring[j * 3 + 1]!,
-          ring[k + 2]! - ring[j * 3 + 2]!,
-        );
-      }
-      widest = Math.max(widest, length);
-    }
-    const phases: number = Math.max(64, 8 * Math.ceil(widest / STEP_MM / 8));
-    const points: Float64Array = grid(chain, stations, phases);
-    const kept: ISkin["kept"] = { index: [], area: [], cell: [] };
-    function at(i: number, j: number): D.V3 {
-      const k: number = (i * phases + (j % phases)) * 3;
-      return [points[k]!, points[k + 1]!, points[k + 2]!];
-    }
-    for (let i: number = 0; i + 1 < stations.length; ++i)
-      for (let j: number = 0; j < phases; ++j) {
-        const [a, b, c, d]: D.V3[] = [
-          at(i, j),
-          at(i + 1, j),
-          at(i + 1, j + 1),
-          at(i, j + 1),
-        ];
-        const centre: D.V3 = [0, 1, 2].map(
-          (q: number): number => (a[q]! + b[q]! + c[q]! + d[q]!) / 4,
-        ) as D.V3;
-        const cell: string = centre
-          .map((x: number): number => Math.floor(x / own.side))
-          .join(",");
-        const range = own.cells.get(cell);
-        if (range === undefined) continue;
-        const s: number = (stations[i]! + stations[i + 1]!) / 2;
-        if (
-          s < range.stations[0] ||
-          s > range.stations[1] ||
-          !within((2 * Math.PI * (j + 0.5)) / phases, range.phases)
-        )
-          continue;
-        const n: D.V3 = D.cross(D.sub(c, a), D.sub(b, d));
-        kept.index.push(i * phases + j);
-        kept.area.push(Math.hypot(n[0], n[1], n[2]) / 2);
-        kept.cell.push(cell);
-      }
-    return { stations, phases, points, kept };
-  }
-
-  /**
-   * Each kept quad's miss: the mean of its four corners' signed distances to the reference, as the gate reads a triangle by its corners'
-   * mean; a corner with no reference triangle within reach takes the gate's stand-in, four cells.
-   *
-   * @param points The grid's points, from the skin's grid or another chain's on the same grid.
-   * @param phases Phases round each station.
-   * @param quads The quads by their first corner's index.
-   * @param reference The reference triangles.
-   * @param cache Each grid point's distance once read, NaN before.
-   */
-  function misses(
-    points: Float64Array,
-    phases: number,
-    quads: readonly number[],
-    reference: D.IGrid,
-    cache: Float64Array,
-  ): number[] {
-    function read(v: number): number {
-      if (Number.isNaN(cache[v]!))
-        cache[v] =
-          D.distance(reference, [
-            points[v * 3]!,
-            points[v * 3 + 1]!,
-            points[v * 3 + 2]!,
-          ]) ?? 4 * D.CELL_MM;
-      return cache[v]!;
-    }
-    return quads.map((q: number): number => {
-      const [i, j]: number[] = [Math.floor(q / phases), q % phases];
-      const next: number = (j! + 1) % phases;
-      return (
-        (read(i! * phases + j!) +
-          read((i! + 1) * phases + j!) +
-          read((i! + 1) * phases + next) +
-          read(i! * phases + next)) /
-        4
-      );
-    });
-  }
-
-  /** Largest, 99th percentile, area-weighted mean and count past 1 mm of a set of misses. */
-  function figures(
-    values: readonly number[],
-    areas: readonly number[],
-  ): Pick<IMiss, "samples" | "max" | "p99" | "mean" | "over"> {
-    const sorted: number[] = values
-      .map(Math.abs)
-      .sort((a: number, b: number): number => a - b);
-    const area: number = areas.reduce(
-      (a: number, b: number): number => a + b,
-      0,
-    );
-    return {
-      samples: sorted.length,
-      max: sorted.at(-1) ?? NaN,
-      p99:
-        sorted[Math.min(sorted.length - 1, Math.floor(0.99 * sorted.length))] ??
-        NaN,
-      mean:
-        values.reduce(
-          (sum: number, v: number, k: number): number =>
-            sum + Math.abs(v) * areas[k]!,
-          0,
-        ) / Math.max(1e-12, area),
-      over: sorted.filter((d: number): boolean => d > 1).length,
-    };
-  }
-
-  /** Whether a closed polygon crosses itself. */
-  function crosses(ring: readonly C.P[]): boolean {
-    const n: number = ring.length;
-    function side(a: C.P, b: C.P, c: C.P): number {
-      return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-    }
-    for (let i: number = 0; i < n; ++i)
-      for (let j: number = i + 2; j < n; ++j) {
-        if (i === 0 && j === n - 1) continue;
-        const a: C.P = ring[i]!,
-          b: C.P = ring[(i + 1) % n]!,
-          c: C.P = ring[j]!,
-          d: C.P = ring[(j + 1) % n]!;
-        if (
-          side(a, b, c) * side(a, b, d) < 0 &&
-          side(c, d, a) * side(c, d, b) < 0
-        )
-          return true;
-      }
-    return false;
-  }
-
-  /**
-   * The stations of a span whose realized ring, wall and reliefs, crosses itself in its station's plane, and those whose fields the section
-   * model refuses.
-   *
-   * @param family The piece as the figure lofts it.
-   * @param chain Its loft.
-   * @param stations The grid's stations in the span, mm.
-   */
-  function faults(
-    family: IAutoMovieHumanConicLoft.IFamily,
-    chain: Chain,
-    stations: readonly number[],
-  ): { folds: number; refused: number } {
-    const read: (s: number) => number[] = H.reader(family);
-    const axis = H.axis(family);
-    let folds: number = 0,
-      refused: number = 0;
-    for (const s of stations) {
-      if (
-        s >= family.knots[0]! &&
-        s <= family.knots.at(-1)! &&
-        S.chain(read(s), family.layout).fault !== null
-      )
-        ++refused;
-      const frame = axis.at(s);
-      const ring: C.P[] = Array.from(
-        { length: FOLD_PHASES },
-        (_: unknown, j: number): C.P => {
-          const p: number[] = AutoMovieEngineLoftPoint.point(
-            chain,
-            s,
-            (2 * Math.PI * j) / FOLD_PHASES,
-          );
-          const r: number[] = [0, 1, 2].map(
-            (k: number): number => p[k]! - frame.origin[k]!,
-          );
-          return [
-            r[0]! * frame.u[0] + r[1]! * frame.u[1] + r[2]! * frame.u[2],
-            r[0]! * frame.v[0] + r[1]! * frame.v[1] + r[2]! * frame.v[2],
-          ];
-        },
-      );
-      if (crosses(ring)) ++folds;
-    }
-    return { folds, refused };
-  }
-
-  /** A field vector's section as a polygon: each conic arc of the model's chain sampled `per` times. */
-  function polygon(
-    values: readonly number[],
-    layout: IAutoMovieHumanConicSection.ILayout,
-    per: number = 16,
-  ): C.P[] {
-    const input = S.resolve(values, layout).input;
-    const n: number = input.points.length;
-    const out: C.P[] = [];
-    for (let k: number = 0; k < n; ++k) {
-      const p0 = input.points[k]!,
-        p2 = input.points[(k + 1) % n]!;
-      const a: C.P = S.meet(
-        [p0[0]!, p0[1]!],
-        [input.tangents[k]![0]!, input.tangents[k]![1]!],
-        [p2[0]!, p2[1]!],
-        [input.tangents[(k + 1) % n]![0]!, input.tangents[(k + 1) % n]![1]!],
-      );
-      const w: number = input.shoulders[k]! / (1 - input.shoulders[k]!);
-      for (let i: number = 0; i < per; ++i) {
-        const t: number = i / per;
-        const b0: number = (1 - t) ** 2,
-          b1: number = 2 * t * (1 - t) * w,
-          b2: number = t * t;
-        const d: number = b0 + b1 + b2;
-        out.push([
-          (b0 * p0[0]! + b1 * a[0] + b2 * p2[0]!) / d,
-          (b0 * p0[1]! + b1 * a[1] + b2 * p2[1]!) / d,
-        ]);
-      }
-    }
-    return out;
-  }
-
-  /** Distance from a point to a closed polyline. */
-  function nearest(p: C.P, ring: readonly C.P[]): number {
-    let best: number = Infinity;
-    for (let k: number = 0; k < ring.length; ++k) {
-      const a: C.P = ring[k]!,
-        b: C.P = ring[(k + 1) % ring.length]!;
-      const d: C.P = [b[0] - a[0], b[1] - a[1]];
-      const t: number = Math.max(
-        0,
-        Math.min(
-          1,
-          ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) /
-            (d[0] * d[0] + d[1] * d[1] || 1),
-        ),
-      );
-      best = Math.min(
-        best,
-        Math.hypot(p[0] - a[0] - t * d[0], p[1] - a[1] - t * d[1]),
-      );
-    }
-    return best;
   }
 
   /**
@@ -782,49 +449,6 @@ export namespace FamilyConicFlow {
       }
     });
     return [...byKnots.values()];
-  }
-
-  /** The realized skin over a span as a mesh in metres, read on the chain, its stations inside `marked` in their own colour. */
-  function mesh(
-    chain: Chain,
-    span: readonly [number, number],
-    marked: readonly [number, number],
-    id: string,
-  ): N.Mesh[] {
-    const stations: number[] = [];
-    for (let s: number = span[0]; s <= span[1] + 1e-9; s += 0.5)
-      stations.push(s);
-    const about: number = 192;
-    const positions: number[] = Array.from(
-      grid(chain, stations, about),
-      (x: number): number => x / 1000,
-    );
-    const plain: number[] = [],
-      inside: number[] = [];
-    for (let i: number = 0; i + 1 < stations.length; ++i)
-      for (let j: number = 0; j < about; ++j) {
-        const a: number = i * about + j,
-          b: number = i * about + ((j + 1) % about);
-        const into: number[] =
-          stations[i]! >= marked[0] - 1e-9 &&
-          stations[i + 1]! <= marked[1] + 1e-9
-            ? inside
-            : plain;
-        into.push(a, a + about, b, b, a + about, b + about);
-      }
-    return [
-      { id, positions, indices: plain, colour: [0.64, 0.65, 0.67] },
-      {
-        id: id + ".relayed",
-        positions,
-        indices: inside,
-        colour: [0.86, 0.55, 0.32],
-      },
-    ];
-  }
-
-  function missText(m: IMiss): string {
-    return `${m.samples}:${f2(m.max)}/${f2(m.p99)}/${f2(m.mean)}/${m.over}/${m.folds}/${m.refused}`;
   }
 
   /** Read every piece, flag, check on its owned skin, write the tables, relays, frames, the cross-check and the summary. */
@@ -1306,6 +930,383 @@ export namespace FamilyConicFlow {
     process.stdout.write(
       JSON.stringify({ event: "flow-complete", out }) + "\n",
     );
+  }
+
+  /** The realized skin of a piece sampled on its chart grid, and the samples (grid quads) its owner holds. */
+  interface ISkin {
+    /** The grid's stations, mm. */
+    stations: number[];
+
+    /** Phases round each station, uniform from 0. */
+    phases: number;
+
+    /** Each grid point, three numbers per point, station-major, mm. */
+    points: Float64Array;
+
+    /** The kept quads by their first corner's index, and each one's area, mm², and cell key. */
+    kept: { index: number[]; area: number[]; cell: string[] };
+  }
+
+  function f2(x: number): string {
+    return Number.isFinite(x) ? x.toFixed(2) : String(x);
+  }
+
+  function median(xs: readonly number[]): number {
+    const s: number[] = [...xs].sort((a: number, b: number): number => a - b);
+    return s.length === 0
+      ? 0
+      : s.length % 2 === 1
+        ? s[(s.length - 1) / 2]!
+        : (s[s.length / 2 - 1]! + s[s.length / 2]!) / 2;
+  }
+
+  type Chain = NonNullable<IAutoMovieViewLoft.IResult["chain"]>;
+
+  /** Whether a phase lies in a range that may be unwrapped past a turn. */
+  function within(phase: number, range: readonly [number, number]): boolean {
+    const k: number = Math.ceil((range[0] - phase) / (2 * Math.PI) - 1e-12);
+    return phase + 2 * Math.PI * k <= range[1] + 1e-12;
+  }
+
+  /** The chain's points on a grid: every station, `phases` uniform phases round it. */
+  function grid(
+    chain: Chain,
+    stations: readonly number[],
+    phases: number,
+  ): Float64Array {
+    const points: Float64Array = new Float64Array(stations.length * phases * 3);
+    stations.forEach((s: number, i: number): void => {
+      for (let j: number = 0; j < phases; ++j) {
+        const p: number[] = AutoMovieEngineLoftPoint.point(
+          chain,
+          s,
+          (2 * Math.PI * j) / phases,
+        );
+        points.set([p[0]!, p[1]!, p[2]!], (i * phases + j) * 3);
+      }
+    });
+    return points;
+  }
+
+  /**
+   * The piece's realized skin sampled on its chart grid over its owned stations, and the grid quads its owner holds: a quad is kept when
+   * its centre's cell is an owned cell and its centre's station and phase lie inside the owner's ranges there.
+   *
+   * @param chain The piece lofted as the figure lofts it.
+   * @param domain The stations the chain spans, mm.
+   * @param own The owner's cells.
+   */
+  function skin(
+    chain: Chain,
+    domain: readonly [number, number],
+    own: IOwned,
+  ): ISkin | null {
+    const ranges = [...own.cells.values()];
+    if (ranges.length === 0) return null;
+    const lo: number = Math.max(
+      domain[0],
+      Math.min(...ranges.map((r): number => r.stations[0])),
+    );
+    const hi: number = Math.min(
+      domain[1],
+      Math.max(...ranges.map((r): number => r.stations[1])),
+    );
+    const stations: number[] = [];
+    for (
+      let s: number = Math.ceil(lo / STEP_MM) * STEP_MM;
+      s <= hi + 1e-9;
+      s += STEP_MM
+    )
+      stations.push(s);
+    if (stations.length < 2) return null;
+    // Phases round: the widest ring's length over the step, read on 256 phases at every tenth station.
+    let widest: number = 0;
+    for (let i: number = 0; i < stations.length; i += 10) {
+      const ring: Float64Array = grid(chain, [stations[i]!], 256);
+      let length: number = 0;
+      for (let j: number = 0; j < 256; ++j) {
+        const k: number = ((j + 1) % 256) * 3;
+        length += Math.hypot(
+          ring[k]! - ring[j * 3]!,
+          ring[k + 1]! - ring[j * 3 + 1]!,
+          ring[k + 2]! - ring[j * 3 + 2]!,
+        );
+      }
+      widest = Math.max(widest, length);
+    }
+    const phases: number = Math.max(64, 8 * Math.ceil(widest / STEP_MM / 8));
+    const points: Float64Array = grid(chain, stations, phases);
+    const kept: ISkin["kept"] = { index: [], area: [], cell: [] };
+    function at(i: number, j: number): D.V3 {
+      const k: number = (i * phases + (j % phases)) * 3;
+      return [points[k]!, points[k + 1]!, points[k + 2]!];
+    }
+    for (let i: number = 0; i + 1 < stations.length; ++i)
+      for (let j: number = 0; j < phases; ++j) {
+        const [a, b, c, d]: D.V3[] = [
+          at(i, j),
+          at(i + 1, j),
+          at(i + 1, j + 1),
+          at(i, j + 1),
+        ];
+        const centre: D.V3 = [0, 1, 2].map(
+          (q: number): number => (a[q]! + b[q]! + c[q]! + d[q]!) / 4,
+        ) as D.V3;
+        const cell: string = centre
+          .map((x: number): number => Math.floor(x / own.side))
+          .join(",");
+        const range = own.cells.get(cell);
+        if (range === undefined) continue;
+        const s: number = (stations[i]! + stations[i + 1]!) / 2;
+        if (
+          s < range.stations[0] ||
+          s > range.stations[1] ||
+          !within((2 * Math.PI * (j + 0.5)) / phases, range.phases)
+        )
+          continue;
+        const n: D.V3 = D.cross(D.sub(c, a), D.sub(b, d));
+        kept.index.push(i * phases + j);
+        kept.area.push(Math.hypot(n[0], n[1], n[2]) / 2);
+        kept.cell.push(cell);
+      }
+    return { stations, phases, points, kept };
+  }
+
+  /**
+   * Each kept quad's miss: the mean of its four corners' signed distances to the reference, as the gate reads a triangle by its corners'
+   * mean; a corner with no reference triangle within reach takes the gate's stand-in, four cells.
+   *
+   * @param points The grid's points, from the skin's grid or another chain's on the same grid.
+   * @param phases Phases round each station.
+   * @param quads The quads by their first corner's index.
+   * @param reference The reference triangles.
+   * @param cache Each grid point's distance once read, NaN before.
+   */
+  function misses(
+    points: Float64Array,
+    phases: number,
+    quads: readonly number[],
+    reference: D.IGrid,
+    cache: Float64Array,
+  ): number[] {
+    function read(v: number): number {
+      if (Number.isNaN(cache[v]!))
+        cache[v] =
+          D.distance(reference, [
+            points[v * 3]!,
+            points[v * 3 + 1]!,
+            points[v * 3 + 2]!,
+          ]) ?? 4 * D.CELL_MM;
+      return cache[v]!;
+    }
+    return quads.map((q: number): number => {
+      const [i, j]: number[] = [Math.floor(q / phases), q % phases];
+      const next: number = (j! + 1) % phases;
+      return (
+        (read(i! * phases + j!) +
+          read((i! + 1) * phases + j!) +
+          read((i! + 1) * phases + next) +
+          read(i! * phases + next)) /
+        4
+      );
+    });
+  }
+
+  /** Largest, 99th percentile, area-weighted mean and count past 1 mm of a set of misses. */
+  function figures(
+    values: readonly number[],
+    areas: readonly number[],
+  ): Pick<IMiss, "samples" | "max" | "p99" | "mean" | "over"> {
+    const sorted: number[] = values
+      .map(Math.abs)
+      .sort((a: number, b: number): number => a - b);
+    const area: number = areas.reduce(
+      (a: number, b: number): number => a + b,
+      0,
+    );
+    return {
+      samples: sorted.length,
+      max: sorted.at(-1) ?? NaN,
+      p99:
+        sorted[Math.min(sorted.length - 1, Math.floor(0.99 * sorted.length))] ??
+        NaN,
+      mean:
+        values.reduce(
+          (sum: number, v: number, k: number): number =>
+            sum + Math.abs(v) * areas[k]!,
+          0,
+        ) / Math.max(1e-12, area),
+      over: sorted.filter((d: number): boolean => d > 1).length,
+    };
+  }
+
+  /** Whether a closed polygon crosses itself. */
+  function crosses(ring: readonly C.P[]): boolean {
+    const n: number = ring.length;
+    function side(a: C.P, b: C.P, c: C.P): number {
+      return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    }
+    for (let i: number = 0; i < n; ++i)
+      for (let j: number = i + 2; j < n; ++j) {
+        if (i === 0 && j === n - 1) continue;
+        const a: C.P = ring[i]!,
+          b: C.P = ring[(i + 1) % n]!,
+          c: C.P = ring[j]!,
+          d: C.P = ring[(j + 1) % n]!;
+        if (
+          side(a, b, c) * side(a, b, d) < 0 &&
+          side(c, d, a) * side(c, d, b) < 0
+        )
+          return true;
+      }
+    return false;
+  }
+
+  /**
+   * The stations of a span whose realized ring, wall and reliefs, crosses itself in its station's plane, and those whose fields the section
+   * model refuses.
+   *
+   * @param family The piece as the figure lofts it.
+   * @param chain Its loft.
+   * @param stations The grid's stations in the span, mm.
+   */
+  function faults(
+    family: IAutoMovieHumanConicLoft.IFamily,
+    chain: Chain,
+    stations: readonly number[],
+  ): { folds: number; refused: number } {
+    const read: (s: number) => number[] = H.reader(family);
+    const axis = H.axis(family);
+    let folds: number = 0,
+      refused: number = 0;
+    for (const s of stations) {
+      if (
+        s >= family.knots[0]! &&
+        s <= family.knots.at(-1)! &&
+        S.chain(read(s), family.layout).fault !== null
+      )
+        ++refused;
+      const frame = axis.at(s);
+      const ring: C.P[] = Array.from(
+        { length: FOLD_PHASES },
+        (_: unknown, j: number): C.P => {
+          const p: number[] = AutoMovieEngineLoftPoint.point(
+            chain,
+            s,
+            (2 * Math.PI * j) / FOLD_PHASES,
+          );
+          const r: number[] = [0, 1, 2].map(
+            (k: number): number => p[k]! - frame.origin[k]!,
+          );
+          return [
+            r[0]! * frame.u[0] + r[1]! * frame.u[1] + r[2]! * frame.u[2],
+            r[0]! * frame.v[0] + r[1]! * frame.v[1] + r[2]! * frame.v[2],
+          ];
+        },
+      );
+      if (crosses(ring)) ++folds;
+    }
+    return { folds, refused };
+  }
+
+  /** A field vector's section as a polygon: each conic arc of the model's chain sampled `per` times. */
+  function polygon(
+    values: readonly number[],
+    layout: IAutoMovieHumanConicSection.ILayout,
+    per: number = 16,
+  ): C.P[] {
+    const input = S.resolve(values, layout).input;
+    const n: number = input.points.length;
+    const out: C.P[] = [];
+    for (let k: number = 0; k < n; ++k) {
+      const p0 = input.points[k]!,
+        p2 = input.points[(k + 1) % n]!;
+      const a: C.P = S.meet(
+        [p0[0]!, p0[1]!],
+        [input.tangents[k]![0]!, input.tangents[k]![1]!],
+        [p2[0]!, p2[1]!],
+        [input.tangents[(k + 1) % n]![0]!, input.tangents[(k + 1) % n]![1]!],
+      );
+      const w: number = input.shoulders[k]! / (1 - input.shoulders[k]!);
+      for (let i: number = 0; i < per; ++i) {
+        const t: number = i / per;
+        const b0: number = (1 - t) ** 2,
+          b1: number = 2 * t * (1 - t) * w,
+          b2: number = t * t;
+        const d: number = b0 + b1 + b2;
+        out.push([
+          (b0 * p0[0]! + b1 * a[0] + b2 * p2[0]!) / d,
+          (b0 * p0[1]! + b1 * a[1] + b2 * p2[1]!) / d,
+        ]);
+      }
+    }
+    return out;
+  }
+
+  /** Distance from a point to a closed polyline. */
+  function nearest(p: C.P, ring: readonly C.P[]): number {
+    let best: number = Infinity;
+    for (let k: number = 0; k < ring.length; ++k) {
+      const a: C.P = ring[k]!,
+        b: C.P = ring[(k + 1) % ring.length]!;
+      const d: C.P = [b[0] - a[0], b[1] - a[1]];
+      const t: number = Math.max(
+        0,
+        Math.min(
+          1,
+          ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) /
+            (d[0] * d[0] + d[1] * d[1] || 1),
+        ),
+      );
+      best = Math.min(
+        best,
+        Math.hypot(p[0] - a[0] - t * d[0], p[1] - a[1] - t * d[1]),
+      );
+    }
+    return best;
+  }
+
+  /** The realized skin over a span as a mesh in metres, read on the chain, its stations inside `marked` in their own colour. */
+  function mesh(
+    chain: Chain,
+    span: readonly [number, number],
+    marked: readonly [number, number],
+    id: string,
+  ): N.Mesh[] {
+    const stations: number[] = [];
+    for (let s: number = span[0]; s <= span[1] + 1e-9; s += 0.5)
+      stations.push(s);
+    const about: number = 192;
+    const positions: number[] = Array.from(
+      grid(chain, stations, about),
+      (x: number): number => x / 1000,
+    );
+    const plain: number[] = [],
+      inside: number[] = [];
+    for (let i: number = 0; i + 1 < stations.length; ++i)
+      for (let j: number = 0; j < about; ++j) {
+        const a: number = i * about + j,
+          b: number = i * about + ((j + 1) % about);
+        const into: number[] =
+          stations[i]! >= marked[0] - 1e-9 &&
+          stations[i + 1]! <= marked[1] + 1e-9
+            ? inside
+            : plain;
+        into.push(a, a + about, b, b, a + about, b + about);
+      }
+    return [
+      { id, positions, indices: plain, colour: [0.64, 0.65, 0.67] },
+      {
+        id: id + ".relayed",
+        positions,
+        indices: inside,
+        colour: [0.86, 0.55, 0.32],
+      },
+    ];
+  }
+
+  function missText(m: IMiss): string {
+    return `${m.samples}:${f2(m.max)}/${f2(m.p99)}/${f2(m.mean)}/${m.over}/${m.folds}/${m.refused}`;
   }
 }
 

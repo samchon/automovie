@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
+
 import type { IHumanReachTrajectoryHold } from "./IHumanReachTrajectoryHold";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
 

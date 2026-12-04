@@ -5,11 +5,6 @@ import { TestValidator } from "@nestia/e2e";
 import { contourStripOracle as O } from "../../internal/contourStripOracle";
 import { throwsError } from "../../internal/throwsError";
 
-type Observation = Omit<
-  NonNullable<IAutoMovieContourLoft64.IResult["stripObservations"]>[number],
-  "beforeMm" | "afterMm" | "group"
->;
-
 /**
  * `tessellateContourStrip64(a, b, emit, identity?, observe?)` tiles the strip
  * between two contour boundaries with the fixed-seam path of least unsigned
@@ -249,3 +244,8 @@ export function test_engine_geometry_contour_strip(): void {
     ),
   );
 }
+
+type Observation = Omit<
+  NonNullable<IAutoMovieContourLoft64.IResult["stripObservations"]>[number],
+  "beforeMm" | "afterMm" | "group"
+>;

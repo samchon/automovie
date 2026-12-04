@@ -19,7 +19,10 @@ export namespace AutoMovieCliCaptureTypes {
     /** The production's root folder, the working directory. */
     root: string;
 
-    /** The environment, read for `CHROME_PATH` and `FFMPEG_PATH`. */
+    /**
+     * The environment, read for `CHROME_PATH` and `FFMPEG_PATH`.
+     * `AUTOMOVIE_CAPTURE_TIMING=1` emits drawn capture activity on stderr.
+     */
     env: Readonly<Record<string, string | undefined>>;
 
     /** The caller's output sink, default standard output. */

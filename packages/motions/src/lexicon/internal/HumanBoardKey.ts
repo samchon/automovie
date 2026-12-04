@@ -17,11 +17,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
 import type { HumanMountedFrame } from "./HumanMountedFrame";
-import { prepareHangMountedLeg } from "./hangMountedLeg";
+import { prepareHangMountedLeg } from "./prepareHangMountedLeg";
 
 /*
  * A boarding's seated key in the seat's frame: upright and astride with the

@@ -109,13 +109,19 @@ export async function test_motions_climbing_supported_course_plan(): Promise<voi
 
   const oneRail: IAutoMovieMotionHumanProp = {
     ...ladder,
-    affordances: (ladder.affordances ?? []).filter(({ id }) => id !== "leftRail"),
+    affordances: (ladder.affordances ?? []).filter(
+      ({ id }) => id !== "leftRail",
+    ),
   };
   const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
-    () => AutoMovieMotionHumanLadderTreeClimb.climbLadderAccess(
-      motionActionContext(body, params, { props: [oneRail, loft], tempo: 1.5 }),
-    ),
+    () =>
+      AutoMovieMotionHumanLadderTreeClimb.climbLadderAccess(
+        motionActionContext(body, params, {
+          props: [oneRail, loft],
+          tempo: 1.5,
+        }),
+      ),
   );
   assert.equal(refusal?.kind, "affordance");
   assert.equal(refusal?.axis, "landing.point");
@@ -123,7 +129,9 @@ export async function test_motions_climbing_supported_course_plan(): Promise<voi
 
   /** Read the time of a stance cue on the authored clock. */
   function cue(name: string): number {
-    const time: number | undefined = plan.events.find((event) => event.name === name)?.time;
+    const time: number | undefined = plan.events.find(
+      (event) => event.name === name,
+    )?.time;
     assert.ok(time !== undefined, name);
     return time;
   }

@@ -1,18 +1,19 @@
-import { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
-import type {
-  IAutoMovieAffordanceCoupling,
-  IAutoMovieAffordanceTravelRange,
-  IAutoMovieViolationAppendRotationSink,
+import {
+  IAutoMovieAffordance,
+  IAutoMovieVector3,
+  type IAutoMovieAffordanceCoupling,
+  type IAutoMovieAffordanceTravelRange,
+  type IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { prepareInterpolateAffordanceTravel } from "./internal/interpolateAffordanceTravel";
+import { AutoMovieEngineValidation } from "./AutoMovieEngineValidation";
 import { DIMENSIONS } from "./internal/DIMENSIONS";
 import { REVERSIBLE } from "./internal/REVERSIBLE";
-import { prepareEndpoint } from "./internal/endpoint";
+import { prepareEndpoint } from "./internal/prepareEndpoint";
+import { prepareInterpolateAffordanceTravel } from "./internal/prepareInterpolateAffordanceTravel";
 import { usableSpan } from "./internal/usableSpan";
 import { validateOutline } from "./internal/validateOutline";
-import { AutoMovieEngineValidation } from "./AutoMovieEngineValidation";
 
 /** Validate affordances and measure their coupled travel. */
 export namespace AutoMovieEngineAffordanceValidation {
@@ -150,30 +151,6 @@ export namespace AutoMovieEngineAffordanceValidation {
     return (leader) => readFollowedTable(table, leader, segments);
   }
 
-  function readFollowedTable(
-    table: readonly IAutoMovieAffordanceCoupling.IPoint[],
-    leader: number,
-    segments?: readonly ((leader: number) => number)[],
-  ): number {
-    if (leader <= table[0]!.leader) return table[0]!.follower;
-    if (leader >= table[table.length - 1]!.leader)
-      return table[table.length - 1]!.follower;
-
-    // The last row at or before the leader's travel, and the next.
-    let low: number = 0;
-    let high: number = table.length - 1;
-    while (high - low > 1) {
-      const middle: number = (low + high) >> 1;
-      if (table[middle]!.leader <= leader) low = middle;
-      else high = middle;
-    }
-    const { leader: x0, follower: y0 } = table[low]!;
-    if (leader === x0) return y0;
-    if (segments !== undefined) return segments[low]!(leader);
-    const { leader: x1, follower: y1 } = table[high]!;
-    return prepareInterpolateAffordanceTravel(x0, x1, y0, y1)(leader);
-  }
-
   /**
    * The unique leader travel that gives a requested follower travel.
    *
@@ -206,7 +183,11 @@ export namespace AutoMovieEngineAffordanceValidation {
       const endpoint =
         domain === undefined
           ? undefined
-          : prepareEndpoint((leader) => ratio * leader, domain, Math.sign(ratio));
+          : prepareEndpoint(
+              (leader) => ratio * leader,
+              domain,
+              Math.sign(ratio),
+            );
       return (follower): number | null => {
         const end: number | null | undefined = endpoint?.(follower);
         if (end !== undefined) return end;
@@ -315,5 +296,29 @@ export namespace AutoMovieEngineAffordanceValidation {
           : 0,
       maximum: travel ?? 0,
     };
+  }
+
+  function readFollowedTable(
+    table: readonly IAutoMovieAffordanceCoupling.IPoint[],
+    leader: number,
+    segments?: readonly ((leader: number) => number)[],
+  ): number {
+    if (leader <= table[0]!.leader) return table[0]!.follower;
+    if (leader >= table[table.length - 1]!.leader)
+      return table[table.length - 1]!.follower;
+
+    // The last row at or before the leader's travel, and the next.
+    let low: number = 0;
+    let high: number = table.length - 1;
+    while (high - low > 1) {
+      const middle: number = (low + high) >> 1;
+      if (table[middle]!.leader <= leader) low = middle;
+      else high = middle;
+    }
+    const { leader: x0, follower: y0 } = table[low]!;
+    if (leader === x0) return y0;
+    if (segments !== undefined) return segments[low]!(leader);
+    const { leader: x1, follower: y1 } = table[high]!;
+    return prepareInterpolateAffordanceTravel(x0, x1, y0, y1)(leader);
   }
 }

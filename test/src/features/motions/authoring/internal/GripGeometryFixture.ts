@@ -67,7 +67,14 @@ export namespace GripGeometryFixture {
     const pose = AutoMovieMotionHumanPosture.prepareDisplay(context.body);
     return (t: number): IAutoMovieResolvedBones =>
       context.body.poseResolution.resolveMap(
-        pose(sample(t, inputs.map((input) => input(t)), undefined, context.entry.posture)),
+        pose(
+          sample(
+            t,
+            inputs.map((input) => input(t)),
+            undefined,
+            context.entry.posture,
+          ),
+        ),
       );
   }
 }

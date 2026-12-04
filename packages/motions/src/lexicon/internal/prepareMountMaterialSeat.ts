@@ -23,12 +23,12 @@ import type {
 
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { HumanMountOnFrame } from "./HumanMountOnFrame";
 import { PrepareMountMaterialSeatData } from "./PrepareMountMaterialSeatData";
 import { prepareMountSeat } from "./prepareMountSeat";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Prepare the seat goal of an astride mount whose two actual stirrup treads
@@ -273,7 +273,9 @@ function bind(
   const socket: IAutoMovieHumanoidSurfaces.IFrame =
     context.body.surfaces.sockets.seat;
   const resolved = prepareResolveHumanPosture(context.body)(posture).pose;
-  const bones: IAutoMovieResolvedBones = preparePoseBones(context.body, [socket.bone])(resolved);
+  const bones: IAutoMovieResolvedBones = preparePoseBones(context.body, [socket.bone])(
+    resolved,
+  );
   const point: IAutoMovieVector3 =
     AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
       bones[AutoMovieEngineBoneIndex[socket.bone]]!,

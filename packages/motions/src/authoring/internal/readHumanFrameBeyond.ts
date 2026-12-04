@@ -14,14 +14,10 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
-import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import { crossingSurface } from "../../terrain/internal/crossingSurface";
 import { readHumanFrameProp } from "./readHumanFrameProp";
-
-// planNamedCrossing requires a 2 cm gap and keeps a foot's lateral margin.
-const GAP: number = 0.02;
-const LANE_MARGIN: number = 0.65;
 
 /** Read a level heel placement beyond a solid or on a destination deck. */
 export function readHumanFrameBeyond(
@@ -73,7 +69,10 @@ export function readHumanFrameBeyond(
     if (clearance < 0) return badClearance(clearance, null);
     return {
       success: true,
-      frame: { position: frame.point({ x: 0, y: 0, z: far + clearance }), rotation },
+      frame: {
+        position: frame.point({ x: 0, y: 0, z: far + clearance }),
+        rotation,
+      },
     };
   }
 
@@ -111,7 +110,10 @@ export function readHumanFrameBeyond(
       reason: `the landing is narrower than the ${2 * margin} m stance margin`,
       fix: "use a wider landing deck",
     };
-  const lane: number = Math.max(to.left + margin, Math.min(0, to.right - margin));
+  const lane: number = Math.max(
+    to.left + margin,
+    Math.min(0, to.right - margin),
+  );
   return {
     success: true,
     frame: {
@@ -120,6 +122,10 @@ export function readHumanFrameBeyond(
     },
   };
 }
+// planNamedCrossing requires a 2 cm gap and keeps a foot's lateral margin.
+const GAP: number = 0.02;
+
+const LANE_MARGIN: number = 0.65;
 
 /** Resolve a subject-only crossing deck when its top is unambiguous. */
 function readDeck(
@@ -144,10 +150,12 @@ function readDeck(
       fix: "name a deck with one fixed level top surface",
     };
   try {
-    return crossingSurface.prepareRead({ ...context, prop: () => reader }, frame)({
-      prop: subject,
-      point: sites[0]!.id,
-    });
+    return crossingSurface.prepareRead({ ...context, prop: () => reader }, frame)(
+      {
+        prop: subject,
+        point: sites[0]!.id,
+      },
+    );
   } catch (error) {
     if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
     return {

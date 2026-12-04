@@ -23,16 +23,6 @@ const RANGE: IAutoMovieJointConstraint = {
   twist: { min: -30, max: 30 },
 };
 
-/** A pose with the given flexion and twist. */
-function pose(flexion: number, twist: number): IAutoMovieJointPose {
-  return {
-    bone: "leftLowerArm",
-    flexion,
-    abduction: null,
-    twist,
-  };
-}
-
 /**
  * `prepareClampJointRom` clamps angles to declared intervals and an optional swing
  * cone.
@@ -62,25 +52,15 @@ export function test_engine_rom_clamp_joint_rom(): void {
   );
   TestValidator.equals(
     "flexion",
-    [
-      clampHinge(pose(0, 0)).flexion,
-      clampHinge(pose(200, 0)).flexion,
-    ],
+    [clampHinge(pose(0, 0)).flexion, clampHinge(pose(200, 0)).flexion],
     [10, 90],
   );
   TestValidator.equals(
     "twist",
-    [
-      clampHinge(pose(45, 50)).twist,
-      clampHinge(pose(45, -50)).twist,
-    ],
+    [clampHinge(pose(45, 50)).twist, clampHinge(pose(45, -50)).twist],
     [30, -30],
   );
-  TestValidator.equals(
-    "inside",
-    clampHinge(pose(45, 20)),
-    pose(45, 20),
-  );
+  TestValidator.equals("inside", clampHinge(pose(45, 20)), pose(45, 20));
   const cone: IAutoMovieJointConstraint = {
     flexion: { min: -180, max: 180 },
     abduction: { min: -180, max: 180 },
@@ -181,4 +161,14 @@ export function test_engine_rom_clamp_joint_rom(): void {
     "an immobile axis",
     nclose(hinge.abduction!, 0, CAP) && nclose(hinge.flexion!, 100, CAP),
   );
+}
+
+/** A pose with the given flexion and twist. */
+function pose(flexion: number, twist: number): IAutoMovieJointPose {
+  return {
+    bone: "leftLowerArm",
+    flexion,
+    abduction: null,
+    twist,
+  };
 }

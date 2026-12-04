@@ -19,21 +19,6 @@ import { TestValidator } from "@nestia/e2e";
 import { vclose } from "../../internal/vclose";
 
 /**
- * Actual native FK records, with no alternate forward-kinematics
- * implementation.
- */
-type Bones = (IAutoMovieResolvedBone | undefined)[];
-
-/** Explicit moving-bone angular declarations, radians per second. */
-type LocalRates = (IAutoMovieVector3 | undefined)[];
-
-/** Common-frame origin linear and angular rates returned by the product. */
-type Rates = (
-  | AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
-  | undefined
-)[];
-
-/**
  * Differentiate one three-link rig through native forward kinematics.
  * Differentiating planar circles and translations gives the expected rates.
  *
@@ -292,6 +277,21 @@ export function test_engine_kinematics_resolve_bone_rates(): void {
       ),
   );
 }
+
+/**
+ * Actual native FK records, with no alternate forward-kinematics
+ * implementation.
+ */
+type Bones = (IAutoMovieResolvedBone | undefined)[];
+
+/** Explicit moving-bone angular declarations, radians per second. */
+type LocalRates = (IAutoMovieVector3 | undefined)[];
+
+/** Common-frame origin linear and angular rates returned by the product. */
+type Rates = (
+  | AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
+  | undefined
+)[];
 
 /**
  * Make one three-link kinematics fixture; authored scale is ignored by native

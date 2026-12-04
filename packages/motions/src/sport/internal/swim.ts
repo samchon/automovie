@@ -10,19 +10,22 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-
 import { motionClock } from "../../compose/internal/motionClock";
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { SURFACE_SWIM_CYCLE_CLEAR } from "../../compose/swim/SURFACE_SWIM_CYCLE_CLEAR";
+import {
+  SURFACE_SWIM_CYCLE_COORDINATION,
+} from "../../compose/swim/SURFACE_SWIM_CYCLE_COORDINATION";
+import { SURFACE_SWIM_CYCLE_CYCLE } from "../../compose/swim/SURFACE_SWIM_CYCLE_CYCLE";
+import {
+  SURFACE_SWIM_CYCLE_PROPULSIVE,
+} from "../../compose/swim/SURFACE_SWIM_CYCLE_PROPULSIVE";
+import { SURFACE_SWIM_CYCLE_PULL } from "../../compose/swim/SURFACE_SWIM_CYCLE_PULL";
+import { SURFACE_SWIM_CYCLE_ROLL } from "../../compose/swim/SURFACE_SWIM_CYCLE_ROLL";
+import { SURFACE_SWIM_CYCLE_TURN } from "../../compose/swim/SURFACE_SWIM_CYCLE_TURN";
 import { prepareSurfaceStroke } from "../../compose/swim/prepareSurfaceStroke";
-import { surfaceSwimCycleInstants } from "../../compose/swim/surfaceSwimCycle";
-import { SURFACE_SWIM_CYCLE_CYCLE } from "../../compose/swim/surfaceSwimCycle";
-import { SURFACE_SWIM_CYCLE_PULL } from "../../compose/swim/surfaceSwimCycle";
-import { SURFACE_SWIM_CYCLE_PROPULSIVE } from "../../compose/swim/surfaceSwimCycle";
-import { SURFACE_SWIM_CYCLE_COORDINATION } from "../../compose/swim/surfaceSwimCycle";
-import { SURFACE_SWIM_CYCLE_ROLL } from "../../compose/swim/surfaceSwimCycle";
-import { SURFACE_SWIM_CYCLE_TURN } from "../../compose/swim/surfaceSwimCycle";
-import { SURFACE_SWIM_CYCLE_CLEAR } from "../../compose/swim/surfaceSwimCycle";
+import { surfaceSwimCycleInstants } from "../../compose/swim/surfaceSwimCycleInstants";
 
 /*
  * Swimming on a declared water plane: treading water and the front crawl. There

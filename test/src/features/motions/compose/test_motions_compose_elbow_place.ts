@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -7,15 +10,12 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanElbowPlace } from "../../../../../packages/motions/src/compose/internal/motionHumanElbowPlace";
-import { prepareHumanElbowPole } from "../../../../../packages/motions/src/compose/internal/motionHumanElbowPole";
+import { prepareHumanElbowPlace } from "../../../../../packages/motions/src/compose/internal/prepareHumanElbowPlace";
+import { prepareHumanElbowPole } from "../../../../../packages/motions/src/compose/internal/prepareHumanElbowPole";
 import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
-
-/** Rounding of the law of cosines and a normalization, metres. */
-const ROUNDING: number = 1e-9;
 
 /**
  * An arm's elbow placed toward a pole: `motionHumanElbowPlace` puts the bend
@@ -50,7 +50,11 @@ export async function test_motions_compose_elbow_place(): Promise<void> {
     joints: {},
     limbs: {},
   };
-  const frames = preparePoseBones(body, ["leftUpperArm", "leftLowerArm", "leftHand"]);
+  const frames = preparePoseBones(body, [
+    "leftUpperArm",
+    "leftLowerArm",
+    "leftHand",
+  ]);
   const resolve = prepareResolveHumanPosture(body);
   const bones = frames(resolve(standing).pose);
   const place = prepareHumanElbowPlace(body, "left");
@@ -64,10 +68,7 @@ export async function test_motions_compose_elbow_place(): Promise<void> {
   }
 
   // 1. The law of cosines.
-  const placed: IAutoMovieHumanLimbGoal = place(standing,
-    goal,
-    up,
-  );
+  const placed: IAutoMovieHumanLimbGoal = place(standing, goal, up);
   const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.subtract(goal.point, shoulder),
   );
@@ -101,7 +102,8 @@ export async function test_motions_compose_elbow_place(): Promise<void> {
   );
 
   // 2. Out of reach.
-  const far: IAutoMovieHumanLimbGoal = place(standing,
+  const far: IAutoMovieHumanLimbGoal = place(
+    standing,
     {
       ...goal,
       point: AutoMovieEngineVector3.add(shoulder, { x: 0, y: 0, z: 2 }),
@@ -127,7 +129,8 @@ export async function test_motions_compose_elbow_place(): Promise<void> {
   // 3. The pole.
   const elbow: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftLowerArm]!.worldPosition;
   const wrist: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftHand]!.worldPosition;
-  const pole: IAutoMovieVector3 = prepareHumanElbowPole(body, "left")(standing,
+  const pole: IAutoMovieVector3 = prepareHumanElbowPole(body, "left")(
+    standing,
     wrist,
     elbow,
   );
@@ -149,3 +152,6 @@ export async function test_motions_compose_elbow_place(): Promise<void> {
       ) < 0,
   );
 }
+
+/** Rounding of the law of cosines and a normalization, metres. */
+const ROUNDING: number = 1e-9;

@@ -1,7 +1,7 @@
+import type { IAutoMovieDialogueSpeakerBinding } from "./IAutoMovieDialogueSpeakerBinding";
 import type { IAutoMovieFilmTimeline } from "./IAutoMovieFilmTimeline";
 import type { IAutoMovieProductionRoomTone } from "./IAutoMovieProductionRoomTone";
 import type { IAutoMovieProductionSoundPlan } from "./IAutoMovieProductionSoundPlan";
-import type { IAutoMovieDialogueSpeakerBinding } from "./IAutoMovieDialogueSpeakerBinding";
 
 /**
  * A film's adopted sound: its spoken lines with their receipts, its cues, the

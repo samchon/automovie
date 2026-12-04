@@ -44,18 +44,20 @@ export function test_engine_kinematics_hinged_arm_lazy_overshoot(): void {
         target,
       };
       function mid(upper: IAutoMovieQuaternion): IAutoMovieVector3 {
-        return AutoMovieEngineQuaternion.rotateVector(upper, chain.midOffset);
-      }
+      return AutoMovieEngineQuaternion.rotateVector(upper, chain.midOffset);
+    }
       // Degrees inside the slab 0.2 < x < 0.6: an obstruction read lazily.
       function blocked(upper: IAutoMovieQuaternion): number {
-        const x: number = mid(upper).x;
-        return x > 0.2 && x < 0.6 ? 100 * Math.min(x - 0.2, 0.6 - x) : 0;
-      }
-      const prepared = AutoMovieEngineHingedArmSwivel.prepare(chain)(chain.upper).target(target);
-      const solve = AutoMovieEngineKinematics.prepareHingedArmArticulation({ placed });
-      const pole = placed
-        ? { pole: (): number => 40 }
-        : {};
+      const x: number = mid(upper).x;
+      return x > 0.2 && x < 0.6 ? 100 * Math.min(x - 0.2, 0.6 - x) : 0;
+    }
+      const prepared = AutoMovieEngineHingedArmSwivel.prepare(chain)(chain.upper).target(
+        target,
+      );
+      const solve = AutoMovieEngineKinematics.prepareHingedArmArticulation({
+        placed,
+      });
+      const pole = placed ? { pole: (): number => 40 } : {};
       const eager = solve({
         prepared,
         ...pole,

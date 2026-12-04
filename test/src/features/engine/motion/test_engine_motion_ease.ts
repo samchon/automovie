@@ -3,9 +3,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 
-/** Rounding of one polynomial. */
-const ROUNDING: number = 1e-12;
-
 /**
  * `prepareEase` shapes a clamped progress `t` in [0, 1].
  *
@@ -48,3 +45,6 @@ export function test_engine_motion_ease(): void {
   TestValidator.predicate("step", step(0.99) === 0 && step(1) === 1);
   TestValidator.predicate("clamped", linear(-2) === 0 && linear(2) === 1);
 }
+
+/** Rounding of one polynomial. */
+const ROUNDING: number = 1e-12;

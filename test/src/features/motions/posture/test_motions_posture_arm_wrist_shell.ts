@@ -1,8 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  humanArmWristShellRadius,
+} from "../../../../../packages/motions/src/posture/internal/humanArmWristShellRadius";
 import { nclose } from "../../internal/nclose";
-import { humanArmWristShellRadius } from "../../../../../packages/motions/src/posture/internal/HumanArmWristShell";
 
 /** Eight rounded operations at the largest squared distance, nine metres². */
 const ROUNDING: number = 8 * 9 * Number.EPSILON;

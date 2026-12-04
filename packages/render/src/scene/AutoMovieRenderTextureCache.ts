@@ -148,9 +148,8 @@ export class AutoMovieRenderTextureCache {
       this.origins.set(asset, carried.get(asset)?.data ?? null);
     const settled: PromiseSettledResult<THREE.Texture>[] =
       await Promise.allSettled(
-        [...assets].map(
-          (asset: string): Promise<THREE.Texture> =>
-            this.decodeOnce(asset, carried.get(asset)),
+        [...assets].map((asset: string): Promise<THREE.Texture> =>
+          this.decodeOnce(asset, carried.get(asset)),
         ),
       );
     const failed: string[] = [...assets].filter(

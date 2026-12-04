@@ -1,13 +1,14 @@
 import { AutoMovieEngineViolationCollector } from "@automovie/engine";
-import {
-  appendSurfaceGraphicArtifact
-} from "../../../../../packages/engine/src/validation/internal/appendSurfaceGraphicArtifact";
 import type {
   IAutoMovieSurfaceGraphic,
   IAutoMovieSurfaceGraphicLayerFeed,
   IAutoMovieSurfaceGraphicLayerText,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  appendSurfaceGraphicArtifact,
+} from "../../../../../packages/engine/src/validation/internal/appendSurfaceGraphicArtifact";
 
 /**
  * A single graphic admits its luminance, layer layout, fonts and camera feed.

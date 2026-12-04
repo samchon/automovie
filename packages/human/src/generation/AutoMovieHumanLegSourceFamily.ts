@@ -5,15 +5,15 @@ import type {
   IAutoMovieHumanSiteRegionControls,
   IAutoMovieHumanSourceDefinition,
   IAutoMovieHumanWalkPart,
-  IAutoMovieViewPart,
   IAutoMovieResult,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { AutoMovieHumanFootSource } from "./AutoMovieHumanFootSource";
-import { AutoMovieHumanSiteRegionControls } from "./AutoMovieHumanSiteRegionControls";
 import { AutoMovieHumanLegRegion } from "./AutoMovieHumanLegRegion";
 import { AutoMovieHumanLegWalk } from "./AutoMovieHumanLegWalk";
 import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
+import { AutoMovieHumanSiteRegionControls } from "./AutoMovieHumanSiteRegionControls";
 
 /**
  * One leg family authors its local calf/ankle law before the full proximal

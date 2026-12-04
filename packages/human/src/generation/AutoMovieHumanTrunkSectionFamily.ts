@@ -5,7 +5,6 @@ import type {
   IAutoMovieViewSection,
 } from "@automovie/interface";
 
-
 /** Common world-Y section definitions, authored before the trunk and its differently oriented attached originals. */
 export namespace AutoMovieHumanTrunkSectionFamily {
   /** Retain each original site, sharing only an exactly equal native box/fullness input from this caller's previous trial. */

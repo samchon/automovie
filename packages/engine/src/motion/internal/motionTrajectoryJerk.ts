@@ -177,4 +177,3 @@ function prepareArea(
     (speed * span * span) / 2 +
     (phase.acceleration * span * span * span) / 6;
 }
-

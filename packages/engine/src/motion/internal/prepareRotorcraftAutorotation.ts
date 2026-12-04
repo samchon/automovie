@@ -12,8 +12,8 @@ import { AutoMovieEngineVector3 as V } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineEnvelope as Envelope } from "../AutoMovieEngineEnvelope";
 import type { AutoMovieEngineMotionRotorcraft as Rotorcraft } from "../AutoMovieEngineMotionRotorcraft";
 import type { IAutoMovieEngineRefusal } from "../IAutoMovieEngineRefusal";
-import { prepareCubic, type IPreparedCubic } from "./bakeMotionPath";
-import type { IPathCubic } from "./catmullRomSegment";
+import { bakeMotionPath } from "./bakeMotionPath";
+import type { catmullRomSegment } from "./catmullRomSegment";
 import { refuseKernel } from "./refuseKernel";
 
 /** The three independent readers for a single cue interval. */
@@ -70,8 +70,14 @@ export function prepareRotorcraftAutorotation(
   const yaw: number = props.heading % 360;
   if (!Number.isFinite(yaw))
     return refuseKernel("tilt", "heading", props.heading, "Give a fixed heading.");
-  const heading: IAutoMovieQuaternion = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw);
-  const right: IAutoMovieVector3 = Q.rotateVector(heading, { x: 1, y: 0, z: 0 });
+  const heading: IAutoMovieQuaternion = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+    yaw,
+  );
+  const right: IAutoMovieVector3 = Q.rotateVector(heading, {
+    x: 1,
+    y: 0,
+    z: 0,
+  });
   const localPitch: (degrees: number) => IAutoMovieQuaternion =
     Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
   const rotationAt = (pitch: number): IAutoMovieQuaternion =>
@@ -132,7 +138,11 @@ export function prepareRotorcraftAutorotation(
     // point down or be zero, which certifies the whole vertical interval.
     const slope: number = (key.position.y - from.position.y) / duration;
     const middle: number = 3 * slope - from.velocity.y - key.velocity.y;
-    const fastestRise: number = Math.max(from.velocity.y, middle, key.velocity.y);
+    const fastestRise: number = Math.max(
+      from.velocity.y,
+      middle,
+      key.velocity.y,
+    );
     if (!(fastestRise <= 0))
       return refuseKernel(
         "waypoints",
@@ -141,7 +151,7 @@ export function prepareRotorcraftAutorotation(
         "Keep the vertical rate controls nonpositive between these cues.",
       );
 
-    const coefficients: IPathCubic = {
+    const coefficients: catmullRomSegment.IPathCubic = {
       x: axis("x"),
       y: axis("y"),
       z: axis("z"),
@@ -160,8 +170,13 @@ export function prepareRotorcraftAutorotation(
         key.time,
         "Use cue positions, velocities and times with bounded derivatives.",
       );
-    const body: IPreparedCubic = prepareCubic(coefficients);
-    const pitch: (u: number) => number = Envelope.prepareLerp(from.pitch, key.pitch);
+    const body: bakeMotionPath.IPreparedCubic = bakeMotionPath.prepareCubic(
+      coefficients,
+    );
+    const pitch: (u: number) => number = Envelope.prepareLerp(
+      from.pitch,
+      key.pitch,
+    );
     const pitchRate: IAutoMovieVector3 = V.scale(
       right,
       (30 * (key.pitch - from.pitch) * Q.DEG2RAD) * inverse,
@@ -219,7 +234,9 @@ export function prepareRotorcraftAutorotation(
   );
   const spanAt = (t: number): ISpan => spans[locate(t)]!;
   const holdEntry: () => IAutoMovieMotionFrameSample = prepareHold(keys[0]!);
-  const holdTouchdown: () => IAutoMovieMotionFrameSample = prepareHold(keys[3]!);
+  const holdTouchdown: () => IAutoMovieMotionFrameSample = prepareHold(
+    keys[3]!,
+  );
   const finalTurn: number = total;
   return {
     success: true,
@@ -233,7 +250,9 @@ export function prepareRotorcraftAutorotation(
         if (t > end) return holdTouchdown();
         return spanAt(t).frame(t);
       },
-      rotors: (t: number): number[] => [t < start || t > end ? 0 : spanAt(t).speed(t)],
+      rotors: (t: number): number[] => [
+        t < start || t > end ? 0 : spanAt(t).speed(t),
+      ],
       turns: (t: number): number[] => {
         if (t <= start) return [0];
         if (t >= end) return [finalTurn];

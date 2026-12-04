@@ -1,8 +1,8 @@
+import type { IAutoMovieHumanBindBone } from "./IAutoMovieHumanBindBone";
 import type { IAutoMovieHumanBodyCalibration } from "./IAutoMovieHumanBodyCalibration";
+import type { IAutoMovieHumanBonePlacement } from "./IAutoMovieHumanBonePlacement";
 import type { IAutoMovieHumanFootSurface } from "./IAutoMovieHumanFootSurface";
 import type { IAutoMovieHumanNeckSurface } from "./IAutoMovieHumanNeckSurface";
-import type { IAutoMovieHumanBindBone } from "./IAutoMovieHumanBindBone";
-import type { IAutoMovieHumanBonePlacement } from "./IAutoMovieHumanBonePlacement";
 import type { IAutoMovieHumanPoseClamp } from "./IAutoMovieHumanPoseClamp";
 
 /**
@@ -75,14 +75,17 @@ export namespace IAutoMovieHumanSkeleton {
     /**
      * Include the independent exterior-display descriptor; omitted or false
      * skips its admission and materialization.
-     */ neckSurface?: boolean;
+     */
+    neckSurface?: boolean;
     /**
      * Include frozen canonical foot paths and actual source landmark
      * addresses; omitted or false skips their materialization.
-     */ footSurface?: boolean;
+     */
+    footSurface?: boolean;
     /**
      * The body already calibrated from these same `params`; omission
      * recalibrates, while a supplied value must describe the same body.
-     */ calibration?: IAutoMovieHumanBodyCalibration;
+     */
+    calibration?: IAutoMovieHumanBodyCalibration;
   }
 }

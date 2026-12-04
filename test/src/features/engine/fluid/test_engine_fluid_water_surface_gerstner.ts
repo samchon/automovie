@@ -194,12 +194,14 @@ export function test_engine_fluid_water_surface_gerstner(): void {
   });
   if (!diagonal.success) throw new Error(diagonal.fix);
   const shift: number = -0.25 / Math.SQRT2;
-  TestValidator.predicate("subnormal direction keeps its diagonal bearing", () =>
-    vclose(
-      diagonal.value.particle(0, 0, 0),
-      { x: shift, y: height, z: shift },
-      1e-12,
-    ),
+  TestValidator.predicate(
+    "subnormal direction keeps its diagonal bearing",
+    () =>
+      vclose(
+        diagonal.value.particle(0, 0, 0),
+        { x: shift, y: height, z: shift },
+        1e-12,
+      ),
   );
 
   for (const [waves, axis] of [
@@ -208,7 +210,10 @@ export function test_engine_fluid_water_surface_gerstner(): void {
     [[{ ...wave, length: 0 }], "waves[0].length"],
     [[{ ...wave, direction: { x: 0, y: 1, z: 0 } }], "waves[0].direction"],
     [[{ ...wave, phase: Infinity }], "waves[0].phase"],
-    [[{ ...wave, length: Math.PI / 2, steepness: Number.MIN_VALUE }], "waves[0]"],
+    [
+      [{ ...wave, length: Math.PI / 2, steepness: Number.MIN_VALUE }],
+      "waves[0]",
+    ],
     [[wave, wave], "waves[1].steepness"],
   ] satisfies [IAutoMovieWaterSurfaceGerstner.IWave[], string][]) {
     const rejected = AutoMovieEngineWaterSurface.prepare({ ...sea, waves });
@@ -230,7 +235,10 @@ export function test_engine_fluid_water_surface_gerstner(): void {
   };
   const windSea = AutoMovieEngineWaterSurface.prepare(spectrum);
   const repeated = AutoMovieEngineWaterSurface.prepare({ ...spectrum });
-  const other = AutoMovieEngineWaterSurface.prepare({ ...spectrum, seed: "gust" });
+  const other = AutoMovieEngineWaterSurface.prepare({
+    ...spectrum,
+    seed: "gust",
+  });
   if (!windSea.success || !repeated.success || !other.success)
     throw new Error("The wind sea should admit this band.");
   const windy = windSea.value.at(2, -1, 3);

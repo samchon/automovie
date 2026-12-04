@@ -1,4 +1,8 @@
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
+
 import type { IHumanFitPairsCapsule } from "./IHumanFitPairsCapsule";
 import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
 

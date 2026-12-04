@@ -5,9 +5,6 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-/** A scalar pose's modifier, for the stack's arithmetic alone. */
-type Modifier = IAutoMovieMotionModifier<"x", number>;
-
 /**
  * The stack orders scalar modifiers by stage and list order. Each writer
  * moves the pose toward its output by the modifier's influence.
@@ -131,3 +128,6 @@ export function test_engine_motion_stack(): void {
     apply() === 7 && apply(1) === 5 && silent === 0,
   );
 }
+
+/** A scalar pose's modifier, for the stack's arithmetic alone. */
+type Modifier = IAutoMovieMotionModifier<"x", number>;

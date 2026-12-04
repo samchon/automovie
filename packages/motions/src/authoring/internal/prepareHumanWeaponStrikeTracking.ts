@@ -12,8 +12,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVariation } from "../AutoMovieMotionHumanVariation";
-import { prepareHumanFrame } from "./prepareHumanFrame";
 import { StrikingAim } from "./StrikingAim";
+import { prepareHumanFrame } from "./prepareHumanFrame";
 
 /** Bind committed aim and its optional delayed observations on action seconds. */
 export function prepareHumanWeaponStrikeTracking(

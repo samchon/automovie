@@ -1,17 +1,17 @@
 import {
-  AutoMovieArchetypeEnvironment
-} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
-import {
-  AutoMovieArchetypeEnvironmentFurnishing
-} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentFurnishing";
-import {
-  AutoMovieArchetypeSeat
+  AutoMovieArchetypeSeat,
 } from "@automovie/archetypes";
 import type {
   IAutoMovieEnvironment,
   IAutoMovieStageActor,
 } from "@automovie/interface";
 
+import {
+  AutoMovieArchetypeEnvironment,
+} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
+import {
+  AutoMovieArchetypeEnvironmentFurnishing,
+} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { bakeEnvironmentPerformance } from "./bakeEnvironmentPerformance";
 import type { compileEnvironmentExample } from "./compileEnvironmentExample";
 import { environmentLiftActor } from "./environmentLiftActor";
@@ -31,55 +31,62 @@ export function bridgeCampus(): compileEnvironmentExample.IInput {
       gap: 0.055,
       schedule,
     });
-  const environment: IAutoMovieEnvironment = AutoMovieArchetypeEnvironment.create({
-    id: "campus",
-    seed: 1036,
-    items: {
-      west: { use: west },
-      east: { use: east, at: { x: 11, y: 0, z: 0 } },
-      span: {
-        use: AutoMovieArchetypeEnvironment.passage({
-          kind: "bridge",
-          from: { opening: "west/upper/bridge" },
-          to: { opening: "east/upper/bridge" },
-          width: 1.8,
-        }),
-      },
-      lift: { use: lift, at: { x: 15, y: 0, z: -1.255 } },
-      gym: {
-        use: AutoMovieArchetypeEnvironmentFurnishing.gymKit({
-          room: { width: 8, depth: 8 },
-          stations: 1,
-        }),
-        at: { anchor: "east/ground/room" },
-      },
-      garden: {
-        at: { x: 3, y: 0, z: 8 },
-        use: AutoMovieArchetypeEnvironment.terrain({
-          size: { width: 14, depth: 6 },
-          paths: {
-            promenade: {
-              points: [
-                { x: 1, z: 2 },
-                { x: 13, z: 2 },
-              ],
-              width: 1.5,
+  const environment: IAutoMovieEnvironment = AutoMovieArchetypeEnvironment.create(
+    {
+      id: "campus",
+      seed: 1036,
+      items: {
+        west: { use: west },
+        east: { use: east, at: { x: 11, y: 0, z: 0 } },
+        span: {
+          use: AutoMovieArchetypeEnvironment.passage({
+            kind: "bridge",
+            from: { opening: "west/upper/bridge" },
+            to: { opening: "east/upper/bridge" },
+            width: 1.8,
+          }),
+        },
+        lift: { use: lift, at: { x: 15, y: 0, z: -1.255 } },
+        gym: {
+          use: AutoMovieArchetypeEnvironmentFurnishing.gymKit({
+            room: { width: 8, depth: 8 },
+            stations: 1,
+          }),
+          at: { anchor: "east/ground/room" },
+        },
+        garden: {
+          at: { x: 3, y: 0, z: 8 },
+          use: AutoMovieArchetypeEnvironment.terrain({
+            size: { width: 14, depth: 6 },
+            paths: {
+              promenade: {
+                points: [
+                  { x: 1, z: 2 },
+                  { x: 13, z: 2 },
+                ],
+                width: 1.5,
+              },
             },
-          },
-          trees: {
-            grove: { center: { x: 7, z: 4.5 }, radius: 1.1, count: 11, scale: 0.15 },
-          },
-          amenities: { seat: { x: 4, z: 3 } },
-        }),
-      },
-      bench: {
-        at: { anchor: "garden/amenities/seat" },
-        use: AutoMovieArchetypeEnvironmentFurnishing.prop({
-          model: AutoMovieArchetypeSeat.create({ kind: "bench" }),
-        }),
+            trees: {
+              grove: {
+                center: { x: 7, z: 4.5 },
+                radius: 1.1,
+                count: 11,
+                scale: 0.15,
+              },
+            },
+            amenities: { seat: { x: 4, z: 3 } },
+          }),
+        },
+        bench: {
+          at: { anchor: "garden/amenities/seat" },
+          use: AutoMovieArchetypeEnvironmentFurnishing.prop({
+            model: AutoMovieArchetypeSeat.create({ kind: "bench" }),
+          }),
+        },
       },
     },
-  });
+  );
   const ground: IAutoMovieStageActor = {
     node: "resident",
     position: { x: 4, y: 0, z: 4 },
@@ -180,14 +187,18 @@ function tower(
       {
         id: "ground",
         height: 2.8,
-        rooms: { room: { type: "rectangle", value: { x: 0, z: 0, width: 8, depth: 8 } } },
+        rooms: {
+          room: { type: "rectangle", value: { x: 0, z: 0, width: 8, depth: 8 } },
+        },
         openings: side === "west" ? [liftOpening] : [],
       },
       {
         id: "upper",
         elevation: 3.4,
         height: 2.8,
-        rooms: { room: { type: "rectangle", value: { x: 0, z: 0, width: 8, depth: 8 } } },
+        rooms: {
+          room: { type: "rectangle", value: { x: 0, z: 0, width: 8, depth: 8 } },
+        },
         openings: [
           {
             id: "bridge",

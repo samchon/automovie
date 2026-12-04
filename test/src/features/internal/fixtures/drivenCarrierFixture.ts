@@ -44,16 +44,20 @@ export function drivenCarrierFixture(body: IAutoMovieMotionHumanBody): IAutoMovi
     body: { mass: 20, centerOfMass: null },
     affordances,
     points: {},
-    shapes: [{
-      id: "bar",
-      kind: "capsule",
-      material: "steel",
-      radius: aperture / 2,
-      halfLength: body.measure.shoulderHalfWidth + 0.12,
-      transform: {
-        position: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
+    shapes: [
+      {
+        id: "bar",
+        kind: "capsule",
+        material: "steel",
+        radius: aperture / 2,
+        halfLength: body.measure.shoulderHalfWidth + 0.12,
+        transform: {
+          position: { x: 0, y: 0, z: 0 },
+          rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+            90,
+          ),
+        },
       },
-    }],
+    ],
   };
 }

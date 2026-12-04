@@ -105,7 +105,9 @@ function mechanismPlans(): void {
       }),
     );
   }
-  const gondola = AutoMovieEngineEntity.prepareReader(ride.plan).link("gondola");
+  const gondola = AutoMovieEngineEntity.prepareReader(ride.plan).link(
+    "gondola",
+  );
   TestValidator.predicate("level gondola at the boarding stop", () =>
     qclose(gondola(ride.plan.end).rotation, ORIGIN.rotation, 1e-9),
   );
@@ -157,7 +159,12 @@ function handlingPlans(): void {
     rig: {
       id: "gantry",
       bones: [
-        { bone: "base", parent: null, rest: rest(0, 0, 0), joint: { type: "fixed" } },
+        {
+          bone: "base",
+          parent: null,
+          rest: rest(0, 0, 0),
+          joint: { type: "fixed" },
+        },
         {
           bone: "trolley",
           parent: "base",
@@ -191,7 +198,17 @@ function handlingPlans(): void {
     load: {
       id: "load",
       profile: null,
-      rig: { id: "load", bones: [{ bone: "root", parent: null, rest: rest(0, 0, 0), joint: { type: "fixed" } }] },
+      rig: {
+        id: "load",
+        bones: [
+          {
+            bone: "root",
+            parent: null,
+            rest: rest(0, 0, 0),
+            joint: { type: "fixed" },
+          },
+        ],
+      },
       bodies: [],
       sites: [],
       slots: [],
@@ -217,7 +234,10 @@ function handlingPlans(): void {
       ],
     },
   };
-  for (const author of [AutoMovieMotionMachine.pickAndPlace, AutoMovieMotionMachine.crane]) {
+  for (const author of [
+    AutoMovieMotionMachine.pickAndPlace,
+    AutoMovieMotionMachine.crane,
+  ]) {
     const result = author(props);
     if (!result.success) throw new Error(result.fix);
     const { machine, load } = result.value;

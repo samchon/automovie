@@ -16,7 +16,10 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionEntityVerdicts, AutoMovieMotionLegged } from "@automovie/motions";
+import {
+  AutoMovieMotionEntityVerdicts,
+  AutoMovieMotionLegged,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -47,7 +50,10 @@ export function test_motions_legged_postures_sit(): void {
   const entity = AutoMovieArchetypeQuadrupedEntity.of(dog, { pelvis: true });
   const prepared = AutoMovieEngineEntity.prepare(entity);
   const rest = prepared.pose({
-    root: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieEngineQuaternion.identity() },
+    root: {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: AutoMovieEngineQuaternion.identity(),
+    },
     links: {},
     travels: {},
   });
@@ -124,27 +130,43 @@ export function test_motions_legged_postures_sit(): void {
   );
 
   const noSeat = AutoMovieMotionLegged.pose({
-    entity: { ...entity, effectors: entity.effectors.filter((effector) => effector.kind !== "pelvis") },
+    entity: {
+      ...entity,
+      effectors: entity.effectors.filter(
+        (effector) => effector.kind !== "pelvis",
+      ),
+    },
     table,
     body,
     keys,
   });
-  TestValidator.predicate("a sit requests a real pelvis contact", !noSeat.success && noSeat.axis === "entity.effectors");
+  TestValidator.predicate(
+    "a sit requests a real pelvis contact",
+    !noSeat.success && noSeat.axis === "entity.effectors",
+  );
   const coincident = AutoMovieMotionLegged.pose({
     entity,
     table,
     body,
     keys: [keys[0], { ...keys[1], time: keys[0].time }],
   });
-  TestValidator.predicate("coincident keys refuse", !coincident.success && coincident.axis === "keys[1].time");
+  TestValidator.predicate(
+    "coincident keys refuse",
+    !coincident.success && coincident.axis === "keys[1].time",
+  );
   const noGroundUnderSeat = AutoMovieMotionLegged.pose({
     entity,
     table,
     body,
     keys,
     ground: {
-      sample: (): { height: number; normal: null } => ({ height: 0, normal: null }),
-      height: (): number => { throw new Error("Terrain ends behind the paws."); },
+      sample: (): { height: number; normal: null } => ({
+        height: 0,
+        normal: null,
+      }),
+      height: (): number => {
+        throw new Error("Terrain ends behind the paws.");
+      },
     },
   });
   TestValidator.predicate(

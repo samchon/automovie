@@ -4,8 +4,8 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
-import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 import { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
+import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 
 export namespace readXpbdArticulationSupportRows {
   export function prepareCollect(
@@ -20,7 +20,10 @@ export namespace readXpbdArticulationSupportRows {
       function stateOf(body: AutoMovieEngineXpbdBody): number | undefined {
         return body.dynamic ? tree.places[body.handle] : undefined;
       }
-      const set: AutoMovieEngineXpbdArticulation.ISet = { rows: [], patches: [] };
+      const set: AutoMovieEngineXpbdArticulation.ISet = {
+        rows: [],
+        patches: [],
+      };
       for (const patch of patches) {
         const head: AutoMovieEngineXpbdWorld.IContact = patch[0]!;
         const first: number | undefined = stateOf(head.a.body);

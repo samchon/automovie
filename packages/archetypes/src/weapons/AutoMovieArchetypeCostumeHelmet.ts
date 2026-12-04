@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
-import { CostumeHelmetRecipe } from "./internal/CostumeHelmetRecipe";
-import { CostumeConstruction } from "./internal/CostumeConstruction";
 import { ArmourHelmet } from "./internal/ArmourHelmet";
+import { CostumeConstruction } from "./internal/CostumeConstruction";
+import { CostumeHelmetRecipe } from "./internal/CostumeHelmetRecipe";
 
 /** Public operations for Auto Movie Archetype Costume Helmet. */
 export namespace AutoMovieArchetypeCostumeHelmet {

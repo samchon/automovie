@@ -1,5 +1,8 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanBaseClimbBranches,
+  IAutoMovieMotionHumanBaseClimbLadder,
   IAutoMovieMotionHumanClimbLadder,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
@@ -45,6 +48,7 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
    *   or on `land` when the landing root is off standing height.
    * @see https://github.com/samchon/automovie/issues/4440
    * @see https://doi.org/10.1523/JNEUROSCI.05-07-01688.1985
+   * @mechanics delegated
    */
   export function dropFromBranch(
     context: IAutoMovieMotionHumanActionContext<IBranchDrop>,
@@ -98,6 +102,24 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
     seconds: number;
   }
 
+  /** A climb between holds on a fixed ladder. */
+  export interface ILadderClimb extends Omit<
+    IAutoMovieMotionHumanBaseClimbLadder,
+    "type" | "landing"
+  > {
+    /** Authored seconds, at least the duration returned by `Base.measureClimb`. */
+    seconds: number;
+  }
+
+  /** A climb from ground to a tree branch or from the branch back to ground. */
+  export interface ITreeClimb extends Omit<
+    IAutoMovieMotionHumanBaseClimbBranches,
+    "type"
+  > {
+    /** Authored seconds, at least the duration returned by `Base.measureClimb`. */
+    seconds: number;
+  }
+
   /**
    * Climb between the floor and a named landing using both hands.
    *
@@ -113,24 +135,80 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
    *   direction or phase length, `affordance` for an incompatible ladder,
    *   landing or entry, or `reach` for an unreachable stance.
    * @see https://github.com/samchon/automovie/issues/4492
+   * @mechanics delegated
    */
   export function climbLadderAccess(
     context: IAutoMovieMotionHumanActionContext<ILadderAccess>,
   ): IAutoMovieMotionHumanPrepared {
     const { ladder, rungs, landing, seconds }: ILadderAccess = context.params;
-    const phases: IAutoMovieMotionHumanPhases<"start" | "climb" | "end"> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [{ name: "climb", length: seconds, fixed: true, event: false }],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.climb(context, {
-        phases,
-        route: { type: "ladder", ladder, rungs, landing },
-        start: "start",
-        end: "end",
-      }),
-      parts: [],
-    });
+    return climbCourse(
+      context,
+      { type: "ladder", ladder, rungs, landing },
+      seconds,
+    );
   }
+
+  /**
+   * Move between holds on a fixed ladder using both hands.
+   *
+   * Ascend from the floor or descend from the entered ladder holds. The hand
+   * contacts use the chosen rungs or rails, with rungs as the default. Finish
+   * on the ladder or on the ground, according to the admitted course.
+   *
+   * @param context The entered stance, ladder, grip choice and authored clock.
+   * @returns The prepared course with fixed cue seconds and limb contacts.
+   * @throws {AutoMovieMotionHumanRefusal} For an incompatible ladder or entry,
+   *   unreachable holds, an invalid rung count, or insufficient seconds.
+   * @see https://github.com/samchon/automovie/issues/4492
+   * @mechanics delegated
+   */
+  export function climbLadder(
+    context: IAutoMovieMotionHumanActionContext<ILadderClimb>,
+  ): IAutoMovieMotionHumanPrepared {
+    const { seconds, ...route }: ILadderClimb = context.params;
+    return climbCourse(context, { ...route, type: "ladder" }, seconds);
+  }
+
+  /**
+   * Climb a fixed tree using both hands and its declared branch supports.
+   *
+   * Start on the ground to climb to a branch. To descend, enter with both
+   * feet on the same branch and select `ground`. The final two plants retain
+   * their supports through the authored end.
+   *
+   * @param context The entered stance, tree, destination and authored clock.
+   * @returns The prepared course with fixed cue seconds and limb contacts.
+   * @throws {AutoMovieMotionHumanRefusal} For an incompatible tree or entry,
+   *   unreachable branch holds, or insufficient seconds.
+   * @see https://github.com/samchon/automovie/issues/4537
+   * @mechanics delegated
+   */
+  export function climbTree(
+    context: IAutoMovieMotionHumanActionContext<ITreeClimb>,
+  ): IAutoMovieMotionHumanPrepared {
+    const { seconds, ...route }: ITreeClimb = context.params;
+    return climbCourse(context, { ...route, type: "branches" }, seconds);
+  }
+}
+
+/** Place the selected public course on the authored climb clock. */
+function climbCourse(
+  context: IAutoMovieMotionHumanActionContext,
+  route: IAutoMovieMotionHumanBase.IClimbRoute,
+  seconds: number,
+): IAutoMovieMotionHumanPrepared {
+  const phases: IAutoMovieMotionHumanPhases<"start" | "climb" | "end"> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [{ name: "climb", length: seconds, fixed: true, event: false }],
+    });
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base: AutoMovieMotionHumanBase.climb(context, {
+      phases,
+      route,
+      start: "start",
+      end: "end",
+    }),
+    parts: [],
+  });
 }

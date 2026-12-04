@@ -18,13 +18,6 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 
-/** The horse's stride period, seconds, and its phase at film second 0. */
-const PERIOD: number = 0.8;
-const OFFSET: number = 0.1;
-
-/** The action's film start, seconds. */
-const START: number = 0.3;
-
 /**
  * A cycle span locks a phase to an entity's published cycle: it lasts until
  * the cycle, having reached its opening share, reaches its closing one, the
@@ -199,6 +192,13 @@ export async function test_motions_authoring_phases_cycle(): Promise<void> {
       halted.axis === "phases[0].length",
   );
 }
+/** The horse's stride period, seconds, and its phase at film second 0. */
+const PERIOD: number = 0.8;
+
+const OFFSET: number = 0.1;
+
+/** The action's film start, seconds. */
+const START: number = 0.3;
 
 /*
  * The horse's unwrapped stride turns at a film second.

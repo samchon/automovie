@@ -1,7 +1,7 @@
 import {
-  type AutoMovieEnginePhysicalBalanceTypes,
   AutoMovieEnginePhysicalSpanContacts,
   AutoMovieEnginePhysicalSpanPose,
+  type AutoMovieEnginePhysicalBalanceTypes,
 } from "@automovie/engine";
 import type {
   IAutoMovieContactReceipt,
@@ -10,13 +10,6 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
-
-/** The body's mass, kilograms. */
-const MASS: number = 75;
-
-/** The cache's rate and the substeps per step. */
-const RATE: number = 120;
-const SUBSTEPS: number = 32;
 
 /**
  * While a push response plays, the floor's reaction is recorded from its curves
@@ -202,3 +195,10 @@ export function test_engine_physics_record_physical_span_contacts(): void {
   );
   TestValidator.equals("span contacts", failures.slice(0, 8), []);
 }
+
+/** The body's mass, kilograms. */
+const MASS: number = 75;
+/** The cache's rate and the substeps per step. */
+const RATE: number = 120;
+
+const SUBSTEPS: number = 32;

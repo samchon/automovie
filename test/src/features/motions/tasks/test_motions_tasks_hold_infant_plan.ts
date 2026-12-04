@@ -72,7 +72,9 @@ export async function test_motions_tasks_hold_infant_plan(): Promise<void> {
   const support = plan.contacts.find(({ kind, part }) =>
     kind === "bear" && part === "leftHand",
   );
-  assert.ok(support?.support.kind === "prop" && support.support.subject === prop.subject);
+  assert.ok(
+    support?.support.kind === "prop" && support.support.subject === prop.subject,
+  );
   assert.ok(nclose(support.start, 0.4) && nclose(support.end, 1));
   assert.equal(plan.launches.length, 0);
 

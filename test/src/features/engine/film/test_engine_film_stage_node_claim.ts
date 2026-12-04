@@ -1,8 +1,9 @@
 import { AutoMovieEngineViolationCollector } from "@automovie/engine";
-import {
-  prepareStageNodeClaim
-} from "../../../../../packages/engine/src/film/staging/internal/prepareStageNodeClaim";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  prepareStageNodeClaim,
+} from "../../../../../packages/engine/src/film/staging/internal/prepareStageNodeClaim";
 
 /**
  * Staged node ids share one namespace within a staging operation.

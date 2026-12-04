@@ -1,4 +1,7 @@
-import { AutoMovieEngineLoftRelief, AutoMovieEngineSplineCurve } from "@automovie/engine";
+import {
+  AutoMovieEngineLoftRelief,
+  AutoMovieEngineSplineCurve,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanTrunkColumn,

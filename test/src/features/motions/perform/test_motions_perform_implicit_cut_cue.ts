@@ -1,5 +1,3 @@
-import assert from "node:assert/strict";
-
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -15,13 +13,9 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
+import assert from "node:assert/strict";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-
-interface IHold {
-  readonly length: number;
-  readonly events?: readonly IAutoMovieMotionEvent[];
-}
 
 /**
  * Sync and public cue reads share an action's realized end.
@@ -101,6 +95,11 @@ export async function test_motions_perform_implicit_cut_cue(): Promise<void> {
   assert.equal(late.time({ of: "carrier", event: "second" }), 1.75);
   assert.equal(late.time({ of: "response", event: "start" }), 1.75);
   assert.throws(() => stage(0.75, "second"), abandoned);
+}
+
+interface IHold {
+  readonly length: number;
+  readonly events?: readonly IAutoMovieMotionEvent[];
 }
 
 function hold(

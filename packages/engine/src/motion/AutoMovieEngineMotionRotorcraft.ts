@@ -224,7 +224,11 @@ export namespace AutoMovieEngineMotionRotorcraft {
     const moving = first.velocity !== undefined && last.velocity !== undefined;
     const origin = vector.copy(first.position);
     const positionAt = (t: number): IAutoMovieVector3 =>
-      vector.addScaled(vector.addScaled(origin, velocity, t), acceleration, 0.5 * t * t);
+      vector.addScaled(
+        vector.addScaled(origin, velocity, t),
+        acceleration,
+        0.5 * t * t,
+      );
     const velocityAt = (t: number): IAutoMovieVector3 =>
       vector.addScaled(velocity, acceleration, t);
 
@@ -253,7 +257,10 @@ export namespace AutoMovieEngineMotionRotorcraft {
         variable = true;
       }
       if (point.velocity !== undefined) {
-        const speed: number = vector.distance(point.velocity, moving ? velocityAt(point.time) : vector.create());
+        const speed: number = vector.distance(
+          point.velocity,
+          moving ? velocityAt(point.time) : vector.create(),
+        );
         if (speed !== 0) {
           if (!moving)
             return refuseKernel(
@@ -288,7 +295,10 @@ export namespace AutoMovieEngineMotionRotorcraft {
       );
     if (variable)
       return prepareRotorcraftVariableArc(props, instants, heading ?? 0);
-    const lift = { ...acceleration, y: acceleration.y + AutoMovieEngineGravity.STANDARD };
+    const lift = {
+      ...acceleration,
+      y: acceleration.y + AutoMovieEngineGravity.STANDARD,
+    };
     const actualTilt = Math.atan2(Math.hypot(lift.x, lift.z), lift.y) * 180 / Math.PI;
     if (!(lift.y > 0 && actualTilt <= tilt))
       return refuseKernel("tilt", "tilt", actualTilt, "Reduce acceleration or raise the tilt limit.");
@@ -315,12 +325,18 @@ export namespace AutoMovieEngineMotionRotorcraft {
 
     const yaw = (heading ?? 0) * Math.PI / 180;
     const up = vector.normalize(lift);
-    const x = vector.normalize(vector.cross(up, {
-      x: Math.sin(yaw),
-      y: -(up.x * Math.sin(yaw) + up.z * Math.cos(yaw)) / up.y,
-      z: Math.cos(yaw),
-    }));
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineMath.quaternionFromBasis(x, up, vector.cross(x, up));
+    const x = vector.normalize(
+      vector.cross(up, {
+        x: Math.sin(yaw),
+        y: -(up.x * Math.sin(yaw) + up.z * Math.cos(yaw)) / up.y,
+        z: Math.cos(yaw),
+      }),
+    );
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineMath.quaternionFromBasis(
+      x,
+      up,
+      vector.cross(x, up),
+    );
     const active: number[] = readAngles.map((): number => speed);
     const stopped: number[] = readAngles.map((): number => 0);
     return {
@@ -337,7 +353,9 @@ export namespace AutoMovieEngineMotionRotorcraft {
           },
           velocity: t < 0 || t > end ? vector.create() : velocityAt(t),
           angularVelocity: AutoMovieEngineVector3.create(),
-          acceleration: t < 0 || t > end ? vector.create() : vector.copy(acceleration),
+          acceleration: t < 0 || t > end
+            ? vector.create()
+            : vector.copy(acceleration),
         }),
         rotors: (t: number): number[] =>
           (t < 0 || t > end ? stopped : active).slice(),
@@ -350,6 +368,32 @@ export namespace AutoMovieEngineMotionRotorcraft {
         },
       },
     };
+  }
+
+  /**
+   * Prepares a rotorcraft descent from authored body and blade keys.
+   *
+   * The entry, flare, cushion and touchdown cues follow the depicted sequence
+   * in the FAA Helicopter Flying Handbook, FAA-H-8083-21B, chapter 11.
+   * The plan and its readers use the enclosing flight's seconds.
+   *
+   * A cubic joins each pair of body positions and velocities. Pitch eases
+   * between cues and blade travel integrates linearly keyed speed. Touchdown
+   * reports the incoming velocity, followed by a held pose and angle.
+   */
+  export function autorotate(
+    props: IAutorotation,
+  ):
+    | IAutoMovieMotionPreparationSuccess<IPlan>
+    | IAutoMovieEngineRefusal<RefusalKind> {
+    if (!(props.position.y - props.ground > Math.max(0, props.flare)))
+      return refuseKernel(
+        "height",
+        "position.y",
+        props.position.y,
+        "Place the entry above the shot's ground and flare marker.",
+      );
+    return prepareRotorcraftAutorotation(props);
   }
 
   /** Checks centred, opposite-spin arm pairs for the hover equilibrium. */
@@ -382,31 +426,5 @@ export namespace AutoMovieEngineMotionRotorcraft {
       c.z === -d.z &&
       a.x * c.z !== a.z * c.x
     );
-  }
-
-  /**
-   * Prepares a rotorcraft descent from authored body and blade keys.
-   *
-   * The entry, flare, cushion and touchdown cues follow the depicted sequence
-   * in the FAA Helicopter Flying Handbook, FAA-H-8083-21B, chapter 11.
-   * The plan and its readers use the enclosing flight's seconds.
-   *
-   * A cubic joins each pair of body positions and velocities. Pitch eases
-   * between cues and blade travel integrates linearly keyed speed. Touchdown
-   * reports the incoming velocity, followed by a held pose and angle.
-   */
-  export function autorotate(
-    props: IAutorotation,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IPlan>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    if (!(props.position.y - props.ground > Math.max(0, props.flare)))
-      return refuseKernel(
-        "height",
-        "position.y",
-        props.position.y,
-        "Place the entry above the shot's ground and flare marker.",
-      );
-    return prepareRotorcraftAutorotation(props);
   }
 }

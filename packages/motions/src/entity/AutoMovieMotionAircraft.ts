@@ -22,7 +22,9 @@ export namespace AutoMovieMotionAircraft {
   }
 
   /** A fixed-wing entity on a prepared trajectory. */
-  export interface IAlong<Link extends string>
+  export interface IAlong<
+    Link extends string,
+  >
     extends AutoMovieEngineMotionFlight.IAlong {
     /** The rig whose origin follows the trajectory, with +Y up and +Z forward. */
     entity: IAutoMovieEntity<Link>;
@@ -52,7 +54,9 @@ export namespace AutoMovieMotionAircraft {
   ): IResult<Link> {
     const course: ReturnType<typeof AutoMovieEngineMotionFlight.prepare> =
       AutoMovieEngineMotionFlight.prepare(props.course);
-    return course.success ? bindEntityRootMotion(props.entity, course.value) : course;
+    return course.success
+      ? bindEntityRootMotion(props.entity, course.value)
+      : course;
   }
 
   /**
@@ -69,6 +73,8 @@ export namespace AutoMovieMotionAircraft {
   export function along<Link extends string>(props: IAlong<Link>): IResult<Link> {
     const course: ReturnType<typeof AutoMovieEngineMotionFlight.along> =
       AutoMovieEngineMotionFlight.along(props);
-    return course.success ? bindEntityRootMotion(props.entity, course.value) : course;
+    return course.success
+      ? bindEntityRootMotion(props.entity, course.value)
+      : course;
   }
 }

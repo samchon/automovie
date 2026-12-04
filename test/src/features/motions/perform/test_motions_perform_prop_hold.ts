@@ -158,7 +158,10 @@ export async function test_motions_perform_prop_hold(): Promise<void> {
 function checkGripFrames(body: IAutoMovieMotionHumanBody): void {
   const { gripLeft, gripRight } = body.surfaces.sockets;
   const worn: ReturnType<typeof AutoMovieMotionHumanObject.prepareGrip> =
-    AutoMovieMotionHumanObject.prepareGrip(body, { side: "right", bone: "head" });
+    AutoMovieMotionHumanObject.prepareGrip(body, {
+      side: "right",
+      bone: "head",
+    });
   const left: ReturnType<typeof AutoMovieMotionHumanObject.prepareGrip> =
     AutoMovieMotionHumanObject.prepareGrip(body, { side: "left" });
   const right: ReturnType<typeof AutoMovieMotionHumanObject.prepareGrip> =
@@ -180,11 +183,21 @@ function checkGripFrames(body: IAutoMovieMotionHumanBody): void {
   expectFrame("worn bone", wornFrame, head, QUARTER_ROLL);
   wornFrame.position.y = 5;
   wornFrame.rotation.w = 0;
-  expectFrame("worn frame owns both components", worn(bones), head, QUARTER_ROLL);
+  expectFrame(
+    "worn frame owns both components",
+    worn(bones),
+    head,
+    QUARTER_ROLL,
+  );
   const otherHead: IAutoMovieVector3 = { x: 2, y: 3, z: 4 };
   const other: (IAutoMovieResolvedBone | undefined)[] = [];
   other[AutoMovieEngineBoneIndex.head] = bone("head", otherHead, IDENTITY);
-  expectFrame("worn frame reads a later pose", worn(other), otherHead, IDENTITY);
+  expectFrame(
+    "worn frame reads a later pose",
+    worn(other),
+    otherHead,
+    IDENTITY,
+  );
   expectSocket("left grip", left(bones), gripLeft, { x: -1, y: 2, z: 3 });
   const rightFrame: IAutoMovieRigidTransform = right(bones);
   expectSocket("right grip", rightFrame, gripRight, { x: 1, y: 3, z: 4 });

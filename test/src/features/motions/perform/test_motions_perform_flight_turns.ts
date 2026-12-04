@@ -16,8 +16,6 @@ const { angle, identity, inverse, multiply, prepareAxisAngle } =
 const Y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const Z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-const ROUNDING: number = 1e-6;
-
 /**
  * The remaining airborne shooting kernel reads signed whole turns by time and
  * accepts a full launch-frame quaternion.
@@ -95,6 +93,8 @@ export function test_motions_perform_flight_turns(): void {
       angle(twisted.flight.orientation(1.125), heading) <= ROUNDING,
   );
 }
+
+const ROUNDING: number = 1e-6;
 
 function solve(
   somersault: number,

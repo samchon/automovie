@@ -1,8 +1,8 @@
-import type { IAutoMovieMotionHumanWalkParams } from "./IAutoMovieMotionHumanWalkParams";
+import type { IAutoMovieMotionHumanGesture } from "./IAutoMovieMotionHumanGesture";
 import type { IAutoMovieMotionHumanHandToFace } from "./IAutoMovieMotionHumanHandToFace";
 import type { IAutoMovieMotionHumanSeatedHeelBounce } from "./IAutoMovieMotionHumanSeatedHeelBounce";
-import type { IAutoMovieMotionHumanGesture } from "./IAutoMovieMotionHumanGesture";
 import type { IAutoMovieMotionHumanTouch } from "./IAutoMovieMotionHumanTouch";
+import type { IAutoMovieMotionHumanWalkParams } from "./IAutoMovieMotionHumanWalkParams";
 
 /**
  * Open parameters of the habit lexicon family, keyed by each runtime export

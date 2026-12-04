@@ -6,9 +6,9 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import { AutoMovieHumanLimbFrame } from "./AutoMovieHumanLimbFrame";
 import { AutoMovieHumanFootBody } from "./AutoMovieHumanFootBody";
 import { AutoMovieHumanFootReflection } from "./AutoMovieHumanFootReflection";
+import { AutoMovieHumanLimbFrame } from "./AutoMovieHumanLimbFrame";
 
 /**
  * The body's loft chain `foot.<side>`, from the web ring (station 0) to the

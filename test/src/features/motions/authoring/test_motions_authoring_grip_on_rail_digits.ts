@@ -34,14 +34,27 @@ export async function test_motions_authoring_grip_on_rail_digits(): Promise<void
   const rail = GripGeometryFixture.stockRail();
   const context = motionActionContext(body, {}, { props: [rail] });
   const phases = GripGeometryFixture.phasesOf(context);
-  const options = { phases, target: GripGeometryFixture.BAR, side: "right", time: "contact" } as const;
+  const options = {
+    phases,
+    target: GripGeometryFixture.BAR,
+    side: "right",
+    time: "contact",
+  } as const;
   const contact: number = phases.time("contact");
-  const nearest = AutoMovieMotionHumanGrip.on(context, { ...options, along: "nearest", take: false });
+  const nearest = AutoMovieMotionHumanGrip.on(context, {
+    ...options,
+    along: "nearest",
+    take: false,
+  });
   const show = GripGeometryFixture.displayed(context, nearest);
-  const shoulder: IAutoMovieVector3 = body.poseResolution.resolveMap(context.entry.pose)[
+  const shoulder: IAutoMovieVector3 = body.poseResolution.resolveMap(
+    context.entry.pose,
+  )[
     AutoMovieEngineBoneIndex.rightUpperArm
   ]!.worldPosition;
-  const site = AutoMovieMotionHumanFrame.prepareAt(context, { target: GripGeometryFixture.BAR })(0);
+  const site = AutoMovieMotionHumanFrame.prepareAt(context, { target: GripGeometryFixture.BAR })(
+    0,
+  );
   const affordance = rail.affordances![0]!;
   const expected: number = site.position.x + Math.max(
     -affordance.length! / 2,
@@ -50,14 +63,21 @@ export async function test_motions_authoring_grip_on_rail_digits(): Promise<void
   const wrist = show(contact)[AutoMovieEngineBoneIndex.rightHand]!;
   const socket = AutoMovieEngineVector3.add(
     wrist.worldPosition,
-    AutoMovieEngineQuaternion.rotateVector(wrist.worldRotation, body.surfaces.sockets.gripRight.point),
+    AutoMovieEngineQuaternion.rotateVector(
+      wrist.worldRotation,
+      body.surfaces.sockets.gripRight.point,
+    ),
   );
   TestValidator.predicate(
     "the grip projects to the entry shoulder on the rail",
     Math.abs(socket.x - expected) <= body.measure.handBreadth / 3,
   );
   const held = show((contact + phases.time("release")) / 2);
-  for (const bone of ["rightIndexDistal", "rightMiddleDistal", "rightRingDistal"] as const) {
+  for (const bone of [
+    "rightIndexDistal",
+    "rightMiddleDistal",
+    "rightRingDistal",
+  ] as const) {
     const digit: IAutoMovieVector3 = held[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
     TestValidator.predicate(
       `${bone} stays wrapped around the rail`,
@@ -67,7 +87,9 @@ export async function test_motions_authoring_grip_on_rail_digits(): Promise<void
   }
 
   const selected = AutoMovieMotionHumanGrip.on(context, {
-    ...options, along: "nearest", digits: { close: ["Thumb", "Index"] },
+    ...options,
+    along: "nearest",
+    digits: { close: ["Thumb", "Index"] },
   });
   TestValidator.predicate(
     "only the assigned fingers get joint tracks and custody angles",
@@ -77,9 +99,16 @@ export async function test_motions_authoring_grip_on_rail_digits(): Promise<void
       Object.keys(selected.holds[0]!.fingers ?? {}).every((bone) => /^right(?:Thumb|Index)/.test(bone)),
   );
   const duplicate = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    AutoMovieMotionHumanGrip.on(context, { ...options, digits: { close: ["Index", "Index"] } }),
+    AutoMovieMotionHumanGrip.on(context, {
+      ...options,
+      digits: { close: ["Index", "Index"] },
+    }),
   );
-  TestValidator.equals("duplicates are rejected", duplicate?.axis, "digits.close");
+  TestValidator.equals(
+    "duplicates are rejected",
+    duplicate?.axis,
+    "digits.close",
+  );
   const outside = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanGrip.on(context, { ...options, along: 1.001 }),
   );

@@ -1,5 +1,5 @@
-import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
 import type { HumanQuadraticPreparationCore } from "./HumanQuadraticPreparationCore";
+import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 
 /*
  * Shared scaled matrices/scales without solve-local intervals or raw loans.

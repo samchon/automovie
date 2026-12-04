@@ -20,35 +20,6 @@ const RIGHT_HALF: IAutoMovieDeliveryCrop = {
   bottom: 1,
 };
 
-function segment(x: number, crop: IAutoMovieDeliveryCrop | undefined): boolean {
-  return AutoMovieEngineProjection.intersectsPerspectiveFrustumSegment({
-    camera: CAMERA,
-    from: { x, y: 0, z: -2 },
-    to: { x, y: 0.5, z: -2 },
-    near: 1,
-    far: 10,
-    halfY: 1,
-    aspect: 1,
-    crop,
-  });
-}
-
-function verticalSegment(
-  y: number,
-  crop: IAutoMovieDeliveryCrop | undefined,
-): boolean {
-  return AutoMovieEngineProjection.intersectsPerspectiveFrustumSegment({
-    camera: CAMERA,
-    from: { x: 0, y, z: -2 },
-    to: { x: 0.5, y, z: -2 },
-    near: 1,
-    far: 10,
-    halfY: 1,
-    aspect: 1,
-    crop,
-  });
-}
-
 /**
  * Delivery crop is one validated gate across point and bounded projection.
  *
@@ -77,7 +48,12 @@ export function test_engine_film_camera_delivery_crop(): void {
     bottom: 1,
   };
   const uncropped: ReturnType<typeof AutoMovieEngineProjection.projectToNdc> =
-    AutoMovieEngineProjection.projectToNdc(CAMERA, { x: 0.5, y: 0.25, z: -1 }, 1, 1);
+    AutoMovieEngineProjection.projectToNdc(
+      CAMERA,
+      { x: 0.5, y: 0.25, z: -1 },
+      1,
+      1,
+    );
   const explicit: ReturnType<typeof AutoMovieEngineProjection.projectToNdc> =
     AutoMovieEngineProjection.projectToNdc(
       CAMERA,
@@ -252,4 +228,33 @@ export function test_engine_film_camera_delivery_crop(): void {
       ),
     ),
   );
+}
+
+function segment(x: number, crop: IAutoMovieDeliveryCrop | undefined): boolean {
+  return AutoMovieEngineProjection.intersectsPerspectiveFrustumSegment({
+    camera: CAMERA,
+    from: { x, y: 0, z: -2 },
+    to: { x, y: 0.5, z: -2 },
+    near: 1,
+    far: 10,
+    halfY: 1,
+    aspect: 1,
+    crop,
+  });
+}
+
+function verticalSegment(
+  y: number,
+  crop: IAutoMovieDeliveryCrop | undefined,
+): boolean {
+  return AutoMovieEngineProjection.intersectsPerspectiveFrustumSegment({
+    camera: CAMERA,
+    from: { x: 0, y, z: -2 },
+    to: { x: 0.5, y, z: -2 },
+    near: 1,
+    far: 10,
+    halfY: 1,
+    aspect: 1,
+    crop,
+  });
 }

@@ -6,9 +6,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { frameViewerSubject } from "../../../../../packages/render/src/scene/subjectViewpoint/internal/frameViewerSubject";
 
-/** Tolerance of the closed-form positions, metres. */
-const POSITION_TOLERANCE: number = 1e-9;
-
 /**
  * `frameViewerSubject` aims a view at the box centre from the distance at which
  * the bounding sphere fits the lens, times the view's factor.
@@ -56,3 +53,6 @@ export function test_render_scene_frame_viewer_subject(): void {
       Math.abs(top.position.z - 4) < POSITION_TOLERANCE,
   );
 }
+
+/** Tolerance of the closed-form positions, metres. */
+const POSITION_TOLERANCE: number = 1e-9;

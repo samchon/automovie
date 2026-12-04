@@ -3,8 +3,9 @@ import {
   AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type { AutoMovieHumanSide } from "@automovie/interface";
+
+import { WALK_REACH_TWIST } from "../../compose/locomotion/WALK_REACH_TWIST";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { WALK_REACH_TWIST } from "../../compose/locomotion/walkReach";
 
 /*
  * A handler's feet turning on the spot to follow a moving bearing: pivot steps,

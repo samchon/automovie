@@ -5,6 +5,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -35,7 +36,10 @@ export function test_engine_physics_shape_pair_contact_scale(): void {
       id: "second",
       halfExtents: { x: 2 * size, y: size, z: size },
     };
-    const contactAt = AutoMovieEnginePhysics.prepareShapePairContact(first, second);
+    const contactAt = AutoMovieEnginePhysics.prepareShapePairContact(
+      first,
+      second,
+    );
     const contact: IAutoMoviePhysicalShapePairContact = contactAt(origin, {
       ...origin,
       position: { x: size, y: size / 2, z: size / 4 },

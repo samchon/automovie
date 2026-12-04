@@ -1,8 +1,9 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { WornPropDraw } from "./internal/WornPropDraw";
-import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { WornPropDraw } from "./internal/WornPropDraw";
 
 /** Constructs a cycling helmet with side holds and a crown seat. */
 export namespace AutoMovieArchetypeCyclingHelmet {

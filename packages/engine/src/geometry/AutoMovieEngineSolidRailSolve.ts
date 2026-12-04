@@ -7,9 +7,9 @@ import type {
   IAutoMovieSolidTraceTrialTrial,
 } from "@automovie/interface";
 
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 import { AutoMovieEngineSolidDomain } from "./AutoMovieEngineSolidDomain";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
-import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 
 /** Local normal-section/chord rail solves on owned surface charts. */
 export namespace AutoMovieEngineSolidRailSolve {
@@ -85,8 +85,14 @@ export namespace AutoMovieEngineSolidRailSolve {
      * The plane-and-chord residual of an admitted trial, mm.
      */
     function residual(trial: IAtlasResidualTrial): number {
-      const q: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(trial.jet.p, from);
-      return Math.hypot(AutoMovieEngineSolidVector.dot(q, m), (AutoMovieEngineSolidVector.dot(q, q) - width * width) / (2 * width));
+      const q: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+        trial.jet.p,
+        from,
+      );
+      return Math.hypot(
+        AutoMovieEngineSolidVector.dot(q, m),
+        (AutoMovieEngineSolidVector.dot(q, q) - width * width) / (2 * width),
+      );
     }
 
     /*
@@ -100,13 +106,19 @@ export namespace AutoMovieEngineSolidRailSolve {
     ): IAutoMovieSolidTraceTrialTrial | null {
       if (residual(foot) < bound) return foot;
       const j: IAutoMovieSolidSurface.IJet = foot.jet;
-      const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(j.p, from);
+      const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+        j.p,
+        from,
+      );
       const dx: [number, number] | null = AutoMovieEngineSolidVector.solve2(
         AutoMovieEngineSolidVector.dot(j.u, m),
         AutoMovieEngineSolidVector.dot(j.v, m),
         2 * AutoMovieEngineSolidVector.dot(r, j.u),
         2 * AutoMovieEngineSolidVector.dot(r, j.v),
-        [-AutoMovieEngineSolidVector.dot(r, m), -(AutoMovieEngineSolidVector.dot(r, r) - width * width)],
+        [
+          -AutoMovieEngineSolidVector.dot(r, m),
+          -(AutoMovieEngineSolidVector.dot(r, r) - width * width),
+        ],
       );
       if (dx === null) return null;
       const surface: IAutoMovieSolidSurface = host.faces[foot.face]!;
@@ -135,7 +147,10 @@ export namespace AutoMovieEngineSolidRailSolve {
     }
     for (let step: number = 0; step < steps; step++) {
       const j: IAutoMovieSolidSurface.IJet = current.jet;
-      const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(j.p, from);
+      const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+        j.p,
+        from,
+      );
       const f1: number = AutoMovieEngineSolidVector.dot(r, m);
       const f2: number = AutoMovieEngineSolidVector.dot(r, r) - width * width;
       const done: boolean =
@@ -278,11 +293,23 @@ export namespace AutoMovieEngineSolidRailSolve {
           const reached: IAutoMovieSolidTraceTrialTrial | null =
             beyond === null
               ? null
-              : AutoMovieEngineConstruction.solidTraceTrial(host, beyond.face, beyond.u, beyond.v, false);
+              : AutoMovieEngineConstruction.solidTraceTrial(
+                  host,
+                  beyond.face,
+                  beyond.u,
+                  beyond.v,
+                  false,
+                );
           const crossed: IAutoMovieSolidTraceTrialTrial | null =
             reached !== null
               ? { ...reached, crossed: true }
-              : AutoMovieEngineConstruction.solidTraceTrial(host, face0, u1, v1, true);
+              : AutoMovieEngineConstruction.solidTraceTrial(
+                  host,
+                  face0,
+                  u1,
+                  v1,
+                  true,
+                );
           if (crossed !== null && !crossed.crossed) continue;
           if (crossed === null || crossed.face === came) continue;
           // The crossing is judged by where the solve goes on the neighbour, not by its foot: the foot is mapped by the boundary's chord
@@ -343,7 +370,10 @@ export namespace AutoMovieEngineSolidRailSolve {
       const j: IAutoMovieSolidSurface.IJet | null =
         AutoMovieEngineSolidDomain.jet(surface, x[0], x[1]);
       if (j === null) return null;
-      const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(j.p, from);
+      const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+        j.p,
+        from,
+      );
       const f1: number = AutoMovieEngineSolidVector.dot(r, m);
       const f2: number = AutoMovieEngineSolidVector.dot(r, r) - width * width;
       const done: boolean =
@@ -396,7 +426,10 @@ export namespace AutoMovieEngineSolidRailSolve {
     for (let step: number = 0; step < steps; step++) {
       const j: IAutoMovieSolidSurface.IJet | null = along(l);
       if (j === null) return null;
-      const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(j.p, from);
+      const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+        j.p,
+        from,
+      );
       const chord: number = AutoMovieEngineSolidVector.norm(r);
       const miss: number = chord - width;
       const rate: number =
@@ -433,7 +466,10 @@ export namespace AutoMovieEngineSolidRailSolve {
       AutoMovieEngineSolidVector.dot(j.u, j.v),
       AutoMovieEngineSolidVector.dot(j.u, j.v),
       AutoMovieEngineSolidVector.dot(j.v, j.v),
-      [AutoMovieEngineSolidVector.dot(j.u, world), AutoMovieEngineSolidVector.dot(j.v, world)],
+      [
+        AutoMovieEngineSolidVector.dot(j.u, world),
+        AutoMovieEngineSolidVector.dot(j.v, world),
+      ],
     );
     if (d === null) return null;
     const speed: number = AutoMovieEngineSolidVector.norm(

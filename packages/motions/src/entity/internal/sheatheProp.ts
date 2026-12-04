@@ -109,10 +109,7 @@ export function sheatheProp(
                 affordance.id === params.mouth,
             ) ?? mouth,
           );
-    const travel: number = Math.min(
-      withdrawal,
-      Math.max(0, slid ?? 0),
-    );
+    const travel: number = Math.min(withdrawal, Math.max(0, slid ?? 0));
     return {
       ...shown,
       affordances: [...shown.affordances, ...sockets(travel)],

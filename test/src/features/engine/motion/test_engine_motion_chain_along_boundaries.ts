@@ -162,8 +162,10 @@ export function test_engine_motion_chain_along_boundaries(): void {
     head: (t: number): number => t,
   });
   if (!returnPath.success) throw new Error(returnPath.fix);
-  TestValidator.predicate("a sampled chord can vanish at a repeated point", () =>
-    throwsError(() => returnPath.value.at(half), "coincident chord endpoints"),
+  TestValidator.predicate(
+    "a sampled chord can vanish at a repeated point",
+    () =>
+      throwsError(() => returnPath.value.at(half), "coincident chord endpoints"),
   );
   TestValidator.predicate("the same link reads after passing the point", () =>
     vclose(

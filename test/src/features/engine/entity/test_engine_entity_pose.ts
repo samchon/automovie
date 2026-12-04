@@ -17,17 +17,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { vclose } from "../../internal/vclose";
 
-type Link =
-  | "chassis"
-  | "column"
-  | "knuckle"
-  | "wheel"
-  | "door"
-  | "doorTip"
-  | "seatback";
-type Site = "rim" | "handle" | "seat";
+import { vclose } from "../../internal/vclose";
 
 /**
  * `AutoMovieEngineEntity` admits an entity of any kind, poses its links, sites
@@ -116,7 +107,9 @@ export function test_engine_entity_pose(): void {
   const leaned: IAutoMovieEntity.IPosed<Link, Site> = car.pose({
     ...pose({}),
     links: {
-      seatback: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30),
+      seatback: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+        30,
+      ),
     },
   });
   TestValidator.predicate(
@@ -242,7 +235,11 @@ export function test_engine_entity_pose(): void {
   // A segment runs from a link toward its only child. Branching links and
   // faces without a collider are refused.
   const knuckle3: IAutoMovieRigidTransform = reader.link("knuckle")(3);
-  const segmentTarget = { type: "segment", link: "knuckle", share: 0.5 } as const;
+  const segmentTarget = {
+    type: "segment",
+    link: "knuckle",
+    share: 0.5,
+  } as const;
   const segment = AutoMovieEngineMotionFrame.prepareTransform(scope, segmentTarget)(
     segmentTarget,
   )(3);
@@ -282,27 +279,38 @@ export function test_engine_entity_pose(): void {
     halfExtents: { x: 0.25, y: 0.4, z: 0.2 },
     transform: {
       position: { x: 0.5, y: 0, z: 0.1 },
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30),
+      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+        30,
+      ),
     },
   };
   door.bodies[1]!.shapes.push(panel);
-  const faced: IAutoMovieMotionEntityReader = AutoMovieEngineEntity.prepareReader({
-    ...plan,
-    entity: door,
-    pose: (seconds: number): IAutoMovieMotionPose<Link> => ({
-      ...pose({ door: seconds <= 1 ? 0 : 90 }),
-      root: {
-        position: { x: 10, y: 0, z: 20 },
-        rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
-      },
-    }),
-  });
+  const faced: IAutoMovieMotionEntityReader = AutoMovieEngineEntity.prepareReader(
+    {
+      ...plan,
+      entity: door,
+      pose: (seconds: number): IAutoMovieMotionPose<Link> => ({
+        ...pose({ door: seconds <= 1 ? 0 : 90 }),
+        root: {
+          position: { x: 10, y: 0, z: 20 },
+          rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+            90,
+          ),
+        },
+      }),
+    },
+  );
   // The reader's collider frame and bounds must come from one owned snapshot.
   panel.halfExtents.z = 0.5;
   panel.transform.position.z = 0.3;
   const cosine: number = Math.sqrt(3) / 2;
   const depth: number = 0.1 + 0.2 / cosine;
-  const faceTarget = { type: "segment", link: "door", share: 0.5, face: "front" } as const;
+  const faceTarget = {
+    type: "segment",
+    link: "door",
+    share: 0.5,
+    face: "front",
+  } as const;
   const readFace = AutoMovieEngineMotionFrame.prepareTransform(
     { ...scope, reader: (): IAutoMovieMotionEntityReader => faced },
     faceTarget,
@@ -349,6 +357,16 @@ export function test_engine_entity_pose(): void {
     faced.segment("door", 0.1, "front")(2),
   );
 }
+type Link =
+  | "chassis"
+  | "column"
+  | "knuckle"
+  | "wheel"
+  | "door"
+  | "doorTip"
+  | "seatback";
+
+type Site = "rim" | "handle" | "seat";
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const IDENTITY: IAutoMovieRigidTransform["rotation"] = {

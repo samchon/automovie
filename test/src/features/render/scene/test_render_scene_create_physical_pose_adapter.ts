@@ -1,4 +1,7 @@
-import { type IAutoMovieRenderModelObject, AutoMovieRenderSceneMotion } from "@automovie/render";
+import {
+  AutoMovieRenderSceneMotion,
+  type IAutoMovieRenderModelObject,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 

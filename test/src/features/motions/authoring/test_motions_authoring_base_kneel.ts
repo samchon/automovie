@@ -44,16 +44,31 @@ export async function test_motions_authoring_base_kneel(): Promise<void> {
     const lead = knees === "one" ? "left" : "right";
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
-      base: AutoMovieMotionHumanBase.kneelDown(context, { phases, times, knees, lead }),
+      base: AutoMovieMotionHumanBase.kneelDown(context, {
+        phases,
+        times,
+        knees,
+        lead,
+      }),
       parts: [],
     });
     assert.equal(motion.ends?.kind, "kneeling");
-    assert.equal(motion.events.find(({ name }) => name === "kneeContact")?.time, 1.25);
+    assert.equal(
+      motion.events.find(({ name }) => name === "kneeContact")?.time,
+      1.25,
+    );
     const bearing: readonly IAutoMovieMotionHumanPreparedContact[] =
-      motion.contacts.filter(({ part, kind }) => kind === "bear" && part.endsWith("LowerLeg"));
+      motion.contacts.filter(
+        ({ part, kind }) => kind === "bear" && part.endsWith("LowerLeg"),
+      );
     contact(`${lead}LowerLeg`, 1.25);
     if (knees === "both") {
-      assert.ok(nclose(motion.events.find(({ name }) => name === "secondKnee")!.time, 2.1));
+      assert.ok(
+        nclose(
+          motion.events.find(({ name }) => name === "secondKnee")!.time,
+          2.1,
+        ),
+      );
       contact("leftLowerLeg", 2.1);
     } else {
       assert.ok(bearing.every(({ part }) => part === "leftLowerLeg"));
@@ -66,7 +81,9 @@ export async function test_motions_authoring_base_kneel(): Promise<void> {
       assert.ok(nclose(window.start * motion.end, time));
       assert.equal(window.end, 1);
       assert.equal(window.support.kind, "ground");
-      assert.ok(Math.abs(window.material.clearance) <= AutoMovieEngineFilmTolerance.SITE);
+      assert.ok(
+        Math.abs(window.material.clearance) <= AutoMovieEngineFilmTolerance.SITE,
+      );
     }
   }
 
@@ -81,13 +98,20 @@ export async function test_motions_authoring_base_kneel(): Promise<void> {
 
   const blocked = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanBase.kneelDown(context, {
-      phases, times: { ...times, settled: "first" }, knees: "both",
+      phases,
+      times: { ...times, settled: "first" },
+      knees: "both",
     }),
   );
   assert.equal(blocked?.kind, "parameter");
   assert.equal(blocked?.axis, "times");
   const floor = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    AutoMovieMotionHumanBase.kneelDown(context, { phases, times, knees: "one", hands: "floor" }),
+    AutoMovieMotionHumanBase.kneelDown(context, {
+      phases,
+      times,
+      knees: "one",
+      hands: "floor",
+    }),
   );
   assert.equal(floor?.kind, "affordance");
   assert.equal(floor?.axis, "hands");

@@ -1,4 +1,8 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionFrameTargetSurface,
@@ -18,11 +22,12 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
+import { HUMAN_BODY_FIT_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_BODY_FIT_TOLERANCE";
+import { prepareHumanFootOffset } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootOffset";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
-import { prepareHumanFootOffset } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootOffset";
-import { HUMAN_BODY_FIT_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_BODY_FIT_TOLERANCE";
 
 /**
  * `AutoMovieMotionHumanPose.fit` fits one static whole-body posture to its
@@ -55,7 +60,10 @@ import { HUMAN_BODY_FIT_TOLERANCE } from "../../../../../packages/motions/src/po
  */
 export async function test_motions_authoring_pose_fit(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   // The fit accepts each row at TOLERANCE metres or radians; read back through
   // a second posture solve (`resolveHumanPosture`), ten times that bounds it.
   const metres: number = HUMAN_BODY_FIT_TOLERANCE * 10;
@@ -108,7 +116,12 @@ export async function test_motions_authoring_pose_fit(): Promise<void> {
     [{ bone: "leftFoot" }],
   ];
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
-  const demand = body.poseResolution.prepareBones(["leftUpperLeg", "leftLowerLeg", "leftFoot", "rightFoot"]);
+  const demand = body.poseResolution.prepareBones([
+    "leftUpperLeg",
+    "leftLowerLeg",
+    "leftFoot",
+    "rightFoot",
+  ]);
   const bones = (
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieResolvedBones => demand.map(display(posture));
@@ -129,21 +142,23 @@ export async function test_motions_authoring_pose_fit(): Promise<void> {
     posture: IAutoMovieMotionHumanPosture,
     side: "left" | "right",
   ): IAutoMovieVector3 => {
-    const foot: IAutoMovieResolvedBone = bones(posture)[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+    const foot: IAutoMovieResolvedBone = bones(
+      posture,
+    )[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
     return AutoMovieEngineVector3.add(
       foot.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(
-        foot.worldRotation,
-        offsets[side],
-      ),
+      AutoMovieEngineQuaternion.rotateVector(foot.worldRotation, offsets[side]),
     );
   };
 
   // 1: holds and the knee.
-  const fitted: IAutoMovieMotionHumanPose.IFitted = AutoMovieMotionHumanPose.fit(context, {
-    holds,
-    angles: [{ at: kneeAt, degrees: knee(150) }],
-  });
+  const fitted: IAutoMovieMotionHumanPose.IFitted = AutoMovieMotionHumanPose.fit(
+    context,
+    {
+      holds,
+      angles: [{ at: kneeAt, degrees: knee(150) }],
+    },
+  );
   TestValidator.predicate(
     "both soles lie on their holds",
     (["left", "right"] as const).every(
@@ -163,27 +178,34 @@ export async function test_motions_authoring_pose_fit(): Promise<void> {
   );
 
   // 2: the centre behind the feet's midpoint.
-  const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(target("left"), target("right"))(0.5);
-  const centred: IAutoMovieMotionHumanPose.IFitted = AutoMovieMotionHumanPose.fit(context, {
-    holds,
-    angles: [{ at: kneeAt, degrees: knee(150) }],
-    centre: {
-      of: {
-        type: "world",
-        transform: { position: middle, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-      },
-      behind: {
-        key: "pose.fit.centre",
-        novice: 0.03,
-        elite: 0.03,
-        unit: "m",
-        source: { type: "provisional", missing: "a test's own distance" },
+  const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(target("left"), target("right"))(
+    0.5,
+  );
+  const centred: IAutoMovieMotionHumanPose.IFitted = AutoMovieMotionHumanPose.fit(
+    context,
+    {
+      holds,
+      angles: [{ at: kneeAt, degrees: knee(150) }],
+      centre: {
+        of: {
+          type: "world",
+          transform: { position: middle, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        },
+        behind: {
+          key: "pose.fit.centre",
+          novice: 0.03,
+          elite: 0.03,
+          unit: "m",
+          source: { type: "provisional", missing: "a test's own distance" },
+        },
       },
     },
-  });
-  const centre: IAutoMovieVector3 = AutoMovieMotionHumanBalance.prepareCentre(context)({
-    posture: centred.posture,
-  }).centre;
+  );
+  const centre: IAutoMovieVector3 = AutoMovieMotionHumanBalance.prepareCentre(context)(
+    {
+      posture: centred.posture,
+    },
+  ).centre;
   TestValidator.predicate(
     "the centre of mass lies the measured distance behind the frame",
     Math.abs(middle.z - centre.z - 0.03) <= metres,
@@ -211,7 +233,11 @@ export async function test_motions_authoring_pose_fit(): Promise<void> {
 
   // 4: refusals, the same under every seed.
   for (const seed of ["a", "b"]) {
-    const seeded: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, { seed });
+    const seeded: IAutoMovieMotionHumanActionContext = motionActionContext(
+      body,
+      {},
+      { seed },
+    );
     const none: AutoMovieMotionHumanRefusal | null = captureRefusal(
       AutoMovieMotionHumanRefusal,
       () => AutoMovieMotionHumanPose.fit(seeded, { holds: [] }),

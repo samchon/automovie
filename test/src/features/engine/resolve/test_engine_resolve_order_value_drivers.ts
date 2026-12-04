@@ -4,15 +4,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { throwsError } from "../../internal/throwsError";
 
-/** A driven driver writing one node's translation from another's. */
-function driven(output: string, source: string): IAutoMovieDrivenDriver {
-  return {
-    type: "driven",
-    output: { kind: "node", node: output, path: "translation" },
-    source: { kind: "node", node: source, path: "translation" },
-  };
-}
-
 /**
  * `orderValueDrivers` orders drivers so each runs after the drivers that write
  * its source channel.
@@ -53,4 +44,13 @@ export function test_engine_resolve_order_value_drivers(): void {
       "driver dependency cycle",
     ),
   );
+}
+
+/** A driven driver writing one node's translation from another's. */
+function driven(output: string, source: string): IAutoMovieDrivenDriver {
+  return {
+    type: "driven",
+    output: { kind: "node", node: output, path: "translation" },
+    source: { kind: "node", node: source, path: "translation" },
+  };
 }

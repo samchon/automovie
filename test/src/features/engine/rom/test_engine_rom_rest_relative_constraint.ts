@@ -1,4 +1,7 @@
-import { AutoMovieEngineHumanoidRestFrame, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import { IAutoMovieJointConstraint } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -37,9 +40,12 @@ const CLINICAL: IAutoMovieJointConstraint = {
  */
 export function test_engine_rom_rest_relative_constraint(): void {
   // 1. sign +1
-  const left: IAutoMovieJointConstraint = AutoMovieEngineKinematics.restRelativeConstraint(CLINICAL, {
-    abduction: { sign: 1, neutral: 90 },
-  });
+  const left: IAutoMovieJointConstraint = AutoMovieEngineKinematics.restRelativeConstraint(
+    CLINICAL,
+    {
+      abduction: { sign: 1, neutral: 90 },
+    },
+  );
   TestValidator.predicate(
     "left abduction shifted",
     left.abduction !== null &&
@@ -48,9 +54,12 @@ export function test_engine_rom_rest_relative_constraint(): void {
   );
 
   // 2. sign −1 mirrors + re-sorts
-  const right: IAutoMovieJointConstraint = AutoMovieEngineKinematics.restRelativeConstraint(CLINICAL, {
-    abduction: { sign: -1, neutral: 90 },
-  });
+  const right: IAutoMovieJointConstraint = AutoMovieEngineKinematics.restRelativeConstraint(
+    CLINICAL,
+    {
+      abduction: { sign: -1, neutral: 90 },
+    },
+  );
   TestValidator.predicate(
     "right abduction mirrored",
     right.abduction !== null &&

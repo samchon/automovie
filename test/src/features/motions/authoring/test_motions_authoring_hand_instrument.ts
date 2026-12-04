@@ -38,8 +38,6 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 
-type Instant = "start" | "approach" | "beat" | "lift" | "back" | "end";
-
 /**
  * Check the instrument score, fingering and displayed hand contacts.
  *
@@ -58,6 +56,8 @@ export async function test_motions_authoring_hand_instrument(): Promise<void> {
   await checkChordClearance();
 }
 
+type Instant = "start" | "approach" | "beat" | "lift" | "back" | "end";
+
 /**
  * Measure the pitches, assignment constraints and score duration.
  *
@@ -73,19 +73,37 @@ export async function test_motions_authoring_hand_instrument(): Promise<void> {
  */
 async function checkScoreMeasurement(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    posture: REST,
-    props: [instrument([
-      site("key60", ZERO, "button"), site("key64", ZERO, "button"),
-      site("string69", ZERO, "bar"), site("bass", ZERO, "bar"), site("treble", ZERO, "bar"),
-    ])],
-  });
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      posture: REST,
+      props: [
+        instrument([
+          site("key60", ZERO, "button"),
+          site("key64", ZERO, "button"),
+          site("string69", ZERO, "bar"),
+          site("bass", ZERO, "bar"),
+          site("treble", ZERO, "bar"),
+        ]),
+      ],
+    },
+  );
   const keys = { type: "keys", prop: "instrument", travel: TRAVEL } as const;
   const notes: readonly IAutoMovieMotionHumanHand.IVoiceNote[] = [
-    { pitch: 60, time: 0.125, duration: 0.375, side: "right", digit: "indexPad" },
+    {
+      pitch: 60,
+      time: 0.125,
+      duration: 0.375,
+      side: "right",
+      digit: "indexPad",
+    },
     { pitch: 64, time: 0.125, duration: 0.625, side: "right" },
   ];
-  const measured = AutoMovieMotionHumanHand.measureVoice(context, { instrument: keys, notes });
+  const measured = AutoMovieMotionHumanHand.measureVoice(context, {
+    instrument: keys,
+    notes,
+  });
   TestValidator.predicate("two sustained notes bind distinct right digits and retain the pad",
     measured.success && nclose(measured.duration, 0.625) &&
     measured.notes[0]!.side === "right" && measured.notes[0]!.digit === "indexPad" &&
@@ -102,8 +120,14 @@ async function checkScoreMeasurement(): Promise<void> {
     harp.notes[0]!.digit !== undefined && harp.notes[0]!.fret === undefined,
   );
   const fretted: IAutoMovieMotionHumanHand.IVoiceInstrument = {
-    type: "fretted", prop: "instrument", sound: "none", frets: 12,
-    strings: [{ site: "bass", pitch: 40 }, { site: "treble", pitch: 45 }],
+    type: "fretted",
+    prop: "instrument",
+    sound: "none",
+    frets: 12,
+    strings: [
+      { site: "bass", pitch: 40 },
+      { site: "treble", pitch: 45 },
+    ],
   };
   const shape = AutoMovieMotionHumanHand.measureVoice(context, {
     instrument: fretted,
@@ -117,17 +141,36 @@ async function checkScoreMeasurement(): Promise<void> {
     shape.notes[0]!.digit === "middleTip" && shape.notes[1]!.site === "treble" &&
     shape.notes[1]!.fret === 0 && shape.notes[1]!.digit === undefined,
   );
-  TestValidator.equals("an absent key reports its MIDI site", failure(
-    AutoMovieMotionHumanHand.measureVoice(context, { instrument: keys, notes: [{ ...notes[0]!, pitch: 61 }] }),
-  ), ["affordance", "instrument.prop"]);
-  TestValidator.equals("a tip and pad of the occupied digit cannot overlap", failure(
-    AutoMovieMotionHumanHand.measureVoice(context, {
-      instrument: keys, notes: [notes[0]!, { ...notes[1]!, digit: "indexTip" }],
-    }),
-  ), ["reach", "notes[1]"]);
-  TestValidator.equals("a pitch below all open strings is outside the tuning", failure(
-    AutoMovieMotionHumanHand.measureVoice(context, { instrument: fretted, notes: [{ ...notes[0]!, pitch: 39, side: "left" }] }),
-  ), ["parameter", "notes[0].pitch"]);
+  TestValidator.equals(
+    "an absent key reports its MIDI site",
+    failure(
+      AutoMovieMotionHumanHand.measureVoice(context, {
+        instrument: keys,
+        notes: [{ ...notes[0]!, pitch: 61 }],
+      }),
+    ),
+    ["affordance", "instrument.prop"],
+  );
+  TestValidator.equals(
+    "a tip and pad of the occupied digit cannot overlap",
+    failure(
+      AutoMovieMotionHumanHand.measureVoice(context, {
+        instrument: keys,
+        notes: [notes[0]!, { ...notes[1]!, digit: "indexTip" }],
+      }),
+    ),
+    ["reach", "notes[1]"],
+  );
+  TestValidator.equals(
+    "a pitch below all open strings is outside the tuning",
+    failure(
+      AutoMovieMotionHumanHand.measureVoice(context, {
+        instrument: fretted,
+        notes: [{ ...notes[0]!, pitch: 39, side: "left" }],
+      }),
+    ),
+    ["parameter", "notes[0].pitch"],
+  );
 }
 
 /**
@@ -144,20 +187,41 @@ async function checkScoreMeasurement(): Promise<void> {
 async function checkKeyPlayback(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const top: IAutoMovieVector3 = { x: -0.24, y: 1.02, z: 0.34 };
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    posture: REST, props: [instrument([site("key60", top, "button")])],
-  });
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      posture: REST,
+      props: [instrument([site("key60", top, "button")])],
+    },
+  );
   const phases: IAutoMovieMotionHumanPhases<Instant> = clock(context);
   const request = {
-    phases, start: "start", time: "beat", end: "back",
+    phases,
+    start: "start",
+    time: "beat",
+    end: "back",
     instrument: { type: "keys", prop: "instrument", travel: TRAVEL },
-    notes: [{ pitch: 60, time: 0, duration: 0.5, side: "right", digit: "indexTip" }],
+    notes: [
+      { pitch: 60, time: 0, duration: 0.5, side: "right", digit: "indexTip" },
+    ],
   } as const;
-  const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.voice(context, request);
+  const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.voice(
+    context,
+    request,
+  );
   const at: number = phases.time("beat");
   const release: number = at + 0.5;
-  const sample: (time: number) => IAutoMoviePose = displayed(context, phases, part);
-  const tip = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "indexTip");
+  const sample: (time: number) => IAutoMoviePose = displayed(
+    context,
+    phases,
+    part,
+  );
+  const tip = AutoMovieMotionHumanHandFrame.prepareOfPose(
+    body,
+    "right",
+    "indexTip",
+  );
   const down: IAutoMovieVector3 = { ...top, y: top.y - TRAVEL };
   const approach: number = (phases.time("start") + at) / 2;
   TestValidator.predicate("the displayed tip uses one hover offset at the approach key",
@@ -167,7 +231,8 @@ async function checkKeyPlayback(): Promise<void> {
     ) <= CONTACT_BOUND,
   );
   for (const time of [release, at, at + 0.25, at]) {
-    TestValidator.predicate(`the displayed tip is on the down key at ${time}`,
+    TestValidator.predicate(
+      `the displayed tip is on the down key at ${time}`,
       AutoMovieEngineVector3.distance(tip(sample(time)).point, down) <= CONTACT_BOUND,
     );
   }
@@ -178,10 +243,15 @@ async function checkKeyPlayback(): Promise<void> {
     nclose(part.contacts[0]!.end, release / phases.end) &&
     part.drives.length === 1 && part.drives[0]!.articulation === "key60",
   );
-  TestValidator.equals("the release cannot overrun the return",
-    refusal((): unknown => AutoMovieMotionHumanHand.voice(context, {
-      ...request, notes: [{ ...request.notes[0], duration: 4 }],
-    })), ["parameter", "time"],
+  TestValidator.equals(
+    "the release cannot overrun the return",
+    refusal((): unknown =>
+      AutoMovieMotionHumanHand.voice(context, {
+        ...request,
+        notes: [{ ...request.notes[0], duration: 4 }],
+      }),
+    ),
+    ["parameter", "time"],
   );
 }
 
@@ -200,10 +270,20 @@ async function checkKeyPlayback(): Promise<void> {
 async function checkSiteFingering(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const position: IAutoMovieVector3 = { x: -0.16, y: 1.02, z: 0.34 };
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    posture: REST, offset: 3,
-    props: [instrument([site("one", position, "button"), site("two", position, "button")])],
-  });
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      posture: REST,
+      offset: 3,
+      props: [
+        instrument([
+          site("one", position, "button"),
+          site("two", position, "button"),
+        ]),
+      ],
+    },
+  );
   const one = { type: "site", entity: "instrument", site: "one" } as const;
   const two = { type: "site", entity: "instrument", site: "two" } as const;
   const free = { target: one };
@@ -220,27 +300,47 @@ async function checkSiteFingering(): Promise<void> {
     { note: 2, side: "right", digit: "indexTip" },
     { note: 3, side: "right", digit: "indexTip" },
   ];
-  TestValidator.equals("the fixed right index minimizes total wrist travel",
-    AutoMovieMotionHumanHand.fingering(context, request), expected);
-  TestValidator.equals("the right and left contacts replay in their input order",
-    AutoMovieMotionHumanHand.fingering(context, request), expected);
-  TestValidator.equals("both coincident free presses take the left thumb",
-    AutoMovieMotionHumanHand.fingering(context, { type: "sites", side: "left", contacts: [free, { target: two }] }),
+  TestValidator.equals(
+    "the fixed right index minimizes total wrist travel",
+    AutoMovieMotionHumanHand.fingering(context, request),
+    expected,
+  );
+  TestValidator.equals(
+    "the right and left contacts replay in their input order",
+    AutoMovieMotionHumanHand.fingering(context, request),
+    expected,
+  );
+  TestValidator.equals(
+    "both coincident free presses take the left thumb",
+    AutoMovieMotionHumanHand.fingering(context, {
+      type: "sites",
+      side: "left",
+      contacts: [free, { target: two }],
+    }),
     [
       { note: 0, side: "left", digit: "thumbTip" },
       { note: 1, side: "left", digit: "thumbTip" },
-    ]);
-  TestValidator.equals("no contacts produce no assignments",
-    AutoMovieMotionHumanHand.fingering(context, { type: "sites", contacts: [] }), []);
+    ],
+  );
+  TestValidator.equals(
+    "no contacts produce no assignments",
+    AutoMovieMotionHumanHand.fingering(context, { type: "sites", contacts: [] }),
+    [],
+  );
   const missing: IAutoMovieMotionHumanBody = {
     ...body,
     topology: {
       ...body.topology,
-      reachableBones: body.topology.reachableBones.filter((bone) => bone !== "rightIndexProximal"),
+      reachableBones: body.topology.reachableBones.filter(
+        (bone) => bone !== "rightIndexProximal",
+      ),
     },
   };
-  TestValidator.equals("an unavailable authored digit refuses",
-    refusal((): unknown => AutoMovieMotionHumanHand.fingering({ ...context, body: missing }, request)),
+  TestValidator.equals(
+    "an unavailable authored digit refuses",
+    refusal((): unknown =>
+      AutoMovieMotionHumanHand.fingering({ ...context, body: missing }, request),
+    ),
     ["parameter", "digit"],
   );
 }
@@ -264,52 +364,89 @@ async function checkStringContacts(): Promise<void> {
   const fromNut: number = length * (
     (1 - 1 / 2 ** (1 / 12)) + (1 - 1 / 2 ** (2 / 12))
   ) / 2;
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    posture: REST,
-    props: [instrument([
-      site("string69", right, "bar"),
-      site("stopped", { ...right, x: right.x + length / 2 - fromNut }, "bar"),
-      site("open", { ...left, x: left.x - length / 4 }, "bar"),
-    ])],
-  });
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      posture: REST,
+      props: [
+        instrument([
+          site("string69", right, "bar"),
+          site(
+            "stopped",
+            { ...right, x: right.x + length / 2 - fromNut },
+            "bar",
+          ),
+          site("open", { ...left, x: left.x - length / 4 }, "bar"),
+        ]),
+      ],
+    },
+  );
   const phases: IAutoMovieMotionHumanPhases<Instant> = clock(context);
   const base = { phases, start: "start", time: "beat", end: "back" } as const;
   const at: number = phases.time("beat");
   const notes: readonly IAutoMovieMotionHumanHand.IVoiceNote[] = [
     { pitch: 69, time: 0, duration: 0.5, side: "right", digit: "indexTip" },
   ];
-  const open: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.voice(context, {
-    ...base, instrument: { type: "strings", prop: "instrument" }, notes,
-  });
-  const rightTip = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "indexTip");
+  const open: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.voice(
+    context,
+    {
+      ...base,
+      instrument: { type: "strings", prop: "instrument" },
+      notes,
+    },
+  );
+  const rightTip = AutoMovieMotionHumanHandFrame.prepareOfPose(
+    body,
+    "right",
+    "indexTip",
+  );
   TestValidator.predicate("the plucking tip touches the harp string on the beat",
     AutoMovieEngineVector3.distance(rightTip(displayed(context, phases, open)(at)).point, right) <= CONTACT_BOUND &&
     open.contacts.length === 1 && open.contacts[0]!.start === open.contacts[0]!.end,
   );
-  const fret: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.voice(context, {
-    ...base,
-    instrument: {
-      type: "fretted", prop: "instrument", frets: 12,
-      stop: "right", sound: "none", strings: [{ site: "stopped", pitch: 40 }],
+  const fret: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.voice(
+    context,
+    {
+      ...base,
+      instrument: {
+        type: "fretted",
+        prop: "instrument",
+        frets: 12,
+        stop: "right",
+        sound: "none",
+        strings: [{ site: "stopped", pitch: 40 }],
+      },
+      notes: [{ ...notes[0]!, pitch: 42 }],
     },
-    notes: [{ ...notes[0]!, pitch: 42 }],
-  });
+  );
   TestValidator.predicate("the stopping tip reaches the second fret at string depression",
     AutoMovieEngineVector3.distance(
       rightTip(displayed(context, phases, fret)(at)).point,
       { ...right, y: right.y - 0.002 },
     ) <= CONTACT_BOUND && fret.contacts[0]!.region === "indexTipRight",
   );
-  const leftTip = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "left", "indexTip");
+  const leftTip = AutoMovieMotionHumanHandFrame.prepareOfPose(
+    body,
+    "left",
+    "indexTip",
+  );
   for (const sound of ["pluck", "strum"] as const) {
-    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.voice(context, {
-      ...base,
-      instrument: {
-        type: "fretted", prop: "instrument", frets: 12,
-        stop: "right", sound, strings: [{ site: "open", pitch: 40 }],
+    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.voice(
+      context,
+      {
+        ...base,
+        instrument: {
+          type: "fretted",
+          prop: "instrument",
+          frets: 12,
+          stop: "right",
+          sound,
+          strings: [{ site: "open", pitch: 40 }],
+        },
+        notes: [{ pitch: 40, time: 0, duration: 0.5 }],
       },
-      notes: [{ pitch: 40, time: 0, duration: 0.5 }],
-    });
+    );
     TestValidator.predicate(`the opposite hand's index reaches the open string for ${sound}`,
       AutoMovieEngineVector3.distance(leftTip(displayed(context, phases, part)(at)).point, left) <= CONTACT_BOUND &&
       part.contacts.length === 1 && part.contacts[0]!.region === "indexTipLeft",
@@ -330,10 +467,22 @@ async function checkStringContacts(): Promise<void> {
  */
 async function checkChordClearance(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, { posture: REST });
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    { posture: REST },
+  );
   const phases: IAutoMovieMotionHumanPhases<Instant> = clock(context);
-  const first = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "left", "indexTip");
-  const second = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "left", "middleTip");
+  const first = AutoMovieMotionHumanHandFrame.prepareOfPose(
+    body,
+    "left",
+    "indexTip",
+  );
+  const second = AutoMovieMotionHumanHandFrame.prepareOfPose(
+    body,
+    "left",
+    "middleTip",
+  );
   const top = [first(context.entry.pose), second(context.entry.pose)] as const;
   const travel: number = 0.0005;
   const keys: readonly IAutoMovieMotionHumanHand.IChordKey[] = top.map(
@@ -343,22 +492,52 @@ async function checkChordClearance(): Promise<void> {
         type: "world",
         transform: {
           position: frame.point,
-          rotation: AutoMovieEngineMath.rotationBetween(UP, AutoMovieEngineVector3.scale(frame.normal, -1)),
+          rotation: AutoMovieEngineMath.rotationBetween(
+            UP,
+            AutoMovieEngineVector3.scale(frame.normal, -1),
+          ),
         },
       },
       travel,
     }),
   );
-  const request = { phases, side: "left", start: "start", time: "beat", holdEnd: "lift", end: "back", keys } as const;
-  const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.chord(context, request);
-  const sample: (time: number) => IAutoMoviePose = displayed(context, phases, part);
+  const request = {
+    phases,
+    side: "left",
+    start: "start",
+    time: "beat",
+    holdEnd: "lift",
+    end: "back",
+    keys,
+  } as const;
+  const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.chord(
+    context,
+    request,
+  );
+  const sample: (time: number) => IAutoMoviePose = displayed(
+    context,
+    phases,
+    part,
+  );
   const at: number = phases.time("beat");
   const lift: number = phases.time("lift");
-  const restSpread: number = AutoMovieEngineVector3.distance(top[0].point, top[1].point);
+  const restSpread: number = AutoMovieEngineVector3.distance(
+    top[0].point,
+    top[1].point,
+  );
   const clear: (pose: IAutoMoviePose) => boolean = prepareChordClearance(body);
-  for (const [time, depth] of [[lift, 1], [0, 0], [at, 1], [at / 2, 0.5], [at, 1]] as const) {
+  for (const [time, depth] of [
+    [lift, 1],
+    [0, 0],
+    [at, 1],
+    [at / 2, 0.5],
+    [at, 1],
+  ] as const) {
     const shown: IAutoMoviePose = sample(time);
-    const tips: readonly IAutoMovieVector3[] = [first(shown).point, second(shown).point];
+    const tips: readonly IAutoMovieVector3[] = [
+      first(shown).point,
+      second(shown).point,
+    ];
     TestValidator.predicate(`the fingertips follow their distinct targets at ${time}`,
       tips.every((tip: IAutoMovieVector3, i: number): boolean =>
         AutoMovieEngineVector3.distance(tip, AutoMovieEngineVector3.addScaled(top[i]!.point, top[i]!.normal, travel * depth)) <= CONTACT_BOUND,
@@ -366,17 +545,34 @@ async function checkChordClearance(): Promise<void> {
       clear(shown),
     );
   }
-  TestValidator.equals("the same finger cannot press twice",
-    refusal((): unknown => AutoMovieMotionHumanHand.chord(context, {
-      ...request, keys: [keys[0]!, { ...keys[1]!, digit: "indexPad" }],
-    })), ["parameter", "keys[1].digit"],
+  TestValidator.equals(
+    "the same finger cannot press twice",
+    refusal((): unknown =>
+      AutoMovieMotionHumanHand.chord(context, {
+        ...request,
+        keys: [keys[0]!, { ...keys[1]!, digit: "indexPad" }],
+      }),
+    ),
+    ["parameter", "keys[1].digit"],
   );
-  TestValidator.equals("a chord cannot publish an unreachable target",
-    refusal((): unknown => AutoMovieMotionHumanHand.chord(context, {
-      ...request, keys: [keys[0]!, {
-        ...keys[1]!, target: { type: "world", transform: { ...WORLD, position: { x: 10, y: 2, z: 0 } } },
-      }],
-    })), ["reach", "keys[1].target"],
+  TestValidator.equals(
+    "a chord cannot publish an unreachable target",
+    refusal((): unknown =>
+      AutoMovieMotionHumanHand.chord(context, {
+        ...request,
+        keys: [
+          keys[0]!,
+          {
+            ...keys[1]!,
+            target: {
+              type: "world",
+              transform: { ...WORLD, position: { x: 10, y: 2, z: 0 } },
+            },
+          },
+        ],
+      }),
+    ),
+    ["reach", "keys[1].target"],
   );
 }
 
@@ -384,14 +580,23 @@ async function checkChordClearance(): Promise<void> {
 function prepareChordClearance(body: IAutoMovieMotionHumanBody): (pose: IAutoMoviePose) => boolean {
   const parts: ICapsule[] = [];
   for (const segment of body.colliders.segments) {
-    const digit: string | undefined = /^left(Index|Middle)/.exec(segment.bone)?.[1];
+    const digit: string | undefined = /^left(Index|Middle)/.exec(
+      segment.bone,
+    )?.[1];
     if (digit === undefined) continue;
-    const owner = AutoMovieEngineRigidTransform.prepareCompose({ position: segment.offset, rotation: segment.rotation });
+    const owner = AutoMovieEngineRigidTransform.prepareCompose({
+      position: segment.offset,
+      rotation: segment.rotation,
+    });
     for (const shape of segment.shapes) {
       if (shape.kind !== "capsule") continue;
-      const frame = AutoMovieEngineRigidTransform.preparePoint(owner(shape.transform));
+      const frame = AutoMovieEngineRigidTransform.preparePoint(
+        owner(shape.transform),
+      );
       parts.push({
-        digit, bone: segment.bone as AutoMovieHumanoidBone, radius: shape.radius,
+        digit,
+        bone: segment.bone as AutoMovieHumanoidBone,
+        radius: shape.radius,
         first: frame({ x: 0, y: -shape.halfLength, z: 0 }),
         last: frame({ x: 0, y: shape.halfLength, z: 0 }),
       });
@@ -401,12 +606,17 @@ function prepareChordClearance(body: IAutoMovieMotionHumanBody): (pose: IAutoMov
     parts.some((part: ICapsule): boolean => part.digit === "Index") &&
     parts.some((part: ICapsule): boolean => part.digit === "Middle"),
   );
-  const fk = body.poseResolution.prepareBones(parts.map((part: ICapsule): AutoMovieHumanoidBone => part.bone));
+  const fk = body.poseResolution.prepareBones(
+    parts.map((part: ICapsule): AutoMovieHumanoidBone => part.bone),
+  );
   return (pose: IAutoMoviePose): boolean => {
     const bones = fk.map(pose);
     const placed: ICapsule[] = parts.map((part: ICapsule): ICapsule => {
       const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[part.bone]]!;
-      const frame: IAutoMovieRigidTransform = { position: bone.worldPosition, rotation: bone.worldRotation };
+      const frame: IAutoMovieRigidTransform = {
+        position: bone.worldPosition,
+        rotation: bone.worldRotation,
+      };
       const point = AutoMovieEngineRigidTransform.preparePoint(frame);
       return { ...part, first: point(part.first), last: point(part.last) };
     });
@@ -433,16 +643,29 @@ function displayed(
   part: IAutoMovieMotionHumanPreparedPart,
 ): (time: number) => IAutoMoviePose {
   const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases, base: AutoMovieMotionHumanBase.entered(context, { phases }), parts: [part],
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [part],
   });
-  const sample = AutoMovieMotionHumanEvaluator.prepareRead(context.body, motion);
-  const show = AutoMovieMotionHumanPosture.prepareDisplay(context.body, context.entry.pose);
+  const sample = AutoMovieMotionHumanEvaluator.prepareRead(
+    context.body,
+    motion,
+  );
+  const show = AutoMovieMotionHumanPosture.prepareDisplay(
+    context.body,
+    context.entry.pose,
+  );
   const inputs: readonly IAutoMovieMotionFrameSample[] = part.inputs.map(
     (): IAutoMovieMotionFrameSample => ({
-      transform: WORLD, velocity: ZERO, angularVelocity: ZERO, acceleration: ZERO,
+      transform: WORLD,
+      velocity: ZERO,
+      angularVelocity: ZERO,
+      acceleration: ZERO,
     }),
   );
-  return (time: number): IAutoMoviePose => show(sample(time, inputs, undefined, context.entry.posture));
+  return (time: number): IAutoMoviePose => show(
+    sample(time, inputs, undefined, context.entry.posture),
+  );
 }
 
 function clock(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPhases<Instant> {
@@ -458,13 +681,27 @@ function clock(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHum
 
 function site(id: string, translation: IAutoMovieVector3, kind: "button" | "bar"): IAutoMovieAffordance {
   return {
-    id, kind, frame: { translation, rotation: WORLD.rotation, scale: { x: 1, y: 1, z: 1 } },
-    extent: null, ...(kind === "button" ? { travel: TRAVEL } : { length: 0.64 }),
+    id,
+    kind,
+    frame: {
+      translation,
+      rotation: WORLD.rotation,
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    extent: null,
+    ...(kind === "button" ? { travel: TRAVEL } : { length: 0.64 }),
   };
 }
 
 function instrument(affordances: readonly IAutoMovieAffordance[]): IAutoMovieMotionHumanProp {
-  return { subject: "instrument", frame: WORLD, points: {}, affordances, shapes: [], fixed: true };
+  return {
+    subject: "instrument",
+    frame: WORLD,
+    points: {},
+    affordances,
+    shapes: [],
+    fixed: true,
+  };
 }
 
 function failure(result: ReturnType<typeof AutoMovieMotionHumanHand.measureVoice>): readonly string[] {
@@ -472,17 +709,27 @@ function failure(result: ReturnType<typeof AutoMovieMotionHumanHand.measureVoice
 }
 
 function refusal(call: () => unknown): readonly string[] {
-  const error: AutoMovieMotionHumanRefusal | null = captureRefusal(AutoMovieMotionHumanRefusal, call);
+  const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    call,
+  );
   return error === null ? [] : [error.kind, error.axis];
 }
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-const WORLD = { position: ZERO, rotation: AutoMovieEngineQuaternion.identity() };
+const WORLD = {
+  position: ZERO,
+  rotation: AutoMovieEngineQuaternion.identity(),
+};
 const TRAVEL: number = 0.004;
 const CONTACT_BOUND: number = 0.001;
 const REST: IAutoMovieMotionHumanPosture = {
-  root: ZERO, yaw: 0, pitch: 0, roll: 0, limbs: {},
+  root: ZERO,
+  yaw: 0,
+  pitch: 0,
+  roll: 0,
+  limbs: {},
   joints: {
     leftUpperArm: [35, 22, 0],
     leftLowerArm: [75, 0, 0],

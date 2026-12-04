@@ -1,7 +1,6 @@
 import type { IAutoMovieSemanticMaskBinding } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderSceneRenderMode } from "../AutoMovieRenderSceneRenderMode";
 import { AutoMovieRenderSemanticMask } from "../AutoMovieRenderSemanticMask";
 import type { IAutoMovieRenderModeHandle } from "../IAutoMovieRenderModeHandle";
 import type { IAutoMovieRenderSemanticMaskHandle } from "../IAutoMovieRenderSemanticMaskHandle";
@@ -9,13 +8,9 @@ import type { IAutoMovieRenderSemanticMaskHandle } from "../IAutoMovieRenderSema
 /*
  * Mask pass over the stable semantic palette the scene was handed.
  *
- * The outer pass boundary suspends fog, image lighting, background and non-mesh
- * renderables. AutoMovieRenderSemanticMask.apply snapshots those already
- * suspended values for its own install. Inner restoration returns the outer
- * boundary's black background and suspended state, then outer restoration
- * returns the original background, atmosphere and helper visibility. Coverage
- * counts scene membership and palette resolution, not visible or rasterized
- * pixels.
+ * The semantic installer suspends fog, image lighting, background and non-mesh
+ * renderables and restores their borrowed state. Coverage counts scene
+ * membership and palette resolution, independently of rasterized pixels.
  */
 export function applySemanticMaskMode(
   scene: THREE.Scene,
@@ -34,6 +29,6 @@ export function applySemanticMaskMode(
       unaddressed: handle.unaddressed,
       unresolved: handle.unresolved,
     },
-    restore: AutoMovieRenderSceneRenderMode.restoreOnce(handle.restore),
+    restore: handle.restore,
   };
 }

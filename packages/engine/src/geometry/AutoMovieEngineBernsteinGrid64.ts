@@ -1,7 +1,7 @@
 import type {
+  AutoMovieBernsteinGrid64,
   AutoMovieBernsteinPolynomial64,
   AutoMovieVector3Tuple,
-  AutoMovieBernsteinGrid64,
 } from "@automovie/interface";
 
 import { AutoMovieEngineBernsteinAlgebra64 } from "./AutoMovieEngineBernsteinAlgebra64";
@@ -29,12 +29,26 @@ export namespace AutoMovieEngineBernsteinGrid64 {
   ): AutoMovieBernsteinGrid64 {
     const degree: number =
         Math.max(a.length, b.length, da.length, db.length) - 1,
-      aa: AutoMovieBernsteinPolynomial64 = AutoMovieEngineBernsteinAlgebra64.elevate(a, degree),
-      bb: AutoMovieBernsteinPolynomial64 = AutoMovieEngineBernsteinAlgebra64.elevate(b, degree);
+      aa: AutoMovieBernsteinPolynomial64 = AutoMovieEngineBernsteinAlgebra64.elevate(
+        a,
+        degree,
+      ),
+      bb: AutoMovieBernsteinPolynomial64 = AutoMovieEngineBernsteinAlgebra64.elevate(
+        b,
+        degree,
+      );
     return [
       aa,
-      AutoMovieEngineBernsteinAlgebra64.add(aa, AutoMovieEngineBernsteinAlgebra64.elevate(da, degree), length / 3),
-      AutoMovieEngineBernsteinAlgebra64.add(bb, AutoMovieEngineBernsteinAlgebra64.elevate(db, degree), -length / 3),
+      AutoMovieEngineBernsteinAlgebra64.add(
+        aa,
+        AutoMovieEngineBernsteinAlgebra64.elevate(da, degree),
+        length / 3,
+      ),
+      AutoMovieEngineBernsteinAlgebra64.add(
+        bb,
+        AutoMovieEngineBernsteinAlgebra64.elevate(db, degree),
+        -length / 3,
+      ),
       bb,
     ];
   }

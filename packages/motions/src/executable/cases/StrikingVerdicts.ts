@@ -15,11 +15,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
+import {
+  prepareAuthoredLimbPoint,
+} from "../../perform/internal/prepareAuthoredLimbPoint";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { StrikingLimb } from "./StrikingLimb";
 import { prepareStrikingVerdictsGap } from "./prepareStrikingVerdictsGap";
-import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
-import { prepareAuthoredLimbPoint } from "../../perform/internal/composeHumanSegment";
 
 /*
  * Every verdict of one strike.
@@ -162,9 +164,7 @@ export namespace StrikingVerdicts {
       (e: IAutoMovieMotionHumanSegment["motion"]["events"][number]): boolean =>
         e.name === event,
     )?.time;
-    return time === undefined
-      ? undefined
-      : segment.offset + time;
+    return time === undefined ? undefined : segment.offset + time;
   }
 
   /*
@@ -403,7 +403,10 @@ export namespace StrikingVerdicts {
       return (t: number): IAutoMovieVector3 => place(bonesOf(t)[bone]!).point;
     }
     const balls: Record<"leftFoot" | "rightFoot", (t: number) => IAutoMovieVector3> =
-      { leftFoot: prepareBall("leftFoot"), rightFoot: prepareBall("rightFoot") };
+      {
+        leftFoot: prepareBall("leftFoot"),
+        rightFoot: prepareBall("rightFoot"),
+      };
     for (const c of windows) {
       if (
         (c.part !== "leftFoot" && c.part !== "rightFoot") ||
@@ -487,10 +490,7 @@ export namespace StrikingVerdicts {
   export function goal(strike: IStrike): IMotionCaptureCase.IVerdict {
     const g: IAutoMovieMotionHumanSegment = strike.segment;
     const side: AutoMovieHumanSide = StrikingLimb.side(strike.limb);
-    const start: number = Math.max(
-      g.entryTime,
-      at(g, "launch") ?? g.entryTime,
-    );
+    const start: number = Math.max(g.entryTime, at(g, "launch") ?? g.entryTime);
     const end: number = Math.min(g.end, strike.stop ?? peak(g));
     const bonesOf: ReturnType<typeof strike.performance.bones> =
       strike.performance.bones(strike.id);

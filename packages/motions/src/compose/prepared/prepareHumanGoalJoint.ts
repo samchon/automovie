@@ -6,7 +6,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { prepareFindPreparedJoint } from "../../perform/internal/findPreparedJoint";
+import { prepareFindPreparedJoint } from "../../perform/internal/prepareFindPreparedJoint";
 import type { IHumanGoalKey } from "./IHumanGoalKey";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 

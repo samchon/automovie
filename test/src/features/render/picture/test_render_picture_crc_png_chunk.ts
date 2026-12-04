@@ -1,7 +1,8 @@
-import {
-  crcPngChunk
-} from "../../../../../packages/render/src/picture/internal/crcPngChunk";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  crcPngChunk,
+} from "../../../../../packages/render/src/picture/internal/crcPngChunk";
 
 /**
  * `crcPngChunk` is the CRC-32 of PNG chunk bytes.

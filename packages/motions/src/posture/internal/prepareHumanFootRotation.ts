@@ -1,8 +1,9 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
+
 import { HUMAN_FOOT_ROTATION_HEADING } from "./HUMAN_FOOT_ROTATION_HEADING";
-import { HUMAN_FOOT_ROTATION_ROLL } from "./HUMAN_FOOT_ROTATION_ROLL";
 import { HUMAN_FOOT_ROTATION_PITCH } from "./HUMAN_FOOT_ROTATION_PITCH";
+import { HUMAN_FOOT_ROTATION_ROLL } from "./HUMAN_FOOT_ROTATION_ROLL";
 
 /*
  * Prepare a fixed heading and roll for repeated pitch queries.
@@ -26,5 +27,10 @@ export function prepareHumanFootRotation(
     HUMAN_FOOT_ROTATION_ROLL(roll),
   );
   return (pitch: number): IAutoMovieQuaternion =>
-    AutoMovieEngineQuaternion.normalize(AutoMovieEngineQuaternion.multiply(prefix, HUMAN_FOOT_ROTATION_PITCH(-pitch)));
+    AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(
+        prefix,
+        HUMAN_FOOT_ROTATION_PITCH(-pitch),
+      ),
+    );
 }

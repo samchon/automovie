@@ -62,7 +62,10 @@ export function test_engine_exposure_continuity(): void {
   TestValidator.equals(
     "a wider tolerance reports nothing, and the boundary is allowed",
     [
-      AutoMovieEngineExposure.checkAutoMovieExposureContinuity({ cuts, tolerance: 1 }),
+      AutoMovieEngineExposure.checkAutoMovieExposureContinuity({
+        cuts,
+        tolerance: 1,
+      }),
       AutoMovieEngineExposure.checkAutoMovieExposureContinuity({
         cuts: [
           { index: 0, group: kitchen, ev100: 5 },

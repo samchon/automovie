@@ -198,7 +198,10 @@ export namespace AutoMovieEngineLoftChain {
     s: number,
     phases: readonly number[],
   ): [number, number, number][] {
-    const point: (t: number) => [number, number, number] = AutoMovieEngineLoftPoint.sampler(chain, s);
+    const point: (t: number) => [number, number, number] = AutoMovieEngineLoftPoint.sampler(
+      chain,
+      s,
+    );
     return phases.map((t: number): [number, number, number] => point(t));
   }
 }

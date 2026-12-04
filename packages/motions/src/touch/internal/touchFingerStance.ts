@@ -12,10 +12,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTouchEffectorAxis } from "../../compose/internal/humanTouchEffectorAxis";
-import { prepareHumanTouchEffectorLocal } from "../../compose/internal/humanTouchEffectorLocal";
+import { prepareHumanTouchEffectorAxis } from "../../compose/internal/prepareHumanTouchEffectorAxis";
+import { prepareHumanTouchEffectorLocal } from "../../compose/internal/prepareHumanTouchEffectorLocal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import {
+  prepareAlignHumanHandSurface,
+} from "../../posture/internal/prepareAlignHumanHandSurface";
 
 /*
  * Fit the requested hand and grounded stance. A bare fingertip may roll from
@@ -54,10 +56,12 @@ export function touchFingerStance<T>(
       if (reachFailure(error)) throw original;
       throw error;
     }
-    const rotation: IAutoMovieQuaternion = prepareAlignHumanHandSurface(distal)({
-      normal: palm,
-      forward: fingers,
-    });
+    const rotation: IAutoMovieQuaternion = prepareAlignHumanHandSurface(distal)(
+      {
+        normal: palm,
+        forward: fingers,
+      },
+    );
     const angle: number =
       (2 * Math.acos(Math.min(1, Math.abs(rotation.w))) * 180) / Math.PI;
     function direction(

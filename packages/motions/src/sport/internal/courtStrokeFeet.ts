@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { prepareHumanLegArc } from "../../compose/internal/humanLegArc";
+import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
 
 /*
  * Prepare the two court stroke foot placements and the corresponding

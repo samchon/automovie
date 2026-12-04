@@ -1,3 +1,4 @@
+import { AutoMovieEngineEnvelope } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieArcLengthJet,
@@ -10,7 +11,6 @@ import { AutoMovieHumanSeam } from "../lofting/AutoMovieHumanSeam";
 import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
 import { AutoMovieHumanHandForm } from "./AutoMovieHumanHandForm";
 import { AutoMovieHumanHandStar } from "./AutoMovieHumanHandStar";
-import { AutoMovieEngineEnvelope } from "@automovie/engine";
 
 /**
  * The wrist heel: the hand's skin from the wrist crease to the thumb's

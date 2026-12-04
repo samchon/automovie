@@ -4,8 +4,6 @@ import {
 } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
-type P = [number, number];
-
 /**
  * `intersectConvexPolygons(subject, boundary)` clips a convex subject by a
  * convex boundary (Sutherland-Hodgman), keeping the subject's winding; either
@@ -121,3 +119,5 @@ export function test_engine_geometry_intersect_convex_polygons(): void {
     ["0.5,0.5", "0.5,1", "1,0.5", "1,1"],
   );
 }
+
+type P = [number, number];

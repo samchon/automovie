@@ -6,4 +6,4 @@
  * constant both sides agree on is asserted by the test suite rather than shared
  * through a dependency that would invert the package layering.
  */
-export const AutoMovieEngineSemanticMaskSpaceNode: "__automovie_space" = "__automovie_space";
+export const AutoMovieEngineSemanticMaskSpaceNode = "__automovie_space" as const;

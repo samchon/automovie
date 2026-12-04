@@ -6,16 +6,10 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanAudit } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAudit";
+import { AutoMovieMotionHumanAuditLimits } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditLimits";
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
-import { AutoMovieMotionHumanAuditLimits } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditLimits";
-
-/** Rounding of a few sums, metres. */
-const ROUNDING: number = 1e-9;
-
-/** How far the planted body slides over the take, metres. */
-const SLIDE: number = 0.1;
 
 /**
  * `AutoMovieMotionHumanAudit.run` returns the generic checks and their findings
@@ -77,3 +71,9 @@ export async function test_motions_audit_auto_movie_motion_human_audit_run(): Pr
     unread.findings.length === 0 && unread.measures.slip === undefined,
   );
 }
+
+/** Rounding of a few sums, metres. */
+const ROUNDING: number = 1e-9;
+
+/** How far the planted body slides over the take, metres. */
+const SLIDE: number = 0.1;

@@ -89,7 +89,10 @@ export async function test_motions_sport_throwing_template_plan(): Promise<void>
       },
     ],
   };
-  const actual: AutoMovieMotionHumanThrowing.IThrow = { ...implied, ball: "ball" };
+  const actual: AutoMovieMotionHumanThrowing.IThrow = {
+    ...implied,
+    ball: "ball",
+  };
   const { throwObject } = AutoMovieMotionHumanThrowing;
   const plan: IAutoMovieMotionHumanPrepared = throwObject(
     motionActionContext(body, actual, held),
@@ -111,7 +114,9 @@ export async function test_motions_sport_throwing_template_plan(): Promise<void>
     );
     TestValidator.equals(
       "right throwing arm",
-      delivery.tracks.flatMap((track) => track.type === "limb" ? [track.limb] : []),
+      delivery.tracks.flatMap((track) =>
+        track.type === "limb" ? [track.limb] : [],
+      ),
       ["rightArm"],
     );
     const plants = delivery.contacts.filter(({ kind }) => kind === "plant");
@@ -122,7 +127,9 @@ export async function test_motions_sport_throwing_template_plan(): Promise<void>
     );
     TestValidator.predicate(
       "feet stay planted through the return",
-      plants.every(({ start, end }) => nclose(start, 0, 1e-9) && nclose(end, 1, 1e-9)),
+      plants.every(
+        ({ start, end }) => nclose(start, 0, 1e-9) && nclose(end, 1, 1e-9),
+      ),
     );
     TestValidator.equals(
       "cut opens on release",
@@ -136,7 +143,10 @@ export async function test_motions_sport_throwing_template_plan(): Promise<void>
     ["ball"],
   );
   const launch: IAutoMovieMotionPropLaunch = plan.launches[0]!;
-  TestValidator.predicate("action-local launch", nclose(launch.time, 0.4, 1e-9));
+  TestValidator.predicate(
+    "action-local launch",
+    nclose(launch.time, 0.4, 1e-9),
+  );
   TestValidator.predicate(
     "uses the authored world velocity",
     vclose(launch.velocity, actual.velocity),
@@ -159,7 +169,10 @@ export async function test_motions_sport_throwing_template_plan(): Promise<void>
   TestValidator.equals("ball stays released", plan.holds.length, 0);
   TestValidator.equals(
     "no implied launch or grip",
-    [rehearsal.launches.length, rehearsal.contacts.filter(({ kind }) => kind === "grip").length],
+    [
+      rehearsal.launches.length,
+      rehearsal.contacts.filter(({ kind }) => kind === "grip").length,
+    ],
     [0, 0],
   );
 
@@ -200,18 +213,25 @@ export async function test_motions_sport_throwing_template_plan(): Promise<void>
   }
   const overlay: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
-    () => throwObject({
-      ...motionActionContext(body, implied, options),
-      carrier: {
-        name: "walk",
-        posture: () => entry.posture,
-        frame: () => {
-          throw new Error("A planted delivery must refuse before sampling its carrier.");
+    () =>
+      throwObject({
+        ...motionActionContext(body, implied, options),
+        carrier: {
+          name: "walk",
+          posture: () => entry.posture,
+          frame: () => {
+            throw new Error(
+              "A planted delivery must refuse before sampling its carrier.",
+            );
+          },
         },
-      },
-    }),
+      }),
   );
-  TestValidator.equals("carrier", [overlay?.kind, overlay?.axis], ["base", "over"]);
+  TestValidator.equals(
+    "carrier",
+    [overlay?.kind, overlay?.axis],
+    ["base", "over"],
+  );
 
   const replay = throwObject(motionActionContext(body, actual, held));
   TestValidator.predicate(

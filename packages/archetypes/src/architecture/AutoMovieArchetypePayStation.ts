@@ -1,6 +1,7 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { ServiceCabinet } from "./internal/ServiceCabinet";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 /** Public operations for Auto Movie Archetype Pay Station. */
 export namespace AutoMovieArchetypePayStation {

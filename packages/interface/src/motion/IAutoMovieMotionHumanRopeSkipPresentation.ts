@@ -1,8 +1,8 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 import type { IAutoMovieRenderSoftPropFrame } from "../render/IAutoMovieRenderSoftPropFrame";
 import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegment";
-import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 
 /** Dimensions and film address of a driven skipping rope. */
 export interface IAutoMovieMotionHumanRopeSkipPresentation {

@@ -1,7 +1,7 @@
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieHumanDigitLine } from "./IAutoMovieHumanDigitLine";
-import type { IAutoMovieHumanDigitSection } from "./IAutoMovieHumanDigitSection";
 import type { IAutoMovieHumanDigitProfile } from "./IAutoMovieHumanDigitProfile";
+import type { IAutoMovieHumanDigitSection } from "./IAutoMovieHumanDigitSection";
 
 /** A digit standing on its bones, in the left frame, millimetres. */
 export interface IAutoMovieHumanHandFinger {

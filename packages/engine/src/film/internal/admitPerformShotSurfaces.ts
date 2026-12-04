@@ -8,9 +8,9 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { AutoMovieEngineTypography } from "../../typography/AutoMovieEngineTypography";
 import { appendPracticalSurfacesArtifact } from "../../validation/internal/appendPracticalSurfacesArtifact";
 import { appendSurfaceGraphicsArtifact } from "../../validation/internal/appendSurfaceGraphicsArtifact";
-import { AutoMovieEngineTypography } from "../../typography/AutoMovieEngineTypography";
 
 /*
  * Admit a shot's authored prop surfaces against the staged nodes and the
@@ -39,7 +39,11 @@ export function admitPerformShotSurfaces(
   out: IAutoMovieViolationCollector,
   cameras?: IAdmitPerformShotSurfacesCameras,
 ): Pick<IAutoMovieShot, "practicalSurfaces" | "surfaceGraphics" | "fonts"> {
-  AutoMovieEngineTypography.validateFontSources(props.fonts, "$input.fonts", out);
+  AutoMovieEngineTypography.validateFontSources(
+    props.fonts,
+    "$input.fonts",
+    out,
+  );
   appendPracticalSurfacesArtifact(
     props.practicalSurfaces,
     nodes,

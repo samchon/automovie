@@ -25,8 +25,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
-import { prepareLayPreparedJoint } from "../../perform/internal/layPreparedJoint";
-import { prepareReadsPreparedTrack } from "../../perform/internal/readsPreparedTrack";
+import { prepareLayPreparedJoint } from "../../perform/internal/prepareLayPreparedJoint";
+import { prepareReadsPreparedTrack } from "../../perform/internal/prepareReadsPreparedTrack";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { collapse } from "./collapse";
 import { stopDropRollTimeline } from "./stopDropRollTimeline";
@@ -110,10 +110,16 @@ export namespace stopDropRoll {
     const floor: IAutoMovieMotionHumanPreparedPosture = drop.tracks.find(
       (track): track is IAutoMovieMotionHumanPreparedPosture => track.type === "posture",
     )!;
-    const brace = drop.tracks.flatMap((track) => track.type === "joint" ? [{
-      reads: prepareReadsPreparedTrack(track),
-      lay: prepareLayPreparedJoint(body, track),
-    }] : []);
+    const brace = drop.tracks.flatMap((track) =>
+      track.type === "joint"
+        ? [
+            {
+              reads: prepareReadsPreparedTrack(track),
+              lay: prepareLayPreparedJoint(body, track),
+            },
+          ]
+        : [],
+    );
     function fallen(t: number): IAutoMovieMotionHumanPosture {
       let posture: IAutoMovieMotionHumanPosture = floor.read(t);
       for (const { reads, lay } of brace)
@@ -126,7 +132,9 @@ export namespace stopDropRoll {
     const deep: number = body.measure.chestDepth / 2;
     const wide: number = body.measure.shoulderHalfWidth;
     const heading: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(lying.yaw);
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+        lying.yaw,
+      );
     const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       heading,
       {

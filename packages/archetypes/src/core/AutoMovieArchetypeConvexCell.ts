@@ -1,9 +1,11 @@
 import {
   AutoMovieEngineGeometry,
+  AutoMovieEnginePhysicalHullFaces,
   AutoMovieEnginePhysics,
 } from "@automovie/engine";
 import type {
   IAutoMovieMeshGeometry,
+  IAutoMoviePhysicalHullFaces,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -48,8 +50,11 @@ export namespace AutoMovieArchetypeConvexCell {
         return { ...point };
       },
     );
-    const mass: ReturnType<typeof AutoMovieEnginePhysics.hullMass> =
-      AutoMovieEnginePhysics.hullMass(points);
+    // Mass properties and visible faces share the same admitted boundary.
+    const hull: IAutoMoviePhysicalHullFaces.IHull =
+      AutoMovieEnginePhysicalHullFaces.build(points);
+    const mass: ReturnType<typeof AutoMovieEnginePhysics.hullFacesMass> =
+      AutoMovieEnginePhysics.hullFacesMass(hull);
     if (
       mass.volume <= 0 ||
       ![mass.inertia.x, mass.inertia.y, mass.inertia.z].every(
@@ -63,7 +68,13 @@ export namespace AutoMovieArchetypeConvexCell {
       points,
       geometry: {
         type: "mesh",
-        mesh: AutoMovieEngineGeometry.buildConvexHull(points),
+        mesh: AutoMovieEngineGeometry.buildPolyhedron(
+          hull.faces.map(
+            (
+              face: IAutoMoviePhysicalHullFaces.IFace,
+            ): readonly IAutoMovieVector3[] => face.loop,
+          ),
+        ),
       },
       volume: mass.volume,
       centroid: mass.centerOfMass,

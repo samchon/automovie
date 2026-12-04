@@ -93,10 +93,10 @@ export namespace AutoMovieHumanLoftAperture {
       b: Readonly<AutoMovieVector3Tuple>,
     ): AutoMovieVector3Tuple {
       return [
-      a[1] * b[2] - a[2] * b[1],
-      a[2] * b[0] - a[0] * b[2],
-      a[0] * b[1] - a[1] * b[0],
-    ];
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+      ];
     }
     let lateral: AutoMovieVector3Tuple = cross(f, [0, 1, 0]);
     if (Math.hypot(...lateral) < 0.42) lateral = cross(f, [1, 0, 0]);
@@ -312,7 +312,10 @@ export namespace AutoMovieHumanLoftAperture {
     );
     const bands: number[][] = Array.from({ length: rows }, (): number[] => []);
     function column(u: number): number {
-      return Math.min(columns - 1, Math.max(0, Math.floor((u - box[0]) / size)));
+      return Math.min(
+        columns - 1,
+        Math.max(0, Math.floor((u - box[0]) / size)),
+      );
     }
     function rowOf(v: number): number {
       return Math.min(rows - 1, Math.max(0, Math.floor((v - box[1]) / size)));

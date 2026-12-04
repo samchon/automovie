@@ -1,4 +1,7 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineSwingTwistRange } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineSwingTwistRange,
+} from "@automovie/engine";
 import type {
   IAutoMovieJointAxes,
   IAutoMovieJointConstraint,
@@ -87,7 +90,11 @@ export function test_engine_kinematics_joint_rom_overshoot(): void {
       range,
     );
   const physical: (value: IAutoMovieJointPose) => number =
-    AutoMovieEngineKinematics.prepareJointRomOvershoot("leftUpperArm", range, rig);
+    AutoMovieEngineKinematics.prepareJointRomOvershoot(
+      "leftUpperArm",
+      range,
+      rig,
+    );
   for (const [flexion, twist, expected] of [
     [20, 10, 0],
     [60, 10, 15],
@@ -105,7 +112,11 @@ export function test_engine_kinematics_joint_rom_overshoot(): void {
     );
 
   const absent: (value: IAutoMovieJointPose) => number =
-    AutoMovieEngineKinematics.prepareJointRomOvershoot("leftUpperArm", null, rig);
+    AutoMovieEngineKinematics.prepareJointRomOvershoot(
+      "leftUpperArm",
+      null,
+      rig,
+    );
   const unread: IAutoMovieJointPose = {
     bone: "leftUpperArm",
     /** An unconstrained score has no dependency on this clinical coordinate. */

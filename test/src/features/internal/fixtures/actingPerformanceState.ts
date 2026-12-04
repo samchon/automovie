@@ -6,9 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPerformanceObject } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceObject";
-import { beginHumanTether } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceTether";
+import {
+  beginHumanTether,
+} from "../../../../../packages/motions/src/perform/internal/beginHumanTether";
 import { composeHumanPerson } from "../../../../../packages/motions/src/perform/internal/composeHumanPerson";
-import { prepareFindSettledHumanSegment } from "../../../../../packages/motions/src/perform/internal/findEnteredHumanSegment";
+import {
+  prepareFindSettledHumanSegment,
+} from "../../../../../packages/motions/src/perform/internal/prepareFindSettledHumanSegment";
 import { standingPerformanceState } from "./standingPerformanceState";
 
 /**

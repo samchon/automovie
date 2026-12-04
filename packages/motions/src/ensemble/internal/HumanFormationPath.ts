@@ -236,9 +236,7 @@ export namespace HumanFormationPath {
       return here.heading;
     }
     const headingAt: (s: number) => number =
-      heading.type === "along"
-        ? along
-        : (): number => heading.heading;
+      heading.type === "along" ? along : (): number => heading.heading;
     return {
       length: total,
       end: profile.end,
@@ -296,7 +294,6 @@ function refuse(
  * The record of `ILayResult`'s site.
  */
 type ILayResult = { at: IAutoMovieVector3; heading: number };
-
 
 /*
  * One straight stretch of a path frame.

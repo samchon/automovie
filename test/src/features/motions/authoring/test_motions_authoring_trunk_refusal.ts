@@ -91,13 +91,19 @@ export async function test_motions_authoring_trunk_refusal(): Promise<void> {
 
   refused(
     "a lean of 0 degrees is refused on angle",
-    () => AutoMovieMotionHumanTrunk.lean(context, { ...window, toward: forward, angle: 0 }),
+    () =>
+      AutoMovieMotionHumanTrunk.lean(context, {
+        ...window,
+        toward: forward,
+        angle: 0,
+      }),
     "parameter",
     "angle",
   );
   refused(
     "a direction without an angle is refused on angle",
-    () => AutoMovieMotionHumanTrunk.lean(context, { ...window, toward: forward }),
+    () =>
+      AutoMovieMotionHumanTrunk.lean(context, { ...window, toward: forward }),
     "parameter",
     "angle",
   );
@@ -141,13 +147,23 @@ export async function test_motions_authoring_trunk_refusal(): Promise<void> {
   );
   refused(
     "a negative crouch depth is refused on depth",
-    () => AutoMovieMotionHumanTrunk.crouch(context, { ...window, depth: -0.1, pitch: 10 }),
+    () =>
+      AutoMovieMotionHumanTrunk.crouch(context, {
+        ...window,
+        depth: -0.1,
+        pitch: 10,
+      }),
     "parameter",
     "depth",
   );
   refused(
     "a negative crouch pitch is refused on pitch",
-    () => AutoMovieMotionHumanTrunk.crouch(context, { ...window, depth: 0.1, pitch: -10 }),
+    () =>
+      AutoMovieMotionHumanTrunk.crouch(context, {
+        ...window,
+        depth: 0.1,
+        pitch: -10,
+      }),
     "parameter",
     "pitch",
   );
@@ -202,7 +218,10 @@ export async function test_motions_authoring_trunk_refusal(): Promise<void> {
       AutoMovieMotionHumanTrunk.within(context, {
         leans: [
           {
-            goal: { effector: { type: "foot", side: "right" }, target: world(0, 0, 0.5) },
+            goal: {
+              effector: { type: "foot", side: "right" },
+              target: world(0, 0, 0.5),
+            },
             start: 0.2,
             time: 0.6,
             end: 1.4,
@@ -218,7 +237,10 @@ export async function test_motions_authoring_trunk_refusal(): Promise<void> {
       AutoMovieMotionHumanTrunk.within(context, {
         leans: [
           {
-            goal: { effector: { type: "hand", side: "right" }, target: world(0, 1.2, 3) },
+            goal: {
+              effector: { type: "hand", side: "right" },
+              target: world(0, 1.2, 3),
+            },
             start: 0.2,
             time: 0.6,
             end: 1.4,

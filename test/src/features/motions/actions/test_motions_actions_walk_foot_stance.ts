@@ -1,28 +1,24 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 import {
   WALK_FOOT_STANCE_STRIKE,
+} from "../../../../../packages/motions/src/compose/locomotion/WALK_FOOT_STANCE_STRIKE";
+import {
   prepareWalkFootStance,
-} from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
+} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkFootStance";
+import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
+import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/posture/internal/IHumanFootOffsetBody";
+import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/humanFootHeadingPitch";
+import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
-import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
-import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
-import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/posture/internal/IHumanFootOffsetBody";
-import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/humanFootHeadingPitch";
-
-/** Rounding of a pivot's rotation and its read-back, degrees. */
-const DEGREES: number = 1e-9;
-
-/** Rounding of a pivot's turned sole point, metres. */
-const METRES: number = 1e-12;
 
 /**
  * `prepareWalkFootStance` rolls a stance foot through its rockers: from `STRIKE`
@@ -96,18 +92,16 @@ export async function test_motions_actions_walk_foot_stance(): Promise<void> {
   const ball: IAutoMovieVector3 = ballAt(flat);
   TestValidator.predicate(
     "the heel holds over the heel rocker",
-    vclose(
-      heelAt(foot(1.05).placement),
-      heel,
-      METRES,
-    ),
+    vclose(heelAt(foot(1.05).placement), heel, METRES),
   );
   TestValidator.predicate(
     "the ball holds over the forefoot rocker",
-    vclose(
-      ballAt(foot(1.8).placement),
-      ball,
-      METRES,
-    ),
+    vclose(ballAt(foot(1.8).placement), ball, METRES),
   );
 }
+
+/** Rounding of a pivot's rotation and its read-back, degrees. */
+const DEGREES: number = 1e-9;
+
+/** Rounding of a pivot's turned sole point, metres. */
+const METRES: number = 1e-12;

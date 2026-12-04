@@ -16,7 +16,9 @@ export function workoutContacts(
 ): IAutoMovieMotionHumanContactWindow[] {
   const duration: number = props.clock.end;
   function ends(place: number): number {
-    return place + 1 < props.starts.length ? props.starts[place + 1]! : duration;
+    return place + 1 < props.starts.length
+      ? props.starts[place + 1]!
+      : duration;
   }
   const contacts: IAutoMovieMotionHumanContactWindow[] = [];
   for (const support of props.kind.supports) {
@@ -153,7 +155,10 @@ function mirror(
       return "rightLowerLeg";
     case "rightLowerLeg":
       return "leftLowerLeg";
-    default:
+    case "seat":
+    case "back":
+    case "head":
+    case "chest":
       return part;
   }
 }

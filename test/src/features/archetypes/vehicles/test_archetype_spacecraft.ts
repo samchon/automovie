@@ -14,9 +14,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { archetypeExtent } from "../../internal/archetypeExtent";
 
-/** One millimetre of clearance or placement resolution on this metre-scale set. */
-const MM: number = 0.001;
-
 /**
  * A fictional spacecraft has a continuous deck from the exterior walkway
  * through the articulated opening, a tapered but hollow hull, and a visible
@@ -335,3 +332,6 @@ export function test_archetype_spacecraft(): void {
 
   TestValidator.equals("spacecraft staging discrepancies", failures, []);
 }
+
+/** One millimetre of clearance or placement resolution on this metre-scale set. */
+const MM: number = 0.001;

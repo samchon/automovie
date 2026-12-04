@@ -102,11 +102,15 @@ export async function test_motions_sport_aquatic_surface_plan(): Promise<void> {
     );
     checkSurface(
       fixed(
-        motionActionContext(body, { water: 0.8, cycles: 2 }, {
-          ...options,
-          tempo: 1.25,
-          seed: "fixed-surface-second-take",
-        }),
+        motionActionContext(
+          body,
+          { water: 0.8, cycles: 2 },
+          {
+            ...options,
+            tempo: 1.25,
+            seed: "fixed-surface-second-take",
+          },
+        ),
       ),
       { ...row, cycles: 2 },
       1.25,
@@ -119,7 +123,11 @@ export async function test_motions_sport_aquatic_surface_plan(): Promise<void> {
         AutoMovieMotionHumanRefusal,
         () =>
           fixed(
-            motionActionContext(body, { water: 0.8, cycles }, { ...options, ...override }),
+            motionActionContext(
+              body,
+              { water: 0.8, cycles },
+              { ...options, ...override },
+            ),
           ),
       );
       TestValidator.equals(

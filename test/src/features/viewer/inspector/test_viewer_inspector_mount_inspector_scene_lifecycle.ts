@@ -3,8 +3,8 @@ import type {
   IAutoMovieInspectionLegendEntry,
 } from "@automovie/interface";
 import {
-  AutoMovieViewerInspectorPlayhead,
   AutoMovieViewerInspector,
+  AutoMovieViewerInspectorPlayhead,
   type IAutoMovieViewerInspectorScene,
 } from "@automovie/viewer";
 import { TestValidator } from "@nestia/e2e";
@@ -70,14 +70,16 @@ export async function test_viewer_inspector_mount_inspector_scene_lifecycle(): P
     new InspectorMountRecording.Subject(2);
   const report: InspectorMountRecording.Report =
     new InspectorMountRecording.Report();
-  const mounted: IAutoMovieViewerInspectorScene = AutoMovieViewerInspector.mountScene({
-    name: "recorded",
-    subject: second,
-    request,
-    playhead,
-    host,
-    report,
-  });
+  const mounted: IAutoMovieViewerInspectorScene = AutoMovieViewerInspector.mountScene(
+    {
+      name: "recorded",
+      subject: second,
+      request,
+      playhead,
+      host,
+      report,
+    },
+  );
   await first.arrive();
   await second.arrive();
   TestValidator.equals(
@@ -262,14 +264,16 @@ export async function test_viewer_inspector_mount_inspector_scene_lifecycle(): P
   );
   const third: InspectorMountRecording.Subject =
     new InspectorMountRecording.Subject(2);
-  const again: IAutoMovieViewerInspectorScene = AutoMovieViewerInspector.mountScene({
-    name: "recorded",
-    subject: third,
-    request,
-    playhead,
-    host,
-    report: new InspectorMountRecording.Report(),
-  });
+  const again: IAutoMovieViewerInspectorScene = AutoMovieViewerInspector.mountScene(
+    {
+      name: "recorded",
+      subject: third,
+      request,
+      playhead,
+      host,
+      report: new InspectorMountRecording.Report(),
+    },
+  );
   await third.arrive();
   TestValidator.equals(
     "one renderer alive after mounting again",

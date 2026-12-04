@@ -22,32 +22,6 @@ import { namedFacts, nclose, throwsError } from "../internal/predicates";
 import { test12ValuesClose } from "../internal/test12ValuesClose";
 
 /**
- * The sheet point a piece's own unit UV lands on.
- *
- * The viewer hands `offset`, `scale`, and `rotationDeg` to Three's texture
- * matrix, giving `diag(scale) · R(-rotation) · uv + offset` at zero centre.
- * Writing it out here is what keeps these cases an independent check of the
- * arithmetic rather than a restatement of it.
- */
-function sample(
-  transform: {
-    offset: { x: number; y: number };
-    scale: { x: number; y: number };
-    rotationDeg: number;
-  },
-  u: number,
-  v: number,
-): { x: number; y: number } {
-  const angle: number = (-transform.rotationDeg * Math.PI) / 180;
-  const cosine: number = Math.cos(angle);
-  const sine: number = Math.sin(angle);
-  return {
-    x: transform.scale.x * (cosine * u - sine * v) + transform.offset.x,
-    y: transform.scale.y * (sine * u + cosine * v) + transform.offset.y,
-  };
-}
-
-/**
  * Laid pieces sample their material through the UV transform the PBR record
  * already carries.
  *
@@ -549,4 +523,30 @@ export function test_architecture_surface_pattern_texture(): void {
       perFace,
     ),
   );
+}
+
+/**
+ * The sheet point a piece's own unit UV lands on.
+ *
+ * The viewer hands `offset`, `scale`, and `rotationDeg` to Three's texture
+ * matrix, giving `diag(scale) · R(-rotation) · uv + offset` at zero centre.
+ * Writing it out here is what keeps these cases an independent check of the
+ * arithmetic rather than a restatement of it.
+ */
+function sample(
+  transform: {
+    offset: { x: number; y: number };
+    scale: { x: number; y: number };
+    rotationDeg: number;
+  },
+  u: number,
+  v: number,
+): { x: number; y: number } {
+  const angle: number = (-transform.rotationDeg * Math.PI) / 180;
+  const cosine: number = Math.cos(angle);
+  const sine: number = Math.sin(angle);
+  return {
+    x: transform.scale.x * (cosine * u - sine * v) + transform.offset.x,
+    y: transform.scale.y * (sine * u + cosine * v) + transform.offset.y,
+  };
 }

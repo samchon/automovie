@@ -71,13 +71,15 @@ export namespace AutoMovieConstructionSplitHost {
         declared.frame === "tree" ? null : basis,
       );
       if (plane === null) return { success: false, reason: "the host cut has no plane normal" };
-      const cut: IAutoMovieResult<IAutoMovieConstructionSkinCut.ICut> = SkinCut.create({
-        surface: host,
-        stations,
-        into,
-        planes: [plane],
-        samples: count,
-      });
+      const cut: IAutoMovieResult<IAutoMovieConstructionSkinCut.ICut> = SkinCut.create(
+        {
+          surface: host,
+          stations,
+          into,
+          planes: [plane],
+          samples: count,
+        },
+      );
       if (!cut.success) return cut;
       normal = AutoMovieEngineSolidVector.scale(plane.normal, -1);
       read = cut.value.at;

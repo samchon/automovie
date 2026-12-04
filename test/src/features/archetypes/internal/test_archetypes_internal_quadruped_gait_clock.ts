@@ -3,9 +3,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 
-/** The provided scale, interpolation and contact ratios are exactly dyadic. */
-const EXACT_DYADIC_TOLERANCE: number = 0;
-
 /**
  * The gait clock applies height similarity, duty fractions and lead rebasing.
  *
@@ -119,3 +116,6 @@ export function test_archetypes_internal_quadruped_gait_clock(): void {
       ),
   );
 }
+
+/** The provided scale, interpolation and contact ratios are exactly dyadic. */
+const EXACT_DYADIC_TOLERANCE: number = 0;

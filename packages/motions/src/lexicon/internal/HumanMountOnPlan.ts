@@ -23,41 +23,37 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareStandFeet } from "../../compose/locomotion/standFeet";
-import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
+import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
 import { motionManner } from "../../compose/internal/motionManner";
+import { prepareHumanTrunkPosePelvisPitch } from "../../compose/internal/prepareHumanTrunkPosePelvisPitch";
+import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
+import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
+import { prepareStandFeet } from "../../compose/locomotion/prepareStandFeet";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import { prepareSeatedPalms } from "../../everyday/internal/prepareSeatedPalms";
 import { seated } from "../../everyday/internal/seated";
 import { sitCarried } from "../../everyday/internal/sitCarried";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanMount } from "./HumanMount";
-import {
-  HumanMountFlight,
-  prepareHumanMountFlight,
-} from "./HumanMountFlight";
+import { HumanMountFlight } from "./HumanMountFlight";
+import { HumanMountOnFrame } from "./HumanMountOnFrame";
 import { HumanMountOnTrajectories } from "./HumanMountOnTrajectories";
-import {
-  HumanMountOnFrame,
-  prepareHumanMountOnFrame,
-} from "./HumanMountOnFrame";
 import { HumanMountPlace } from "./HumanMountPlace";
 import { HumanMountPush } from "./HumanMountPush";
-import { prepareHumanMountTrack } from "./HumanMountTrack";
 import { HumanSwungLeg } from "./HumanSwungLeg";
 import type { prepareCoupledMount } from "./prepareCoupledMount";
+import { prepareHumanMountFlight } from "./prepareHumanMountFlight";
+import { prepareHumanMountOnFrame } from "./prepareHumanMountOnFrame";
+import { prepareHumanMountTrack } from "./prepareHumanMountTrack";
 import { prepareMountHang } from "./prepareMountHang";
 import { prepareMountMaterialSeat } from "./prepareMountMaterialSeat";
 import { prepareMountTransfer } from "./prepareMountTransfer";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
-import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
-import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
-import { prepareHumanTrunkPosePelvisPitch } from "../../compose/internal/humanTrunkPosePelvisPitch";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
-import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
 
 /*
  * Plan getting onto a seat.
@@ -217,7 +213,11 @@ export function HumanMountOnPlan(
   function hipsOf(
     frame: HumanMountOnFrame.Frame,
   ): Record<AutoMovieHumanSide, IAutoMovieVector3> {
-    return hipJointsOf(frame.root, humanPostureHeading(frame), frame.joints.hips);
+    return hipJointsOf(
+      frame.root,
+      humanPostureHeading(frame),
+      frame.joints.hips,
+    );
   }
 
   // Where each foot ends: on its rest when the seated leg reaches it, on the floor when the hanging leg would pass it, hanging otherwise.
@@ -402,9 +402,7 @@ export function HumanMountOnPlan(
       const nominal = authoredFrame(t);
       if (t < leadLeaves || t >= climb) return nominal;
       if (t < nearCapture) {
-        const hip = pushing(
-          share((t - leadLeaves) / pushLength),
-        );
+        const hip = pushing(share((t - leadLeaves) / pushLength));
         return {
           ...nominal,
           root: AutoMovieEngineVector3.add(
@@ -884,7 +882,9 @@ export function HumanMountOnPlan(
         };
   function settledAt(t: number): IAutoMovieMotionHumanPosture {
     const posture = carry(held!, t);
-    const site: IAutoMovieRigidTransform | undefined = siteAt?.(context.offset + t);
+    const site: IAutoMovieRigidTransform | undefined = siteAt?.(
+      context.offset + t,
+    );
     if (site === undefined || localHeld === undefined) return posture;
     const carried: IAutoMovieRigidTransform =
       AutoMovieEngineRigidTransform.prepareCompose(site)(localHeld);

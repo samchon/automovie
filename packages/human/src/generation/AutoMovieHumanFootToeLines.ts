@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
-import { AutoMovieHumanHandWindow } from "./AutoMovieHumanHandWindow";
 import { AutoMovieHumanFootToeTaper } from "./AutoMovieHumanFootToeTaper";
+import { AutoMovieHumanHandWindow } from "./AutoMovieHumanHandWindow";
 
 /**
  * Each toe's line, from its metatarsal head to its apex.

@@ -97,7 +97,11 @@ export async function test_motions_handling_held_tool_work_plan(): Promise<void>
     ["actuated", 0.5],
     ["release", 0.625],
   ]);
-  TestValidator.equals("actuation is decisive", positioned.decisive, "actuated");
+  TestValidator.equals(
+    "actuation is decisive",
+    positioned.decisive,
+    "actuated",
+  );
   TestValidator.predicate(
     "the move keys the holding arm at squeeze",
     positioned.tracks.some(
@@ -121,7 +125,9 @@ export async function test_motions_handling_held_tool_work_plan(): Promise<void>
   expectGrip(positioned, "workHeld", clamp.subject);
   const toolAt: (t: number) => IAutoMovieVector3 =
     prepareToolPoint(placed, positioned, wrist, clamp.frame.position);
-  const working: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(wrist)(pose.position);
+  const working: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(wrist)(
+    pose.position,
+  );
   TestValidator.predicate(
     "the clamp reaches and keeps the working pose through the return",
     [0.625, 0.25, 0.875].every((time: number): boolean =>
@@ -129,10 +135,12 @@ export async function test_motions_handling_held_tool_work_plan(): Promise<void>
     ),
   );
 
-  const immediate: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanHeldTool.workHeld({
-    ...context,
-    params: { ...params, dwell: 0 },
-  });
+  const immediate: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanHeldTool.workHeld(
+    {
+      ...context,
+      params: { ...params, dwell: 0 },
+    },
+  );
   expectEvents(immediate, [
     ["squeeze", 0],
     ["actuated", 0.25],

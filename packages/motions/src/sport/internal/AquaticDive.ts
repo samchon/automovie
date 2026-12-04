@@ -14,7 +14,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFlight } from "../../authoring/AutoMovieMotionHumanFlight";
-import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../../compose/internal/prepareLiveHumanLegGoal";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { AquaticPosture } from "./AquaticPosture";

@@ -26,14 +26,18 @@ import { throwsError } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations Diagonal cofactors are pairwise scale products. The quarter turn and shear give explicit cofactors and a zero tangent dot product. Positive representable determinants distinguish rejected orientation or arithmetic from the admitted raw overflow of one cofactor.
  */
 export function test_engine_math_cofactor_jacobian(): void {
-  const identity = AutoMovieEngineMath.cofactorJacobian([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+  const identity = AutoMovieEngineMath.cofactorJacobian([
+    1, 0, 0, 0, 1, 0, 0, 0, 1,
+  ]);
   TestValidator.equals("identity determinant", identity.determinant, 1);
   TestValidator.equals(
     "identity cofactor",
     identity.matrix,
     [1, 0, 0, 0, 1, 0, 0, 0, 1],
   );
-  const scale = AutoMovieEngineMath.cofactorJacobian([2, 0, 0, 0, 3, 0, 0, 0, 4]);
+  const scale = AutoMovieEngineMath.cofactorJacobian([
+    2, 0, 0, 0, 3, 0, 0, 0, 4,
+  ]);
   TestValidator.equals("scale determinant", scale.determinant, 24);
   TestValidator.equals(
     "scale cofactor",
@@ -42,14 +46,22 @@ export function test_engine_math_cofactor_jacobian(): void {
   );
   TestValidator.predicate(
     "reflection",
-    throwsError(() => AutoMovieEngineMath.cofactorJacobian([1, 0, 0, 0, 1, 0, 0, 0, -1])),
+    throwsError(() =>
+      AutoMovieEngineMath.cofactorJacobian([1, 0, 0, 0, 1, 0, 0, 0, -1]),
+    ),
   );
   TestValidator.predicate(
     "short",
-    throwsError(() => AutoMovieEngineMath.cofactorJacobian([1, 0, 0, 0, 1, 0, 0, 0])),
+    throwsError(() =>
+      AutoMovieEngineMath.cofactorJacobian([1, 0, 0, 0, 1, 0, 0, 0]),
+    ),
   );
   const turn: number[] = [0, -1, 0, 1, 0, 0, 0, 0, 1];
-  TestValidator.equals("turn", AutoMovieEngineMath.cofactorJacobian(turn).matrix, turn);
+  TestValidator.equals(
+    "turn",
+    AutoMovieEngineMath.cofactorJacobian(turn).matrix,
+    turn,
+  );
   const shear: number[] = [1, 2, 0, 0, 1, 0, 0, 0, 1];
   const sheared = AutoMovieEngineMath.cofactorJacobian(shear);
   TestValidator.equals("shear determinant", sheared.determinant, 1);

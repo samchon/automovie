@@ -5,12 +5,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareFlight } from "./internal/prepareFlight";
 import { AutoMovieEngineQuaternion as Quaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 as Vector } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
 import { AutoMovieEngineMotionVehicle } from "./AutoMovieEngineMotionVehicle";
-import { refuseKernel } from "./internal/refuseKernel";
 import type { IAutoMovieEngineMotionFlightClimb } from "./IAutoMovieEngineMotionFlightClimb";
 import type { IAutoMovieEngineMotionFlightFlare } from "./IAutoMovieEngineMotionFlightFlare";
 import type { IAutoMovieEngineMotionFlightLoop } from "./IAutoMovieEngineMotionFlightLoop";
@@ -19,6 +17,8 @@ import type { IAutoMovieEngineMotionFlightTakeoff } from "./IAutoMovieEngineMoti
 import type { IAutoMovieEngineMotionFlightTurn } from "./IAutoMovieEngineMotionFlightTurn";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import { prepareFlight } from "./internal/prepareFlight";
+import { refuseKernel } from "./internal/refuseKernel";
 
 /**
  * A winged flight through the air, banked into its turns: climbs, descents,

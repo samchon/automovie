@@ -96,19 +96,21 @@ export namespace AutoMovieCliInspect {
 
     // Vite's CommonJS entry warns once per load; the command loads it on purpose.
     process.env.VITE_CJS_IGNORE_WARNING = "true";
-    const page: AutoMovieCliInspectTypes.ServedPage = await AutoMovieCliInspect.servePage({
-      root,
-      module: options.module,
-      vite: AutoMovieCliProduction.loadModule(root, "vite"),
-      port: options.port,
-      props: data,
-      captureCommand: [
-        ...launcher,
-        "capture",
-        `--module=${options.module}`,
-        ...(options.props === null ? [] : [`--props=${options.props}`]),
-      ],
-    });
+    const page: AutoMovieCliInspectTypes.ServedPage = await AutoMovieCliInspect.servePage(
+      {
+        root,
+        module: options.module,
+        vite: AutoMovieCliProduction.loadModule(root, "vite"),
+        port: options.port,
+        props: data,
+        captureCommand: [
+          ...launcher,
+          "capture",
+          `--module=${options.module}`,
+          ...(options.props === null ? [] : [`--props=${options.props}`]),
+        ],
+      },
+    );
     process.stdout.write(
       `inspect ${options.module}: ${AutoMovieCliInspect.formatUrl(page.url, render.AutoMovieRenderCapture.formatPlanRequest(request))}\nPress Ctrl+C to stop.\n`,
     );

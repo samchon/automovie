@@ -25,78 +25,122 @@ export function steerCrowdContacts(
   obstacleDistances: readonly steerCrowdContacts.DistanceAt[],
   trajectory: Pick<IAutoMovieIntegrateMotionTrajectory.ITrajectory, "times" | "at">,
 ): steerCrowdContacts.IResult {
-  const n: number = seated.length;
-
-  // The crowd and each obstacle's distance reader at every knot.
-  const knots: readonly IKnot[] = trajectory.times.map(
-    (time: number): IKnot => ({
-      time,
-      x: trajectory.at(time).x,
-      distances: obstacleDistances.map(
-        (read: steerCrowdContacts.DistanceAt): steerCrowdContacts.Distance =>
-          read(time),
-      ),
-    }),
-  );
-
-  // Each agent's destination is its own constant.
-  const arrival: IAutoMovieCrowdAgent.ITrajectory["arrival"][] = seated.map(
+  const agents: IAgent[] = seated.map(
     ({
       agent,
       slot,
-    }: steerCrowdContacts.ISeated): IAutoMovieCrowdAgent.ITrajectory["arrival"] => {
-      const destination: IAutoMovieVector3 =
-        steerAutoMovieCrowdGeometry.finalGoal(agent);
-      const a: number = 4 * slot;
-      for (const { time, x } of knots)
-        if (
-          Math.hypot(destination.x - x[a]!, destination.z - x[a + 1]!) <=
-          agent.radius
-        )
-          return time;
-      return null;
-    },
+    }: steerCrowdContacts.ISeated, index: number): IAgent => ({
+      index,
+      offset: 4 * slot,
+      radius: agent.radius,
+      destination: steerAutoMovieCrowdGeometry.finalGoal(agent),
+      x: 0,
+      z: 0,
+    }),
   );
-
-  // An overlap read at two successive knots is a contact, reported once at the
-  // first of them.
+  const n: number = agents.length;
+  const widest: number = agents.reduce(
+    (radius: number, agent: IAgent): number => Math.max(radius, agent.radius),
+    0,
+  );
+  const order: IAgent[] = [...agents];
+  const arrival: IAutoMovieCrowdAgent.ITrajectory["arrival"][] =
+    agents.map((): null => null);
   const contacts: IAutoMovieCrowdAgent.IContact[] = [];
-  const touch = (
-    s: number,
-    depthAt: (knot: IKnot) => number,
-    agent: number,
-    other: IAutoMovieCrowdAgent.IContact["other"],
-  ): void => {
-    if (!(depthAt(knots[s]!) > OVERLAP)) return;
-    const depth: number = depthAt(knots[s - 1]!);
-    if (!(depth > OVERLAP)) return;
-    if (s >= 2 && depthAt(knots[s - 2]!) > OVERLAP) return;
-    contacts.push({ agent, other, time: knots[s - 1]!.time, depth });
-  };
-  for (let s: number = 1; s < knots.length; ++s)
-    for (let i: number = 0; i < n; ++i) {
-      const a: number = 4 * seated[i]!.slot;
+  let previous: ContactKnot = [];
+
+  for (const time of trajectory.times) {
+    const state: readonly number[] = trajectory.at(time).x;
+    const distances: readonly steerCrowdContacts.Distance[] =
+      obstacleDistances.map(
+        (read: steerCrowdContacts.DistanceAt): steerCrowdContacts.Distance =>
+          read(time),
+      );
+    let minX: number = Infinity;
+    let maxX: number = -Infinity;
+    let minZ: number = Infinity;
+    let maxZ: number = -Infinity;
+    for (const agent of agents) {
+      const { index, offset, radius, destination }: IAgent = agent;
+      agent.x = state[offset]!;
+      agent.z = state[offset + 1]!;
+      minX = Math.min(minX, agent.x);
+      maxX = Math.max(maxX, agent.x);
+      minZ = Math.min(minZ, agent.z);
+      maxZ = Math.max(maxZ, agent.z);
+      if (
+        arrival[index] === null &&
+        Math.hypot(destination.x - agent.x, destination.z - agent.z) <= radius
+      )
+        arrival[index] = time;
+    }
+
+    const current: ContactKnot = [];
+    const confirmed: IAutoMovieCrowdAgent.IContact[] = [];
+    function overlap(agent: number, other: number, depth: number): void {
+      if (!(depth > OVERLAP)) return;
+      const prior: IOverlap | undefined = previous[agent]?.get(other);
+      if (prior?.confirmed === false)
+        confirmed.push({
+          agent,
+          other:
+            other < n
+              ? { kind: "agent", index: other }
+              : { kind: "obstacle", index: other - n },
+          time: prior.time,
+          depth: prior.depth,
+        });
+      const found: Map<number, IOverlap> =
+        current[agent] ?? (current[agent] = new Map());
+      found.set(other, { time, depth, confirmed: prior !== undefined });
+    }
+
+    // Sweep on the axis of largest spread, as in FCL's SSaP broad phase. A
+    // centre farther than the sum with the widest radius cannot overlap this
+    // disc or any later candidate. Both axes bound the remaining exact reads.
+    // https://github.com/flexible-collision-library/fcl/blob/ae86ecde788086110f8a4cea54ae1949df8a21d3/include/fcl/broadphase/broadphase_SSaP-inl.h#L451-L486
+    const spanX: number = maxX - minX;
+    const spanZ: number = maxZ - minZ;
+    const axis: "x" | "z" = spanZ > spanX ? "z" : "x";
+    const ordered: boolean = Number.isFinite(axis === "x" ? spanX : spanZ);
+    if (ordered)
+      order.sort(
+        (a: IAgent, b: IAgent): number =>
+          a[axis] - b[axis] || a.index - b.index,
+      );
+    for (const [i, a] of order.entries()) {
+      const reach: number = a.radius + widest;
       for (let j: number = i + 1; j < n; ++j) {
-        const b: number = 4 * seated[j]!.slot;
-        touch(
-          s,
-          ({ x }: IKnot): number =>
-            seated[i]!.agent.radius +
-            seated[j]!.agent.radius -
-            Math.hypot(x[b]! - x[a]!, x[b + 1]! - x[a + 1]!),
-          i,
-          { kind: "agent", index: j },
+        const b: IAgent = order[j]!;
+        const dx: number = b.x - a.x;
+        const dz: number = b.z - a.z;
+        if (ordered && (axis === "x" ? dx : dz) > reach) break;
+        const radius: number = a.radius + b.radius;
+        if (Math.abs(dx) > radius || Math.abs(dz) > radius) continue;
+        overlap(
+          Math.min(a.index, b.index),
+          Math.max(a.index, b.index),
+          radius - Math.hypot(dx, dz),
         );
       }
-      for (let k: number = 0; k < obstacleDistances.length; ++k)
-        touch(
-          s,
-          ({ x, distances }: IKnot): number =>
-            seated[i]!.agent.radius - distances[k]!(x[a]!, x[a + 1]!),
-          i,
-          { kind: "obstacle", index: k },
-        );
+      for (const [index, distance] of distances.entries())
+        overlap(a.index, n + index, a.radius - distance(a.x, a.z));
     }
+
+    // Confirm at the second knot and report the first knot's value. At each
+    // confirmation, restore input agent order and put agents before obstacles.
+    confirmed.sort(
+      (
+        a: IAutoMovieCrowdAgent.IContact,
+        b: IAutoMovieCrowdAgent.IContact,
+      ): number =>
+        a.agent - b.agent ||
+        (a.other.index + (a.other.kind === "agent" ? 0 : n)) -
+          (b.other.index + (b.other.kind === "agent" ? 0 : n)),
+    );
+    for (const contact of confirmed) contacts.push(contact);
+    previous = current;
+  }
   return { arrival, contacts };
 }
 
@@ -106,23 +150,24 @@ export function steerCrowdContacts(
 const OVERLAP: number = 1e-9;
 
 /*
- * The crowd at one knot.
+ * One agent's fixed steering data and its position at the current knot.
  */
-interface IKnot {
-  /*
-   * Its second.
-   */
+interface IAgent {
+  index: number;
+  offset: number;
+  radius: number;
+  destination: IAutoMovieVector3;
+  x: number;
+  z: number;
+}
+
+/* Consecutive overlap state, indexed by agent and the other agent or obstacle. */
+type ContactKnot = (Map<number, IOverlap> | undefined)[];
+
+interface IOverlap {
   time: number;
-
-  /*
-   * The stacked state.
-   */
-  x: readonly number[];
-
-  /*
-   * Each obstacle's signed distance from a point.
-   */
-  distances: readonly steerCrowdContacts.Distance[];
+  depth: number;
+  confirmed: boolean;
 }
 
 /*

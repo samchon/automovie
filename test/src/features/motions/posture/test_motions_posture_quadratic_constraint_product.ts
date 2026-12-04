@@ -1,10 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareHumanQuadraticConstraintProductRow } from "../../../../../packages/motions/src/posture/internal/prepareHumanQuadraticConstraintProductRow";
 import { nclose } from "../../internal/nclose";
-import { prepareHumanQuadraticConstraintProductRow } from "../../../../../packages/motions/src/posture/internal/humanQuadraticConstraintProductRow";
-
-/** The sparse row layout `constraintProductRow` reads. */
-type IRows = Parameters<typeof prepareHumanQuadraticConstraintProductRow>[0];
 
 /**
  * `constraintProductRow` is the fused sparse `A x` and `Aᵀ y` pass the
@@ -52,3 +49,6 @@ export function test_motions_posture_quadratic_constraint_product(): void {
       nclose(transpose[2]!, -8, 0),
   );
 }
+
+/** The sparse row layout `constraintProductRow` reads. */
+type IRows = Parameters<typeof prepareHumanQuadraticConstraintProductRow>[0];

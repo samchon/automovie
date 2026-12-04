@@ -28,19 +28,12 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareReadPreparedVector } from "../../../../../packages/motions/src/perform/internal/readPreparedVector";
+import { prepareReadPreparedVector } from "../../../../../packages/motions/src/perform/internal/prepareReadPreparedVector";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
-
-type Instant = "lead" | "windup" | "back" | "letGo" | "settle" | "start" | "end";
-
-interface IParams {
-  point: IAutoMovieMotionFrameTargetWorld;
-  velocity: IAutoMovieVector3;
-}
 
 /**
  * Carry and release a tennis ball at the underhand toss's authored keys.
@@ -66,7 +59,10 @@ export async function test_motions_authoring_custody_toss(): Promise<void> {
     yaw: 0,
     proficiency: { type: "level", level: "trained" },
   };
-  const model = AutoMovieArchetypeSphericalBall.create({ id: "ball", kind: "tennis" });
+  const model = AutoMovieArchetypeSphericalBall.create({
+    id: "ball",
+    kind: "tennis",
+  });
   const ball: IAutoMovieMotionHumanProp = {
     subject: "ball",
     frame: {
@@ -79,17 +75,25 @@ export async function test_motions_authoring_custody_toss(): Promise<void> {
     shapes: model.shapes(),
   };
   const fixture = { seed: "underhand", performers: [performer], props: [ball] };
-  const entry: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
-    ...fixture,
-    composition: { type: "sequence", parts: [] },
-  });
+  const entry: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance(
+    {
+      ...fixture,
+      composition: { type: "sequence", parts: [] },
+    },
+  );
   const shoulder: IAutoMovieVector3 =
-    entry.bones("player")(0)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+    entry.bones("player")(
+      0,
+    )[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
   const params: IParams = {
     point: {
       type: "world",
       transform: {
-        position: AutoMovieEngineVector3.add(shoulder, { x: -0.1, y: -0.24, z: 0.34 }),
+        position: AutoMovieEngineVector3.add(shoulder, {
+          x: -0.1,
+          y: -0.24,
+          z: 0.34,
+        }),
         rotation: entry.prop("ball")(0).rotation,
       },
     },
@@ -124,7 +128,11 @@ export async function test_motions_authoring_custody_toss(): Promise<void> {
       nclose(segment.motion.end, end, rounding),
   );
   const grips = segment.motion.contacts.filter(({ kind }) => kind === "grip");
-  TestValidator.equals("one right-hand grip", grips.map(({ part }) => part), ["rightHand"]);
+  TestValidator.equals(
+    "one right-hand grip",
+    grips.map(({ part }) => part),
+    ["rightHand"],
+  );
   TestValidator.predicate(
     "grip persists from entry up to release",
     nclose(grips[0]!.start, 0, rounding) &&
@@ -167,8 +175,14 @@ export async function test_motions_authoring_custody_toss(): Promise<void> {
     keys: arm?.type === "limb" ? arm.position.times : undefined,
     prepared: prepared === undefined
       ? undefined
-      : AutoMovieEngineVector3.subtract(prepared(release), prepared(release - near)),
-    wrist: AutoMovieEngineVector3.subtract(wrist(release), wrist(release - near)),
+      : AutoMovieEngineVector3.subtract(
+          prepared(release),
+          prepared(release - near),
+        ),
+    wrist: AutoMovieEngineVector3.subtract(
+      wrist(release),
+      wrist(release - near),
+    ),
     ball: AutoMovieEngineVector3.subtract(released.position, before.position),
   };
   TestValidator.predicate(
@@ -190,11 +204,17 @@ export async function test_motions_authoring_custody_toss(): Promise<void> {
       positionError,
     ),
   );
-  const initial: IAutoMovieVector3 = hand(0)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+  const initial: IAutoMovieVector3 = hand(
+    0,
+  )[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
   for (const t of [recover, end]) {
     TestValidator.predicate(
       "the arm returns and stays on its entry key",
-      vclose(hand(t)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition, initial, positionError),
+      vclose(
+        hand(t)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+        initial,
+        positionError,
+      ),
     );
   }
   TestValidator.predicate(
@@ -203,11 +223,17 @@ export async function test_motions_authoring_custody_toss(): Promise<void> {
   );
 
   const context: IAutoMovieMotionHumanActionContext = segment.context;
-  const request: IAutoMovieMotionHumanCustody.IToss<Instant> = tossProps(context, params);
+  const request: IAutoMovieMotionHumanCustody.IToss<Instant> = tossProps(
+    context,
+    params,
+  );
   const refusals = [
     { patch: { style: undefined }, axis: "style" },
     { patch: { style: "sidearm" }, axis: "style" },
-    { patch: { aim: { type: "target", target: params.point, duration: 1 } }, axis: "aim" },
+    {
+      patch: { aim: { type: "target", target: params.point, duration: 1 } },
+      axis: "aim",
+    },
     { patch: { sides: ["right", "left"] }, axis: "sides" },
     { patch: { back: "letGo" }, axis: "back" },
   ] satisfies readonly {
@@ -218,7 +244,11 @@ export async function test_motions_authoring_custody_toss(): Promise<void> {
     const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
       AutoMovieMotionHumanCustody.toss(context, { ...request, ...patch }),
     );
-    TestValidator.equals(axis, [refusal?.kind, refusal?.axis], ["parameter", axis]);
+    TestValidator.equals(
+      axis,
+      [refusal?.kind, refusal?.axis],
+      ["parameter", axis],
+    );
   }
   const empty = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanCustody.toss(
@@ -226,21 +256,41 @@ export async function test_motions_authoring_custody_toss(): Promise<void> {
       request,
     ),
   );
-  TestValidator.equals("entry custody", [empty?.kind, empty?.axis], ["affordance", "prop"]);
+  TestValidator.equals(
+    "entry custody",
+    [empty?.kind, empty?.axis],
+    ["affordance", "prop"],
+  );
+}
+
+type Instant = "lead" | "windup" | "back" | "letGo" | "settle" | "start" | "end";
+
+interface IParams {
+  point: IAutoMovieMotionFrameTargetWorld;
+  velocity: IAutoMovieVector3;
 }
 
 /** Compose the public toss on the entry posture for the displayed witness. */
 function template(
   context: IAutoMovieMotionHumanActionContext<IParams>,
 ): IAutoMovieMotionHumanPrepared {
-  const props: IAutoMovieMotionHumanCustody.IToss<Instant> = tossProps(context, context.params);
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, props);
+  const props: IAutoMovieMotionHumanCustody.IToss<Instant> = tossProps(
+    context,
+    context.params,
+  );
+  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
+    context,
+    props,
+  );
   const toss: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.toss(
     AutoMovieMotionHumanAuthoring.over(context, [base]),
     props,
   );
   return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases: props.phases, base, parts: [toss], decisive: "release",
+    phases: props.phases,
+    base,
+    parts: [toss],
+    decisive: "release",
   });
 }
 
@@ -249,15 +299,18 @@ function tossProps(
   context: IAutoMovieMotionHumanActionContext,
   params: IParams,
 ): IAutoMovieMotionHumanCustody.IToss<Instant> {
-  const phases: IAutoMovieMotionHumanPhases<Instant> = AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [
-      { name: "lead", length: 0.125, fixed: true, event: false },
-      { name: "windup", length: 0.25, fixed: true, event: false },
-      { name: "back", length: 0.0625, fixed: true, event: false },
-      { name: "letGo", length: 0.375, fixed: true, event: false },
-      { name: "settle", length: 0.4375, fixed: true, event: false },
-    ],
-  });
+  const phases: IAutoMovieMotionHumanPhases<Instant> = AutoMovieMotionHumanPhases.sequence(
+    context,
+    {
+      phases: [
+        { name: "lead", length: 0.125, fixed: true, event: false },
+        { name: "windup", length: 0.25, fixed: true, event: false },
+        { name: "back", length: 0.0625, fixed: true, event: false },
+        { name: "letGo", length: 0.375, fixed: true, event: false },
+        { name: "settle", length: 0.4375, fixed: true, event: false },
+      ],
+    },
+  );
   return {
     phases,
     prop: "ball",

@@ -177,8 +177,18 @@ function timed(
   params: { hold?: number } & IAutoMovieMotionHumanCarriedLift.IParams,
   take: number,
 ): IAutoMovieMotionHumanPhases<Instant> {
-  const duration: number = AutoMovieMotionHumanRefusal.Bound.above("hold", params.hold ?? 2, 0, "s");
-  const lift: number = AutoMovieMotionHumanRefusal.Bound.least("lift", params.lift ?? take, 0, "s");
+  const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
+    "hold",
+    params.hold ?? 2,
+    0,
+    "s",
+  );
+  const lift: number = AutoMovieMotionHumanRefusal.Bound.least(
+    "lift",
+    params.lift ?? take,
+    0,
+    "s",
+  );
   const setDown: number = AutoMovieMotionHumanRefusal.Bound.least(
     "setDown",
     params.setDown ?? 0,

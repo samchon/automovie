@@ -3,7 +3,10 @@ import {
   AutoMovieHumanFeatureNet,
   AutoMovieHumanFeatureTemplate as T,
 } from "@automovie/human";
-import type { AutoMovieVector3Tuple, IAutoMovieLoftRelief } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 /**
@@ -40,7 +43,14 @@ export function test_human_feature_net(): void {
       [0, 0, 0],
       [30, 0, 0],
     ],
-    { name: "ridge", class: "pad", segment: "made", outward: [0, 0, 1], half: 4, height: 2 },
+    {
+      name: "ridge",
+      class: "pad",
+      segment: "made",
+      outward: [0, 0, 1],
+      half: 4,
+      height: 2,
+    },
   );
   const at = (s: number, t: number): AutoMovieVector3Tuple => [s, 4 * t, 0];
   const props: AutoMovieHumanFeatureNet.IProps = {
@@ -81,20 +91,24 @@ export function test_human_feature_net(): void {
   const ring = (i: number, j: number): boolean => i < 3 || i >= 90 || j < 3 || j >= 48;
   TestValidator.predicate(
     "the net's outer three rings are zero",
-    net.heights.every((h: number, k: number): boolean => !ring(Math.floor(k / 51), k % 51) || h === 0),
+    net.heights.every(
+      (h: number, k: number): boolean => !ring(Math.floor(k / 51), k % 51) || h === 0,
+    ),
   );
-  TestValidator.equals("the net's window", [net.stations, net.phases, net.rows, net.columns], [
-    { start: -45, end: 45 },
-    { start: -3, end: 3 },
-    93,
-    51,
-  ]);
+  TestValidator.equals(
+    "the net's window",
+    [net.stations, net.phases, net.rows, net.columns],
+    [{ start: -45, end: 45 }, { start: -3, end: 3 }, 93, 51],
+  );
 
   // 4.
   TestValidator.error("six controls a side are refused", () =>
     AutoMovieHumanFeatureNet.create({ ...props, rows: 6 }),
   );
   TestValidator.error("a phase window of a whole turn is refused", () =>
-    AutoMovieHumanFeatureNet.create({ ...props, phases: { start: 0, end: 2 * Math.PI } }),
+    AutoMovieHumanFeatureNet.create({
+      ...props,
+      phases: { start: 0, end: 2 * Math.PI },
+    }),
   );
 }

@@ -167,10 +167,7 @@ export namespace AutoMovieHumanHeadTape {
     }
     for (const u of [0, 0.5, 1])
       for (const v of [0, 0.5, 1]) {
-        const candidate: IAutoMovieHumanHeadTape.IPath | null = evaluate(
-          u,
-          v,
-        );
+        const candidate: IAutoMovieHumanHeadTape.IPath | null = evaluate(u, v);
         if (candidate !== null) coarse.push(candidate);
         if (
           candidate !== null &&

@@ -1,6 +1,6 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
-import { WALK_FOOT_STANCE_RISE } from "../../compose/locomotion/walkFootStance";
+import { WALK_FOOT_STANCE_RISE } from "../../compose/locomotion/WALK_FOOT_STANCE_RISE";
 
 /**
  * Prepare a continuous height allowance for the articulated lead sole.
@@ -23,7 +23,10 @@ export function stepOverLeadClearance(
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const duration: number = end - start;
-  const count: number = Math.max(4, Math.ceil(duration / (WALK_FOOT_STANCE_RISE / 4)));
+  const count: number = Math.max(
+    4,
+    Math.ceil(duration / (WALK_FOOT_STANCE_RISE / 4)),
+  );
   const width: number = duration / count;
   const fade: number = Math.min(2 * width, duration / 4);
   const peaks: number[] = [];

@@ -5,11 +5,11 @@ import {
 } from "@automovie/engine";
 import {
   IAutoMovieAimDriver,
-  type IAutoMovieDriver,
   IAutoMovieIKDriver,
   IAutoMovieNode,
   IAutoMovieTransform,
   IAutoMovieVector3,
+  type IAutoMovieDriver,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -21,51 +21,6 @@ const IDENTITY: IAutoMovieTransform = {
   rotation: { x: 0, y: 0, z: 0, w: 1 },
   scale: { x: 1, y: 1, z: 1 },
 };
-
-function W(x: number, y: number, z: number): number[] {
-  return AutoMovieEngineMatrix4.compose(
-    { x, y, z },
-    { x: 0, y: 0, z: 0, w: 1 },
-    { x: 1, y: 1, z: 1 },
-  );
-}
-
-function aim(over: Partial<IAutoMovieAimDriver>): IAutoMovieAimDriver {
-  return {
-    type: "aim",
-    owner: "o",
-    target: "t",
-    aimAxis: { x: 0, y: 0, z: -1 },
-    upAxis: { x: 0, y: 1, z: 0 },
-    worldUp: { x: 0, y: 1, z: 0 },
-    influence: 1,
-    ...over,
-  };
-}
-
-/** Where the owner's aim axis points after the driver runs. */
-function aimedDir(
-  world: Map<string, number[]>,
-  aimAxis: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineMatrix4.decompose(world.get("o")!).rotation,
-    aimAxis,
-  );
-}
-
-function runAim(
-  d: IAutoMovieAimDriver,
-  ownerPos: IAutoMovieVector3,
-  targetPos: IAutoMovieVector3,
-): Map<string, number[]> {
-  const world: Map<string, number[]> = new Map<string, number[]>([
-    ["o", W(ownerPos.x, ownerPos.y, ownerPos.z)],
-    ["t", W(targetPos.x, targetPos.y, targetPos.z)],
-  ]);
-  AutoMovieEngineResolve.resolveWorldDrivers([d], world, new Map(), new Map());
-  return world;
-}
 
 /**
  * World aim drivers orient an owner's aim axis toward a target, use worldUp for
@@ -345,6 +300,51 @@ export function test_resolve_world_drivers(): void {
       'world driver descendant local transform node "c" was not provided',
     ),
   );
+}
+
+function W(x: number, y: number, z: number): number[] {
+  return AutoMovieEngineMatrix4.compose(
+    { x, y, z },
+    { x: 0, y: 0, z: 0, w: 1 },
+    { x: 1, y: 1, z: 1 },
+  );
+}
+
+function aim(over: Partial<IAutoMovieAimDriver>): IAutoMovieAimDriver {
+  return {
+    type: "aim",
+    owner: "o",
+    target: "t",
+    aimAxis: { x: 0, y: 0, z: -1 },
+    upAxis: { x: 0, y: 1, z: 0 },
+    worldUp: { x: 0, y: 1, z: 0 },
+    influence: 1,
+    ...over,
+  };
+}
+
+/** Where the owner's aim axis points after the driver runs. */
+function aimedDir(
+  world: Map<string, number[]>,
+  aimAxis: IAutoMovieVector3,
+): IAutoMovieVector3 {
+  return AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieEngineMatrix4.decompose(world.get("o")!).rotation,
+    aimAxis,
+  );
+}
+
+function runAim(
+  d: IAutoMovieAimDriver,
+  ownerPos: IAutoMovieVector3,
+  targetPos: IAutoMovieVector3,
+): Map<string, number[]> {
+  const world: Map<string, number[]> = new Map<string, number[]>([
+    ["o", W(ownerPos.x, ownerPos.y, ownerPos.z)],
+    ["t", W(targetPos.x, targetPos.y, targetPos.z)],
+  ]);
+  AutoMovieEngineResolve.resolveWorldDrivers([d], world, new Map(), new Map());
+  return world;
 }
 
 function node(id: string): IAutoMovieNode {

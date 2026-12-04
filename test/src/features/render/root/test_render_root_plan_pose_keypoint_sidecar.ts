@@ -2,19 +2,6 @@ import type { IAutoMovieSequence, IAutoMovieShot } from "@automovie/interface";
 import { AutoMovieRenderPoseKeypointSidecar } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-function shot(id: string, duration: number): IAutoMovieShot {
-  return {
-    id,
-    name: null,
-    scene: "scene",
-    camera: "cam",
-    cameraMotion: null,
-    performances: [],
-    objectMotions: [],
-    duration,
-  };
-}
-
 /**
  * `planPoseKeypointSidecar` labels each output frame with its beat and the
  * keypoints of the actors on screen.
@@ -66,4 +53,17 @@ export function test_render_root_plan_pose_keypoint_sidecar(): void {
   TestValidator.error("no rate", (): void => {
     AutoMovieRenderPoseKeypointSidecar.plan({ ...props, fps: 0 });
   });
+}
+
+function shot(id: string, duration: number): IAutoMovieShot {
+  return {
+    id,
+    name: null,
+    scene: "scene",
+    camera: "cam",
+    cameraMotion: null,
+    performances: [],
+    objectMotions: [],
+    duration,
+  };
 }

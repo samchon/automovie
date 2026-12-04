@@ -1,10 +1,12 @@
-import type { IPrepareHumanAdaptiveKnotsProps } from "./IPrepareHumanAdaptiveKnotsProps";
 import type { IPrepareHumanAdaptiveKnotsPoint } from "./IPrepareHumanAdaptiveKnotsPoint";
+import type { IPrepareHumanAdaptiveKnotsProps } from "./IPrepareHumanAdaptiveKnotsProps";
 
 /*
  * What seeded knots are placed for (`seeded`).
  */
-export interface IPrepareHumanAdaptiveKnotsSeededProps<T> extends Omit<IPrepareHumanAdaptiveKnotsProps, "evaluate"> {
+export interface IPrepareHumanAdaptiveKnotsSeededProps<
+  T,
+> extends Omit<IPrepareHumanAdaptiveKnotsProps, "evaluate"> {
   /*
    * The function at a time, seeded from the knot before it.
    * Parameter t: The time.

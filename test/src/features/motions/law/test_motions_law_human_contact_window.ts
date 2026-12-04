@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
 import { HumanContactWindow } from "../../../../../packages/motions/src/law/internal/HumanContactWindow";
 import { personContactSupport } from "../../../../../packages/motions/src/law/internal/personContactSupport";
 import { nclose } from "../../internal/nclose";

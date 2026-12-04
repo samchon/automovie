@@ -3,7 +3,7 @@ import { HUMAN_SEIDEL_REL_TOLERANCE } from "./HUMAN_SEIDEL_REL_TOLERANCE";
 import type { IHumanSeidelFeasible1 } from "./IHumanSeidelFeasible1";
 import type { IHumanSeidelFeasible2 } from "./IHumanSeidelFeasible2";
 import type { IHumanSeidelInfeasible } from "./IHumanSeidelInfeasible";
-import { prepareEvaluateHumanSeidelRow } from "./evaluateHumanSeidelRow";
+import { prepareEvaluateHumanSeidelRow } from "./prepareEvaluateHumanSeidelRow";
 import { solveHumanSeidel1 } from "./solveHumanSeidel1";
 
 /*
@@ -68,8 +68,7 @@ export function solveHumanSeidel2(
   // The linear rows, one at a time.
   for (let i: number = 0; i < A.length; ++i) {
     const row: Readonly<[number, number, number]> = A[i]!;
-    if (values[i]!(current) < HUMAN_SEIDEL_ABS_TOLERANCE)
-      continue;
+    if (values[i]!(current) < HUMAN_SEIDEL_ABS_TOLERANCE) continue;
 
     // The origin projected onto the row's line, and the line's direction.
     const norm: number = row[0] * row[0] + row[1] * row[1];
@@ -111,8 +110,5 @@ function project(
   zero: Readonly<[number, number]>,
   evaluate = prepareEvaluateHumanSeidelRow(row),
 ): [number, number] {
-  return [
-    row[0] * tangent[0] + row[1] * tangent[1],
-    evaluate(zero),
-  ];
+  return [row[0] * tangent[0] + row[1] * tangent[1], evaluate(zero)];
 }

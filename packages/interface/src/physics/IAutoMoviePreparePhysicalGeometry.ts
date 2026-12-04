@@ -9,10 +9,14 @@ import type { IAutoMoviePhysicalShape } from "./IAutoMoviePhysicalShape";
 export namespace IAutoMoviePreparePhysicalGeometry {
   /** One collider in its current body placement. */
   export interface ICollider {
-    /** Scene body id. */ body: string;
-    /** Physical segment id. */ bone: string;
-    /** Profile-local collider. */ shape: IAutoMoviePhysicalShape;
-    /** Current world bone placement. */ pose: IAutoMovieRigidTransform;
+    /** Scene body id. */
+    body: string;
+    /** Physical segment id. */
+    bone: string;
+    /** Profile-local collider. */
+    shape: IAutoMoviePhysicalShape;
+    /** Current world bone placement. */
+    pose: IAutoMovieRigidTransform;
   }
 
   /** Reusable initialized query entry; it owns no physics world. */

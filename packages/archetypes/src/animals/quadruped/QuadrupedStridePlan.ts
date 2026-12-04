@@ -109,8 +109,13 @@ export namespace QuadrupedStridePlan {
     function prepared(stride: IStride): IPreparedStride {
       return { ...stride, timing: clock.timing[stride.gait] };
     }
-    const first: IPreparedStride = prepared(decide(clock.at(clock.start), initial));
-    const strides: IPreparedStride[] = [first, prepared(decide(clock.at(clock.start), first))];
+    const first: IPreparedStride = prepared(
+      decide(clock.at(clock.start), initial),
+    );
+    const strides: IPreparedStride[] = [
+      first,
+      prepared(decide(clock.at(clock.start), first)),
+    ];
     const phases: number[] = [0];
     for (let i: number = 0; i < STEPS; i++) {
       const current: IPreparedStride = strides[Math.floor(phases[i]!)]!;

@@ -9,52 +9,6 @@ import { TestValidator } from "@nestia/e2e";
 import { namedFacts, vclose } from "../internal/predicates";
 import { plantingRecipe } from "../internal/softFixtures";
 
-/** A two-level recipe with a single child, so one branch answers for the law. */
-function oriented(props: {
-  axis?: { x: number; y: number; z: number } | undefined;
-  direction?: { x: number; y: number; z: number } | undefined;
-  gravitropism?: number | undefined;
-  directionJitter?: number | undefined;
-}): IAutoMoviePlantingDomain {
-  return plantingRecipe({
-    structure: {
-      ...plantingRecipe().structure,
-      levels: 2,
-      axis: props.axis ?? { x: 0, y: 1, z: 0 },
-      children: [
-        {
-          id: "a",
-          direction: props.direction ?? { x: 1, y: 0, z: 0 },
-          offset: 0.5,
-        },
-      ],
-      gravitropism: props.gravitropism ?? 0,
-      directionJitter: props.directionJitter ?? 0,
-    },
-    budget: { maxBranches: 8, maxLeaves: 0 },
-  });
-}
-
-/** The world direction the single child grew along. */
-function childAxis(domain: IAutoMoviePlantingDomain): {
-  x: number;
-  y: number;
-  z: number;
-} {
-  const child: IAutoMoviePlantingBranch =
-    AutoMovieEnginePlanting.growPlanting(domain).branches[1];
-  const length: number = Math.sqrt(
-    (child.end.x - child.start.x) ** 2 +
-      (child.end.y - child.start.y) ** 2 +
-      (child.end.z - child.start.z) ** 2,
-  );
-  return {
-    x: (child.end.x - child.start.x) / length,
-    y: (child.end.y - child.start.y) / length,
-    z: (child.end.z - child.start.z) / length,
-  };
-}
-
 /**
  * Verify authored child directions, signed parent-frame branches, vertical bias
  * and seeded spread from emitted branch geometry.
@@ -188,4 +142,50 @@ export function test_planting_direction_frame(): void {
     ]),
     { moved: true, stable: true, unspread: true },
   );
+}
+
+/** A two-level recipe with a single child, so one branch answers for the law. */
+function oriented(props: {
+  axis?: { x: number; y: number; z: number } | undefined;
+  direction?: { x: number; y: number; z: number } | undefined;
+  gravitropism?: number | undefined;
+  directionJitter?: number | undefined;
+}): IAutoMoviePlantingDomain {
+  return plantingRecipe({
+    structure: {
+      ...plantingRecipe().structure,
+      levels: 2,
+      axis: props.axis ?? { x: 0, y: 1, z: 0 },
+      children: [
+        {
+          id: "a",
+          direction: props.direction ?? { x: 1, y: 0, z: 0 },
+          offset: 0.5,
+        },
+      ],
+      gravitropism: props.gravitropism ?? 0,
+      directionJitter: props.directionJitter ?? 0,
+    },
+    budget: { maxBranches: 8, maxLeaves: 0 },
+  });
+}
+
+/** The world direction the single child grew along. */
+function childAxis(domain: IAutoMoviePlantingDomain): {
+  x: number;
+  y: number;
+  z: number;
+} {
+  const child: IAutoMoviePlantingBranch =
+    AutoMovieEnginePlanting.growPlanting(domain).branches[1];
+  const length: number = Math.sqrt(
+    (child.end.x - child.start.x) ** 2 +
+      (child.end.y - child.start.y) ** 2 +
+      (child.end.z - child.start.z) ** 2,
+  );
+  return {
+    x: (child.end.x - child.start.x) / length,
+    y: (child.end.y - child.start.y) / length,
+    z: (child.end.z - child.start.z) / length,
+  };
 }

@@ -1,5 +1,10 @@
 import type { AutoMovieArchetypeArmour } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysicalHullFaces, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalHullFaces,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieBodyMeasure,
   IAutoMoviePhysicalHullFaces,
@@ -49,7 +54,10 @@ export namespace armourActual {
         output.push(
           AutoMovieEngineVector3.add(
             part.transform.translation,
-            AutoMovieEngineQuaternion.rotateVector(part.transform.rotation, local),
+            AutoMovieEngineQuaternion.rotateVector(
+              part.transform.rotation,
+              local,
+            ),
           ),
         );
       }

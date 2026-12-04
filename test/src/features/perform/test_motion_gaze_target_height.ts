@@ -1,12 +1,12 @@
 import { AutoMovieEnginePerformance } from "@automovie/engine";
 import {
   IAutoMovieActionCall,
-  type IAutoMovieActionSynthesizer,
   IAutoMovieActionTarget,
-  type IAutoMovieActorContext,
   IAutoMovieGait,
   IAutoMovieMotion,
   IAutoMovieVector3,
+  type IAutoMovieActionSynthesizer,
+  type IAutoMovieActorContext,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -75,20 +75,6 @@ const nodes: Map<string, IAutoMovieVector3> = new Map<
 const synth: IAutoMovieActionSynthesizer =
   AutoMovieEnginePerformance.makeActorSynthesizer(contexts, nodes);
 
-function lookAt(to: IAutoMovieActionTarget): IAutoMovieActionCall {
-  return {
-    verb: "lookAt",
-    to,
-    actor: "hero",
-    start: 0,
-    duration: 1,
-  };
-}
-
-function look(to: IAutoMovieActionTarget): IAutoMovieMotion | null {
-  return synth(lookAt(to), "hero");
-}
-
 /**
  * Resolves an actor's eye point before the head angle is synthesized.
  * Scenarios:
@@ -141,4 +127,18 @@ export function test_motion_gaze_target_height(): void {
     ],
     [null, null],
   );
+}
+
+function lookAt(to: IAutoMovieActionTarget): IAutoMovieActionCall {
+  return {
+    verb: "lookAt",
+    to,
+    actor: "hero",
+    start: 0,
+    duration: 1,
+  };
+}
+
+function look(to: IAutoMovieActionTarget): IAutoMovieMotion | null {
+  return synth(lookAt(to), "hero");
 }

@@ -6,24 +6,13 @@ import { TestValidator } from "@nestia/e2e";
 
 import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "../../../../../packages/motions/src/compose/internal/ITrajectoryLimbSwivelKnotsSwivelKnot";
 import type { TrajectoryLimbSwivelKnotsRates } from "../../../../../packages/motions/src/compose/internal/TrajectoryLimbSwivelKnotsRates";
-import { trajectoryLimbSwivelKnotsRates, prepareTrajectoryLimbSwivelKnotsBetween } from "../../../../../packages/motions/src/compose/internal/trajectoryLimbSwivelKnots";
+import {
+  prepareTrajectoryLimbSwivelKnotsBetween,
+} from "../../../../../packages/motions/src/compose/internal/prepareTrajectoryLimbSwivelKnotsBetween";
+import {
+  prepareTrajectoryLimbSwivelKnotsRates as trajectoryLimbSwivelKnotsRates,
+} from "../../../../../packages/motions/src/compose/internal/prepareTrajectoryLimbSwivelKnotsRates";
 import { nclose } from "../../internal/nclose";
-
-/** Rounding of a quintic's evaluation, degrees. */
-const ROUNDING: number = 1e-9;
-
-/** A knot of one limb's seed, or none. */
-function knot(
-  seconds: number,
-  seed?: IAutoMovieSwivelSeed,
-  held?: readonly AutoMovieHumanLimb[],
-): ITrajectoryLimbSwivelKnotsSwivelKnot {
-  return {
-    time: seconds,
-    seeds: seed === undefined ? {} : { leftArm: seed },
-    ...(held === undefined ? {} : { held }),
-  };
-}
 
 /**
  * `trajectoryLimbSwivelKnots` trajectories a limb's elbow swivel between the knots its
@@ -114,9 +103,10 @@ export function test_motions_compose_swivel_knots(): void {
     knot(0, { swivel: 20, branch: 0 }),
     knot(2, { swivel: 60, branch: 0 }),
   ];
-  const pair: TrajectoryLimbSwivelKnotsRates[] = trajectoryLimbSwivelKnotsRates(two, [
-    "leftArm",
-  ]);
+  const pair: TrajectoryLimbSwivelKnotsRates[] = trajectoryLimbSwivelKnotsRates(
+    two,
+    ["leftArm"],
+  );
   TestValidator.predicate(
     "the middle of a rest-to-rest piece is the average",
     nclose(
@@ -200,4 +190,20 @@ export function test_motions_compose_swivel_knots(): void {
       outsideLater !== undefined &&
       outsideLater.feasible === undefined,
   );
+}
+
+/** Rounding of a quintic's evaluation, degrees. */
+const ROUNDING: number = 1e-9;
+
+/** A knot of one limb's seed, or none. */
+function knot(
+  seconds: number,
+  seed?: IAutoMovieSwivelSeed,
+  held?: readonly AutoMovieHumanLimb[],
+): ITrajectoryLimbSwivelKnotsSwivelKnot {
+  return {
+    time: seconds,
+    seeds: seed === undefined ? {} : { leftArm: seed },
+    ...(held === undefined ? {} : { held }),
+  };
 }

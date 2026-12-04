@@ -3,45 +3,17 @@ import {
   AutoMovieEngineResolve,
 } from "@automovie/engine";
 import {
-  type IAutoMovieDriver,
   IAutoMovieParentDriver,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
+  type IAutoMovieDriver,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { qclose } from "../internal/qclose";
 import { throwsError } from "../internal/throwsError";
 import { vclose } from "../internal/vclose";
-
-function W(
-  pos: IAutoMovieVector3,
-  rot: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 },
-  scl: IAutoMovieVector3 = { x: 1, y: 1, z: 1 },
-): number[] {
-  return AutoMovieEngineMatrix4.compose(pos, rot, scl);
-}
-
-function parent(over: Partial<IAutoMovieParentDriver>): IAutoMovieParentDriver {
-  return {
-    type: "parent",
-    owner: "o",
-    parent: "p",
-    translation: false,
-    rotation: false,
-    scale: false,
-    ...over,
-  };
-}
-
-function trs(x: number, y: number, z: number): IAutoMovieTransform {
-  return {
-    translation: { x, y, z },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  };
-}
 
 /**
  * A parent driver inherits selected parent world components and recomposes
@@ -156,4 +128,32 @@ export function test_resolve_parent_driver(): void {
       'world driver parent parent node "missing" was not provided',
     ),
   );
+}
+
+function W(
+  pos: IAutoMovieVector3,
+  rot: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 },
+  scl: IAutoMovieVector3 = { x: 1, y: 1, z: 1 },
+): number[] {
+  return AutoMovieEngineMatrix4.compose(pos, rot, scl);
+}
+
+function parent(over: Partial<IAutoMovieParentDriver>): IAutoMovieParentDriver {
+  return {
+    type: "parent",
+    owner: "o",
+    parent: "p",
+    translation: false,
+    rotation: false,
+    scale: false,
+    ...over,
+  };
+}
+
+function trs(x: number, y: number, z: number): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
 }

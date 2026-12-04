@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMath,
   AutoMovieEngineMotionOscillator,
   AutoMovieEngineQuaternion,
@@ -13,8 +14,10 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanIntercept,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedHold,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedLimb,
@@ -30,26 +33,40 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareCheckHumanReach } from "../compose/internal/checkHumanReach";
+import { prepareCheckHumanReach } from "../compose/internal/prepareCheckHumanReach";
 import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
+import { placeHumanKeys } from "../compose/prepared/placeHumanKeys";
+import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import {
+  HUMAN_PERFORMANCE_PROP_FLIGHT,
+} from "../perform/internal/HUMAN_PERFORMANCE_PROP_FLIGHT";
+import type { HumanPropLaunchRead } from "../perform/internal/HumanPropLaunchRead";
+import type {
+  IHumanPerformancePropFlightReader,
+} from "../perform/internal/IHumanPerformancePropFlightReader";
+import type { IHumanPropFlightOwnership } from "../perform/internal/IHumanPropFlightOwnership";
+import { prepareReadPreparedVector } from "../perform/internal/prepareReadPreparedVector";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "./AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "./AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanEntry } from "./AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanGrip } from "./AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import type { IHumanLimbBeneath } from "./internal/IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "./internal/IHumanLimbBeneathGoal";
-import { prepareHumanLimbBeneath } from "./internal/humanLimbBeneath";
-import { prepareHumanLimbBeneathGoal } from "./internal/humanLimbBeneathGoal";
-import { prepareHumanNaturalBend } from "./internal/humanNaturalBend";
-import { prepareHumanInterceptCapture } from "./internal/prepareHumanInterceptCapture";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
+import { prepareHumanInterceptCapture } from "./internal/prepareHumanInterceptCapture";
+import { prepareHumanLimbBeneath } from "./internal/prepareHumanLimbBeneath";
+import { prepareHumanNaturalBend } from "./internal/prepareHumanNaturalBend";
+import { prepareHumanPairedIntercept } from "./internal/prepareHumanPairedIntercept";
 
 /**
  * Meets a moving object with a hand, and absorbs its momentum after the
@@ -186,12 +203,11 @@ export namespace AutoMovieMotionHumanIntercept {
    * (`AutoMovieEngineMotionOscillator`; Franklin, Powell and Workman 1998, ch.
    * 6), at the defaults `give.frequency` and `give.damping`. The starting rate
    * is the prop's speed, lowered so the farthest excursion stays within
-   * `give.depth`, so a slow ball gives less. The response is keyed at the
-   * meeting, at its turn and where it has settled to 2 % (Ogata 2010, §5-3),
-   * those within the window: each key is the hand's goal beneath at that second
-   * moved by the response there, in the frame that goal is held in, and the arm
-   * is fitted once at each key on the body as the action is entered, its elbow
-   * on its natural pole (Kim, Li, Milutinović and Rosen 2012). The held prop
+   * `give.depth`, so a slow ball gives less. The arm is fitted at the meeting,
+   * at its turn and where it has settled to 2 % (Ogata 2010, §5-3), those within
+   * the window, with its elbow on the natural pole (Kim, Li, Milutinović and
+   * Rosen 2012). The position curve adds keys only where needed to follow the
+   * displaced goal in its holding frame within film refinement. The held prop
    * travels with the hand through its custody. The weight falls to zero by
    * `until`, over the response's 2 % settling time or over the whole window
    * when that is shorter.
@@ -246,9 +262,7 @@ export namespace AutoMovieMotionHumanIntercept {
       AutoMovieEngineMotionOscillator.peak(spring);
     const start: number = props.intercept.time;
     const end: number =
-      props.end === undefined
-        ? props.phases.end
-        : props.phases.time(props.end);
+      props.end === undefined ? props.phases.end : props.phases.time(props.end);
     if (!(end > start))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -311,6 +325,14 @@ export namespace AutoMovieMotionHumanIntercept {
       ...spring,
       state: { value: ZERO, rate },
     });
+    const shifts: Map<number, IAutoMovieVector3> = new Map();
+    function shiftAt(time: number): IAutoMovieVector3 {
+      const prepared: IAutoMovieVector3 | undefined = shifts.get(time);
+      if (prepared !== undefined) return prepared;
+      const shift: IAutoMovieVector3 = advance(time - start).value;
+      shifts.set(time, shift);
+      return shift;
+    }
     const held: IHeld[] = props.sides.map(
       (side: AutoMovieHumanSide, i: number): IHeld =>
         prepareHeldAt(context, side, i)(start),
@@ -318,11 +340,7 @@ export namespace AutoMovieMotionHumanIntercept {
     return prepareHumanPart({
       tracks: held.map(
         (hand: IHeld): IAutoMovieMotionHumanPreparedLimb => {
-          const given: (props: {
-            t: number;
-            first: boolean;
-            shift: IAutoMovieVector3;
-          }) => IHumanLimbKey = prepareGiven(context, hand);
+          const given: IGiven = prepareGiven(context, hand, shiftAt);
           return prepareHumanLimbTrack({
             start,
             end,
@@ -333,13 +351,10 @@ export namespace AutoMovieMotionHumanIntercept {
               ? {}
               : { input: hand.beneath.input.name }),
             keys: times.map(
-              (t: number): IHumanLimbKey =>
-                given({
-                  t,
-                  first: t === start,
-                  shift: advance(t - start).value,
-                }),
+              (t: number): IHumanLimbKey => given.key(t, t === start),
             ),
+            position: (): IAutoMovieMotionHumanPreparedCurve =>
+              given.position(times, end),
             command: "AutoMovieMotionHumanIntercept.give",
             ...(context.work === undefined ? {} : { work: context.work }),
           });
@@ -521,6 +536,129 @@ export namespace AutoMovieMotionHumanIntercept {
       ),
     };
   }
+
+  /**
+   * Receive an anchored launch with one hand at an authored flight second.
+   *
+   * Place the approach and catch relative to the original release and keep
+   * the entered or carried base. Refuse a release removed by a cut, a catch
+   * before the anticipation can begin, and a flight the hand cannot take.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The anchor identifies the one launch carrying the ball.
+   * @evidence contracts/development/implementation.md#principled-implementation The clock places the anticipated contact relative to the original film release.
+   * @evidence contracts/development/implementation.md#efficient-algorithms One prepared interception and take part supplies the resulting tracks.
+   */
+  export function prepareSingle(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanIntercept.ISingle,
+  ): IAutoMovieMotionHumanIntercept.IPreparedSingle {
+    const { partner, ball, hand, intercept, anticipation, recovery }: IAutoMovieMotionHumanIntercept.ISingle = props;
+    const carried: boolean = context.carrier !== undefined;
+    if (!carried) {
+      AutoMovieMotionHumanEntry.base(context, ["standing"]);
+      AutoMovieMotionHumanEntry.planted(context);
+    }
+    AutoMovieMotionHumanEntry.free(context, { side: hand, axis: "hand" });
+    AutoMovieMotionHumanRefusal.Bound.above("intercept", intercept, 0, "s");
+    const source: IAutoMovieMotionHumanPlacedAction = context.action(partner);
+    const launches: readonly IAutoMovieMotionPropLaunch[] =
+      source.motion.launches.filter(({ prop }) => prop === ball);
+    const [launch] = launches;
+    if (launches.length !== 1 || launch === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "participant",
+        axis: "partner",
+        value: partner,
+        reason: `the anchored action must publish one launch of ${ball}`,
+        fix: "name the action that releases the ball",
+      });
+    const released: number = source.offset + launch.time;
+    if (released < source.entryTime || released > source.end)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "partner",
+        value: partner,
+        reason: "the source playing's release lies outside its placed span",
+        fix: "keep the release within the source playing's cut",
+      });
+    const minimum: number = context.offset - released + anticipation;
+    AutoMovieMotionHumanRefusal.Bound.least(
+      "intercept",
+      intercept,
+      minimum,
+      "s",
+    );
+    const prepare: number = intercept - minimum;
+    const contact: number = prepare + anticipation;
+    const phases: IAutoMovieMotionHumanPhases<"start" | "approach" | "prepare" | "contact" | "end"> = AutoMovieMotionHumanPhases.sequence(
+      context,
+      {
+        phases: [
+          {
+            name: "approach",
+            length: { type: "at", time: prepare },
+            event: false,
+          },
+          { name: "prepare", length: { type: "at", time: contact } },
+          { name: "contact", length: recovery, fixed: true },
+        ],
+      },
+    );
+    const base: IAutoMovieMotionHumanPreparedPart =
+      AutoMovieMotionHumanBase.entered(context, { phases });
+    const supported: IAutoMovieMotionHumanActionContext = carried
+      ? context
+      : AutoMovieMotionHumanAuthoring.over(context, [base]);
+    const closure: number = phases.time("contact");
+    const meeting: IAutoMovieMotionHumanIntercept.IIntercept =
+      solve(supported, {
+        prop: ball,
+        sides: [hand],
+        anchor: partner,
+        reachAxis: "partner",
+        start: Math.max(0, released - context.offset),
+        end: closure,
+        time: closure,
+      });
+    const part: IAutoMovieMotionHumanPreparedPart =
+      take(supported, {
+        phases,
+        prop: ball,
+        sides: [hand],
+        meeting,
+        start: "approach",
+        time: "contact",
+      });
+    return { phases, base, part };
+  }
+
+  /**
+   * Prepare a two-palm reception at an exact second on a launched sphere's flight.
+   *
+   * The original launch must still own the ball when the palms meet it. The
+   * palms face the incoming path, give with the ball for 0.15 s at neutral
+   * tempo and carry it to the chest. Both holds carry the same launch receipt.
+   * When a carrier is present its base continues beneath the receiving arms.
+   * Otherwise the receiver enters standing with both feet planted.
+   *
+   * Compose the returned `phases`, `base` and `part` with
+   * `AutoMovieMotionHumanAuthoring.prepare`. On a playing, reserve both hands
+   * for the ball in `catching` so they do not deflect its incoming flight.
+   *
+   * @param context The receiver's entry, placement and flight readers.
+   * @param props The launch's action anchor and ball, and seconds after release.
+   * @returns The fitted receiving part, its clock and the base beneath it.
+   * @throws {AutoMovieMotionHumanRefusal} For a base or hand that cannot receive,
+   *   an absent or ambiguous launch, a ball without spherical flight, or a
+   *   meeting that exceeds reach or falls too early to prepare.
+   * @see https://github.com/samchon/automovie/issues/4464
+   */
+  export function preparePaired(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanIntercept.IPaired,
+  ): IAutoMovieMotionHumanIntercept.IPreparedPaired {
+    return prepareHumanPairedIntercept(context, props);
+  }
 }
 
 /*
@@ -557,57 +695,105 @@ function prepareHeldAt(
 }
 
 /*
- * One key of the give: the held goal at the second, moved by the response's
- * shift there in the frame the goal is held in, its elbow on the natural pole
- * of the moved wrist on the entry body.
+ * Prepare the displaced goal in its holding frame. Its position curve can
+ * refine the response without fitting the arm again between its landmarks.
  */
 function prepareGiven(
   context: IAutoMovieMotionHumanActionContext,
   hand: IHeld,
-): (props: {
-  t: number;
-  first: boolean;
-  shift: IAutoMovieVector3;
-}) => IHumanLimbKey {
+  shiftAt: (t: number) => IAutoMovieVector3,
+): IGiven {
   const hanging: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
     context.body,
     hand.side,
   )(context.entry.posture);
-  const goalOf: (t: number) => IHumanLimbBeneathGoal =
-    prepareHumanLimbBeneathGoal(context, hand.beneath);
   const natural: (wrist: IAutoMovieVector3) => IAutoMovieVector3 | null =
     prepareHumanNaturalBend(context, hand.side);
-  return (props): IHumanLimbKey => {
-    const held: IHumanLimbBeneathGoal = goalOf(props.t);
-    const frame: IAutoMovieRigidTransform | undefined = held.frame;
-    // The hanging arm's bend where the natural pole is undefined: a catch
-    // declares no pole of its own.
-    const bend: IAutoMovieVector3 =
-      natural(AutoMovieEngineVector3.add(held.world, props.shift)) ?? hanging;
-    return {
-      // The hand leaves the meeting moving, so it passes through its first key;
-      // the response is at rest at its turn and once it has settled.
-      type: props.first ? "pass" : "stop",
-      time: props.t,
-      goal: {
-        point: AutoMovieEngineVector3.add(
-          held.point,
-          frame === undefined
-            ? props.shift
-            : AutoMovieEngineRigidTransform.prepareLocalDirection(frame)(
-                props.shift,
-              ),
-        ),
-        rotation: held.rotation,
-        bend:
-          frame === undefined
-            ? bend
-            : AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(bend),
-      },
-      pose: context.entry.pose,
-      ...(frame === undefined ? {} : { frame }),
+  const samples: Map<number, IGiveSample> = new Map();
+  function at(t: number): IGiveSample {
+    const prepared: IGiveSample | undefined = samples.get(t);
+    if (prepared !== undefined) return prepared;
+    const held: IHumanLimbBeneathGoal = hand.beneath.goal(t);
+    const shift: IAutoMovieVector3 = shiftAt(t);
+    const sample: IGiveSample = {
+      held,
+      shift,
+      point: AutoMovieEngineVector3.add(
+        held.point,
+        held.frame === undefined
+          ? shift
+          : AutoMovieEngineRigidTransform.prepareLocalDirection(held.frame)(
+              shift,
+            ),
+      ),
     };
+    samples.set(t, sample);
+    return sample;
+  }
+  return {
+    key(t: number, first: boolean): IHumanLimbKey {
+      const { held, point, shift }: IGiveSample = at(t);
+      const frame: IAutoMovieRigidTransform | undefined = held.frame;
+      // A catch declares no pole of its own at a singular natural bend.
+      const bend: IAutoMovieVector3 =
+        natural(AutoMovieEngineVector3.add(held.world, shift)) ?? hanging;
+      return {
+        type: first ? "pass" : "stop",
+        time: t,
+        goal: {
+          point,
+          rotation: held.rotation,
+          bend:
+            frame === undefined
+              ? bend
+              : AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(bend),
+        },
+        pose: context.entry.pose,
+        ...(frame === undefined ? {} : { frame }),
+      };
+    },
+    position(
+      times: readonly number[],
+      end: number,
+    ): IAutoMovieMotionHumanPreparedCurve {
+      const stops: ReadonlySet<number> = new Set([...times.slice(1), end]);
+      let curve!: IAutoMovieMotionHumanPreparedCurve;
+      placeHumanKeys({
+        times: times.at(-1) === end ? times : [...times, end],
+        error: (keys: readonly number[]): ((t: number) => number) => {
+          curve = prepareHumanCurve({
+            type: "vector",
+            keys: keys.map(
+              (time: number): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+                type: stops.has(time) ? "stop" : "pass",
+                time,
+                value: at(time).point,
+              }),
+            ),
+          });
+          const read: (t: number) => IAutoMovieVector3 =
+            prepareReadPreparedVector(curve);
+          return (t: number): number =>
+            AutoMovieEngineVector3.distance(read(t), at(t).point) /
+            AutoMovieEngineFilmTolerance.REFINEMENT;
+        },
+      });
+      return curve;
+    },
   };
+}
+
+/* The given wrist's discrete fits and its refined position. */
+interface IGiven {
+  key(t: number, first: boolean): IHumanLimbKey;
+  position(times: readonly number[], end: number): IAutoMovieMotionHumanPreparedCurve;
+}
+
+/* One wrist goal and its displacement, reused across its preparation steps. */
+interface IGiveSample {
+  held: IHumanLimbBeneathGoal;
+  point: IAutoMovieVector3;
+  shift: IAutoMovieVector3;
 }
 
 /*
@@ -651,11 +837,18 @@ interface ICandidate {
   reading: IReading;
 }
 
+/** The owned span and the last sample needed to bracket it. */
+interface IFlightWindow {
+  start: number;
+  end: number;
+  through: number;
+}
+
 function read(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanIntercept.ISolve,
 ): IFlight {
-  const reader: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
+  const reader: IHumanPerformancePropFlightReader = context.prop(props.prop);
   if (
     reader.prop.fixed === true ||
     reader.prop.worn !== undefined ||
@@ -683,51 +876,90 @@ function read(
   const lo: number = Math.min(props.start, props.time ?? props.start);
   const hi: number = Math.max(props.end, props.time ?? props.end);
   const launch: IAutoMovieMotionPropLaunch = launched(context, props);
-  const owner: NonNullable<IAutoMovieMotionHumanPropReader["launchAt"]> =
-    launchAt;
-  function owns(t: number): boolean {
-    return owner(film(t)) === launch;
-  }
-  // The flight's span inside [lo, hi]: the first grid second the launch owns
-  // the prop and the first after it that it no longer does, each boundary
-  // closed by bisection on the reader's custody.
   const count: number = Math.ceil((hi - lo) / STEP);
   function grid(i: number): number {
     return Math.min(hi, lo + i * STEP);
   }
-  let first: number = -1;
-  for (let i: number = 0; i <= count && first < 0; ++i)
-    if (owns(grid(i))) first = i;
-  if (first < 0)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "reach",
-      axis: "from",
-      value: props.start,
-      reason: `the launch read never carries ${props.prop} between ${lo.toFixed(3)} and ${hi.toFixed(3)} s`,
-      fix: "place the window over the prop's flight from the partner's release",
-    });
-  let last: number = first;
-  while (last < count && owns(grid(last + 1))) ++last;
-  const start: number =
-    first === 0
-      ? lo
-      : AutoMovieEngineMath.bracketedBisection(
-          owns,
-          grid(first),
-          grid(first - 1),
-          TOLERANCE,
-        ) + TOLERANCE;
-  const end: number =
-    last === count
-      ? hi
-      : AutoMovieEngineMath.bracketedBisection(
-          owns,
-          grid(last),
-          grid(last + 1),
-          TOLERANCE,
-        ) - TOLERANCE;
-  const approach: IAutoMovieMotionHumanPropReader.IFlightApproach | undefined =
-    reader.flightApproach?.(film(end), film(start));
+  function window(owner: HumanPropLaunchRead): IFlightWindow | undefined {
+    function owns(t: number): boolean {
+      return owner(film(t)) === launch;
+    }
+    // Close the first owned grid second and the first later loss by
+    // bisection on the reader's custody.
+    let first: number = -1;
+    for (let i: number = 0; i <= count && first < 0; ++i)
+      if (owns(grid(i))) first = i;
+    if (first < 0) return undefined;
+    let last: number = first;
+    while (last < count && owns(grid(last + 1))) ++last;
+    return {
+      start:
+        first === 0
+          ? lo
+          : AutoMovieEngineMath.bracketedBisection(
+              owns,
+              grid(first),
+              grid(first - 1),
+              TOLERANCE,
+            ) + TOLERANCE,
+      end:
+        last === count
+          ? hi
+          : AutoMovieEngineMath.bracketedBisection(
+              owns,
+              grid(last),
+              grid(last + 1),
+              TOLERANCE,
+            ) - TOLERANCE,
+      through: grid(Math.min(last + 1, count)),
+    };
+  }
+  function approachOf({
+    start,
+    end,
+  }: IFlightWindow): IAutoMovieMotionHumanPropReader.IFlightApproach | undefined {
+    return reader.flightApproach?.(film(end), film(start));
+  }
+  const ownership: IHumanPropFlightOwnership | undefined =
+    reader[HUMAN_PERFORMANCE_PROP_FLIGHT]?.();
+  const prospective: IFlightWindow | undefined =
+    ownership === undefined ? undefined : window(ownership.launchAt);
+  let selected: IFlightWindow | undefined;
+  let approach: IAutoMovieMotionHumanPropReader.IFlightApproach | undefined;
+  if (ownership !== undefined && prospective !== undefined) {
+    const through: number = film(prospective.through);
+    const admitted: HumanPropLaunchRead = ownership.admit(through);
+    const confirmed: IFlightWindow | undefined = window(
+      (t: number): IAutoMovieMotionPropLaunch | undefined =>
+        t <= through ? admitted(t) : undefined,
+    );
+    if (sameWindow(confirmed, prospective)) {
+      approach = approachOf(confirmed);
+      // Demanding the approach can place more actions. Check that the
+      // publication still owns the same window after that placement.
+      const current: IHumanPropFlightOwnership | undefined =
+        reader[HUMAN_PERFORMANCE_PROP_FLIGHT]?.();
+      if (
+        approach?.launch === launch &&
+        current !== undefined &&
+        sameWindow(window(current.launchAt), confirmed)
+      )
+        selected = confirmed;
+    }
+  }
+  if (selected === undefined) {
+    selected = window(launchAt);
+    if (selected === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "from",
+        value: props.start,
+        reason: `the launch read never carries ${props.prop} between ${lo.toFixed(3)} and ${hi.toFixed(3)} s`,
+        fix: "place the window over the prop's flight from the partner's release",
+      });
+    approach = approachOf(selected);
+  }
+  const { start, end }: IFlightWindow = selected;
   const sample: (t: number) => IAutoMovieRigidTransform =
     approach !== undefined && approach.launch === launch
       ? (t: number): IAutoMovieRigidTransform => approach.sample(film(t))
@@ -757,6 +989,18 @@ function read(
           );
     },
   };
+}
+
+function sameWindow(
+  a: IFlightWindow | undefined,
+  b: IFlightWindow,
+): a is IFlightWindow {
+  return (
+    a !== undefined &&
+    a.start === b.start &&
+    a.end === b.end &&
+    a.through === b.through
+  );
 }
 
 /*

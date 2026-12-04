@@ -73,16 +73,31 @@ export function test_recovery_fitting_line_domain(): void {
       ),
   );
 
-  const result: FamilyConicFit.ILined = FamilyConicFit.lined(rows, [0, 7.5, 15, 22.5, 30], FamilyConicSection.bilateral(1), line);
-  const single: FamilyConicFit.IResult = FamilyConicFit.fit(rows, [0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30], line.layout);
+  const result: FamilyConicFit.ILined = FamilyConicFit.lined(
+    rows,
+    [0, 7.5, 15, 22.5, 30],
+    FamilyConicSection.bilateral(1),
+    line,
+  );
+  const single: FamilyConicFit.IResult = FamilyConicFit.fit(
+    rows,
+    [0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30],
+    line.layout,
+  );
 
   // 2.
-  TestValidator.equals("both admitted", [result.plain.fault, result.line.fault], [null, null]);
+  TestValidator.equals(
+    "both admitted",
+    [result.plain.fault, result.line.fault],
+    [null, null],
+  );
 
   // 3.
   TestValidator.predicate(
     "outside the groove, the skin",
-    result.rows.every((row): boolean => (row.s > line.from && row.s < line.to) || row.maximumMm <= 0.05),
+    result.rows.every(
+      (row): boolean => (row.s > line.from && row.s < line.to) || row.maximumMm <= 0.05,
+    ),
   );
 
   // 4.

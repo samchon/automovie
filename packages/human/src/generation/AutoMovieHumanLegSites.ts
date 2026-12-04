@@ -89,5 +89,8 @@ export namespace AutoMovieHumanLegSites {
     return ANKLE_ON_MALLEOLUS * malleolus;
   }
 
-  interface IThighDepthFit { readonly a: number; readonly b: number }
+  interface IThighDepthFit {
+    readonly a: number;
+    readonly b: number;
+  }
 }

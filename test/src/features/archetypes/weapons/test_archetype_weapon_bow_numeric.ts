@@ -1,10 +1,10 @@
 import {
-  type AutoMovieArchetype,
   AutoMovieArchetypeBow,
   AutoMovieArchetypeBuilder,
   AutoMovieArchetypeDrawSession,
   AutoMovieArchetypeFrame,
   AutoMovieArchetypeRefusal,
+  type AutoMovieArchetype,
 } from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 

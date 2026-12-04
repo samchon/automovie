@@ -632,7 +632,9 @@ export namespace AutoMovieRenderCapture {
     }
 
     // The inspection core reads its own keys; passes are its shades.
-    const inspection: IAutoMovieInspectionRequest = AutoMovieRenderInspectionRequest.parseRequest(read);
+    const inspection: IAutoMovieInspectionRequest = AutoMovieRenderInspectionRequest.parseRequest(
+      read,
+    );
     if (given.has("passes") && given.has("shade"))
       throw new Error("Capture passes and shade name one thing; give only one");
     const passes: AutoMovieInspectionShade[] = given.has("passes")
@@ -650,7 +652,10 @@ export namespace AutoMovieRenderCapture {
     )
       throw new Error("Capture at excludes from, to and rate");
     const sampling: IAutoMovieCaptureSampling = given.has("at")
-      ? { kind: "at", seconds: parseCapturePlanRequestSeconds("at", read("at")!, true) }
+      ? {
+          kind: "at",
+          seconds: parseCapturePlanRequestSeconds("at", read("at")!, true),
+        }
       : even(read);
     const cue: string | null = read("cue");
     const entry: number | null = whole("entry", read("entry"), 0);
@@ -816,7 +821,9 @@ export namespace AutoMovieRenderCapture {
 
     // Views: well-formed, and a named one offered by the subject.
     for (const view of request.views) {
-      const parsed: IAutoMovieInspectionView = AutoMovieRenderInspectionRequest.parseView(view);
+      const parsed: IAutoMovieInspectionView = AutoMovieRenderInspectionRequest.parseView(
+        view,
+      );
       if (parsed.type === "named" && !subject.views.includes(parsed.name))
         throw new Error(
           `Subject ${subject.name} has no view "${parsed.name}"; it offers ${subject.views.join(", ")}, film, or a camera by coordinates`,
@@ -842,7 +849,14 @@ export namespace AutoMovieRenderCapture {
 
     // Stages: each completed stage of the subject's build-up, or one unstaged pass.
     const stages: (IStaged | null)[] =
-      request.stages === undefined ? [null] : planCaptureStage(request.stages, subject);
+      request.stages === undefined
+        ? [null]
+        : planCaptureStage(
+            request.stages,
+            subject,
+            request.inspection,
+            request.passes.some(colors),
+          );
 
     // Times, then every cell.
     const playedCue: Readonly<IAutoMoviePlaybackEvent> | undefined =
@@ -1287,7 +1301,9 @@ export namespace AutoMovieRenderCapture {
 
     // Claim every still, sheet and journal entry before the first is written.
     const journal: openCaptureJournal.IJournal | null =
-      props.resume === undefined ? null : openCaptureJournal(props, props.resume);
+      props.resume === undefined
+        ? null
+        : openCaptureJournal(props, props.resume);
     const sheetNames: string[] = Array.from(
       { length: layout.sheets },
       (_: unknown, index: number): string =>
@@ -2102,7 +2118,9 @@ async function admitSide(
     return { success: false, type: "incomparable", side, reason: "cue" };
 
   // Producer snapshots bind the record to the source it actually measured.
-  const inputs: readonly IAutoMovieRetainedWorldRootComparison.IInputFile[] | null = readInputs(manifest.inputs);
+  const inputs: readonly IAutoMovieRetainedWorldRootComparison.IInputFile[] | null = readInputs(
+    manifest.inputs,
+  );
   if (inputs === null)
     return { success: false, type: "unsupported", side, reason: "source" };
   if (
@@ -2173,7 +2191,9 @@ async function admitSide(
     success: true,
     fps: record.fps,
     witness,
-    projection: AutoMovieRenderInspectionCamera.recordedProjectionKey(row.camera),
+    projection: AutoMovieRenderInspectionCamera.recordedProjectionKey(
+      row.camera,
+    ),
   };
 }
 
@@ -2320,8 +2340,8 @@ function distinct(key: string, text: string, values: string[]): string[] {
  */
 function shadeOf(text: string): AutoMovieInspectionShade {
   try {
-    return AutoMovieRenderInspectionRequest.parseRequest((key: string): string | undefined =>
-      key === "shade" ? text : undefined,
+    return AutoMovieRenderInspectionRequest.parseRequest(
+      (key: string): string | undefined => key === "shade" ? text : undefined,
     ).shade;
   } catch (error) {
     throw new Error(
@@ -2471,13 +2491,13 @@ function planCaptureSweep(
  */
 interface IStaged {
   state: IAutoMovieBuildupState;
+  hide: string[];
   color: IAutoMovieInspectionColorAssignment[];
 
   /*
-   * Each stage up to this one as its label and colour name, such as
-   * `foundation blue`; empty under `plain`.
+   * The stage labels and colour names, ready for a coloured cell's caption.
    */
-  legend: string[];
+  legend: string;
 }
 
 /*
@@ -2499,6 +2519,8 @@ interface IStaged {
 function planCaptureStage(
   stages: AutoMovieCaptureStages,
   subject: IAutoMovieCaptureSubject,
+  inspection: IAutoMovieInspectionRequest,
+  drawColors: boolean,
 ): IStaged[] {
   const buildup: IAutoMovieBuildup | undefined = subject.buildup;
   if (buildup === undefined)
@@ -2542,27 +2564,37 @@ function planCaptureStage(
       buildup,
       entry.id,
     );
-    if (stages === "plain") return { state, color: [], legend: [] };
+    const hide: string[] = [
+      ...inspection.hide,
+      ...state.absent.map((part: IAutoMovieBuildup.IPart): string => part.pattern),
+    ];
+    if (stages === "plain" || !drawColors)
+      return { state, hide, color: inspection.color, legend: "" };
     return {
       state,
-      color: state.present
-        .filter(
-          (part: IAutoMovieBuildup.IPart): boolean => part.enters !== null,
-        )
-        .map(
-          (
-            part: IAutoMovieBuildup.IPart,
-          ): IAutoMovieInspectionColorAssignment => ({
-            pattern: part.pattern,
-            color: palette[positions.get(part.enters!)!]!.color,
-          }),
-        ),
+      hide,
+      color: [
+        ...state.present
+          .filter(
+            (part: IAutoMovieBuildup.IPart): boolean => part.enters !== null,
+          )
+          .map(
+            (
+              part: IAutoMovieBuildup.IPart,
+            ): IAutoMovieInspectionColorAssignment => ({
+              pattern: part.pattern,
+              color: palette[positions.get(part.enters!)!]!.color,
+            }),
+          ),
+        ...inspection.color,
+      ],
       legend: buildup.stages
         .slice(0, state.index + 1)
         .map(
           (completed: IAutoMovieBuildup.IStage, index: number): string =>
             `${completed.label} ${palette[index]!.name}`,
-        ),
+        )
+        .join(" / "),
     };
   });
 }
@@ -2598,15 +2630,8 @@ function inspect(
     ...(staged === null
       ? {}
       : {
-          hide: [
-            ...inspection.hide,
-            ...staged.state.absent.map(
-              (part: IAutoMovieBuildup.IPart): string => part.pattern,
-            ),
-          ],
-          color: colors(pass)
-            ? [...staged.color, ...inspection.color]
-            : inspection.color,
+          hide: staged.hide.slice(),
+          color: colors(pass) ? staged.color.slice() : inspection.color,
         }),
   };
 }
@@ -2647,9 +2672,9 @@ function planCaptureCaption(
         ]
       : []),
     ...(staged === null ? [] : [`stage ${staged.state.stage.label}`]),
-    ...(staged === null || staged.legend.length === 0 || !colors(pass)
+    ...(staged === null || staged.legend === "" || !colors(pass)
       ? []
-      : ["-", staged.legend.join(" / ")]),
+      : ["-", staged.legend]),
   ].join(" ");
 }
 

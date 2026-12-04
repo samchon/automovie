@@ -1,6 +1,8 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
+import { nclose } from "../../internal/nclose";
+
 /**
  * `createQuadraticFactor` prepares sparse KKT solvers for the cone diagonals
  * of a conic program. Each returned solver owns its numerical factor.
@@ -21,10 +23,12 @@ import { TestValidator } from "@nestia/e2e";
  *    so its factor keeps at most 4 x 2048 nonzeros.
  * 5. `addQuadraticProduct` keeps exact sums: (1 + 2^-27)(1 - 2^-27) - 1 is -2^-54,
  *    2^1000 x 2^-1000 is 1, and MIN_VALUE x 1 stays MIN_VALUE.
+ * 6. A mixed KKT factor refines distinct right-hand sides and stays usable
+ *    after another factor changes the cone diagonal.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names setup refusal, owner isolation, sparse chain storage and exact product accumulation.
- * @evidence contracts/development/testing.md#behavioral-verification Updates and solves two resident factors independently, modifies one returned vector, counts the chain factor's entries and evaluates hard products.
- * @evidence contracts/development/testing.md#independent-expectations The small KKT equations give the two written solution vectors as the constraint diagonal changes. The chain graph is a tree. Multiplying the stated conjugate factors gives −2 to power −54.
+ * @evidence contracts/development/common.md#meaningful-documentation Names setup refusal, owner isolation, sparse chain storage, exact product accumulation and refinement of distinct right-hand sides.
+ * @evidence contracts/development/testing.md#behavioral-verification Updates and solves resident factors independently, modifies one returned vector, counts the chain factor's entries and evaluates hard products. Reuses a factor for alternating right-hand sides after updating the cone diagonal.
+ * @evidence contracts/development/testing.md#independent-expectations The written solution vectors give the expected right-hand sides by multiplication with the original KKT matrices. The chain graph is a tree. Multiplying the conjugate factors gives the stated binomial remainder. The mixed fixture's tolerance requires refinement of its signed diagonal shift.
  */
 export function test_engine_geometry_quadratic_factor(): void {
   const data: ReturnType<
@@ -140,4 +144,50 @@ export function test_engine_geometry_quadratic_factor(): void {
     total([[Number.MIN_VALUE, 1]]),
     Number.MIN_VALUE,
   );
+
+  // 6. Multiplication by the unshifted matrix gives the stated right-hand sides.
+  // The maximum absolute row sum is 15. A signed diagonal shift of at least
+  // 1e-8 moves the first solution by more than 2e-9, so 1e-10 requires refinement.
+  const mixed = AutoMovieEngineMath.createQuadraticFactor({
+    ...AutoMovieEngineMath.createQuadraticConicProgram(
+      AutoMovieEngineMath.assembleQuadraticProgram({
+        diagonal: [4, 8, 6],
+        linear: [0, 0, 0],
+        rows: [
+          { indices: [0, 1, 2], weights: [1, -2, 1], lower: 0, upper: 0 },
+          { indices: [1, 2], weights: [2, -1], lower: null, upper: 1 },
+        ],
+      }),
+    ),
+    edges: [
+      { row: 0, column: 1, value: 1 },
+      { row: 0, column: 2, value: -1 },
+      { row: 1, column: 2, value: 2 },
+    ],
+  });
+  const originalMixed = mixed.update(Float64Array.of(0, 2));
+  const updatedMixed = mixed.update(Float64Array.of(0, 1));
+  const mixedRhs = [3, -19, 18, 8, -5];
+  const mixedSolution = [1, -2, 3, 4, -1];
+  for (const [label, solve, rightHandSide, expected] of [
+    ["mixed original", originalMixed, mixedRhs, mixedSolution],
+    ["mixed updated", updatedMixed, [3, -19, 18, 8, -6], mixedSolution],
+    [
+      "mixed alternate",
+      originalMixed,
+      [-10, 16, -1, -4, -2],
+      [-2, 1, 0, -3, 2],
+    ],
+    ["mixed replay", originalMixed, mixedRhs, mixedSolution],
+  ] as const) {
+    const result: Float64Array | undefined = solve?.(
+      Float64Array.from(rightHandSide),
+    );
+    TestValidator.predicate(
+      label,
+      result !== undefined &&
+        result.length === expected.length &&
+        result.every((value, at) => nclose(value, expected[at]!, 1e-10)),
+    );
+  }
 }

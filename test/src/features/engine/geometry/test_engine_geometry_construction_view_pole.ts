@@ -8,8 +8,6 @@ import { TestValidator } from "@nestia/e2e";
 import { ConstructionChecks } from "../../internal/construction/ConstructionChecks";
 import { ConstructionShapes } from "../../internal/construction/ConstructionShapes";
 
-type V3 = [number, number, number];
-
 /**
  * A view part closed at both ends realizes a closed G2 dome at each pole.
  *
@@ -93,3 +91,5 @@ export function test_engine_geometry_construction_view_pole(): void {
     open(real.mesh.indices.slice(3)) !== 0,
   );
 }
+
+type V3 = [number, number, number];

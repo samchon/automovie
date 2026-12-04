@@ -38,6 +38,7 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  * with the contact, its stance and the miss.
  *
  * A bearing foot lies on the floor at its toes' joint with its toes flat; a
+ * named elevated heel bears at its own socket on a stationary finite face; a
  * bearing hand lies on its palm laid flat on the surface; on the floor a knee
  * bears on its shin and the trunk on its colliders, resting on their lowest
  * points, and on a raised surface each lays its own skin flat on it (the knee,
@@ -176,6 +177,15 @@ export namespace IAutoMovieMotionHumanSupport {
      * as pressing.
      */
     kind: "bear" | "grip";
+
+    /**
+     * Bear through the canonical heel of this foot. The target names a fixed
+     * prop's finite face, whose origin is the station and whose +Y points
+     * out of the material. All stances keep this contact and an unnamed
+     * floor contact of the opposite foot. A heel held at entry must already
+     * face the material. Absent, the ordinary contact datum applies.
+     */
+    socket?: "heel";
 
     /**
      * The world turn a hand's `grip` holds its handle with, the hand bone's

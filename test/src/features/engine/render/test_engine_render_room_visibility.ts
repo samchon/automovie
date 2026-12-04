@@ -18,18 +18,6 @@ const IN_DECK: IAutoMovieVector3 = { x: 5, y: 3.2, z: 3 };
 const OUTSIDE: IAutoMovieVector3 = { x: 50, y: 50, z: 50 };
 
 /**
- * The atelier without any opening or connector, so no sight line joins its
- * rooms.
- */
-function sealed(): IAutoMovieBuiltEnvironment {
-  return {
-    ...drawingEnvironment(),
-    openings: [],
-    connectors: [],
-  };
-}
-
-/**
  * `roomVisibility` hides the spaces that no declared sight line can reach from
  * the camera's cell, conservatively.
  *
@@ -97,4 +85,16 @@ export function test_engine_render_room_visibility(): void {
       outside.visible.length === 3 &&
       outside.inconclusive !== null,
   );
+}
+
+/**
+ * The atelier without any opening or connector, so no sight line joins its
+ * rooms.
+ */
+function sealed(): IAutoMovieBuiltEnvironment {
+  return {
+    ...drawingEnvironment(),
+    openings: [],
+    connectors: [],
+  };
 }

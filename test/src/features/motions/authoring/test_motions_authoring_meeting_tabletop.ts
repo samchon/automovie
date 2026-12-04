@@ -29,10 +29,10 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { prepareMotionMeeting } from "../../../../../packages/motions/src/compose/internal/motionMeeting";
-import { HumanClasp } from "../../../../../packages/motions/src/handling/internal/HumanClasp";
+import { HumanClasp } from "../../../../../packages/motions/src/authoring/internal/HumanClasp";
+import { prepareMotionMeeting } from "../../../../../packages/motions/src/compose/internal/prepareMotionMeeting";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
-import { prepareHumanColliderPlacementPlace } from "../../../../../packages/motions/src/posture/internal/humanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "../../../../../packages/motions/src/posture/internal/prepareHumanColliderPlacementPlace";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
@@ -68,16 +68,28 @@ export async function test_motions_authoring_meeting_tabletop(): Promise<void> {
     joints: {},
   };
   const a: ITabletopEntry = prepareClosed("first", "a", "left", CLOSED_YAW, 0);
-  const b: ITabletopEntry = prepareClosed("second", "b", "right", -CLOSED_YAW, 2 * a.palm.point.x);
+  const b: ITabletopEntry = prepareClosed(
+    "second",
+    "b",
+    "right",
+    -CLOSED_YAW,
+    2 * a.palm.point.x,
+  );
   const closed = [a, b] as const;
   const cast = closed.map(({ role }) => role);
   const { point: position, normal, forward } = a.palm;
   assert.ok(AutoMovieEngineVector3.dot(normal, { x: 1, y: 0, z: 0 }) > 0.996);
   assert.ok(AutoMovieEngineVector3.dot(forward, UP) > 0.996);
-  assert.ok(near(b.palm.point, position, AutoMovieEngineFilmTolerance.REFINEMENT));
-  assert.ok(near(b.palm.normal, AutoMovieEngineVector3.scale(normal, -1), 1e-8));
+  assert.ok(
+    near(b.palm.point, position, AutoMovieEngineFilmTolerance.REFINEMENT),
+  );
+  assert.ok(
+    near(b.palm.normal, AutoMovieEngineVector3.scale(normal, -1), 1e-8),
+  );
   assert.ok(near(b.palm.forward, forward, 1e-8));
-  assert.ok(AutoMovieEngineVector3.distance(a.pad.frame.position, b.pad.frame.position) > PAD_WIDTH);
+  assert.ok(
+    AutoMovieEngineVector3.distance(a.pad.frame.position, b.pad.frame.position) > PAD_WIDTH,
+  );
   const rotation = AutoMovieEngineMath.quaternionFromBasis(
     AutoMovieEngineVector3.cross(normal, forward),
     normal,
@@ -129,22 +141,30 @@ export async function test_motions_authoring_meeting_tabletop(): Promise<void> {
   const left = AutoMovieMotionHumanMeeting.share(context("a", cast), props);
   const id: string = attempted;
   const { x, y, z, w } = rotation;
-  const right = AutoMovieMotionHumanMeeting.share(context("b", [...cast].reverse()), {
-    ...props,
-    roles: [...props.roles].reverse(),
-    clasp: {
-      ...props.clasp,
-      transform: { position, rotation: { x: -x, y: -y, z: -z, w: -w } },
+  const right = AutoMovieMotionHumanMeeting.share(
+    context("b", [...cast].reverse()),
+    {
+      ...props,
+      roles: [...props.roles].reverse(),
+      clasp: {
+        ...props.clasp,
+        transform: { position, rotation: { x: -x, y: -y, z: -z, w: -w } },
+      },
     },
-  });
+  );
   assert.equal(left.meeting, right.meeting);
-  assert.ok(Math.abs(left.meeting.instants.relax - left.meeting.instants.stroke - 1) < 1e-9);
+  assert.ok(
+    Math.abs(left.meeting.instants.relax - left.meeting.instants.stroke - 1) < 1e-9,
+  );
 
   const shownClosed = checkClasp(left, closed);
   for (const [{ role, side }, bones] of [[a, shownClosed[0]], [b, shownClosed[1]]] as const)
     for (const bone of [`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`] as const) {
       const index: number = AutoMovieEngineBoneIndex[bone];
-      assert.ok(near(bones[index]!.worldPosition, role.bones[index]!.worldPosition), bone);
+      assert.ok(
+        near(bones[index]!.worldPosition, role.bones[index]!.worldPosition),
+        bone,
+      );
     }
 
   const tilted = AutoMovieMotionHumanMeeting.share(context("a", cast), {
@@ -166,11 +186,18 @@ export async function test_motions_authoring_meeting_tabletop(): Promise<void> {
   const second = prepareOpenEntry(b, -10);
   const enters = [first, second] as const;
   const fitted = AutoMovieMotionHumanMeeting.share(
-    context("a", enters.map(({ role }) => role), true, enters.map(({ pad }) => pad)),
+    context(
+      "a",
+      enters.map(({ role }) => role),
+      true,
+      enters.map(({ pad }) => pad),
+    ),
     { ...props, elbows: supports(first, second) },
   );
   assert.notEqual(attempted, id);
-  assert.ok(AutoMovieEngineVector3.distance(first.pad.frame.position, second.pad.frame.position) > PAD_WIDTH);
+  assert.ok(
+    AutoMovieEngineVector3.distance(first.pad.frame.position, second.pad.frame.position) > PAD_WIDTH,
+  );
   const shownRefit = checkClasp(fitted, enters);
   for (const [{ role, side }, bones] of [
     [first, shownRefit[0]],
@@ -191,13 +218,19 @@ export async function test_motions_authoring_meeting_tabletop(): Promise<void> {
   );
   assert.equal(standing?.axis, "roles.first");
   const moving = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    AutoMovieMotionHumanMeeting.share(context("a", cast, false), { ...props, hold: 0.5 }),
+    AutoMovieMotionHumanMeeting.share(context("a", cast, false), {
+      ...props,
+      hold: 0.5,
+    }),
   );
   assert.equal(moving?.axis, "elbows.first");
   const missing = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanMeeting.share(context("a", cast), {
       ...props,
-      elbows: { ...props.elbows, second: { ...props.elbows.second, point: "absent" } },
+      elbows: {
+        ...props.elbows,
+        second: { ...props.elbows.second, point: "absent" },
+      },
     }),
   );
   assert.equal(missing?.axis, "elbows.second");
@@ -208,14 +241,23 @@ export async function test_motions_authoring_meeting_tabletop(): Promise<void> {
     subject: "pad-first-raised",
     frame: {
       ...a.pad.frame,
-      position: { ...a.pad.frame.position, y: a.pad.frame.position.y + 2 * RIGID },
+      position: {
+        ...a.pad.frame.position,
+        y: a.pad.frame.position.y + 2 * RIGID,
+      },
     },
   };
   const sunken = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    AutoMovieMotionHumanMeeting.share(context("a", cast, true, [raised, b.pad]), {
-      ...props,
-      elbows: { ...props.elbows, first: { prop: raised.subject, point: "top" } },
-    }),
+    AutoMovieMotionHumanMeeting.share(
+      context("a", cast, true, [raised, b.pad]),
+      {
+        ...props,
+        elbows: {
+          ...props.elbows,
+          first: { prop: raised.subject, point: "top" },
+        },
+      },
+    ),
   );
   assert.ok(sunken);
   assert.equal(sunken.kind, "affordance");
@@ -225,7 +267,10 @@ export async function test_motions_authoring_meeting_tabletop(): Promise<void> {
   const high = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanMeeting.share(context("a", cast), {
       ...props,
-      clasp: { ...props.clasp, transform: { position: { ...position, y: position.y + 0.3 }, rotation } },
+      clasp: {
+        ...props.clasp,
+        transform: { position: { ...position, y: position.y + 0.3 }, rotation },
+      },
     }),
   );
   assert.equal(high?.kind, "reach");
@@ -241,10 +286,26 @@ export async function test_motions_authoring_meeting_tabletop(): Promise<void> {
   assert.equal(wrongSide?.axis, "elbows.first");
   assert.notEqual(attempted, id);
 
-  const originalBody: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const originalBody: IAutoMovieMotionHumanBody = await humanFixtureBody(
+    "m-average",
+  );
   const originalRest = motionActionContext(originalBody, {}).entry.posture;
-  const [oldA, oldPosition] = prepareUnreachable(originalBody, originalRest, "first", "a", "left", 1);
-  const [oldB] = prepareUnreachable(originalBody, originalRest, "second", "b", "right", -1);
+  const [oldA, oldPosition] = prepareUnreachable(
+    originalBody,
+    originalRest,
+    "first",
+    "a",
+    "left",
+    1,
+  );
+  const [oldB] = prepareUnreachable(
+    originalBody,
+    originalRest,
+    "second",
+    "b",
+    "right",
+    -1,
+  );
   const unreachable = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanMeeting.share(
       context("a", [oldA.role, oldB.role], true, [oldA.pad, oldB.pad]),
@@ -277,12 +338,19 @@ export async function test_motions_authoring_meeting_tabletop(): Promise<void> {
     x: number,
   ): ITabletopEntry {
     const seat = seated(body, rest, side);
-    return displayedEntry(body, name, subject, side, {
-      ...seat,
-      root: { ...seat.root, x },
-      yaw,
-      joints: { ...seat.joints, ...armJoints(side, CLOSED_ARM) },
-    }, display);
+    return displayedEntry(
+      body,
+      name,
+      subject,
+      side,
+      {
+        ...seat,
+        root: { ...seat.root, x },
+        yaw,
+        joints: { ...seat.joints, ...armJoints(side, CLOSED_ARM) },
+      },
+      display,
+    );
   }
 
   function prepareOpenEntry(entry: ITabletopEntry, turn: number): ITabletopEntry {
@@ -306,13 +374,25 @@ export async function test_motions_authoring_meeting_tabletop(): Promise<void> {
     );
     const posture: IAutoMovieMotionHumanPosture = {
       ...role.entry!.posture,
-      joints: { ...role.entry!.posture.joints, ...armJoints(side, SWIVELED_ARM) },
+      joints: {
+        ...role.entry!.posture.joints,
+        ...armJoints(side, SWIVELED_ARM),
+      },
     };
-    const key = displayedEntry(body, `${role.name}-refit`, role.subject, side, posture, display);
+    const key = displayedEntry(
+      body,
+      `${role.name}-refit`,
+      role.subject,
+      side,
+      posture,
+      display,
+    );
     const placedElbow = key.role.bones[lower]!.worldPosition;
     assert.ok(near(placedElbow, bend, RIGID));
     assert.ok(near(key.role.bones[wrist]!.worldPosition, wristPoint, RIGID));
-    assert.ok(near(key.palm.point, position, AutoMovieEngineFilmTolerance.REFINEMENT));
+    assert.ok(
+      near(key.palm.point, position, AutoMovieEngineFilmTolerance.REFINEMENT),
+    );
     assert.ok(near(key.palm.normal, entry.palm.normal, 1e-8));
     assert.ok(near(key.palm.forward, forward, 1e-8));
     assert.ok(
@@ -325,7 +405,14 @@ export async function test_motions_authoring_meeting_tabletop(): Promise<void> {
       ...posture,
       joints: { ...posture.joints, [hand]: [-79, SWIVELED_ARM[2][1], 0] },
     };
-    const result = displayedEntry(body, role.name, role.subject, side, open, display);
+    const result = displayedEntry(
+      body,
+      role.name,
+      role.subject,
+      side,
+      open,
+      display,
+    );
     assert.ok(
       AutoMovieEngineVector3.distance(result.palm.point, position) > 2 * AutoMovieEngineFilmTolerance.SITE,
       `${role.name} enters with palm away from the clasp`,
@@ -355,7 +442,9 @@ export async function test_motions_authoring_meeting_tabletop(): Promise<void> {
         `${role.name} displayed forearm stays on the pad`,
       );
       assert.ok(near(frame.position, position) && near(palm.point, position));
-      assert.ok(AutoMovieEngineVector3.dot(palm.normal, expectedNormal) > 0.996);
+      assert.ok(
+        AutoMovieEngineVector3.dot(palm.normal, expectedNormal) > 0.996,
+      );
       assert.ok(AutoMovieEngineVector3.dot(palm.forward, forward) > 0.996);
       assert.ok(AutoMovieEngineVector3.dot(palm.forward, UP) > 0.996);
       return [bones, palm];
@@ -363,7 +452,9 @@ export async function test_motions_authoring_meeting_tabletop(): Promise<void> {
     const [firstBones, firstPalm] = read(entries[0], a.palm.normal);
     const [secondBones, secondPalm] = read(entries[1], b.palm.normal);
     assert.ok(near(firstPalm.point, secondPalm.point));
-    assert.ok(AutoMovieEngineVector3.dot(firstPalm.normal, secondPalm.normal) < -0.996);
+    assert.ok(
+      AutoMovieEngineVector3.dot(firstPalm.normal, secondPalm.normal) < -0.996,
+    );
     checkCrossOverlap(body, [firstBones, secondBones], position, normal);
     return [firstBones, secondBones];
   }
@@ -383,18 +474,29 @@ function prepareUnreachable(
   const chain = body.chains[limb]!;
   const base = seated(body, rest, side);
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
-  const shoulder = body.poseResolution.resolveMap(display(base))[AutoMovieEngineBoneIndex[upper]]!.worldPosition;
-  const elbow = AutoMovieEngineVector3.addScaled(shoulder,
+  const shoulder = body.poseResolution.resolveMap(
+    display(base),
+  )[AutoMovieEngineBoneIndex[upper]]!.worldPosition;
+  const elbow = AutoMovieEngineVector3.addScaled(
+    shoulder,
     AutoMovieEngineVector3.normalize({ x: sign * 0.12, y: -0.18, z: 0.22 }),
     AutoMovieEngineVector3.length(chain.lowerOffset),
   );
-  const wrist = AutoMovieEngineVector3.addScaled(elbow,
+  const wrist = AutoMovieEngineVector3.addScaled(
+    elbow,
     AutoMovieEngineVector3.normalize({ x: sign * 0.09, y: 0.22, z: 0.06 }),
     AutoMovieEngineVector3.length(chain.effectorOffset),
   );
   const normal: IAutoMovieVector3 = { x: sign, y: 0, z: 0 };
-  const reach = HumanHand.prepareReach(body, side, "palm", "flat")({ point: wrist, normal, forward: UP });
-  const palm = AutoMovieEngineVector3.add(wrist, AutoMovieEngineVector3.subtract(wrist, reach.point));
+  const reach = HumanHand.prepareReach(body, side, "palm", "flat")({
+    point: wrist,
+    normal,
+    forward: UP,
+  });
+  const palm = AutoMovieEngineVector3.add(
+    wrist,
+    AutoMovieEngineVector3.subtract(wrist, reach.point),
+  );
   const shift: IAutoMovieVector3 = { x: -palm.x, y: 0, z: 0 };
   const posture: IAutoMovieMotionHumanPosture = {
     ...base,
@@ -424,8 +526,10 @@ function seated(
     root: { ...rest.root, y: rest.root.y - 0.4 },
     limbs: {},
     joints: {
-      leftUpperLeg: [90, 0, 0], rightUpperLeg: [90, 0, 0],
-      leftLowerLeg: [90, 0, 0], rightLowerLeg: [90, 0, 0],
+      leftUpperLeg: [90, 0, 0],
+      rightUpperLeg: [90, 0, 0],
+      leftLowerLeg: [90, 0, 0],
+      rightLowerLeg: [90, 0, 0],
       ...HumanClasp.open(body, side),
     },
   };
@@ -435,7 +539,11 @@ function armJoints(
   side: AutoMovieHumanSide,
   [upper, lower, hand]: ArmAngles,
 ): IAutoMovieMotionHumanPosture["joints"] {
-  return { [`${side}UpperArm`]: upper, [`${side}LowerArm`]: lower, [`${side}Hand`]: hand };
+  return {
+    [`${side}UpperArm`]: upper,
+    [`${side}LowerArm`]: lower,
+    [`${side}Hand`]: hand,
+  };
 }
 
 function displayedEntry(
@@ -450,14 +558,25 @@ function displayedEntry(
   const bones = body.poseResolution.resolveMap(pose);
   const rotation = AutoMovieEngineQuaternion.identity();
   return {
-    role: { name, subject, body, posture, bones, seated: true, entry: { pose, posture } },
+    role: {
+      name,
+      subject,
+      body,
+      posture,
+      bones,
+      seated: true,
+      entry: { pose, posture },
+    },
     pad: {
       subject: `pad-${name}`,
       frame: { position: bottomOf(body, side, bones), rotation },
       fixed: true,
       points: {},
       affordances: [
-        testAffordance("top", "surface", { x: 0, y: 0, z: 0 }, rotation, { width: PAD_WIDTH, depth: PAD_WIDTH }),
+        testAffordance("top", "surface", { x: 0, y: 0, z: 0 }, rotation, {
+          width: PAD_WIDTH,
+          depth: PAD_WIDTH,
+        }),
       ],
     },
     side,
@@ -483,7 +602,10 @@ function bottomOf(
   const segments = prepareHumanColliderPlacementPlace(affected)(bones);
   const points = segments.flatMap((segment) =>
     segment.shapes.map((shape) =>
-      AutoMovieEnginePhysics.preparePhysicalShapeSupport(shape)(segment.pose, DOWN),
+      AutoMovieEnginePhysics.preparePhysicalShapeSupport(shape)(
+        segment.pose,
+        DOWN,
+      ),
     ),
   );
   assert.ok(points.length > 0);
@@ -512,8 +634,14 @@ function checkCrossOverlap(
     let withoutHand: number = -Infinity;
     for (const segment of segments)
       for (const shape of segment.shapes) {
-        const support = AutoMovieEnginePhysics.preparePhysicalShapeSupport(shape)(segment.pose, towards);
-        const reach = AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(support, position), towards);
+        const support = AutoMovieEnginePhysics.preparePhysicalShapeSupport(shape)(
+          segment.pose,
+          towards,
+        );
+        const reach = AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(support, position),
+          towards,
+        );
         whole = Math.max(whole, reach);
         if (segment !== hand) withoutHand = Math.max(withoutHand, reach);
       }
@@ -559,7 +687,11 @@ const PAD_WIDTH: number = 0.1;
 // The canonical upper and lower arm turns put the forearm up and outward.
 // The wrist extends until its palm normal is horizontal, then the yaw aligns
 // it with +X. The same clinical angles and opposite yaw mirror the other role.
-const CLOSED_ARM: ArmAngles = [[-10, 50, 65], [80, 0, 60], [-58.1737035833, 0, 0]];
+const CLOSED_ARM: ArmAngles = [
+  [-10, 50, 65],
+  [80, 0, 60],
+  [-58.1737035833, 0, 0],
+];
 const CLOSED_YAW: number = 26.5425923738;
 
 // Rotate the closed elbow 10 degrees about the fixed shoulder-to-wrist axis.

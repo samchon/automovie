@@ -1,3 +1,8 @@
+import {
+  AutoMovieEngineEnvelope,
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmAxis,
@@ -13,21 +18,18 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanLoftStations } from "../lofting/AutoMovieHumanLoftStations";
-import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
-import { AutoMovieHumanLimbRootStrip } from "./AutoMovieHumanLimbRootStrip";
-import { AutoMovieHumanHandHeel } from "./AutoMovieHumanHandHeel";
-import { AutoMovieHumanHandMap } from "./AutoMovieHumanHandMap";
-import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
+import { AutoMovieHumanMonotoneCubic } from "../lofting/AutoMovieHumanMonotoneCubic";
 import { AutoMovieHumanArmAxis } from "./AutoMovieHumanArmAxis";
 import { AutoMovieHumanArmBones } from "./AutoMovieHumanArmBones";
 import { AutoMovieHumanArmGirth } from "./AutoMovieHumanArmGirth";
 import { AutoMovieHumanArmGuides } from "./AutoMovieHumanArmGuides";
 import { AutoMovieHumanArmPieces } from "./AutoMovieHumanArmPieces";
+import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
 import { AutoMovieHumanArmTube } from "./AutoMovieHumanArmTube";
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieHumanMonotoneCubic } from "../lofting/AutoMovieHumanMonotoneCubic";
-import { AutoMovieEngineEnvelope } from "@automovie/engine";
+import { AutoMovieHumanHandHeel } from "./AutoMovieHumanHandHeel";
+import { AutoMovieHumanHandMap } from "./AutoMovieHumanHandMap";
+import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
+import { AutoMovieHumanLimbRootStrip } from "./AutoMovieHumanLimbRootStrip";
 
 /**
  * The arm's law of one side: its bones, walk and tube from the arm's pieces,

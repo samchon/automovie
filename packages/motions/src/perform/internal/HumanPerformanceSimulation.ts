@@ -15,8 +15,8 @@ import type {
   IAutoMovieMotionHumanSimulation,
   IAutoMovieMotionHumanSimulationWindow,
   IAutoMoviePerformanceMode,
-  IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalOwnershipEvent,
+  IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalSegmentState,
   IAutoMoviePhysicalSimulation,
@@ -26,13 +26,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { bindHumanSimulationGrips } from "./bindHumanSimulationGrips";
+import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
 import type { IHumanSimulationMember } from "./IHumanSimulationMember";
+import { bindHumanSimulationGrips } from "./bindHumanSimulationGrips";
 import { placeHumanSimulationColliders } from "./placeHumanSimulationColliders";
 import { placeHumanSimulationImpulses } from "./placeHumanSimulationImpulses";
 import { planHumanSimulationBody } from "./planHumanSimulationBody";
+import { prepareReadHumanSimulatedPose } from "./prepareReadHumanSimulatedPose";
 import { reachHumanSimulation } from "./reachHumanSimulation";
-import { prepareReadHumanSimulatedPose } from "./readHumanSimulatedPose";
 import { sampleHumanSimulationTargets } from "./sampleHumanSimulationTargets";
 
 /*
@@ -119,15 +120,6 @@ export namespace HumanPerformanceSimulation {
     frame: Frame;
   }
 
-  /* A simulated performer's segments at a local second of the window. */
-  type Frame = (t: number) => Record<string, IAutoMoviePhysicalSegmentState>;
-
-  /** A simulation subject and its bound displayed bone reader. */
-  interface IBoundPerformer {
-    subject: string;
-    displayed: IAutoMovieMotionHumanPerformance.IDisplayedPerformer;
-  }
-
   /*
    * Bake a window.
    * Parameter performance: The performance read for its displayed bones and placed
@@ -147,10 +139,11 @@ export namespace HumanPerformanceSimulation {
   ): Promise<IReading> {
     const count: number = Math.round((window.end - window.start) * RATE);
     const duration: number = count / RATE;
+    const windowEnd: number = window.start + duration;
     if (
       window.start < 0 ||
       count < 1 ||
-      window.start + duration > performance.end + 1e-9 ||
+      windowEnd > performance.end + 1e-9 ||
       duration * RATE !== count
     )
       throw refusal(
@@ -188,6 +181,38 @@ export namespace HumanPerformanceSimulation {
     );
     for (const subject of window.released ?? [])
       if (!subjects.includes(subject)) throw missingSubject(subject);
+    if (mode.kind !== "kinematic" && state.groupContacts !== undefined)
+      for (const [segment, span] of state.groupContacts)
+        if (
+          window.start <= span.end &&
+          span.start <= windowEnd &&
+          subjects.includes(segment.context.subject)
+        )
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "affordance",
+            axis: "window",
+            value: segment.context.subject,
+            reason: "simulation would replace a certified group contact trajectory",
+            fix: "place the physical bake outside the group contact span",
+          });
+    if (mode.kind !== "kinematic")
+      for (const { prop: { subject, soft } } of state.props) {
+        const handoff = soft !== undefined && !("lattice" in soft)
+          ? soft.cuffHandoff
+          : undefined;
+        if (
+          handoff?.motion === "constant-velocity" &&
+          subjects.includes(handoff.wearer) &&
+          windowEnd > HumanPerformanceLayers.instant(state, handoff.at)
+        )
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "affordance",
+            axis: "window",
+            value: handoff.wearer,
+            reason: `simulation would replace the certified wearer trajectory carrying ${subject}`,
+            fix: "place the physical bake before the cuff handoff or keep the receiver kinematic",
+          });
+      }
     const clock: bindHumanSimulationGrips.IClock = {
       start: window.start,
       count,
@@ -227,7 +252,7 @@ export namespace HumanPerformanceSimulation {
           !falls(
             performance.segments(subject),
             window.start,
-            window.start + duration,
+            windowEnd,
           )
         )
           return count + 1;
@@ -250,7 +275,6 @@ export namespace HumanPerformanceSimulation {
 
     // Kinematic motion follows a window that ends before the film does, so
     // the solver hands every segment back over the last handoff interval.
-    const windowEnd: number = window.start + duration;
     const last: boolean = windowEnd >= performance.end - 1e-9;
     const end: number = last
       ? count + 1
@@ -418,6 +442,15 @@ export namespace HumanPerformanceSimulation {
         ? kinematic
         : read(kinematic, frame(time), owned);
     };
+  }
+
+  /* A simulated performer's segments at a local second of the window. */
+  type Frame = (t: number) => Record<string, IAutoMoviePhysicalSegmentState>;
+
+  /** A simulation subject and its bound displayed bone reader. */
+  interface IBoundPerformer {
+    subject: string;
+    displayed: IAutoMovieMotionHumanPerformance.IDisplayedPerformer;
   }
 
   /*

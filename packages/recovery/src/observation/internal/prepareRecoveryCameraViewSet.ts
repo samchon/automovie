@@ -40,7 +40,10 @@ export function prepareRecoveryCameraViewSet(
         "camera-admission: aggregate pixels exceed the pixel budget",
       );
   }
-  return { charts: input.views.map(AutoMovieRecoveryCameraMap.createCameraChart), pixels };
+  return {
+    charts: input.views.map(AutoMovieRecoveryCameraMap.createCameraChart),
+    pixels,
+  };
 }
 
 /** Named shapes and data of `prepareRecoveryCameraViewSet`. */

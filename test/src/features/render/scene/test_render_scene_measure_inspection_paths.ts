@@ -14,9 +14,6 @@ import {
 
 import { vclose } from "../../internal/vclose";
 
-/** Every placement and extent in this fixture is an exact integer. */
-const BOUND_TOLERANCE: number = 0;
-
 /**
  * Inspection paths unite drawable bounds and world-space mark endpoints.
  *
@@ -80,3 +77,6 @@ export function test_render_scene_measure_inspection_paths(): void {
       vclose(bounds.max, { x: 4, y: 2, z: 4 }, BOUND_TOLERANCE),
   );
 }
+
+/** Every placement and extent in this fixture is an exact integer. */
+const BOUND_TOLERANCE: number = 0;

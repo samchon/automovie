@@ -2,10 +2,10 @@ import { AutoMovieEngineDrawing } from "@automovie/engine";
 import {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltSpace,
+  IAutoMovieDrawingSpacePlace,
   type IAutoMovieDrawingGap,
   type IAutoMovieDrawingSchedule,
   type IAutoMovieDrawingScheduleRow,
-  IAutoMovieDrawingSpacePlace,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 

@@ -15,16 +15,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { HumanMount } from "./HumanMount";
 import { HumanMountedFrame } from "./HumanMountedFrame";
 import type { HumanMountedSeats } from "./HumanMountedSeats";
 import { HumanMountedStirrups } from "./HumanMountedStirrups";
 import { HumanMountedStride } from "./HumanMountedStride";
 import type { HumanMountedTimeline } from "./HumanMountedTimeline";
-import { prepareHangMountedLeg } from "./hangMountedLeg";
-import { prepareHeelMountedFoot } from "./heelMountedFoot";
+import { prepareHangMountedLeg } from "./prepareHangMountedLeg";
+import { prepareHeelMountedFoot } from "./prepareHeelMountedFoot";
 
 /*
  * The paths a mounted performance (`HumanMounted`) prepares between its key

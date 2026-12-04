@@ -58,10 +58,14 @@ export function QuadrupedWorldPose<Id extends string, D extends string>(
   );
   const joints: readonly IRotationRead[] = bones.flatMap(
     ({ bone, parent }: QuadrupedWorldPose.ILink): IRotationRead[] =>
-      parent === null ? [] : [{
-        index: AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone],
-        parent: AutoMovieArchetypeQuadrupedSkeleton.INDEX[parent],
-      }],
+      parent === null
+        ? []
+        : [
+            {
+              index: AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone],
+              parent: AutoMovieArchetypeQuadrupedSkeleton.INDEX[parent],
+            },
+          ],
   );
   return { neutral, read, emit, capture };
 
@@ -80,7 +84,10 @@ export function QuadrupedWorldPose<Id extends string, D extends string>(
         frames[index]!.rotation,
       );
     return {
-      root: AutoMovieArchetypeFrame.compose(placement, frames[AutoMovieArchetypeQuadrupedSkeleton.INDEX.trunk]!),
+      root: AutoMovieArchetypeFrame.compose(
+        placement,
+        frames[AutoMovieArchetypeQuadrupedSkeleton.INDEX.trunk]!,
+      ),
       local,
     };
   }

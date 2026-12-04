@@ -180,10 +180,10 @@ export namespace RuledCompactCurve {
       if (!(width > 0) || prefix + width !== piece.domain[1]) return null;
       function point(at: number): Readonly<AutoMovieVector3Tuple> {
         return [
-        piece.controls[at]![0],
-        prepared.planeMm,
-        piece.controls[at]![1],
-      ];
+          piece.controls[at]![0],
+          prepared.planeMm,
+          piece.controls[at]![1],
+        ];
       }
       spans.push([point(0), point(1), point(2), point(3)]);
       widths.push(width);
@@ -281,7 +281,9 @@ export namespace RuledCompactCurve {
           const observed: number = Math.max(
             Math.hypot(...item.controls[0]!),
             Math.hypot(...item.controls.at(-1)!),
-            Math.hypot(...AutoMovieEngineBernsteinAlgebra64.value(item.controls, 0.5)),
+            Math.hypot(
+              ...AutoMovieEngineBernsteinAlgebra64.value(item.controls, 0.5),
+            ),
           );
           result.observedMm = Math.max(result.observedMm, observed);
           if (upper <= toleranceMm) {

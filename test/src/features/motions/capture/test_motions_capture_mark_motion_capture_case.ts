@@ -1,8 +1,9 @@
 import type { IAutoMovieMark } from "@automovie/interface";
-import {
-  markMotionCaptureCase
-} from "../../../../../packages/motions/src/capture/internal/markMotionCaptureCase";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  markMotionCaptureCase,
+} from "../../../../../packages/motions/src/capture/internal/markMotionCaptureCase";
 
 /**
  * Check how capture overlays produce inspection marks and labels.

@@ -1,8 +1,8 @@
-import {
-  StrikingLimb
-} from "../../../../../packages/motions/src/executable/cases/StrikingLimb";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  StrikingLimb,
+} from "../../../../../packages/motions/src/executable/cases/StrikingLimb";
 import { nclose } from "../../internal/nclose";
 
 /** How near a signed distance comes to its closed form, metres. */

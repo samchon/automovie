@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieSceneEnvironment,
-  IAutoMovieResolveShadowProfile,
-  IAutoMovieViolationCollector,
   IAutoMovieLight,
+  IAutoMovieResolveShadowProfile,
+  IAutoMovieSceneEnvironment,
+  IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";

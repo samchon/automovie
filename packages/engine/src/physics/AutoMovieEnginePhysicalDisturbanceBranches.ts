@@ -133,7 +133,10 @@ export namespace AutoMovieEnginePhysicalDisturbanceBranches {
     const stance: Foot[] = planted.map(
       (place: number): Foot => scope.placed[place]!,
     );
-    const geometry = AutoMovieEnginePhysicalDisturbanceResponse.prepareSupport(stance, scope.omega);
+    const geometry = AutoMovieEnginePhysicalDisturbanceResponse.prepareSupport(
+      stance,
+      scope.omega,
+    );
     const support: Foot = AutoMovieEnginePhysicalDisturbanceResponse.merge(
       stance,
       swing,
@@ -182,7 +185,10 @@ export namespace AutoMovieEnginePhysicalDisturbanceBranches {
       placedAt.preferred > 0
         ? Math.max(
             AutoMovieEnginePhysicalDisturbanceForm.ZULU.minimumSwingTime,
-            Math.min(AutoMovieEnginePhysicalDisturbanceForm.ZULU.swingTime, placedAt.preferred),
+            Math.min(
+              AutoMovieEnginePhysicalDisturbanceForm.ZULU.swingTime,
+              placedAt.preferred,
+            ),
           )
         : AutoMovieEnginePhysicalDisturbanceForm.ZULU.swingTime;
     // The footstep under the response's own capture point at touchdown:
@@ -233,23 +239,37 @@ export namespace AutoMovieEnginePhysicalDisturbanceBranches {
     const holding: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = AutoMovieEnginePhysicalPlanarPolygon.hull(
       swing.polygon.map(
         (v: AutoMovieEnginePhysicalPlanarPolygon.IPoint): AutoMovieEnginePhysicalPlanarPolygon.IPoint =>
-          AutoMovieEnginePhysicalDisturbanceForm.toLocal(AutoMovieEnginePhysicalDisturbanceForm.add(trial.xi, facing(v), -1)),
+          AutoMovieEnginePhysicalDisturbanceForm.toLocal(
+            AutoMovieEnginePhysicalDisturbanceForm.add(trial.xi, facing(v), -1),
+          ),
       ),
     );
     const centred: AutoMovieEnginePhysicalPlanarPolygon.IPoint = AutoMovieEnginePhysicalDisturbanceForm.toLocal(
       AutoMovieEnginePhysicalDisturbanceForm.add(
         trial.xi,
-        facing(AutoMovieEnginePhysicalPlanarPolygon.centroid(AutoMovieEnginePhysicalPlanarPolygon.hull(swing.polygon))),
+        facing(
+          AutoMovieEnginePhysicalPlanarPolygon.centroid(
+            AutoMovieEnginePhysicalPlanarPolygon.hull(swing.polygon),
+          ),
+        ),
         -1,
       ),
     );
     const both: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =
-      region.length >= 3 ? AutoMovieEnginePhysicalPlanarPolygon.intersect(region, holding) : [];
+      region.length >= 3
+        ? AutoMovieEnginePhysicalPlanarPolygon.intersect(region, holding)
+        : [];
     const under: AutoMovieEnginePhysicalIcpPlannerTools.IFloor =
       both.length >= 3
-        ? AutoMovieEnginePhysicalDisturbanceForm.toWorld(AutoMovieEnginePhysicalPlanarPolygon.prepareProject(both)(centred))
+        ? AutoMovieEnginePhysicalDisturbanceForm.toWorld(
+            AutoMovieEnginePhysicalPlanarPolygon.prepareProject(both)(centred),
+          )
         : region.length >= 3
-          ? AutoMovieEnginePhysicalDisturbanceForm.toWorld(AutoMovieEnginePhysicalPlanarPolygon.prepareProject(region)(AutoMovieEnginePhysicalDisturbanceForm.toLocal(trial.xi)))
+          ? AutoMovieEnginePhysicalDisturbanceForm.toWorld(
+              AutoMovieEnginePhysicalPlanarPolygon.prepareProject(region)(
+                AutoMovieEnginePhysicalDisturbanceForm.toLocal(trial.xi),
+              ),
+            )
           : placedAt.target;
     const flight = AutoMovieEnginePhysicalDisturbanceFollow.prepareSwing({
       limb,

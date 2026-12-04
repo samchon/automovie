@@ -25,7 +25,9 @@ export function installInspectorRequest(
           now.instance,
           props.request.inspection,
         );
-  const marks: readonly IAutoMovieMark[] | undefined = readMarks?.(props.seconds);
+  const marks: readonly IAutoMovieMark[] | undefined = readMarks?.(
+    props.seconds,
+  );
   function install(
     request: IAutoMovieCapturePlanRequest,
     supplied: readonly IAutoMovieMark[] | undefined,
@@ -48,10 +50,7 @@ export function installInspectorRequest(
     const shared: boolean =
       readMarks === now.readMarks ||
       (now.instance.prepareMarks === undefined && marks !== undefined);
-    install(
-      now.applied,
-      shared ? marks : now.readMarks?.(props.seconds),
-    );
+    install(now.applied, shared ? marks : now.readMarks?.(props.seconds));
     props.refused(error);
     return false;
   }

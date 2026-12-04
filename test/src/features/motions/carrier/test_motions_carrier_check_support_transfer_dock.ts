@@ -7,10 +7,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { checkSupportTransferDock } from "../../../../../packages/motions/src/carrier/internal/checkSupportTransferDock";
-
-/** A support rectangle and its prop's motion (`checkSupportTransferDock`). */
-type Endpoint = Parameters<typeof checkSupportTransferDock>[0];
+import { checkSupportTransferDock } from "../../../../../packages/motions/src/authoring/internal/checkSupportTransferDock";
 
 /**
  * Check docking geometry through a one-second support transfer.
@@ -110,12 +107,7 @@ export function test_motions_carrier_check_support_transfer_dock(): void {
       ),
       refused(
         endpoint("from", platform, still),
-        endpoint(
-          "to",
-          deck,
-          still,
-          tiltAboutX(5),
-        ),
+        endpoint("to", deck, still, tiltAboutX(5)),
         false,
       ),
     ],
@@ -176,6 +168,9 @@ export function test_motions_carrier_check_support_transfer_dock(): void {
     ),
   );
 }
+
+/** A support rectangle and its prop's motion (`checkSupportTransferDock`). */
+type Endpoint = Parameters<typeof checkSupportTransferDock>[0];
 
 /* The same refusal axis and second, compared exactly. */
 function same(a: readonly unknown[], b: readonly unknown[]): boolean {

@@ -1,5 +1,5 @@
-import type { IAutoMovieHumanHandWebCrest } from "@automovie/interface";
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import type { IAutoMovieHumanHandWebCrest } from "@automovie/interface";
 
 /**
  * A hand web's two crests: the dorsal crest, where neighbouring fingers part

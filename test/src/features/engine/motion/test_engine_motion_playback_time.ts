@@ -13,46 +13,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 
-type Side = AutoMovieMotionSampleSide;
-type Playback = AutoMovieEngineMotionSampling.IPlaybackTime;
-type BindSide = AutoMovieEngineMotionSampling.IBindPlaybackSide;
-
-function prepare(props: Playback): BindSide {
-  const result: ReturnType<
-    typeof AutoMovieEngineMotionSampling.preparePlaybackTime
-  > = AutoMovieEngineMotionSampling.preparePlaybackTime(props);
-  if (!result.success) throw new Error(result.fix);
-  return result.value;
-}
-
-function check(
-  bound: BindSide,
-  requests: readonly [
-    side: Side,
-    t: number,
-    source: number,
-    sourceSide: Side,
-    rate: number | undefined,
-  ][],
-): void {
-  const before = bound("before");
-  const after = bound("after");
-  const both = bound("both");
-  for (const [side, t, source, sourceSide, rate] of requests) {
-    const actual: AutoMovieEngineMotionSampling.IPlaybackSecond = (
-      side === "before" ? before : side === "after" ? after : both
-    )(t);
-    TestValidator.predicate(
-      `${side} at ${t} selects ${source}/${sourceSide}/${rate}`,
-      nclose(actual.time, source, 1e-12) &&
-        actual.side === sourceSide &&
-        (rate === undefined
-          ? actual.rate === undefined
-          : actual.rate !== undefined && nclose(actual.rate, rate, 1e-12)),
-    );
-  }
-}
-
 /**
  * Pin playback state and differential by parent approach.
  *
@@ -229,6 +189,46 @@ export function test_engine_motion_playback_time(): void {
   }
   checkNativePlayback();
 }
+type Side = AutoMovieMotionSampleSide;
+type Playback = AutoMovieEngineMotionSampling.IPlaybackTime;
+
+type BindSide = AutoMovieEngineMotionSampling.IBindPlaybackSide;
+
+function prepare(props: Playback): BindSide {
+  const result: ReturnType<
+    typeof AutoMovieEngineMotionSampling.preparePlaybackTime
+  > = AutoMovieEngineMotionSampling.preparePlaybackTime(props);
+  if (!result.success) throw new Error(result.fix);
+  return result.value;
+}
+
+function check(
+  bound: BindSide,
+  requests: readonly [
+    side: Side,
+    t: number,
+    source: number,
+    sourceSide: Side,
+    rate: number | undefined,
+  ][],
+): void {
+  const before = bound("before");
+  const after = bound("after");
+  const both = bound("both");
+  for (const [side, t, source, sourceSide, rate] of requests) {
+    const actual: AutoMovieEngineMotionSampling.IPlaybackSecond = (
+      side === "before" ? before : side === "after" ? after : both
+    )(t);
+    TestValidator.predicate(
+      `${side} at ${t} selects ${source}/${sourceSide}/${rate}`,
+      nclose(actual.time, source, 1e-12) &&
+        actual.side === sourceSide &&
+        (rate === undefined
+          ? actual.rate === undefined
+          : actual.rate !== undefined && nclose(actual.rate, rate, 1e-12)),
+    );
+  }
+}
 
 function checkNativePlayback(): void {
   const clip: IAutoMovieClip = {
@@ -250,21 +250,23 @@ function checkNativePlayback(): void {
     skeleton: "root",
     loop: "repeat",
     duration: 2,
-    keyframes: [0, 2].map((time: number): IAutoMovieKeyframe => ({
-      time,
-      easing: "linear",
-      bezier: null,
-      expression: null,
-      pose: {
-        skeleton: "root",
-        joints: [],
-        root: {
-          translation: { x: time, y: 0, z: 0 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-          scale: { x: 1, y: 1, z: 1 },
+    keyframes: [0, 2].map(
+      (time: number): IAutoMovieKeyframe => ({
+        time,
+        easing: "linear",
+        bezier: null,
+        expression: null,
+        pose: {
+          skeleton: "root",
+          joints: [],
+          root: {
+            translation: { x: time, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+            scale: { x: 1, y: 1, z: 1 },
+          },
         },
-      },
-    })),
+      }),
+    ),
   };
   const single: AutoMovieEngineSequence.ISampleClip =
     AutoMovieEngineSequence.prepareSampleClip(clip);

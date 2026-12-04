@@ -10,22 +10,26 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { HUMAN_PERFORMANCE_PROP_FLIGHT } from "./HUMAN_PERFORMANCE_PROP_FLIGHT";
+import { HUMAN_PERFORMANCE_PROP_MATERIAL } from "./HUMAN_PERFORMANCE_PROP_MATERIAL";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
-import {
-  HUMAN_PERFORMANCE_PROP_MATERIAL,
-  type IHumanPerformancePropMaterialReader,
-  type IHumanPerformancePropSnapshot,
-  prepareHumanPerformancePropSnapshot,
-} from "./HumanPerformancePropSnapshot";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { refuseHumanMissing } from "./refuseHumanMissing";
-import { prepareHumanPerformanceRest } from "./HumanPerformanceRest";
-import { prepareHumanPropSites } from "./HumanPerformanceSite";
 import type { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropFlight } from "./HumanPropFlight";
-import { preparePlaceDemandedHumanPerformer } from "./placeDemandedHumanPerformer";
+import type { IHumanPerformancePropFlightReader } from "./IHumanPerformancePropFlightReader";
+import type {
+  IHumanPerformancePropMaterialReader,
+} from "./IHumanPerformancePropMaterialReader";
+import type { IHumanPerformancePropSnapshot } from "./IHumanPerformancePropSnapshot";
 import { findHumanProp } from "./findHumanProp";
+import {
+  prepareHumanPerformancePropSnapshot,
+} from "./prepareHumanPerformancePropSnapshot";
+import { prepareHumanPerformanceRest } from "./prepareHumanPerformanceRest";
+import { prepareHumanPropSites } from "./prepareHumanPropSites";
+import { preparePlaceDemandedHumanPerformer } from "./preparePlaceDemandedHumanPerformer";
+import { refuseHumanMissing } from "./refuseHumanMissing";
 
 /*
  * The reader of a prop a placed action's context gives
@@ -60,7 +64,8 @@ export function HumanPerformancePlaceProp(
     const read = (demands[index] ??= laid!([AutoMovieEngineBoneNames[index]!]));
     return read(t);
   }
-  return (subject: string): IHumanPerformancePropMaterialReader => {
+  return (subject: string): IHumanPerformancePropMaterialReader &
+    IHumanPerformancePropFlightReader => {
     const state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =
       findHumanProp(self, subject);
     if (state === undefined)
@@ -151,9 +156,12 @@ export function HumanPerformancePlaceProp(
       restsThrough: prepareHumanPerformanceRest(self, subject),
       launchAt: (t: number): IAutoMovieMotionPropLaunch | undefined =>
         active(t)?.published,
+      [HUMAN_PERFORMANCE_PROP_FLIGHT]: () =>
+        HumanPropFlight.prepareOwnership(self, state),
       flightApproach,
       mountAt: HumanPerformanceHold.prepareMount(self, subject),
       holderAt: HumanPerformanceHold.prepareHolder(self, subject),
+      gripClosesAt: HumanPerformanceHold.prepareGripClosure(self, subject),
       wearerAt: HumanPerformanceHold.prepareWearer(self, subject),
       state: travels,
     };

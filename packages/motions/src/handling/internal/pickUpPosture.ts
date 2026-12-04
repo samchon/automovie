@@ -13,14 +13,15 @@ import type {
 } from "@automovie/interface";
 
 import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
+import { prepareBendLowerLateralTilt } from "../../compose/internal/prepareBendLowerLateralTilt";
+import { prepareBendLowerLower } from "../../compose/internal/prepareBendLowerLower";
+import { prepareBendLowerStance } from "../../compose/internal/prepareBendLowerStance";
 import { bend } from "../../everyday/internal/bend";
-import { prepareBendLowerLateralTilt } from "../../compose/internal/bendLowerLateralTilt";
-import { prepareBendLowerLower } from "../../compose/internal/bendLowerLower";
-import { prepareBendLowerFold } from "../../everyday/internal/bendLowerFold";
+import { prepareBendLowerFold } from "../../everyday/internal/prepareBendLowerFold";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { pickUpPostureLeaned } from "./pickUpPostureLeaned";
-import { preparePickUpPostureShoulder } from "./pickUpPostureShoulder";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { preparePickUpPostureShoulder } from "./preparePickUpPostureShoulder";
 
 /*
  * The body a pick up reaches from, and the reach it reads.
@@ -149,6 +150,9 @@ export namespace pickUpPosture {
     const fold: ReturnType<typeof prepareBendLowerFold> = prepareBendLowerFold(
       context.body,
     );
+    const complete: ReturnType<typeof prepareBendLowerStance> =
+      prepareBendLowerStance(context.body, context.entry);
+    const upright: IAutoMovieMotionHumanPosture = complete(entry);
     // The lowerings are the law's candidates in its order, the automatic
     // strategy and then the squat, each checked as Algorithm 1 checks a base
     // (`chooseHumanTouchStance`): its arm reaches the grip
@@ -164,8 +168,8 @@ export namespace pickUpPosture {
           context.body,
           side,
           strategy,
-        )(entry, grip, reach, undefined, undefined, lateral);
-      const folded: number = fold(entry, lateral, candidate);
+        )(upright, grip, reach, undefined, undefined, lateral);
+      const folded: number = fold(upright, lateral, candidate);
       if (folded > AutoMovieEngineFilmTolerance.SELF)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
@@ -207,15 +211,17 @@ export namespace pickUpPosture {
       posture: IAutoMovieMotionHumanPosture,
       ratio: number,
     ): IAutoMovieMotionHumanPosture =>
-      prepare(
-        posture,
-        solved.pitch * ratio,
-        ratio,
-        solved.lean * Math.sin((solved.pitch * ratio * Math.PI) / 180),
-        lateral,
-      );
+      ratio === 0
+        ? posture
+        : prepare(
+            complete(posture),
+            solved.pitch * ratio,
+            ratio,
+            solved.lean * Math.sin((solved.pitch * ratio * Math.PI) / 180),
+            lateral,
+          );
     const at: IStance["at"] = (ratio: number): IAutoMovieMotionHumanPosture =>
-      lower(entry, ratio);
+      ratio === 0 ? entry : lower(upright, ratio);
     return { posture: at(1), at, lower };
   }
 

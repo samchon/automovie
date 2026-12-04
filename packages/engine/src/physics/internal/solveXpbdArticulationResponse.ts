@@ -58,8 +58,9 @@ export namespace solveXpbdArticulationResponse {
         const columns: number[][] = SIX.map((m: number): number[] =>
           solve(u.map((column: number[]): number => column[m]!)),
         );
-        const gain: number[][] = edge.axes.map((_: IAxis, k: number): number[] =>
-          columns.map((column: number[]): number => column[k]!),
+        const gain: number[][] = edge.axes.map(
+          (_: IAxis, k: number): number[] =>
+            columns.map((column: number[]): number => column[k]!),
         );
         edges[index] = { u, held, gain, solve, damping, impulse };
         inertia[edge.parent] = inertia[edge.parent]!.map(
@@ -227,7 +228,6 @@ export namespace solveXpbdArticulationResponse {
     for (let k: number = 0; k < a.length; ++k) sum += a[k]! * b[k]!;
     return sum;
   }
-
 
   /*
    * The spatial coordinates' indices.

@@ -60,12 +60,12 @@ export namespace AutoMovieEnginePhysicalRecoverySupportGoals {
     ): Record<string, IAutoMovieVector3> => {
     // The second lifted swing, which follows its own path
     // (`physicalBalanceSwing`).
-    const second: IAutoMovieStepPlanner.IStep | undefined =
+      const second: IAutoMovieStepPlanner.IStep | undefined =
       AutoMovieEnginePhysics.physicalRecoverySwing(state).filter(
         (step: IAutoMovieStepPlanner.IStep): boolean =>
           !state?.seating?.[step.bone],
       )[1];
-    return Object.fromEntries(
+      return Object.fromEntries(
       limbs.map(
         ({ bone, point: pointOf, ownerPoint, swingOf }: IRecovered): [string, IAutoMovieVector3] => {
           const pose: IAutoMovieRigidTransform = target.segments[bone]!;
@@ -115,14 +115,6 @@ export namespace AutoMovieEnginePhysicalRecoverySupportGoals {
     };
   }
 
-  /** A recovered limb and the balance's limb at its endpoint, if any. */
-  interface IRecovered {
-    bone: string;
-    point: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3;
-    ownerPoint: ((pose: IAutoMovieRigidTransform) => IAutoMovieVector3) | undefined;
-    swingOf: (state: IAutoMoviePhysicalRecoveryState | undefined) => IAutoMovieStepPlanner.IStep | undefined;
-  }
-
   /** The body a recovery reads its balance from. */
   export interface IBody {
     /** The balance pattern and clearance; absent, no limb's goal moves. */
@@ -136,5 +128,13 @@ export namespace AutoMovieEnginePhysicalRecoverySupportGoals {
 
     /** The policy's swing clearance, metres. */
     readonly height: number;
+  }
+
+  /** A recovered limb and the balance's limb at its endpoint, if any. */
+  interface IRecovered {
+    bone: string;
+    point: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3;
+    ownerPoint: ((pose: IAutoMovieRigidTransform) => IAutoMovieVector3) | undefined;
+    swingOf: (state: IAutoMoviePhysicalRecoveryState | undefined) => IAutoMovieStepPlanner.IStep | undefined;
   }
 }

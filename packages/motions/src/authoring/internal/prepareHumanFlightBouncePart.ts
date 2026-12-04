@@ -19,15 +19,14 @@ import type {
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
-import {
-  type IHumanFlightBounceSpan,
-  prepareHumanFlightBounce,
-} from "./prepareHumanFlightBounce";
+import { prepareHumanFlightBounce } from "./prepareHumanFlightBounce";
 
 /** Prepare the root and its independently movable animation bed together. */
 export function prepareHumanFlightBouncePart<Instant extends string>(
@@ -53,11 +52,14 @@ export function prepareHumanFlightBouncePart<Instant extends string>(
     ? frame
     : AutoMovieMotionHumanFrame.prepareAt(context, { target: bed })(start);
   const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    surface.rotation, { x: 0, y: 1, z: 0 },
+    surface.rotation,
+    { x: 0, y: 1, z: 0 },
   );
   if (up.y < Math.cos((AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180))
     throw bedRefusal("the bed must face upward and be level at rest");
-  const entry: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(start);
+  const entry: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(
+    start,
+  );
   const { body }: IAutoMovieMotionHumanActionContext = context;
   const feet = ["leftFoot", "rightFoot"] as const;
   const bones: IAutoMovieResolvedBones = preparePoseBones(body, feet)(
@@ -76,9 +78,13 @@ export function prepareHumanFlightBouncePart<Instant extends string>(
       });
   }
 
-  const spans: IHumanFlightBounceSpan[] = [];
-  const timing: IAutoMovieMotionHumanFlight.IBounced = prepareHumanFlightBounce(
-    body.massModel.mass, props, (span): void => { spans.push(span); },
+  const spans: prepareHumanFlightBounce.IHumanFlightBounceSpan[] = [];
+  const timing: IAutoMovieMotionHumanFlight.IBounced = prepareHumanFlightBounce.prepare(
+    body.massModel.mass,
+    props,
+    (span): void => {
+      spans.push(span);
+    },
   );
   const shortest: number = start + timing.duration;
   if (end + 16 * Number.EPSILON * Math.max(1, end) < shortest)
@@ -103,7 +109,10 @@ export function prepareHumanFlightBouncePart<Instant extends string>(
       const relative: number = i === span.divisions ? duration : i * step;
       const time: number = Math.min(end, start + span.start + relative);
       const width: number = AutoMovieMotionHumanRefusal.Bound.above(
-        "bed contact span", time - times[times.length - 1]!, 0, "s",
+        "bed contact span",
+        time - times[times.length - 1]!,
+        0,
+        "s",
       );
       const next: number = span.at(relative);
       const speed: number = span.rate(relative);
@@ -143,14 +152,23 @@ export function prepareHumanFlightBouncePart<Instant extends string>(
   return prepareHumanPart({
     tracks: [
       {
-        type: "root", start, end, position: position(root),
+        type: "root",
+        start,
+        end,
+        position: position(root),
         rotation: prepareHumanCurve({
           type: "rotation",
-          keys: [{ time: start, type: "stop", value: humanPostureHeading(entry) }],
+          keys: [
+            { time: start, type: "stop", value: humanPostureHeading(entry) },
+          ],
         }),
       },
       {
-        type: "prop", prop: bed.entity, start, end, position: position(prop),
+        type: "prop",
+        prop: bed.entity,
+        start,
+        end,
+        position: position(prop),
         rotation: prepareHumanCurve({
           type: "rotation",
           keys: [{ time: start, type: "stop", value: frame.rotation }],
@@ -176,7 +194,20 @@ function write(
   quadratic: number = 0,
   cubic: number = 0,
 ): void {
-  coefficients.push(origin.x, 0, 0, 0, origin.y + value, rate, quadratic, cubic, origin.z, 0, 0, 0);
+  coefficients.push(
+    origin.x,
+    0,
+    0,
+    0,
+    origin.y + value,
+    rate,
+    quadratic,
+    cubic,
+    origin.z,
+    0,
+    0,
+    0,
+  );
 }
 
 function bedRefusal(reason: string): AutoMovieMotionHumanRefusal {

@@ -1,7 +1,8 @@
 import type { IAutoMovieTextureImageFacts } from "@automovie/interface";
+
+import { PNG_SIGNATURE } from "./PNG_SIGNATURE";
 import { ascii } from "./ascii";
 import { beUint32 } from "./beUint32";
-import { PNG_SIGNATURE } from "./PNG_SIGNATURE";
 
 /*
  * Read width/height from the24-byte PNG signature/IHDR prefix.

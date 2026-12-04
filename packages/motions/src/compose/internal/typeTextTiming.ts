@@ -8,8 +8,8 @@ import type {
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanSkill } from "../../skill/internal/HumanSkill";
 
 /* Prepare the press instants before building the fingertip trajectories. */
 export function typeTextTiming(
@@ -20,8 +20,18 @@ export function typeTextTiming(
     context.params.pauseAfter;
   if (pause !== undefined) {
     AutoMovieMotionHumanRefusal.Bound.integer("pauseAfter.key", pause.key);
-    AutoMovieMotionHumanRefusal.Bound.within("pauseAfter.key", pause.key, 1, count - 1);
-    AutoMovieMotionHumanRefusal.Bound.least("pauseAfter.seconds", pause.duration, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.within(
+      "pauseAfter.key",
+      pause.key,
+      1,
+      count - 1,
+    );
+    AutoMovieMotionHumanRefusal.Bound.least(
+      "pauseAfter.seconds",
+      pause.duration,
+      0,
+      "s",
+    );
   }
   const { value: interval, use } = AutoMovieMotionHumanVariation.quantity(
     context,

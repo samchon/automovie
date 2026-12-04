@@ -13,44 +13,6 @@ import { builtConnectorTestYaw as yaw } from "./builtConnectorTestYaw";
 import { createModel } from "./fixtures";
 
 /**
- * Create six authored axis-aligned half-spaces; consumers own admission and
- * geometry assertions.
- */
-function box(
-  id: string,
-  min: IAutoMovieVector3,
-  max: IAutoMovieVector3,
-): IAutoMovieConvexSpaceCell {
-  return {
-    id,
-    planes: [
-      { normal: { x: 1, y: 0, z: 0 }, offset: max.x },
-      { normal: { x: -1, y: 0, z: 0 }, offset: -min.x },
-      { normal: { x: 0, y: 1, z: 0 }, offset: max.y },
-      { normal: { x: 0, y: -1, z: 0 }, offset: -min.y },
-      { normal: { x: 0, y: 0, z: 1 }, offset: max.z },
-      { normal: { x: 0, y: 0, z: -1 }, offset: -min.z },
-    ],
-  };
-}
-
-/**
- * Place one fixture element in metres, sharing the declared identity
- * quaternion.
- */
-function place(
-  x: number = 0,
-  y: number = 0,
-  z: number = 0,
-): IAutoMovieTransform {
-  return {
-    translation: { x, y, z },
-    rotation: NO_ROTATION,
-    scale: { x: 1, y: 1, z: 1 },
-  };
-}
-
-/**
  * Four spaces joined by the six connector families in the existing connector
  * unit.
  *
@@ -226,5 +188,43 @@ export function builtConnectorTestLevels(): IAutoMovieBuiltEnvironment {
     ],
     surfaces: [],
     walkable: [],
+  };
+}
+
+/**
+ * Create six authored axis-aligned half-spaces; consumers own admission and
+ * geometry assertions.
+ */
+function box(
+  id: string,
+  min: IAutoMovieVector3,
+  max: IAutoMovieVector3,
+): IAutoMovieConvexSpaceCell {
+  return {
+    id,
+    planes: [
+      { normal: { x: 1, y: 0, z: 0 }, offset: max.x },
+      { normal: { x: -1, y: 0, z: 0 }, offset: -min.x },
+      { normal: { x: 0, y: 1, z: 0 }, offset: max.y },
+      { normal: { x: 0, y: -1, z: 0 }, offset: -min.y },
+      { normal: { x: 0, y: 0, z: 1 }, offset: max.z },
+      { normal: { x: 0, y: 0, z: -1 }, offset: -min.z },
+    ],
+  };
+}
+
+/**
+ * Place one fixture element in metres, sharing the declared identity
+ * quaternion.
+ */
+function place(
+  x: number = 0,
+  y: number = 0,
+  z: number = 0,
+): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: NO_ROTATION,
+    scale: { x: 1, y: 1, z: 1 },
   };
 }

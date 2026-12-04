@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeEquineBank } from "../AutoMovieArchetypeEquineBank";
 import { AutoMovieArchetypeEquineScramble } from "../AutoMovieArchetypeEquineScramble";
 import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
@@ -401,9 +401,7 @@ export namespace EquineFootwork {
       plan.bank,
     );
     const edged: ((distance: number) => number) | undefined =
-      plan.edges.length === 0
-        ? undefined
-        : EquineEdge.preparePitch(plan.edges);
+      plan.edges.length === 0 ? undefined : EquineEdge.preparePitch(plan.edges);
     return (t: number): number =>
       pitch(t) + (edged === undefined ? 0 : edged(plan.distance(t)));
   }

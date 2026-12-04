@@ -5,8 +5,8 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanCourt as Court,
   AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanCourt as Court,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
@@ -87,7 +87,10 @@ export async function test_motions_sport_court_high_hand_contest_plan(): Promise
           nclose(time, seconds * tempo),
         );
         if (key < 0) throw new Error(`Expected ${limb} key at ${phase}`);
-        const [x, y, z, w] = track.rotation.origins!.slice(4 * key, 4 * key + 4);
+        const [x, y, z, w] = track.rotation.origins!.slice(
+          4 * key,
+          4 * key + 4,
+        );
         const rotation: IAutoMovieQuaternion = { x: x!, y: y!, z: z!, w: w! };
         TestValidator.predicate(
           `${side} palm faces forward with fingers up at ${phase}`,

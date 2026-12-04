@@ -25,8 +25,10 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   HUMAN_PERFORMANCE_PROP_MATERIAL,
-  type IHumanPerformancePropMaterialReader,
-} from "../../perform/internal/HumanPerformancePropSnapshot";
+} from "../../perform/internal/HUMAN_PERFORMANCE_PROP_MATERIAL";
+import type {
+  IHumanPerformancePropMaterialReader,
+} from "../../perform/internal/IHumanPerformancePropMaterialReader";
 
 /**
  * Carry one seated pose whose soles already meet pegs on its seat's prop.
@@ -98,7 +100,10 @@ export function prepareBaseAstrideRide(
     const point: IAutoMovieMotionHumanProp.IPointsEntry | undefined = prop.points[target.site];
     if (point === undefined) throw noRigidSite(axis, target);
     return {
-      local: { position: point.point, rotation: AutoMovieEngineQuaternion.identity() },
+      local: {
+        position: point.point,
+        rotation: AutoMovieEngineQuaternion.identity(),
+      },
       normal: point.normal,
     };
   }
@@ -113,7 +118,10 @@ export function prepareBaseAstrideRide(
     const actual = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(sole)(
       bones[AutoMovieEngineBoneIndex[sole.bone]]!,
     );
-    const gap: number = AutoMovieEngineVector3.distance(actual.point, position(peg.local.position));
+    const gap: number = AutoMovieEngineVector3.distance(
+      actual.point,
+      position(peg.local.position),
+    );
     if (gap > AutoMovieEngineFilmTolerance.SITE)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach", axis, value: gap,
@@ -121,8 +129,14 @@ export function prepareBaseAstrideRide(
         reason: `the displayed ${side} sole is away from its rigid peg at entry`,
         fix: "place the sole at the peg while keeping the astride seat before this ride",
       });
-    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(frame.rotation, peg.normal);
-    const opposition: number = -AutoMovieEngineVector3.dot(actual.normal, normal);
+    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
+      peg.normal,
+    );
+    const opposition: number = -AutoMovieEngineVector3.dot(
+      actual.normal,
+      normal,
+    );
     if (opposition < MIN_OPPOSITION)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach", axis, value: Math.acos(Math.max(-1, opposition)) * 180 / Math.PI,
@@ -130,7 +144,10 @@ export function prepareBaseAstrideRide(
         reason: `the displayed ${side} sole does not face its peg's surface at entry`,
         fix: "align the sole with the peg surface before this ride",
       });
-    return { ...contact(`${side}Foot`, "plant", target), socket: { type: "point", point: sole.point } };
+    return {
+      ...contact(`${side}Foot`, "plant", target),
+      socket: { type: "point", point: sole.point },
+    };
   }
 
   function contact(
@@ -139,8 +156,16 @@ export function prepareBaseAstrideRide(
     target: IAutoMovieMotionFrameTargetSite,
   ): IAutoMovieMotionHumanPreparedContact {
     return {
-      part, kind, start: 0, end: 1,
-      support: { kind: "prop", subject: subject!, point: target.site, carries: false },
+      part,
+      kind,
+      start: 0,
+      end: 1,
+      support: {
+        kind: "prop",
+        subject: subject!,
+        point: target.site,
+        carries: false,
+      },
     };
   }
 }
@@ -162,11 +187,15 @@ interface ISite {
 
 function noRigidSite(axis: string, target: IAutoMovieMotionFrameTargetSite): AutoMovieMotionHumanRefusal {
   return new AutoMovieMotionHumanRefusal({
-    kind: "affordance", axis, value: target,
+    kind: "affordance",
+    axis,
+    value: target,
     reason: "the named contact is not a fixed site on the seat's rigid prop",
     fix: "name the seat and both rigid pegs on the same nonarticulating prop",
   });
 }
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-const MIN_OPPOSITION: number = Math.cos(AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI / 180);
+const MIN_OPPOSITION: number = Math.cos(
+  AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI / 180,
+);

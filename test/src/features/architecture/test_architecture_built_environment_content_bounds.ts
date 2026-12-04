@@ -16,6 +16,211 @@ import { TestValidator } from "@nestia/e2e";
 import { makeProp, primitivePart } from "../internal/fixtures";
 import { namedFacts, throwsError, vclose } from "../internal/predicates";
 
+/**
+ * Measure staged room contents, descendants and current door state separately
+ * from declared logical cells.
+ *
+ * Scenarios:
+ *
+ * 1. The record validates, so nothing below is read off a malformed building.
+ * 2. `stair-ground` is measured at x 8.95..14, y 0..4, z 5.8..11: the two tower
+ *    walls, the closed door leaf standing 0.05 m proud of the west face, and
+ *    the landing slab reaching to z 5.8. The unassigned eaves at x 19..21, the
+ *    hall table in a sibling space, and the modelless assembly node standing at
+ *    y 8 inside this very space are all absent, which are the three ways an
+ *    element fails the selection and each would move a bound if it were
+ *    counted.
+ * 3. The declared cell and the content disagree exactly as the experiment found:
+ *    the corner camera at (4.1, 1.62, 6.1) is inside the space and outside its
+ *    contents, so the cell could not have answered where to stand.
+ * 4. A descendant space contributes: the landing slab and its vault sit below
+ *    `stair-ground`, and their own box is the same query asked one level down.
+ *    The slab is a stated mesh under its own part transform, so the other
+ *    geometry spelling and the other placement path are measured here too.
+ * 5. An element citing a runtime model reference the record does not own carries
+ *    its world origin rather than nothing: the vault at y 3.9 raises the
+ *    landing's top above the 2.1 the slab alone reaches.
+ * 6. The box is measured where the current operating state puts a member, not at
+ *    rest: opening the sliding leaf 0.9 m widens the same space to x 8.05.
+ * 7. A space with nothing placed in it answers `null` rather than refusing or
+ *    inventing a degenerate box, beside the empty node list of the same space.
+ * 8. An undeclared space id is refused by name, exactly as every other query in
+ *    the file refuses it.
+ *
+ * @evidence contracts/development/testing.md#behavioral-verification Calls builtEnvironmentSpaceContentBounds beside containment/node queries and building admission, observing selected min/max coordinates, descendants, origin-only external content, closed/open leaf changes, null emptiness and an unknown-id message fragment. Counting an unassigned/sibling/modelless element or measuring the door at rest would move a tested bound.
+ * @evidence contracts/development/testing.md#independent-expectations Unit primitives, the explicit eight-corner mesh and part transform give authored ground bounds (8.95,0,5.8)..(14,4,11) and landing bounds (10,1.9,5.8)..(12,3.9,8.4); 0.9 m travel moves minimum X to 8.05 under the original vclose tolerance. The camera point has literal X 4.1 below the content minimum, while its logical-cell admission uses the production predicate. External geometry contributes its stated origin only, so these CPU expectations do not enclose loaded vault bytes or a rendered frame.
+ * @evidence contracts/development/common.md#meaningful-documentation Placed contents and descendants supply the space bounds independently from its cell. A runtime vault contributes its origin, the operating door changes the box, and empty and unknown rooms return distinct outcomes.
+ */
+export function test_architecture_built_environment_content_bounds(): void {
+  const closed: IAutoMovieBuiltEnvironment = residence();
+  TestValidator.equals(
+    "the stair-hall record validates",
+    AutoMovieEngineArchitecture.validateBuiltEnvironment({
+      environment: closed,
+    }).success,
+    true,
+  );
+
+  const ground: IAutoMovieSubjectBox | null =
+    AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
+      closed,
+      "stair-ground",
+    );
+  TestValidator.equals(
+    "the box is the staged contents, not the declared cell",
+    namedFacts([
+      ["measured", (): boolean => ground !== null],
+      [
+        "min",
+        (): boolean =>
+          ground !== null && vclose(ground.min, { x: 8.95, y: 0, z: 5.8 }),
+      ],
+      [
+        "max",
+        (): boolean =>
+          ground !== null && vclose(ground.max, { x: 14, y: 4, z: 11 }),
+      ],
+      [
+        "sameElementsAsTheNodeQuery",
+        (): boolean =>
+          AutoMovieEngineBuiltEnvironment.environmentSpaceNodes(
+            closed,
+            "stair-ground",
+          ).join(",") ===
+          [
+            "residence/stair-tower-west",
+            "residence/stair-tower-east",
+            "residence/stair-door-leaf",
+            "residence/stair-landing-slab",
+            "residence/stair-vault",
+          ].join(","),
+      ],
+    ]),
+    {
+      measured: true,
+      min: true,
+      max: true,
+      sameElementsAsTheNodeQuery: true,
+    },
+  );
+
+  TestValidator.equals(
+    "the declared cell puts a corner camera where the content is not",
+    namedFacts([
+      [
+        "cornerIsInTheSpace",
+        (): boolean =>
+          AutoMovieEngineBuiltEnvironment.environmentContainsPoint(
+            closed,
+            "stair-ground",
+            {
+              x: 4.1,
+              y: 1.62,
+              z: 6.1,
+            },
+          ),
+      ],
+      [
+        "cornerIsOutsideTheContent",
+        (): boolean => ground !== null && 4.1 < ground.min.x,
+      ],
+      [
+        "centreOfTheContentIsInTheSpace",
+        (): boolean =>
+          ground !== null &&
+          AutoMovieEngineBuiltEnvironment.environmentContainsPoint(
+            closed,
+            "stair-ground",
+            {
+              x: (ground.min.x + ground.max.x) / 2,
+              y: (ground.min.y + ground.max.y) / 2,
+              z: (ground.min.z + ground.max.z) / 2,
+            },
+          ),
+      ],
+    ]),
+    {
+      cornerIsInTheSpace: true,
+      cornerIsOutsideTheContent: true,
+      centreOfTheContentIsInTheSpace: true,
+    },
+  );
+
+  const landing: IAutoMovieSubjectBox | null =
+    AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
+      closed,
+      "stair-landing",
+    );
+  TestValidator.equals(
+    "a descendant space is measured on its own, referenced models included",
+    namedFacts([
+      ["measured", (): boolean => landing !== null],
+      [
+        "min",
+        (): boolean =>
+          landing !== null && vclose(landing.min, { x: 10, y: 1.9, z: 5.8 }),
+      ],
+      [
+        "max",
+        (): boolean =>
+          landing !== null && vclose(landing.max, { x: 12, y: 3.9, z: 8.4 }),
+      ],
+    ]),
+    { measured: true, min: true, max: true },
+  );
+
+  const opened: IAutoMovieSubjectBox | null =
+    AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
+      residence("open"),
+      "stair-ground",
+    );
+  TestValidator.equals(
+    "an opened leaf is measured where it rests, not where it was authored",
+    namedFacts([
+      ["measured", (): boolean => opened !== null],
+      [
+        "min",
+        (): boolean =>
+          opened !== null && vclose(opened.min, { x: 8.05, y: 0, z: 5.8 }),
+      ],
+      [
+        "max",
+        (): boolean =>
+          opened !== null && vclose(opened.max, { x: 14, y: 4, z: 11 }),
+      ],
+    ]),
+    { measured: true, min: true, max: true },
+  );
+
+  TestValidator.equals(
+    "a space holding nothing answers null beside an empty node list",
+    {
+      bounds: AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
+        closed,
+        "west-wing",
+      ),
+      nodes: AutoMovieEngineBuiltEnvironment.environmentSpaceNodes(
+        closed,
+        "west-wing",
+      ),
+    },
+    { bounds: null, nodes: [] },
+  );
+
+  TestValidator.equals(
+    "an undeclared logical space is refused by name",
+    throwsError(
+      (): IAutoMovieSubjectBox | null =>
+        AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
+          closed,
+          "cellar",
+        ),
+      ['has no logical space "cellar"'],
+    ),
+    true,
+  );
+}
+
 function place(
   x: number,
   y: number,
@@ -267,209 +472,4 @@ function residence(doorState: string = "closed"): IAutoMovieBuiltEnvironment {
     surfaces: [],
     walkable: [],
   };
-}
-
-/**
- * Measure staged room contents, descendants and current door state separately
- * from declared logical cells.
- *
- * Scenarios:
- *
- * 1. The record validates, so nothing below is read off a malformed building.
- * 2. `stair-ground` is measured at x 8.95..14, y 0..4, z 5.8..11: the two tower
- *    walls, the closed door leaf standing 0.05 m proud of the west face, and
- *    the landing slab reaching to z 5.8. The unassigned eaves at x 19..21, the
- *    hall table in a sibling space, and the modelless assembly node standing at
- *    y 8 inside this very space are all absent, which are the three ways an
- *    element fails the selection and each would move a bound if it were
- *    counted.
- * 3. The declared cell and the content disagree exactly as the experiment found:
- *    the corner camera at (4.1, 1.62, 6.1) is inside the space and outside its
- *    contents, so the cell could not have answered where to stand.
- * 4. A descendant space contributes: the landing slab and its vault sit below
- *    `stair-ground`, and their own box is the same query asked one level down.
- *    The slab is a stated mesh under its own part transform, so the other
- *    geometry spelling and the other placement path are measured here too.
- * 5. An element citing a runtime model reference the record does not own carries
- *    its world origin rather than nothing: the vault at y 3.9 raises the
- *    landing's top above the 2.1 the slab alone reaches.
- * 6. The box is measured where the current operating state puts a member, not at
- *    rest: opening the sliding leaf 0.9 m widens the same space to x 8.05.
- * 7. A space with nothing placed in it answers `null` rather than refusing or
- *    inventing a degenerate box, beside the empty node list of the same space.
- * 8. An undeclared space id is refused by name, exactly as every other query in
- *    the file refuses it.
- *
- * @evidence contracts/development/testing.md#behavioral-verification Calls builtEnvironmentSpaceContentBounds beside containment/node queries and building admission, observing selected min/max coordinates, descendants, origin-only external content, closed/open leaf changes, null emptiness and an unknown-id message fragment. Counting an unassigned/sibling/modelless element or measuring the door at rest would move a tested bound.
- * @evidence contracts/development/testing.md#independent-expectations Unit primitives, the explicit eight-corner mesh and part transform give authored ground bounds (8.95,0,5.8)..(14,4,11) and landing bounds (10,1.9,5.8)..(12,3.9,8.4); 0.9 m travel moves minimum X to 8.05 under the original vclose tolerance. The camera point has literal X 4.1 below the content minimum, while its logical-cell admission uses the production predicate. External geometry contributes its stated origin only, so these CPU expectations do not enclose loaded vault bytes or a rendered frame.
- * @evidence contracts/development/common.md#meaningful-documentation Placed contents and descendants supply the space bounds independently from its cell. A runtime vault contributes its origin, the operating door changes the box, and empty and unknown rooms return distinct outcomes.
- */
-export function test_architecture_built_environment_content_bounds(): void {
-  const closed: IAutoMovieBuiltEnvironment = residence();
-  TestValidator.equals(
-    "the stair-hall record validates",
-    AutoMovieEngineArchitecture.validateBuiltEnvironment({
-      environment: closed,
-    }).success,
-    true,
-  );
-
-  const ground: IAutoMovieSubjectBox | null =
-    AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
-      closed,
-      "stair-ground",
-    );
-  TestValidator.equals(
-    "the box is the staged contents, not the declared cell",
-    namedFacts([
-      ["measured", (): boolean => ground !== null],
-      [
-        "min",
-        (): boolean =>
-          ground !== null && vclose(ground.min, { x: 8.95, y: 0, z: 5.8 }),
-      ],
-      [
-        "max",
-        (): boolean =>
-          ground !== null && vclose(ground.max, { x: 14, y: 4, z: 11 }),
-      ],
-      [
-        "sameElementsAsTheNodeQuery",
-        (): boolean =>
-          AutoMovieEngineBuiltEnvironment.environmentSpaceNodes(
-            closed,
-            "stair-ground",
-          ).join(",") ===
-          [
-            "residence/stair-tower-west",
-            "residence/stair-tower-east",
-            "residence/stair-door-leaf",
-            "residence/stair-landing-slab",
-            "residence/stair-vault",
-          ].join(","),
-      ],
-    ]),
-    {
-      measured: true,
-      min: true,
-      max: true,
-      sameElementsAsTheNodeQuery: true,
-    },
-  );
-
-  TestValidator.equals(
-    "the declared cell puts a corner camera where the content is not",
-    namedFacts([
-      [
-        "cornerIsInTheSpace",
-        (): boolean =>
-          AutoMovieEngineBuiltEnvironment.environmentContainsPoint(
-            closed,
-            "stair-ground",
-            {
-              x: 4.1,
-              y: 1.62,
-              z: 6.1,
-            },
-          ),
-      ],
-      [
-        "cornerIsOutsideTheContent",
-        (): boolean => ground !== null && 4.1 < ground.min.x,
-      ],
-      [
-        "centreOfTheContentIsInTheSpace",
-        (): boolean =>
-          ground !== null &&
-          AutoMovieEngineBuiltEnvironment.environmentContainsPoint(
-            closed,
-            "stair-ground",
-            {
-              x: (ground.min.x + ground.max.x) / 2,
-              y: (ground.min.y + ground.max.y) / 2,
-              z: (ground.min.z + ground.max.z) / 2,
-            },
-          ),
-      ],
-    ]),
-    {
-      cornerIsInTheSpace: true,
-      cornerIsOutsideTheContent: true,
-      centreOfTheContentIsInTheSpace: true,
-    },
-  );
-
-  const landing: IAutoMovieSubjectBox | null =
-    AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
-      closed,
-      "stair-landing",
-    );
-  TestValidator.equals(
-    "a descendant space is measured on its own, referenced models included",
-    namedFacts([
-      ["measured", (): boolean => landing !== null],
-      [
-        "min",
-        (): boolean =>
-          landing !== null && vclose(landing.min, { x: 10, y: 1.9, z: 5.8 }),
-      ],
-      [
-        "max",
-        (): boolean =>
-          landing !== null && vclose(landing.max, { x: 12, y: 3.9, z: 8.4 }),
-      ],
-    ]),
-    { measured: true, min: true, max: true },
-  );
-
-  const opened: IAutoMovieSubjectBox | null =
-    AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
-      residence("open"),
-      "stair-ground",
-    );
-  TestValidator.equals(
-    "an opened leaf is measured where it rests, not where it was authored",
-    namedFacts([
-      ["measured", (): boolean => opened !== null],
-      [
-        "min",
-        (): boolean =>
-          opened !== null && vclose(opened.min, { x: 8.05, y: 0, z: 5.8 }),
-      ],
-      [
-        "max",
-        (): boolean =>
-          opened !== null && vclose(opened.max, { x: 14, y: 4, z: 11 }),
-      ],
-    ]),
-    { measured: true, min: true, max: true },
-  );
-
-  TestValidator.equals(
-    "a space holding nothing answers null beside an empty node list",
-    {
-      bounds: AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
-        closed,
-        "west-wing",
-      ),
-      nodes: AutoMovieEngineBuiltEnvironment.environmentSpaceNodes(
-        closed,
-        "west-wing",
-      ),
-    },
-    { bounds: null, nodes: [] },
-  );
-
-  TestValidator.equals(
-    "an undeclared logical space is refused by name",
-    throwsError(
-      (): IAutoMovieSubjectBox | null =>
-        AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
-          closed,
-          "cellar",
-        ),
-      ['has no logical space "cellar"'],
-    ),
-    true,
-  );
 }

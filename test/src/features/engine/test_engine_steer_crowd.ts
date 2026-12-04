@@ -185,18 +185,18 @@ export function test_engine_steer_crowd(): void {
       for (let j: number = i + 1; j < crowd.length; ++j)
         for (let t: number = 0; t <= 20; t += 0.25) {
           function at(k: number): IKinematic {
-            if (result !== null) {
-              const s: {
-                position: IAutoMovieVector3;
-                velocity: IAutoMovieVector3;
-              } = result.trajectories[k]!.at(t);
-              return { p: s.position, u: s.velocity };
-            }
-            const c: IAutoMovieCrowdAgent = crowd[k]!;
-            const g: IAutoMovieVector3 = goals[k]!;
-            const L: number = Math.hypot(g.x - c.at.x, g.z - c.at.z);
-            const s: number = Math.min(L, v * t);
-            return {
+        if (result !== null) {
+          const s: {
+            position: IAutoMovieVector3;
+            velocity: IAutoMovieVector3;
+          } = result.trajectories[k]!.at(t);
+          return { p: s.position, u: s.velocity };
+        }
+        const c: IAutoMovieCrowdAgent = crowd[k]!;
+        const g: IAutoMovieVector3 = goals[k]!;
+        const L: number = Math.hypot(g.x - c.at.x, g.z - c.at.z);
+        const s: number = Math.min(L, v * t);
+        return {
               p: point(
                 c.at.x + ((g.x - c.at.x) * s) / L,
                 c.at.z + ((g.z - c.at.z) * s) / L,
@@ -206,7 +206,7 @@ export function test_engine_steer_crowd(): void {
                   ? point(((g.x - c.at.x) * v) / L, ((g.z - c.at.z) * v) / L)
                   : point(0, 0),
             };
-          }
+      }
           const a: IKinematic = at(i);
           const b: IKinematic = at(j);
           const dx: number = b.p.x - a.p.x;

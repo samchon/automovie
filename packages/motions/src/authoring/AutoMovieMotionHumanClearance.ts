@@ -3,10 +3,10 @@ import {
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionChain,
   AutoMovieEngineMotionSampling,
-  type AutoMovieEngineMotionKeyCurve,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -16,10 +16,10 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanClearance,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
@@ -31,36 +31,37 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanSignature } from "../audit/AutoMovieMotionHumanSignature";
-import { humanFrameTurn } from "../posture/internal/humanFrameTurn";
-import { prepareHumanTrunkRegion } from "../compose/internal/solveHumanTrunkRegion";
-import { prepareFitHumanPlants } from "../posture/internal/prepareFitHumanPlants";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_BONES_ARMS } from "../posture/internal/HUMAN_BONES_ARMS";
-import { preparePoseBones } from "../posture/internal/preparePoseBones";
-import type { IPrepareHumanAdaptiveKnotsKnots } from "../posture/internal/IPrepareHumanAdaptiveKnotsKnots";
-import { prepareHumanAdaptiveKnots } from "../posture/internal/prepareHumanAdaptiveKnots";
-import { humanSampledKnotLimit } from "../posture/internal/humanSampledKnotLimit";
-import { prepareResolveHumanPosture } from "../posture/internal/resolveHumanPosture";
-import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
-import type { IHumanChainPrepared } from "../compose/internal/IHumanChainPrepared";
-import type { IHumanChainPlaced } from "../compose/internal/IHumanChainPlaced";
-import { humanChainBetween } from "../compose/internal/humanChainBetween";
-import { prepareHumanChainPlace } from "../compose/internal/humanChainPlace";
-import { prepareHumanChainWrite } from "../compose/internal/humanChainWrite";
-import { prepareHumanChain } from "../compose/internal/prepareHumanChain";
-import {
-  type IHumanClearanceFramed,
-  type IHumanClearanceFramedReader,
-  prepareHumanClearanceSubjectsFramed,
-} from "../compose/internal/humanClearanceSubjectsFramed";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
+import type { IHumanChainPlaced } from "../compose/internal/IHumanChainPlaced";
+import type { IHumanChainPrepared } from "../compose/internal/IHumanChainPrepared";
+import type { IHumanClearanceFramed } from "../compose/internal/IHumanClearanceFramed";
+import type {
+  IHumanClearanceFramedReader,
+} from "../compose/internal/IHumanClearanceFramedReader";
+import { humanChainBetween } from "../compose/internal/humanChainBetween";
+import { prepareHumanChain } from "../compose/internal/prepareHumanChain";
+import { prepareHumanChainPlace } from "../compose/internal/prepareHumanChainPlace";
+import { prepareHumanChainWrite } from "../compose/internal/prepareHumanChainWrite";
+import {
+  prepareHumanClearanceSubjectsFramed,
+} from "../compose/internal/prepareHumanClearanceSubjectsFramed";
+import { prepareHumanTrunkRegion } from "../compose/internal/prepareHumanTrunkRegion";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
-
-import { prepareHumanColliderPlacementPlace } from "../posture/internal/humanColliderPlacementPlace";
-import { prepareFirstHumanBinding } from "./internal/prepareFirstHumanBinding";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_BONES_ARMS } from "../posture/internal/HUMAN_BONES_ARMS";
 import type { IHumanColliderPlacementPlaced } from "../posture/internal/IHumanColliderPlacementPlaced";
+import type { IPrepareHumanAdaptiveKnotsKnots } from "../posture/internal/IPrepareHumanAdaptiveKnotsKnots";
+import { humanFrameTurn } from "../posture/internal/humanFrameTurn";
+import { humanSampledKnotLimit } from "../posture/internal/humanSampledKnotLimit";
+import { prepareFitHumanPlants } from "../posture/internal/prepareFitHumanPlants";
+import { prepareHumanAdaptiveKnots } from "../posture/internal/prepareHumanAdaptiveKnots";
+import { prepareHumanColliderPlacementPlace } from "../posture/internal/prepareHumanColliderPlacementPlace";
+import { preparePoseBones } from "../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../posture/internal/prepareResolveHumanPosture";
+import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import { prepareFirstHumanBinding } from "./internal/prepareFirstHumanBinding";
 
 /**
  * Clearance between body parts and what they must not pass through: signed
@@ -502,9 +503,7 @@ export namespace AutoMovieMotionHumanClearance {
               return { preferred: Math.max(minimum, value), minimum };
             })(props.margin, drawn!.value);
     const variations: IAutoMovieMotionHumanVariation.IUse[] =
-      drawn === undefined
-        ? []
-        : [{ ...drawn.use, value: stated!.preferred }];
+      drawn === undefined ? [] : [{ ...drawn.use, value: stated!.preferred }];
     const margins: readonly IKeptMargin[] = props.subjects.map(
       (subject: IAutoMovieMotionHumanClearance.ISubject): IKeptMargin => {
         if (stated !== undefined) return stated;
@@ -702,7 +701,6 @@ interface IStopped {
   reason: "held" | "gradient" | "budget";
 }
 
-
 /*
  * The angles of a bone the posture holds none for.
  */
@@ -829,7 +827,9 @@ function preparePartExternal(
     if (subject === undefined) return undefined;
     const fixed = prepareFirstHumanBinding((): readonly IAgainst[] | null => {
       const profile = subject.profile();
-      return profile === undefined ? null : prepareExternalAgainst(part, profile);
+      return profile === undefined
+        ? null
+        : prepareExternalAgainst(part, profile);
     });
     return (framed): IExternalSubject => ({
       framed,
@@ -852,7 +852,10 @@ function prepareExternalDistance(
   target: IAutoMoviePhysicalShape,
 ): IShapeDistance {
   try {
-    return AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, target);
+    return AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+      shape,
+      target,
+    );
   } catch (error) {
     // Keep a pair's error at its first distance read. An absent placed segment
     // never reaches its pairs.
@@ -871,7 +874,9 @@ function selectedOf(
 ): readonly IAutoMovieMotionHumanColliders.ISegment[] {
   return body.colliders.segments.filter(
     (segment: IAutoMovieMotionHumanColliders.ISegment): boolean =>
-      bones.some((bone: AutoMovieHumanoidBone): boolean => bone === segment.bone),
+      bones.some(
+        (bone: AutoMovieHumanoidBone): boolean => bone === segment.bone,
+      ),
   );
 }
 
@@ -1043,7 +1048,9 @@ function prepareRestore(
           short: worst.short,
           reason: "gradient",
         };
-      const away: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(gradient);
+      const away: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        gradient,
+      );
       const placed: IHumanChainPlaced = worst.chain.place(now);
       const centre: IAutoMovieVector3 = worst.segments[0]!.pose.position;
       work?.({
@@ -1081,8 +1088,8 @@ function least(
 ): number {
   let best: number = Infinity;
   for (const p of a) {
-    const readers: IAgainst =
-      external?.against[p.prepared.place] ?? p.prepared.own[subject]!;
+    const readers: IAgainst = (external?.against[p.prepared.place] ??
+      p.prepared.own[subject])!;
     for (let k: number = 0; k < p.shapes.length; ++k)
       for (let j: number = 0; j < b.length; ++j) {
         const q = b[j]!;

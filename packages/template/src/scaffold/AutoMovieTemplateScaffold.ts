@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { type Document, isMap, parseDocument, stringify, visit } from "yaml";
+import { isMap, parseDocument, stringify, visit, type Document } from "yaml";
 
 import type { IAutoMovieTemplateScaffoldProps } from "./IAutoMovieTemplateScaffoldProps";
 import type { IAutoMovieTemplateWorkspaceRequest } from "./IAutoMovieTemplateWorkspaceRequest";
@@ -31,7 +31,9 @@ export namespace AutoMovieTemplateScaffold {
   export function create(
     props: IAutoMovieTemplateScaffoldProps,
   ): Record<string, string> {
-    const name: string = AutoMovieTemplateScaffold.assertProjectName(props.name);
+    const name: string = AutoMovieTemplateScaffold.assertProjectName(
+      props.name,
+    );
     const skills: string =
       props.kind === "workspace-production"
         ? "../../../.agents/skills"
@@ -106,7 +108,9 @@ export namespace AutoMovieTemplateScaffold {
   export function renderWorkspace(
     input: IAutoMovieTemplateWorkspaceRequest.Input,
   ): string {
-    const workspace: IAutoMovieTemplateWorkspaceRequest.Mode = readRequest(input);
+    const workspace: IAutoMovieTemplateWorkspaceRequest.Mode = readRequest(
+      input,
+    );
     const settings: IScaffoldSettings = JSON.parse(
       fs.readFileSync(
         path.join(PACKAGE, "generated", "pnpm-workspace.json"),

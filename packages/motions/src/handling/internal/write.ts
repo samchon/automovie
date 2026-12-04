@@ -27,24 +27,24 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
-import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { prepareHumanArmReachAttitude } from "../../compose/internal/humanArmReachAttitude";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { prepareMotionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
+import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
+import { humanHeldHold } from "../../compose/internal/humanHeldHold";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanArmReachAttitude } from "../../compose/internal/prepareHumanArmReachAttitude";
+import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
+import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { heldDigits } from "./heldDigits";
 import { writeAdmission } from "./writeAdmission";
 import { writeWith } from "./writeWith";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
-import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
-import { humanHeldHold } from "../../compose/internal/humanHeldHold";
-import { prepareHumanHeldPoint } from "../../compose/internal/humanHeldPoint";
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 
 /*
  * Move the working point of a held tool along an authored planar stroke.
@@ -472,7 +472,11 @@ function strokePoint(
     return lengths[index]!;
   }
   const segment: ReturnType<typeof AutoMovieEngineKeyframeSearch.prepareSegment> =
-    AutoMovieEngineKeyframeSearch.prepareSegment(lengths.length, length, "next");
+    AutoMovieEngineKeyframeSearch.prepareSegment(
+      lengths.length,
+      length,
+      "next",
+    );
   return (distance: number): IAutoMovieVector3 => {
     if (distance <= 0) return first.point;
     if (distance >= last.length) return last.point;

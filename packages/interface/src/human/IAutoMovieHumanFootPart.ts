@@ -1,7 +1,7 @@
 import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
-import type { IAutoMovieHumanSectionSite } from "./IAutoMovieHumanSectionSite";
 import type { IAutoMovieHumanFootConnection } from "./IAutoMovieHumanFootConnection";
+import type { IAutoMovieHumanSectionSite } from "./IAutoMovieHumanSectionSite";
 
 /**
  * Fixed-floor foot inputs, independent site laws, optional dorsal source and

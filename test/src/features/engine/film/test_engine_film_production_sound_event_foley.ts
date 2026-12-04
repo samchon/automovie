@@ -28,10 +28,12 @@ import { productionSoundTimeline } from "../../internal/productionSoundTimeline"
  * 3. Missing shot, event, or asset references, duplicate ids, and invalid source
  *    or film spans refuse.
  * 4. Gain and fades follow the audio cue bounds even when the event is trimmed.
+ * 5. Two shot and event pairs containing colons stay distinct, and two cues
+ *    targeting one pair produce separate placements in authored cue order.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the exclusive out and included in, signed cue lead, repeated placement, preserved legacy tracks and addressed admission failures.
- * @evidence contracts/development/testing.md#behavioral-verification The test plans a prepared picture twice, without and with one adopted event cue. It compares placed event frames, audio identity and trim, fixed cues and semantic events, then changes individual references and cue spans to exercise refusal.
- * @evidence contracts/development/testing.md#independent-expectations The authored occurrence windows retain the contact at film frames 4 and 16 and exclude the occurrence whose tail is exclusive. Each retained sound placement carries the same source trim and its authored signed lead. Fixed cues have the same original records in both plans.
+ * @evidence contracts/development/testing.md#behavioral-verification The test plans a prepared picture without and with adopted event cues. It compares placed event frames, audio identity and trim, fixed cues and semantic events, then changes individual references and cue spans to exercise refusal. A separate two-shot cut cues different punctuated targets and layers cues on one target.
+ * @evidence contracts/development/testing.md#independent-expectations The authored occurrence windows retain the contact at film frames 4 and 16 and exclude the occurrence whose tail is exclusive. At 20 fps, the separate cut's 0.2 s and 0.35 s samples give picture frames 4 and 37, before cue offsets. Fixed cues have the same original records in both plans.
  */
 export function test_engine_film_production_sound_event_foley(): void {
   const timeline: IAutoMovieFilmTimeline = productionSoundTimeline();
@@ -132,6 +134,62 @@ export function test_engine_film_production_sound_event_foley(): void {
     "semantic events keep their own placement",
     synced.events,
     fixed.events,
+  );
+
+  const targets: readonly [shotId: string, eventId: string, time: number][] = [
+    ["cut", "part:hit", 0.2],
+    ["cut:part", "hit", 0.35],
+  ];
+  const contract = productionSoundContract();
+  const layered: IAutoMovieProductionSoundPlan =
+    AutoMovieEngineSound.deriveProductionSoundPlan({
+      ...input,
+      timeline: {
+        ...timeline,
+        segments: targets.map(([shotId], index) => ({
+          ...shot,
+          shot: shotId,
+          sourceOutFrame: 30,
+          startFrame: 30 * index,
+          endFrame: 30 * (index + 1),
+        })),
+      },
+      contracts: new Map(
+        targets.map(([shotId, eventId]) => [
+          shotId,
+          {
+            ...contract,
+            id: shotId,
+            events: [{ ...contract.events[0]!, id: eventId }],
+          },
+        ]),
+      ),
+      compiled: new Map(
+        targets.map(([shotId, eventId, time]) => [
+          shotId,
+          {
+            ...compiled,
+            shot: { ...compiled.shot, id: shotId },
+            eventSamples: [{ id: eventId, time }],
+          },
+        ]),
+      ),
+      eventCues: [
+        { ...cue, id: 'recorded"hit', shot: "cut:part", event: "hit" },
+        { ...cue, shot: "cut", event: "part:hit" },
+        { ...cue, id: "layer", shot: "cut", event: "part:hit", offsetFrames: 1 },
+      ],
+    });
+  TestValidator.equals(
+    "punctuated targets stay distinct and layered cues retain mix identities",
+    layered.cues
+      .slice(timeline.tracks.audio.length)
+      .map(({ id, startFrame }) => ({ id, startFrame })),
+    [
+      { id: '["recorded\\"hit","1:cut:part:hit"]', startFrame: 35 },
+      { id: '["recorded-contact","0:cut:part:hit"]', startFrame: 2 },
+      { id: '["layer","0:cut:part:hit"]', startFrame: 5 },
+    ],
   );
 
   const invalid: ReadonlyArray<

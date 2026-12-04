@@ -16,12 +16,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { PhysicalModelFixtures } from "../../internal/PhysicalModelFixtures";
 
-/** How far an anchor, a range or an untouched bone may move, rounding. */
-const KEPT: number = 1e-9;
-
-/** Poses by bone. */
-type Poses = Record<string, IAutoMovieRigidTransform>;
-
 /**
  * `preparePlanPhysicalContactTargets`'s self-avoidance fit resolves a body's own
  * overlap through its free joint coordinates, holding the root, every anchor,
@@ -289,3 +283,9 @@ export async function test_engine_physics_plan_physical_contact_targets(): Promi
       moved(folded, stuck) < KEPT,
   );
 }
+
+/** How far an anchor, a range or an untouched bone may move, rounding. */
+const KEPT: number = 1e-9;
+
+/** Poses by bone. */
+type Poses = Record<string, IAutoMovieRigidTransform>;

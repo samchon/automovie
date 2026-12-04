@@ -1,14 +1,14 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieAffordance,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDress,
+  IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlaceOverHead,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanWardrobeSide,
 } from "@automovie/interface";
 
@@ -17,6 +17,7 @@ import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase"
 import { AutoMovieMotionHumanCustody } from "../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanDefaults } from "../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanEntry } from "../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
@@ -34,6 +35,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    * @param context The hat, hand and manner.
    * @returns The hat row of {@link dress}, including the custody transfer.
    * @throws {AutoMovieMotionHumanRefusal} As {@link dress}.
+   * @mechanics delegated
    */
   export function dressHat(
     context: IAutoMovieMotionHumanActionContext<IDressRow>,
@@ -47,11 +49,15 @@ export namespace AutoMovieMotionHumanWardrobe {
    * @param context The glasses, hand and manner.
    * @returns The glasses row of {@link dress}, including the custody transfer.
    * @throws {AutoMovieMotionHumanRefusal} As {@link dress}.
+   * @mechanics delegated
    */
   export function dressGlasses(
     context: IAutoMovieMotionHumanActionContext<IDressRow>,
   ): IAutoMovieMotionHumanPrepared {
-    return dress({ ...context, params: { ...context.params, item: "glasses" } });
+    return dress({
+      ...context,
+      params: { ...context.params, item: "glasses" },
+    });
   }
 
   /** The zip rows and the free hand that works the slider. */
@@ -88,20 +94,16 @@ export namespace AutoMovieMotionHumanWardrobe {
    * @returns The prepared lift, descent and wear.
    * @throws {AutoMovieMotionHumanRefusal} For unordered phases, incompatible
    *   shell or entry grips, or an obstructed or unreachable path.
+   * @mechanics delegated
    */
   export function dressHelmet(
     context: IAutoMovieMotionHumanActionContext<IHelmet>,
   ): IAutoMovieMotionHumanPrepared {
-    const { prop, lift, lower, seat, recover }: IHelmet = context.params;
-    const phases = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "lift", length: lift, fixed: true, event: false },
-        { name: "lifted", length: lower, fixed: true, event: false },
-        { name: "placed", length: seat, fixed: true, event: false },
-        { name: "release", length: recover, fixed: true, event: false },
-      ],
-      names: { end: "relax" },
-    });
+    const { prop }: IHelmet = context.params;
+    const phases: IAutoMovieMotionHumanPhases<OverheadCue> = overheadPhases(
+      context,
+      context.params,
+    );
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
@@ -110,6 +112,50 @@ export namespace AutoMovieMotionHumanWardrobe {
           phases,
           prop,
           wear: "wear",
+          times: { lifted: "lifted", placed: "placed", release: "release" },
+        }),
+      ],
+      family: "dress",
+      decisive: "release",
+      interrupts: RECOVERY_CUTS,
+    });
+  }
+
+  /** A held neck loop, its recipient and the authored phase lengths. */
+  export type IPlaceOverHead = IAutoMovieMotionHumanPlaceOverHead &
+    Pick<IHelmet, "lift" | "lower" | "seat" | "recover">;
+
+  /**
+   * Lift a held neck loop over a stationary recipient's crown.
+   *
+   * Guide it to their nape at `placed`. The recipient wears it from
+   * `release`, the decisive cue. The cut opens at `relax`.
+   *
+   * @param context The dresser, held loop, recipient and authored phases.
+   * @returns The prepared placement and transfer of custody.
+   * @throws {AutoMovieMotionHumanRefusal} For unordered phases, incompatible
+   *   entry grips or loop geometry, a moving recipient, or an obstructed or
+   *   unreachable path.
+   * @mechanics delegated
+   */
+  export function placeOverHead(
+    context: IAutoMovieMotionHumanActionContext<IPlaceOverHead>,
+  ): IAutoMovieMotionHumanPrepared {
+    const { prop, partner, side }: IPlaceOverHead = context.params;
+    const phases: IAutoMovieMotionHumanPhases<OverheadCue> = overheadPhases(
+      context,
+      context.params,
+    );
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [
+        AutoMovieMotionHumanReach.overHead(context, {
+          type: "neckLoop",
+          phases,
+          prop,
+          partner,
+          ...(side === undefined ? {} : { side }),
           times: { lifted: "lifted", placed: "placed", release: "release" },
         }),
       ],
@@ -157,6 +203,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    * @throws {AutoMovieMotionHumanRefusal} For an unordered passage,
    *   incompatible garment, missing custody or support, or unreachable fit.
    * @see https://sites.cc.gatech.edu/gvu/people/faculty/greg.turk/paper_pages/2015_animating_human_dressing/index.html
+   * @mechanics delegated
    */
   export function thread(
     context: IAutoMovieMotionHumanActionContext<IThread>,
@@ -233,19 +280,13 @@ export namespace AutoMovieMotionHumanWardrobe {
    *   wear site, or for hat mode on a prop with both `hold` and `brace`
    *   sidewalls. `reach` when either hand cannot fit its goal.
    * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC6851484/
+   * @mechanics delegated
    */
   export function dress(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDress.IParams>,
   ): IAutoMovieMotionHumanPrepared {
     const { item, prop, hand, manner } = context.params;
     const hat: boolean = item === "hat";
-    const side: AutoMovieHumanSide =
-      hand ??
-      (context.entry.holds.left === prop && context.entry.holds.right !== prop
-        ? "left"
-        : "right");
-    const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
-    const otherSite: "Left" | "Right" = other === "left" ? "Left" : "Right";
     if (
       hat &&
       AutoMovieMotionHumanFrame.affords(context, {
@@ -261,6 +302,13 @@ export namespace AutoMovieMotionHumanWardrobe {
         reason: "the sidewall grips require a two-hand overhead placement",
         fix: "stage a hat with one hold for this action",
       });
+    const side: AutoMovieHumanSide = AutoMovieMotionHumanEntry.held(context, {
+      prop,
+      ...(hand === undefined ? {} : { side: hand }),
+      axis: "prop",
+    });
+    const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+    const otherSite: "Left" | "Right" = other === "left" ? "Left" : "Right";
     const worn: IAutoMovieMotionFrameTargetSite = {
       type: "site",
       site: hat ? "crown" : "noseBridge",
@@ -388,42 +436,24 @@ export namespace AutoMovieMotionHumanWardrobe {
    * @param context The occurrence with the staged garment, side and zip row.
    * @returns The prepared reach, grip, release and persistent slider drive.
    * @throws {AutoMovieMotionHumanRefusal} `affordance` on `side` for an
-   *   occupied hand or on `opening` for an incompatible zip. `reach` when
-   *   the hand cannot fit the slider, and `parameter` for an invalid drive.
+   *   occupied or supporting hand or on `opening` for an incompatible zip.
+   *   `reach` when the hand cannot fit the slider and `parameter` for an
+   *   invalid drive or slider state.
    * @throws {Error} When the occurrence cannot read the garment.
+   * @mechanics delegated
    */
   export function wardrobe(
     context: IAutoMovieMotionHumanActionContext<IZip>,
   ): IAutoMovieMotionHumanPrepared {
     const { kind, prop, side } = context.params;
-    const held: string | undefined = context.entry.holds[side];
-    if (held !== undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "side",
-        value: side,
-        reason: `the ${side} hand already holds ${held}`,
-        fix: "free the hand that works the zip",
-      });
-    const reader: IAutoMovieMotionHumanPropReader = context.prop(prop);
-    const slider: IAutoMovieAffordance | undefined =
-      reader.prop.affordances?.find((site) => site.id === "zip");
-    if (
-      reader.prop.articulate === undefined ||
-      slider?.kind !== "slider" ||
-      slider.travel === undefined ||
-      slider.travel <= 0 ||
-      !slider.parts?.length
-    )
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
+    AutoMovieMotionHumanEntry.free(context, { side, axis: "side" });
+    const { travel, distance }: IAutoMovieMotionHumanGrip.ISlideMeasurement =
+      AutoMovieMotionHumanGrip.measureSlide(context, {
+        prop,
+        site: "zip",
+        to: kind === "closeZip" ? "forwardStop" : "rest",
         axis: "opening",
-        value: "zip",
-        reason: "the closure needs an articulated slider with positive travel and visible parts",
-        fix: "declare the garment's zip slider and the pull it moves",
       });
-    const current: number = reader.state?.(context.offset)?.zip ?? 0;
-    const travel: number = (kind === "closeZip" ? slider.travel : 0) - current;
     const target: IAutoMovieMotionFrameTargetSite = {
       type: "site",
       entity: prop,
@@ -447,7 +477,7 @@ export namespace AutoMovieMotionHumanWardrobe {
           },
           {
             name: "zipHeld",
-            length: { type: "transport", reach: Math.abs(travel) },
+            length: { type: "transport", reach: distance },
           },
           { name: "strokeEnd", length: { type: "transport", reach } },
         ],
@@ -527,3 +557,31 @@ const RECOVERY_CUTS: IAutoMovieMotionHumanPrepared["interrupts"] =
   AutoMovieMotionHumanCut.table({
     rows: [{ target: "any", window: "fromRelax" }],
   });
+
+/** Lay out the shared lift, descent, hold and recovery cues. */
+function overheadPhases(
+  context: IAutoMovieMotionHumanActionContext,
+  { lift, lower, seat, recover }: Pick<
+    AutoMovieMotionHumanWardrobe.IHelmet,
+    "lift" | "lower" | "seat" | "recover"
+  >,
+): IAutoMovieMotionHumanPhases<OverheadCue> {
+  return AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [
+      { name: "lift", length: lift, fixed: true, event: false },
+      { name: "lifted", length: lower, fixed: true, event: false },
+      { name: "placed", length: seat, fixed: true, event: false },
+      { name: "release", length: recover, fixed: true, event: false },
+    ],
+    names: { end: "relax" },
+  });
+}
+
+type OverheadCue =
+  | "start"
+  | "lift"
+  | "lifted"
+  | "placed"
+  | "release"
+  | "end"
+  | "relax";

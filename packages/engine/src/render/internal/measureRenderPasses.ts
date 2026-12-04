@@ -3,9 +3,9 @@ import type {
   IAutoMovieRenderSubject,
 } from "@automovie/interface";
 
+import { AutoMovieEngineRenderMeasure } from "../AutoMovieEngineRenderMeasure";
 import type { AutoMovieEngineRenderMeasureTypes } from "../AutoMovieEngineRenderMeasureTypes";
 import type { measureRenderTextures } from "./measureRenderTextures";
-import { AutoMovieEngineRenderMeasure } from "../AutoMovieEngineRenderMeasure";
 
 /*
  * The render inventory's frame-pass phase: the lights, their shadow passes, the

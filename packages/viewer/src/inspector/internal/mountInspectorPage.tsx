@@ -1,5 +1,5 @@
 import { StrictMode } from "react";
-import { type Root, createRoot } from "react-dom/client";
+import { createRoot, type Root } from "react-dom/client";
 
 import { AutoMovieViewerInspector } from "../AutoMovieViewerInspector";
 import { AutoMovieViewerInspectorPage } from "../AutoMovieViewerInspectorPage";

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, type AutoMovieEngineMotionClip } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  type AutoMovieEngineMotionClip,
+} from "@automovie/engine";
 import type {
   IAutoMovieClip,
   IAutoMovieQuaternion,

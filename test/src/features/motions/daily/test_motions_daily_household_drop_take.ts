@@ -56,11 +56,19 @@ export async function test_motions_daily_household_drop_take(): Promise<void> {
   const drop: IAutoMovieMotionHumanSegment = take
     .segments("a")
     .find((segment: IAutoMovieMotionHumanSegment) => segment.id === "drop")!;
-  TestValidator.equals("the drop publishes its cue", drop.motion.events.map((event) => event.name), ["dropped"]);
+  TestValidator.equals(
+    "the drop publishes its cue",
+    drop.motion.events.map((event) => event.name),
+    ["dropped"],
+  );
   TestValidator.predicate(
     "the ball leaves exactly 0.3 s into the drop",
     nclose(take.flights("ball")[0]!.launch, drop.offset + 0.3, 1e-9),
   );
-  TestValidator.equals("the ball's custody", ballPossessions(take.play("ball")), ["hold:a:false", "launch:a"]);
+  TestValidator.equals(
+    "the ball's custody",
+    ballPossessions(take.play("ball")),
+    ["hold:a:false", "launch:a"],
+  );
   assertTakeClean("the household drop", take);
 }

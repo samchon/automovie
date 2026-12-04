@@ -1,7 +1,10 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
 
-import { humanGraspHandOblique } from "./humanGraspHandOblique";
 import { HUMAN_GRIP_CANDIDATES_STEP } from "./HUMAN_GRIP_CANDIDATES_STEP";
+import { humanGraspHandOblique } from "./humanGraspHandOblique";
 
 /*
  * The tilts a round part is taken at in a power grip, degrees: from the
@@ -13,7 +16,10 @@ export function humanGripCandidatesTilts(
   side: AutoMovieHumanSide,
 ): number[] {
   const diagonal: number = humanGraspHandOblique(body, side);
-  const steps: number = Math.max(1, Math.ceil(Math.abs(diagonal) / HUMAN_GRIP_CANDIDATES_STEP));
+  const steps: number = Math.max(
+    1,
+    Math.ceil(Math.abs(diagonal) / HUMAN_GRIP_CANDIDATES_STEP),
+  );
   return Array.from(
     { length: steps + 1 },
     (_: unknown, i: number): number => (diagonal * i) / steps,

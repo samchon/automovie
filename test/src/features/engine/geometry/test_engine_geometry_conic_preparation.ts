@@ -18,8 +18,6 @@ import { ConstructionConicFieldOracle } from "../../internal/construction/Constr
 import { moduleFunctionCoverage } from "../../internal/moduleFunctionCoverage";
 import { nclose } from "../../internal/predicates";
 
-type Scalar = IAutoMovieViewSectionField.IStationJet;
-
 /**
  * `AutoMovieEngineViewSectionField.prepare` prepares a section field from four
  * station values and shoulders (each with its first two derivatives) without
@@ -328,3 +326,5 @@ export async function test_engine_geometry_conic_preparation(): Promise<void> {
     session.disconnect();
   }
 }
+
+type Scalar = IAutoMovieViewSectionField.IStationJet;

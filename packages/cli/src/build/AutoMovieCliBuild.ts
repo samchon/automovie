@@ -1,4 +1,5 @@
 import { planPageBuildOptions } from "../production/internal/planPageBuildOptions";
+import { planPageResolveOptions } from "../production/internal/planPageResolveOptions";
 
 /** Node host that bundles a production's own page with its Vite. */
 export namespace AutoMovieCliBuild {
@@ -21,13 +22,12 @@ export namespace AutoMovieCliBuild {
    * Use it instead of `vite build`. It calls the production's own Vite `build`
    * with the production's root, so Vite reads the production's
    * `vite.config.*`, `index.html`, `public` folder and output folder (`dist`
-   * unless the config names another) as `vite build` does. Over that
-   * configuration it sets only the bundling the published SDK needs, the same
-   * options the capture and render draw page builds with: target ES2022 and
-   * every CommonJS module wrapped (`build.commonjsOptions.strictRequires`),
-   * which the SDK's require cycles need. The production's `vite.config.ts`
-   * therefore needs no AutoMovie setting. To serve the page while authoring,
-   * use `pnpm run dev` or `automovie inspect` instead.
+   * unless the config names another) as `vite build` does. Like the capture and
+   * render draw page, it sets target ES2022 and wraps every CommonJS module
+   * (`build.commonjsOptions.strictRequires`) for the SDK's require cycles.
+   * If the production can resolve Three, Vite uses that copy for the SDK and
+   * the production's modules. To serve the page while authoring, use
+   * `pnpm run dev` or `automovie inspect`.
    *
    * Follows `astro build` (withastro/astro `packages/astro/src/core/build`),
    * a framework command that runs Vite's `build` over the project's Vite
@@ -48,7 +48,11 @@ export namespace AutoMovieCliBuild {
       );
     const vite: IVite = props.vite as IVite;
     try {
-      await vite.build({ root: props.root, build: planPageBuildOptions() });
+      await vite.build({
+        root: props.root,
+        resolve: planPageResolveOptions(props.root),
+        build: planPageBuildOptions(),
+      });
     } catch (error) {
       throw new Error(`automovie build failed in ${props.root}`, {
         cause: error,

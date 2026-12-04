@@ -1,9 +1,10 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { PoolWaterRecipe } from "./internal/PoolWaterRecipe";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieEngineMath } from "@automovie/engine";
 
 /** Public operations for Auto Movie Archetype Pool Water. */
 export namespace AutoMovieArchetypePoolWater {
@@ -24,87 +25,87 @@ export namespace AutoMovieArchetypePoolWater {
     params: AutoMovieArchetypePoolWater.IParams = {},
     seed?: number,
   ): AutoMovieArchetype<"water", AutoMovieArchetypePoolWater.Dimension, null> {
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePoolWater.Dimension> =
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePoolWater.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "poolWater",
       PoolWaterRecipe.UNITS,
       seed,
       params,
     );
-  const {
+    const {
     width,
     length,
   }: Record<AutoMovieArchetypePoolWater.Dimension, number> = draw.dimensions(
     PoolWaterRecipe.BANDS,
   );
-  const x: number = width / 2;
-  const z: number = length / 2;
+    const x: number = width / 2;
+    const z: number = length / 2;
 
-  return new AutoMovieArchetype<
+    return new AutoMovieArchetype<
     "water",
     AutoMovieArchetypePoolWater.Dimension,
     null
   >({
-    archetype: draw.archetype,
-    id: params.id ?? draw.archetype,
-    name: "Pool water",
-    parts: [
-      {
-        id: "surface",
-        name: "Water surface",
-        geometry: {
-          type: "mesh",
-          mesh: {
-            positions: [-x, 0, -z, -x, 0, z, x, 0, z, x, 0, -z],
-            normals: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0],
-            indices: [0, 1, 2, 0, 2, 3],
-            uvs: null,
-            skin: null,
+      archetype: draw.archetype,
+      id: params.id ?? draw.archetype,
+      name: "Pool water",
+      parts: [
+        {
+          id: "surface",
+          name: "Water surface",
+          geometry: {
+            type: "mesh",
+            mesh: {
+              positions: [-x, 0, -z, -x, 0, z, x, 0, z, x, 0, -z],
+              normals: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0],
+              indices: [0, 1, 2, 0, 2, 3],
+              uvs: null,
+              skin: null,
+            },
           },
+          material: "water",
+          attachedBone: null,
+          transform: null,
         },
-        material: "water",
-        attachedBone: null,
-        transform: null,
-      },
-    ],
-    affordances: [
-      {
-        id: "water",
-        kind: "surface",
-        frame: AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 }),
-        extent: null,
-        width,
-        depth: length,
-      },
-    ],
-    materials: [
-      {
-        id: "water",
-        name: "Pool water",
-        baseColor: AutoMovieEngineMath.srgbHexToLinearColor("#439dc6"),
-        metallic: 0,
-        roughness: 0.42,
-        emissive: null,
-        opacity: 0.42,
-        alphaMode: "blend",
-        baseColorTexture: null,
-      },
-    ],
-    properties: null,
-    friction: null,
-    kineticFriction: null,
-    surfaces: {},
-    material: null,
-    restitution: null,
-    drag: null,
-    contact: null,
-    fractures: [],
-    masses: {},
-    dimensions: draw.values,
-    provenance: draw.provenance,
-    spans: [],
-  });
-}
+      ],
+      affordances: [
+        {
+          id: "water",
+          kind: "surface",
+          frame: AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 }),
+          extent: null,
+          width,
+          depth: length,
+        },
+      ],
+      materials: [
+        {
+          id: "water",
+          name: "Pool water",
+          baseColor: AutoMovieEngineMath.srgbHexToLinearColor("#439dc6"),
+          metallic: 0,
+          roughness: 0.42,
+          emissive: null,
+          opacity: 0.42,
+          alphaMode: "blend",
+          baseColorTexture: null,
+        },
+      ],
+      properties: null,
+      friction: null,
+      kineticFriction: null,
+      surfaces: {},
+      material: null,
+      restitution: null,
+      drag: null,
+      contact: null,
+      fractures: [],
+      masses: {},
+      dimensions: draw.values,
+      provenance: draw.provenance,
+      spans: [],
+    });
+  }
 
   /** The separate width and length axes of the rectangle. */
   export type Dimension = "width" | "length";

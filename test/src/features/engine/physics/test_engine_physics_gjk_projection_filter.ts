@@ -73,9 +73,13 @@ export function test_engine_physics_gjk_projection_filter(): void {
   const prepStart: NodeJS.CpuUsage | undefined = profiling
     ? process.cpuUsage()
     : undefined;
-  const placePoint = AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(sphere);
+  const placePoint = AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(
+    sphere,
+  );
   const placeFlush = AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(flush);
-  const placeRaised = AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(raised);
+  const placeRaised = AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(
+    raised,
+  );
   const exactFloor = AutoMovieEnginePhysics.preparePhysicalShapeGjk(5);
   const openFloor = AutoMovieEnginePhysics.preparePhysicalShapeGjk(0);
   const fixedFlush = AutoMovieEnginePhysics.preparePhysicalShapeGjkPair(

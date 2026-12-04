@@ -3,52 +3,15 @@ import {
   AutoMovieEnginePlayback,
 } from "@automovie/engine";
 import {
+  IAutoMovieSequence,
+  IAutoMovieShot,
   type IAutoMoviePlaybackEntry,
   type IAutoMoviePlaybackSample,
   type IAutoMoviePlaybackTimeline,
-  IAutoMovieSequence,
-  IAutoMovieShot,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/predicates";
-
-/**
- * Builds an authored empty-motion shot with a supplied id and span; its
- * playback entry owns assertions derived from the stated trims, overlap clocks
- * and boundaries.
- */
-function shot(id: string, duration: number): IAutoMovieShot {
-  return {
-    id,
-    name: null,
-    scene: "scene-duel",
-    camera: "cam-main",
-    cameraMotion: null,
-    performances: [],
-    objectMotions: [],
-    duration,
-  };
-}
-
-/**
- * Compares exact categorical playback ids and tolerant clocks/blend weights;
- * cursor-versus-resolver agreement cannot catch a shared playbackSampleAt
- * formula defect.
- */
-function sameSample(
-  a: IAutoMoviePlaybackSample,
-  b: IAutoMoviePlaybackSample,
-): boolean {
-  if (a.shot !== b.shot) return false;
-  if (!nclose(a.time, b.time)) return false;
-  if (a.blend === null || b.blend === null) return a.blend === b.blend;
-  return (
-    a.blend.shot === b.blend.shot &&
-    nclose(a.blend.time, b.blend.time) &&
-    nclose(a.blend.alpha, b.blend.alpha)
-  );
-}
 
 /**
  * Runs the forward cursor across real layouts and compares shot, local clock
@@ -249,4 +212,41 @@ export function test_engine_film_playback_cursor(): void {
     bigSeen.add(cur.shot);
   }
   TestValidator.equals("large-N visited all 200 shots", bigSeen.size, 200);
+}
+
+/**
+ * Builds an authored empty-motion shot with a supplied id and span; its
+ * playback entry owns assertions derived from the stated trims, overlap clocks
+ * and boundaries.
+ */
+function shot(id: string, duration: number): IAutoMovieShot {
+  return {
+    id,
+    name: null,
+    scene: "scene-duel",
+    camera: "cam-main",
+    cameraMotion: null,
+    performances: [],
+    objectMotions: [],
+    duration,
+  };
+}
+
+/**
+ * Compares exact categorical playback ids and tolerant clocks/blend weights;
+ * cursor-versus-resolver agreement cannot catch a shared playbackSampleAt
+ * formula defect.
+ */
+function sameSample(
+  a: IAutoMoviePlaybackSample,
+  b: IAutoMoviePlaybackSample,
+): boolean {
+  if (a.shot !== b.shot) return false;
+  if (!nclose(a.time, b.time)) return false;
+  if (a.blend === null || b.blend === null) return a.blend === b.blend;
+  return (
+    a.blend.shot === b.blend.shot &&
+    nclose(a.blend.time, b.blend.time) &&
+    nclose(a.blend.alpha, b.blend.alpha)
+  );
 }

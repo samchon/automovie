@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_POSTURE_KNEE } from "./HUMAN_POSTURE_KNEE";
-import { prepareLowerHumanPostureToPlants } from "./lowerHumanPostureToPlants";
 import { prepareHumanPostureShort } from "./prepareHumanPostureShort";
+import { prepareLowerHumanPostureToPlants } from "./prepareLowerHumanPostureToPlants";
 
 /*
  * A posture with its root lowered along gravity to the highest height at which

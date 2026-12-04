@@ -1,13 +1,12 @@
-import type {
-  IAutoMovieCollisionActor,
-  IAutoMovieSkeletonTopology,
-  IAutoMovieViolationCollector,
-} from "@automovie/interface";
 import {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieCapsuleProxy,
+  type IAutoMovieCollisionActor,
+  type IAutoMovieSkeletonTopology,
+  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
+
 import { AutoMovieEngineShapeValidation } from "../AutoMovieEngineShapeValidation";
 
 /*

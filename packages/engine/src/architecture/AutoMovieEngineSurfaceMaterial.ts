@@ -1,21 +1,21 @@
 import {
   type IAutoMovieGenerateSurfacePattern,
-  type IAutoMovieSurfacePatternResult,
-  type IAutoMovieSurfacePattern,
-  type IAutoMovieSurfacePatternZone,
-  type IAutoMoviePatternPoint,
-  type IAutoMoviePatternPlacement,
-  type IAutoMoviePatternExclusion,
   type IAutoMoviePatternCandidate,
-  type IAutoMoviePatternZoneQuantities,
+  type IAutoMoviePatternExclusion,
+  type IAutoMoviePatternPlacement,
+  type IAutoMoviePatternPoint,
   type IAutoMoviePatternQuantities,
+  type IAutoMoviePatternZoneQuantities,
+  type IAutoMovieSurfacePattern,
+  type IAutoMovieSurfacePatternResult,
+  type IAutoMovieSurfacePatternZone,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { AutoMovieEngineMaxPatternCells } from "./AutoMovieEngineMaxPatternCells";
 import { positive } from "../geometry/internal/positive";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineArchitecture } from "./AutoMovieEngineArchitecture";
+import { AutoMovieEngineMaxPatternCells } from "./AutoMovieEngineMaxPatternCells";
 
 /*
  * Domain constant separating variant draws from every other seeded decision.
@@ -160,7 +160,9 @@ function layZone(
           validateCandidate(zone, candidate, origin, seen),
           region,
         );
-        const clipped: number = AutoMovieEngineArchitecture.patternPolygonArea(outline);
+        const clipped: number = AutoMovieEngineArchitecture.patternPolygonArea(
+          outline,
+        );
         if (clipped <= AREA_EPSILON) continue;
         const removed: number = exclusions.reduce(
           (sum: number, exclusion: IAutoMoviePatternPoint[]): number =>
@@ -446,7 +448,9 @@ function overlapArea(
   subject: readonly IAutoMoviePatternPoint[],
   clipper: readonly IAutoMoviePatternPoint[],
 ): number {
-  return AutoMovieEngineArchitecture.patternPolygonArea(AutoMovieEngineArchitecture.clipPatternPolygon(subject, clipper));
+  return AutoMovieEngineArchitecture.patternPolygonArea(
+    AutoMovieEngineArchitecture.clipPatternPolygon(subject, clipper),
+  );
 }
 
 /*

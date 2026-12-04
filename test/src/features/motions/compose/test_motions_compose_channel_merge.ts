@@ -3,10 +3,11 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { humanChannelCovers } from "../../../../../packages/motions/src/compose/internal/humanChannelCovers";
-import { humanChannelClaims } from "../../../../../packages/motions/src/compose/internal/humanChannelClaims";
-import { prepareHumanChannelMerge } from "../../../../../packages/motions/src/compose/internal/prepareHumanChannelMerge";
 import { TestValidator } from "@nestia/e2e";
+
+import { humanChannelClaims } from "../../../../../packages/motions/src/compose/internal/humanChannelClaims";
+import { humanChannelCovers } from "../../../../../packages/motions/src/compose/internal/humanChannelCovers";
+import { prepareHumanChannelMerge } from "../../../../../packages/motions/src/compose/internal/prepareHumanChannelMerge";
 
 /** A goal at a height, planted or not. */
 function goal(y: number, planted: boolean): IAutoMovieHumanLimbGoal {
@@ -88,7 +89,10 @@ const WAVE: IAutoMovieMotionHumanPosture = {
  */
 export function test_motions_compose_channel_merge(): void {
   // 1. A one-hand wave.
-  const waved: IAutoMovieMotionHumanPosture = prepareHumanChannelMerge(["rightArm", "rightHand"])(WALK, WAVE);
+  const waved: IAutoMovieMotionHumanPosture = prepareHumanChannelMerge(["rightArm", "rightHand"])(
+    WALK,
+    WAVE,
+  );
   TestValidator.predicate(
     "the wave takes the right arm and keeps the walk's support",
     waved.joints.rightUpperArm === WAVE.joints.rightUpperArm &&

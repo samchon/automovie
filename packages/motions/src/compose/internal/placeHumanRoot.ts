@@ -1,5 +1,9 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanRoot } from "@automovie/interface";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanRoot,
+} from "@automovie/interface";
+
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * Root primitives: the whole body moved and turned on the floor, in the

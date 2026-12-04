@@ -7,9 +7,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { archetypeExtent } from "../../internal/archetypeExtent";
 
-/** A millimetre, the tolerance of #3368 for a placed contact. */
-const MM: number = 1e-3;
-
 /**
  * A beer tower stands at Perlick's sizes with Micro Matic's faucets.
  *
@@ -68,3 +65,6 @@ export function test_archetype_beer_tap(): void {
   }
   TestValidator.equals("a beer tower is its makers'", findings, []);
 }
+
+/** A millimetre, the tolerance of #3368 for a placed contact. */
+const MM: number = 1e-3;

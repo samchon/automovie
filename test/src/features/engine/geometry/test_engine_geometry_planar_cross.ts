@@ -19,26 +19,42 @@ export function test_engine_geometry_planar_cross(): void {
   // 1.
   TestValidator.equals(
     "ccw",
-    AutoMovieEngineGeometry.planarCross({ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }),
+    AutoMovieEngineGeometry.planarCross(
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+      { x: 0, y: 1 },
+    ),
     1,
   );
   TestValidator.equals(
     "cw",
-    AutoMovieEngineGeometry.planarCross({ x: 0, y: 0 }, { x: 0, y: 1 }, { x: 1, y: 0 }),
+    AutoMovieEngineGeometry.planarCross(
+      { x: 0, y: 0 },
+      { x: 0, y: 1 },
+      { x: 1, y: 0 },
+    ),
     -1,
   );
 
   // 2.
   TestValidator.equals(
     "shifted",
-    AutoMovieEngineGeometry.planarCross({ x: 1, y: 1 }, { x: 3, y: 1 }, { x: 1, y: 4 }),
+    AutoMovieEngineGeometry.planarCross(
+      { x: 1, y: 1 },
+      { x: 3, y: 1 },
+      { x: 1, y: 4 },
+    ),
     6,
   );
 
   // 3.
   TestValidator.equals(
     "collinear",
-    AutoMovieEngineGeometry.planarCross({ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 2 }),
+    AutoMovieEngineGeometry.planarCross(
+      { x: 0, y: 0 },
+      { x: 1, y: 1 },
+      { x: 2, y: 2 },
+    ),
     0,
   );
 }

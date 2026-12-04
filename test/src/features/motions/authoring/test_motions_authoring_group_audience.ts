@@ -154,7 +154,9 @@ async function checkAudienceApplause(): Promise<void> {
           matching(mixed[index]!.claps, commonBeat)),
     );
   }
-  const joining: number = mixed.filter((part) => matching(part.claps, commonBeat)).length;
+  const joining: number = mixed.filter((part) =>
+    matching(part.claps, commonBeat),
+  ).length;
   TestValidator.predicate(
     "partial synchrony keeps both solo and common beats",
     joining > 0 && joining < ensemble.members.length,
@@ -174,7 +176,8 @@ async function checkAudienceApplause(): Promise<void> {
   TestValidator.predicate(
     "a track beyond array capacity refuses before allocating claps",
     throwsError(
-      () => AutoMovieMotionHumanGroup.applause({ ...props, sync: 1, end: 2 ** 32 }),
+      () =>
+        AutoMovieMotionHumanGroup.applause({ ...props, sync: 1, end: 2 ** 32 }),
       "array capacity",
     ),
   );

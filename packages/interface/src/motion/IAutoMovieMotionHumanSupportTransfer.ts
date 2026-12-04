@@ -9,8 +9,9 @@ export interface IAutoMovieMotionHumanSupportTransfer {
   /**
    * Defaults to stationary docking through trailing touchdown. Set co-moving
    * for scenic gangways sharing an upright rigid motion during that interval.
-   * The planner samples the relative deck frame and all four deck corners on
-   * the film clock, allowing 1 mm of drift and 0.1 degrees of relative turn.
+   * At entry and trailing touchdown the planner checks level within 2 mm at
+   * the farthest corner. At touchdown it checks the centre and all four
+   * corners within 5 mm of their expected positions in the selected frame.
    */
   docking?: "stationary" | "co-moving";
 

@@ -3,10 +3,11 @@ import type {
   IAutoMovieGrammarSubjectObservation,
   IAutoMovieNormalizedGrammarShot,
 } from "@automovie/interface";
+
 import type { IScreenRelation } from "./IScreenRelation";
+import type { ScreenSign } from "./ScreenSign";
 import { relativeScreenDirection } from "./relativeScreenDirection";
 import { screenRelation } from "./screenRelation";
-import type { ScreenSign } from "./ScreenSign";
 
 /*
  * Files an eyeline finding when a reverse or a continuation of the outgoing

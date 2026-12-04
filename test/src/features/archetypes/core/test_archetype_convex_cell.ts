@@ -1,9 +1,9 @@
 import {
-  type AutoMovieArchetype,
   AutoMovieArchetypeAssembly,
   AutoMovieArchetypeBuilder,
   AutoMovieArchetypeConvexCell,
   AutoMovieArchetypeDrawSession,
+  type AutoMovieArchetype,
   type AutoMovieArchetypeMass,
 } from "@automovie/archetypes";
 import type {
@@ -336,9 +336,8 @@ export function test_archetype_convex_cell(): void {
     { x: halfRoot, y: 0, z: 0, w: halfRoot },
   );
   const reposed: AutoMovieArchetype<"hinge", never> = opened.reposed(
-    opened.parts.map(
-      (part: IAutoMovieModelPart): IAutoMovieModelPart =>
-        part.id === "moving" ? { ...part, transform: reposeFrame } : part,
+    opened.parts.map((part: IAutoMovieModelPart): IAutoMovieModelPart =>
+      part.id === "moving" ? { ...part, transform: reposeFrame } : part,
     ),
   );
   observation.expectCell(

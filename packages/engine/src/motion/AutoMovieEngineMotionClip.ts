@@ -1,21 +1,26 @@
 import {
   AutoMovieHumanoidBone,
-  type AutoMovieInterpolation,
   IAutoMovieBone,
+  IAutoMovieGait,
+  IAutoMovieGaitLimb,
+  IAutoMovieJointAxes,
+  IAutoMovieJointPose,
+  IAutoMovieKeyframe,
+  IAutoMovieMotion,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieTrack,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+  type AutoMovieInterpolation,
   type IAutoMovieClip,
   type IAutoMovieCreateDynamicActorExtendClip,
   type IAutoMovieCreateDynamicActorJabClip,
   type IAutoMovieCreateDynamicActorPoseClip,
   type IAutoMovieEntity,
-  IAutoMovieGait,
   type IAutoMovieGaitCycle,
-  IAutoMovieGaitLimb,
   type IAutoMovieImportedNodeBoneMapping,
   type IAutoMovieImportedNodeMotionProps,
-  IAutoMovieJointAxes,
-  IAutoMovieJointPose,
-  IAutoMovieKeyframe,
-  IAutoMovieMotion,
   type IAutoMovieMotionClipBridge,
   type IAutoMovieMotionKeyTolerance,
   type IAutoMovieMotionPose,
@@ -23,42 +28,37 @@ import {
   type IAutoMovieMotionToClip,
   type IAutoMovieNode,
   type IAutoMoviePlacement,
-  IAutoMoviePose,
   type IAutoMovieProfile,
-  IAutoMovieQuaternion,
   type IAutoMovieRecoilPush,
   type IAutoMovieResolvedJointAngles,
   type IAutoMovieRestFrame,
   type IAutoMovieRigidTransform,
   type IAutoMovieSampledChannel,
   type IAutoMovieSkeleton,
-  IAutoMovieTrack,
-  IAutoMovieTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineEntity } from "../entity/AutoMovieEngineEntity";
-import { AutoMovieEngineRigidTransform } from "../math/AutoMovieEngineRigidTransform";
 import { AutoMovieEngineBoneIndex } from "../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineHumanoidJointAxes } from "../kinematics/AutoMovieEngineHumanoidJointAxes";
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import type { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoMovieEngineKinematicsJointRotation";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineRigidTransform } from "../math/AutoMovieEngineRigidTransform";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { prepareActorWeightedArmPose } from "../perform/internal/actorWeightedArmPose";
+import { prepareActorWeightedArmPose } from "../perform/internal/prepareActorWeightedArmPose";
+import { AutoMovieEnginePhysics } from "../physics/AutoMovieEnginePhysics";
 import { AutoMovieEngineMotionRootNodeId } from "../resolve/AutoMovieEngineMotionRootNodeId";
 import { AutoMovieEngineResolve } from "../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
-import { prepareLerpChannelValues } from "../resolve/internal/lerpChannelValues";
-import { prepareSlerpChannelValues } from "../resolve/internal/slerpChannelValues";
+import { lerpChannelValues } from "../resolve/internal/lerpChannelValues";
+import { prepareSlerpChannelValues } from "../resolve/internal/prepareSlerpChannelValues";
 import { AutoMovieEngineHumanoidRestFrame } from "../rom/AutoMovieEngineHumanoidRestFrame";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineMotionSampling } from "./AutoMovieEngineMotionSampling";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { AutoMovieEnginePhysics } from "../physics/AutoMovieEnginePhysics";
 import { selectMotionKnots } from "./internal/selectMotionKnots";
 
 /** Public operations for Auto Movie Engine Motion Clip. */
@@ -515,10 +515,7 @@ export namespace AutoMovieEngineMotionClip {
     ) => IAutoMovieTransform | null =
       rootTrack === undefined
         ? (): null => null
-        : prepareRoot(
-            rootTrack,
-            hips!.source.rest.translation,
-          );
+        : prepareRoot(rootTrack, hips!.source.rest.translation);
     const readers: readonly ILowerBone[] = bones.map(prepareLowerBone);
 
     // A clinical keyframe cannot ease by a cubic, so a cubic-spline clip lowers
@@ -943,11 +940,8 @@ export namespace AutoMovieEngineMotionClip {
   ): IAutoMovieMotion[] {
     const gaits: IAutoMovieGait[] = profile.gaits ?? [];
     assertUniqueProfileGaitNames(gaits);
-    return gaits.map(
-      (gait: IAutoMovieGait): IAutoMovieMotion =>
-        prepareGaitMotion(skeleton, gait, samples)(
-          `${profile.id}:${gait.name}`,
-        ),
+    return gaits.map((gait: IAutoMovieGait): IAutoMovieMotion =>
+      prepareGaitMotion(skeleton, gait, samples)(`${profile.id}:${gait.name}`),
     );
   }
 
@@ -1218,7 +1212,7 @@ export namespace AutoMovieEngineMotionClip {
           : AutoMovieEngineQuaternion.identity(),
       };
     });
-    const reference = props.reference ?? frames[0]!;
+    const reference: IAutoMovieRigidTransform = (props.reference ?? frames[0])!;
     const inverse = AutoMovieEngineQuaternion.inverse(reference.rotation);
     const axes = props.translation ?? ["x", "z"];
     const roots = frames.map((frame): IAutoMovieRigidTransform => {
@@ -1423,7 +1417,7 @@ function reduceTrack(
       const span: number = times[to]! - start;
       const read = rotation
         ? prepareSlerpChannelValues(left, right)
-        : prepareLerpChannelValues(left, right);
+        : lerpChannelValues.prepareLerpChannelValues(left, right);
       return (sample: number): number => {
         const u: number = (times[sample]! - start) / span;
         const source: number[] = rows[sample]!;
@@ -1763,22 +1757,34 @@ interface IGestureStop {
 }
 
 const BOW: readonly IGestureStop[] = [
-  { ratio: 0, joints: [
-    gestureJoint("spine", { flexion: 0 }),
-    gestureJoint("head", { flexion: 0 }),
-  ] },
-  { ratio: 0.35, joints: [
-    gestureJoint("spine", { flexion: 50 }),
-    gestureJoint("head", { flexion: 15 }),
-  ] },
-  { ratio: 0.7, joints: [
-    gestureJoint("spine", { flexion: 50 }),
-    gestureJoint("head", { flexion: 15 }),
-  ] },
-  { ratio: 1, joints: [
-    gestureJoint("spine", { flexion: 0 }),
-    gestureJoint("head", { flexion: 0 }),
-  ] },
+  {
+    ratio: 0,
+    joints: [
+      gestureJoint("spine", { flexion: 0 }),
+      gestureJoint("head", { flexion: 0 }),
+    ],
+  },
+  {
+    ratio: 0.35,
+    joints: [
+      gestureJoint("spine", { flexion: 50 }),
+      gestureJoint("head", { flexion: 15 }),
+    ],
+  },
+  {
+    ratio: 0.7,
+    joints: [
+      gestureJoint("spine", { flexion: 50 }),
+      gestureJoint("head", { flexion: 15 }),
+    ],
+  },
+  {
+    ratio: 1,
+    joints: [
+      gestureJoint("spine", { flexion: 0 }),
+      gestureJoint("head", { flexion: 0 }),
+    ],
+  },
 ];
 
 const NOD: readonly IGestureStop[] = [
@@ -1812,21 +1818,30 @@ const CROUCH: readonly IGestureStop[] = [
  */
 const KICK: readonly IGestureStop[] = [
   { ratio: 0, joints: [] },
-  { ratio: 0.22, joints: [
-    gestureJoint("rightUpperLeg", { flexion: 55 }),
-    gestureJoint("rightLowerLeg", { flexion: 75 }),
-    gestureJoint("spine", { flexion: -6 }),
-  ] },
-  { ratio: 0.42, joints: [
-    gestureJoint("rightUpperLeg", { flexion: 68 }),
-    gestureJoint("rightLowerLeg", { flexion: 6 }),
-    gestureJoint("spine", { flexion: -8 }),
-  ] },
-  { ratio: 0.62, joints: [
-    gestureJoint("rightUpperLeg", { flexion: 52 }),
-    gestureJoint("rightLowerLeg", { flexion: 72 }),
-    gestureJoint("spine", { flexion: -5 }),
-  ] },
+  {
+    ratio: 0.22,
+    joints: [
+      gestureJoint("rightUpperLeg", { flexion: 55 }),
+      gestureJoint("rightLowerLeg", { flexion: 75 }),
+      gestureJoint("spine", { flexion: -6 }),
+    ],
+  },
+  {
+    ratio: 0.42,
+    joints: [
+      gestureJoint("rightUpperLeg", { flexion: 68 }),
+      gestureJoint("rightLowerLeg", { flexion: 6 }),
+      gestureJoint("spine", { flexion: -8 }),
+    ],
+  },
+  {
+    ratio: 0.62,
+    joints: [
+      gestureJoint("rightUpperLeg", { flexion: 52 }),
+      gestureJoint("rightLowerLeg", { flexion: 72 }),
+      gestureJoint("spine", { flexion: -5 }),
+    ],
+  },
   { ratio: 1, joints: [] },
 ];
 
@@ -1838,16 +1853,22 @@ const KICK: readonly IGestureStop[] = [
  */
 const STAGGER: readonly IGestureStop[] = [
   { ratio: 0, joints: [] },
-  { ratio: 0.2, joints: [
-    gestureJoint("spine", { flexion: 18, abduction: 24 }),
-    gestureJoint("rightUpperLeg", { flexion: 30 }),
-    gestureJoint("rightLowerLeg", { flexion: 22 }),
-  ] },
-  { ratio: 0.5, joints: [
-    gestureJoint("spine", { flexion: 6, abduction: -20 }),
-    gestureJoint("leftUpperLeg", { flexion: 24 }),
-    gestureJoint("leftLowerLeg", { flexion: 16 }),
-  ] },
+  {
+    ratio: 0.2,
+    joints: [
+      gestureJoint("spine", { flexion: 18, abduction: 24 }),
+      gestureJoint("rightUpperLeg", { flexion: 30 }),
+      gestureJoint("rightLowerLeg", { flexion: 22 }),
+    ],
+  },
+  {
+    ratio: 0.5,
+    joints: [
+      gestureJoint("spine", { flexion: 6, abduction: -20 }),
+      gestureJoint("leftUpperLeg", { flexion: 24 }),
+      gestureJoint("leftLowerLeg", { flexion: 16 }),
+    ],
+  },
   { ratio: 0.75, joints: [gestureJoint("spine", { flexion: 8, abduction: 6 })] },
   { ratio: 1, joints: [] },
 ];
@@ -1889,11 +1910,14 @@ const DRAW: readonly IGestureStop[] = [
   { ratio: 0, joints: [] },
   { ratio: 0.3, joints: drawPose() },
   { ratio: 0.62, joints: drawPose() },
-  { ratio: 0.82, joints: [
-    gestureJoint("leftUpperArm", { flexion: 86, abduction: 8 }),
-    gestureJoint("rightUpperArm", { abduction: 70, flexion: 34 }),
-    gestureJoint("rightLowerArm", { flexion: 30 }),
-  ] },
+  {
+    ratio: 0.82,
+    joints: [
+      gestureJoint("leftUpperArm", { flexion: 86, abduction: 8 }),
+      gestureJoint("rightUpperArm", { abduction: 70, flexion: 34 }),
+      gestureJoint("rightLowerArm", { flexion: 30 }),
+    ],
+  },
   { ratio: 1, joints: [] },
 ];
 
@@ -1906,26 +1930,35 @@ const DRAW: readonly IGestureStop[] = [
  */
 const THROW: readonly IGestureStop[] = [
   { ratio: 0, joints: [] },
-  { ratio: 0.3, joints: [
-    gestureJoint("rightUpperArm", { abduction: 92, flexion: -46 }),
-    gestureJoint("rightLowerArm", { flexion: 108 }),
-    gestureJoint("leftUpperArm", { abduction: 18, flexion: 62 }),
-    gestureJoint("leftLowerArm", { flexion: 16 }),
-    gestureJoint("spine", { flexion: -8, twist: -22 }),
-  ] },
-  { ratio: 0.52, joints: [
-    gestureJoint("rightUpperArm", { abduction: 104, flexion: 60 }),
-    gestureJoint("rightLowerArm", { flexion: 16 }),
-    gestureJoint("leftUpperArm", { abduction: 24, flexion: -22 }),
-    gestureJoint("leftLowerArm", { flexion: 24 }),
-    gestureJoint("spine", { flexion: 16, twist: 16 }),
-  ] },
-  { ratio: 0.74, joints: [
-    gestureJoint("rightUpperArm", { abduction: 62, flexion: 30 }),
-    gestureJoint("rightLowerArm", { flexion: 36 }),
-    gestureJoint("leftUpperArm", { abduction: 20, flexion: -10 }),
-    gestureJoint("spine", { flexion: 12, twist: 4 }),
-  ] },
+  {
+    ratio: 0.3,
+    joints: [
+      gestureJoint("rightUpperArm", { abduction: 92, flexion: -46 }),
+      gestureJoint("rightLowerArm", { flexion: 108 }),
+      gestureJoint("leftUpperArm", { abduction: 18, flexion: 62 }),
+      gestureJoint("leftLowerArm", { flexion: 16 }),
+      gestureJoint("spine", { flexion: -8, twist: -22 }),
+    ],
+  },
+  {
+    ratio: 0.52,
+    joints: [
+      gestureJoint("rightUpperArm", { abduction: 104, flexion: 60 }),
+      gestureJoint("rightLowerArm", { flexion: 16 }),
+      gestureJoint("leftUpperArm", { abduction: 24, flexion: -22 }),
+      gestureJoint("leftLowerArm", { flexion: 24 }),
+      gestureJoint("spine", { flexion: 16, twist: 16 }),
+    ],
+  },
+  {
+    ratio: 0.74,
+    joints: [
+      gestureJoint("rightUpperArm", { abduction: 62, flexion: 30 }),
+      gestureJoint("rightLowerArm", { flexion: 36 }),
+      gestureJoint("leftUpperArm", { abduction: 20, flexion: -10 }),
+      gestureJoint("spine", { flexion: 12, twist: 4 }),
+    ],
+  },
   { ratio: 1, joints: [] },
 ];
 
@@ -2205,12 +2238,11 @@ function prepareLocals(
         AutoMovieEngineKinematics.prepareJointToQuaternion(axes, frame),
     );
   return (pose: IAutoMoviePose): readonly IAutoMovieQuaternion[] =>
-    bones.map(
-      ({ rest }: IMappedBone, index: number): IAutoMovieQuaternion =>
-        AutoMovieEngineQuaternion.multiply(
-          rest,
-          composers[index]!(pose.joints[index]!),
-        ),
+    bones.map(({ rest }: IMappedBone, index: number): IAutoMovieQuaternion =>
+      AutoMovieEngineQuaternion.multiply(
+        rest,
+        composers[index]!(pose.joints[index]!),
+      ),
     );
 }
 

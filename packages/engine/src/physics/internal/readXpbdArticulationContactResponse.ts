@@ -14,24 +14,24 @@ export namespace readXpbdArticulationContactResponse {
   ) => number[] {
     const { yaw, pressure } = objective;
     return (row, point, counted) => {
-    const d: IAutoMovieVector3 = row.direction;
-    function about(center: IAutoMovieVector3): IAutoMovieVector3 {
-      return row.moment === true
-        ? d
-        : AutoMovieEngineVector3.cross(
-            AutoMovieEngineVector3.subtract(point, center),
-            d,
-          );
-    }
-    const force: number[] = row.moment === true ? [0, 0, 0] : [d.x, d.y, d.z];
-    const moments: number[] = yaw ? [about(yaw.center).y] : [];
-    const moment: IAutoMovieVector3 | undefined =
+      const d: IAutoMovieVector3 = row.direction;
+      function about(center: IAutoMovieVector3): IAutoMovieVector3 {
+        return row.moment === true
+          ? d
+          : AutoMovieEngineVector3.cross(
+              AutoMovieEngineVector3.subtract(point, center),
+              d,
+            );
+      }
+      const force: number[] = row.moment === true ? [0, 0, 0] : [d.x, d.y, d.z];
+      const moments: number[] = yaw ? [about(yaw.center).y] : [];
+      const moment: IAutoMovieVector3 | undefined =
       pressure && counted ? about(pressure.point) : undefined;
-    return [
-      ...force,
-      ...moments,
-      ...(pressure ? (moment ? [moment.x, moment.z] : [0, 0]) : []),
-    ];
+      return [
+        ...force,
+        ...moments,
+        ...(pressure ? (moment ? [moment.x, moment.z] : [0, 0]) : []),
+      ];
     };
   }
 

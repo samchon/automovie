@@ -19,27 +19,27 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
-
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { motionClock } from "../../compose/internal/motionClock";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StaggerFeet } from "./StaggerFeet";
-import { prepareStaggerArms } from "./staggerArms";
+import { prepareStaggerArms } from "./prepareStaggerArms";
+import { prepareStaggerResolved } from "./prepareStaggerResolved";
+import { prepareStaggerRocking } from "./prepareStaggerRocking";
 import { staggerBounds } from "./staggerBounds";
 import { staggerContacts } from "./staggerContacts";
 import { staggerRecover } from "./staggerRecover";
 import { staggerRecovery } from "./staggerRecovery";
-import { prepareStaggerResolved, staggerResolved } from "./staggerResolved";
-import { prepareStaggerRocking } from "./staggerRocking";
+import { staggerResolved } from "./staggerResolved";
 import { staggerShift } from "./staggerShift";
-import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
-import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
-import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 
 /*
  * A stagger: a blow pushes the centre of mass past the base of support and

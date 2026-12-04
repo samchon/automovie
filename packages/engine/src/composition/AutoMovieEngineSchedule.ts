@@ -2,21 +2,21 @@ import type {
   IAutoMovieCheckLegality,
   IAutoMovieComposition,
   IAutoMovieEvaluateSchedule,
+  IAutoMovieIntent,
   IAutoMovieMeasureSchedule,
   IAutoMovieSchedule,
+  IAutoMovieScheduleCallbackRefusal,
+  IAutoMovieScheduleContext,
+  IAutoMovieScheduleEntry,
   IAutoMovieScheduleLaws,
   IAutoMovieScheduleResult,
-  IAutoMovieScheduleCallbackRefusal,
   IAutoMovieScheduleSite,
-  IAutoMovieScheduleEntry,
   IAutoMovieScheduleWalk,
-  IAutoMovieScheduleContext,
-  IAutoMovieIntent,
 } from "@automovie/interface";
 
-import { AutoMovieEngineScheduleWalk } from "./AutoMovieEngineScheduleWalk";
-import { AutoMovieEngineSchedulePlace } from "./AutoMovieEngineSchedulePlace";
 import { AutoMovieEngineScheduleError } from "./AutoMovieEngineScheduleError";
+import { AutoMovieEngineSchedulePlace } from "./AutoMovieEngineSchedulePlace";
+import { AutoMovieEngineScheduleWalk } from "./AutoMovieEngineScheduleWalk";
 
 /** Public operations for Auto Movie Engine Schedule. */
 export namespace AutoMovieEngineSchedule {
@@ -56,35 +56,35 @@ export namespace AutoMovieEngineSchedule {
     travel: (from: number, to: number) => number | undefined,
   ): (at: number, margin: number) => number {
     return (at: number, margin: number): number => {
-    if (margin <= 0 || at >= end) return at + 1;
-    function certified(j: number): boolean {
-      const moved: number | undefined = travel(at, j);
-      if (moved === undefined) return false;
-      if (moved < 0)
+      if (margin <= 0 || at >= end) return at + 1;
+      function certified(j: number): boolean {
+        const moved: number | undefined = travel(at, j);
+        if (moved === undefined) return false;
+        if (moved < 0)
         throw new RangeError(`A grid advancement's bound is negative, ${moved}`);
-      return moved < margin;
-    }
+        return moved < margin;
+      }
 
     // Gallop: `lo` is the last index known certified, `hi` the first known not.
-    let lo: number = at;
-    let hi: number = end + 1;
-    for (let step: number = 1; ; step *= 2) {
-      const j: number = Math.min(end, at + step);
-      if (!certified(j)) {
-        hi = j;
-        break;
+      let lo: number = at;
+      let hi: number = end + 1;
+      for (let step: number = 1; ; step *= 2) {
+        const j: number = Math.min(end, at + step);
+        if (!certified(j)) {
+          hi = j;
+          break;
+        }
+        lo = j;
+        if (j === end) return end + 1;
       }
-      lo = j;
-      if (j === end) return end + 1;
-    }
 
     // Halve the last gallop to the first index not certified.
-    while (hi - lo > 1) {
-      const mid: number = lo + Math.floor((hi - lo) / 2);
-      if (certified(mid)) lo = mid;
-      else hi = mid;
-    }
-    return hi;
+      while (hi - lo > 1) {
+        const mid: number = lo + Math.floor((hi - lo) / 2);
+        if (certified(mid)) lo = mid;
+        else hi = mid;
+      }
+      return hi;
     };
   }
 
@@ -164,12 +164,6 @@ export namespace AutoMovieEngineSchedule {
         states[named[subject]!] = latest[subject]!.state;
       return { time: t, active, states };
     };
-  }
-
-  /** A schedule's entry with its subject's place among the subjects. */
-  interface ISubjectEntry {
-    entry: IAutoMovieScheduleEntry;
-    subject: number;
   }
 
   /**
@@ -296,9 +290,6 @@ export namespace AutoMovieEngineSchedule {
     throw result.error;
   }
 
-  /** The schedule or the failure at the boundary that produced it. */
-  type Result = IAutoMovieScheduleResult<AutoMovieEngineScheduleError>;
-
   /**
    * Place a composition and retain the first failure through nested demands.
    *
@@ -319,6 +310,15 @@ export namespace AutoMovieEngineSchedule {
     }
   }
 
+  /** A schedule's entry with its subject's place among the subjects. */
+  interface ISubjectEntry {
+    entry: IAutoMovieScheduleEntry;
+    subject: number;
+  }
+
+  /** The schedule or the failure at the boundary that produced it. */
+  type Result = IAutoMovieScheduleResult<AutoMovieEngineScheduleError>;
+
   class Failure {
     constructor(readonly result: Extract<Result, { success: false }>) {}
   }
@@ -337,7 +337,11 @@ export namespace AutoMovieEngineSchedule {
         } catch (error) {
           if (error instanceof Failure) throw error;
           throw new Failure({
-            success: false, type: "callback", axis, error, site: walk.site!(),
+            success: false,
+            type: "callback",
+            axis,
+            error,
+            site: walk.site!(),
           });
         }
       };
@@ -629,7 +633,9 @@ export namespace AutoMovieEngineSchedule {
           ? walk.entries.at(-1)
           : progress.cut === undefined
             ? undefined
-            : walk.entries.find((entry, i): boolean => i >= first && entry.intent === leading);
+            : walk.entries.find(
+                (entry, i): boolean => i >= first && entry.intent === leading,
+              );
         if (progress.cut !== undefined && own !== undefined)
           walk.interrupted[progress.cut] = own.index;
         progress.cut =
@@ -713,12 +719,17 @@ export namespace AutoMovieEngineSchedule {
         );
       };
     }
-    return located(walk, node, walk.slot, AutoMovieEngineSchedulePlace.prepareAt(
+    return located(
       walk,
       node,
-      (part: IAutoMovieComposition): ((start: number) => number) =>
-        preparePlace(walk, part),
-    ));
+      walk.slot,
+      AutoMovieEngineSchedulePlace.prepareAt(
+        walk,
+        node,
+        (part: IAutoMovieComposition): ((start: number) => number) =>
+          preparePlace(walk, part),
+      ),
+    );
   }
 
   /** Locate the first failing placement before unwinding a demand or alignment. */
@@ -729,9 +740,9 @@ export namespace AutoMovieEngineSchedule {
     place: (start: number) => number,
   ): (start: number) => number {
     const ordinal: number | undefined = node.type === "at"
-      ? node.index ?? (node.event === undefined ? undefined : 0)
+      ? (node.index ?? (node.event === undefined ? undefined : 0))
       : node.type === "intent" && node.intent.until?.type === "anchor-event"
-        ? node.intent.until.index ?? 0
+        ? (node.intent.until.index ?? 0)
         : undefined;
     return (start: number): number => {
       const outer = walk.site;
