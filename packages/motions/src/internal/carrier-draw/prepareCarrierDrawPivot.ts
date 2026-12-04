@@ -1,8 +1,3 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -15,11 +10,17 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type { ICarrierDrawPivot } from "./ICarrierDrawPivot";
+import type { ICarrierDrawPull } from "./ICarrierDrawPull";
+import type { ICarrierDrawRoots } from "./ICarrierDrawRoots";
 import { HUMAN_OPERATE_REACH } from "../../compose/internal/HUMAN_OPERATE_REACH";
 import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { drawFromCarrierPulling } from "./drawFromCarrierPulling";
 
 /*
  * The pulled carrier's pivot. A long blade leaves its scabbard low and in front
@@ -40,15 +41,15 @@ import { drawFromCarrierPulling } from "./drawFromCarrierPulling";
  * wrist already within reach needs neither; one neither brings within it turns
  * straight at the shoulder and is refused by the reach check that follows.
  */
-export function drawFromCarrierPivot(
+export function prepareCarrierDrawPivot(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDrawFromCarrier>,
   from: IAutoMovieMotionHumanDrawFromCarrier.IFrom,
   side: AutoMovieHumanSide,
-  pulled: drawFromCarrierPulling.IPulled,
+  pulled: ICarrierDrawPull,
   posture: IAutoMovieMotionHumanPosture,
   wristOf: (frame: IAutoMovieRigidTransform) => IAutoMovieRigidTransform,
   travel: number,
-): drawFromCarrierPivot.IPivot {
+): ICarrierDrawPivot {
   const reader: ReturnType<typeof context.prop> = context.prop(from.prop);
   const carrier: IAutoMovieRigidTransform = reader.frame(context.offset);
   const hangerLocal: IAutoMovieAffordance | undefined = (
@@ -119,7 +120,7 @@ export function drawFromCarrierPivot(
   const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.subtract(slid(travel).position, slid(0).position),
   );
-  function roots(e: IAutoMovieVector3): drawFromCarrierPivot.IRoots | null {
+  function roots(e: IAutoMovieVector3): ICarrierDrawRoots | null {
     const de: number = AutoMovieEngineVector3.dot(along, e);
     const disc: number =
       de * de - AutoMovieEngineVector3.dot(e, e) + reach * reach;
@@ -132,7 +133,7 @@ export function drawFromCarrierPivot(
     roots(AutoMovieEngineVector3.subtract(pulled.wrist.position, holding))
       ?.high ?? 0,
   );
-  const least: drawFromCarrierPivot.IRoots | null = roots(
+  const least: ICarrierDrawRoots | null = roots(
     AutoMovieEngineVector3.subtract(drawn, shoulder),
   );
   const back: number = Math.min(
@@ -205,45 +206,4 @@ export function drawFromCarrierPivot(
     blade: (ratio: number, distance: number): IAutoMovieRigidTransform =>
       carry(slid(distance), ratio),
   };
-}
-
-/*
- * `drawFromCarrierPivot` and its records.
- */
-export namespace drawFromCarrierPivot {
-  /*
-   * The two roots of a point's slide back along a carrier's line that put it at
-   * an arm's reach from a shoulder, metres; the reach holds between them.
-   */
-  export interface IRoots {
-    /*
-     * The lesser root.
-     */
-    low: number;
-
-    /*
-     * The greater root.
-     */
-    high: number;
-  }
-
-  /*
-   * A pulled carrier's pivot: the frames its slide and turn about its hanger
-   * give.
-   */
-  export interface IPivot {
-    /*
-     * The drawn object's world frame at a share of the pivot and a slider
-     * travel, metres.
-     */
-    blade(ratio: number, travel: number): IAutoMovieRigidTransform;
-    /*
-     * A frame carried rigidly with the carrier by a share of the pivot: the
-     * pulling hand's wrist.
-     */
-    carry(
-      frame: IAutoMovieRigidTransform,
-      ratio: number,
-    ): IAutoMovieRigidTransform;
-  }
 }

@@ -1,17 +1,13 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanDrawFromCarrier,
   IAutoMovieMotionHumanProp,
   IAutoMovieResolvedBone,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
-
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import type { ICarrierDrawPull } from "./ICarrierDrawPull";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -21,10 +17,10 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
  * worn carrier at its throat, and the carrier hangs from a bone of this
  * performer.
  */
-export function drawFromCarrierPulling(
+export function prepareCarrierDrawPull(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDrawFromCarrier>,
   side: AutoMovieHumanSide,
-): drawFromCarrierPulling.IPulled | null {
+): ICarrierDrawPull | null {
   const pull: IAutoMovieMotionHumanDrawFromCarrier.IPull | undefined =
     context.params.pull;
   if (pull === undefined) return null;
@@ -70,49 +66,4 @@ export function drawFromCarrierPulling(
     bone: worn.bone,
     turn: (side === "right" ? 1 : -1) * (pull.turn ?? 0),
   };
-}
-
-/*
- * `drawFromCarrierPulling` and its records.
- */
-export namespace drawFromCarrierPulling {
-  /*
-   * The other hand's pull on a worn carrier, read from the entry.
-   */
-  export interface IPulled {
-    /*
-     * The pulling hand.
-     */
-    side: AutoMovieHumanSide;
-
-    /*
-     * Its contact part.
-     */
-    part: IAutoMovieMotionHumanContactWindow["part"];
-
-    /*
-     * Its limb.
-     */
-    limb: AutoMovieHumanLimb;
-
-    /*
-     * Its wrist at the start, world.
-     */
-    wrist: IAutoMovieRigidTransform;
-
-    /*
-     * Its elbow's hint.
-     */
-    bend: IAutoMovieVector3;
-
-    /*
-     * The bone the carrier hangs from, worn on again at the end.
-     */
-    bone: AutoMovieHumanoidBone;
-
-    /*
-     * The trunk's twist, degrees toward the performer's left.
-     */
-    turn: number;
-  }
 }

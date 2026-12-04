@@ -1,12 +1,5 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanLimbReference,
@@ -25,24 +18,32 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type { ICarrierDrawPivot } from "./ICarrierDrawPivot";
+import type { ICarrierDrawPull } from "./ICarrierDrawPull";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
 import { preparePutDownTarget } from "../../compose/internal/preparePutDownTarget";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+import { HumanPrehension } from "../../handling/internal/HumanPrehension";
+import { humanReachStance } from "../../handling/internal/humanReachStance";
+import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
+import { pickUpPosture } from "../../handling/internal/pickUpPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
-import { HumanPrehension } from "./HumanPrehension";
-import { drawFromCarrierJudge } from "./drawFromCarrierJudge";
-import { drawFromCarrierOver } from "./drawFromCarrierOver";
-import { drawFromCarrierPivot } from "./drawFromCarrierPivot";
-import { drawFromCarrierPulling } from "./drawFromCarrierPulling";
-import { humanReachStance } from "./humanReachStance";
-import { pickUpAdjust } from "./pickUpAdjust";
-import { pickUpPosture } from "./pickUpPosture";
+import { judgeCarrierDrawGrip } from "./judgeCarrierDrawGrip";
+import { prepareCarrierDrawOver } from "./prepareCarrierDrawOver";
+import { prepareCarrierDrawPivot } from "./prepareCarrierDrawPivot";
+import { prepareCarrierDrawPull } from "./prepareCarrierDrawPull";
+import { readCarrierDrawEntry } from "./readCarrierDrawEntry";
 
 /*
  * Draw a gripped object out of its carrier along a straight line, the inverse
@@ -117,44 +118,13 @@ export const drawFromCarrier: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHum
  * carrier is not named, on
  * `from.aperture` when the two affordances are not a straight aligned line or
  * the fitted hand leaves its planned place on the grip by more than
- * `drawFromCarrierJudge.GRIP`, and on `from.point` when the object is not
+ * `CARRIER_DRAW_GRIP_SLACK`, and on `from.point` when the object is not
  * seated there.
  */
 function plan(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDrawFromCarrier>,
 ): IAutoMovieMotionHumanActionPlan {
-  const { prop, from } = context.params;
-  const side: AutoMovieHumanSide = context.params.hand ?? "right";
-  const holding: string | undefined =
-    side === "left" ? context.entry.holds.left : context.entry.holds.right;
-  if (!prop || holding !== prop)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "prop",
-      value: prop,
-      feasible: {
-        kind: "alternatives",
-        values: [holding ?? "none"],
-      },
-      reason:
-        "a draw starts with the seated object gripped by the drawing hand",
-      fix: "grip the object with that hand first, with a pickup of no lift",
-    });
-  if (
-    from === undefined ||
-    !from.prop ||
-    !from.aperture ||
-    !from.point ||
-    from.prop === prop
-  )
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "from",
-      value: from?.prop ?? "absent",
-      feasible: { kind: "alternatives", values: ["a separate carrier"] },
-      reason: "a draw needs a seat and an opening on a separate carrier",
-      fix: "name the carrier and both of its affordances",
-    });
+  const { prop, from, side } = readCarrierDrawEntry(context);
 
   // The object's world frame on the seat and at the opening.
   function at(point: string): IAutoMovieRigidTransform {
@@ -234,7 +204,7 @@ function plan(
   const start: IAutoMovieRigidTransform = wrist(shown);
   const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(line);
   const distance: number = AutoMovieEngineVector3.length(line);
-  const pulled: drawFromCarrierPulling.IPulled | null = drawFromCarrierPulling(
+  const pulled: ICarrierDrawPull | null = prepareCarrierDrawPull(
     context,
     side,
   );
@@ -249,10 +219,10 @@ function plan(
   // A pulled carrier slides back along its line and turns about where it
   // hangs while the slider runs, so the blade leaves low and in front along
   // the moving line; otherwise the line holds.
-  const pivot: drawFromCarrierPivot.IPivot | null =
+  const pivot: ICarrierDrawPivot | null =
     pulled === null
       ? null
-      : drawFromCarrierPivot(
+      : prepareCarrierDrawPivot(
           context,
           from,
           side,
@@ -349,7 +319,7 @@ function plan(
   const use: IAutoMovieMotionPropHold["use"] =
     side === "left" ? context.entry.uses.left : context.entry.uses.right;
   if (context.carrier !== undefined)
-    return drawFromCarrierOver({
+    return prepareCarrierDrawOver({
       context,
       side,
       prop,
@@ -481,7 +451,7 @@ function plan(
   };
 
   // The fitted hand must stay on the guided object's grip.
-  drawFromCarrierJudge(
+  judgeCarrierDrawGrip(
     context,
     plan,
     bone,

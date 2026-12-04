@@ -1,30 +1,25 @@
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrehension,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanDrawFromCarrier,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrehension,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieMotionPropHold,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { ICarrierDrawOver } from "./ICarrierDrawOver";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { drawFromCarrierPulling } from "./drawFromCarrierPulling";
 
 /*
  * The draw over a carrier: a seated rider drawing from a carrier worn on its
@@ -34,8 +29,8 @@ import { drawFromCarrierPulling } from "./drawFromCarrierPulling";
  * draw's, carried into that bone's frame at the entry; the trunk's turn of a
  * long draw is the carrier's, so it is left out.
  */
-export function drawFromCarrierOver(
-  over: drawFromCarrierOver.IOver,
+export function prepareCarrierDrawOver(
+  over: ICarrierDrawOver,
 ): IAutoMovieMotionHumanActionPlan {
   const {
     context,
@@ -49,7 +44,7 @@ export function drawFromCarrierOver(
     use,
     pulled,
     retreat,
-  }: drawFromCarrierOver.IOver = over;
+  }: ICarrierDrawOver = over;
   const worn: IAutoMovieMotionHumanProp["worn"] = context.prop(from.prop).prop
     .worn;
   const frame: AutoMovieHumanoidBone =
@@ -182,59 +177,4 @@ export function drawFromCarrierOver(
       return { ...posture, limbs };
     },
   };
-}
-
-/*
- * `drawFromCarrierOver` and its records.
- */
-export namespace drawFromCarrierOver {
-  /*
-   * What a draw over a carrier is planned from, as the grounded draw read it.
-   */
-  export interface IOver {
-    /*
-     * The action's context, its carrier present.
-     */
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDrawFromCarrier>;
-    /*
-     * The drawing hand.
-     */
-    side: AutoMovieHumanSide;
-    /*
-     * The drawn object.
-     */
-    prop: string;
-    /*
-     * The carrier and its affordances.
-     */
-    from: IAutoMovieMotionHumanDrawFromCarrier.IFrom;
-    /*
-     * The draw line, world metres at the entry.
-     */
-    line: IAutoMovieVector3;
-    /*
-     * The draw's length, seconds.
-     */
-    duration: number;
-    /*
-     * The drawing wrist's transport, world at the entry.
-     */
-    transport: IAutoMovieMotionHumanPrehension.ITransport;
-    /*
-     * The drawing elbow's hint, world at the entry.
-     */
-    bend: IAutoMovieVector3;
-    /*
-     * The hand's use of the object.
-     */
-    use: IAutoMovieMotionPropHold["use"];
-    /*
-     * The other hand's pull, when it pulls.
-     */
-    pulled: drawFromCarrierPulling.IPulled | null;
-    /*
-     * The pulling wrist's transport, world at the entry.
-     */
-    retreat: IAutoMovieMotionHumanPrehension.ITransport | null;
-  }
 }
