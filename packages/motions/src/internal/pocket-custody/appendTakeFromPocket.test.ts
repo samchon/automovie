@@ -10,9 +10,9 @@ import {
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { HumanPocket } from "./HumanPocket";
+import { appendTakeFromPocket } from "./appendTakeFromPocket";
 
-describe("HumanPocket.takeOut", () => {
+describe("appendTakeFromPocket", () => {
   test("appends a pickup by the authored grip and hand with zero lift", () => {
     const playing: IAutoMovieMotionHumanPlaying<IAutoMovieMotionHumanPickUp.IParams> =
       {
@@ -33,7 +33,7 @@ describe("HumanPocket.takeOut", () => {
         },
       ],
     };
-    const chain = HumanPocket.takeOut(
+    const chain = appendTakeFromPocket(
       AutoMovieMotionHumanChain.subject("performer"),
       "phone",
       "grip",
