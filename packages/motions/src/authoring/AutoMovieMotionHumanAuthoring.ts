@@ -90,9 +90,7 @@ export namespace AutoMovieMotionHumanAuthoring {
    *
    * Skill and seed change nothing here: the commands read them.
    *
-   * @param context The occurrence's context.
    * @param props The phases, the base and the parts.
-   * @returns The prepared motion.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`: axis
    *   `parts[i].modifiers[j].name` for a modifier named as an earlier one (give
    *   each its own name), axis `parts[i].weapons[j].rides` for a weapon that
@@ -131,7 +129,6 @@ export namespace AutoMovieMotionHumanAuthoring {
    *
    * Skill and seed change nothing here. No refusal.
    *
-   * @param context The occurrence's context.
    * @param beneath The parts beneath, bottom first.
    * @returns The context to pass to the next command.
    */

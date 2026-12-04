@@ -9,22 +9,8 @@ import { readHumanBeatTimes } from "./readHumanBeatTimes";
 /**
  * Prepare beat, bar and accent times from a tempo or cue track.
  *
- * At a fixed tempo, beat `k` from zero falls at `offset + k * (60 / bpm)`.
- * A cue source reads the first `count` matching events in track order and
- * subtracts the action's film offset. Cues up to 1 ns before the start are
- * placed at zero. `exact` (default) retains these times. `regularized`
- * spaces beats evenly between the first and last selected cues.
- * The first beat opens a bar. Accent positions are one-based within a bar.
- *
- * Use each span as a phase length. To sample its phase, call
- * `prepareProgress` with `from` and `to` set to its two beat times and
- * `shape: "linear"`.
- *
  * Modeled on Tone.js `b48d299`, `Tone/core/clock/Transport.ts`.
  *
- * @param context The action's film offset and cue-track reader.
- * @param props The source, meter, accents and count.
- * @returns Beat, bar and accent times in action seconds, and consecutive spans.
  * @throws {AutoMovieMotionHumanRefusal} `parameter` for a nonpositive tempo,
  *   an invalid count, meter or accent, or a nonpositive beat interval.
  *   A cue source refuses with `participant` for a missing track or no

@@ -164,10 +164,8 @@ export namespace AutoMovieMotionHumanTrunk {
    * the defaults `trunk.share.lumbar`, `trunk.share.thoracic` and
    * `trunk.share.cervical`. The part names no events.
    *
-   * @param context The occurrence's context.
    * @param props The phases, the window, the direction and angle, the share,
    *   the hips' travel and the goals kept within reach.
-   * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`: on `toward` or `angle`
    *   when only one of the two is given (fix: give both, or neither with goals
    *   in `within`), or when neither is given with no goals (fix: give a
@@ -224,9 +222,7 @@ export namespace AutoMovieMotionHumanTrunk {
    * head goal states no tolerance, and names no events. A part with no goals
    * has no modifier.
    *
-   * @param context The occurrence's context.
    * @param props The goals, each over its window, in part order.
-   * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on
    *   `leans[i].goal.effector` for an effector other than a hand, a head point
    *   or a held prop (fix: name one of these goals, or state the lean with
@@ -266,9 +262,7 @@ export namespace AutoMovieMotionHumanTrunk {
    * `righting`. The base retains its foot motion and contacts. The part
    * reports the two twist shares it read and names no events.
    *
-   * @param context The occurrence's context.
    * @param props The phases, the window, the yaw or target and the righting.
-   * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `by.degrees` or
    *   `by.target` when the lumbar and thoracic joints cannot take the yaw from
    *   the posture at the window's opening, with `feasible` the yaw they take on
@@ -318,10 +312,8 @@ export namespace AutoMovieMotionHumanTrunk {
    * events. A balance shift over the feet is
    * `AutoMovieMotionHumanBalance.keep`'s, added as its own part.
    *
-   * @param context The occurrence's context.
    * @param props The phases, the window, the depth, the inclination, the hips'
    *   travel back and the planted legs.
-   * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`: on `depth` or `pitch`
    *   when it is negative (fix: give 0 or more); on `depth.degrees` when a knee
    *   depth is not positive (fix: give the knee's flexion in positive degrees),
@@ -430,10 +422,8 @@ export namespace AutoMovieMotionHumanTrunk {
    * The part is a primitive on the root and the trunk. It reports the lead when
    * `prepares` is set, reads no defaults and names no events.
    *
-   * @param context The occurrence's context.
    * @param props The phases, the window, the pitch, the hips' travel back and
    *   the movement's opening instant when the bow leads another movement.
-   * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `angle` when it is not
    *   positive (fix: give a positive pitch), or when it passes the hip flexion
    *   the planted legs leave at the bow's opening, including any lead, with
@@ -465,9 +455,7 @@ export namespace AutoMovieMotionHumanTrunk {
    * shift within film refinement leaves the stance alone. It reports no
    * defaults and names no events.
    *
-   * @param context The occurrence's context.
    * @param props The phases, the window and the instant of fullest extension.
-   * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `base` on `balance` when no place of
    *   the hips the search reaches brings the centre of mass inside the feet
    *   (fix: pitch the trunk less, hold the limbs nearer, or give the body a

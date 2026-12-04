@@ -8,20 +8,10 @@ import type {
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 
 /**
- * Read which way an impulse tips a body: to its front, back, left or right, by
- * the body's own heading.
+ * Locate the impulse quadrant in the body's heading.
  *
- * Use it to choose a fall or a step from `impulse`. A quarter reaches 45
- * degrees to each side of its axis. Nothing moves, and skill and seed change
- * nothing.
- *
- * Modeled on Godot `Basis::xform_inv` (`core/math/basis.h` at
- * 7c97c297793ce4711679491d34693a5719a79ebe).
- *
- * @param context The occurrence's context.
- * @param props The impulse and the second the heading is read.
- * @returns The quarter, its angle and the horizontal size, or `parameter`
- *   (axis `impulse`) for one with no horizontal part.
+ * Modeled on Godot `Basis::xform_inv` in `core/math/basis.h`
+ * at `7c97c297793ce4711679491d34693a5719a79ebe`.
  */
 export function readHumanForceDirection(
   context: IAutoMovieMotionHumanActionContext,

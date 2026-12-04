@@ -1,9 +1,4 @@
-/**
- * Split a measured duration into authored shares before laying out phases.
- *
- * Shares are independent and may overlap or extend beyond the duration.
- * Each resulting phase still takes its own fixed, moving or holding timing.
- */
+/** Split a measured duration into authored shares before laying out phases. */
 export function partitionHumanPhaseDuration<const Shares extends readonly number[]>(
   duration: number,
   shares: Shares,

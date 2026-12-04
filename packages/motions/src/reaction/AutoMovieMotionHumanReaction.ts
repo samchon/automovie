@@ -67,7 +67,6 @@ export namespace AutoMovieMotionHumanReaction {
    * `relax`).
    *
    * @param context The occurrence, with the `hold`.
-   * @returns The prepared motion.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `hold`) for a
    *   negative hold; give 0 or more.
    * @mechanics delegated

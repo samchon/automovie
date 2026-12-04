@@ -14,42 +14,7 @@ import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
 import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 
-/**
- * A pulled body's answer to the sustained forces on it.
- *
- * Use it in the pulled body's own law, after the puller's `pull` or
- * `unbalance`: read its instants first with `response`, and turn a drawn
- * body over a fulcrum with `pivot`.
- *
- * The pull is the horizontal sum of the sustained forces open at `from`, or
- * of the first to open after it, answered from its onset, lasting until the
- * first of them ends. The body resists while the counter-lean's shift `F h /
- * (M g)` stays inside its base behind: it leans away about its ankles until
- * its centre has moved back by that shift, over its own time `1 / ω` on a
- * minimum-jerk profile, and holds. Otherwise it is drawn: it tips along the
- * pull about its ankles as its centre travels by the pendulum under the
- * pull, until its extrapolated centre leaves the base (kuzushi), and holds
- * there. The centre moves along the facing by the whole body's tip and
- * across it by the pelvis carried sideways over the planted legs (Winter
- * 1995).
- *
- * The part changes the root and the trunk over the body beneath from `from`
- * to `to`, keyed at the start, at the brace or break, at `to` and every
- * tenth of a second between, and carries the event `braced` when the
- * counter-lean is full or `kuzushi` at the break.
- *
- * Refuses with `parameter` (axis `outcome`) when no sustained pull acts on
- * the body from `from` on, when a stated resist passes the base behind (with
- * the force range that can be resisted), or when a stated draw's pull ends
- * before the base breaks (with the force that breaks it in time); and (axis
- * `to`) when the base breaks after `to`.
- *
- * Skill and seed change nothing.
- *
- * @param context The pulled body's context.
- * @param props The phases, the window and the stated outcome.
- * @returns The part.
- */
+/** A pulled body's answer to the sustained forces on it. */
 export function prepareAuthoredHumanForceResponse<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanForce.IRespond<Instant>,

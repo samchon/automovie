@@ -9,19 +9,13 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 
 /**
- * Read one-based dance beats in action seconds, including fractional beats.
+ * Read one-based beats in action seconds, including fractions.
  *
- * The first free beat follows one tempo span. A locked beat comes from the
- * first matching cue after entry. Exact locks subdivide each supplied interval.
- * Regularized locks and continuation beyond the last cue use the mean span.
- * A single usable cue for a single requested beat keeps the free tempo span.
+ * Free timing starts after one span. Locked timing starts at the first cue
+ * at or after entry. Exact locks subdivide each interval. Regularized locks and
+ * extrapolation use the mean span. A single locked beat keeps the free span.
  *
- * @param context The occurrence and its cue tracks.
- * @param bpm The free tempo, in beats per minute.
- * @param beats The number of beats requested by the figure.
- * @param lock The cue track and timing mode, when supplied.
  * @param exactByDefault Whether an unspecified lock mode keeps each cue time.
- * @returns The period, lead and beat reader.
  * @throws {AutoMovieMotionHumanRefusal} For a nonpositive tempo or interval,
  *   a count rounding below one, or too few cues to start the lock.
  */

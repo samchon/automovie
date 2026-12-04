@@ -7,8 +7,6 @@ import type { AutoMovieMotionMachine } from "../../../entity/AutoMovieMotionMach
  * stops. The placed rig supplies the hinge or slide axis and each follower's
  * coupling. Only the motor receives a track.
  *
- * @param props Placed machine, motor link and jerk-limited stroke.
- * @returns The articulation plan or its joint admission failure.
  * @throws {Error} When the motion profile refuses the stroke.
  */
 export function stroke<Link extends string>(

@@ -13,14 +13,6 @@ import { prepareFractureSupport } from "./prepareFractureSupport";
 /**
  * Send the staged pieces along separately authored horizontal paths.
  *
- * Each piece starts at the captured fracture pose with its own horizontal
- * rate and zero vertical rate. Standard gravity acts with fixed attitudes
- * through `end`. The level floor must stay clear until then. Read the
- * incoming rates at `end` and the held poses afterward. Choose outgoing
- * rates that separate the pieces. The floor is the sole collider checked.
- *
- * @param props The prepared fracture, the film span, floor and world rates.
- * @returns The piece trajectories or a typed source, span, floor, rate count or Engine refusal.
  * @see AutoMovieEngineMotionBallistic.prepareFlight
  * @see AutoMovieEnginePhysicalProjectile.firstPlaneContact
  */

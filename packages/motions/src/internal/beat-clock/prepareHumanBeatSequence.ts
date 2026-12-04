@@ -7,14 +7,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareHumanBeatClock } from "./prepareHumanBeatClock";
 import { prepareAuthoredHumanPhaseSequence } from "../phase-clock/prepareAuthoredHumanPhaseSequence";
 
-/**
- * Place a fixed lead-in before each beat and hold after the last one.
- *
- * The first beat needs a positive lead from the action start. The last
- * interval sets the tail length, or the given BPM when there is one beat.
- * The lead-ins name `lift1`, `lift2`, and so on, and the cues name `beat1`,
- * `beat2`, and so on. Action tempo and manner leave their seconds fixed.
- */
+/** Place a fixed lead-in before each beat and hold after the last one. */
 export function prepareHumanBeatSequence(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanPhases.IBeatSequenceSpec,

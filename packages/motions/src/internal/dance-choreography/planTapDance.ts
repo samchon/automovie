@@ -44,11 +44,9 @@ import { TAP_DANCE_PITCH } from "./TAP_DANCE_PITCH";
 /**
  * Plan a tap figure from its quarter-beat strike score.
  *
- * Repeats alternate the leading foot. Bearing strikes take weight after
- * contact. Brushes touch in passing, and the time step includes a hop.
+ * Repeats alternate the lead. Bearing strikes take weight after contact.
+ * Brushes touch in passing. The time step includes a hop.
  *
- * @param context The tapper, step, repeat count and optional cue track.
- * @returns The plan with beat and sounding strike events and foot contacts.
  * @throws {AutoMovieMotionHumanRefusal} For inadmissible repeats or beat
  *   timing, including a first cue too early to accommodate a pickup.
  */

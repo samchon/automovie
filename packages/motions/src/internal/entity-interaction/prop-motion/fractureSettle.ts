@@ -28,14 +28,6 @@ interface IFractureLanding {
 /**
  * Drop the staged pieces from rest and hold each one at its floor contact.
  *
- * The pieces fall vertically under standard gravity with fixed attitudes.
- * Each comes to rest at the first contact of its lowest vertex with the
- * level floor, including a touch at release or at the closing second.
- * Preparation refuses a piece that begins through the floor or has not
- * reached it by `end`. The floor is the sole collider.
- *
- * @param props The prepared fracture, closing film second and floor height.
- * @returns The piece trajectories and their contact cues, or a typed refusal.
  * @see AutoMovieEngineMotionBallistic.prepareFlight
  * @see AutoMovieEnginePhysicalProjectile.firstPlaneContact
  */

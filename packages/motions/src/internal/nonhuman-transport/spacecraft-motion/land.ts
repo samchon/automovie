@@ -5,12 +5,6 @@ import type { AutoMovieMotionSpacecraft } from "../../../entity/AutoMovieMotionS
 /**
  * Stage a powered descent to an authored landing pad.
  *
- * The rig's origin reaches the pad at `touchdown`, with local +Y along
- * thrust. The plan publishes `ignition` and `touchdown` on the film clock
- * and holds the endpoint pose after touchdown. Rig joints remain at rest.
- *
- * @param props The craft, descent and landing pad.
- * @returns The entity plan or the kernel's time, clearance or burn refusal.
  * @see AutoMovieEngineMotionOrbit.land
  */
 export function land<Link extends string>(props: AutoMovieMotionSpacecraft.ILanding<Link>): AutoMovieMotionSpacecraft.IResult<Link> {

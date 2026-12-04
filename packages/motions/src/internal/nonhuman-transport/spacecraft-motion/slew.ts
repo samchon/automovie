@@ -11,11 +11,6 @@ import type { AutoMovieMotionSpacecraft } from "../../../entity/AutoMovieMotionS
 /**
  * Turn a spacecraft in place between two attitudes at rest.
  *
- * The root's position and rig joints stay fixed. `slewStart` and
- * `slewEnd` mark the engine's bounded turn on the film clock.
- *
- * @param props The craft, fixed world position and authored turn.
- * @returns The entity plan with its angular rate and endpoint holds.
  * @throws {Error} When the turn's motion profile refuses the drive limits.
  * @see AutoMovieEngineMotionAttitude.prepareSlew
  */

@@ -140,7 +140,6 @@ export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
   /**
    * A new chain of the same person and class holding another node.
    *
-   * @param node The node.
    * @returns The chain.
    */
   protected override derive(node: IAutoMovieComposition): this {

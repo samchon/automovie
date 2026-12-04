@@ -84,7 +84,6 @@ export namespace AutoMovieMotionHumanRepeat {
    * composes with the part that holds the hand. The `sine2` envelope scales
    * cycle n's amplitude by sin²(π(n + ½)/count).
    *
-   * @param context The occurrence's context.
    * @param props The phases, the stroke, its point, the count, the window, the
    *   envelope and the events prefix.
    * @returns The part: its tracks, claiming no channel, the events
@@ -127,7 +126,6 @@ export namespace AutoMovieMotionHumanRepeat {
    * Skill and seed change nothing here: it paces the nominal stroke, which
    * `of`'s varied cycles never exceed.
    *
-   * @param context The occurrence's context.
    * @param props The stroke, its point (for a pivot), the count and its pace or cycle seconds.
    * @returns Seconds.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `count`) for a
@@ -153,7 +151,6 @@ export namespace AutoMovieMotionHumanRepeat {
    * Use it as the target of the goal that brings the hand to the stroke before
    * `of` takes over. Skill and seed change nothing here.
    *
-   * @param context The occurrence's context.
    * @param props The stroke.
    * @returns The first point's frame.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `stroke`) for a

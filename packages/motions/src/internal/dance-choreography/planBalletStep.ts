@@ -23,13 +23,10 @@ import { danceFootworkCompose } from "./danceFootworkCompose";
 /**
  * Plan a ballet position, pirouette or grand jeté to an authored beat.
  *
- * Positions use the five numbered stances. Turns use one or two rotations.
- * Turnout and the leap's split are bounded by signed default hip limits in
- * degrees. Hip turnout is one component of whole-leg turnout, as measured
- * by Quanbeck et al. (2017, DOI 10.1080/02640414.2016.1164335).
+ * The five numbered stances and one or two turn rotations are admitted.
+ * Signed default hip limits bound turnout and split in degrees.
  *
- * @param context The dancer, figure parameters and optional cue track.
- * @returns The plan with its beat events and bearing contacts.
+ * @see https://doi.org/10.1080/02640414.2016.1164335 for hip and whole-leg turnout.
  * @throws {AutoMovieMotionHumanRefusal} For turnout or split outside the hip
  *   limits, position outside one to five, turns outside one or two, or
  *   inadmissible beat timing.

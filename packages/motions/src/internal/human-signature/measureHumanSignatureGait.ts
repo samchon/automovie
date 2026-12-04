@@ -3,15 +3,7 @@ import { prepareHumanSignatureTimes } from "./prepareHumanSignatureTimes";
 import { prepareHumanSignatureBearing } from "./prepareHumanSignatureBearing";
 import { HUMAN_SIGNATURE_STRIDE } from "./HUMAN_SIGNATURE_STRIDE";
 
-/**
- * The gait over a window of steady travel.
- *
- * @param reader The performer.
- * @param start The window's start, seconds.
- * @param end The window's end, seconds.
- * @param rate Samples per second.
- * @returns The duty factor, the cadence and the strikes.
- */
+/** The gait over a window of steady travel. */
 export function measureHumanSignatureGait(
   reader: IAutoMovieMotionHumanSignature.IReader,
   start: number,

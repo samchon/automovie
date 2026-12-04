@@ -10,18 +10,6 @@ import { admitFixtureRange, admitFixtureJoint } from "../fixtureAdmission";
 /**
  * Push a turntable through an angle profile and let it coast at release.
  *
- * The spindle holds the push's start angle beforehand and follows the profile
- * until `release`. It then keeps the release's angular rate in degrees per
- * second, with bearing friction omitted. A zero release rate holds the disc.
- * `plan.pose(seconds).travels[spindle]` is the unwrapped angle in degrees.
- * The plan publishes `push` and `release` and can be sampled throughout the
- * film.
- *
- * @param props The installed fixture, its continuous spindle, the angle
- *   profile in degrees and the release time in film seconds.
- * @returns The plan or a refusal. On `spindle`, name a continuous link. On
- *   `release`, choose a film second within the push's span, including either
- *   endpoint.
  * @throws {Error} If `AutoMovieEngineMotionProfile.prepare` from
  *   `@automovie/engine` cannot admit `push`.
  */

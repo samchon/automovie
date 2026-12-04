@@ -127,7 +127,6 @@ export namespace AutoMovieMotionHumanLook {
    * phase as long as the slowest part, or a refusal of a target outside the
    * field a performer attends to. It returns no part.
    *
-   * @param context The occurrence's context.
    * @param props The target, the recruit and the cue.
    * @returns The reader, at `t` seconds of the action and on the posture the
    *   shift starts from, the entry's when absent: the direction, degrees, and
@@ -196,10 +195,8 @@ export namespace AutoMovieMotionHumanLook {
    * angles replace theirs. The part's events are `gazeOn`, when the eyes reach
    * the target, and `settled`, when the last part ends its turn.
    *
-   * @param context The occurrence's context.
    * @param props The phases, the window, the target, the recruit, the tracking,
    *   the reaction delay and the hanging arms.
-   * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`, as the phases' influence
    *   refuses its window: on `to` when it does not follow `from`, on `rise` or
    *   `fall` when the ramps exceed the window, on `peak` outside 0 to 1 (fix:
@@ -241,7 +238,6 @@ export namespace AutoMovieMotionHumanLook {
    *
    * @param context The occurrence's proficiency and variation streams.
    * @param props The phases, the window and the roll.
-   * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`, as the phases' influence
    *   refuses its window: on `to` when it does not follow `from`, on `rise` or
    *   `fall` when the ramps exceed the window, on `peak` outside 0 to 1 (fix:
@@ -287,10 +283,8 @@ export namespace AutoMovieMotionHumanLook {
    * it judges the aim by and emits no events. Skill and seed change nothing
    * here.
    *
-   * @param context The occurrence's context.
    * @param props The phases, the window, the effector and its axis, the
    *   chain's root, the target, the tracking and the reaction delay.
-   * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `root` when the
    *   carrying bone does not descend from it (fix: name the carrying bone or
    *   one of its ancestors); `affordance` on `effector.prop` when no hand holds

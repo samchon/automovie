@@ -5,12 +5,7 @@ import type { AutoMovieMotionQuadruped } from "../../../legged/AutoMovieMotionQu
 /**
  * Roll the selected free links while standing square.
  *
- * The links must turn freely outside the support chains. The roll tapers
- * to rest at the window boundaries, published as `stand1` and `stand2`.
- * Supply the rate and amplitude for the animal and the shot. Dickerson,
- * Mills and Hu (2012), doi:10.1098/rsif.2012.0429, fig. 1b, measures axial roll.
- *
- * @returns The entity plan or the refusal from `AutoMovieMotionLegged.pose`.
+ * @see https://doi.org/10.1098/rsif.2012.0429 for axial roll measurements (fig. 1b).
  */
 export function shake<
   Gait extends string,

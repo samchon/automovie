@@ -37,24 +37,7 @@ function prepareDoorShare(
   return (start: number, t: number): number => share((t - start) / duration);
 }
 
-/**
- * Ride an elevator through its trips.
- *
- * Each trip shuts the doors from `start` over `doorTime`, then rides the car
- * from its landing to the trip's on the rated S-curve, whose end follows from
- * the distance and the caps, then opens the doors over `doorTime`; they stay
- * open until the next trip. Doors move on the minimum-jerk profile. A trip to
- * the landing the car stands at only shuts and reopens its doors. The
- * instants are `shut<k>`, `depart<k>`, `arrive<k>` and `open<k>` for the k-th
- * trip from 1.
- *
- * @param props The elevator, its landings, ride, doors and trips.
- * @returns The plan, or a refusal: a car link the rig lacks or that is not
- *   prismatic, a door link that is neither prismatic nor revolute, a landing
- *   index outside the landings, a rated cap or door time that is not
- *   positive, or a trip that starts before the previous trip's doors are
- *   open.
- */
+/** Ride an elevator through its trips. */
 export function elevator<Link extends string>(
   props: IAutoMovieMotionFixture.IElevatorProps<Link>,
 ): IAutoMovieMotionFixture.ISuccess<Link> | IAutoMovieMotionFixture.IFailure {

@@ -6,10 +6,6 @@ import { prepareHumanSignatureBones } from "./prepareHumanSignatureBones";
  * How far apart two performers are: the least signed distance from any joint
  * centre of either to the other's colliders, metres, negative when a joint
  * lies inside the other body.
- *
- * @param reader One performer.
- * @param partner The other, in the same motion.
- * @returns The reader of the least distance at a film second.
  */
 export function prepareHumanSignatureSeparation(
   reader: IAutoMovieMotionHumanSignature.IReader,

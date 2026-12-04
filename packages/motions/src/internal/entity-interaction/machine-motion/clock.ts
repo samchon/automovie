@@ -5,12 +5,6 @@ import type { AutoMovieMotionMachine } from "../../../entity/AutoMovieMotionMach
 /**
  * Step a clock's hands through their geared relation.
  *
- * Use a continuous motor gear and let the rig's ratio couplings turn the
- * hands. Each step begins at the previous step's final angle. The gears
- * hold between steps. `tick1`, `tick2`, and so on mark the settled steps.
- *
- * @param props The placed clock, its drive gear and the timed angular steps.
- * @returns The clock plan or the first articulation refusal.
  * @throws {Error} When a step's end does not follow its start.
  */
 export function clock<Link extends string>(

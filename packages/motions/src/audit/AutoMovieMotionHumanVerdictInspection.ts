@@ -29,7 +29,6 @@ export namespace AutoMovieMotionHumanVerdictInspection {
   /**
    * Map an existing verdict report to shared inspection findings and coverage.
    *
-   * @param report The report.
    * @param performers The report's performers in order, with authored paths.
    * @param start The performance second the film's first frame shows: each
    *   reading's second is reported less it, on the film's clock; 0 when absent.

@@ -28,22 +28,6 @@ import { prepareAuthoredHumanForcePath } from "./prepareAuthoredHumanForcePath";
  * momentum the pull left, leaves it where its centre comes level with it,
  * and flies, its centre on the parabola from the release and its orientation
  * from the kept angular momentum, until its lowest joint reaches the floor.
- *
- * The part places the root and every joint from the break to the end, so
- * the base's planted feet give way there, with the contact window of `on`
- * borne on the thrower's fulcrum from the break to the release, and the
- * events `release` and `land`. A `respond` before it ends at the break.
- *
- * Refuses as `respond` refuses a drawn answer; with `participant` (axis
- * `by`) for a thrower the performance has not placed; with `parameter` (axis
- * `outcome`) when the swing stops before the vertical; and (axis `phases`)
- * when the landing falls after the phases end.
- *
- * Skill and seed change nothing.
- *
- * @param context The thrown body's context.
- * @param props The phases, the answer's start, the thrower and the regions.
- * @returns The part.
  */
 export function prepareAuthoredHumanForcePivot<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,

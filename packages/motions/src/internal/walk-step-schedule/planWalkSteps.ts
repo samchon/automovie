@@ -63,7 +63,6 @@ import { walkStridePace } from "./walkStridePace";
  * arrival.
  * @param filmTravel The same travel measured directly on the film clock,
  * where the fitted clock places its opening.
- * @returns The plan.
  */
 export function planWalkSteps(
   input: IAutoMovieMotionHumanWalkSteps.IInput,

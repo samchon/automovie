@@ -8,14 +8,7 @@ import { prepareHumanSignatureBones } from "./prepareHumanSignatureBones";
 import type { HumanSignatureJointPointReader } from "./HumanSignatureJointPointReader";
 import { prepareHumanSignatureJointPoint } from "./prepareHumanSignatureJointPoint";
 
-/**
- * A joint centre of the performer.
- *
- * @param reader The performer.
- * @param bone The bone whose joint it is.
- * @returns The reader of world metres at a film second, which throws an
- *   `Error` when the rig lacks the bone.
- */
+/** A joint centre of the performer. */
 export function prepareHumanSignatureJoint(
   reader: IAutoMovieMotionHumanSignature.IBones,
   bone: AutoMovieHumanoidBone,

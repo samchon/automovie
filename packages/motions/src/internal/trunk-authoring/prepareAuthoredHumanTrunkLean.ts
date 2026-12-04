@@ -18,37 +18,11 @@ import { prepareHumanTrunkStatedLean } from "./prepareHumanTrunkStatedLean";
 import { prepareHumanTrunkWithinReach } from "../trunk-clearance/prepareHumanTrunkWithinReach";
 
 /**
- * Leans the trunk along a direction by an angle, or by the least lean that
- * keeps goals within reach.
+ * Lean by an angle or by the least amount that keeps goals within reach.
  *
- * Use it for a lean over planted feet: a recoil from a threat (`toward` a
- * target with `away`, `share: "hips"`), a lean toward a listener, a lean that
- * lets the hands reach a table (`within`). For a deep forward bend from the
- * hips use `bow`; for sinking into the knees use `crouch`; for a body tipping
- * off its feet use `AutoMovieMotionHumanPose.root`.
+ * Default forward sharing follows the lumbopelvic rhythm of Esola et al.
+ * (1996).
  *
- * With `toward` and `angle`, the lean is shared between the pelvis and the
- * spine as `share` says (`rhythm` when absent: the lumbopelvic rhythm of
- * Esola et al. 1996 forward, a pelvic tilt in any other direction), and the
- * hips travel `shift` metres along it. With `toward` and `shift` and no
- * angle, the hips travel with the trunk upright: a weight shift over planted
- * feet. A direction read from a target is the horizontal direction from the
- * hips to the target's origin, measured on the posture at the window's
- * opening when `frozen` and at every second when `live`. With `within`, the
- * command lists the goals in its part's `leans`, with the window's opening,
- * full weight, last full weight and close as their `start`, `time`,
- * `holdEnd` and `end`; the act's `within` solves them.
- *
- * The stated lean is a primitive on the root and the trunk, and on the head
- * when the spine share gives the cervical joint a weight; another part may
- * not claim those channels over the window. A lean with a spine share reports
- * the defaults `trunk.share.lumbar`, `trunk.share.thoracic` and
- * `trunk.share.cervical`. The part names no events.
- *
- * @param context The occurrence's context.
- * @param props The phases, the window, the direction and angle, the share,
- *   the hips' travel and the goals kept within reach.
- * @returns The part.
  * @throws {AutoMovieMotionHumanRefusal} `parameter`: on `toward` or `angle`
  *   when only one of the two is given (fix: give both, or neither with goals
  *   in `within`), or when neither is given with no goals (fix: give a

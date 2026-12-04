@@ -7,9 +7,6 @@ import { HUMAN_TIMING_PAUSES } from "../authored-motion-timing/HUMAN_TIMING_PAUS
  * `brief` an interrupt's smooth blend, `beat` one swing of a wave, `long` a
  * held pose. Use it as a still phase's `length` in `sequence`. Skill and seed
  * change nothing. No refusal.
- *
- * @param name The pause's name.
- * @returns Its seconds.
  */
 export function readHumanPhasePause(name: AutoMovieMotionHumanTimingPause): number {
   switch (name) {

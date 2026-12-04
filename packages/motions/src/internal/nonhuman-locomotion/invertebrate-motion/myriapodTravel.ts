@@ -5,27 +5,6 @@ import { prepareStride } from "./prepareStride";
 /**
  * Stage a centipede or millipede following its head along a path.
  *
- * Give one gait pair for each leg-bearing centipede segment and list each
- * millipede segment's pairs in order, including both pairs where the segment
- * carries four legs. Use unique effector IDs across the body. `stride.lag`
- * delays each pair ahead of the one behind by that fraction of a stride,
- * modulo a full turn. To cue the wave toward the tail, use a lag above 0.5
- * and below 1. The hindmost pair's nominal left touchdown defines phase 0.
- * `stride.opposition` delays the right side relative to the left and
- * defaults to 0.5 turns.
- * The gait and head progression are authored independently on the same
- * film clock. Footfalls are timing cues for a separate leg rig.
- *
- * `body.at(t)` places segment leading points in the world, with +Z along
- * each segment's chord toward the front. Give `head(t)` as a pure reader of
- * distance along the path in metres. On open paths it must stay between
- * the occupied span and the path length at every sample. Closed paths
- * wrap. The stride holds outside its window. The body keeps following the
- * supplied head reader.
- *
- * @param props The segments, prepared world path, head reader and stride.
- * @returns Both readers, or a refusal for the first invalid chain or gait
- *   input. The refusal's axis and correction come from its kernel.
  * @throws {Error} If frequency is nonpositive or end does not follow start.
  *   Body reads throw `RangeError` for inadmissible head distance, coincident
  *   chord endpoints or a nonfinite twist.

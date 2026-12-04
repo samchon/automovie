@@ -61,7 +61,6 @@ export namespace AutoMovieMotionHumanLimits {
    * narrowing; to narrow a range over a window, use `narrow`. Skill and seed
    * change nothing. No refusal.
    *
-   * @param context The occurrence's context.
    * @returns The ranges, degrees.
    */
   export function of(
@@ -85,9 +84,7 @@ export namespace AutoMovieMotionHumanLimits {
    * lies within the body's own (`of`), and a bone the body leaves free may be
    * narrowed to any range. Skill and seed change nothing.
    *
-   * @param context The occurrence's context.
    * @param props The phases, the narrowed ranges and the window.
-   * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`, when the window closes
    *   before it opens (axis `to`), or an axis is narrowed to no range or past
    *   the body's own range (axis `joints.<bone>.<axis>`, `feasible` the

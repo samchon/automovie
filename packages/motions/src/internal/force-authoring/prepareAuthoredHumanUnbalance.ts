@@ -17,16 +17,6 @@ import { solveHumanForceBreakingLoad } from "./solveHumanForceBreakingLoad";
  * `pull` with the force `F = e M ω² / (e^{ωT} - 1)`, read from the
  * partner's mass, pendulum and base where the performance places the
  * partner at `from`, and `T` the time from `from` to `until`.
- *
- * Refuses with `parameter` (axis `until`) for a break at or before the
- * start, (axis `edge`) when the partner's centre already lies outside its
- * base along the pull, and as `pull` refuses. Skill and seed change
- * nothing.
- *
- * @param context The puller's context.
- * @param props The phases, the partner, the grips, the puller's frame, the
- *   direction and the window.
- * @returns The part: the puller's lean, then the pull's forces.
  */
 export function prepareAuthoredHumanUnbalance<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,

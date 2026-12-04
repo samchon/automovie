@@ -9,16 +9,6 @@ import { prepareHumanForceExchangeThrown } from "../force-exchange/prepareHumanF
  * phases on the mechanics: the outcome, the pull's onset, when the
  * counter-lean is full, when the base breaks and, with a fulcrum, when the
  * thrown body leaves it and lands; seconds since `from`.
- *
- * Use it to author the phases that `respond` and `pivot` then fill; it
- * plans nothing.
- *
- * Refuses as `respond` refuses the answer, and as `pivot` refuses the throw.
- * Skill and seed change nothing.
- *
- * @param context The pulled body's context.
- * @param props The answer's start, the stated outcome and the throw.
- * @returns The answer's instants.
  */
 export function readAuthoredHumanForceResponse(
   context: IAutoMovieMotionHumanActionContext,

@@ -6,13 +6,6 @@ import { prepareAuthoredHumanBalanceMeasure } from "./prepareAuthoredHumanBalanc
 /**
  * Prepare a lateral weight shift over the standing entry's feet.
  *
- * The signed distance is in the performer's frame, positive to the left.
- * Check the static margin at the translated posture once. The centre's
- * straight path stays within the convex support when its endpoints do.
- *
- * @param context The standing entry and its body.
- * @param by The nonzero distance in metres.
- * @returns The heading and unsigned distance for a trunk lean.
  * @throws {AutoMovieMotionHumanRefusal} `base` for a nonstanding entry, or
  *   `parameter` on `by` for zero travel or a shifted centre outside the support.
  */

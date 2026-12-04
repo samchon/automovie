@@ -22,13 +22,10 @@ import { GROUP_DANCE_CROUCH } from "./GROUP_DANCE_CROUCH";
 /**
  * Plan one member of a line, circle or conga dance.
  *
- * One repeat takes four beats in conga and eight in line or circle. The
- * member's `beat1` onward and `relax` share one seeded shift, bounded by
- * `vary` seconds and the room before the first beat. Joined circle hands
- * follow the shared score.
+ * A repeat takes four beats in conga and eight in line or circle. Member
+ * cues share a seeded shift bounded by `vary` seconds and room before
+ * `beat1`. Joined hands follow the shared circle score.
  *
- * @param context The member, figure, cue track and named neighbours.
- * @returns The member's plan with foot and partner contacts.
  * @throws {AutoMovieMotionHumanRefusal} For inadmissible beat timing,
  *   repeats or variation, or unreachable figure and partner geometry.
  */

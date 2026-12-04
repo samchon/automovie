@@ -40,40 +40,6 @@ import { rightHumanHeadPlacement } from "../head-placement/rightHumanHeadPlaceme
  * every goal of an act within reach: the lean
  * `AutoMovieMotionHumanAuthoring.act` adds once over every part's `leans`.
  *
- * A law rarely calls it: `act` calls it with the goals every part listed. To
- * ask for such a lean, give the goals to `lean`'s `within`, or let the
- * reaching part list them. For a stated angle use `lean` with `toward`.
- *
- * A hand goal's hinge at a second of its hold is the least that brings its
- * hand within its margin of the arm's reach (`IAutoMovieMotionGoal.margin`: a
- * share of the arm's length, or the reach at the elbow's least flexion; the
- * defaults' `reach.margin` when absent). A head goal's (a peek past a wall's
- * end) is the least that carries the head point to the goal within its
- * position tolerance (the defaults' `contact.point` when absent): the point
- * moves on a circle about the hip axis and the neck is not used, since a head
- * contact led by the neck is `head`'s. Both are closed forms on the posture
- * so far at that second, so the lean follows the goal and straightens as it
- * comes nearer. Before `time` the goal's hinge is the one at `time`, and after
- * `readEnd` (`holdEnd` when absent) the one at `readEnd`: a hold whose base and goal
- * are fixed keeps its pose, so a goal read at `time` alone holds one lean. The
- * hinge at a key is the least angle in the intersection of all fully held
- * goals' ranges. Goals ramping in or out can increase that angle within the
- * shared range. Each goal's minimum-jerk weight goes from 0 at `start` to 1 at
- * `time`, holds until `holdEnd`, then falls to 0 at `end`. The hip joints
- * stay where they are, so the legs keep their goals.
- *
- * The shared range is prepared at each boundary and tracking key. The
- * goal that empties the range identifies its own refusal axis.
- *
- * The part is one `aim`-stage modifier on the root and the trunk, named
- * `trunk.within`, and lists no `leans` of its own; it reports the default
- * `reach.margin` when a hand goal states no margin and `contact.point` when a
- * head goal states no tolerance, and names no events. A part with no goals
- * has no modifier.
- *
- * @param context The occurrence's context.
- * @param props The goals, each over its window, in part order.
- * @returns The part.
  * @throws {AutoMovieMotionHumanRefusal} `parameter` on
  *   `leans[i].goal.effector` for an effector other than a hand, a head point
  *   or a held prop (fix: name one of these goals, or state the lean with

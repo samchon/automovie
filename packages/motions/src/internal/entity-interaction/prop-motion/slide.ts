@@ -5,12 +5,6 @@ import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
 /**
  * Stage a released prop sliding along a plane with its orientation held.
  *
- * The movement publishes `rest` if the prop comes to a permanent stop.
- * The plan keeps that endpoint, including when it falls outside the
- * requested slide window.
- *
- * @param props The entity and the release frame, velocity and surface.
- * @returns The entity plan or the unchanged slide refusal.
  * @see AutoMovieEnginePhysicalProp.slide
  */
 export function slide<Link extends string>(

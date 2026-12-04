@@ -70,25 +70,7 @@ function prepareRail(
   };
 }
 
-/**
- * Run a conveyor at its rated speed.
- *
- * The band's travel at a film second is `direction · speed · (seconds −
- * epoch)`: the band link's value, and the travel every tread rides. A tread
- * stays level. A handrail point is `offset` across and `height` above the
- * tread under it, moving with it. The plan publishes the `tread` cycle, one
- * turn per pitch of travel, and never settles. The rated speed is admitted
- * against EN 115-1: an escalator inclined at most 30 degrees runs at most
- * 0.75 m/s, one up to 35 degrees at most 0.5 m/s, and none steeper; a moving
- * walkway is inclined at most 12 degrees and runs at most 0.75 m/s (KONE,
- * Escalator planning guide, section 5.4).
- *
- * @param props The fixture, its band, speed, direction and rails.
- * @returns The running conveyor, or a refusal: a speed that is not positive
- *   or exceeds its bound, an incline past its kind's, a pitch that is not
- *   positive, a band link the rig lacks or that is not prismatic, rails that
- *   share a name, or a path with no loop.
- */
+/** Run a conveyor at its rated speed. */
 export function conveyor<Link extends string>(
   props: IAutoMovieMotionFixture.IConveyorProps<Link>,
 ):

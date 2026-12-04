@@ -26,27 +26,6 @@ import { prepareAuthoredHumanTrunkDirection } from "./prepareAuthoredHumanTrunkD
 /**
  * Turns the trunk about the vertical by a yaw, or toward a target.
  *
- * Use it for a twist of the trunk over planted feet: a wind-up, a turn toward
- * a neighbour, the trunk's part of a throw. For a turn of the whole body on
- * its feet use a step; for a gaze that recruits the trunk as it needs, use
- * `AutoMovieMotionHumanLook.at`.
- *
- * The yaw is a twist shared by the lumbar and thoracic joints in the
- * defaults' `trunk.twist.lumbar` and `trunk.twist.thoracic` shares, each
- * within its range; where one reaches its range, the other takes the rest. A
- * target's yaw is the azimuth of its origin from the hips' facing, read on
- * the posture at the window's opening when `frozen` and at every second when
- * `live`. With `righting`, the neck and the head take the turn back within
- * their ranges, half each, so the head keeps facing where it did (the
- * head-righting reflex).
- *
- * The part adds joint tracks on the trunk, and on the neck and head with
- * `righting`. The base retains its foot motion and contacts. The part
- * reports the two twist shares it read and names no events.
- *
- * @param context The occurrence's context.
- * @param props The phases, the window, the yaw or target and the righting.
- * @returns The part.
  * @throws {AutoMovieMotionHumanRefusal} `parameter` on `by.degrees` or
  *   `by.target` when the lumbar and thoracic joints cannot take the yaw from
  *   the posture at the window's opening, with `feasible` the yaw they take on

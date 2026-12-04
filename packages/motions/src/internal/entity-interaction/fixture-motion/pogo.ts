@@ -6,13 +6,6 @@ import type { AutoMovieMotionFixture } from "../../../entity/AutoMovieMotionFixt
 /**
  * Bounce a pogo stick repeatedly against one fixed ground point.
  *
- * Put the tip at `-hop.leg` on the model's Y axis in its rest pose. The
- * pogo body drops during stance while the tip's positive prismatic travel
- * keeps its contact fixed. The spring returns to rest before flight. Each
- * touchdown, takeoff and apex uses the same film clock as the entity pose.
- *
- * @param props The stick rig, first touchdown and spring-mass settings.
- * @returns The posed stick or the original hop or fixture refusal.
  * @see {@link AutoMovieEngineMotionHop.prepare} for the spring and flight phases.
  * @see {@link https://github.com/erincatto/box2d/blob/178495ba35695aefe9c321e569d2277f06db3b90/src/prismatic_joint.c | Box2D's axial spring and joint limits, MIT}
  * @see {@link https://github.com/ethz-adrl/towr/blob/d6c6787aba07302b44cb6e19b9356abdb34be594/towr/src/monoped_gait_generator.cc | TOWR's alternating support and flight, BSD-3-Clause}

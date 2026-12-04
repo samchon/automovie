@@ -1,23 +1,7 @@
 import type { IAutoMovieMotionHumanForce } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/**
- * The constant horizontal pull that breaks a base at a declared instant.
- *
- * The pull is `F = e M ω² / (e^{ωT} - 1)`, at which the extrapolated centre
- * reaches the base's edge `e` at `T`.
- *
- * Use it to choose the force `pull` takes so a base breaks on a beat;
- * `unbalance` does this from a partner where the performance places it.
- *
- * Refuses with `parameter` when the mass, the frequency, the edge or the
- * instant is not positive, naming the first at fault. Skill and seed change
- * nothing.
- *
- * @param props The partner's mass, its eigenfrequency, the base's extent
- *   along the pull and the instant.
- * @returns Newtons.
- */
+/** The constant horizontal pull that breaks a base at a declared instant. */
 export function solveHumanForceBreakingLoad(
   props: IAutoMovieMotionHumanForce.IBreakingProps,
 ): number {

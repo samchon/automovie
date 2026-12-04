@@ -18,16 +18,9 @@ import { tripRange } from "./tripRange";
 /**
  * Drive a cable carriage along its authored cable centreline.
  *
- * The guide frame is tangent to the cable. A local mount places the model
- * relative to that frame. The carriage holds at each end and publishes
- * `depart` and `arrive`. The guide frame prescribes attitude throughout.
- *
- * Uses the path constraint based on Jolt `7f019b7`,
+ * The path constraint follows Jolt `7f019b7`,
  * `Jolt/Physics/Constraints/PathConstraint.cpp`.
  *
- * @param props The carriage, cable and guide-point travel in metres.
- * @returns The carriage plan or a `head` refusal for an endpoint outside an
- *   open cable's arc range `[0, path length]`.
  * @throws {Error} When the profile refuses the travel limits.
  */
 export function cableCar<Link extends string>(

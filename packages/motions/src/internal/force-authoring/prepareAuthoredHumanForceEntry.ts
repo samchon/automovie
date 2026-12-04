@@ -16,33 +16,6 @@ import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 /**
  * A throw's entry (tsukuri): the thrower's body moves so its fulcrum region
  * stands under the partner's region the throw turns over.
- *
- * Use it in the thrower's law before the partner is thrown (a hip throw's
- * turn-in under the gripped partner); the throw itself is the partner's
- * `pivot`, from the partner's own act.
- *
- * Over the window, the root moves across the floor until the fulcrum region
- * stands at the partner's region, and down until it is at the height of the
- * partner's centre of mass (Kano, Kodokan Judo, 1986: the thrower's hips
- * below the thrown body's), never up; the feet keep their plants, so the
- * knees bend. The partner is read where the performance places it at
- * `from`, the fulcrum once on the body the action is entered with. The
- * root moves from the entry's place on the minimum-jerk curve between stops
- * (Flash and Hogan 1985) from `from` to `to` and holds to the end; so enter
- * from where the action is entered, and step to the partner before it.
- *
- * The part is one root track from `from` to the end. No event, no
- * defaults. Skill and seed change nothing here.
- *
- * Example: `Force.enter(context, { phases, partner: "uke", fulcrum:
- * "rightHip", on: "abdomen", from: "start", to: "ready" })`.
- *
- * Refuses with `parameter` (axis `to`) for a window that closes at or before
- * its opening, and with `participant` when the partner is not placed.
- *
- * @param context The thrower's context.
- * @param props The phases, the partner, the two regions and the window.
- * @returns The part.
  */
 export function prepareAuthoredHumanForceEntry<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,

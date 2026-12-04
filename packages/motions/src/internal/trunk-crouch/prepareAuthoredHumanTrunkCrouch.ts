@@ -27,46 +27,11 @@ import { prepareHumanTrunkCrouchLowering } from "./prepareHumanTrunkCrouchLoweri
 import { prepareHumanTrunkCrouchBend } from "./prepareHumanTrunkCrouchBend";
 
 /**
- * Lowers the hips into the knees, inclining the trunk forward over them by
- * the lumbopelvic rhythm.
+ * Lower the hips into a crouch over planted legs.
  *
- * Use it for a squat, a crouch, the dip before a jump or a load taken into
- * the legs: give the depth as a knee flexion (`{ type: "knee", degrees }`,
- * about 100 for a parallel squat and 150 for a deep one, Escamilla 2001) so
- * one depth fits every body, or in metres when a height is what matters. For
- * a bow with straight legs use `bow`; for kneeling, sitting or lying use
- * `AutoMovieMotionHumanBase`.
+ * Squat depth follows Escamilla (2001). Ankle dorsiflexion follows Hyodo
+ * et al. (2017), and descent joint order follows Zawadka et al. (2020).
  *
- * The legs are planted where the posture at the window's opening puts the
- * feet, so the knees bend under the sinking hips whatever the action before
- * left: a stance with leg goals, or legs held by joint angles alone. The
- * pelvis takes no more of the inclination than the planted legs' hip flexion
- * leaves it, and the spine takes the rest.
- *
- * A depth in metres lowers the hips by it and moves them `back`. A knee depth
- * (`IAutoMovieMotionHumanTrunkKnee`) tilts the shank by the crouching
- * ankle's dorsiflexion (the `crouch.ankle` default, 28 degrees, Hyodo et al.
- * 2017, within the ankle's range) plus the heel lift (`crouch.heel` with
- * `heels: "up"`) and the thigh by the rest of the knee flexion, places the
- * hip joints over the ankles from the leg's two lengths, and on the way down
- * lets the heel rise about the toes' joint once the ankle reaches its range;
- * its inclination stops where the lumbar and thoracic joints' reach ends once
- * the pelvis has no room. Its joints keep the measured order of a bodyweight
- * squat's descent (Zawadka et al. 2020, J Sports Sci Med 19:500): the pelvis
- * reaches its tilt at the `crouch.pelvisPeak` share of the rise (0.66) and
- * the ankle its dorsiflexion at `crouch.anklePeak` (0.88), each then holding,
- * while the knee, the hips and the spine take the whole rise. Every joint
- * returns over the one fall, since the ascent's order was not measured.
- *
- * The part is a primitive on the root, the trunk and the planted legs; a knee
- * depth reports the `crouch.*` defaults it read, and the part names no
- * events. A balance shift over the feet is
- * `AutoMovieMotionHumanBalance.keep`'s, added as its own part.
- *
- * @param context The occurrence's context.
- * @param props The phases, the window, the depth, the inclination, the hips'
- *   travel back and the planted legs.
- * @returns The part.
  * @throws {AutoMovieMotionHumanRefusal} `parameter`: on `depth` or `pitch`
  *   when it is negative (fix: give 0 or more); on `depth.degrees` when a knee
  *   depth is not positive (fix: give the knee's flexion in positive degrees),

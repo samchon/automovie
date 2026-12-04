@@ -84,7 +84,6 @@ export namespace AutoMovieMotionHumanClearance {
    * collider, and with `participant` (axis `subjects`) for an entity with no
    * colliders the performance can place.
    *
-   * @param context The occurrence's context.
    * @param props The parts and the subjects.
    * @returns The reader, of a posture and its second, seconds of the action: one
    *   distance per part and subject, metres.
@@ -146,9 +145,7 @@ export namespace AutoMovieMotionHumanClearance {
    * moving a leg held by its goal (a planted or placed foot) would, which
    * would break the act's contact.
    *
-   * @param context The occurrence's context.
    * @param props The phases, the parts, the subjects, the margin and the window.
-   * @returns The part.
    */
   export function keep<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

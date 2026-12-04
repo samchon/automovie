@@ -14,11 +14,6 @@ import { prepareHumanSignatureTimes } from "./prepareHumanSignatureTimes";
  * instants, so each instant of the series, and one past either end, is read
  * once; an instant less and plus a 240th would lie beside the series by
  * binary rounding and be read apart.
- *
- * @param reader The performer.
- * @param bone The bone whose joint it is.
- * @returns The reader of the peak speed over a window, from its start to its
- *   end, seconds.
  */
 export function prepareHumanSignatureSpeed(
   reader: IAutoMovieMotionHumanSignature.IBones,

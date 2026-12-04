@@ -4,12 +4,10 @@ import type { IRepeatedHumanPhase } from "./IRepeatedHumanPhase";
 import { prepareAuthoredHumanPhaseSequence } from "./prepareAuthoredHumanPhaseSequence";
 
 /**
- * Prepare numbered events and advancing keys for repeated authored legs.
+ * Prepare numbered events and advancing keys for repeated legs.
  *
- * Each arrival can hold its value until the next departure. Keys that do
- * not advance beyond the preceding authored key are excluded after timing.
- * Patterned event schedules follow Godot's `Animation::track_get_key_indices_in_range`
- * looped key ranges (`7c97c297`, `scene/resources/animation.cpp`).
+ * Event ranges follow Godot `Animation::track_get_key_indices_in_range`
+ * at `7c97c297`, `scene/resources/animation.cpp`.
  */
 export function repeatHumanPhases<Value>(
   context: IAutoMovieMotionHumanActionContext,

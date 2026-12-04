@@ -6,13 +6,8 @@ import { stroke } from "./stroke";
 /**
  * Run a crank-slider engine or pump through an authored angular stroke.
  *
- * Use the crank as `motor`. Give the piston a `crankSlider` coupling in
- * the rig, as in MuJoCo `da8449a`, `model/slider_crank/slider_crank.xml`.
- * An unwrapped continuous crank can make several turns in either direction.
- * The plan holds both end poses and publishes `depart` and `arrive`.
+ * The rig follows MuJoCo `da8449a`, `model/slider_crank/slider_crank.xml`.
  *
- * @param props The placed engine and crank stroke in degrees.
- * @returns The engine plan or the stroke's joint admission failure.
  * @throws {Error} When the profile refuses the stroke's limits.
  */
 export function crankSlider<Link extends string>(

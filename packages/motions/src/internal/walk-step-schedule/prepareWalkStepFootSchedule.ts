@@ -24,7 +24,6 @@ import { prepareWalkFootStance } from "../walk-foot-contacts/prepareWalkFootStan
 /**
  * Prepares one foot's stance and swing from timed world-space footprints.
  *
- * @param body The body.
  * @param side The foot.
  * @param start The foot flat where the walk begins.
  * @param own The foot's footfalls, in order.

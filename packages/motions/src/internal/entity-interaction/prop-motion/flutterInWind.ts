@@ -5,11 +5,6 @@ import { flutter } from "./flutter";
 /**
  * Stage a falling leaf, card or sheet in the shot's wind field.
  *
- * Prepare the wind once and use its world position and film-second reader
- * throughout the fall. The displayed plan retains the fall's `landing` cue.
- *
- * @param props The entity, plate and release, and the shot's wind.
- * @returns The plan or the original wind or fall refusal.
  * @see AutoMovieEngineWind.prepare
  * @see flutter
  */

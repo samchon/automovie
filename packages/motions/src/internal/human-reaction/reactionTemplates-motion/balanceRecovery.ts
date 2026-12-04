@@ -17,13 +17,6 @@ import type {
 /**
  * Regain balance on the feet after a bump or sudden movement underfoot.
  *
- * Enter standing on both feet. The base holds through `disturbed`.
- * The capture command keeps the original footing for an absorbed impulse,
- * or publishes `capture1` and subsequent plants for the recovery steps.
- * The authored wait and recovery remain fixed under manner.
- *
- * @param context The performer, impulse and the two staging intervals.
- * @returns The standing response, decisive when the disturbance arrives.
  * @throws {AutoMovieMotionHumanRefusal} On an unsupported entry, invalid
  *   timing, or an impulse beyond the feet's admitted capture range.
  * @see AutoMovieMotionHumanStep.capture

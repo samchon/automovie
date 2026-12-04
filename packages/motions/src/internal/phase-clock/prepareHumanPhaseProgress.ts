@@ -8,12 +8,6 @@ import { AutoMovieEngineMotionSampling } from "@automovie/engine";
  * between. A shape driven by an angle or a distance reads it as phases read
  * a share of time, and the span may run either way.
  *
- * Use it to drive a shape by a joint angle or a distance, such as a hand
- * that opens as a door swings; for a share of time, use the phases' own
- * `share`. Skill and seed change nothing.
- *
- * @param props The span's two ends and the profile.
- * @returns The reader of a value: its progress, in [0, 1].
  * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `to`) when the
  *   span's ends are equal: give the span two different ends.
  */

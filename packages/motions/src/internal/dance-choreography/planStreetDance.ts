@@ -44,12 +44,10 @@ import { STREET_DANCE_CROUCH } from "./STREET_DANCE_CROUCH";
 /**
  * Plan a rock groove or a travelling moonwalk.
  *
- * Rock hits use quarter-beat positions, preserving each interval of an
- * exact score. Free and regularized timing use one seeded offset for the
- * figure. The moonwalk alternates a flat sliding foot and a ball support.
+ * Quarter-beat rock hits preserve exact cue intervals. Free and regularized
+ * timing use one seeded offset. Moonwalk alternates a flat slide and ball
+ * support.
  *
- * @param context The dancer, groove and optional cue track.
- * @returns The plan with beat, hit or slide, and relax events.
  * @throws {AutoMovieMotionHumanRefusal} For inadmissible timing or a
  *   negative variation bound.
  */

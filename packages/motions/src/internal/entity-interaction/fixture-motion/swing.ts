@@ -7,24 +7,7 @@ import type {
 } from "@automovie/interface";
 import { admitFixtureRange, admitFixtureRevoluteJoint } from "../fixtureAdmission";
 
-/**
- * Swing a pumped playground swing.
- *
- * The seat is a simple pendulum of the hanging length to the seated centre of
- * mass, with angular frequency `ω = sqrt(g / length)`. Each half swing runs
- * from one turning point to the next on a cosine whose ends are those points,
- * `θ = (a + b) / 2 + ((a − b) / 2) cos(ω τ)`, so the seat is still at each
- * turning point and its path stays smooth while the amplitude grows. A pumped
- * half swing ends one increment wider than it began, capped at 59 degrees;
- * the rest keep their amplitude. The hanger's value is the swing angle. The
- * plan publishes the `swing` cycle, one turn per two half swings, and a
- * `turn<k>` instant at each turning point after the first.
- *
- * @param props The frame, its hanger, the pendulum and the pumping.
- * @returns The plan, or a refusal: a hanger the rig lacks or that is not
- *   revolute, a length that is not positive, a start at 60 degrees or more,
- *   or an increment outside `[0, 15)`, or more pumps than half swings.
- */
+/** Swing a pumped playground swing. */
 export function swing<Link extends string>(
   props: IAutoMovieMotionFixture.ISwingProps<Link>,
 ): IAutoMovieMotionFixture.ISuccess<Link> | IAutoMovieMotionFixture.IFailure {

@@ -139,16 +139,12 @@ export namespace AutoMovieMotionBird {
     | IAutoMovieEngineRefusal<AutoMovieEngineMotionFlight.RefusalKind>;
 
   /**
-   * Walk a bird along its course with alternating planted feet.
+   * Walk with alternating planted feet.
    *
-   * The rig declares `leftFoot` and `rightFoot` as its planting effectors.
-   * The right foot lands half a stride after the left. Supply the species'
-   * observed speeds, stride times and contact durations, with at least half
-   * a stride of bearing in each row. The legged command prepares both
-   * placements and publishes their contact cues. Wings stay at rig rest.
+   * Supply planting effectors `leftFoot` and `rightFoot` and measured gait
+   * rows with at least half a stride of bearing. The right foot lands half
+   * a stride after the left. The action emits contact cues and rests the wings.
    *
-   * @param props The bird, walking measurements and prepared ground course.
-   * @returns The posed walk and its footfalls or the legged refusal.
    * @see AutoMovieMotionLegged.move
    * @see https://doi.org/10.1111/j.1469-7998.1991.tb04794.x Gatesy and Biewener's measured avian stride and duty factors.
    */
@@ -159,7 +155,7 @@ export namespace AutoMovieMotionBird {
   }
 
   /**
-   * Bind the wings to a prepared course and publish an entity pose plan.
+   * Bind wing motion to a prepared course.
    *
    * Link binding follows three.js PropertyBinding
    * (`55ac1a2b1c21705e768cac2d0542f48d7e69bd32`,
@@ -167,18 +163,13 @@ export namespace AutoMovieMotionBird {
    * the wing animation and the body path separate
    * (`examples/webgl_gpgpu_birds_gltf.html:235` at the same revision).
    *
-   * The course owns root placement, rates and named instants. The wing's time
-   * starts at the course's first second. Reads outside the course hold the
-   * nearer end's wing pose. A continuous `flap` publishes a `wingbeat` clock.
-   * Intermittent strokes follow the wing kernel's pauses. The `glide` and
-   * `soar` modes keep the wings spread through the course.
+   * The course supplies root placement, rates and cues. Wing time starts
+   * at the first course second and holds endpoint poses outside it.
+   * Continuous `flap` emits `wingbeat`. `glide` and `soar` keep wings spread.
    *
-   * @param props The entity, wing law and rig links.
-   * @param course The prepared course on the film clock.
-   * @returns The entity plan, a wing-kernel refusal, or a `wing-joint` refusal
-   *   for an inadmissible rig, a missing or shared hinge, a coupled or
-   *   interlocked wing binding, or a fold that lacks tucked travel or hangs
-   *   from the wrong shoulder. The full stroke must fit every binding's range.
+   * The full stroke must fit every binding's range. A `wing-joint` refusal
+   * identifies an inadmissible rig, missing or shared hinge, coupled or
+   * interlocked binding, or a fold without tuck travel or on the wrong shoulder.
    */
   export function bindWings<Link extends string>(
     props: IBindWings<Link>,
@@ -188,16 +179,13 @@ export namespace AutoMovieMotionBird {
   }
 
   /**
-   * Fly a bird with an authored course and a flapping or spread-wing pose.
+   * Fly along a prescribed course.
    *
-   * The wing kernel owns the harmonic stroke, frequency and intermittent
-   * timing (Pennycuick 1990, DOI 10.1242/jeb.150.1.171, and Tobalske 2007,
-   * DOI 10.1242/jeb.000273). To stage soaring, supply the course's climbing
-   * or banked legs and the `soar` wing mode. The trajectory is prescribed by
-   * the caller, including any climb sustained by an updraft.
+   * To soar, supply climbing or banked legs and the `soar` wing mode.
+   * Include any updraft climb in the course.
    *
-   * @param props The bird, its wing motion and the course.
-   * @returns The pose plan or the first refusal from course or wing binding.
+   * @see https://doi.org/10.1242/jeb.150.1.171 for harmonic stroke.
+   * @see https://doi.org/10.1242/jeb.000273 for intermittent timing.
    */
   export function flight<Link extends string>(
     props: IFlight<Link>,

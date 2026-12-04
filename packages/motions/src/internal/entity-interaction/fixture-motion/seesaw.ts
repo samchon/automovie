@@ -66,25 +66,7 @@ function spaced<Link extends string>(
   return null;
 }
 
-/**
- * Rock a seesaw between its ground stops on a rider's push-off cues.
- *
- * The beam holds level until `settle`, then reaches `limit` degrees over
- * `rock` seconds. Each push-off moves it to the opposite limit in the same
- * duration. Each rock starts and ends at rest on the Flash and Hogan
- * minimum-jerk profile. The beam holds between pushes and after the last. The
- * plan publishes `release`, `landed`, then `push1`, `land1`, and so on.
- * `plan.pose(seconds).travels[beam]` is the beam angle in degrees. Use the
- * `landed` instant to cue a rider who waits for the first end to reach its
- * stop. The plan can be sampled throughout the film.
- *
- * @param props The installed fixture and the explicit release and push-off
- *   times in film seconds. An empty `pushes` list leaves the first end down.
- * @returns The plan or a refusal. On `beam`, name a revolute link. On
- *   `limit`, give a positive angle below 90 degrees whose positive and
- *   negative stops fit the joint. On `rock`, give a positive duration. On
- *   `pushes[index]`, leave at least one rock from the previous cue.
- */
+/** Rock a seesaw between its ground stops on a rider's push-off cues. */
 export function seesaw<Link extends string>(
   props: IAutoMovieMotionFixture.ISeesawProps<Link>,
 ): IAutoMovieMotionFixture.ISuccess<Link> | IAutoMovieMotionFixture.IFailure {

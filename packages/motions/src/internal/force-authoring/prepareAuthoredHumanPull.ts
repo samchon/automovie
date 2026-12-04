@@ -12,26 +12,7 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanForceExchangeSustained } from "../force-exchange/humanForceExchangeSustained";
 import { normalizeHumanHorizontalPull } from "./normalizeHumanHorizontalPull";
 
-/**
- * A pull through grips on a partner, with the puller's lean that meets it.
- *
- * The part records the pull on the partner as one constant sustained force
- * per grip site, the pull spread equally over them, from `from` to `to`
- * (`IAutoMovieMotionHumanPreparedPart.forces`), which the performance
- * adds to the partner's `context.forces`. The pull's reaction acts on the
- * puller at `at`, and the puller leans into it so its moment about the
- * ankles is met by the weight (`AutoMovieMotionHumanBalance.leanInto`).
- *
- * Refuses with `parameter` (axis `to`) for a window that closes at or before
- * its opening, (axis `force`) for a pull that is not positive and (axis
- * `direction`) for a direction with no horizontal part; and as `leanInto`
- * refuses a lean past its range. Skill and seed change nothing.
- *
- * @param context The puller's context.
- * @param props The phases, the partner, the grips, the puller's frame, the
- *   direction, the force and the window.
- * @returns The part: the puller's lean, then the pull's forces.
- */
+/** A pull through grips on a partner, with the puller's lean that meets it. */
 export function prepareAuthoredHumanPull<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanForce.IPull<Instant>,

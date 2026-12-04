@@ -16,7 +16,6 @@ export namespace AutoMovieMotionHumanSide {
    * Modeled on Unity `AvatarIKGoal` mirroring (`AnimatorStateInfo.mirror`),
    * which swaps a left goal and a right one.
    *
-   * @param side A side.
    * @returns The other one.
    */
   export function other(side: AutoMovieHumanSide): AutoMovieHumanSide {
@@ -26,7 +25,6 @@ export namespace AutoMovieMotionHumanSide {
   /**
    * Give the sign of a side on the body's lateral axis, which runs to its left.
    *
-   * @param side A side.
    * @returns 1 for the left, -1 for the right.
    */
   export function sign(side: AutoMovieHumanSide): 1 | -1 {

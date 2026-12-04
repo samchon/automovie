@@ -67,10 +67,8 @@ export namespace AutoMovieMotionHumanSecondary {
    * (Franklin, Powell and Workman 1998), replacing the frame-step-dependent
    * spring bones of Godot and Unity's DampedTransform.
    *
-   * @param context The occurrence's context.
    * @param props The phases, the chain, the driver, the frequency, the damping
    *   and the window.
-   * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`, as above.
    */
   export function follow<Instant extends string>(

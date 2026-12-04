@@ -1,17 +1,6 @@
 import type { IAutoMovieMotionHumanForce } from "@automovie/interface";
 
-/**
- * When a constant pull breaks a base: the inverse of `breaking`.
- *
- * The instant is `T = ln(1 + e M ω² / F) / ω`.
- *
- * Refusals: none. Skill and seed change nothing.
- *
- * @param props The partner's mass, its eigenfrequency, the base's extent
- *   along the pull and the pull.
- * @returns Seconds since the pull began; `Infinity` for a pull of zero or
- *   less, which never breaks the base.
- */
+/** When a constant pull breaks a base: the inverse of `breaking`. */
 export function readHumanForceBreakingTime(
   props: IAutoMovieMotionHumanForce.IBrokenProps,
 ): number {

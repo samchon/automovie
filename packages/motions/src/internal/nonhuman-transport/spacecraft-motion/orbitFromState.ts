@@ -5,11 +5,6 @@ import { orbit } from "./orbit";
 /**
  * Stage an orbital coast from an authored position and velocity.
  *
- * Use it to begin a shot at the state after a separately staged burn.
- * The coast begins at `epoch`, with the apsis cues of the resulting orbit.
- *
- * @param props The craft, central-body gravity and orbital entry state.
- * @returns The coast or the element conversion or orbit refusal.
  * @see AutoMovieEngineMotionOrbit.prepareElements
  */
 export function orbitFromState<Link extends string>(
