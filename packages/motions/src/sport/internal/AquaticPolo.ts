@@ -17,7 +17,7 @@ import type {
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPropHold } from "../../perform/internal/HumanPropHold";
+import { prepareHumanGripFrame } from "../../internal/object-grips/prepareHumanGripFrame";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { throwObjectLaunch } from "../../throwing/internal/throwObjectLaunch";
@@ -220,7 +220,7 @@ export namespace AquaticPolo {
     function flight(prop: string): IFlight {
       const preview: ReturnType<typeof preparePosture> =
         preparePosture(minimum);
-      const readGrip = HumanPropHold.prepareFrame(body, { side });
+      const readGrip = prepareHumanGripFrame(body, { side });
       const resolve = prepareResolveHumanPosture(body);
       const socketBone =
         body.surfaces.sockets[side === "left" ? "gripLeft" : "gripRight"].bone;
