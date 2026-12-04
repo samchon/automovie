@@ -52,30 +52,32 @@ import { AutoMovieEngineMeshWeldGrid } from "../constants/AutoMovieEngineMeshWel
 import { AutoMovieEngineQuadraticInfinity } from "../constants/AutoMovieEngineQuadraticInfinity";
 import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
+import { addCompensatedProduct } from "../internal/quadratic-program/addCompensatedProduct";
+import { orderKktPattern } from "../internal/quadratic-program/orderKktPattern";
+import { prepareKktFactor, QuadraticFactor, type IQuadraticIterationFactor, type QuadraticFactorSolve } from "../internal/quadratic-program/prepareKktFactor";
 import { AutoMovieEnginePlanarHull } from "./AutoMovieEnginePlanarHull";
 import { AutoMovieEngineQuaternion } from "./AutoMovieEngineQuaternion";
 import { AutoMovieEngineQuaternionNlerpDotThreshold } from "./AutoMovieEngineQuaternionNlerpDotThreshold";
 import { AutoMovieEngineVector3 } from "./AutoMovieEngineVector3";
-import { AutoMovieEngineMathDelaunay } from "./internal/AutoMovieEngineMathDelaunay";
-import { AutoMovieEngineMathPinnedElastica } from "./internal/AutoMovieEngineMathPinnedElastica";
+import * as AutoMovieEngineMathDelaunay from "../internal/delaunay/delaunayTetrahedra";
+import * as AutoMovieEngineMathPinnedElastica from "../internal/elastic-curves/pinnedElastica";
 import { MotionKeyFraction } from "./internal/MotionKeyFraction";
 import { closestSegmentDistanceSquared } from "./internal/closestSegmentDistanceSquared";
-import { equilibrateQuadraticCoefficients } from "./internal/equilibrateQuadraticCoefficients";
+import { equilibrateQuadraticCoefficients, type IQuadraticData } from "../internal/quadratic-program/equilibrateQuadraticCoefficients";
 import { overflowsBinary64 as isBinary64Overflow } from "./internal/overflowsBinary64";
 import { pointSegmentParameter } from "./internal/pointSegmentParameter";
-import { prepareDenseSolver } from "./internal/prepareDenseSolver";
+import { prepareDenseSolver } from "../internal/dense-linear-algebra/prepareDenseSolver";
 import { prepareShortestArcFrom } from "./internal/prepareShortestArcFrom";
 import { prepareSplitSwingTwist } from "./internal/prepareSplitSwingTwist";
 import { prepareSwingTwistProjection } from "./internal/prepareSwingTwistProjection";
 import { readBasisQuaternion } from "./internal/readBasisQuaternion";
 import { shortestArcBetween } from "./internal/shortestArcBetween";
 import { solveClosestSegmentParameters } from "./internal/solveClosestSegmentParameters";
-import { solveDenseSystem } from "./internal/solveDenseSystem";
+import { solveDenseSystem } from "../internal/dense-linear-algebra/solveDenseSystem";
 import { solveUnitPolynomialRoots } from "./internal/solveUnitPolynomialRoots";
-import { srgbHexChannel } from "./internal/srgbHexChannel";
+import { srgbHexChannel } from "../internal/color-transfer/srgbHexChannel";
 
-type QuadraticData = equilibrateQuadraticCoefficients.IQuadraticData;
-type QuadraticEdge = equilibrateQuadraticCoefficients.IQuadraticEdge;
+type QuadraticData = IQuadraticData;
 
 // The private word cell follows double-bits (02e179f4, double.js).
 // No callback runs between writing the input and reading the result.
@@ -126,46 +128,7 @@ export namespace AutoMovieEngineMath {
     a: number,
     b: number,
   ): void {
-    const product: number = a * b;
-    let left: number = a;
-    let right: number = b;
-    let base: number = product;
-    let scale: number = 1;
-
-    // Keep the high-part product below overflow even when the final product is finite.
-    if (Math.abs(product) > 2 ** 1020) {
-      left *= 2 ** -4;
-      base *= 2 ** -4;
-      scale = 2 ** 4;
-    }
-
-    // Reciprocal transfers preserve the product while bounding both splitter inputs.
-    if (Math.abs(left) > 2 ** 996) {
-      left *= 2 ** -28;
-      right *= 2 ** 28;
-    } else if (Math.abs(right) > 2 ** 996) {
-      right *= 2 ** -28;
-      left *= 2 ** 28;
-    }
-    const splitLeft: number = (2 ** 27 + 1) * left;
-    const splitRight: number = (2 ** 27 + 1) * right;
-    const leftHigh: number = splitLeft - (splitLeft - left);
-    const rightHigh: number = splitRight - (splitRight - right);
-    const leftLow: number = left - leftHigh;
-    const rightLow: number = right - rightHigh;
-    const productError: number =
-      (leftLow * rightLow -
-        (base -
-          leftHigh * rightHigh -
-          leftLow * rightHigh -
-          leftHigh * rightLow)) *
-      scale;
-    const high: number = target[2 * index]!;
-    const sum: number = high + product;
-    const virtual: number = sum - high;
-    const sumError: number = high - (sum - virtual) + (product - virtual);
-    target[2 * index] = sum;
-    target[2 * index + 1] += sumError + productError;
+    addCompensatedProduct(target, index, a, b);
   }
 
   /**
@@ -1274,393 +1237,7 @@ export namespace AutoMovieEngineMath {
   export function prepareQuadraticFactor(
     data: QuadraticData,
   ): (numeric: QuadraticData) => IAutoMovieCreateQuadraticFactor.IResult {
-    const { n, m } = data;
-    const columns: Int32Array = data.columns.slice();
-    const rows: Int32Array = data.rows.slice();
-    const edges: Pick<QuadraticEdge, "row" | "column">[] = (
-      data.edges ?? []
-    ).map(({ row, column }) => ({ row, column }));
-    const size: number = n + m;
-    const order: Int32Array = AutoMovieEngineMath.orderQuadraticMatrix(data);
-    const inverse: Int32Array = new Int32Array(size);
-    for (let at: number = 0; at < size; at++) inverse[order[at]!] = at;
-    const entries: ICreateQuadraticFactorEntryItem[][] = Array.from(
-      { length: size },
-      (): { row: number; value: number }[] => [],
-    );
-    for (let column: number = 0; column < n; column++)
-      for (
-        let at: number = columns[column]!;
-        at < columns[column + 1]!;
-        at++
-      ) {
-        const a: number = inverse[column]!;
-        const b: number = inverse[n + rows[at]!]!;
-        entries[Math.max(a, b)]!.push({
-          row: Math.min(a, b),
-          value: at,
-        });
-      }
-    for (const [at, edge] of edges.entries()) {
-      const a = inverse[edge.column]!;
-      const b = inverse[edge.row]!;
-      entries[Math.max(a, b)]!.push({ row: Math.min(a, b), value: ~at });
-    }
-    const ap: Int32Array = new Int32Array(size + 1);
-    const ai: Int32Array = new Int32Array(size + rows.length + edges.length);
-    const sources = new Int32Array(ai.length);
-    const diagonal: Int32Array = new Int32Array(size);
-    let cursor: number = 0;
-    for (let column: number = 0; column < size; column++) {
-      entries[column]!.sort(
-        (a: { row: number }, b: { row: number }): number => a.row - b.row,
-      );
-      for (const entry of entries[column]!) {
-        ai[cursor] = entry.row;
-        sources[cursor++] = entry.value;
-      }
-      diagonal[column] = cursor;
-      ai[cursor++] = column;
-      ap[column + 1] = cursor;
-      entries[column]!.length = 0;
-    }
-
-    const coneDiagonal: Int32Array = new Int32Array(m);
-    for (let row: number = 0; row < m; row++)
-      coneDiagonal[row] = diagonal[inverse[n + row]!]!;
-
-    // Symbolic elimination determines exact storage before numeric iterations.
-    const parent: Int32Array = new Int32Array(size).fill(-1);
-    const marks: Int32Array = new Int32Array(size).fill(-1);
-    const symbolic: Int32Array = new Int32Array(size);
-    for (let column: number = 0; column < size; column++) {
-      marks[column] = column;
-      for (let at: number = ap[column]!; at < ap[column + 1]!; at++) {
-        let row: number = ai[at]!;
-        while (marks[row] !== column) {
-          if (parent[row] === -1) parent[row] = column;
-          symbolic[row]++;
-          marks[row] = column;
-          row = parent[row]!;
-        }
-      }
-    }
-    const lp: Int32Array = new Int32Array(size + 1);
-    let fill: number = 0;
-    for (let column: number = 0; column < size; column++) {
-      fill += symbolic[column]!;
-      if (fill > 0x7fffffff)
-        throw new Error("Quadratic sparse factor exceeds int32 storage.");
-      lp[column + 1] = fill;
-    }
-
-    // Bind the QDLDL elimination order and its lower CSC slots once. The
-    // topology depends on A and P, while a cone update changes only values.
-    const updateStarts: Int32Array = new Int32Array(size + 1);
-    const updateRows: Int32Array = new Int32Array(fill);
-    const updateSlots: Int32Array = new Int32Array(fill);
-    const li: Int32Array = new Int32Array(fill);
-    const next: Int32Array = lp.slice(0, size);
-    const pattern: Int32Array = new Int32Array(size);
-    const path: Int32Array = new Int32Array(size);
-    marks.fill(-1);
-    let scheduled: number = 0;
-    for (let column: number = 0; column < size; column++) {
-      let top: number = size;
-      marks[column] = column;
-      for (let at: number = ap[column]!; at < diagonal[column]!; at++) {
-        let row: number = ai[at]!;
-        let length: number = 0;
-        while (marks[row] !== column) {
-          path[length++] = row;
-          marks[row] = column;
-          row = parent[row]!;
-        }
-        while (length !== 0) pattern[--top] = path[--length]!;
-      }
-      for (; top < size; top++) {
-        const row: number = pattern[top]!;
-        const slot: number = next[row]!;
-        next[row] = slot + 1;
-        li[slot] = column;
-        updateRows[scheduled] = row;
-        updateSlots[scheduled++] = slot;
-      }
-      updateStarts[column + 1] = scheduled;
-    }
-
-    // Factor solves are synchronous and return owned vectors.
-    let solveWorkspace: IQuadraticSolveWorkspace | undefined;
-
-    /*
-     * Solve stabilized factors in permuted coordinates.
-     */
-    function substitute(
-      { lx, pivots }: INumericFactor,
-      rhs: Float64Array,
-      target: Float64Array,
-      sums: Float64Array,
-    ): void {
-      for (let at: number = 0; at < size; at++) {
-        sums[2 * at] = rhs[at]!;
-        sums[2 * at + 1] = 0;
-      }
-      for (let column: number = 0; column < size; column++) {
-        const value: number = sums[2 * column]! + sums[2 * column + 1]!;
-        target[column] = value;
-        const end: number = lp[column + 1]!;
-        for (let at: number = lp[column]!; at < end; at++)
-          addQuadraticProduct(sums, li[at]!, -lx[at]!, value);
-      }
-      for (let column: number = size - 1; column >= 0; column--) {
-        sums[2 * column] = target[column]! / pivots[column]!;
-        sums[2 * column + 1] = 0;
-        const end: number = lp[column + 1]!;
-        for (let at: number = lp[column]!; at < end; at++)
-          addQuadraticProduct(sums, column, -lx[at]!, target[li[at]!]!);
-        target[column] = sums[2 * column]! + sums[2 * column + 1]!;
-      }
-    }
-
-    /*
-     * Residual uses the matrix's true diagonal, never its factor stabilization.
-     */
-    function residual(
-      { av }: INumericFactor,
-      rhs: Float64Array,
-      x: Float64Array,
-      error: Float64Array,
-      sums: Float64Array,
-    ): number {
-      for (let at: number = 0; at < size; at++) {
-        sums[2 * at] = rhs[at]!;
-        sums[2 * at + 1] = 0;
-      }
-      for (let column: number = 0; column < size; column++)
-        for (let at: number = ap[column]!; at < ap[column + 1]!; at++) {
-          const row: number = ai[at]!;
-          AutoMovieEngineMath.addQuadraticProduct(
-            sums,
-            row,
-            -av[at]!,
-            x[column]!,
-          );
-          if (row !== column)
-            AutoMovieEngineMath.addQuadraticProduct(
-              sums,
-              column,
-              -av[at]!,
-              x[row]!,
-            );
-        }
-      let norm: number = 0;
-      for (let at: number = 0; at < size; at++) {
-        error[at] = sums[2 * at]! + sums[2 * at + 1]!;
-        norm = Math.max(norm, Math.abs(error[at]!));
-      }
-      return norm;
-    }
-    return (numeric: QuadraticData): IAutoMovieCreateQuadraticFactor.IResult => {
-      const numericEdges: readonly QuadraticEdge[] = numeric.edges ?? [];
-      if (
-        numeric.n !== n ||
-        numeric.m !== m ||
-        numeric.p.length !== n ||
-        numeric.values.length !== rows.length ||
-        numeric.columns.length !== columns.length ||
-        numeric.rows.length !== rows.length ||
-        numericEdges.length !== edges.length ||
-        !columns.every((start, i) => start === numeric.columns[i]) ||
-        !rows.every((row, i) => row === numeric.rows[i]) ||
-        !edges.every(
-          ({ row, column }, i) =>
-            row === numericEdges[i]!.row && column === numericEdges[i]!.column,
-        )
-      )
-        throw new RangeError(
-          "Quadratic data differs from its prepared factor pattern.",
-        );
-      const authored = Float64Array.from(sources, (at) =>
-        at < 0 ? numericEdges[~at]!.value : (numeric.values[at] ?? 0),
-      );
-      function createNumericFactor(): INumericFactor {
-        const av: Float64Array = authored.slice();
-        let maxPrimalDiagonal: number = 0;
-        for (let column: number = 0; column < n; column++) {
-          const value: number = numeric.p[column]!;
-          av[diagonal[inverse[column]!]!] = value;
-          maxPrimalDiagonal = Math.max(maxPrimalDiagonal, Math.abs(value));
-        }
-        return {
-          av,
-          lx: new Float64Array(fill),
-          pivots: new Float64Array(size),
-          maxPrimalDiagonal,
-        };
-      }
-
-      /* Refactor the changed diagonal in existing numeric storage. */
-      function refactor(
-        { av, lx, pivots, maxPrimalDiagonal }: INumericFactor,
-        h: Float64Array,
-        y: Float64Array,
-        pivotSum: Float64Array,
-      ): boolean {
-        let maxDiagonal: number = maxPrimalDiagonal;
-        for (let row: number = 0; row < m; row++) {
-          const value: number = -h[row]!;
-          av[coneDiagonal[row]!] = value;
-          maxDiagonal = Math.max(maxDiagonal, Math.abs(value));
-        }
-        const shift: number =
-          1e-8 + Number.EPSILON * Number.EPSILON * maxDiagonal;
-        for (let column: number = 0; column < size; column++) {
-          const sign: number = order[column]! < n ? 1 : -1;
-          pivotSum[0] = av[diagonal[column]!]!;
-          pivotSum[1] = 0;
-          AutoMovieEngineMath.addQuadraticProduct(pivotSum, 0, sign, shift);
-          for (let at: number = ap[column]!; at < diagonal[column]!; at++)
-            AutoMovieEngineMath.addQuadraticProduct(y, ai[at]!, av[at]!, 1);
-          for (
-            let entry: number = updateStarts[column]!;
-            entry < updateStarts[column + 1]!;
-            entry++
-          ) {
-            const row: number = updateRows[entry]!;
-            const value: number = y[2 * row]! + y[2 * row + 1]!;
-            y[2 * row] = 0;
-            y[2 * row + 1] = 0;
-            const end: number = updateSlots[entry]!;
-            for (let at: number = lp[row]!; at < end; at++)
-              AutoMovieEngineMath.addQuadraticProduct(
-                y,
-                li[at]!,
-                -lx[at]!,
-                value,
-              );
-            const factor: number = value / pivots[row]!;
-            AutoMovieEngineMath.addQuadraticProduct(
-              pivotSum,
-              0,
-              -value,
-              factor,
-            );
-            lx[end] = factor;
-          }
-          let pivot: number = pivotSum[0]! + pivotSum[1]!;
-          if (pivot * sign < 1e-13) pivot = sign * 2e-7;
-          // Accumulated products of finite entries can overflow the pivot.
-          if (pivot === 0 || AutoMovieEngineMath.overflowsBinary64(pivot))
-            return false;
-          pivots[column] = pivot;
-        }
-        return true;
-      }
-
-      /* Solve and refine against the unregularized matrix. */
-      function solveFactor(
-        factor: INumericFactor,
-        rhs: Float64Array,
-        destination?: Float64Array,
-      ): Float64Array | undefined {
-        if (rhs.length !== size) return undefined;
-        solveWorkspace ??= {
-          permuted: new Float64Array(size),
-          error: new Float64Array(size),
-          sums: new Float64Array(2 * size),
-          first: new Float64Array(size),
-          second: new Float64Array(size),
-        };
-        const { permuted, error, sums, first, second } = solveWorkspace;
-        let normb: number = 0;
-        for (let at: number = 0; at < size; at++) {
-          permuted[at] = rhs[order[at]!]!;
-          normb = Math.max(normb, Math.abs(permuted[at]!));
-        }
-        let solution: Float64Array = first;
-        let trial: Float64Array = second;
-        substitute(factor, permuted, solution, sums);
-        // Substitution through finite factors can overflow binary64.
-        if (solution.some(AutoMovieEngineMath.overflowsBinary64))
-          return undefined;
-        let norm: number = residual(
-          factor,
-          permuted,
-          solution,
-          error,
-          sums,
-        );
-        if (AutoMovieEngineMath.overflowsBinary64(norm)) return undefined;
-        for (
-          let pass: number = 0;
-          pass < 10 && norm > 1e-12 + 1e-13 * normb;
-          pass++
-        ) {
-          substitute(factor, error, trial, sums);
-          for (let at: number = 0; at < size; at++)
-            trial[at] = solution[at]! + trial[at]!;
-          if (trial.some(AutoMovieEngineMath.overflowsBinary64))
-            return undefined;
-          const next: number = residual(
-            factor,
-            permuted,
-            trial,
-            error,
-            sums,
-          );
-          if (AutoMovieEngineMath.overflowsBinary64(next)) return undefined;
-          if (next < norm) {
-            const previous: Float64Array = solution;
-            solution = trial;
-            trial = previous;
-          }
-          const ratio: number = norm / next;
-          norm = next;
-          if (ratio < 5) break;
-        }
-        const result: Float64Array = destination ?? new Float64Array(size);
-        for (let at: number = 0; at < size; at++) {
-          result[order[at]!] = solution[at]!;
-        }
-        return result;
-      }
-
-      return new QuadraticFactor(
-        fill,
-        (h: Float64Array): QuadraticFactorSolve | null => {
-          const factor: INumericFactor = createNumericFactor();
-          return refactor(
-            factor,
-            h,
-            new Float64Array(2 * size),
-            new Float64Array(2),
-          )
-            ? (rhs: Float64Array): Float64Array | undefined =>
-                solveFactor(factor, rhs)
-            : null;
-        },
-        (): IQuadraticIterationFactor => {
-          // Clarabel.rs b6aa042, src/qdldl/qdldl.rs: refactor the same
-          // numeric storage and solve into the caller's destination.
-          // The constant direction stays live through both Newton steps.
-          const factor: INumericFactor = createNumericFactor();
-          const y: Float64Array = new Float64Array(2 * size);
-          const pivotSum: Float64Array = new Float64Array(2);
-          const constant: Float64Array = new Float64Array(size);
-          const direction: Float64Array = new Float64Array(size);
-          return {
-            refactor: (h: Float64Array): boolean => {
-              y.fill(0);
-              return refactor(factor, h, y, pivotSum);
-            },
-            solveConstant: (rhs: Float64Array): Float64Array | undefined =>
-              solveFactor(factor, rhs, constant),
-            solve: (rhs: Float64Array): Float64Array | undefined =>
-              solveFactor(factor, rhs, direction),
-          };
-        },
-      );
-    };
+    return prepareKktFactor(data);
   }
 
   /**
@@ -2660,77 +2237,7 @@ export namespace AutoMovieEngineMath {
    * intrinsically dense graphs; the factor's actual nonzeros own that cost.
    */
   export function orderQuadraticMatrix(data: QuadraticData): Int32Array {
-    const size: number = data.n + data.m;
-    const graph: number[][] = Array.from({ length: size }, (): number[] => []);
-    // The last column that joined each row.
-    const joined: Int32Array = new Int32Array(data.m).fill(-1);
-    for (let column: number = 0; column < data.n; column++)
-      for (
-        let at: number = data.columns[column]!;
-        at < data.columns[column + 1]!;
-        at++
-      ) {
-        if (joined[data.rows[at]!] === column) continue;
-        joined[data.rows[at]!] = column;
-        const row: number = data.n + data.rows[at]!;
-        graph[column]!.push(row);
-        graph[row]!.push(column);
-      }
-    for (const edge of data.edges ?? []) {
-      graph[edge.row]!.push(edge.column);
-      graph[edge.column]!.push(edge.row);
-    }
-    const heap: number[] = Array.from(
-      { length: size },
-      (_: unknown, i: number): number => i,
-    );
-    const degrees: Int32Array = Int32Array.from(
-      graph,
-      (neighbors: readonly number[]): number => neighbors.length,
-    );
-    const positions: Int32Array = Int32Array.from(heap);
-    const order: Int32Array = new Int32Array(size);
-    // The neighbor walk a vertex was last found in.
-    const beside: Int32Array = new Int32Array(size);
-    let walk: number = 0;
-
-    const queue: IDegreeHeap = { heap, degrees, positions };
-    for (let at: number = (size >>> 1) - 1; at >= 0; at--)
-      repairDegreeHeap(queue, at, false);
-    for (let step: number = 0; step < size; step++) {
-      const id: number = heap[0]!;
-      const last: number = heap.pop()!;
-      if (heap.length !== 0) {
-        heap[0] = last;
-        positions[last] = 0;
-        repairDegreeHeap(queue, 0, false);
-      }
-      positions[id] = -1;
-      order[step] = id;
-      const neighbors: number[] = graph[id]!;
-      graph[id] = [];
-      for (const neighbor of neighbors) {
-        const adjacent: number[] = graph[neighbor]!;
-        walk++;
-        let kept: number = 0;
-        for (const other of adjacent)
-          if (other !== id) {
-            adjacent[kept++] = other;
-            beside[other] = walk;
-          }
-        adjacent.length = kept;
-        for (const other of neighbors)
-          if (other !== neighbor && beside[other] !== walk)
-            adjacent.push(other);
-      }
-      for (const neighbor of neighbors) {
-        const degree: number = graph[neighbor]!.length;
-        if (degrees[neighbor] === degree) continue;
-        degrees[neighbor] = degree;
-        repairDegreeHeap(queue, positions[neighbor]!, true);
-      }
-    }
-    return order;
+    return orderKktPattern(data);
   }
 
   /**
@@ -6027,38 +5534,6 @@ interface ICreateQuadraticConicProgramEntry {
   value: number;
 }
 
-/*
- * The numeric factors of one cone diagonal, with the matrix they factor.
- */
-interface INumericFactor {
-  /*
-   * The entries of the matrix, its true diagonal included.
-   */
-  av: Float64Array;
-
-  /*
-   * The value of each stored factor entry.
-   */
-  lx: Float64Array;
-
-  /*
-   * The diagonal pivots.
-   */
-  pivots: Float64Array;
-
-  /** Largest magnitude among the original Hessian diagonal entries. */
-  maxPrimalDiagonal: number;
-}
-
-/** Reusable buffers for one synchronous KKT solve and its refinement. */
-interface IQuadraticSolveWorkspace {
-  permuted: Float64Array;
-  error: Float64Array;
-  sums: Float64Array;
-  first: Float64Array;
-  second: Float64Array;
-}
-
 /** Solve-local residuals and compensated accumulation slots. */
 interface IQuadraticResiduals {
   gradient: Float64Array;
@@ -6115,30 +5590,6 @@ function createQuadraticDirection({ n, m }: QuadraticData): IAutoMovieQuadraticS
     tau: 0,
     kappa: 0,
   };
-}
-
-/** Produce the solution in the original coordinate order. */
-type QuadraticFactorSolve = (rhs: Float64Array) => Float64Array | undefined;
-
-/** One interior solve's rebuilt factor and two Newton destinations. */
-interface IQuadraticIterationFactor {
-  refactor(h: Float64Array): boolean;
-  solveConstant: QuadraticFactorSolve;
-  solve: QuadraticFactorSolve;
-}
-
-/** Bind numeric coefficients with snapshot and solve-local factor paths. */
-class QuadraticFactor implements IAutoMovieCreateQuadraticFactor.IResult {
-  public constructor(
-    public nonzeros: number,
-    public update: IAutoMovieCreateQuadraticFactor.IResult["update"],
-    public readonly prepareIteration: () => IQuadraticIterationFactor,
-  ) {}
-}
-
-interface ICreateQuadraticFactorEntryItem {
-  row: number;
-  value: number;
 }
 
 /*
@@ -6302,67 +5753,6 @@ function scaledNorm(
 }
 
 const HULL_SIDE_TOLERANCE: number = 1e-9;
-
-/*
- * Vertices in a heap by their live graph degree, then their ordinal.
- */
-interface IDegreeHeap {
-  /*
-   * The vertex at each heap position.
-   */
-  heap: number[];
-
-  /*
-   * The degree of each vertex.
-   */
-  degrees: Int32Array;
-
-  /*
-   * The heap position of each vertex.
-   */
-  positions: Int32Array;
-}
-
-/*
- * Compare live graph degrees, with an explicit stable ordinal tie.
- */
-function precedesByDegree(degrees: Int32Array, a: number, b: number): boolean {
-  return degrees[a]! < degrees[b]! || (degrees[a] === degrees[b] && a < b);
-}
-
-/*
- * Repair one key; construction only descends because parent heaps do not yet
- * exist.
- */
-function repairDegreeHeap(
-  { heap, degrees, positions }: IDegreeHeap,
-  start: number,
-  rise: boolean,
-): void {
-  let at: number = start;
-  const id: number = heap[at]!;
-  while (rise && at > 0) {
-    const parent: number = (at - 1) >>> 1;
-    if (!precedesByDegree(degrees, id, heap[parent]!)) break;
-    heap[at] = heap[parent]!;
-    positions[heap[at]!] = at;
-    at = parent;
-  }
-  while (2 * at + 1 < heap.length) {
-    let child: number = 2 * at + 1;
-    if (
-      child + 1 < heap.length &&
-      precedesByDegree(degrees, heap[child + 1]!, heap[child]!)
-    )
-      child++;
-    if (!precedesByDegree(degrees, heap[child]!, id)) break;
-    heap[at] = heap[child]!;
-    positions[heap[at]!] = at;
-    at = child;
-  }
-  heap[at] = id;
-  positions[id] = at;
-}
 
 function prepareHullSide(
   o: IAutoMovieVector3,

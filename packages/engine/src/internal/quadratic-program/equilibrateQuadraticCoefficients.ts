@@ -5,15 +5,15 @@ import type { IAutoMovieQuadraticConicProgram } from "@automovie/interface";
  * scales allow a new right-hand side to replay the same rounded operations.
  */
 export function equilibrateQuadraticCoefficients(
-  program: equilibrateQuadraticCoefficients.IQuadraticData,
+  program: IQuadraticData,
   rowScales?: Float64Array[],
-): equilibrateQuadraticCoefficients.IQuadraticData {
-  const data: equilibrateQuadraticCoefficients.IQuadraticData = {
+): IQuadraticData {
+  const data: IQuadraticData = {
     ...program,
     edges: program.edges?.map(
       (
-        edge: equilibrateQuadraticCoefficients.IQuadraticEdge,
-      ): equilibrateQuadraticCoefficients.IQuadraticEdge => ({ ...edge }),
+        edge: IQuadraticEdge,
+      ): IQuadraticEdge => ({ ...edge }),
     ),
     p: program.p.slice(),
     q: program.q.slice(),
@@ -89,16 +89,14 @@ export function equilibrateQuadraticCoefficients(
   return data;
 }
 
-export namespace equilibrateQuadraticCoefficients {
-  /** One off-diagonal entry of the symmetric Hessian. */
-  export interface IQuadraticEdge {
-    row: number;
-    column: number;
-    value: number;
-  }
+/** One off-diagonal entry of the symmetric Hessian. */
+export interface IQuadraticEdge {
+  row: number;
+  column: number;
+  value: number;
+}
 
-  /** Conic data with optional off-diagonal Hessian entries. */
-  export interface IQuadraticData extends IAutoMovieQuadraticConicProgram {
-    edges?: readonly IQuadraticEdge[];
-  }
+/** Conic data with optional off-diagonal Hessian entries. */
+export interface IQuadraticData extends IAutoMovieQuadraticConicProgram {
+  edges?: readonly IQuadraticEdge[];
 }
