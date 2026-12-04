@@ -12,7 +12,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanArmTrajectoryHalfStep } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryHalfStep";
+import {
+  prepareHumanArmSweepHalfStepCarry,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/clearance/prepareHumanArmSweepHalfStepCarry";
 import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import type { HumanArmTrajectorySweep } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectorySweep";
 import type { IHumanArmTrajectoryLinksLink } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/IHumanArmTrajectoryLinksLink";
@@ -138,8 +140,8 @@ export async function test_motions_posture_arm_trajectory_deepest_step(): Promis
   const read = prepareHumanArmTrajectoryDeepestStep(c, 0, 0, 0)(
     0,
     1,
-    HumanArmTrajectoryHalfStep.prepareCarry(c, 0, 0, 0, 0),
-    HumanArmTrajectoryHalfStep.prepareCarry(c, 0, 0, 1, 0),
+    prepareHumanArmSweepHalfStepCarry(c, 0, 0, 0, 0),
+    prepareHumanArmSweepHalfStepCarry(c, 0, 0, 1, 0),
   );
   function step(
     from: IAutoMovieVector3,

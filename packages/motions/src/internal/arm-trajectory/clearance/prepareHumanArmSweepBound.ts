@@ -5,7 +5,7 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { HumanArmTrajectoryHalfStep } from "../../../posture/internal/HumanArmTrajectoryHalfStep";
+import { prepareHumanArmSweepHalfStepCarry } from "./prepareHumanArmSweepHalfStepCarry";
 import type { IHumanArmTrajectoryLinksStep } from "../kinematics/IHumanArmTrajectoryLinksStep";
 
 /*
@@ -30,7 +30,7 @@ import type { IHumanArmTrajectoryLinksStep } from "../kinematics/IHumanArmTrajec
  */
 export function prepareHumanArmSweepBound(
   along: readonly number[],
-  carries: readonly ReturnType<typeof HumanArmTrajectoryHalfStep.prepareCarry>[],
+  carries: readonly ReturnType<typeof prepareHumanArmSweepHalfStepCarry>[],
 ): (
   steps: readonly IHumanArmTrajectoryLinksStep[],
   part: number,

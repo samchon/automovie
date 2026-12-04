@@ -12,7 +12,7 @@ import { HUMAN_ARM_TRAJECTORY_CHECK } from "../solver/HUMAN_ARM_TRAJECTORY_CHECK
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanArmShapeGap } from "../../arm-shape/HumanArmShapes";
-import { HumanArmTrajectoryHalfStep } from "../../../posture/internal/HumanArmTrajectoryHalfStep";
+import { prepareHumanArmSweepHalfStepCarry } from "./prepareHumanArmSweepHalfStepCarry";
 import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "../../../posture/internal/HumanArmTrajectoryPairs";
 import type { HumanArmTrajectorySweep } from "../../../posture/internal/HumanArmTrajectorySweep";
@@ -83,7 +83,7 @@ export function prepareHumanArmTrajectoryMaterialSweep(
               shape.shape,
             ),
             box: prepareHumanArmShapeBoxDistance(shape),
-            carry: HumanArmTrajectoryHalfStep.prepareCarry(c, a, k, n, s),
+            carry: prepareHumanArmSweepHalfStepCarry(c, a, k, n, s),
           },
   );
   // HumanArmFrame appends all material corners of each collider together: the
@@ -290,7 +290,7 @@ interface IObstacle {
    * A point at the interval's last waypoint carried into its frame at the
    * first.
    */
-  carry: ReturnType<typeof HumanArmTrajectoryHalfStep.prepareCarry>;
+  carry: ReturnType<typeof prepareHumanArmSweepHalfStepCarry>;
 }
 
 /*

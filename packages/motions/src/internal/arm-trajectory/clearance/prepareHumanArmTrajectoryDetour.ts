@@ -23,7 +23,7 @@ import { prepareHumanArmDetourWeight } from "./prepareHumanArmDetourWeight";
  * inside a shape past what the admission allows, or a corner of the body inside
  * an arm's collider, the least change of that arm's coordinates that brings
  * every pair of that waypoint to its bound, by the pairs' own linearisation
- * (the convex subproblem's rows, `HumanArmTrajectoryConvex`: a pair's distance
+ * (the convex subproblem's rows, `prepareHumanArmTrajectoryConvexification`: a pair's distance
  * along its normal on the point Jacobian), and the change laid over the
  * transport as a smooth bump of its path's ratio, whole at the waypoint's ratio
  * and nothing at either end, so the transport's ends and its hold stay as they

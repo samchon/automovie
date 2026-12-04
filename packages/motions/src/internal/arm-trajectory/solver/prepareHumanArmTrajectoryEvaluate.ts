@@ -20,7 +20,8 @@ import { HUMAN_ARM_TRAJECTORY_SPEED } from "../../../posture/internal/HUMAN_ARM_
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOUCH";
 import { preparePlacedHumanArmColliders, type IPlacedHumanArmColliders } from "../../arm-shape/HumanArmShapes";
-import type { HumanArmTrajectoryHalfStep } from "../../../posture/internal/HumanArmTrajectoryHalfStep";
+import type { IHumanArmSweepStepNear } from "../clearance/IHumanArmSweepStepNear";
+import type { IHumanArmSweepHalfStep } from "../clearance/IHumanArmSweepHalfStep";
 import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryOverlap } from "../../../posture/internal/HumanArmTrajectoryOverlap";
 import { HumanArmTrajectoryPairs } from "../../../posture/internal/HumanArmTrajectoryPairs";
@@ -285,7 +286,7 @@ export function prepareHumanArmTrajectoryEvaluate(
       a: number,
       k: number,
       m: number,
-    ): HumanArmTrajectoryHalfStep.INear {
+    ): IHumanArmSweepStepNear {
       return {
         at: m,
         placed: placed[a]![m]!,
@@ -295,7 +296,7 @@ export function prepareHumanArmTrajectoryEvaluate(
             (
               arm: IAutoMovieMotionHumanArmGeometry.IPlaced,
               i: number,
-            ): HumanArmTrajectoryHalfStep.IStep => ({
+            ): IHumanArmSweepHalfStep => ({
               at: k + 1 + i,
               placed: arm,
             }),

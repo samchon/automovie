@@ -1,7 +1,7 @@
 import type { AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { HumanArmTrajectoryHalfStep } from "../../../posture/internal/HumanArmTrajectoryHalfStep";
+import { prepareHumanArmSweepHalfStepCarry } from "../clearance/prepareHumanArmSweepHalfStepCarry";
 import type {
   IHumanArmTrajectoryLinksStep,
 } from "../kinematics/IHumanArmTrajectoryLinksStep";
@@ -9,7 +9,7 @@ import type {
 /*
  * Each of a part's solids cast over frames of an interval: the convex hull of
  * its places at those frames, each carried into a shape's frame at the
- * interval's first waypoint (`HumanArmTrajectoryHalfStep.prepareCarry`): the cast
+ * interval's first waypoint (`prepareHumanArmSweepHalfStepCarry`): the cast
  * hull of trajopt, the convex hull of consecutive poses (Schulman et al.
  * 2014, section IV-B), over the whole interval or over one frame step of it.
  * Parameter c: The context.
@@ -23,7 +23,7 @@ import type {
  * frame, at the arm's solids at those frames, in order.
  */
 export function castHumanArmLink(
-  carries: readonly ReturnType<typeof HumanArmTrajectoryHalfStep.prepareCarry>[],
+  carries: readonly ReturnType<typeof prepareHumanArmSweepHalfStepCarry>[],
   steps: readonly IHumanArmTrajectoryLinksStep[],
   part: number,
   from: number,

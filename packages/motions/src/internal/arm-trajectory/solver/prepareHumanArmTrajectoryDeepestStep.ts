@@ -11,7 +11,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmTrajectoryHalfStep } from "../../../posture/internal/HumanArmTrajectoryHalfStep";
+import {
+  prepareHumanArmSweepHalfStepSphere,
+} from "../clearance/prepareHumanArmSweepHalfStepSphere";
+import { prepareHumanArmSweepHalfStepPoint } from "../clearance/prepareHumanArmSweepHalfStepPoint";
+import { prepareHumanArmSweepHalfStepCarry } from "../clearance/prepareHumanArmSweepHalfStepCarry";
 import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { HumanArmTrajectorySweep } from "../../../posture/internal/HumanArmTrajectorySweep";
 import type { IHumanArmTrajectoryLinksLink } from "../kinematics/IHumanArmTrajectoryLinksLink";
@@ -42,8 +46,8 @@ export function prepareHumanArmTrajectoryDeepestStep(
 ): (g0: number, g1: number, carry0: Carry, carry1: Carry) => IStep {
   const s: IAutoMovieMotionHumanArmGeometry.IShape =
     c.frames[a]![k]!.shapes[shape]!;
-  const sphere: ReturnType<typeof HumanArmTrajectoryHalfStep.prepareSphere> =
-    HumanArmTrajectoryHalfStep.prepareSphere(s);
+  const sphere: ReturnType<typeof prepareHumanArmSweepHalfStepSphere> =
+    prepareHumanArmSweepHalfStepSphere(s);
   const nearest: ReturnType<
     typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest
   > = prepareNearest(s);
@@ -54,10 +58,10 @@ export function prepareHumanArmTrajectoryDeepestStep(
       ? preparePlanes(s, s.shape.hull)
       : undefined;
   return (g0: number, g1: number, carry0: Carry, carry1: Carry): IStep => {
-    const point0: Point = HumanArmTrajectoryHalfStep.preparePoint(
+    const point0: Point = prepareHumanArmSweepHalfStepPoint(
       c.frames[a]![g0]!,
     );
-    const point1: Point = HumanArmTrajectoryHalfStep.preparePoint(
+    const point1: Point = prepareHumanArmSweepHalfStepPoint(
       c.frames[a]![g1]!,
     );
     return (
@@ -148,12 +152,12 @@ function prepareNearest(
 /*
  * A point carried from a waypoint's frame of the shape to the interval's first.
  */
-type Carry = ReturnType<typeof HumanArmTrajectoryHalfStep.prepareCarry>;
+type Carry = ReturnType<typeof prepareHumanArmSweepHalfStepCarry>;
 
 /*
  * A probe's place in the arm placed at a waypoint.
  */
-type Point = ReturnType<typeof HumanArmTrajectoryHalfStep.preparePoint>;
+type Point = ReturnType<typeof prepareHumanArmSweepHalfStepPoint>;
 
 /*
  * A lower bound on a chord's signed distance from a hull, metres: the greatest,

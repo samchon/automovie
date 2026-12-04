@@ -9,7 +9,12 @@ import { HUMAN_ARM_COORDINATE_RATES } from "./HUMAN_ARM_COORDINATE_RATES";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../internal/sequential-convex/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
 import type { HumanArmSeed } from "./HumanArmSeed";
-import { HumanArmTrajectoryConvex } from "./HumanArmTrajectoryConvex";
+import {
+  prepareHumanArmTrajectoryConvexification,
+} from "../../internal/arm-trajectory/clearance/prepareHumanArmTrajectoryConvexification";
+import type {
+  IHumanArmTrajectoryConvexProblem,
+} from "../../internal/arm-trajectory/clearance/IHumanArmTrajectoryConvexProblem";
 import type {
   IHumanArmTrajectoryKnotRates,
 } from "../../internal/arm-trajectory/timing/IHumanArmTrajectoryKnotRates";
@@ -49,7 +54,7 @@ import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
  * `src/trajopt/problem_description.cpp` lines 244-257,
  * github.com/joschu/trajopt at commit 8da5bb00b690647318a12fa4f5dd7e6c8a0f501c,
  * BSD-2-Clause, Copyright (c) 2013, John Schulman). Each convex model
- * (`HumanArmTrajectoryConvex`) is solved inside the trust box, intersected with
+ * (`prepareHumanArmTrajectoryConvexification`) is solved inside the trust box, intersected with
  * the coordinates' hard ranges as `setTrustBoxConstraints` intersects it, by
  * the engine's prepared sparse quadratic solver. A model that
  * method cannot solve ends the solve failed, as trajopt's ends where its convex
@@ -132,8 +137,8 @@ export namespace HumanArmOptimiser {
 
     // The objective's exact quadratic terms, the same at every iterate.
     const convexify: ReturnType<
-      typeof HumanArmTrajectoryConvex.prepareConvexify
-    > = HumanArmTrajectoryConvex.prepareConvexify(
+      typeof prepareHumanArmTrajectoryConvexification
+    > = prepareHumanArmTrajectoryConvexification(
       read,
       prepareHumanArmTrajectorySmooth(read),
       fixSite,
@@ -241,7 +246,7 @@ export namespace HumanArmOptimiser {
           // EvaluationCallback (include/ceres/evaluation_callback.h,
           // new_evaluation_point).
           if (linearisation === undefined || linearisation.point !== x) {
-            const built: HumanArmTrajectoryConvex.IProblem = convexify(
+            const built: IHumanArmTrajectoryConvexProblem = convexify(
               evaluation.coordinates,
               evaluation,
             );
@@ -264,7 +269,7 @@ export namespace HumanArmOptimiser {
 
       // Bind the model and trust rows at the same point as its evaluation.
       function shell(
-        model: HumanArmTrajectoryConvex.IProblem,
+        model: IHumanArmTrajectoryConvexProblem,
         x: IIterate,
         evaluation: IReading,
       ): (box: number, penalty: number) => IStep {
