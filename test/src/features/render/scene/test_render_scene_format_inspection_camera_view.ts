@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { formatInspectionCameraView } from "../../../../../packages/render/src/scene/inspection/internal/formatInspectionCameraView";
+import { formatInspectionCameraView } from "../../../../../packages/render/src/internal/camera-inspection/formatInspectionCameraView";
 
 /**
  * `formatInspectionCameraView` writes a recorded camera as a fixed view text

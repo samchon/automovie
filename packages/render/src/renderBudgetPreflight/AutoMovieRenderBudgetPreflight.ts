@@ -14,25 +14,25 @@ import type {
 
 import {
   assessRenderBudget,
-} from "./internal/assessRenderBudget";
+} from "../internal/render-budget/assessRenderBudget";
 import {
   auditRenderObservation,
-} from "./internal/auditRenderObservation";
+} from "../internal/render-budget/auditRenderObservation";
 import {
   renderBudgetEvidence,
-} from "./internal/renderBudgetEvidence";
+} from "../internal/render-budget/renderBudgetEvidence";
 import {
   renderBudgetRefusal,
-} from "./internal/renderBudgetRefusal";
+} from "../internal/render-budget/renderBudgetRefusal";
 import {
   renderTargetRendererOfGraphics,
-} from "./internal/renderTargetRendererOfGraphics";
+} from "../internal/render-budget/renderTargetRendererOfGraphics";
 import {
   renderTargetSettingsOfShot,
-} from "./internal/renderTargetSettingsOfShot";
+} from "../internal/render-budget/renderTargetSettingsOfShot";
 import {
   selectRenderBudget,
-} from "./internal/selectRenderBudget";
+} from "../internal/render-budget/selectRenderBudget";
 
 /** Projects caller-supplied inputs into Render budget preflight results. */
 export class AutoMovieRenderBudgetPreflight {

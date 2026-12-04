@@ -1,7 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { selectFormationShadowPalette } from "../../../../../packages/render/src/scene/internal/selectFormationShadowPalette";
+import { selectFormationShadowPalette } from "../../../../../packages/render/src/internal/formation-instancing/selectFormationShadowPalette";
 
 /**
  * `selectFormationShadowPalette` picks the palette material of the geometry

@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { planDeliveredCut } from "../../../../../packages/render/src/delivery/internal/planDeliveredCut";
+import { planDeliveredCut } from "../../../../../packages/render/src/internal/delivery-verification/planDeliveredCut";
 
 /**
  * `planDeliveredCut` maps timeline entries onto the frames drawn.

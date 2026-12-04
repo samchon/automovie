@@ -1,7 +1,7 @@
 import { AutoMovieRenderSubsurfaceTarget } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { subsurfacePhysicalChunk } from "../../../../../packages/render/src/scene/subsurfaceShading/internal/subsurfacePhysicalChunk";
+import { subsurfacePhysicalChunk } from "../../../../../packages/render/src/internal/subsurface-scattering/subsurfacePhysicalChunk";
 
 /**
  * `subsurfacePhysicalChunk` splices the subsurface lookup over the physical

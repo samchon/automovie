@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { planVideoSceneCuts } from "../../../../../packages/render/src/capture/internal/planVideoSceneCuts";
+import { planVideoSceneCuts } from "../../../../../packages/render/src/internal/encoded-media/planVideoSceneCuts";
 
 /**
  * `planVideoSceneCuts` writes the ffmpeg arguments that print each scene cut's

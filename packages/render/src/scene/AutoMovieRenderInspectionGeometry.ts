@@ -12,7 +12,7 @@ import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderInspectionMeasured } from "./IAutoMovieRenderInspectionMeasured";
 import type { IAutoMovieRenderInspectionPath } from "./IAutoMovieRenderInspectionPath";
 import type { IAutoMovieRenderViewerSubjectBounds } from "./IAutoMovieRenderViewerSubjectBounds";
-import { collectCollisionParts as collectCollisionPartsImplementation } from "./inspection/internal/collectCollisionParts";
+import { collectCollisionParts as collectCollisionPartsImplementation } from "../internal/collision-inspection/collectCollisionParts";
 
 /** Public operations for Auto Movie Render Inspection Geometry. */
 export namespace AutoMovieRenderInspectionGeometry {

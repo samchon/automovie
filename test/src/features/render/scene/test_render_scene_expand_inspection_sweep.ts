@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { expandInspectionSweep } from "../../../../../packages/render/src/scene/inspection/internal/expandInspectionSweep";
+import { expandInspectionSweep } from "../../../../../packages/render/src/internal/collision-inspection/expandInspectionSweep";
 
 /**
  * `expandInspectionSweep` lists the units a sweep pattern names and the objects

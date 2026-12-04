@@ -23,8 +23,11 @@ import type { IAutoMovieRenderFormationCadence } from "./IAutoMovieRenderFormati
 import type { IAutoMovieRenderFormationCycle } from "./IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderFormationCycleTake } from "./IAutoMovieRenderFormationCycleTake";
 import type { IAutoMovieRenderMaterialShaderSource } from "./IAutoMovieRenderMaterialShaderSource";
-import { formationCycleCadence } from "./internal/formationCycleCadence";
-import { formationCycleStride } from "./internal/formationCycleStride";
+import {
+  formationCycleCadence,
+  prepareFormationCadenceSegment,
+} from "../internal/formation-instancing/formationCycleCadence";
+import { formationCycleStride } from "../internal/formation-instancing/formationCycleStride";
 import { prepareApplyPose } from "../internal/skeletal-pose/prepareApplyPose";
 
 // A member's own radius comes out of the instance matrix it already carries,
@@ -459,7 +462,7 @@ export namespace AutoMovieRenderFormationCycle {
   ): (t: number) => void {
     const read = segments.prepareFold(
       { take: cycle.fallback, advance: 0, turn: 0 },
-      formationCycleCadence.prepareAddSegment(cycle),
+      prepareFormationCadenceSegment(cycle),
     );
     return (t) => {
       writeFormationCycleCadence(cycle, read(t));

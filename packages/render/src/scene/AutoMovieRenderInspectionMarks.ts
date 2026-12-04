@@ -6,8 +6,8 @@ import type {
 import type * as THREE from "three";
 
 import { AutoMovieRenderDelivery } from "../delivery/AutoMovieRenderDelivery";
-import { compareInspectionFindings } from "./inspection/internal/compareInspectionFindings";
-import { sameInspectionShotClock } from "./inspection/internal/sameInspectionShotClock";
+import { compareInspectionFindings } from "../internal/inspection-identity/compareInspectionFindings";
+import { sameInspectionShotClock } from "../internal/inspection-identity/sameInspectionShotClock";
 
 /** Public operations for Auto Movie Render Inspection Marks. */
 export namespace AutoMovieRenderInspectionMarks {

@@ -36,17 +36,17 @@ import type { IAutoMovieRenderPixelPoint } from "./IAutoMovieRenderPixelPoint";
 import type { IAutoMovieRenderPlantingObject } from "./IAutoMovieRenderPlantingObject";
 import type { IAutoMovieRenderSceneObject } from "./IAutoMovieRenderSceneObject";
 import type { IAutoMovieRenderTextureResolver } from "./IAutoMovieRenderTextureResolver";
-import { INSPECTION_IDENTITY_KEY } from "./inspection/internal/INSPECTION_IDENTITY_KEY";
-import { AUTOMOVIE_MATRIX_ELEMENT_LIMIT } from "./internal/AUTOMOVIE_MATRIX_ELEMENT_LIMIT";
-import type { IBuildPlantingObjectProps } from "./internal/IBuildPlantingObjectProps";
-import { assertMetricRasterBudget } from "./internal/assertMetricRasterBudget";
-import { buildConstruction as buildConstructionImplementation } from "./internal/buildConstruction";
-import { buildGeometry } from "./internal/buildGeometry";
-import { buildScene as buildSceneImplementation } from "./internal/buildScene";
-import { captureFramebufferRestore } from "./internal/captureFramebufferRestore";
-import { createClosedSphereGeometry as createClosedSphereGeometryImplementation } from "./internal/createClosedSphereGeometry";
-import { materialTextureBindings } from "./internal/materialTextureBindings";
-import { restoreRenderModeState } from "./internal/restoreRenderModeState";
+import { INSPECTION_IDENTITY_KEY } from "../internal/inspection-identity/INSPECTION_IDENTITY_KEY";
+import { AUTOMOVIE_MATRIX_ELEMENT_LIMIT } from "../internal/formation-instancing/AUTOMOVIE_MATRIX_ELEMENT_LIMIT";
+import type { IBuildPlantingObjectProps } from "../internal/formation-instancing/IBuildPlantingObjectProps";
+import { assertMetricRasterBudget } from "../internal/render-budget/assertMetricRasterBudget";
+import { buildConstruction as buildConstructionImplementation } from "../internal/scene-assembly/buildConstruction";
+import { buildGeometry } from "../internal/scene-assembly/buildGeometry";
+import { buildScene as buildSceneImplementation } from "../internal/scene-assembly/buildScene";
+import { captureFramebufferRestore } from "../internal/raster-processing/captureFramebufferRestore";
+import { createClosedSphereGeometry as createClosedSphereGeometryImplementation } from "../internal/soft-surface/createClosedSphereGeometry";
+import { materialTextureBindings } from "../internal/material-textures/materialTextureBindings";
+import { restoreRenderModeState } from "../internal/render-modes/restoreRenderModeState";
 
 /** Public operations for Auto Movie Render Scene Layout. */
 export namespace AutoMovieRenderSceneLayout {

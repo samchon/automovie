@@ -4,7 +4,7 @@ import { AutoMovieRenderThreeKind } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { applySectionPlanes } from "../../../../../packages/render/src/scene/internal/applySectionPlanes";
+import { applySectionPlanes } from "../../../../../packages/render/src/internal/render-modes/applySectionPlanes";
 import { nclose } from "../../internal/predicates";
 
 /** A horizontal cut at y = 3 removing everything above it. */

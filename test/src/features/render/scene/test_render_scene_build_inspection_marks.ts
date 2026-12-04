@@ -3,7 +3,7 @@ import { AutoMovieRenderThreeKind } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import type * as THREE from "three";
 
-import { buildInspectionMarks } from "../../../../../packages/render/src/scene/inspection/internal/buildInspectionMarks";
+import { buildInspectionMarks } from "../../../../../packages/render/src/internal/diagnostic-overlays/buildInspectionMarks";
 
 /**
  * `buildInspectionMarks` draws marks as lines and points.

@@ -35,18 +35,18 @@ import { AutoMovieRenderDraw } from "../draw/AutoMovieRenderDraw";
 import type { AutoMovieRenderDrawSubjects } from "../draw/AutoMovieRenderDrawSubjects";
 import type { IAutoMovieRenderDrawScene } from "../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawSubject } from "../draw/IAutoMovieRenderDrawSubject";
-import { stockDrawInspectors } from "../draw/internal/stockDrawInspectors";
+import { stockDrawInspectors } from "../internal/draw-session/stockDrawInspectors";
 import type { IAutoMovieRenderFilm } from "./IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "./IAutoMovieRenderFilmProduction";
-import { assertSingleGuidePass } from "./internal/assertSingleGuidePass";
-import { clampProductionSeconds } from "./internal/clampProductionSeconds";
-import { inspectFilmProduction } from "./internal/inspectFilmProduction";
-import { normalizeAudioAssets } from "./internal/normalizeAudioAssets";
-import { normalizeRenderTier } from "./internal/normalizeRenderTier";
-import { prepareMarkFilmProduction } from "./internal/prepareMarkFilmProduction";
-import { resolveProductionRenderTierFrameFormat } from "./internal/resolveProductionRenderTierFrameFormat";
-import { traceFilmPath } from "./internal/traceFilmPath";
-import { validDigest } from "./internal/validDigest";
+import { assertSingleGuidePass } from "../internal/production-admission/assertSingleGuidePass";
+import { clampProductionSeconds } from "../internal/production-scheduling/clampProductionSeconds";
+import { inspectFilmProduction } from "../internal/production-admission/inspectFilmProduction";
+import { normalizeAudioAssets } from "../internal/production-admission/normalizeAudioAssets";
+import { normalizeRenderTier } from "../internal/production-scheduling/normalizeRenderTier";
+import { prepareMarkFilmProduction } from "../internal/production-admission/prepareMarkFilmProduction";
+import { resolveProductionRenderTierFrameFormat } from "../internal/production-scheduling/resolveProductionRenderTierFrameFormat";
+import { traceFilmPath } from "../internal/production-scheduling/traceFilmPath";
+import { validDigest } from "../internal/production-admission/validDigest";
 
 /** Public operations for Auto Movie Render Film. */
 export namespace AutoMovieRenderFilm {

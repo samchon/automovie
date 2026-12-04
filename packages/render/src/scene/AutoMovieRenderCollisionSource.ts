@@ -2,8 +2,8 @@ import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
 
 import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
-import { readAssemblyContacts } from "./inspection/internal/readAssemblyContacts";
-import { readCollisionTopology } from "./inspection/internal/readCollisionTopology";
+import { readAssemblyContacts } from "../internal/collision-inspection/readAssemblyContacts";
+import { readCollisionTopology } from "../internal/collision-inspection/readCollisionTopology";
 
 /**
  * Collision identities that a scene generator attaches to the native objects it

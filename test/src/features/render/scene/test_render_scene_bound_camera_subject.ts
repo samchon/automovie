@@ -1,7 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { boundCameraSubject } from "../../../../../packages/render/src/scene/inspection/internal/boundCameraSubject";
+import { boundCameraSubject } from "../../../../../packages/render/src/internal/camera-inspection/boundCameraSubject";
 
 /**
  * `boundCameraSubject` is the world box that holds every mesh.

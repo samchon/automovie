@@ -4,7 +4,7 @@ import { AutoMovieRenderInspection } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { readCollisionTopology } from "../../../../../packages/render/src/scene/inspection/internal/readCollisionTopology";
+import { readCollisionTopology } from "../../../../../packages/render/src/internal/collision-inspection/readCollisionTopology";
 
 /**
  * An edge witness between closed drawn surfaces needs triangle work for both

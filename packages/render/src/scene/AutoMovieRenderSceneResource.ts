@@ -2,8 +2,8 @@ import type * as THREE from "three";
 
 import { AutoMovieRenderSceneRenderMode } from "./AutoMovieRenderSceneRenderMode";
 import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
-import { createResourceRetirement } from "./internal/createResourceRetirement";
-import { restoreRenderModeState } from "./internal/restoreRenderModeState";
+import { createResourceRetirement } from "../internal/scene-assembly/createResourceRetirement";
+import { restoreRenderModeState } from "../internal/render-modes/restoreRenderModeState";
 
 /** Public operations for Auto Movie Scene Resource. */
 export namespace AutoMovieRenderSceneResource {

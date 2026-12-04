@@ -47,18 +47,18 @@ import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderViewerSubjectBounds } from "./IAutoMovieRenderViewerSubjectBounds";
 import type { IAutoMovieRenderViewerSubjectPose } from "./IAutoMovieRenderViewerSubjectPose";
 import type { IAutoMovieRenderViewerViewpoint } from "./IAutoMovieRenderViewerViewpoint";
-import { boundCameraSubject } from "./inspection/internal/boundCameraSubject";
-import { crossesFrustumPlane } from "./inspection/internal/crossesFrustumPlane";
-import { frameInspectionRay } from "./inspection/internal/frameInspectionRay";
-import { listCameraSubjectMeshes } from "./inspection/internal/listCameraSubjectMeshes";
-import { measureCameraFrameEdge } from "./inspection/internal/measureCameraFrameEdge";
-import { measureCameraFrameEdgeSurface } from "./inspection/internal/measureCameraFrameEdgeSurface";
-import { measureCameraNearClip } from "./inspection/internal/measureCameraNearClip";
-import { measureCameraOcclusionPixels } from "./inspection/internal/measureCameraOcclusionPixels";
-import { readInspectionView } from "./inspection/internal/readInspectionView";
-import { sampleCameraOcclusion } from "./inspection/internal/sampleCameraOcclusion";
-import { snapshotInspectionSurfaces } from "./inspection/internal/snapshotInspectionSurfaces";
-import { frameViewerSubject } from "./subjectViewpoint/internal/frameViewerSubject";
+import { boundCameraSubject } from "../internal/camera-inspection/boundCameraSubject";
+import { crossesFrustumPlane } from "../internal/camera-inspection/crossesFrustumPlane";
+import { frameInspectionRay } from "../internal/diagnostic-overlays/frameInspectionRay";
+import { listCameraSubjectMeshes } from "../internal/camera-inspection/listCameraSubjectMeshes";
+import { measureCameraFrameEdge } from "../internal/camera-inspection/measureCameraFrameEdge";
+import { measureCameraFrameEdgeSurface } from "../internal/camera-inspection/measureCameraFrameEdgeSurface";
+import { measureCameraNearClip } from "../internal/camera-inspection/measureCameraNearClip";
+import { measureCameraOcclusionPixels } from "../internal/camera-inspection/measureCameraOcclusionPixels";
+import { readInspectionView } from "../internal/inspection-identity/readInspectionView";
+import { sampleCameraOcclusion } from "../internal/camera-inspection/sampleCameraOcclusion";
+import { snapshotInspectionSurfaces } from "../internal/collision-inspection/snapshotInspectionSurfaces";
+import { frameViewerSubject } from "../internal/camera-inspection/frameViewerSubject";
 
 /*
  * Smallest half extent a fitted view frames, metres, the framing owner's floor

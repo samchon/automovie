@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { formationCyclePosition } from "../../../../../packages/render/src/scene/internal/formationCyclePosition";
+import { formationCyclePosition } from "../../../../../packages/render/src/internal/formation-instancing/formationCyclePosition";
 
 /**
  * `formationCyclePosition` is the fractional part of a member's phase plus the

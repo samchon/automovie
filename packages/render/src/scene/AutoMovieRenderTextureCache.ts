@@ -8,7 +8,7 @@ import * as THREE from "three";
 
 import { AutoMovieRenderSceneTexture } from "./AutoMovieRenderSceneTexture";
 import { IAutoMovieRenderTextureLoader } from "./IAutoMovieRenderTextureLoader";
-import { decodeImage } from "./internal/decodeImage";
+import { decodeImage } from "../internal/material-textures/decodeImage";
 
 /**
  * One shot's decoded texture assets: loaded once, handed out per binding, and

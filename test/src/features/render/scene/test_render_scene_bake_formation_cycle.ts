@@ -4,7 +4,7 @@ import {
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { instancedModelParts } from "../../../../../packages/render/src/scene/internal/instancedModelParts";
+import { instancedModelParts } from "../../../../../packages/render/src/internal/formation-instancing/instancedModelParts";
 import { createSkinnedTubeModel } from "../../internal/createSkinnedTubeModel";
 
 /**

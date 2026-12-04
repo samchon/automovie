@@ -6,7 +6,7 @@ import * as THREE from "three";
 
 import { AutoMovieRenderDualQuaternionSkinning } from "./AutoMovieRenderDualQuaternionSkinning";
 import { AutoMovieRenderFormationCycle } from "./AutoMovieRenderFormationCycle";
-import { matchInspectionIdentity } from "./inspection/internal/matchInspectionIdentity";
+import { matchInspectionIdentity } from "../internal/inspection-identity/matchInspectionIdentity";
 
 /** Public operations for Auto Movie Render Inspection Material. */
 export namespace AutoMovieRenderInspectionMaterial {

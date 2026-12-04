@@ -2,7 +2,7 @@ import type { IAutoMovieMesh } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import type { BufferGeometry } from "three";
 
-import { buildGeometry } from "../../../../../packages/render/src/scene/internal/buildGeometry";
+import { buildGeometry } from "../../../../../packages/render/src/internal/scene-assembly/buildGeometry";
 import { nclose } from "../../internal/nclose";
 
 /**

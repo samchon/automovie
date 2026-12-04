@@ -3,8 +3,8 @@ import * as THREE from "three";
 
 import { AutoMovieRenderSkinnedMesh } from "./AutoMovieRenderSkinnedMesh";
 import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
-import { createSurfaceVertexAdapter } from "./internal/createSurfaceVertexAdapter";
-import { readBufferAttribute } from "./internal/readBufferAttribute";
+import { createSurfaceVertexAdapter } from "../internal/scene-assembly/createSurfaceVertexAdapter";
+import { readBufferAttribute } from "../internal/scene-assembly/readBufferAttribute";
 
 /*
  * The largest finite binary32 magnitude a GPU vertex attribute can hold.

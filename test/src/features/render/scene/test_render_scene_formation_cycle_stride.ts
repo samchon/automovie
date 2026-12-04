@@ -1,7 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { formationCycleStride } from "../../../../../packages/render/src/scene/internal/formationCycleStride";
+import { formationCycleStride } from "../../../../../packages/render/src/internal/formation-instancing/formationCycleStride";
 
 /**
  * `formationCycleStride` is the ground distance one stride of the planted

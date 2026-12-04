@@ -1,7 +1,7 @@
 import type { IAutoMovieInspectionKind } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { listInspectionKinds } from "../../../../../packages/render/src/scene/inspection/internal/listInspectionKinds";
+import { listInspectionKinds } from "../../../../../packages/render/src/internal/inspection-identity/listInspectionKinds";
 import { InspectionScene } from "../../internal/InspectionScene";
 
 /**

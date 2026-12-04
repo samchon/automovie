@@ -1,7 +1,7 @@
 import type { IAutoMovieCaptureLayout } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { planCaptureLayout } from "../../../../../packages/render/src/capture/internal/planCaptureLayout";
+import { planCaptureLayout } from "../../../../../packages/render/src/internal/capture-layout/planCaptureLayout";
 
 /**
  * `planCaptureLayout` lays captured stills into contact sheets within a

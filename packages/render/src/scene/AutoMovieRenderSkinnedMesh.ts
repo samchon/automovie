@@ -7,7 +7,7 @@ import {
   blendDualSkinVertex,
 } from "../internal/skeletal-pose/skinVertexBlend";
 import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
-import { readBufferAttribute } from "./internal/readBufferAttribute";
+import { readBufferAttribute } from "../internal/scene-assembly/readBufferAttribute";
 
 /**
  * A skinned mesh whose CPU queries read the deformation its shaders draw.

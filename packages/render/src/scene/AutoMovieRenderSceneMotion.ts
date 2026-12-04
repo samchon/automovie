@@ -24,7 +24,7 @@ import type { IAutoMovieRenderExpressionReadiness } from "./IAutoMovieRenderExpr
 import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
 import { AUTOMOVIE_EXPRESSION_PRESET_CHANNELS } from "../internal/skeletal-pose/AUTOMOVIE_EXPRESSION_PRESET_CHANNELS";
 import { applySampledObjectMotion } from "../internal/skeletal-pose/applySampledObjectMotion";
-import { readOccludedPoints } from "./internal/readOccludedPoints";
+import { readOccludedPoints } from "../internal/raster-processing/readOccludedPoints";
 import { visemeChannelWeights } from "../internal/skeletal-pose/visemeChannelWeights";
 
 // The names a VRM-style expression sink receives.

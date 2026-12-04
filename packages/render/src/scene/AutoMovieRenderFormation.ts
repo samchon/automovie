@@ -24,19 +24,19 @@ import type { IAutoMovieRenderFormationCycle } from "./IAutoMovieRenderFormation
 import type { IAutoMovieRenderFormationViewerObject } from "./IAutoMovieRenderFormationViewerObject";
 import type { IAutoMovieRenderFormationViewerStats } from "./IAutoMovieRenderFormationViewerStats";
 import { AutoMovieRenderSceneDeliveryCrop } from "./deliveryCrop";
-import type { IBuildInstancedFormationProps } from "./internal/IBuildInstancedFormationProps";
-import type { IChunkObject } from "./internal/IChunkObject";
-import type { IFormationChunkSlot } from "./internal/IFormationChunkSlot";
-import type { IFormationTierRepresentation } from "./internal/IFormationTierRepresentation";
-import type { ISlotException } from "./internal/ISlotException";
-import { bindFormationTierCycle } from "./internal/bindFormationTierCycle";
-import { createFormationRepresentations } from "./internal/createFormationRepresentations";
-import { describeFormationTextureSources } from "./internal/describeFormationTextureSources";
-import { disposeFormationRepresentations } from "./internal/disposeFormationRepresentations";
-import { objectTransform } from "./internal/objectTransform";
-import { prepareFormationSpacingOffset } from "./internal/prepareFormationSpacingOffset";
-import { prepareSlotMatrix } from "./internal/prepareSlotMatrix";
-import { vector } from "./internal/vector";
+import type { IBuildInstancedFormationProps } from "../internal/formation-instancing/IBuildInstancedFormationProps";
+import type { IChunkObject } from "../internal/formation-instancing/IChunkObject";
+import type { IFormationChunkSlot } from "../internal/formation-instancing/IFormationChunkSlot";
+import type { IFormationTierRepresentation } from "../internal/formation-instancing/IFormationTierRepresentation";
+import type { ISlotException } from "../internal/formation-instancing/ISlotException";
+import { bindFormationTierCycle } from "../internal/formation-instancing/bindFormationTierCycle";
+import { createFormationRepresentations } from "../internal/formation-instancing/createFormationRepresentations";
+import { describeFormationTextureSources } from "../internal/formation-instancing/describeFormationTextureSources";
+import { disposeFormationRepresentations } from "../internal/formation-instancing/disposeFormationRepresentations";
+import { objectTransform } from "../internal/scene-assembly/objectTransform";
+import { prepareFormationSpacingOffset } from "../internal/formation-instancing/prepareFormationSpacingOffset";
+import { prepareSlotMatrix } from "../internal/formation-instancing/prepareSlotMatrix";
+import { vector } from "../internal/scene-assembly/vector";
 
 /** Public operations for Auto Movie Render Formation. */
 export namespace AutoMovieRenderFormation {

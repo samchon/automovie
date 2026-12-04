@@ -1,7 +1,7 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { compareInspectionFindings } from "../../../../../packages/render/src/scene/inspection/internal/compareInspectionFindings";
+import { compareInspectionFindings } from "../../../../../packages/render/src/internal/inspection-identity/compareInspectionFindings";
 
 /**
  * `compareInspectionFindings` orders two findings of one identity: confirmed

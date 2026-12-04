@@ -12,7 +12,7 @@ import type { IAutoMovieRenderViewerSubjectView } from "./IAutoMovieRenderViewer
 import type { IAutoMovieRenderViewerSubjectViewRequest } from "./IAutoMovieRenderViewerSubjectViewRequest";
 import type { IAutoMovieRenderViewerTurntableOptions } from "./IAutoMovieRenderViewerTurntableOptions";
 import type { IAutoMovieRenderViewerViewpoint } from "./IAutoMovieRenderViewerViewpoint";
-import { AUTOMOVIE_MATRIX_ELEMENT_LIMIT } from "./internal/AUTOMOVIE_MATRIX_ELEMENT_LIMIT";
+import { AUTOMOVIE_MATRIX_ELEMENT_LIMIT } from "../internal/formation-instancing/AUTOMOVIE_MATRIX_ELEMENT_LIMIT";
 
 const SUBJECT_KINDS: readonly AutoMovieRenderViewerSubjectKind[] = [
   "built-environment",

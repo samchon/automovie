@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieEnvironmentTextureOwnership } from "./internal/AutoMovieEnvironmentTextureOwnership";
-import { readEnvironmentColorSpace } from "./internal/readEnvironmentColorSpace";
+import { configureEnvironmentTexture } from "../internal/environment-lighting/configureEnvironmentTexture";
+import { readEnvironmentColorSpace } from "../internal/environment-lighting/readEnvironmentColorSpace";
 
 /** Public operations for Auto Movie Render Scene Environment. */
 export namespace AutoMovieRenderSceneEnvironment {
@@ -36,10 +36,7 @@ export namespace AutoMovieRenderSceneEnvironment {
       return;
     }
     if (environment.image !== null && texture !== undefined) {
-      AutoMovieEnvironmentTextureOwnership.configure(
-        texture,
-        environmentColorSpace(texture),
-      );
+      configureEnvironmentTexture(texture, environmentColorSpace(texture));
       scene.environment = texture;
       scene.background = texture;
     } else {

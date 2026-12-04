@@ -19,8 +19,8 @@ import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderMaterialShaderPatch } from "./IAutoMovieRenderMaterialShaderPatch";
 import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
 import { IAutoMovieRenderTextureResolver } from "./IAutoMovieRenderTextureResolver";
-import { readMaterialShaderPatches } from "./internal/readMaterialShaderPatches";
-import { resolveMaterialTexture } from "./internal/resolveMaterialTexture";
+import { readMaterialShaderPatches } from "../internal/material-textures/readMaterialShaderPatches";
+import { resolveMaterialTexture } from "../internal/material-textures/resolveMaterialTexture";
 
 /** Public operations for Auto Movie Render Material. */
 export namespace AutoMovieRenderMaterial {

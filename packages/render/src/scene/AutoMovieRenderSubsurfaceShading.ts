@@ -2,8 +2,8 @@ import * as THREE from "three";
 
 import { AutoMovieRenderMaterial } from "./AutoMovieRenderMaterial";
 import type { IAutoMovieRenderMaterialShaderSource } from "./IAutoMovieRenderMaterialShaderSource";
-import { getSubsurfaceTexture } from "./subsurfaceShading/internal/getSubsurfaceTexture";
-import { subsurfaceFragment } from "./subsurfaceShading/internal/subsurfaceFragment";
+import { getSubsurfaceTexture } from "../internal/subsurface-scattering/getSubsurfaceTexture";
+import { subsurfaceFragment } from "../internal/subsurface-scattering/subsurfaceFragment";
 
 /** Public operations for Auto Movie Render Subsurface Shading. */
 export namespace AutoMovieRenderSubsurfaceShading {

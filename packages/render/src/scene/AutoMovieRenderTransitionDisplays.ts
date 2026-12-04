@@ -5,9 +5,9 @@ import type {
 import * as THREE from "three";
 
 import { AutoMovieRenderFilmResponseShaders } from "./AutoMovieRenderFilmResponseShaders";
-import { AutoMovieDisplayCompositor } from "./internal/AutoMovieDisplayCompositor";
-import { mixStraightAlpha } from "./internal/mixStraightAlpha";
-import { renderFilmFrame } from "./internal/renderFilmFrame";
+import { AutoMovieDisplayCompositor } from "../internal/film-compositing/AutoMovieDisplayCompositor";
+import { mixStraightAlpha } from "../internal/film-compositing/mixStraightAlpha";
+import { renderFilmFrame } from "../internal/film-compositing/renderFilmFrame";
 
 /**
  * The canvas pictures of a transition's layers, held one at a time and then

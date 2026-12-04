@@ -1,7 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { flattenInstancedModel } from "../../../../../packages/render/src/scene/internal/flattenInstancedModel";
+import { flattenInstancedModel } from "../../../../../packages/render/src/internal/formation-instancing/flattenInstancedModel";
 import { nclose } from "../../internal/nclose";
 import {
   vertexColourMesh,

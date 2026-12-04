@@ -6,7 +6,7 @@ import type {
 import { AutoMovieRenderRasterSheet } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { planCaptureLayout } from "../../../../packages/render/src/capture/internal/planCaptureLayout";
+import { planCaptureLayout } from "../../../../packages/render/src/internal/capture-layout/planCaptureLayout";
 import { throwsError } from "../internal/throwsError";
 
 /**

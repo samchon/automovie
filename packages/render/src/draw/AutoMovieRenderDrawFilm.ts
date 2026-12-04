@@ -9,12 +9,12 @@ import type * as THREE from "three";
 import type { AutoMovieRenderFilmAlpha } from "../scene/AutoMovieRenderFilmAlpha";
 import type { IAutoMovieRenderFilmResponseRenderer } from "../scene/IAutoMovieRenderFilmResponseRenderer";
 import type { IAutoMovieRenderModeHandle } from "../scene/IAutoMovieRenderModeHandle";
-import { applyRenderMode } from "../scene/internal/applyRenderMode";
+import { applyRenderMode } from "../internal/render-modes/applyRenderMode";
 import { AutoMovieRenderDraw } from "./AutoMovieRenderDraw";
 import type { IAutoMovieRenderAccumulateFilmSamplesProps } from "./IAutoMovieRenderAccumulateFilmSamplesProps";
 import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
-import type { AutoMovieDrawBeauty } from "./internal/AutoMovieDrawBeauty";
-import { accumulateFilmSamples } from "./internal/accumulateFilmSamples";
+import type { AutoMovieDrawBeauty } from "../internal/film-compositing/AutoMovieDrawBeauty";
+import { accumulateFilmSamples } from "../internal/film-compositing/accumulateFilmSamples";
 
 /**
  * One draw call's picture of a subject: which shot it shows, and for a film

@@ -4,7 +4,7 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
-import { readMaterialShaderPatches } from "../../../../packages/render/src/scene/internal/readMaterialShaderPatches";
+import { readMaterialShaderPatches } from "../../../../packages/render/src/internal/material-textures/readMaterialShaderPatches";
 
 /**
  * The shader source a material will compile: the patches registered on it, run

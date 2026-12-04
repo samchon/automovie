@@ -1,7 +1,7 @@
 import type { IAutoMovieMeshSkin } from "@automovie/interface";
 import * as THREE from "three";
 
-import { readBufferAttribute } from "../../scene/internal/readBufferAttribute";
+import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
 import {
   SKIN_GPU_RELATIVE_ERROR,
   SKIN_JOINT_STRIDE,

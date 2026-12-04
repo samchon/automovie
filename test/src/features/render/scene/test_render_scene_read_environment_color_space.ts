@@ -1,7 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { readEnvironmentColorSpace } from "../../../../../packages/render/src/scene/internal/readEnvironmentColorSpace";
+import { readEnvironmentColorSpace } from "../../../../../packages/render/src/internal/environment-lighting/readEnvironmentColorSpace";
 
 /**
  * `readEnvironmentColorSpace` tells byte environments from float ones.

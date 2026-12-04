@@ -21,15 +21,15 @@ import { AutoMovieRenderAudio } from "../audio/AutoMovieRenderAudio";
 import { AutoMovieRenderMedia } from "../capture/AutoMovieRenderMedia";
 import { AutoMovieRenderDraw } from "../draw/AutoMovieRenderDraw";
 import type { IAutoMovieRenderDrawnVideoProps } from "../draw/IAutoMovieRenderDrawnVideoProps";
-import { observeDrawActivity } from "../draw/internal/observeDrawActivity";
+import { observeDrawActivity } from "../internal/draw-session/observeDrawActivity";
 import { framePattern } from "../framePattern";
-import { ffmpegArgs } from "../internal/ffmpegArgs";
-import { guidePassFramePattern } from "../internal/guidePassFramePattern";
+import { ffmpegArgs } from "../internal/encoded-media/ffmpegArgs";
+import { guidePassFramePattern } from "../internal/capture-guides/guidePassFramePattern";
 import { AutoMovieRenderPicture } from "../picture/AutoMovieRenderPicture";
 import { AutoMovieRenderInspectionMarks } from "../scene/AutoMovieRenderInspectionMarks";
 import { AutoMovieRenderScrub } from "../timing/AutoMovieRenderScrub";
 import { AutoMovieControlChannelWriter } from "./controlChannel/AutoMovieControlChannelWriter";
-import { planDeliveredCut } from "./internal/planDeliveredCut";
+import { planDeliveredCut } from "../internal/delivery-verification/planDeliveredCut";
 
 /*
  * Most frames one video may hold: a million, eleven hours at 25 fps, which

@@ -1,7 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { readTextureUploadFormat } from "../../../../../packages/render/src/scene/internal/readTextureUploadFormat";
+import { readTextureUploadFormat } from "../../../../../packages/render/src/internal/material-textures/readTextureUploadFormat";
 
 /**
  * `readTextureUploadFormat` names the storage a texture uploads as.

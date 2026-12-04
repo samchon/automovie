@@ -11,7 +11,7 @@ import { AutoMovieRenderFilmShading } from "./AutoMovieRenderFilmShading";
 import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderFilmIndirectRenderer } from "./IAutoMovieRenderFilmIndirectRenderer";
 import { collectFilmOverlays } from "../internal/film-compositing/collectFilmOverlays";
-import { applyFilmIndirectPatch } from "./filmShading/internal/applyFilmIndirectPatch";
+import { applyFilmIndirectPatch } from "../internal/film-compositing/applyFilmIndirectPatch";
 
 /**
  * The indirect light of a directly rendered film's beauty pass: measures what a

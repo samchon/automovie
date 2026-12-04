@@ -14,7 +14,7 @@ import {
   type SpotLight,
 } from "three";
 
-import { buildLight } from "../../../../../packages/render/src/scene/internal/buildLight";
+import { buildLight } from "../../../../../packages/render/src/internal/environment-lighting/buildLight";
 import { nclose, vclose } from "../../internal/predicates";
 
 /** Eight arithmetic stages at magnitude at most four, including normalization. */

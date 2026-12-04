@@ -14,10 +14,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { listInspectionKinds } from "./inspection/internal/listInspectionKinds";
-import { readInspectionNumber } from "./inspection/internal/readInspectionNumber";
-import { readInspectionVector } from "./inspection/internal/readInspectionVector";
-import { readInspectionView } from "./inspection/internal/readInspectionView";
+import { listInspectionKinds } from "../internal/inspection-identity/listInspectionKinds";
+import { readInspectionNumber } from "../internal/inspection-identity/readInspectionNumber";
+import { readInspectionVector } from "../internal/inspection-identity/readInspectionVector";
+import { readInspectionView } from "../internal/inspection-identity/readInspectionView";
 
 /*
  * Most grid steps along one axis: 1 km at 1 m or 100 m at 0.1 m, which keeps a

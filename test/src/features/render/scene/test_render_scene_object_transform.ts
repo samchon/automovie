@@ -4,7 +4,7 @@ import * as THREE from "three";
 
 import {
   objectTransform,
-} from "../../../../../packages/render/src/scene/internal/objectTransform";
+} from "../../../../../packages/render/src/internal/scene-assembly/objectTransform";
 
 /**
  * `objectTransform` reads an object's transform as plain, detached numbers.

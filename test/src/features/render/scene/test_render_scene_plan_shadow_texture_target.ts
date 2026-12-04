@@ -3,7 +3,7 @@ import * as THREE from "three";
 
 import {
   planShadowTextureTarget,
-} from "../../../../../packages/render/src/scene/internal/planShadowTextureTarget";
+} from "../../../../../packages/render/src/internal/environment-lighting/planShadowTextureTarget";
 
 /**
  * `planShadowTextureTarget` plans the target a light's shadow needs.

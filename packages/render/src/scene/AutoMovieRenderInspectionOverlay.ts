@@ -10,8 +10,8 @@ import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderInspectionDiagnosticOverlay } from "./IAutoMovieRenderInspectionDiagnosticOverlay";
 import type { IAutoMovieRenderInspectionDiagnosticsProps } from "./IAutoMovieRenderInspectionDiagnosticsProps";
 import type { IAutoMovieRenderInspectionOverlay } from "./IAutoMovieRenderInspectionOverlay";
-import { buildInspectionMarks } from "./inspection/internal/buildInspectionMarks";
-import { createInspectionDotsImplementation } from "./inspection/internal/createInspectionDotsImplementation";
+import { buildInspectionMarks } from "../internal/diagnostic-overlays/buildInspectionMarks";
+import { createInspectionDotsImplementation } from "../internal/diagnostic-overlays/createInspectionDotsImplementation";
 
 /*
  * The review overlay uses red, in sRGB.

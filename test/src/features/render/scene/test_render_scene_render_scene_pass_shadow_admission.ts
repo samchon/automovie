@@ -6,7 +6,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { readShadowLightSource } from "../../../../../packages/render/src/scene/internal/readShadowLightSource";
+import { readShadowLightSource } from "../../../../../packages/render/src/internal/environment-lighting/readShadowLightSource";
 import { createScenePassRendererDouble } from "../../internal/createScenePassRendererDouble";
 import { nclose } from "../../internal/predicates";
 

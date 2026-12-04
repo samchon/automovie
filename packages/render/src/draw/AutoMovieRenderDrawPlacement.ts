@@ -17,7 +17,7 @@ import { AutoMovieRenderDialogueMouthRecorder } from "./AutoMovieRenderDialogueM
 import { AutoMovieRenderDraw } from "./AutoMovieRenderDraw";
 import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderReplaceDrawInspectionProps } from "./IAutoMovieRenderReplaceDrawInspectionProps";
-import { replaceDrawInspection } from "./internal/replaceDrawInspection";
+import { replaceDrawInspection } from "../internal/draw-session/replaceDrawInspection";
 
 /**
  * The draw page's placement of its subject: the current inspection, the framing

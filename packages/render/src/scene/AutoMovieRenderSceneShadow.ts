@@ -14,11 +14,11 @@ import type { IAutoMovieRenderShadowRetirement } from "./IAutoMovieRenderShadowR
 import type { IAutoMovieRenderShadowRetirementHost } from "./IAutoMovieRenderShadowRetirementHost";
 import type { IAutoMovieRenderShadowTextureHost } from "./IAutoMovieRenderShadowTextureHost";
 import { AutoMovieRenderSpaceGroupName } from "./buildSpace";
-import { captureFramebufferRestore } from "./internal/captureFramebufferRestore";
-import { matchesShadowTextureProfile } from "./internal/matchesShadowTextureProfile";
-import { planShadowTextureTarget } from "./internal/planShadowTextureTarget";
-import { readShadowLightSource } from "./internal/readShadowLightSource";
-import { restoreRenderModeState } from "./internal/restoreRenderModeState";
+import { captureFramebufferRestore } from "../internal/raster-processing/captureFramebufferRestore";
+import { matchesShadowTextureProfile } from "../internal/environment-lighting/matchesShadowTextureProfile";
+import { planShadowTextureTarget } from "../internal/environment-lighting/planShadowTextureTarget";
+import { readShadowLightSource } from "../internal/environment-lighting/readShadowLightSource";
+import { restoreRenderModeState } from "../internal/render-modes/restoreRenderModeState";
 
 /** Public operations for Auto Movie Scene Shadow. */
 export namespace AutoMovieRenderSceneShadow {

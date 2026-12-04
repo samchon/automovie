@@ -1,7 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { measureCameraNearClip } from "../../../../../packages/render/src/scene/inspection/internal/measureCameraNearClip";
+import { measureCameraNearClip } from "../../../../../packages/render/src/internal/camera-inspection/measureCameraNearClip";
 
 /**
  * `measureCameraNearClip` measures how far a subject's surface reaches in front

@@ -25,8 +25,8 @@ import type { IAutoMovieRenderInstanceSetViewerObject } from "./IAutoMovieRender
 import type { IAutoMovieRenderInstanceSetViewerStats } from "./IAutoMovieRenderInstanceSetViewerStats";
 import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
 import { AutoMovieRenderSceneDeliveryCrop } from "./deliveryCrop";
-import { flattenInstancedModel } from "./internal/flattenInstancedModel";
-import { flattenInstancedObject } from "./internal/flattenInstancedObject";
+import { flattenInstancedModel } from "../internal/formation-instancing/flattenInstancedModel";
+import { flattenInstancedObject } from "../internal/formation-instancing/flattenInstancedObject";
 
 /** Public operations for Auto Movie Render Instance Set. */
 export namespace AutoMovieRenderInstanceSet {

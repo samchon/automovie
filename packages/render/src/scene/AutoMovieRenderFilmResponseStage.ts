@@ -10,14 +10,14 @@ import type { AutoMovieRenderFilmAlpha } from "./AutoMovieRenderFilmAlpha";
 import { AutoMovieRenderFilmResponseShaders } from "./AutoMovieRenderFilmResponseShaders";
 import type { IAutoMovieRenderFilmGlareKernel } from "./IAutoMovieRenderFilmGlareKernel";
 import type { IAutoMovieRenderFilmResponseRenderer } from "./IAutoMovieRenderFilmResponseRenderer";
-import { AutoMovieFilmSampleSum } from "./filmResponse/AutoMovieFilmSampleSum";
+import { AutoMovieFilmSampleSum } from "../internal/film-compositing/AutoMovieFilmSampleSum";
 import { allocateFilmTargets } from "../internal/film-compositing/allocateFilmTargets";
 import { collectFilmOverlays } from "../internal/film-compositing/collectFilmOverlays";
 import { filmCurveIndex } from "../internal/film-compositing/filmCurveIndex";
 import { freeFilmOverlayLayer } from "../internal/film-compositing/freeFilmOverlayLayer";
 import { planFilmGlareImplementation } from "../internal/film-compositing/planFilmGlareImplementation";
 import { resolveFilmBeautyCompositionImplementation } from "../internal/film-compositing/resolveFilmBeautyCompositionImplementation";
-import { AutoMovieFilmMediumPass } from "./medium/AutoMovieFilmMediumPass";
+import { AutoMovieFilmMediumPass } from "../internal/volumetric-lighting/AutoMovieFilmMediumPass";
 import { readSceneMedium } from "../internal/volumetric-lighting/readSceneMedium";
 
 /**

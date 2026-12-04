@@ -1,7 +1,7 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { diffCaptureFindings } from "../../../../../packages/render/src/capture/internal/diffCaptureFindings";
+import { diffCaptureFindings } from "../../../../../packages/render/src/internal/capture-evidence/diffCaptureFindings";
 
 /**
  * `diffCaptureFindings` compares the findings of two rounds.

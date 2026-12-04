@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import { mountHumanCartoonFace } from "../internal/polygon-body/mountHumanCartoonFace";
-import { createClosedSphereGeometry } from "./internal/createClosedSphereGeometry";
+import { createClosedSphereGeometry } from "../internal/soft-surface/createClosedSphereGeometry";
 
 /**
  * Generator-independent inputs consumed by the original cartoon face drawing.

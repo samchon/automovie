@@ -6,9 +6,9 @@ import type {
 import * as THREE from "three";
 
 import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
-import { readEnvironmentColorSpace } from "./internal/readEnvironmentColorSpace";
-import { readTextureUploadFormat } from "./internal/readTextureUploadFormat";
-import { readTransmissionTextureTarget } from "./internal/readTransmissionTextureTarget";
+import { readEnvironmentColorSpace } from "../internal/environment-lighting/readEnvironmentColorSpace";
+import { readTextureUploadFormat } from "../internal/material-textures/readTextureUploadFormat";
+import { readTransmissionTextureTarget } from "../internal/material-textures/readTransmissionTextureTarget";
 
 /** Public operations for Auto Movie Scene Texture. */
 export namespace AutoMovieRenderSceneTexture {

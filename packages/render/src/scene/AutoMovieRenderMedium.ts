@@ -1,7 +1,7 @@
 import type { IAutoMovieMedium } from "@automovie/interface";
 import type * as THREE from "three";
 
-import { AUTOMOVIE_SCENE_MEDIUM_KEY } from "./medium/AUTOMOVIE_SCENE_MEDIUM_KEY";
+import { AUTOMOVIE_SCENE_MEDIUM_KEY } from "../internal/volumetric-lighting/AUTOMOVIE_SCENE_MEDIUM_KEY";
 
 /** Public operations for Auto Movie Render Medium. */
 export namespace AutoMovieRenderMedium {

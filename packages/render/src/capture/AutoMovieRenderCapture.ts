@@ -59,19 +59,19 @@ import { AutoMovieRenderInspectionCamera } from "../scene/AutoMovieRenderInspect
 import { AutoMovieRenderInspectionMarks } from "../scene/AutoMovieRenderInspectionMarks";
 import { AutoMovieRenderInspectionPalette } from "../scene/AutoMovieRenderInspectionPalette";
 import { AutoMovieRenderInspectionRequest } from "../scene/AutoMovieRenderInspectionRequest";
-import { expandInspectionSweep } from "../scene/inspection/internal/expandInspectionSweep";
-import { matchInspectionPath } from "../scene/inspection/internal/matchInspectionPath";
+import { expandInspectionSweep } from "../internal/collision-inspection/expandInspectionSweep";
+import { matchInspectionPath } from "../internal/inspection-identity/matchInspectionPath";
 import { AutoMovieRenderCaptureFolder } from "./AutoMovieRenderCaptureFolder";
 import { AutoMovieRenderCapturePlanKeys } from "./AutoMovieRenderCapturePlanKeys";
-import { diffCaptureFindings } from "./internal/diffCaptureFindings";
-import { markCaptureCell } from "./internal/markCaptureCell";
-import { openCaptureJournal } from "./internal/openCaptureJournal";
-import { planCaptureFrames } from "./internal/planCaptureFrames";
-import { planCaptureLayout } from "./internal/planCaptureLayout";
-import { planVideoSceneCuts } from "./internal/planVideoSceneCuts";
-import { readVideoSceneCuts } from "./internal/readVideoSceneCuts";
-import { scaleCaptureLabels } from "./internal/scaleCaptureLabels";
-import { videoStreamMap } from "./internal/videoStreamMap";
+import { diffCaptureFindings } from "../internal/capture-evidence/diffCaptureFindings";
+import { markCaptureCell } from "../internal/capture-layout/markCaptureCell";
+import { openCaptureJournal } from "../internal/capture-evidence/openCaptureJournal";
+import { planCaptureFrames } from "../internal/capture-layout/planCaptureFrames";
+import { planCaptureLayout } from "../internal/capture-layout/planCaptureLayout";
+import { planVideoSceneCuts } from "../internal/encoded-media/planVideoSceneCuts";
+import { readVideoSceneCuts } from "../internal/encoded-media/readVideoSceneCuts";
+import { scaleCaptureLabels } from "../internal/capture-layout/scaleCaptureLabels";
+import { videoStreamMap } from "../internal/encoded-media/videoStreamMap";
 
 /*
  * The view name a file's cells are drawn through: the file itself.

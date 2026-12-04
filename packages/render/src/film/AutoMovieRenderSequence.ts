@@ -25,10 +25,10 @@ import type {
 
 import { AutoMovieRenderMedia } from "../capture/AutoMovieRenderMedia";
 import { framePattern } from "../framePattern";
-import { ffmpegArgs } from "../internal/ffmpegArgs";
-import { guidePassFramePattern } from "../internal/guidePassFramePattern";
-import { normalizeGuidePasses } from "../internal/normalizeGuidePasses";
-import { planGuidePassOutputs } from "../internal/planGuidePassOutputs";
+import { ffmpegArgs } from "../internal/encoded-media/ffmpegArgs";
+import { guidePassFramePattern } from "../internal/capture-guides/guidePassFramePattern";
+import { normalizeGuidePasses } from "../internal/capture-guides/normalizeGuidePasses";
+import { planGuidePassOutputs } from "../internal/capture-guides/planGuidePassOutputs";
 import { renderPathStem } from "../renderPathStem";
 import { AutoMovieRenderScrub } from "../timing/AutoMovieRenderScrub";
 

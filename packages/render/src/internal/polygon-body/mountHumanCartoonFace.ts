@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
-import { readBufferAttribute } from "../../scene/internal/readBufferAttribute";
+import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
 
 /*
  * Bake and mount the original cartoon marks on the actual polygon front.

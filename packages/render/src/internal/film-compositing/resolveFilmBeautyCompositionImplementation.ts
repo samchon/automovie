@@ -3,7 +3,7 @@ import type {
   IAutoMovieFilmBeautyLayer,
 } from "@automovie/interface";
 
-import { isDisplayBlendWeight } from "../../scene/internal/isDisplayBlendWeight";
+import { isDisplayBlendWeight } from "./isDisplayBlendWeight";
 
 /*
  * Resolve a builder-sampled beauty layer list into one explicit compositor.

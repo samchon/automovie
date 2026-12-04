@@ -1,7 +1,7 @@
 import type { IAutoMovieRenderTextureTarget } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { matchesShadowTextureProfile } from "../../../../../packages/render/src/scene/internal/matchesShadowTextureProfile";
+import { matchesShadowTextureProfile } from "../../../../../packages/render/src/internal/environment-lighting/matchesShadowTextureProfile";
 
 /**
  * `matchesShadowTextureProfile` compares size, faces, samples, mipmapping,

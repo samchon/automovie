@@ -1,7 +1,7 @@
 import type { IAutoMovieMedium } from "@automovie/interface";
 import type * as THREE from "three";
 
-import { AUTOMOVIE_SCENE_MEDIUM_KEY } from "../../scene/medium/AUTOMOVIE_SCENE_MEDIUM_KEY";
+import { AUTOMOVIE_SCENE_MEDIUM_KEY } from "./AUTOMOVIE_SCENE_MEDIUM_KEY";
 
 /*
  * The physical haze `applySceneMedium` attached to a scene, or null when it

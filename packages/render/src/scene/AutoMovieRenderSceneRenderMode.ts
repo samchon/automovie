@@ -3,8 +3,8 @@ import type * as THREE from "three";
 
 import type { AutoMovieRenderSceneResource } from "./AutoMovieRenderSceneResource";
 import type { IAutoMovieRenderModeHandle } from "./IAutoMovieRenderModeHandle";
-import { applyRenderMode } from "./internal/applyRenderMode";
-import { restoreRenderModeState } from "./internal/restoreRenderModeState";
+import { applyRenderMode } from "../internal/render-modes/applyRenderMode";
+import { restoreRenderModeState } from "../internal/render-modes/restoreRenderModeState";
 
 /*
  * The scene userData key of its active or failed restoration record, which

@@ -1,7 +1,7 @@
 import type { AutoMovieGuidePass } from "@automovie/interface";
 
 import { AUTOMOVIE_GUIDE_PASSES } from "../AUTOMOVIE_GUIDE_PASSES";
-import { passExtension } from "../guidePassesInternal/internal/passExtension";
+import { passExtension } from "../internal/capture-guides/passExtension";
 
 /** Utilities that name rendered media and output locations. */
 export namespace AutoMovieRenderMedia {

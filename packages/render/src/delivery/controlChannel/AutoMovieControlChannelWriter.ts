@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieRenderMedia } from "../../capture/AutoMovieRenderMedia";
-import { guidePassFramePattern } from "../../internal/guidePassFramePattern";
+import { guidePassFramePattern } from "../../internal/capture-guides/guidePassFramePattern";
 import { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPicture";
-import { controlConvention } from "../internal/controlConvention";
+import { controlConvention } from "../../internal/encoded-media/controlConvention";
 
 /*
  * Writes a render's control channels frame by frame and collects what

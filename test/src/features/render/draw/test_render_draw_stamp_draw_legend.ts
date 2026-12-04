@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { stampDrawLegend } from "../../../../../packages/render/src/draw/internal/stampDrawLegend";
+import { stampDrawLegend } from "../../../../../packages/render/src/internal/raster-processing/stampDrawLegend";
 
 /**
  * A still's legend goes in the corner where it hides the fewest drawn pixels,

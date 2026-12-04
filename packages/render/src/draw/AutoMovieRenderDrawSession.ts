@@ -14,16 +14,16 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieRenderInspectionRequest } from "../scene/AutoMovieRenderInspectionRequest";
-import { formatInspectionCameraView } from "../scene/inspection/internal/formatInspectionCameraView";
+import { formatInspectionCameraView } from "../internal/camera-inspection/formatInspectionCameraView";
 import { AutoMovieRenderDraw } from "./AutoMovieRenderDraw";
 import { AutoMovieRenderDrawGlobals } from "./AutoMovieRenderDrawGlobals";
 import type { IAutoMovieRenderDrawActivity } from "./IAutoMovieRenderDrawActivity";
 import type { IAutoMovieRenderDrawPage } from "./IAutoMovieRenderDrawPage";
 import type { IAutoMovieRenderDrawPageRequest } from "./IAutoMovieRenderDrawPageRequest";
 import type { IAutoMovieRenderDrawProps } from "./IAutoMovieRenderDrawProps";
-import { decodeDrawPixels } from "./internal/decodeDrawPixels";
-import { observeDrawActivity } from "./internal/observeDrawActivity";
-import { stampDrawLegend } from "./internal/stampDrawLegend";
+import { decodeDrawPixels } from "../internal/raster-processing/decodeDrawPixels";
+import { observeDrawActivity } from "../internal/draw-session/observeDrawActivity";
+import { stampDrawLegend } from "../internal/raster-processing/stampDrawLegend";
 
 /**
  * A host's hold on one draw page: the props injected before it loaded, the

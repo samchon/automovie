@@ -10,8 +10,8 @@ import * as THREE from "three";
 import { AutoMovieRenderSceneResource } from "./AutoMovieRenderSceneResource";
 import type { IAutoMovieRenderFluidSprayObject } from "./IAutoMovieRenderFluidSprayObject";
 import type { IAutoMovieRenderFluidSurfaceObject } from "./IAutoMovieRenderFluidSurfaceObject";
-import { prepareFluidSurfaceAttribute } from "./internal/prepareFluidSurfaceAttribute";
-import { prepareFluidSurfaceIndex } from "./internal/prepareFluidSurfaceIndex";
+import { prepareFluidSurfaceAttribute } from "../internal/soft-surface/prepareFluidSurfaceAttribute";
+import { prepareFluidSurfaceIndex } from "../internal/soft-surface/prepareFluidSurfaceIndex";
 
 /** Public operations for Auto Movie Render Fluid Surface. */
 export namespace AutoMovieRenderFluidSurface {

@@ -30,9 +30,9 @@ import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject"
 import type { IAutoMovieRenderPrepareSurfaceGraphicsProps } from "./IAutoMovieRenderPrepareSurfaceGraphicsProps";
 import type { IAutoMovieRenderSurfaceGraphicLegibility } from "./IAutoMovieRenderSurfaceGraphicLegibility";
 import type { IAutoMovieRenderSurfaceGraphicsObject } from "./IAutoMovieRenderSurfaceGraphicsObject";
-import { decodeImage } from "./internal/decodeImage";
-import { buildSurfaceGraphicKey } from "./surfaceGraphic/internal/buildSurfaceGraphicKey";
-import { createSurfaceGraphicMaterial } from "./surfaceGraphic/internal/createSurfaceGraphicMaterial";
+import { decodeImage } from "../internal/material-textures/decodeImage";
+import { buildSurfaceGraphicKey } from "../internal/surface-graphics/buildSurfaceGraphicKey";
+import { createSurfaceGraphicMaterial } from "../internal/surface-graphics/createSurfaceGraphicMaterial";
 
 /*
  * Lift of every graphic above its surface along the frame's `+Y`, metres: half

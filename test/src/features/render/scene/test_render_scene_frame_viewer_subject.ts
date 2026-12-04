@@ -4,7 +4,7 @@ import {
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { frameViewerSubject } from "../../../../../packages/render/src/scene/subjectViewpoint/internal/frameViewerSubject";
+import { frameViewerSubject } from "../../../../../packages/render/src/internal/camera-inspection/frameViewerSubject";
 
 /**
  * `frameViewerSubject` aims a view at the box centre from the distance at which

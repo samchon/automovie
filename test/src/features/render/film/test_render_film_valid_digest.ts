@@ -2,7 +2,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   validDigest,
-} from "../../../../../packages/render/src/film/internal/validDigest";
+} from "../../../../../packages/render/src/internal/production-admission/validDigest";
 
 /**
  * `validDigest` accepts `sha256:` and 64 lowercase hexadecimal digits only.

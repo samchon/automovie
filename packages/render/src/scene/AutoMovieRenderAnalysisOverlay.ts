@@ -6,7 +6,7 @@ import type {
 import * as THREE from "three";
 
 import type { IAutoMovieRenderAnalysisOverlayObject } from "./IAutoMovieRenderAnalysisOverlayObject";
-import { analysisRampColor } from "./internal/analysisRampColor";
+import { analysisRampColor } from "../internal/render-modes/analysisRampColor";
 
 /** Public operations for an analysis result's point overlay. */
 export namespace AutoMovieRenderAnalysisOverlay {

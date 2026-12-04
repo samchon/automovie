@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { AutoMovieRenderMaterial } from "./AutoMovieRenderMaterial";
 import { AutoMovieRenderProceduralNoiseGlsl } from "./AutoMovieRenderProceduralNoiseGlsl";
 import type { IAutoMovieRenderMaterialShaderSource } from "./IAutoMovieRenderMaterialShaderSource";
-import { readBufferAttribute } from "./internal/readBufferAttribute";
+import { readBufferAttribute } from "../internal/scene-assembly/readBufferAttribute";
 
 /*
  * Texels per row of the feature edge texture.

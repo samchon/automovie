@@ -13,14 +13,14 @@ import type {
   IAutoMovieResolveProductionVideoProfileProps,
 } from "@automovie/interface";
 
-import { assertProductionAacProfile } from "./internal/assertProductionAacProfile";
-import { assertProductionPngPicture } from "./internal/assertProductionPngPicture";
-import { assertProductionVideoProfile } from "./internal/assertProductionVideoProfile";
-import { auditDecodedFrames } from "./internal/auditDecodedFrames";
-import { auditDeliveryContent } from "./internal/auditDeliveryContent";
-import { auditEncodedPresentation } from "./internal/auditEncodedPresentation";
-import { resolveProductionPngProfile } from "./internal/resolveProductionPngProfile";
-import { resolveProductionVideoProfile } from "./internal/resolveProductionVideoProfile";
+import { assertProductionAacProfile } from "../internal/encoded-media/assertProductionAacProfile";
+import { assertProductionPngPicture } from "../internal/encoded-media/assertProductionPngPicture";
+import { assertProductionVideoProfile } from "../internal/encoded-media/assertProductionVideoProfile";
+import { auditDecodedFrames } from "../internal/delivery-verification/auditDecodedFrames";
+import { auditDeliveryContent } from "../internal/delivery-verification/auditDeliveryContent";
+import { auditEncodedPresentation } from "../internal/delivery-verification/auditEncodedPresentation";
+import { resolveProductionPngProfile } from "../internal/encoded-media/resolveProductionPngProfile";
+import { resolveProductionVideoProfile } from "../internal/encoded-media/resolveProductionVideoProfile";
 
 /** Render-owned delivery profile and content-audit operations. */
 export class AutoMovieRenderDelivery {

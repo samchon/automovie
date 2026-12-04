@@ -12,7 +12,7 @@ import {
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { planGuidePassOutputs } from "../../../../packages/render/src/internal/planGuidePassOutputs";
+import { planGuidePassOutputs } from "../../../../packages/render/src/internal/capture-guides/planGuidePassOutputs";
 import { createCaptureMemory } from "./createCaptureMemory";
 
 /**

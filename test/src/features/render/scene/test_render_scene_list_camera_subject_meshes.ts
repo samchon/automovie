@@ -1,7 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { listCameraSubjectMeshes } from "../../../../../packages/render/src/scene/inspection/internal/listCameraSubjectMeshes";
+import { listCameraSubjectMeshes } from "../../../../../packages/render/src/internal/camera-inspection/listCameraSubjectMeshes";
 
 /**
  * `listCameraSubjectMeshes` lists the meshes a camera-edge measurement can read

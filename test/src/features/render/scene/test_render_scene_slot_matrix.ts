@@ -1,8 +1,8 @@
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { prepareFormationSpacingOffset } from "../../../../../packages/render/src/scene/internal/prepareFormationSpacingOffset";
-import { prepareSlotMatrix } from "../../../../../packages/render/src/scene/internal/prepareSlotMatrix";
+import { prepareFormationSpacingOffset } from "../../../../../packages/render/src/internal/formation-instancing/prepareFormationSpacingOffset";
+import { prepareSlotMatrix } from "../../../../../packages/render/src/internal/formation-instancing/prepareSlotMatrix";
 
 /**
  * The prepared slot heading and spacing offset place a slot relative to its anchor.

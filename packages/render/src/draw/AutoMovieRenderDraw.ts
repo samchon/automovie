@@ -25,8 +25,8 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { scaleCaptureLabels } from "../capture/internal/scaleCaptureLabels";
-import { isGuidePass } from "../internal/isGuidePass";
+import { scaleCaptureLabels } from "../internal/capture-layout/scaleCaptureLabels";
+import { isGuidePass } from "../internal/capture-guides/isGuidePass";
 import type { AutoMovieRenderFilmAlpha } from "../scene/AutoMovieRenderFilmAlpha";
 import { AutoMovieRenderInspection } from "../scene/AutoMovieRenderInspection";
 import { AutoMovieRenderInspectionCamera } from "../scene/AutoMovieRenderInspectionCamera";
@@ -35,11 +35,11 @@ import { AutoMovieRenderSceneRenderMode } from "../scene/AutoMovieRenderSceneRen
 import type { IAutoMovieRenderInspectionHandle } from "../scene/IAutoMovieRenderInspectionHandle";
 import type { IAutoMovieRenderSceneSoftProps } from "../scene/IAutoMovieRenderSceneSoftProps";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../scene/IAutoMovieRenderViewerSubjectBounds";
-import { matchInspectionPath } from "../scene/inspection/internal/matchInspectionPath";
-import { renderWithInspectionDiagnostics } from "../scene/inspection/internal/renderWithInspectionDiagnostics";
-import { sampleInspectionTrails } from "../scene/inspection/internal/sampleInspectionTrails";
-import { buildSceneSoftProps } from "../scene/internal/buildSceneSoftProps";
-import { restoreRenderModeState } from "../scene/internal/restoreRenderModeState";
+import { matchInspectionPath } from "../internal/inspection-identity/matchInspectionPath";
+import { renderWithInspectionDiagnostics } from "../internal/diagnostic-overlays/renderWithInspectionDiagnostics";
+import { sampleInspectionTrails } from "../internal/diagnostic-overlays/sampleInspectionTrails";
+import { buildSceneSoftProps } from "../internal/soft-surface/buildSceneSoftProps";
+import { restoreRenderModeState } from "../internal/render-modes/restoreRenderModeState";
 import { AutoMovieRenderDrawFilm } from "./AutoMovieRenderDrawFilm";
 import { AutoMovieRenderDrawGlobals } from "./AutoMovieRenderDrawGlobals";
 import { AutoMovieRenderDrawPlacement } from "./AutoMovieRenderDrawPlacement";
@@ -49,13 +49,13 @@ import type { IAutoMovieRenderDrawGlobal } from "./IAutoMovieRenderDrawGlobal";
 import type { IAutoMovieRenderDrawProps } from "./IAutoMovieRenderDrawProps";
 import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawSubject } from "./IAutoMovieRenderDrawSubject";
-import { AutoMovieDrawBeauty } from "./internal/AutoMovieDrawBeauty";
-import { createDrawInspection } from "./internal/createDrawInspection";
-import { describeDrawScene } from "./internal/describeDrawScene";
-import { observePlacedInspection } from "./internal/observePlacedInspection";
-import { readDrawResult } from "./internal/readDrawResult";
-import { readMotionTrailSample } from "./internal/readMotionTrailSample";
-import { updateInspectionTransforms } from "./internal/updateInspectionTransforms";
+import { AutoMovieDrawBeauty } from "../internal/film-compositing/AutoMovieDrawBeauty";
+import { createDrawInspection } from "../internal/draw-session/createDrawInspection";
+import { describeDrawScene } from "../internal/draw-session/describeDrawScene";
+import { observePlacedInspection } from "../internal/draw-session/observePlacedInspection";
+import { readDrawResult } from "../internal/draw-session/readDrawResult";
+import { readMotionTrailSample } from "../internal/draw-session/readMotionTrailSample";
+import { updateInspectionTransforms } from "../internal/draw-session/updateInspectionTransforms";
 
 /*
  * Side of the block the beauty pass is drawn at and averaged down from, so its

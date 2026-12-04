@@ -6,7 +6,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { isFormationCycleMaterial } from "../../../../../packages/render/src/scene/internal/isFormationCycleMaterial";
+import { isFormationCycleMaterial } from "../../../../../packages/render/src/internal/formation-instancing/isFormationCycleMaterial";
 import { createFormationCycleLiteral } from "../../internal/createFormationCycleLiteral";
 
 /**

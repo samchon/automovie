@@ -7,9 +7,9 @@ import * as THREE from "three";
 import { AutoMovieRenderSceneRenderMode } from "./AutoMovieRenderSceneRenderMode";
 import { AutoMovieRenderSceneShadow } from "./AutoMovieRenderSceneShadow";
 import type { IAutoMovieRenderScenePassRenderer } from "./IAutoMovieRenderScenePassRenderer";
-import { applyRenderMode } from "./internal/applyRenderMode";
-import { applyRendererEnvironment } from "./internal/applyRendererEnvironment";
-import { restoreRenderModeState } from "./internal/restoreRenderModeState";
+import { applyRenderMode } from "../internal/render-modes/applyRenderMode";
+import { applyRendererEnvironment } from "../internal/environment-lighting/applyRendererEnvironment";
+import { restoreRenderModeState } from "../internal/render-modes/restoreRenderModeState";
 import { readSceneMedium } from "../internal/volumetric-lighting/readSceneMedium";
 
 /** Public operations for Auto Movie Render Scene Pass. */

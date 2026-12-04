@@ -5,7 +5,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { readMaterialShaderPatches } from "../../../../../packages/render/src/scene/internal/readMaterialShaderPatches";
+import { readMaterialShaderPatches } from "../../../../../packages/render/src/internal/material-textures/readMaterialShaderPatches";
 import { compileMaterialShaderSource } from "../../internal/compileMaterialShaderSource";
 import { createFormationCycleLiteral } from "../../internal/createFormationCycleLiteral";
 

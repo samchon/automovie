@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { matchInspectionPath } from "../../../../../packages/render/src/scene/inspection/internal/matchInspectionPath";
+import { matchInspectionPath } from "../../../../../packages/render/src/internal/inspection-identity/matchInspectionPath";
 
 /**
  * `matchInspectionPath` matches an object path against a pattern.

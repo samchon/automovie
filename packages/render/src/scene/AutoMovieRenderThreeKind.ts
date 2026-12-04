@@ -2,7 +2,7 @@ import type { LineSegments2 } from "#three-addon/lines/LineSegments2";
 import type * as THREE from "three";
 
 import type { AutoMovieRenderSkinnedMesh } from "./AutoMovieRenderSkinnedMesh";
-import "./internal/declareThreeTypeFlags";
+import "../internal/scene-assembly/declareThreeTypeFlags";
 
 /**
  * Narrow three.js objects by the literal type flags three.js sets on each

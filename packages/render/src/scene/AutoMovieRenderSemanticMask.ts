@@ -13,7 +13,7 @@ import { AutoMovieRenderSceneRenderMode } from "./AutoMovieRenderSceneRenderMode
 import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderFormationCycle } from "./IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderSemanticMaskHandle } from "./IAutoMovieRenderSemanticMaskHandle";
-import { restoreRenderModeState } from "./internal/restoreRenderModeState";
+import { restoreRenderModeState } from "../internal/render-modes/restoreRenderModeState";
 import { SCENE_MASK_KEY } from "./semanticMask/SCENE_MASK_KEY";
 import { maskRoots } from "../internal/semantic-mask/maskRoots";
 import { nearest } from "../internal/semantic-mask/nearest";

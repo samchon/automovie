@@ -18,7 +18,7 @@ import type { IAutoMovieRenderFlamesObject } from "./IAutoMovieRenderFlamesObjec
 import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPrepareFlamesProps } from "./IAutoMovieRenderPrepareFlamesProps";
 import { createFlameMaterial } from "../internal/surface-shaders/createFlameMaterial";
-import { readBufferAttribute } from "./internal/readBufferAttribute";
+import { readBufferAttribute } from "../internal/scene-assembly/readBufferAttribute";
 
 /** Public operations for Auto Movie Render Flame. */
 export namespace AutoMovieRenderFlame {

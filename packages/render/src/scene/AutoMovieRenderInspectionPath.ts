@@ -2,8 +2,8 @@ import * as THREE from "three";
 
 import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderInspectionPath } from "./IAutoMovieRenderInspectionPath";
-import { inspectionEntityPathOfImplementation } from "./inspection/internal/inspectionEntityPathOfImplementation";
-import { inspectionPathOfImplementation } from "./inspection/internal/inspectionPathOfImplementation";
+import { inspectionEntityPathOfImplementation } from "../internal/inspection-identity/inspectionEntityPathOfImplementation";
+import { inspectionPathOfImplementation } from "../internal/inspection-identity/inspectionPathOfImplementation";
 
 /** Public operations for Auto Movie Render Inspection Path. */
 export namespace AutoMovieRenderInspectionPath {
