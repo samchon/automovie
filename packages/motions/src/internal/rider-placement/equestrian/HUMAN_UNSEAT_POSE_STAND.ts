@@ -1,6 +1,8 @@
-import type { KnockdownFloor } from "../../../reaction/internal/KnockdownFloor";
+import type {
+  IKnockdownFloorFold,
+} from "../../human-reaction/fall/knockdown-floor/IKnockdownFloorFold";
 
 /*
  * A standing shape: upright with the joints at rest.
  */
-export const HUMAN_UNSEAT_POSE_STAND: KnockdownFloor.IFold = { pitch: 0, joints: {} };
+export const HUMAN_UNSEAT_POSE_STAND: IKnockdownFloorFold = { pitch: 0, joints: {} };

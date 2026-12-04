@@ -6,7 +6,9 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanUnseat,
 } from "@automovie/interface";
-import type { KnockdownFloor } from "../../../reaction/internal/KnockdownFloor";
+import type {
+  IKnockdownFloorFold,
+} from "../../human-reaction/fall/knockdown-floor/IKnockdownFloorFold";
 import { HumanMountedFrame, type IHumanMountedFrameReader } from "./HumanMountedFrame";
 
 /*
@@ -65,7 +67,7 @@ export interface IHumanUnseatDragDrag {
   /*
    * The fitted lie.
    */
-  lying: KnockdownFloor.IFold;
+  lying: IKnockdownFloorFold;
 
   /*
    * The lying root's height.

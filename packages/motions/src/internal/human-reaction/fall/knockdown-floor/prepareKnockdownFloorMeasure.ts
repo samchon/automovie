@@ -1,0 +1,56 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+import {
+  prepareHumanColliderMinima,
+} from "../../../../posture/internal/prepareHumanColliderMinima";
+import { StrikingBody } from "../../../../striking/internal/StrikingBody";
+import type { IKnockdownFloorFold } from "./IKnockdownFloorFold";
+import type { IKnockdownFloorMeasure } from "./IKnockdownFloorMeasure";
+import { foldPosture } from "./foldPosture";
+
+/**
+ * Prepare one plan's reader of a fold's floor height and ankle/hip offsets,
+ * for a body that stays unchanged through the plan.
+ * Parameter body: The body.
+ * Returns: A reader of an evaluated fold, with an optional exact FK source
+ * and same-body ROM projector borrowed from the synchronous caller and
+ * never retained; it returns the three measures, metres in the root frame.
+ */
+export function prepareKnockdownFloorMeasure(
+  body: IAutoMovieMotionHumanBody,
+): (
+  folded: IKnockdownFloorFold,
+  projection?: IAutoMovieMotionHumanPosture.Projection,
+) => IKnockdownFloorMeasure {
+  const requested: readonly AutoMovieHumanoidBone[] = [
+    ...body.colliders.bones,
+    "hips",
+    "leftFoot",
+    "rightFoot",
+  ];
+  const read: ReturnType<typeof StrikingBody.prepareTrunk> =
+    StrikingBody.prepareTrunk(body, requested);
+  const minimum: ReturnType<typeof prepareHumanColliderMinima> =
+    prepareHumanColliderMinima(body);
+  return (
+    folded: IKnockdownFloorFold,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
+  ): IKnockdownFloorMeasure => {
+    const bones: ReturnType<typeof read> = read(
+      foldPosture(folded),
+      projection,
+    );
+    return {
+      floor: -minimum(bones)[0]!,
+      ankle:
+        (bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition.z +
+          bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition.z) /
+        2,
+      hips: bones[AutoMovieEngineBoneIndex.hips]!.worldPosition.z,
+    };
+  };
+}

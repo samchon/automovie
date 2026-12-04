@@ -26,7 +26,16 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 import { HumanHand } from "../../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
 import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
-import { KnockdownFloor } from "../../../reaction/internal/KnockdownFloor";
+import type {
+  IKnockdownFloorFold,
+} from "../../human-reaction/fall/knockdown-floor/IKnockdownFloorFold";
+import {
+  prepareKnockdownFloorFold,
+} from "../../human-reaction/fall/knockdown-floor/prepareKnockdownFloorFold";
+import {
+  prepareKnockdownFloorMeasure,
+} from "../../human-reaction/fall/knockdown-floor/prepareKnockdownFloorMeasure";
+import { fitKnockdownFloor } from "../../human-reaction/fall/knockdown-floor/fitKnockdownFloor";
 import {
   HumanMountedFrame,
   type IHumanMountedFrameReader,
@@ -216,13 +225,13 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
   );
 
   // The lie it lands into and the height its root lies or stands at.
-  const lying: KnockdownFloor.IFold = KnockdownFloor.prepareFold(
-    KnockdownFloor.fit(context.body, 1),
+  const lying: IKnockdownFloorFold = prepareKnockdownFloorFold(
+    fitKnockdownFloor(context.body, 1),
   )(1, 1);
   const standing: boolean = params.fall === "clear";
   const floor: number = standing
     ? humanUnseatPoseStandingHeight(context.body)
-    : KnockdownFloor.prepareMeasure(context.body)(lying).floor;
+    : prepareKnockdownFloorMeasure(context.body)(lying).floor;
 
   if (params.fall === "drag")
     return humanUnseatDragDrag({

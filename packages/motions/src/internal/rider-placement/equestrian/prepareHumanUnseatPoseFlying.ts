@@ -15,7 +15,9 @@ import type {
 } from "@automovie/interface";
 import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
 import { prepareHipJoints } from "../../../posture/internal/prepareHipJoints";
-import type { KnockdownFloor } from "../../../reaction/internal/KnockdownFloor";
+import type {
+  IKnockdownFloorFold,
+} from "../../human-reaction/fall/knockdown-floor/IKnockdownFloorFold";
 import { prepareHeelMountedFoot } from "./prepareHeelMountedFoot";
 import { lay } from "./lay";
 
@@ -34,7 +36,7 @@ import { lay } from "./lay";
 export function prepareHumanUnseatPoseFlying(
   body: IAutoMovieMotionHumanBody,
   from: IAutoMovieMotionHumanPosture,
-  to: KnockdownFloor.IFold,
+  to: IKnockdownFloorFold,
   facing: number,
 ): (
   root: IAutoMovieVector3,
