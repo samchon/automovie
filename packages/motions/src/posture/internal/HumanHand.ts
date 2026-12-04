@@ -16,7 +16,7 @@ import type {
 
 import type { HumanWorldFrameKey } from "./HumanWorldFrameKey";
 import { humanHandFrameBones } from "./humanHandFrameBones";
-import { prepareHumanCollidersReading } from "./prepareHumanCollidersReading";
+import { prepareHumanCollidersReading } from "../../internal/collider-distance/prepareHumanCollidersReading";
 import { prepareHumanHandAlignment } from "./prepareHumanHandAlignment";
 import { prepareHumanHandFramePoint } from "./prepareHumanHandFramePoint";
 import { prepareHumanHandTip } from "./prepareHumanHandTip";

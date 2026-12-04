@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import type { IHumanFitPairsCapsule } from "./IHumanFitPairsCapsule";
+import type { IHumanFitPairsCapsule } from "../../internal/collider-distance/IHumanFitPairsCapsule";
 import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
 
 /*

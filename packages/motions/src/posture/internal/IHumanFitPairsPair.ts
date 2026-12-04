@@ -1,4 +1,4 @@
-import type { IHumanFitPairsCapsule } from "./IHumanFitPairsCapsule";
+import type { IHumanFitPairsCapsule } from "../../internal/collider-distance/IHumanFitPairsCapsule";
 
 /*
  * Two capsules kept apart.

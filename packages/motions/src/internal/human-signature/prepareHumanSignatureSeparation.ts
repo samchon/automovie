@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanSignature, IAutoMovieResolvedBones } from "@automovie/interface";
-import { prepareHumanCollidersDistance } from "../../posture/internal/prepareHumanCollidersDistance";
+import { prepareHumanCollidersDistance } from "../collider-distance/prepareHumanCollidersDistance";
 import { prepareHumanSignatureBones } from "./prepareHumanSignatureBones";
 
 /**

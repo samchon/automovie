@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerception } from "../../law/internal/HumanPerception";
-import { prepareHumanCollidersReading } from "../../posture/internal/prepareHumanCollidersReading";
+import { prepareHumanCollidersReading } from "../collider-distance/prepareHumanCollidersReading";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";

@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareStandStance } from "../../internal/foot-support/prepareStandStance";
-import { HumanColliderBound } from "../../posture/internal/HumanColliderBound";
+import { HumanColliderBound } from "../../internal/collider-placement/bounds/HumanColliderBound";
 import { HumanColliderCorners } from "../../posture/internal/HumanColliderCorners";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";

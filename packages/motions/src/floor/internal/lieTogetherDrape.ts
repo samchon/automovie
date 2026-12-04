@@ -25,7 +25,7 @@ import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelS
 import {
   prepareAlignHumanHandSurface,
 } from "../../posture/internal/prepareAlignHumanHandSurface";
-import { prepareHumanCollidersCast } from "../../posture/internal/prepareHumanCollidersCast";
+import { prepareHumanCollidersCast } from "../../internal/collider-distance/prepareHumanCollidersCast";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { prepareTouchPartnerRest } from "../../internal/partner-contact/prepareTouchPartnerRest";
 

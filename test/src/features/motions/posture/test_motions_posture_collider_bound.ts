@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanColliderBound } from "../../../../../packages/motions/src/posture/internal/HumanColliderBound";
+import { HumanColliderBound } from "../../../../../packages/motions/src/internal/collider-placement/bounds/HumanColliderBound";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 

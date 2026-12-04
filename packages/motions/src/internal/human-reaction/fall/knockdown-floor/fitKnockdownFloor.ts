@@ -7,7 +7,7 @@ import { prepareHumanRangeDegrees } from "../../../reach-range/prepareHumanRange
 import { prepareHumanRangeLimit } from "../../../reach-range/prepareHumanRangeLimit";
 import {
   prepareHumanColliderMinima,
-} from "../../../../posture/internal/prepareHumanColliderMinima";
+} from "../../../collider-placement/bounds/prepareHumanColliderMinima";
 import { StrikingBody } from "../../../../striking/internal/StrikingBody";
 import { ANGLES } from "./ANGLES";
 import type { IKnockdownFloorFit } from "./IKnockdownFloorFit";

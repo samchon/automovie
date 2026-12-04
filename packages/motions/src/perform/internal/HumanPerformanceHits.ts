@@ -21,7 +21,7 @@ import {
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import { prepareHumanCollidersNearest } from "../../posture/internal/prepareHumanCollidersNearest";
+import { prepareHumanCollidersNearest } from "../../internal/collider-distance/prepareHumanCollidersNearest";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
 import {
   prepareHumanPerformanceBones,

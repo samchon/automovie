@@ -20,7 +20,7 @@ import type {
 
 import { humanWeaponGirthArmRadii } from "../../compose/internal/humanWeaponGirthArmRadii";
 import { humanWeaponGirthLegRadii } from "../../compose/internal/humanWeaponGirthLegRadii";
-import { prepareHumanCollidersDistanceToSegment } from "../../posture/internal/prepareHumanCollidersDistanceToSegment";
+import { prepareHumanCollidersDistanceToSegment } from "../../internal/collider-distance/prepareHumanCollidersDistanceToSegment";
 
 /*
  * A striking limb as the capture audits it, measured on the displayed bones and

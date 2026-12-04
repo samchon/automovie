@@ -15,7 +15,7 @@ import {
 } from "../../compose/internal/prepareLiveHumanLegGoal";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
+import { prepareHumanColliderMinima } from "../../internal/collider-placement/bounds/prepareHumanColliderMinima";
 import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

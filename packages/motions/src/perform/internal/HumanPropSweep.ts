@@ -24,8 +24,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanCollidersDistanceToSegment } from "../../posture/internal/prepareHumanCollidersDistanceToSegment";
-import { prepareHumanCollidersNearest } from "../../posture/internal/prepareHumanCollidersNearest";
+import { prepareHumanCollidersDistanceToSegment } from "../../internal/collider-distance/prepareHumanCollidersDistanceToSegment";
+import { prepareHumanCollidersNearest } from "../../internal/collider-distance/prepareHumanCollidersNearest";
 import {
   prepareHumanPerformanceBones,
 } from "../../internal/human-performance-reading/prepareHumanPerformanceBones";

@@ -23,7 +23,7 @@ import { TestValidator } from "@nestia/e2e";
 import {
   prepareStandPosture,
 } from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
-import { prepareHumanCollidersDistance } from "../../../../../packages/motions/src/posture/internal/prepareHumanCollidersDistance";
+import { prepareHumanCollidersDistance } from "../../../../../packages/motions/src/internal/collider-distance/prepareHumanCollidersDistance";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";

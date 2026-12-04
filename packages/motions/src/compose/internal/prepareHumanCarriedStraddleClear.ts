@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { listResolvedBones } from "../../posture/internal/listResolvedBones";
-import { prepareHumanCollidersReading } from "../../posture/internal/prepareHumanCollidersReading";
+import { prepareHumanCollidersReading } from "../../internal/collider-distance/prepareHumanCollidersReading";
 import { HUMAN_CARRIED_STRADDLE_KNEES } from "./HUMAN_CARRIED_STRADDLE_KNEES";
 import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
 

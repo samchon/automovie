@@ -14,7 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
+import { prepareHumanColliderMinima } from "../collider-placement/bounds/prepareHumanColliderMinima";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import type { ISupportPinFloor } from "./ISupportPinFloor";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";

@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 import {
   prepareHumanColliderMinima,
-} from "../../../../posture/internal/prepareHumanColliderMinima";
+} from "../../../collider-placement/bounds/prepareHumanColliderMinima";
 import type { IStuntFallFeet } from "./IStuntFallFeet";
 import type { IStuntFallFoot } from "./IStuntFallFoot";
 import { prepareAtOrigin } from "./prepareAtOrigin";

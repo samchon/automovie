@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import {
   prepareHumanColliderMinima,
-} from "../../../../posture/internal/prepareHumanColliderMinima";
+} from "../../../collider-placement/bounds/prepareHumanColliderMinima";
 import { StrikingBody } from "../../../../striking/internal/StrikingBody";
 import type { IKnockdownFloorFold } from "./IKnockdownFloorFold";
 import type { IKnockdownFloorMeasure } from "./IKnockdownFloorMeasure";

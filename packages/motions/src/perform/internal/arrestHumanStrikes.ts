@@ -25,7 +25,7 @@ import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { humanLimbChain } from "../../posture/internal/humanLimbChain";
 import {
   prepareHumanColliderDistanceBody,
-} from "../../posture/internal/prepareHumanColliderDistanceBody";
+} from "../../internal/collider-distance/prepareHumanColliderDistanceBody";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanSegmentClock } from "./HumanSegmentClock";
 import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";

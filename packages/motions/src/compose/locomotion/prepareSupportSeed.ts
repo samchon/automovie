@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { listResolvedBones } from "../../posture/internal/listResolvedBones";
-import { prepareHumanCollidersLowest } from "../../posture/internal/prepareHumanCollidersLowest";
+import { prepareHumanCollidersLowest } from "../../internal/collider-placement/bounds/prepareHumanCollidersLowest";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 

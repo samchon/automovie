@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliderBound } from "../../posture/internal/HumanColliderBound";
+import { HumanColliderBound } from "../collider-placement/bounds/HumanColliderBound";
 import { prepareHumanGroupCurveRate } from "./prepareHumanGroupCurveRate";
 import { prepareReadPreparedComponent } from "../../perform/internal/prepareReadPreparedComponent";
 

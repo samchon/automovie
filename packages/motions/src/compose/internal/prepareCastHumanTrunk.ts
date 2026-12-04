@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanColliderDistance } from "../../posture/internal/prepareHumanColliderDistance";
+import { prepareHumanColliderDistance } from "../../internal/collider-distance/prepareHumanColliderDistance";
 import type { IHumanTrunkReading } from "./IHumanTrunkReading";
 import type { IHumanTrunkSurface } from "./IHumanTrunkSurface";
 

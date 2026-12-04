@@ -19,7 +19,7 @@ import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrun
 import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import { prepareHandReach } from "../../everyday/internal/prepareHandReach";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanCollidersCast } from "../../posture/internal/prepareHumanCollidersCast";
+import { prepareHumanCollidersCast } from "../../internal/collider-distance/prepareHumanCollidersCast";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HUMAN_BEHIND_HEAD_OUTSIDE } from "./HUMAN_BEHIND_HEAD_OUTSIDE";

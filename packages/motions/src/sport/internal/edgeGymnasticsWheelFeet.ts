@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanFootRoll } from "../../posture/internal/humanFootRoll";
-import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
+import { prepareHumanColliderMinima } from "../../internal/collider-placement/bounds/prepareHumanColliderMinima";
 import { prepareHumanFootEdge } from "../../posture/internal/prepareHumanFootEdge";
 import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

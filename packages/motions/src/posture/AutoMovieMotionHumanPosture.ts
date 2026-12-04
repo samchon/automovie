@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareDisplayHumanPosture } from "./internal/prepareDisplayHumanPosture";
-import { prepareHumanColliderDistanceBody } from "./internal/prepareHumanColliderDistanceBody";
+import { prepareHumanColliderDistanceBody } from "../internal/collider-distance/prepareHumanColliderDistanceBody";
 import { prepareHumanColliderPlacement } from "./internal/prepareHumanColliderPlacement";
 
 /**

@@ -11,9 +11,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
+import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
 import { prepareHumanColliderDistanceShape } from "./prepareHumanColliderDistanceShape";
-import { prepareHumanColliderPlacementPlace } from "./prepareHumanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
 import { prepareHumanPlacedColliderDistance } from "./prepareHumanPlacedColliderDistance";
 
 /*

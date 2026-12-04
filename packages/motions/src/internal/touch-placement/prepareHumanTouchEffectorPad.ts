@@ -17,7 +17,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { listResolvedBones } from "../../posture/internal/listResolvedBones";
-import { prepareHumanCollidersDistance } from "../../posture/internal/prepareHumanCollidersDistance";
+import { prepareHumanCollidersDistance } from "../collider-distance/prepareHumanCollidersDistance";
 import { prepareHumanTouchEffectorLocal } from "./prepareHumanTouchEffectorLocal";
 
 /*

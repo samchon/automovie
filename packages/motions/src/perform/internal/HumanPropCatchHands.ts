@@ -19,7 +19,7 @@ import { catchSphereHandPart } from "../../internal/prop-interception/catchSpher
 import { catchSphereHandParts } from "../../internal/prop-interception/catchSphereHandParts";
 import { prepareInspectCatchSphereHand } from "../../internal/prop-interception/prepareInspectCatchSphereHand";
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOUCH";
-import { prepareHumanCollidersDistance } from "../../posture/internal/prepareHumanCollidersDistance";
+import { prepareHumanCollidersDistance } from "../../internal/collider-distance/prepareHumanCollidersDistance";
 import {
   prepareHumanPerformanceBones,
 } from "../../internal/human-performance-reading/prepareHumanPerformanceBones";

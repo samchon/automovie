@@ -7,7 +7,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanCollidersCast } from "../../posture/internal/prepareHumanCollidersCast";
+import { prepareHumanCollidersCast } from "../collider-distance/prepareHumanCollidersCast";
 import { prepareReferencePlacedBody } from "./prepareReferencePlacedBody";
 import { prepareReferenceOnlyBodyBones } from "./prepareReferenceOnlyBodyBones";
 

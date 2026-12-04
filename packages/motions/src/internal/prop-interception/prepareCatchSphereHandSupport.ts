@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
 import { listResolvedBones } from "../../posture/internal/listResolvedBones";
-import { prepareHumanCollidersReading } from "../../posture/internal/prepareHumanCollidersReading";
+import { prepareHumanCollidersReading } from "../collider-distance/prepareHumanCollidersReading";
 import { bisectCatchSphereHandOffset } from "./bisectCatchSphereHandOffset";
 import { hasCatchSpherePalmCollider } from "./hasCatchSpherePalmCollider";
 import { readCatchSpherePalm } from "./readCatchSpherePalm";

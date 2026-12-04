@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { standAbduction } from "../../compose/locomotion/standAbduction";
-import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
+import { prepareHumanColliderMinima } from "../../internal/collider-placement/bounds/prepareHumanColliderMinima";
 import { prepareExerciseKeyMean } from "../../internal/exercise-keys/prepareExerciseKeyMean";
 import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { prepareWorkoutKeyFrames } from "../../internal/workout-planning/prepareWorkoutKeyFrames";

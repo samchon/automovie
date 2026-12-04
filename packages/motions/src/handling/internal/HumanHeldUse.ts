@@ -42,7 +42,7 @@ import { prepareHumanGripBones } from "../../compose/internal/prepareHumanGripBo
 import { prepareHumanGripChain } from "../../compose/internal/prepareHumanGripChain";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanCollidersReading } from "../../posture/internal/prepareHumanCollidersReading";
+import { prepareHumanCollidersReading } from "../../internal/collider-distance/prepareHumanCollidersReading";
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliderBound } from "../../posture/internal/HumanColliderBound";
+import { HumanColliderBound } from "../../internal/collider-placement/bounds/HumanColliderBound";
 
 /*
  * Prepare one collider segment as the segment other segments' probes are read

@@ -3,7 +3,7 @@ import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 
 import {
   prepareHumanShapeFramingSphere,
-} from "./prepareHumanShapeFramingSphere";
+} from "../../posture/internal/prepareHumanShapeFramingSphere";
 
 export function prepareHumanColliderDistanceShape(shape: IAutoMoviePhysicalShape) {
   return {

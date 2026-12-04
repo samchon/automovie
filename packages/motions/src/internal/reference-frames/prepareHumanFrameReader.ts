@@ -45,7 +45,7 @@ import { prepareResolveHumanTarget } from "../../compose/internal/prepareResolve
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-import { prepareHumanCollidersCast } from "../../posture/internal/prepareHumanCollidersCast";
+import { prepareHumanCollidersCast } from "../collider-distance/prepareHumanCollidersCast";
 import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";

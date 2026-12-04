@@ -57,7 +57,7 @@ import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelSegments";
 import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import { prepareAlignHumanHandSurface } from "../../posture/internal/prepareAlignHumanHandSurface";
-import { prepareHumanCollidersReading } from "../../posture/internal/prepareHumanCollidersReading";
+import { prepareHumanCollidersReading } from "../collider-distance/prepareHumanCollidersReading";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { embraceTrunkClear } from "./embraceTrunkClear";

@@ -9,7 +9,7 @@ import type {
 
 import type { IHumanPoseBones } from "./IHumanPoseBones";
 import type { IPrepareHumanFloorRestRest } from "./IPrepareHumanFloorRestRest";
-import { prepareLowestHumanColliders } from "./prepareLowestHumanColliders";
+import { prepareLowestHumanColliders } from "../../internal/collider-placement/bounds/prepareLowestHumanColliders";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 

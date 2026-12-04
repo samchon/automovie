@@ -11,8 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { HumanColliderRig } from "./HumanColliderRig";
-import { humanColliderPlacementMirrored } from "./humanColliderPlacementMirrored";
+import type { HumanColliderRig } from "../../internal/collider-placement/HumanColliderRig";
+import { humanColliderPlacementMirrored } from "../../internal/collider-placement/humanColliderPlacementMirrored";
 
 /*
  * Read unchanged neutral data, a left segment from the first right one of its

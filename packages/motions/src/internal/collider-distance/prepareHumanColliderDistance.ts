@@ -8,7 +8,7 @@ import type {
 } from "./IHumanColliderDistanceShapes";
 import type {
   IHumanColliderPlacementPlaced,
-} from "./IHumanColliderPlacementPlaced";
+} from "../../posture/internal/IHumanColliderPlacementPlaced";
 import {
   prepareHumanColliderDistanceShape,
 } from "./prepareHumanColliderDistanceShape";

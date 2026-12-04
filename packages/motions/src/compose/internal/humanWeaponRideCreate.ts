@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanCollidersReading } from "../../posture/internal/prepareHumanCollidersReading";
+import { prepareHumanCollidersReading } from "../../internal/collider-distance/prepareHumanCollidersReading";
 import type { IHumanWeaponRide } from "./IHumanWeaponRide";
 import type { IHumanWeaponRideContact } from "./IHumanWeaponRideContact";
 import type { IHumanWeaponRideFrame } from "./IHumanWeaponRideFrame";
