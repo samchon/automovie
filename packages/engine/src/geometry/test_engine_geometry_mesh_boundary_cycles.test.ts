@@ -31,7 +31,7 @@ export const checks = [
         AutoMovieEngineGeometry.measureMeshPieces(mesh);
       const withCycles: IAutoMovieMeshPiece[] =
         AutoMovieEngineGeometry.measureMeshPieces(mesh, true);
-    
+
       assert.equal(ordinary.length, 1);
       assert.equal(Object.hasOwn(ordinary[0]!, "boundaryCycles"), false);
       assert.equal(withCycles[0]!.boundaryLoops, 1);
@@ -44,7 +44,7 @@ export const checks = [
       const mesh: IAutoMovieMesh = grid(6, 4, [6, 8]);
       const pieces: IAutoMovieMeshPiece[] =
         AutoMovieEngineGeometry.measureMeshPieces(mesh, true);
-    
+
       assert.equal(pieces.length, 1);
       assert.equal(pieces[0]!.boundaryLoops, 3);
       assert.deepEqual(pieces[0]!.boundaryCycles, [
@@ -60,7 +60,7 @@ export const checks = [
       const mesh: IAutoMovieMesh = grid(3, 2);
       const indices: number[] = mesh.indices!;
       [indices[0], indices[1]] = [indices[1]!, indices[0]!];
-    
+
       const [piece]: IAutoMovieMeshPiece[] =
         AutoMovieEngineGeometry.measureMeshPieces(mesh, true);
       assert.equal(piece!.boundaryLoops, 1);
@@ -84,7 +84,7 @@ export const checks = [
           vertices,
         },
       };
-    
+
       const pieces: IAutoMovieMeshPiece[] =
         AutoMovieEngineGeometry.measureMeshPieces(mesh, true);
       assert.deepEqual(

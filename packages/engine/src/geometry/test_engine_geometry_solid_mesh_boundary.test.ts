@@ -48,7 +48,7 @@ export const checks = [
         );
         assert(result.success, result.success ? undefined : result.reason);
         assert.equal(result.value.length, 3);
-    
+
         let twiceArea: number = 0;
         const boundaryUses: Map<string, number> = new Map();
         for (const triangle of result.value) {
@@ -87,7 +87,7 @@ export const checks = [
         [1, [1, 0]],
         [2, [1, 1]],
       ]);
-    
+
       const result = AutoMovieEngineConstruction.triangulateSolidBoundary(
         chart,
         { vertices: [0, 1, 2, 0, 1, 2], lifts: [0, 0, 0, 1, 0, 1], winding: 0 },
@@ -114,7 +114,7 @@ export const checks = [
         { a: 0, b: 1, turn: 1 },
         { a: 2, b: 3, turn: 0 },
       ];
-    
+
       const missing = AutoMovieEngineSolidMeshConstraints.split(
         chart,
         constraints,
@@ -125,7 +125,7 @@ export const checks = [
         missing.reason,
         "subconstraints 0 and 1 cross without a supplied shared vertex",
       );
-    
+
       const supplied: Map<number, AutoMovieVector2Tuple> = new Map(chart);
       supplied.set(4, [1, 0]);
       const split = AutoMovieEngineSolidMeshConstraints.split(

@@ -5,15 +5,27 @@ import {
 } from "@automovie/render";
 import assert from "node:assert/strict";
 
+import { verifyCapturePageBudget } from "../../../../packages/cli/test/fixtures/verifyCapturePageBudget";
+
 /**
- * A draw session passes its navigation budget to the page. A failed navigation
- * records the request without an acknowledgement and preserves the original error.
+ * Capture and video rendering consume their draw-session budget before parsing
+ * the picture request, so expensive subject creation can receive a budget
+ * appropriate to the subject.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the navigation budget, unacknowledged phase and preserved failure.
- * @evidence contracts/development/testing.md#behavioral-verification Drives the draw session with a recording browser page to observe its navigation timeout and its last activity when navigation rejects.
- * @evidence contracts/development/testing.md#independent-expectations Names the literal 600,000 ms budget, the request-only navigation record and the original error identity.
+ * Scenarios:
+ *
+ * 1. Both commands take timeout-ms out of the request and preserve subject.
+ * 2. Both keep the two-minute default, preserve the minimum and maximum timer
+ *    delays, and accept a longer explicit budget.
+ * 3. The draw session passes that budget to the browser when loading the page.
+ *    A refused navigation reports the request and leaves it unacknowledged.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the host-owned timeout, request preservation, default and accepted bounds, and browser navigation forwarding.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls both host-option readers on literal requests and verifies the remaining subject options, default, and explicit timer values. Drives the draw session with a recording browser page to observe its navigation timeout and its last activity when navigation rejects.
+ * @evidence contracts/development/testing.md#independent-expectations Uses 120,000 ms for two minutes, the positive timer endpoints 1 and 2,147,483,647 ms, and a literal longer budget that must reach navigation unchanged.
  */
 export async function test_cli_capture_timeout(): Promise<void> {
+  verifyCapturePageBudget();
   const timeout: number = 600_000;
   const navigationError: Error = new Error("navigation reached its deadline");
   const activity: IAutoMovieRenderDrawActivity[] = [];

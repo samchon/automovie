@@ -17,6 +17,10 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 
+import {
+  verifyDrawControlPassOrder,
+  verifyDrawControlPassRefusals,
+} from "../../../../packages/render/test/fixtures/verifyDrawControlPassAdmission";
 import { writeDeliveryMp4Header } from "../internal/writeDeliveryMp4Header";
 
 /**
@@ -27,20 +31,24 @@ import { writeDeliveryMp4Header } from "../internal/writeDeliveryMp4Header";
  *
  * Scenarios:
  *
- * 1. A published render with `--out` writes `<out>/controls/` with every pass's
+ * 1. The passes option admits guide passes other than `beauty` in request order,
+ *    and refuses `beauty`, an inspection shade and a pass named twice.
+ * 2. A published render with `--out` writes `<out>/controls/` with every pass's
  *    frames and `record.json`, whose `filmSha256` equals the report's
  *    `source.sha256` and the published film's SHA-256, and whose frame digests
  *    are the files' bytes. It requests diagnostics only on each beauty pass.
- * 2. Without `--out`, the folder is `media/automovie/<film>/videos/controls/`.
- * 3. A blocked attempt, a limited-range colour box, keeps the former `film.mp4`
+ * 3. Without `--out`, the folder is `media/automovie/<film>/videos/controls/`.
+ * 4. A blocked attempt, a limited-range colour box, keeps the former `film.mp4`
  *    and `controls/` byte for byte and installs a `blocked` report whose
  *    `source.sha256` differs from the kept film's.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Describes default and explicit channel locations, file identity and preservation on blocked delivery.
- * @evidence contracts/development/testing.md#behavioral-verification Runs the CLI render with draw and encoder fixtures. Reads the installed channel records and frame files, then checks both old products and the blocked attempt's report after a limited-range refusal.
+ * @evidence contracts/development/common.md#meaningful-documentation Describes guide-pass admission, default and explicit channel locations, file identity and preservation on blocked delivery.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls guide-pass admission and runs the CLI render with draw and encoder fixtures. Reads the installed channel records and frame files, then checks both old products and the blocked attempt's report after a limited-range refusal.
  * @evidence contracts/development/testing.md#independent-expectations Uses literal ordered pass names, the documented default folder, and SHA-256 computed independently from the written film and frame bytes. A single limited-range header supplies the refusal.
  */
 export async function test_cli_render_control_channels(): Promise<void> {
+  verifyDrawControlPassOrder();
+  verifyDrawControlPassRefusals();
   const root: string = await fs.mkdtemp(
     path.join(os.tmpdir(), "automovie-controls-"),
   );

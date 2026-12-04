@@ -18,7 +18,7 @@ export const checks = [
           renovationLineage(),
           includedGraphs,
         );
-    
+
       assert.deepEqual(buildup, {
         stages: [
           { id: "survey", label: "survey" },
@@ -58,13 +58,13 @@ export const checks = [
         services: finishedStructure,
         finishes: ["door-leaf", "pendant-lamp", "wall-north", "wall-west"],
       };
-    
+
       for (const [phase, parts] of Object.entries(expected)) {
         const shown: string[] = AutoMovieEngineBuildup.resolve(buildup, phase)
           .present.map((part: IAutoMovieBuildup.IPart): string => part.pattern)
           .sort();
         assert.deepEqual(shown, parts, `${phase} film`);
-    
+
         const completed: string[] =
           AutoMovieEngineDesignLineage.designLineagePhaseSnapshot(lineage, phase)
             .states.filter(

@@ -77,7 +77,7 @@ export const checks = [
         AutoMovieEngineSolidSplit.splitByPlane(prism, horizontal);
       assert(negative);
       assert(positive);
-    
+
       // The annular section is (4 * 4) - (2 * 2) square metres.
       assertMesh(negative, 12, 1);
       assertMesh(positive, 12, 1);
