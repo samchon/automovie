@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanPreparedRoot } from "@automovie/interface";
 
-import type { IHumanRootTrackKeys } from "./IHumanRootTrackKeys";
+import type { IHumanRootTrackKeys } from "../../internal/prepared-tracks/IHumanRootTrackKeys";
 import { prepareHumanCurve } from "./prepareHumanCurve";
-import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
+import { prepareHumanTrackBase } from "../../internal/prepared-tracks/prepareHumanTrackBase";
 
 /*
  * The body's place and rotation as a root track, from their keys in the world

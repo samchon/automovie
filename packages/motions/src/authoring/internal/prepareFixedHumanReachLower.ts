@@ -19,7 +19,7 @@ import type { HumanReachTrajectoryRead } from "../../compose/internal/HumanReach
 import { humanTrunkPoseKneeInclineReach } from "../../compose/internal/humanTrunkPoseKneeInclineReach";
 import { prepareCheckHumanReach } from "../../compose/internal/prepareCheckHumanReach";
 import { prepareHumanTrunkPoseKneeAngles } from "../../compose/internal/prepareHumanTrunkPoseKneeAngles";
-import { prepareHumanLegPlantTrack } from "../../compose/prepared/prepareHumanLegPlantTrack";
+import { prepareHumanLegPlantTrack } from "../../internal/prepared-tracks/prepareHumanLegPlantTrack";
 import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
 import { prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
 import { humanOutgoingTrackSecond } from "../../perform/internal/humanOutgoingTrackSecond";

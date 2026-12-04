@@ -19,9 +19,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_KEY_FINEST } from "../../compose/prepared/HUMAN_KEY_FINEST";
-import type { IHumanTravel } from "../../compose/prepared/IHumanTravel";
-import { prepareTravelHumanBone } from "../../compose/prepared/prepareTravelHumanBone";
+import { HUMAN_KEY_FINEST } from "../action-preparation/HUMAN_KEY_FINEST";
+import type { IHumanTravel } from "../prepared-motion-travel/IHumanTravel";
+import { prepareTravelHumanBone } from "../prepared-motion-travel/prepareTravelHumanBone";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IHumanGloveMaterialKey } from "../../authoring/internal/IHumanGloveMaterialKey";

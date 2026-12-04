@@ -23,10 +23,10 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
-import { prepareFitHumanLimbKey } from "../../compose/prepared/prepareFitHumanLimbKey";
+import { prepareFitHumanLimbKey } from "../../internal/prepared-tracks/prepareFitHumanLimbKey";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
-import { radiansHumanCurve } from "../../compose/prepared/radiansHumanCurve";
+import { radiansHumanCurve } from "../../internal/prepared-tracks/radiansHumanCurve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";

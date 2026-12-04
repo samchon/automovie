@@ -11,18 +11,18 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanShuffle } from "./IHumanShuffle";
-import type { IHumanShuffleFeet } from "./IHumanShuffleFeet";
-import { keyHumanShuffleFoot } from "./keyHumanShuffleFoot";
-import { placeRangedShuffleLeg } from "./placeRangedShuffleLeg";
-import { planHumanShuffle } from "./planHumanShuffle";
-import { plantHumanShuffleFoot } from "./plantHumanShuffleFoot";
+import type { IHumanShuffleFeet } from "../../internal/locomotion-shuffle/IHumanShuffleFeet";
+import { keyHumanShuffleFoot } from "../../internal/locomotion-shuffle/keyHumanShuffleFoot";
+import { placeRangedShuffleLeg } from "../../internal/locomotion-shuffle/placeRangedShuffleLeg";
+import { planHumanShuffle } from "../../internal/locomotion-shuffle/planHumanShuffle";
+import { plantHumanShuffleFoot } from "../../internal/locomotion-shuffle/plantHumanShuffleFoot";
 import { prepareHumanLegTrack } from "./prepareHumanLegTrack";
 import { prepareHumanPart } from "./prepareHumanPart";
-import { prepareHumanShuffleRoot } from "./prepareHumanShuffleRoot";
-import { prepareRangedShuffleFoot } from "./prepareRangedShuffleFoot";
-import { prepareRangedShuffleToes } from "./prepareRangedShuffleToes";
-import { prepareStepHumanShuffle } from "./prepareStepHumanShuffle";
-import { prepareWindowHumanShuffle } from "./prepareWindowHumanShuffle";
+import { prepareHumanShuffleRoot } from "../../internal/locomotion-shuffle/prepareHumanShuffleRoot";
+import { prepareRangedShuffleFoot } from "../../internal/locomotion-shuffle/prepareRangedShuffleFoot";
+import { prepareRangedShuffleToes } from "../../internal/locomotion-shuffle/prepareRangedShuffleToes";
+import { prepareStepHumanShuffle } from "../../internal/locomotion-shuffle/prepareStepHumanShuffle";
+import { prepareWindowHumanShuffle } from "../../internal/locomotion-shuffle/prepareWindowHumanShuffle";
 
 /*
  * Fighting-stance steps as tracks (`AutoMovieMotionHumanStep.shuffle`): every

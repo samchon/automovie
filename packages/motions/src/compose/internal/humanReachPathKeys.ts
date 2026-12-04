@@ -1,6 +1,6 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-import type { IHumanPathKey } from "../prepared/IHumanPathKey";
+import type { IHumanPathKey } from "../../internal/prepared-tracks/IHumanPathKey";
 import { prepareHumanPathKeys } from "../prepared/prepareHumanPathKeys";
 
 /*

@@ -4,16 +4,16 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { admitHumanBases } from "../../compose/prepared/admitHumanBases";
-import { admitHumanClaims } from "../../compose/prepared/admitHumanClaims";
-import { admitHumanFlights } from "../../compose/prepared/admitHumanFlights";
-import { admitHumanForces } from "../../compose/prepared/admitHumanForces";
+import { admitHumanBases } from "../action-admission/admitHumanBases";
+import { admitHumanClaims } from "../action-admission/admitHumanClaims";
+import { admitHumanFlights } from "../action-admission/admitHumanFlights";
+import { admitHumanForces } from "../action-admission/admitHumanForces";
 import { admitHumanInputs } from "./admitHumanInputs";
-import { admitHumanLimits } from "../../compose/prepared/admitHumanLimits";
-import { admitHumanModifiers } from "../../compose/prepared/admitHumanModifiers";
-import { admitHumanTools } from "../../compose/prepared/admitHumanTools";
-import { admitHumanWeaponModifiers } from "../../compose/prepared/admitHumanWeaponModifiers";
-import { admitHumanWeapons } from "../../compose/prepared/admitHumanWeapons";
+import { admitHumanLimits } from "../action-admission/admitHumanLimits";
+import { admitHumanModifiers } from "../action-admission/admitHumanModifiers";
+import { admitHumanTools } from "../action-admission/admitHumanTools";
+import { admitHumanWeaponModifiers } from "../action-admission/admitHumanWeaponModifiers";
+import { admitHumanWeapons } from "../action-admission/admitHumanWeapons";
 
 /** Check composition-wide conflicts before each part's input, weapon and force checks. */
 export function admitHumanParts(

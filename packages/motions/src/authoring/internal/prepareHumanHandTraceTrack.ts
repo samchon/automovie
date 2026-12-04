@@ -23,11 +23,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_PATH_FINEST } from "../../compose/prepared/HUMAN_PATH_FINEST";
+import { HUMAN_PATH_FINEST } from "../../internal/action-preparation/HUMAN_PATH_FINEST";
 import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
-import { radiansHumanCurve } from "../../compose/prepared/radiansHumanCurve";
-import { worldHumanLimbGoal } from "../../compose/prepared/worldHumanLimbGoal";
+import { radiansHumanCurve } from "../../internal/prepared-tracks/radiansHumanCurve";
+import { worldHumanLimbGoal } from "../../internal/action-preparation/worldHumanLimbGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
 import { preparePlacePreparedBone } from "../../perform/internal/preparePlacePreparedBone";

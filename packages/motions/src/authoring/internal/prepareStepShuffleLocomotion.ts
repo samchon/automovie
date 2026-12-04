@@ -10,7 +10,7 @@ import type {
 import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
 import { prepareHumanShuffle } from "../../compose/prepared/prepareHumanShuffle";
-import { retimeHumanPart } from "../../compose/prepared/retimeHumanPart";
+import { retimeHumanPart } from "../../internal/prepared-motion-travel/retimeHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanBase } from "../AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";

@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
-import { prepareHumanLimbSeeds } from "../../compose/prepared/prepareHumanLimbSeeds";
+import { prepareHumanLimbSeeds } from "../../internal/action-preparation/prepareHumanLimbSeeds";
 import { rankHumanTrack } from "../../internal/part-composition/rankHumanTrack";
 import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
 import {

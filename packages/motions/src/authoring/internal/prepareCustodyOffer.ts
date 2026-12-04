@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanTouchEffectorLocal } from "../../internal/touch-placement/prepareHumanTouchEffectorLocal";
-import { prepareHumanLevelTrack } from "../../compose/prepared/prepareHumanLevelTrack";
+import { prepareHumanLevelTrack } from "../../internal/prepared-tracks/prepareHumanLevelTrack";
 import {
   prepareAlignHumanHandSurface,
 } from "../../posture/internal/prepareAlignHumanHandSurface";

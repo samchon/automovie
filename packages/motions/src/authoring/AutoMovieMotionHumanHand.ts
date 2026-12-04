@@ -50,7 +50,7 @@ import { typeTextTiming } from "../compose/internal/typeTextTiming";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
-import { retimeHumanPart } from "../compose/prepared/retimeHumanPart";
+import { retimeHumanPart } from "../internal/prepared-motion-travel/retimeHumanPart";
 import { heldDigits } from "../handling/internal/heldDigits";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanFingering } from "../posture/internal/HumanFingering";

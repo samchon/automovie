@@ -31,7 +31,7 @@ import type {
 import { HUMAN_GRIP_CANDIDATES_STEP } from "../../compose/internal/HUMAN_GRIP_CANDIDATES_STEP";
 import type { IHumanTraceLimits } from "../../compose/internal/IHumanTraceLimits";
 import { humanTraceLimits } from "../../compose/internal/humanTraceLimits";
-import { HUMAN_PATH_FINEST } from "../../compose/prepared/HUMAN_PATH_FINEST";
+import { HUMAN_PATH_FINEST } from "../../internal/action-preparation/HUMAN_PATH_FINEST";
 import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTrack";

@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IHumanAimTrackKeys } from "./IHumanAimTrackKeys";
-import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
+import type { IHumanAimTrackKeys } from "../../internal/prepared-tracks/IHumanAimTrackKeys";
+import { prepareHumanTrackBase } from "../../internal/prepared-tracks/prepareHumanTrackBase";
 
 /*
  * A chain turned toward a live input as an aim track, read at every sample. The

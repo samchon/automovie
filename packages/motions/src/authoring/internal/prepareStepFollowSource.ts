@@ -18,7 +18,7 @@ import type {
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { walkClear } from "../../compose/locomotion/walkClear";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
-import { retimeHumanPart } from "../../compose/prepared/retimeHumanPart";
+import { retimeHumanPart } from "../../internal/prepared-motion-travel/retimeHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";

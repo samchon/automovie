@@ -20,9 +20,9 @@ import type {
 } from "@automovie/interface";
 
 import { placeHumanKeys } from "../../compose/prepared/placeHumanKeys";
-import { prepareFitHumanLimbKey } from "../../compose/prepared/prepareFitHumanLimbKey";
+import { prepareFitHumanLimbKey } from "../../internal/prepared-tracks/prepareFitHumanLimbKey";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
-import { radiansHumanCurve } from "../../compose/prepared/radiansHumanCurve";
+import { radiansHumanCurve } from "../../internal/prepared-tracks/radiansHumanCurve";
 import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
 import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
 import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";

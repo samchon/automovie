@@ -19,11 +19,11 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
-import { prepareFitHumanLimbKey } from "../../compose/prepared/prepareFitHumanLimbKey";
+import { prepareFitHumanLimbKey } from "../../internal/prepared-tracks/prepareFitHumanLimbKey";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
-import { radiansHumanCurve } from "../../compose/prepared/radiansHumanCurve";
+import { radiansHumanCurve } from "../../internal/prepared-tracks/radiansHumanCurve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
 import { HumanHand } from "../../posture/internal/HumanHand";

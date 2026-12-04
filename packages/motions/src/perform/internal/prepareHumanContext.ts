@@ -23,7 +23,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanFrameScope } from "../../authoring/internal/prepareHumanFrameScope";
-import { retimeHumanPart } from "../../compose/prepared/retimeHumanPart";
+import { retimeHumanPart } from "../../internal/prepared-motion-travel/retimeHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanSkill } from "../../skill/internal/HumanSkill";

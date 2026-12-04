@@ -18,9 +18,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import type { IHumanChangeKey } from "../prepared/IHumanChangeKey";
-import { prepareHumanLegChange } from "../prepared/prepareHumanLegChange";
+import { prepareHumanLegChange } from "../../internal/action-preparation/prepareHumanLegChange";
 import { prepareHumanPart } from "../prepared/prepareHumanPart";
-import { prepareHumanRootChange } from "../prepared/prepareHumanRootChange";
+import { prepareHumanRootChange } from "../../internal/action-preparation/prepareHumanRootChange";
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
 import { prepareHumanLegGoal } from "./prepareHumanLegGoal";
 

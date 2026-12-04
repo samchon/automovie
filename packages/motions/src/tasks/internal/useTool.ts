@@ -8,7 +8,7 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import type { IHumanPlanOver } from "../../compose/prepared/IHumanPlanOver";
+import type { IHumanPlanOver } from "../../internal/action-preparation/IHumanPlanOver";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { motionHumanToolCycles } from "../../compose/tool/motionHumanToolCycles";

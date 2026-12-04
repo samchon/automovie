@@ -6,8 +6,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareFrameHumanBone } from "../../compose/prepared/prepareFrameHumanBone";
-import { preparePlaceHumanBeneath } from "../../compose/prepared/preparePlaceHumanBeneath";
+import { prepareFrameHumanBone } from "../../internal/action-preparation/prepareFrameHumanBone";
+import { preparePlaceHumanBeneath } from "../../internal/action-preparation/preparePlaceHumanBeneath";
 import { prepareReadPreparedLimbFrame } from "../../perform/internal/prepareReadPreparedLimbFrame";
 import type { IHumanLimbBeneath } from "./IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "./IHumanLimbBeneathGoal";

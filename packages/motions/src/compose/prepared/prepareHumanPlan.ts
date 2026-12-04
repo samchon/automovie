@@ -11,7 +11,7 @@ import type {
 
 import { HUMAN_CHANNEL_ORDER } from "../internal/HUMAN_CHANNEL_ORDER";
 import type { IHumanPlan } from "./IHumanPlan";
-import type { IHumanPlanOver } from "./IHumanPlanOver";
+import type { IHumanPlanOver } from "../../internal/action-preparation/IHumanPlanOver";
 import { prepareHumanPart } from "./prepareHumanPart";
 
 /*

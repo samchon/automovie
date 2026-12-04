@@ -9,7 +9,7 @@ import type {
 
 import { orderHumanTracks } from "../../internal/part-composition/orderHumanTracks";
 import { rankHumanTrack } from "../../internal/part-composition/rankHumanTrack";
-import { retimeHumanTrack } from "../../compose/prepared/retimeHumanTrack";
+import { retimeHumanTrack } from "../../internal/prepared-motion-travel/retimeHumanTrack";
 import { placeHumanTrackEnd } from "./placeHumanTrackEnd";
 import { prepareReadsPreparedTrack } from "./prepareReadsPreparedTrack";
 import { prepareWritePreparedJoint } from "./prepareWritePreparedJoint";

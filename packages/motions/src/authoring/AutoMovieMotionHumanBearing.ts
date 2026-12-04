@@ -35,7 +35,7 @@ import { prepareResolveHumanTrunk } from "../compose/internal/prepareResolveHuma
 import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
-import { prepareHumanTrackBase } from "../compose/prepared/prepareHumanTrackBase";
+import { prepareHumanTrackBase } from "../internal/prepared-tracks/prepareHumanTrackBase";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";

@@ -9,7 +9,7 @@ import type {
 import { admitHumanParts } from "./admitHumanParts";
 import { joinHumanParts } from "./joinHumanParts";
 import { orderHumanTracks } from "./orderHumanTracks";
-import { releaseHumanContacts } from "../../compose/prepared/releaseHumanContacts";
+import { releaseHumanContacts } from "../action-preparation/releaseHumanContacts";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 type IPrepare = Omit<IAutoMovieMotionHumanAuthoring.IPrepare, "phases"> & {

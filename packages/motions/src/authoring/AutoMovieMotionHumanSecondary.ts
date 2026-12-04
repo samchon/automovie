@@ -11,7 +11,7 @@ import type {
   IAutoMovieMotionHumanSecondary,
 } from "@automovie/interface";
 
-import { prepareHumanFollow } from "../compose/prepared/prepareHumanFollow";
+import { prepareHumanFollow } from "../internal/action-preparation/prepareHumanFollow";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";

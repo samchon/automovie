@@ -11,9 +11,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanGoalKey } from "./IHumanGoalKey";
-import { prepareDisplayHumanGoalKey } from "./prepareDisplayHumanGoalKey";
-import { prepareHumanGoalJoint } from "./prepareHumanGoalJoint";
-import { prepareHumanGoalLimb } from "./prepareHumanGoalLimb";
+import { prepareDisplayHumanGoalKey } from "../../internal/prepared-tracks/prepareDisplayHumanGoalKey";
+import { prepareHumanGoalJoint } from "../../internal/action-preparation/prepareHumanGoalJoint";
+import { prepareHumanGoalLimb } from "../../internal/action-preparation/prepareHumanGoalLimb";
 
 /*
  * The limb and digit goals that key postures hold, as tracks. Each key is fitted

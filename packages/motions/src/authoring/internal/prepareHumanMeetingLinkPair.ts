@@ -27,13 +27,13 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import { HUMAN_KEY_FINEST } from "../../compose/prepared/HUMAN_KEY_FINEST";
+import { HUMAN_KEY_FINEST } from "../../internal/action-preparation/HUMAN_KEY_FINEST";
 import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
 import { placeHumanKeys } from "../../compose/prepared/placeHumanKeys";
 import { polynomialThroughReads } from "../../compose/prepared/polynomialThroughReads";
 import {
   prepareBernsteinHumanSegment,
-} from "../../compose/prepared/prepareBernsteinHumanSegment";
+} from "../../internal/prepared-tracks/prepareBernsteinHumanSegment";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../../compose/prepared/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

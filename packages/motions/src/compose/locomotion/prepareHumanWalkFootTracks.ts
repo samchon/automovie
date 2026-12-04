@@ -20,8 +20,8 @@ import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootO
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { polynomialThroughReads } from "../prepared/polynomialThroughReads";
-import { prepareHumanKeyReader } from "../prepared/prepareHumanKeyReader";
-import { prepareRelateHumanRotation } from "../prepared/prepareRelateHumanRotation";
+import { prepareHumanKeyReader } from "../../internal/prepared-tracks/prepareHumanKeyReader";
+import { prepareRelateHumanRotation } from "../../internal/action-preparation/prepareRelateHumanRotation";
 import type { IHumanWalkBearing } from "./IHumanWalkBearing";
 import type { IHumanWalkFootTracks } from "./IHumanWalkFootTracks";
 import type { IHumanWalkPlan } from "./IHumanWalkPlan";

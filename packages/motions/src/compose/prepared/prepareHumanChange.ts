@@ -6,8 +6,8 @@ import type {
 
 import type { IHumanChangeKey } from "./IHumanChangeKey";
 import { prepareHumanJointChange } from "./prepareHumanJointChange";
-import { prepareHumanLegChange } from "./prepareHumanLegChange";
-import { prepareHumanRootChange } from "./prepareHumanRootChange";
+import { prepareHumanLegChange } from "../../internal/action-preparation/prepareHumanLegChange";
+import { prepareHumanRootChange } from "../../internal/action-preparation/prepareHumanRootChange";
 
 /*
  * A posture changed over the one beneath it, as adding tracks: at each key the

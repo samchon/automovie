@@ -53,10 +53,10 @@ import {
 } from "../internal/prepareLiveHumanLegGoal";
 import type { IHumanLimbKey } from "../prepared/IHumanLimbKey";
 import { placeHumanKeys } from "../prepared/placeHumanKeys";
-import { prepareHumanKeyReader } from "../prepared/prepareHumanKeyReader";
+import { prepareHumanKeyReader } from "../../internal/prepared-tracks/prepareHumanKeyReader";
 import { prepareHumanLimbTrack } from "../prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../prepared/prepareHumanPart";
-import { prepareHumanPathError } from "../prepared/prepareHumanPathError";
+import { prepareHumanPathError } from "../../internal/action-preparation/prepareHumanPathError";
 import { prepareHumanRootTrack } from "../prepared/prepareHumanRootTrack";
 import { PREPARE_WALK_REACH_SWING_EASE } from "./PREPARE_WALK_REACH_SWING_EASE";
 import { WALK_LEG_ANKLE } from "./WALK_LEG_ANKLE";

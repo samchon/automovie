@@ -16,7 +16,7 @@ import type {
 
 import type { IHumanClearance } from "../../compose/prepared/IHumanClearance";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
-import { prepareUnresolvedHumanSpanTravel } from "../../compose/prepared/prepareUnresolvedHumanSpanTravel";
+import { prepareUnresolvedHumanSpanTravel } from "../../internal/prepared-motion-travel/prepareUnresolvedHumanSpanTravel";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";

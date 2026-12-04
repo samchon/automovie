@@ -12,7 +12,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareFrameHumanBone } from "../../compose/prepared/prepareFrameHumanBone";
+import { prepareFrameHumanBone } from "../../internal/action-preparation/prepareFrameHumanBone";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareAssembleHumanPosture,
