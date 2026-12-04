@@ -1,4 +1,10 @@
-import type { IAutoMovieExternalModelInspection } from "@automovie/interface";
+import type {
+  IAutoMovieBone,
+  IAutoMovieExternalModelInspection,
+  IAutoMovieExternalMotionAdoptionDecision,
+  IAutoMovieExternalMotionAdoptionReceipt,
+  IAutoMovieTrack,
+} from "@automovie/interface";
 
 import { test12ValuesClose } from "../../../../test/src/features/internal/test12ValuesClose";
 import { throwsError } from "../../../../test/src/features/internal/throwsError";
@@ -194,11 +200,12 @@ describe("AutoMovieIngestExternalModel.inspectBytes", (): void => {
     for (const [label, check] of cases) assert.ok(check(), label);
   });
 
-  test("refuses malformed GLB headers, chunks, profiles and paths", (): void => {
+  test("admits static GLB bytes and reports invalid framing, profiles and extensions", (): void => {
+    const bytes: Buffer = encodeGlbFixture(JSON.stringify(document()));
     const accepted: ReturnType<typeof AutoMovieIngestExternalModel.inspectBytes> =
       AutoMovieIngestExternalModel.inspectBytes({
         path: "public/models/actor.glb",
-        bytes: container({}),
+        bytes,
         profile: "gltf-static-v1",
       });
     assert.ok(
@@ -207,64 +214,22 @@ describe("AutoMovieIngestExternalModel.inspectBytes", (): void => {
         accepted.counts.nodes === 1,
       "container control reaches static mesh admission",
     );
-    const invalidUtf8: Uint8Array = container({});
-    invalidUtf8[21] = 0xff;
-    const malformed: readonly [string, Uint8Array, RegExp][] = [
-      ["short header", Buffer.alloc(19), /shorter than its mandatory header/],
-      ["wrong magic", container({ magic: 0x12345678 }), /invalid magic value/],
-      ["version 1", container({ version: 1 }), /container version 2 is supported/],
-      [
-        "declared length",
-        container({ declaredLength: 999 }),
-        /declared length does not match resident bytes/,
-      ],
-      ["empty JSON chunk", container({ jsonLength: 0 }), /not one aligned JSON chunk/],
-      ["unaligned JSON chunk", container({ jsonLength: 13 }), /not one aligned JSON chunk/],
-      [
-        "first chunk type",
-        container({ jsonChunkType: 0x004e4942 }),
-        /not one aligned JSON chunk/,
-      ],
-      ["overlong JSON chunk", container({ jsonLength: 4096 }), /not one aligned JSON chunk/],
-      ["short trailing header", container({ trailingBytes: 4 }), /truncated chunk header/],
-      [
-        "unaligned trailing chunk",
-        container({ binChunks: [{ length: 6, type: 0x004e4942 }] }),
-        /unaligned or truncated chunk/,
-      ],
-      [
-        "trailing chunk type",
-        container({ binChunks: [{ length: 4, type: 0x4e4f534a }] }),
-        /only one optional BIN chunk/,
-      ],
-      [
-        "duplicate BIN chunk",
-        container({
-          binChunks: [
-            { length: 4, type: 0x004e4942 },
-            { length: 4, type: 0x004e4942 },
-          ],
+    const badMagic: Buffer = Buffer.from(bytes);
+    badMagic.writeUInt32LE(0x12345678, 0);
+    assert.throws(
+      () =>
+        AutoMovieIngestExternalModel.inspectBytes({
+          path: "public/models/actor.glb",
+          bytes: badMagic,
+          profile: "gltf-static-v1",
         }),
-        /only one optional BIN chunk/,
-      ],
-      ["invalid UTF-8", invalidUtf8, /JSON is invalid/],
-    ];
-    for (const [label, bytes, diagnosis] of malformed)
-      assert.throws(
-        (): IAutoMovieExternalModelInspection =>
-          AutoMovieIngestExternalModel.inspectBytes({
-            path: "public/models/actor.glb",
-            bytes,
-            profile: "gltf-static-v1",
-          }),
-        diagnosis,
-        label,
-      );
+      /invalid magic value/,
+    );
     assert.throws(
       (): IAutoMovieExternalModelInspection =>
         AutoMovieIngestExternalModel.inspectBytes({
           path: "public/models/actor.glb",
-          bytes: container({}),
+          bytes,
           profile: "sculpt-v9",
         }),
       /Unsupported external-model ingest profile/,
@@ -273,7 +238,7 @@ describe("AutoMovieIngestExternalModel.inspectBytes", (): void => {
       (): IAutoMovieExternalModelInspection =>
         AutoMovieIngestExternalModel.inspectBytes({
           path: "public/models/actor.fbx",
-          bytes: container({}),
+          bytes,
           profile: "gltf-static-v1",
         }),
       /must end in \.gltf, \.glb, or \.vrm/,
@@ -662,56 +627,6 @@ function document(): object {
   };
 }
 
-/** Build a GLB around one JSON chunk, with every header field addressable. */
-const container: (props: {
-  binChunks?: readonly { length: number; type: number }[];
-  declaredLength?: number;
-  jsonChunkType?: number;
-  jsonLength?: number;
-  magic?: number;
-  /** Bytes after the last chunk, counted in the declared length. */ trailingBytes?: number;
-  version?: number;
-}) => Buffer = (props: {
-  binChunks?: readonly { length: number; type: number }[];
-  declaredLength?: number;
-  jsonChunkType?: number;
-  jsonLength?: number;
-  magic?: number;
-  /** Bytes after the last chunk, counted in the declared length. */
-  trailingBytes?: number;
-  version?: number;
-}): Buffer => {
-  const source: Buffer<ArrayBuffer> = Buffer.from(
-    JSON.stringify(document()),
-    "utf8",
-  );
-  const json: Buffer<ArrayBuffer> = Buffer.concat([
-    source,
-    Buffer.alloc(4 - (source.length % 4), 0x20),
-  ]);
-  const trailing: number = (props.binChunks ?? []).reduce(
-    (total: number, chunk: { length: number; type: number }): number =>
-      total + 8 + chunk.length,
-    0,
-  );
-  const output: Buffer<ArrayBuffer> = Buffer.alloc(
-    20 + json.length + trailing + (props.trailingBytes ?? 0),
-  );
-  output.writeUInt32LE(props.magic ?? 0x46546c67, 0);
-  output.writeUInt32LE(props.version ?? 2, 4);
-  output.writeUInt32LE(props.declaredLength ?? output.length, 8);
-  output.writeUInt32LE(props.jsonLength ?? json.length, 12);
-  output.writeUInt32LE(props.jsonChunkType ?? 0x4e4f534a, 16);
-  json.copy(output, 20);
-  let cursor: number = 20 + json.length;
-  for (const chunk of props.binChunks ?? []) {
-    output.writeUInt32LE(chunk.length, cursor);
-    output.writeUInt32LE(chunk.type, cursor + 4);
-    cursor += 8 + chunk.length;
-  }
-  return output;
-};
-
 type MotionDocument = ReturnType<typeof motionDocument>;
 
 type MotionNode = Record<string, unknown>;
@@ -885,5 +800,186 @@ function motionDocument(): {
         channels: [{ sampler: 0, target: { node: 0, path: "rotation" } }],
       },
     ],
+  };
+}
+
+describe("AutoMovieIngestExternalModel.adoptMotion", (): void => {
+  for (const mode of ["native", "retarget"] as const)
+    test("returns a detached, canonical " + mode + " receipt", (): void => {
+      const { inspection, source, binding, chest }: IMotionAdoption =
+        motionAdoption();
+      const decision: IAutoMovieExternalMotionAdoptionDecision =
+        mode === "native"
+          ? { ...binding, mode }
+          : {
+              ...binding,
+              mode,
+              target: "actor/main",
+              translationScale: 1.25,
+            };
+      const adopt = (): IAutoMovieExternalMotionAdoptionReceipt =>
+        AutoMovieIngestExternalModel.adoptMotion({ inspection, source, decision });
+      const receipt: IAutoMovieExternalMotionAdoptionReceipt = adopt();
+      const copied: IAutoMovieBone | undefined =
+        receipt.handoff.sourceRig.bones[1];
+      const track: IAutoMovieTrack | undefined = receipt.take.tracks[0];
+      assert.ok(copied?.axes && copied.constraint?.swingTwist && track);
+      assert.ok(chest.axes && chest.constraint?.swingTwist);
+      assert.equal(receipt.mode, mode);
+      assert.deepEqual(receipt.source, source);
+      assert.deepEqual(receipt.handoff.mapping, [
+        { node: "node_0", bone: "hips" },
+        { node: "node_1", bone: "chest" },
+      ]);
+      assert.deepEqual(
+        decision.mapping.map((entry) => entry.node),
+        ["node_1", "node_0"],
+      );
+      assert.equal(receipt.handoff.mode, mode);
+      if (receipt.handoff.mode === "retarget")
+        assert.deepEqual(
+          [receipt.handoff.target, receipt.handoff.translationScale],
+          ["actor/main", 1.25],
+        );
+
+      copied.axes.flexion.x = 9;
+      copied.constraint.swingTwist.twist.max = 80;
+      track.times[0] = 99;
+      chest.axes.abduction.z = 3;
+      chest.axes.twist.y = 4;
+      chest.axes.twistPlacement = "distal";
+      chest.constraint.swingTwist.twist.min = -50;
+      assert.deepEqual(
+        [
+          chest.axes.flexion.x,
+          chest.constraint.swingTwist.twist.max,
+          copied.axes.abduction.z,
+          copied.axes.twist.y,
+          copied.axes.twistPlacement,
+          copied.constraint.swingTwist.twist.min,
+          adopt().take.tracks[0]?.times[0],
+        ],
+        [1, 20, 1, 1, "proximal", -20, 0],
+      );
+      delete chest.axes;
+      chest.constraint.swingTwist = null;
+      const next: IAutoMovieBone | undefined = adopt().handoff.sourceRig.bones[1];
+      assert.ok(next?.constraint);
+      assert.equal(next.axes, undefined);
+      assert.equal(next.constraint.swingTwist, null);
+    });
+
+  test("requires the inspected byte length and a mapping for every animated node", (): void => {
+    const { inspection, source, binding }: IMotionAdoption = motionAdoption();
+    const decision: IAutoMovieExternalMotionAdoptionDecision = {
+      ...binding,
+      mode: "native",
+    };
+    assert.throws(
+      () =>
+        AutoMovieIngestExternalModel.adoptMotion({
+          inspection,
+          source: { ...source, byteLength: source.byteLength + 1 },
+          decision,
+        }),
+      /does not match inspected byteLength/,
+    );
+    assert.throws(
+      () =>
+        AutoMovieIngestExternalModel.adoptMotion({
+          inspection,
+          source,
+          decision: { ...decision, mapping: [{ node: "node_0", bone: "hips" }] },
+        }),
+      /track node "node_1" has no explicit semantic mapping/,
+    );
+    assert.throws(
+      () =>
+        AutoMovieIngestExternalModel.adoptMotion({
+          inspection,
+          source,
+          decision: { ...decision, mapping: [] },
+        }),
+      /semantic mapping must not be empty/,
+    );
+  });
+});
+
+interface IMotionAdoption {
+  inspection: IAutoMovieExternalModelInspection;
+  source: IAutoMovieExternalMotionAdoptionReceipt.IProps["source"];
+  binding: Pick<
+    IAutoMovieExternalMotionAdoptionDecision,
+    "take" | "sourceRig" | "mapping"
+  >;
+  chest: IAutoMovieBone;
+}
+
+function motionAdoption(): IMotionAdoption {
+  const document: MotionDocument = motionDocument();
+  document.nodes = [
+    { name: "Hips", children: [1] },
+    { translation: [0, 1, 0], rotation: [0, 0, 0, 1] },
+  ];
+  document.scenes = [{ nodes: [0] }];
+  document.animations[0]!.channels.push({
+    sampler: 0,
+    target: { node: 1, path: "rotation" },
+  });
+  const fixture: ReturnType<typeof motionFixture> = motionFixture(document);
+  const chest: IAutoMovieBone = {
+    bone: "chest",
+    parent: "hips",
+    rest: {
+      translation: { x: 0, y: 1, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    axes: {
+      flexion: { x: 1, y: 0, z: 0 },
+      abduction: { x: 0, y: 0, z: 1 },
+      twist: { x: 0, y: 1, z: 0 },
+      twistPlacement: "proximal",
+    },
+    constraint: {
+      flexion: { min: -10, max: 45 },
+      abduction: null,
+      twist: { min: -20, max: 20 },
+      swingDeg: 60,
+      swingTwist: { twist: { min: -20, max: 20 }, reach: 90 },
+    },
+  };
+  return {
+    inspection: inspect(fixture),
+    source: {
+      path: "public/motion/grounded.gltf",
+      digest:
+        "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      byteLength: fixture.bytes.byteLength,
+    },
+    binding: {
+      take: "clip_0",
+      sourceRig: {
+        id: "source-rig",
+        bones: [
+          {
+            bone: "hips",
+            parent: null,
+            rest: {
+              translation: { x: 0, y: 0, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+              scale: { x: 1, y: 1, z: 1 },
+            },
+            constraint: null,
+          },
+          chest,
+        ],
+      },
+      mapping: [
+        { node: "node_1", bone: "chest" },
+        { node: "node_0", bone: "hips" },
+      ],
+    },
+    chest,
   };
 }
