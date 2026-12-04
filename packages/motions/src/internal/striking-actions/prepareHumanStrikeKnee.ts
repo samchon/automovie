@@ -17,7 +17,7 @@ import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanT
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanWeapon } from "../../authoring/AutoMovieMotionHumanWeapon";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { STRIKING_RANGES } from "../../striking/internal/STRIKING_RANGES";
+import { STRIKING_RANGES } from "./STRIKING_RANGES";
 
 const KNEE_DELIVERY_SHARE: number = (0.074 + 0.14 * 1.02) / (0.074 + 0.25 * 1.02);
 

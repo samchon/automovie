@@ -10,7 +10,7 @@ import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHuma
 import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanStrike } from "../../striking/AutoMovieMotionHumanStrike";
-import { STRIKING_DISCIPLINE } from "../../striking/internal/STRIKING_DISCIPLINE";
+import { STRIKING_DISCIPLINE } from "../../internal/striking-actions/STRIKING_DISCIPLINE";
 
 /*
  * Authored incomplete attempts. The outcome is the author's: a seed varies

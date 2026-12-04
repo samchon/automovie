@@ -19,7 +19,7 @@ import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanSt
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanWeapon } from "../../authoring/AutoMovieMotionHumanWeapon";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { STRIKING_RANGES } from "../../striking/internal/STRIKING_RANGES";
+import { STRIKING_RANGES } from "./STRIKING_RANGES";
 
 const FOOT_TURN: Readonly<Record<IAutoMovieMotionHumanFootStrike.Technique, number>> = {
   side: 90,

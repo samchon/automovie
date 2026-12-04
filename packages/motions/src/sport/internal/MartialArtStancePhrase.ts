@@ -35,7 +35,7 @@ import { StrikingStance } from "../../striking/internal/StrikingStance";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import {
   prepareStrikingFootPoint,
-} from "../../striking/internal/prepareStrikingFootPoint";
+} from "../../internal/striking-guard/prepareStrikingFootPoint";
 import { MartialArtStanceForms } from "./MartialArtStanceForms";
 import { martialArtGuardSite } from "./martialArtGuardSite";
 import { martialArtStanceClock } from "./martialArtStanceClock";

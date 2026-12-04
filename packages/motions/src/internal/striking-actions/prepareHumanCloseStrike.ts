@@ -19,7 +19,7 @@ import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanT
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanWeapon } from "../../authoring/AutoMovieMotionHumanWeapon";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { STRIKING_RANGES } from "../../striking/internal/STRIKING_RANGES";
+import { STRIKING_RANGES } from "./STRIKING_RANGES";
 
 const CLOSE_TURN: Readonly<Record<
   IAutoMovieMotionHumanCloseStrike.Technique,

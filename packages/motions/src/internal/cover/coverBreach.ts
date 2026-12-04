@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
-import { kick } from "../../striking/internal/kick";
+import { kick } from "../striking-actions/kick";
 import { refuseCoverWall } from "./coverWall";
 
 /*

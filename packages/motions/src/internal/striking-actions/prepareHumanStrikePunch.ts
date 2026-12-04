@@ -22,8 +22,8 @@ import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanT
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanWeapon } from "../../authoring/AutoMovieMotionHumanWeapon";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { STRIKING_RANGES } from "../../striking/internal/STRIKING_RANGES";
-import { STRIKING_STANCE } from "../../striking/internal/STRIKING_STANCE";
+import { STRIKING_RANGES } from "./STRIKING_RANGES";
+import { STRIKING_STANCE } from "./STRIKING_STANCE";
 
 const PUNCH_TURN: Readonly<Record<IAutoMovieMotionHumanPunch.Hand, number>> = {
   rear: 2 * STRIKING_STANCE.turn,

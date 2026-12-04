@@ -45,41 +45,26 @@ export function prepareStrikingFootPoint(
     // Toes down about the foot's own lateral axis, keeping its heading and roll.
     const pointed: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       placement.rotation,
-      pitch(StrikingFootPoint.POINT * bump),
+      pitch(FOOT_POINT_DEGREES * bump),
     );
-    return StrikingFootPoint.lift(placement, pointed, toe);
+    return liftStrikingFootPoint(placement, pointed, toe);
   };
 }
 
-/*
- * Constants of the stepping foot's pointing.
- */
-namespace StrikingFootPoint {
-  /*
-   * A stepping foot's toes-down pitch at mid-step, degrees (provisional).
-   */
-  export const POINT: number = 25;
-  /*
-   * A pointed placement: its ankle raised by as much as pointing lowers the
-   * toe, so the toe never sinks below where it stood.
-   * Parameter placement: The placed foot.
-   * Parameter pointed: The pointed attitude.
-   * Parameter toe: The toe's height under an attitude, ankle at the origin, metres.
-   * Returns: The pointed placement.
-   */
-  export function lift(
-    placement: IAutoMovieMotionHumanFoot.IPlacement,
-    pointed: IAutoMovieQuaternion,
-    toe: (attitude: IAutoMovieQuaternion) => number,
-  ): IAutoMovieMotionHumanFoot.IPlacement {
-    return {
-      ankle: {
-        ...placement.ankle,
-        y:
-          placement.ankle.y +
-          Math.max(0, toe(placement.rotation) - toe(pointed)),
-      },
-      rotation: pointed,
-    };
-  }
+const FOOT_POINT_DEGREES: number = 25;
+
+function liftStrikingFootPoint(
+  placement: IAutoMovieMotionHumanFoot.IPlacement,
+  pointed: IAutoMovieQuaternion,
+  toe: (attitude: IAutoMovieQuaternion) => number,
+): IAutoMovieMotionHumanFoot.IPlacement {
+  return {
+    ankle: {
+      ...placement.ankle,
+      y:
+        placement.ankle.y +
+        Math.max(0, toe(placement.rotation) - toe(pointed)),
+    },
+    rotation: pointed,
+  };
 }

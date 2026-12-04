@@ -23,7 +23,7 @@ import { motionHumanVariation } from "../../internal/seeded-variation/motionHuma
 import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { AutoMovieMotionHumanStrike } from "../../striking/AutoMovieMotionHumanStrike";
-import { STRIKING_DISCIPLINE } from "../../striking/internal/STRIKING_DISCIPLINE";
+import { STRIKING_DISCIPLINE } from "../../internal/striking-actions/STRIKING_DISCIPLINE";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { StrikingEventVerdicts } from "./StrikingEventVerdicts";
