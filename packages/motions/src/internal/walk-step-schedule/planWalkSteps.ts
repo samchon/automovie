@@ -63,12 +63,15 @@ import { walkStridePace } from "./walkStridePace";
  * arrival.
  * @param filmTravel The same travel measured directly on the film clock,
  * where the fitted clock places its opening.
+ * @param requested The preferred first swing leg at a standing entry.
+ * @param fitStance An existing stance fit for refits of this same gait.
  */
 export function planWalkSteps(
   input: IAutoMovieMotionHumanWalkSteps.IInput,
   opening?: IWalkStepsOpening,
   filmTravel?: (film: number) => number,
   requested?: AutoMovieHumanSide,
+  fitStance?: ReturnType<typeof preparePlanRunStance>,
 ): IWalkStepsPlanResult {
   const facing: IAutoMovieMotionHumanWalkFacing.IFacing | undefined =
     input.facing;
@@ -348,7 +351,7 @@ export function planWalkSteps(
       : prepareTimedProgress(pace, D, lag, filmTravel);
   const flight: IRunStanceStance | undefined =
     swing > T
-      ? preparePlanRunStance(body)({
+      ? (fitStance ?? preparePlanRunStance(body))({
           stride: pace.stride,
           share: swing / T,
           front,

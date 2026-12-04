@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanWalkSteps,
 } from "@automovie/interface";
 
+import { preparePlanRunStance } from "../locomotion/preparePlanRunStance";
 import { type IWalkStepsOpening } from "../walk-step-schedule/IWalkStepsOpening";
 import { type IWalkStepsPlanResult } from "../walk-step-schedule/IWalkStepsPlanResult";
 import { type IWalkTempoClock } from "./IWalkTempoClock";
@@ -28,17 +29,40 @@ export function walkClockSteps(
   input: IAutoMovieMotionHumanWalkSteps.IInput,
   lead?: AutoMovieHumanSide,
 ): IWalkClockStepsResult {
+  const travel: IAutoMovieMotionHumanWalkSteps.IInput["travel"] =
+    input.travel;
+  if (travel === undefined || context.params.cadence === undefined)
+    return { plan: planWalkSteps(input, undefined, undefined, lead) };
+
+  let solveStance: ReturnType<typeof preparePlanRunStance> | undefined;
+  let previous: {
+    input: Parameters<ReturnType<typeof preparePlanRunStance>>[0];
+    stance: ReturnType<ReturnType<typeof preparePlanRunStance>>;
+  } | undefined;
+  const fitStance: ReturnType<typeof preparePlanRunStance> = (props) => {
+    if (previous !== undefined) {
+      const last = previous.input;
+      if (
+        Object.is(last.stride, props.stride) &&
+        Object.is(last.share, props.share) &&
+        Object.is(last.front, props.front) &&
+        Object.is(last.lead, props.lead) &&
+        Object.is(last.heels, props.heels)
+      ) return previous.stance;
+    }
+    // Only a flight consumes the stance. An unchanged footfall count in
+    // the refit keeps the same physical inputs to its bound solver.
+    const stance = (solveStance ??= preparePlanRunStance(input.body))(props);
+    previous = { input: props, stance };
+    return stance;
+  };
   let plan: IWalkStepsPlanResult = planWalkSteps(
     input,
     undefined,
     undefined,
     lead,
+    fitStance,
   );
-  const travel: IAutoMovieMotionHumanWalkSteps.IInput["travel"] =
-    input.travel;
-  if (travel === undefined || context.params.cadence === undefined)
-    return { plan };
-
   const opening: IWalkStepsOpening = plan.opening;
   for (;;) {
     const clock: IWalkTempoClock | null = walkClockEntrainment(context, {
@@ -59,6 +83,8 @@ export function walkClockSteps(
       },
       opening,
       (film: number): number => travel(film - start),
+      undefined,
+      fitStance,
     );
     if (fitted.end === plan.end) return { plan: fitted, clock };
     plan = fitted;
