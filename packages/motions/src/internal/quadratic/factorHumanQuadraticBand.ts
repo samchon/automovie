@@ -39,7 +39,7 @@ import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceF
  * taken for a dependent row (`SKIP`); absent, the 1e-300 floor alone.
  * Returns: The same owner storing U and exact mirrored lower coefficients.
  */
-export function HumanQuadraticCholesky(
+export function factorHumanQuadraticBand(
   matrices: IHumanQuadraticWorkspaceFactor,
   dependent?: number,
 ): IHumanQuadraticWorkspaceFactor {

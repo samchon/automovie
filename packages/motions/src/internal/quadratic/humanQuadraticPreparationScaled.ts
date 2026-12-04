@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-import { HumanQuadraticAdmission } from "./HumanQuadraticAdmission";
-import { HumanQuadraticEquilibration } from "./HumanQuadraticEquilibration";
+import { admitHumanQuadraticProgram } from "./admitHumanQuadraticProgram";
+import { equilibrateHumanQuadraticProgram } from "./equilibrateHumanQuadraticProgram";
 import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 import type { IHumanQuadraticPreparationCore } from "./IHumanQuadraticPreparationCore";
 import type { IHumanQuadraticPreparationPrepared } from "./IHumanQuadraticPreparationPrepared";
@@ -35,8 +35,8 @@ export function humanQuadraticPreparationScaled(
   scaled: IHumanQuadraticBandScaled;
   prepared: IHumanQuadraticPreparationPrepared;
 } {
-  const admitted: ReturnType<typeof HumanQuadraticAdmission> =
-    HumanQuadraticAdmission(problem, last);
+  const admitted: ReturnType<typeof admitHumanQuadraticProgram> =
+    admitHumanQuadraticProgram(problem, last);
   const lo: Float64Array = new Float64Array(problem.rows.length);
   const scaling: IHumanQuadraticPreparationScaling | undefined =
     fixed !== undefined && fixed.d.length === problem.n ? fixed : undefined;
@@ -46,7 +46,7 @@ export function humanQuadraticPreparationScaled(
   // the order of the owner's solves.
   const prepared: IHumanQuadraticPreparationPrepared =
     last === undefined || !admitted.same || !same(last.fixed, scaling)
-      ? HumanQuadraticEquilibration(problem, admitted, lo, last, scaling)
+      ? equilibrateHumanQuadraticProgram(problem, admitted, lo, last, scaling)
       : last;
   const core: IHumanQuadraticPreparationCore = prepared.core;
   const hi: Float64Array = new Float64Array(core.m);

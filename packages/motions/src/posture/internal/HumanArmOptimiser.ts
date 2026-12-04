@@ -18,7 +18,7 @@ import { prepareHumanArmTrajectoryQuadratic } from "./prepareHumanArmTrajectoryQ
 import { prepareHumanArmTrajectoryRateProjection } from "./prepareHumanArmTrajectoryRateProjection";
 import { prepareHumanArmTrajectorySmooth } from "./prepareHumanArmTrajectorySmooth";
 import { prepareHumanArmTrajectoryStep } from "./prepareHumanArmTrajectoryStep";
-import { prepareHumanQuadraticValue } from "./prepareHumanQuadraticValue";
+import { prepareHumanQuadraticValue } from "../../internal/quadratic/prepareHumanQuadraticValue";
 import { prepareHumanSequentialConvexMinimise } from "./prepareHumanSequentialConvexMinimise";
 import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
 

@@ -1,4 +1,4 @@
-import { HumanQuadraticCholesky } from "./HumanQuadraticCholesky";
+import { factorHumanQuadraticBand } from "./factorHumanQuadraticBand";
 import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
 import { prepareHumanQuadraticConstraintProductRow } from "./prepareHumanQuadraticConstraintProductRow";
@@ -71,7 +71,7 @@ export function prepareHumanQuadraticPolish(
     const matrices: IHumanQuadraticWorkspaceFactor = system();
     for (const { row } of active) row.add(matrices.system, rowWeight);
     const substitute: ReturnType<typeof prepareHumanQuadraticSubstitute> =
-      prepareHumanQuadraticSubstitute(HumanQuadraticCholesky(matrices));
+      prepareHumanQuadraticSubstitute(factorHumanQuadraticBand(matrices));
 
     // The right-hand side: -q̄ less the fixed multipliers' rows.
     const rhs: Float64Array = q.map((v: number): number => -v);

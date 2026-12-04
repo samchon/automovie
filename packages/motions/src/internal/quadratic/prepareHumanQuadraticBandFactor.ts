@@ -1,4 +1,4 @@
-import { HumanQuadraticCholesky } from "./HumanQuadraticCholesky";
+import { factorHumanQuadraticBand } from "./factorHumanQuadraticBand";
 import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
 import { prepareHumanQuadraticRow } from "./prepareHumanQuadraticRow";
@@ -23,6 +23,6 @@ export function prepareHumanQuadraticBandFactor(
     const matrices: IHumanQuadraticWorkspaceFactor = system();
     const k: Float64Array[] = matrices.system;
     rows.forEach((add, r) => add(k, rho[r]!));
-    return HumanQuadraticCholesky(matrices);
+    return factorHumanQuadraticBand(matrices);
   };
 }

@@ -14,7 +14,7 @@ import type { IHumanQuadraticPreparationPrepared } from "./IHumanQuadraticPrepar
  * For malformed dimensions, row storage, bounds, weights,
  * nonfinite values, band violations or Int32 overflow.
  */
-export function HumanQuadraticAdmission(
+export function admitHumanQuadraticProgram(
   problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,
   prepared: IHumanQuadraticPreparationPrepared | undefined,
 ): IHumanQuadraticAdmissionResult {

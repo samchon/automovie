@@ -100,7 +100,7 @@ import {
  * values instead, the rounding of a weight past `ACCURACY` over a double's
  * rounding alone exceeds it, and such a solve never ended. Near the
  * solution the reduced matrix grows rows rounding makes dependent; each such
- * pivot is skipped (`HumanQuadraticCholesky`'s `dependent`, Wright 1999), and
+ * pivot is skipped (`factorHumanQuadraticBand`'s `dependent`, Wright 1999), and
  * where a confirming step is still spoilt by them, or the solve ends short in
  * any other way after an iterate met `ACCURACY`, the last such iterate is the
  * answer, converged. Where none did and `ITERATIONS` are spent or a step length

@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-import type { HumanQuadraticAdmission } from "./HumanQuadraticAdmission";
-import { HumanQuadraticFactorOrder } from "./HumanQuadraticFactorOrder";
-import { HumanQuadraticTranspose } from "./HumanQuadraticTranspose";
+import type { admitHumanQuadraticProgram } from "./admitHumanQuadraticProgram";
+import { prepareHumanQuadraticFactorOrder } from "./prepareHumanQuadraticFactorOrder";
+import { prepareHumanQuadraticTranspose } from "./prepareHumanQuadraticTranspose";
 import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 import type { IHumanQuadraticPreparationPrepared } from "./IHumanQuadraticPreparationPrepared";
 import type { IHumanQuadraticPreparationScaling } from "./IHumanQuadraticPreparationScaling";
@@ -23,9 +23,9 @@ import { isSameHumanQuadraticEquilibration } from "./isSameHumanQuadraticEquilib
  * Returns: The new preparation.
  * For nonfinite scaled data or noninvertible scaling.
  */
-export function HumanQuadraticEquilibration(
+export function equilibrateHumanQuadraticProgram(
   problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,
-  admitted: ReturnType<typeof HumanQuadraticAdmission>,
+  admitted: ReturnType<typeof admitHumanQuadraticProgram>,
   dr: Float64Array,
   previous?: IHumanQuadraticPreparationPrepared,
   fixed?: IHumanQuadraticPreparationScaling,
@@ -72,10 +72,10 @@ export function HumanQuadraticEquilibration(
   }
   const factorOrder: IHumanQuadraticBandScaled["factorOrder"] = admitted.topology
     ? previous!.core.factorOrder
-    : HumanQuadraticFactorOrder(start, cols, ordered);
+    : prepareHumanQuadraticFactorOrder(start, cols, ordered);
   const transpose: IHumanQuadraticBandScaled["transpose"] = admitted.topology
     ? previous!.core.transpose
-    : HumanQuadraticTranspose(n, start, cols);
+    : prepareHumanQuadraticTranspose(n, start, cols);
   const originalP: Float64Array[] = admitted.curvature
     ? previous!.p
     : problem.p.map(

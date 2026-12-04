@@ -8,8 +8,8 @@ import type { IHumanSequentialConvexConstraint } from "./IHumanSequentialConvexC
 import type { IHumanSequentialConvexCost } from "./IHumanSequentialConvexCost";
 import type { IHumanSequentialConvexDerivatives } from "./IHumanSequentialConvexDerivatives";
 import type { IHumanSequentialConvexFunctions } from "./IHumanSequentialConvexFunctions";
-import { prepareHumanQuadraticInteriorBox } from "./prepareHumanQuadraticInteriorBox";
-import { prepareHumanQuadraticValue } from "./prepareHumanQuadraticValue";
+import { prepareHumanQuadraticInteriorBox } from "../../internal/quadratic/prepareHumanQuadraticInteriorBox";
+import { prepareHumanQuadraticValue } from "../../internal/quadratic/prepareHumanQuadraticValue";
 
 /*
  * A problem stated as functions of a vector, convexified as trajopt's sco

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-import { HumanQuadraticCholesky } from "./HumanQuadraticCholesky";
+import { factorHumanQuadraticBand } from "./factorHumanQuadraticBand";
 import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 import type { IHumanQuadraticInteriorRunResult } from "./IHumanQuadraticInteriorRunResult";
 import type { IHumanQuadraticInteriorRunScope } from "./IHumanQuadraticInteriorRunScope";
@@ -140,7 +140,7 @@ export function prepareHumanQuadraticInteriorRun(
       // A row whose radicand falls under the rounding of its own inner
       // product (Higham 2002, section 3.1: w terms carry w machine epsilons)
       // is dependent, and its pivot is skipped (Wright 1999).
-      HumanQuadraticCholesky(matrices, (band + 1) * Number.EPSILON);
+      factorHumanQuadraticBand(matrices, (band + 1) * Number.EPSILON);
       substitute ??= prepareHumanQuadraticSubstitute(matrices);
       const point: IPoint = { x, t, lambda, e, nu };
 

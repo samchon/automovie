@@ -14,14 +14,14 @@ import type {
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_QUADRATIC_PROGRAM_TOLERANCE } from "../../posture/internal/HUMAN_QUADRATIC_PROGRAM_TOLERANCE";
+import { HUMAN_QUADRATIC_PROGRAM_TOLERANCE } from "../../internal/quadratic/HUMAN_QUADRATIC_PROGRAM_TOLERANCE";
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
-import type { IHumanQuadraticModelModel } from "../../posture/internal/IHumanQuadraticModelModel";
+import type { IHumanQuadraticModelModel } from "../../internal/quadratic/IHumanQuadraticModelModel";
 import type {
   IHumanQuadraticSolveResult,
-} from "../../posture/internal/IHumanQuadraticSolveResult";
-import { prepareHumanQuadraticModel } from "../../posture/internal/prepareHumanQuadraticModel";
-import { prepareHumanQuadraticValue } from "../../posture/internal/prepareHumanQuadraticValue";
+} from "../../internal/quadratic/IHumanQuadraticSolveResult";
+import { prepareHumanQuadraticModel } from "../../internal/quadratic/prepareHumanQuadraticModel";
+import { prepareHumanQuadraticValue } from "../../internal/quadratic/prepareHumanQuadraticValue";
 import { prepareHumanSequentialConvexMinimise } from "../../posture/internal/prepareHumanSequentialConvexMinimise";
 import type { HumanCarriedCouplingFitBones } from "./HumanCarriedCouplingFitBones";
 import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";

@@ -11,7 +11,7 @@ import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
  * Returns: Column offsets and parallel source row/CSR positions, independent of
  * coefficient values.
  */
-export function HumanQuadraticTranspose(
+export function prepareHumanQuadraticTranspose(
   n: number,
   start: Int32Array,
   cols: Int32Array,

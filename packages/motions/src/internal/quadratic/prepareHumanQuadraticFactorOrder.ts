@@ -13,7 +13,7 @@ import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
  * Returns: Packed original entry positions for unordered rows; absent when all
  * rows already have the factor order.
  */
-export function HumanQuadraticFactorOrder(
+export function prepareHumanQuadraticFactorOrder(
   start: Int32Array,
   cols: Int32Array,
   ordered: Uint8Array,

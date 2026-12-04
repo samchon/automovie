@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface
 import { strict as assert } from "node:assert";
 
 import { prepareHumanArmTrajectoryQuadratic } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryQuadratic";
-import { prepareHumanQuadraticValue } from "../../../../../packages/motions/src/posture/internal/prepareHumanQuadraticValue";
+import { prepareHumanQuadraticValue } from "../../../../../packages/motions/src/internal/quadratic/prepareHumanQuadraticValue";
 import { nclose } from "../../internal/nclose";
 
 /**
