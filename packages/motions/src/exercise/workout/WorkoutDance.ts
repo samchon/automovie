@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { ExerciseKey } from "../internal/ExerciseKey";
-import { balletStep } from "../internal/balletStep";
+import { BALLET_STEP_TURNOUT } from "../../internal/dance-choreography/BALLET_STEP_TURNOUT";
 import { WorkoutKind } from "./WorkoutKind";
 import { WorkoutStance } from "./WorkoutStance";
 
@@ -26,7 +26,7 @@ export namespace WorkoutDance {
    * The ballet turnout, degrees of hip external rotation each side: the ballet
    * law's.
    */
-  export const TURNOUT: number = balletStep.TURNOUT;
+  export const TURNOUT: number = BALLET_STEP_TURNOUT;
 
   /*
    * The steps.

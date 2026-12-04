@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { balletStep } from "../../../../../packages/motions/src/exercise/internal/balletStep";
+import { admitBalletStep } from "../../../../../packages/motions/src/internal/dance-choreography/admitBalletStep";
 import { throwsError } from "../../internal/throwsError";
 
 /**
@@ -21,21 +21,21 @@ import { throwsError } from "../../internal/throwsError";
  * @evidence contracts/development/testing.md#independent-expectations The 35-degree default, rounded positions and one-or-two-turn limit determine the exact admitted and refused inputs independently of pose generation.
  */
 export function test_motions_exercise_ballet_step(): void {
-  TestValidator.equals("the defaults", balletStep.admit({}, 90), {
+  TestValidator.equals("the defaults", admitBalletStep({}, 90), {
     turnout: 35,
     position: 1,
     turns: 1,
   });
   TestValidator.equals(
     "asked",
-    balletStep.admit({ turnout: 40, position: 2.4, turns: 2 }, 50),
+    admitBalletStep({ turnout: 40, position: 2.4, turns: 2 }, 50),
     { turnout: 40, position: 2, turns: 2 },
   );
   TestValidator.predicate(
     "out of range",
-    throwsError(() => balletStep.admit({ turnout: 60 }, 50)) &&
-      throwsError(() => balletStep.admit({ turnout: -1 }, 50)) &&
-      throwsError(() => balletStep.admit({ position: 6 }, 50)) &&
-      throwsError(() => balletStep.admit({ turns: 3 }, 50)),
+    throwsError(() => admitBalletStep({ turnout: 60 }, 50)) &&
+      throwsError(() => admitBalletStep({ turnout: -1 }, 50)) &&
+      throwsError(() => admitBalletStep({ position: 6 }, 50)) &&
+      throwsError(() => admitBalletStep({ turns: 3 }, 50)),
   );
 }

@@ -29,7 +29,7 @@ import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
 import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
-import { prepareDanceBeats } from "../../exercise/internal/prepareDanceBeats";
+import { prepareDanceBeats } from "../../internal/dance-choreography/prepareDanceBeats";
 import { writeWith } from "../../handling/internal/writeWith";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { ConductData } from "./ConductData";

@@ -25,7 +25,9 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { DanceFootwork } from "./DanceFootwork";
+import { prepareDanceFootworkFeet } from "../../internal/dance-choreography/prepareDanceFootworkFeet";
+import { danceFootworkCompose } from "../../internal/dance-choreography/danceFootworkCompose";
+import { danceFootworkOver } from "../../internal/dance-choreography/danceFootworkOver";
 import { ExerciseKey } from "./ExerciseKey";
 
 /*
@@ -251,13 +253,13 @@ export namespace stiltWalk {
       kind: "ground",
       height: (top.left + top.right) / 2,
     } as const;
-    const feet = DanceFootwork.prepareFeet(body, trajectory, support);
-    const plan: IAutoMovieMotionHumanActionPlan = DanceFootwork.compose(
+    const feet = prepareDanceFootworkFeet(body, trajectory, support);
+    const plan: IAutoMovieMotionHumanActionPlan = danceFootworkCompose(
       body,
       entry,
       {
         ...trajectory,
-        hips: DanceFootwork.over(body, context.entry, trajectory.yaw, feet, 0),
+        hips: danceFootworkOver(body, context.entry, trajectory.yaw, feet, 0),
       },
       support,
       feet,

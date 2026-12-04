@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { groupDance } from "../../../../../packages/motions/src/exercise/internal/groupDance";
+import { countGroupDanceBeats } from "../../../../../packages/motions/src/internal/dance-choreography/countGroupDanceBeats";
 import { throwsError } from "../../internal/throwsError";
 
 /**
@@ -21,8 +21,8 @@ export function test_motions_exercise_group_dance(): void {
   TestValidator.equals(
     "the counts",
     [
-      groupDance.count({ kind: "conga", repeats: 2 }),
-      groupDance.count({ kind: "line" }),
+      countGroupDanceBeats({ kind: "conga", repeats: 2 }),
+      countGroupDanceBeats({ kind: "line" }),
     ],
     [
       { repeats: 2, vary: 0.02, counts: 8 },
@@ -31,8 +31,8 @@ export function test_motions_exercise_group_dance(): void {
   );
   TestValidator.predicate(
     "out of range",
-    throwsError(() => groupDance.count({ kind: "circle", vary: -1 })) &&
-      throwsError(() => groupDance.count({ kind: "circle", repeats: 0.4 })) &&
-      groupDance.count({ kind: "line", repeats: 1.5 }).counts === 16,
+    throwsError(() => countGroupDanceBeats({ kind: "circle", vary: -1 })) &&
+      throwsError(() => countGroupDanceBeats({ kind: "circle", repeats: 0.4 })) &&
+      countGroupDanceBeats({ kind: "line", repeats: 1.5 }).counts === 16,
   );
 }

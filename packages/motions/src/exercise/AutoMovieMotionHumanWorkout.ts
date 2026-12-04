@@ -6,8 +6,6 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanDance,
   IAutoMovieMotionHumanExerciseKey,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPose,
@@ -28,6 +26,8 @@ import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPha
 import { AutoMovieMotionHumanPose } from "../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanEveryday } from "../everyday/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { prepareWorkoutDance } from "../internal/dance-choreography/prepareWorkoutDance";
+import { HUMAN_WORKOUT_RELAX_CUT as RELAX_CUT } from "../internal/workout-planning/HUMAN_WORKOUT_RELAX_CUT";
 import { AutoMovieMotionHumanApparatus } from "./AutoMovieMotionHumanApparatus";
 
 /** Standing workouts, staged floor holds and fixed apparatus hangs. */
@@ -154,43 +154,7 @@ export namespace AutoMovieMotionHumanWorkout {
   export function dance(
     context: IAutoMovieMotionHumanActionContext<IDance>,
   ): IAutoMovieMotionHumanPrepared {
-    const { kind, bpm = 120, count = 8, lock, side = "right" }: IDance =
-      context.params;
-    const { phases, windows }: IAutoMovieMotionHumanPhases.IBeatSequence =
-      AutoMovieMotionHumanPhases.beatSequence(context, {
-        ...(lock === undefined
-          ? {}
-          : {
-              source: {
-                type: "cues",
-                entity: lock.of,
-                mode: lock.mode ?? "regularized",
-                ...(lock.event === undefined ? {} : { event: lock.event }),
-              },
-            }),
-        bpm,
-        count,
-        lead: 0.5,
-        finish: "relax",
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.footwork(context, {
-        phases,
-        start: "start",
-        end: "end",
-        ...AutoMovieMotionHumanFoot.pattern(context, {
-          lead: side,
-          pattern: DANCE[kind],
-          windows,
-          clearance: 0.04,
-        }),
-      }),
-      family: "dance",
-      parts: [],
-      interrupts: { dance: RELAX_CUT, stand: RELAX_CUT, walk: RELAX_CUT },
-      decisive: "beat1",
-    });
+    return prepareWorkoutDance(context);
   }
 
   /**
@@ -456,40 +420,12 @@ interface IRow {
   point?: "ball";
 }
 
-const DANCE: Readonly<Record<
-  AutoMovieMotionHumanWorkout.IDance["kind"],
-  IAutoMovieMotionHumanFoot.IPattern<string>["pattern"]
->> = {
-  stepTouch: [
-    [true, -1, 0],
-    [false, -1, 0],
-    [false, 0, 0],
-    [true, 0, 0],
-  ],
-  boxStep: [
-    [true, 0, 1],
-    [false, 1, 1],
-    [true, 1, 1],
-    [false, 1, 0],
-    [true, 0, 0],
-    [false, 0, 0],
-  ],
-};
-
 const UPPER_BODY: readonly AutoMovieMotionHumanChannel[] = [
   "trunk",
   "leftArm",
   "rightArm",
 ];
 const BOTH_FEET: readonly AutoMovieHumanSide[] = ["left", "right"];
-const RELAX_CUT: readonly IAutoMovieMotionHumanInterruptRow[] = [
-  {
-    window: { start: "relax", end: 1 },
-    kind: "inertialize",
-    entry: 0,
-    keep: ["stanceFoot"],
-  },
-];
 const STANDING_CUTS: IAutoMovieMotionHumanPreparedCuts = {
   stand: RELAX_CUT,
   walk: RELAX_CUT,
